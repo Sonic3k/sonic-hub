@@ -129,6 +129,20 @@
       ]
     },
     {
+      "id": "phuoc-loc-tho", "region": "south-bay", "name": "Phước Lộc Thọ", "short": "Phước Lộc Thọ", "address": "9200 Bolsa Ave, Westminster",
+      "kind": "trung tâm mua sắm", "level": 3, "site": null,
+      "times": [
+        { "from": "2015-08-29", "to": "2015-08-29", "what": "ghé buổi sáng, bãi xe trước toà nhà" },
+        { "from": "2022-01-30", "to": "2022-01-30", "what": "chợ hoa Tết" }
+      ],
+      "src": "times: the clock of his pictures IMG_0819-0821 (29/8/2015 10:43; the camera's stamp stood on Vietnam's clock) and IMG_8930-8966 (30/1/2022 13:53-14:08). name: read on its front in IMG_0821. place: OpenStreetMap; where he stood: solved (places/phuoc-loc-tho/EVIDENCE.md)",
+      "far": { "point": [33.7444, -117.9687], "from": ["extended-stay", "anza-20606"], "note": "outside the baked South Bay, in Orange County: a drive there ends in a cut to this scene. On 29/8/2015 he came from Extended Stay as a passenger, on 30/1/2022 he lived at Anza. `point`: the forecourt; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "phuoc-loc-tho", "name": "Sân trước", "from": "2015-08-29", "to": "2022-01-30", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "point-vicente", "region": "south-bay", "name": "Point Vicente", "short": "Point Vicente", "address": "Palos Verdes Dr W, Rancho Palos Verdes",
       "kind": "công viên ven biển", "level": 3, "site": null,
       "times": [
@@ -167,9 +181,222 @@
       ]
     },
     {
+     "id": "plaza-tozai-gardena",
+     "region": "south-bay",
+     "name": "Plaza Tozai · Pho So 1, Gardena",
+     "short": "Plaza Tozai",
+     "address": "Western Ave & Redondo Beach Blvd, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.88968,
+      -118.30856
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "guess": "bảng ảnh của anh (đọc ngày và số ảnh): tâm một cụm ảnh trong vòng 150 m — anh đã ở quanh đây, không nói được cửa nào; ba ngày nào trong quãng thì chưa ghi ra đây",
+     "times": [
+      {
+       "from": "2022-12-23",
+       "to": "2022-12-29",
+       "say": "23–29/12/2022",
+       "what": "ghé 3 ngày trong tuần ấy"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "van-ness-gardena",
+     "region": "south-bay",
+     "name": "Van Ness Ave & Manhattan Beach Blvd, Gardena",
+     "short": "Van Ness Ave",
+     "address": "Gardena",
+     "kind": "ghé qua",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.88838,
+      -118.31883
+     ],
+     "routes": "homes",
+     "guess": "bảng ảnh của anh (đọc ngày và số ảnh): tâm một cụm ảnh trong vòng 150 m — anh đã ở quanh đây, không nói được cửa nào; quán nào thì không rõ",
+     "times": [
+      {
+       "from": "2022-08-25",
+       "to": "2022-11-05",
+       "say": "25/8–5/11/2022",
+       "what": "ghé 3 ngày trong quãng ấy"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "del-amo-fashion-center",
+     "region": "south-bay",
+     "name": "Del Amo Fashion Center",
+     "short": "Del Amo",
+     "address": "Torrance",
+     "kind": "trung tâm mua sắm",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.83329,
+      -118.34887
+     ],
+     "street": ["Del Amo Circle East", "Fashion Way", "Del Amo Circle North", "West Carson Street"],
+     "routes": "homes",
+     "guess": "bảng ảnh của anh (đọc ngày và số ảnh): tâm một cụm ảnh trong vòng 150 m — anh đã ở quanh đây, không nói được cửa nào; điểm nằm giữa bãi xe của khu, xa phố: xe đỗ ở lề phố gần nhất có tên, không phải trong bãi",
+     "times": [
+      {
+       "from": "2022-10-29",
+       "to": "2022-10-29",
+       "what": "đi chơi, mua sắm"
+      }
+     ],
+     "spots": [],
+     "inside": [],
+     "reach": 320
+    },
+    {
+     "id": "hawthorne-154th",
+     "region": "south-bay",
+     "name": "Hawthorne Blvd & 154th St",
+     "short": "Hawthorne & 154th",
+     "address": "Lawndale",
+     "kind": "ghé qua",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.89086,
+      -118.35198
+     ],
+     "street": "154th Street",
+     "routes": "homes",
+     "guess": "bảng ảnh của anh (đọc ngày và số ảnh): tâm một cụm ảnh trong vòng 150 m — anh đã ở quanh đây, không nói được cửa nào; quán nào thì không rõ",
+     "times": [
+      {
+       "from": "2022-12-27",
+       "to": "2022-12-27",
+       "what": "ghé qua"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "ralphs-el-segundo",
+     "region": "south-bay",
+     "name": "Ralphs và Starbucks, cạnh Extended Stay",
+     "short": "Ralphs · Starbucks",
+     "address": "El Segundo",
+     "kind": "chợ, quán cà phê",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.9222,
+      -118.39498
+     ],
+     "street": "East Mariposa Avenue",
+     "routes": "homes",
+     "guess": "bảng ảnh của anh (đọc ngày và số ảnh): tâm một cụm ảnh trong vòng 150 m — anh đã ở quanh đây, không nói được cửa nào; điểm nằm giữa bãi xe của khu, xa phố: xe đỗ ở lề phố gần nhất có tên, không phải trong bãi",
+     "times": [
+      {
+       "from": "2022-12-27",
+       "to": "2022-12-27",
+       "what": "ghé lại khu cạnh khách sạn cũ"
+      }
+     ],
+     "spots": [],
+     "inside": [],
+     "reach": 220
+    },
+    {
+     "id": "south-bay-galleria",
+     "region": "south-bay",
+     "name": "South Bay Galleria · rạp phim",
+     "short": "Galleria",
+     "address": "Redondo Beach",
+     "kind": "rạp phim, trung tâm mua sắm",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.87168,
+      -118.35605
+     ],
+     "street": "Kingsdale Avenue",
+     "routes": "homes",
+     "guess": "bảng ảnh của anh (đọc ngày và số ảnh): tâm một cụm ảnh trong vòng 150 m — anh đã ở quanh đây, không nói được cửa nào (2 ảnh); điểm nằm giữa bãi xe của khu, xa phố: xe đỗ ở lề phố gần nhất có tên, không phải trong bãi",
+     "times": [
+      {
+       "from": "2022-12-18",
+       "to": "2022-12-18",
+       "what": "đi rạp phim"
+      }
+     ],
+     "spots": [],
+     "inside": [],
+     "reach": 220
+    },
+    {
+     "id": "gardena-post-office",
+     "region": "south-bay",
+     "name": "Bưu điện Gardena",
+     "short": "Bưu điện Gardena",
+     "address": "Gardena",
+     "kind": "bưu điện",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.89132,
+      -118.30192
+     ],
+     "street": ["West Redondo Beach Boulevard", "West 154th Street", "South Normandie Avenue"], "reach": 160,
+     "routes": "homes",
+     "guess": "bảng ảnh của anh (đọc ngày và số ảnh): tâm một cụm ảnh trong vòng 150 m — anh đã ở quanh đây, không nói được cửa nào (1 ảnh)",
+     "times": [
+      {
+       "from": "2022-12-27",
+       "to": "2022-12-27",
+       "what": "ra bưu điện"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "green-farm-market",
+     "region": "south-bay",
+     "name": "Green Farm Market",
+     "short": "Green Farm Market",
+     "address": "2301 Rosecrans Ave, Gardena",
+     "kind": "chợ",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.90243,
+      -118.31904
+     ],
+     "street": ["West Rosecrans Avenue", "Van Ness Avenue", "West 141st Street"], "reach": 160,
+     "routes": "homes",
+     "guess": "không có ảnh nào ghi chỗ: đặt theo địa chỉ; số lần và tháng theo sổ chi tiêu thời ở Gardena (sổ có từ 3/2022, lấy từ khi anh đã dọn tới)",
+     "times": [
+      {
+       "from": "2022-04",
+       "to": "2022-12",
+       "say": "4–12/2022",
+       "what": "đi chợ, chừng 20 lần"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
       "id": "gardena-2112", "region": "south-bay", "name": "2112 W 157th St, Gardena", "short": "2112 W 157th St", "address": "Gardena",
       "kind": "nhà", "level": 1, "site": null, "at": [33.8876214, -118.316249], "street": "West 157th Street",
-      "guess": "nhà nào trong dãy là đoán (± một nhà): khối 5 căn xây 1960 phía nam W 157th St (bản đồ: way 442240529), nơi tâm các ảnh chụp ở nhà rơi vào. Nguồn, đọc 22/12/2026: 85 ảnh trong 26 ngày (29/8–29/12/2022) có tâm 33.88762 N, 118.31620 W; ảnh của căn phòng cho cùng chỗ ấy; bản đồ (osm/b7_3) có W 157th St cách tâm 30 m về phía bắc, Target (2169 W Redondo Beach Blvd) cách 126 m, Van Ness Ave cách 154 m về phía tây. Bản đồ không có số nhà trên phố này",
+      "guess": "nhà nào trong dãy: hai cách đọc rời nhau cùng chỉ một khối (bản đồ: way 442240529, khối 5 căn xây 1960 phía nam W 157th St) — nhà mà ảnh phố 1/2022 (xem 22/12/2026) đứng tên số 2112 và tâm các ảnh chụp ở nhà. Còn đoán: cửa phòng ở đâu trong khối, lối từ phố vào cửa. Nguồn, đọc 22/12/2026: 85 ảnh trong 26 ngày (29/8–29/12/2022) có tâm 33.88762 N, 118.31620 W; ảnh của căn phòng cho cùng chỗ ấy; bản đồ (osm/b7_3) có W 157th St cách tâm 30 m về phía bắc, Target (2169 W Redondo Beach Blvd) cách 126 m, Van Ness Ave cách 154 m về phía tây. Bản đồ không có số nhà trên phố này",
       "times": [
         { "from": "2022-03-30", "to": "2022-04-08", "say": "30/3–8/4/2022", "what": "nhà" },
         { "from": "2022-04-09", "to": "2022-04-28", "say": "9–28/4/2022", "what": "nhà" },
@@ -178,8 +405,8 @@
         { "from": "2022-05-30", "to": "2022-12-29", "say": "30/5–29/12/2022", "what": "nhà" }
       ],
       "inside": [
-        { "scene": "gardena-2112", "name": "Phòng của anh", "from": "2022-03-30", "to": "2022-12-29", "door": [7270.62, 1.5, 3880.44], "out": [7270.62, 3879.04, 0],
-          "guess": "nhà bên ngoài không dựng: điểm sáng đặt ở mép vỉa hè phía nhà, cạnh chỗ đậu xe; phòng thì dựng từ ảnh" }
+        { "scene": "gardena-2112", "name": "Phòng của anh", "from": "2022-03-30", "to": "2022-12-29", "door": [7270.62, 1.5, 3882.54], "out": [7270.62, 3881.14, 0],
+          "guess": "mặt nhà và sân trước dựng theo ảnh phố 1/2022; cửa phòng nằm đâu thì không thấy từ phố: điểm sáng vẫn đặt ở mép vỉa hè phía nhà, cạnh chỗ đậu xe; phòng thì dựng từ ảnh" }
       ]
     },
     {
@@ -189,8 +416,10 @@
       "spots": [
         { "id": "hanh-lang", "name": "hành lang tầng 5", "foot": [0.72, -6.6, 176], "car": null,
           "src": "places/ha-noi/walk.js: on the fifth floor's gallery, 6 m north of 507's gate, looking at it" },
-        { "id": "cua-507", "name": "trước cửa 507", "foot": [0.7, -1.5, 356], "car": null,
+        { "id": "cua-507", "name": "trước cửa 507", "foot": [1.0, -1.18, 356], "car": null,
           "src": "places/ha-noi/walk.js: 1.25 m north of 507's gate, his back to it, as he comes out" },
+        { "id": "cau-thang", "name": "chiếu nghỉ cầu thang", "foot": [-2.45, -3.6, 354], "car": null,
+          "src": "places/ha-noi/walk.js: the landing between the fifth floor and the fourth, by its rail, looking up the one flight and down the other" },
         { "id": "san", "name": "sân sau", "foot": [-6.6, -3.6, 58], "car": null,
           "src": "places/ha-noi/walk.js: the yard west of the block, looking at the stair and the galleries" },
         { "id": "dau-ngo", "name": "đầu ngõ 32", "foot": [25.7, 10.4, 284], "car": null,
@@ -203,7 +432,7 @@
           "src": "places/ha-noi/walk.js: on the street before the shops at the north wing's foot" }
       ],
       "inside": [
-        { "scene": "van-bao-507", "name": "Căn 507", "from": "2005", "to": "2013", "door": [0.65, 1.2, -0.27], "gate": [0.16, -0.72, 1.14, -0.3, 180, 0], "out": [0.7, -1.5, 356],
+        { "scene": "van-bao-507", "name": "Căn 507", "from": "2005", "to": "2013", "door": [0.99, 1.2, 0.05], "gate": [0.5, -0.4, 1.48, 0.02, 180, 0], "out": [1.0, -1.18, 356],
           "src": "places/van-bao-507/plan.js: the gate at the south end of the fifth floor's gallery; out: 1.25 m north of it" }
       ]
     },

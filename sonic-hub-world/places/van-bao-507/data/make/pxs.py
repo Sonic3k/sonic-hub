@@ -1,0 +1,2 @@
+import cv2, numpy as np, sys
+out, names = sys.argv[1], sys.argv[2:]; a=[cv2.imread(f'/home/claude/vb/make/pic/st_{n}.png') if not n.startswith('tex/') else cv2.imread('/home/claude/vb/make/'+n+'.webp') for n in names]; a=[cv2.copyMakeBorder(i,0,6,0,0,cv2.BORDER_CONSTANT,value=(0,255,255)) for i in a]; w=max(i.shape[1] for i in a); cv2.imwrite(f'/home/claude/vb/sheets/{out}.jpg',np.vstack([np.hstack([i,np.zeros((i.shape[0],w-i.shape[1],3),np.uint8)]) for i in a]),[1,92])

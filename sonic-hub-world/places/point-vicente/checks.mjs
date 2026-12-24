@@ -32,6 +32,12 @@ function sunAt(utc) { const D = Math.PI / 180, d = (Date.parse(utc) - Date.UTC(2
   const src = ['build.js', 'land.js', 'place.js', 'things.js'].map(f => fs.readFileSync(`places/${PLACE}/${f}`, 'utf8')).join('');
   ok('no word on anything built, and no picture file in the folder', !/fillText|strokeText/.test(src) && fs.readdirSync(`places/${PLACE}`).every(f => f === 'data' || /\.(m?js|md)$/.test(f)));
 }
+/* the button that lists the spots, on every place's page: the place's own word (meta.spots), "Phòng" where it says none */
+{
+  const bad = [], said = {}; for (const id of fs.readdirSync('places').filter(d => fs.existsSync(`places/${d}/place.js`)).sort()) {
+    const M = (await import(`../${id}/meta.js`)).default; if (M.engine === 'world') continue; const h = fs.readFileSync(`dist/places/${id}.html`, 'utf8'), b = (h.match(/id="b-rooms"[^>]*>([^<]*)</) || [])[1], l = (h.match(/id="rooms"[^>]*aria-label="([^"]*)"/) || [])[1], w = M.spots || 'Phòng'; (said[b] = said[b] || []).push(id); if (b !== w || l !== 'Các ' + w.toLowerCase()) bad.push(`${id}: "${b}", "${l}"`); }
+  const own = (said['Chỗ đứng'] || []).join(); ok('the button that lists the spots says each place\'s own word: "Chỗ đứng" here and at the mall, "Phòng" in the rooms', bad.length === 0 && /manhattan-village/.test(own) && /point-vicente/.test(own) && ['anza-20606', 'gardena-2112', 'van-bao-507'].every(i => (said['Phòng'] || []).includes(i)), bad.join(' | ') || Object.entries(said).map(([w, l]) => `${w}: ${l.join(', ')}`).join(' · '));
+}
 const browser = await launch();
 const open = (vp, more = {}) => openPage(browser, { ...vp, place: PLACE, ...more });
 const step = (page, ms) => page.evaluate(n => { for (let i = 0; i < n; i++) window.__world.step(0.05); }, Math.max(1, Math.round(ms / 50)));

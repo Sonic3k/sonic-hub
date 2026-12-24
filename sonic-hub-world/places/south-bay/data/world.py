@@ -144,6 +144,7 @@ import traffic
 from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, box as sbox   # (pip install shapely: where a pier may stand)
 from shapely.strtree import STRtree
 from shapely.ops import unary_union as shapely_union
+from shapely.ops import nearest_points as shapely_near
 
 # ── reading ────────────────────────────────────────────────────────────────────────────────────────────────────────
 ROAD_CLASS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'road_class.json')))['rows']   # (B0c) roads the map calls a freeway's ramp (or a freeway) that are streets: by way id, each with its source
@@ -1810,7 +1811,10 @@ def build(W, bounds):
         return 3
     def add_building(wid, tg, nd):
         p = W.pts(nd)
-        if len(p) < 4 or not near(p) or W.esa(nd) or tg.get('location') == 'underground' or tg.get('building') in ('no',) or wid in SITE_WAYS: return
+        if W.esa(nd):                                                             # (B2) a building of the hotel place's box is that place's (town.js, a plain block) — but one with a SEEN row is the tiles', from its row, and the place leaves out the ids listed (streets.js HELD): one source, never drawn twice
+            if not SIDES_ON or str(wid) not in SIDES.get('buildings', {}): return
+            HELD_IN_BOX.add(str(wid))
+        if len(p) < 4 or not near(p) or tg.get('location') == 'underground' or tg.get('building') in ('no',) or wid in SITE_WAYS: return
         if wid in CARPORTS:                                                        # the strip on the alley is the site's (its carport, the floor over it)
             X, q = CARPORTS[wid], p[:-1] if p[0] == p[-1] else p; out = []
             for a, b in zip(q, q[1:] + q[:1]):
@@ -2040,6 +2044,7 @@ def via_test(t, rec):
     if t[0] == 'ref': return rec.get('cls') == 'motorway' and rec.get('tg', {}).get('ref') == t[1]
     return rec['id'] == t[1]
 
+TURNED_ROUND = []                                                                # (B2: where a drive would have turned round on a divided road, and goes round by the next streets instead)
 def plan(W, roads, service, a, b, via=None):
     """the cheapest way over roads and service ways between the nodes nearest two points → [(way, node ids in travel order)].
     via: the stages it runs through, in order (via_test); between two stages a ramp may come, or the few metres across a
@@ -2060,7 +2065,29 @@ def plan(W, roads, service, a, b, via=None):
             x, z = W.xz[n]; d = math.hypot(x - p[0], z - p[1])
             if best is None or d < best[0]: best = (d, n)
         return best[1]
-    if via: return staged(g, W, roads, service, snap, a, b, via)
+    if via:
+        # (B2) No route turns round on a divided road — out of one roadway, across its middle and back along the other: the two
+        # lines lie some 12 m apart and a car's own circle (some 11 m) has no room there (from Green Farm Market home, Rosecrans
+        # Avenue: two left turns in 12 m, a wheel over the walk). The way across is taken out for this route and the search made
+        # again: it goes round by the next streets.
+        name_ = {r['id']: r.get('name') for r in roads if r['oneway']}
+        for _ in range(12):
+            legs = staged(g, W, roads, service, snap, a, b, via); back = None
+            E_ = [(way, n_, m_) for way, nd_ in legs for n_, m_ in zip(nd_, nd_[1:])]; h_ = lambda e_: unit(W.xz[e_[2]][0] - W.xz[e_[1]][0], W.xz[e_[2]][1] - W.xz[e_[1]][1])
+            for i in range(len(E_) - 2):
+                nm_ = name_.get(E_[i][0][1]) if E_[i][0][0] == 'r' else None; far_ = 0.0
+                if not nm_: continue
+                for j in range(i + 1, len(E_) - 1):
+                    if E_[j][0][0] == 'r' and name_.get(E_[j][0][1]) == nm_: break         # (still on the roadway, not across it)
+                    far_ += math.hypot(W.xz[E_[j][2]][0] - W.xz[E_[j][1]][0], W.xz[E_[j][2]][1] - W.xz[E_[j][1]][1])
+                    if far_ > 25.0: break
+                    q_ = E_[j + 1]
+                    if q_[0][0] == 'r' and name_.get(q_[0][1]) == nm_ and h_(E_[i])[0] * h_(q_)[0] + h_(E_[i])[1] * h_(q_)[1] < -0.7: back = E_[j]; break
+                if back: break
+            if not back: break
+            g[back[1]] = [e_ for e_ in g[back[1]] if not (e_[0] == back[2] and e_[2] == back[0])]
+            TURNED_ROUND.append(tuple(round(c) for c in W.xz[back[1]]))
+        return legs
     s, e = snap(a), snap(b)
     pq, cost, prev = [(0.0, s)], {s: 0.0}, {}
     while pq:
@@ -2364,6 +2391,8 @@ def crossed(W, n, name):
     return bool(W.names_at.get(n, set()) - {bare(name)})
 
 KERB_ROOM = 1.5                                                                  # m from the car's middle to a kerb: its wheels' 0.8, some 0.2 that the axle runs inside the line in a bend, half a metre (GUESSED)
+MEDIAN_ROOM = 1.0                                                                # m from the car's middle to a raised median on its left: its wheels' 0.8 and 0.2 that the axle runs inside the line (GUESSED)
+MEDIAN_KEPT = []                                                                 # (B2: where a route's line was moved off a median: (x, z, how much, m))
 KERB_KEPT = []                                                                    # (B1: where a route's line was moved off a kerb: (x, z, how much, m))
 SPLIT_SEEN = []                                                                   # (B1: the splits the routes' lines were straightened at: (x, z, how far the slant was taken out, m) — for the count)
 def split_runs(W, segs, at_end):
@@ -2699,6 +2728,29 @@ def route(W, roads, service, S, spec):
                 e_ = [max(lack[max(0, i - 9):i + 10]) for i in range(len(lack))]
                 for _ in range(24): e_ = [e_[0]] + [(e_[i - 1] + 2 * e_[i] + e_[i + 1]) / 4 for i in range(1, len(e_) - 1)] + [e_[-1]]
                 N_ = normals(line_k); line_k = [(x - n[0] * v, z - n[1] * v) for (x, z), n, v in zip(line_k, N_, e_)]
+        # (B2) and the same on its left: the drift into a turn bay begins, eased, some metres before the median gives way to the bay
+        # (Artesia Boulevard before Kingsdale Avenue: a wheel on the median's nose). Nearer a raised median than MEDIAN_ROOM the
+        # line is moved back to the right by what is missing, a metre at most, eased as above.
+        if not fwy[k] and any(s_['kind'] == 'r' for s_ in segs):
+            if 'raised_tree' not in S:
+                rs_ = [q_ for kd_, ring_, _r in S['walks'] if kd_ in (ST.MEDIAN, ST.MEDIAN_GREEN, ST.MEDIAN_MULCH) and len(ring_) > 2 for q_ in [SPolygon(ring_).buffer(0)] if not q_.is_empty]
+                S['raised_tree'] = (STRtree(rs_), rs_)
+            tree_, rs_ = S['raised_tree']; lack = [0.0] * len(line_k); D_ = normals(line_k)
+            for i, (x, z) in enumerate(line_k):
+                if i < 8 or i > len(line_k) - 9 or i in apart: continue                            # (the ends are the crossings')
+                pt_ = SPoint(x, z)
+                for h_ in tree_.query(pt_.buffer(MEDIAN_ROOM)):
+                    q_ = rs_[int(h_)]; d_ = q_.distance(pt_)
+                    if d_ >= MEDIAN_ROOM: continue
+                    if d_ > 0.0:
+                        n_ = shapely_near(q_, pt_)[0]
+                        if (n_.x - x) * D_[i][0] + (n_.y - z) * D_[i][1] > 0.0: continue            # (on its right: not this rule's)
+                    lack[i] = max(lack[i], min(1.0, MEDIAN_ROOM - d_))
+            if max(lack) > 0.02:
+                MEDIAN_KEPT.append((round(line_k[lack.index(max(lack))][0]), round(line_k[lack.index(max(lack))][1]), round(max(lack), 2)))
+                e_ = [max(lack[max(0, i - 9):i + 10]) for i in range(len(lack))]
+                for _ in range(24): e_ = [e_[0]] + [(e_[i - 1] + 2 * e_[i] + e_[i + 1]) / 4 for i in range(1, len(e_) - 1)] + [e_[-1]]
+                line_k = [(x + n[0] * v, z + n[1] * v) for (x, z), n, v in zip(line_k, D_, e_)]
         _stage('centre', k, pts); _stage('lane', k, line_k)
         if STAGES[0] is not None: STAGES[0].append(('offs', k, list(offs)))
         if vleg >= 15.0 and len(line_k) > 40:                                      # at 35 mph and more the map's small kinks are eased further (some 8 m either way: a 3° kink at 40 mph pushed the car sideways at 5 m/s³); the ends stay put
@@ -3348,6 +3400,7 @@ def garage_ways(G=GARAGE):
         if k == 2: down += arc(xW + ln + R, zS - ln - R, 90, 180, F) + arc(xW + ln + R, zN + ln + R, 180, 270, F)   # round the west end, east along the north bay
     down += [(G['gateX'] + 9.0, G['lanesOut'][0], 0.0), (G['x0'] - 9.3, G['lanesOut'][0], 0.0)]
     return up, down
+HELD_IN_BOX = set()                              # (B2) the map's buildings in the hotel place's box that the tiles build, because a row says what was SEEN there
 ESA_GROUND = (-300.0, -280.0, 800.0, 260.0)   # the ground that place lays under itself (town.js): x0, z0, x1, z1 — its own page shows the streets within it
 ESA_BLOCK = (-95.0, 52.0, -66.4, 132.0)   # the hotel's and the shops' own ground, behind the sidewalks (site.js): nothing of the streets' is planted there
 # The hotel's way in from Mariposa (places/esa-el-segundo-2015/plan.js LOT.drive: x 28.5 … 37.5): the walk drops for it.
@@ -3386,9 +3439,9 @@ DRIVES.append(('Emerald Street', (4307.8, 9009.5), 6.4))
 WIDTHS['Amie Avenue'] = [((4150.0, 4290.0, 8600.0, 9450.0), 12.3, 'qbfp')]   # (only the way by the house: other ways of that name lie kilometres north)
 WIDTHS['Emerald Street'] = WIDTHS['Emerald Street'] + [((3810.0, 4330.0, 8990.0, 9040.0), 12.9, 'qbfp')]
 STREET_TREES = {}                                                                  # (round 9, sides) frontage_seen.json `street_trees`: {street: [(box, side, row)]} — a kind (palm, fig, round, gum) and a spacing along the stretch, in the grass strip
-STREET_TREES_NONE = []                                                             # (run 6, sides) street_trees rows with `none`: where it was SEEN that the street's own rule (a tree every so many metres behind the walk, with no data behind it) plants nothing — [(street, box, side)]
+STREET_TREES_NONE = []                                                             # (B2: or `rows` — the trees SEEN there have rows of their own, and the rule adds none) (run 6, sides) street_trees rows with `none`: where it was SEEN that the street's own rule (a tree every so many metres behind the walk, with no data behind it) plants nothing — [(street, box, side)]
 for _q in SIDES.get('street_trees', ()):
-    if SIDES_ON and _q.get('none'): STREET_TREES_NONE.append((_q['street'], tuple(_q['box']), _q.get('side'))); continue
+    if SIDES_ON and (_q.get('none') or _q.get('rows')): STREET_TREES_NONE.append((_q['street'], tuple(_q['box']), _q.get('side'))); continue
     if SIDES_ON: STREET_TREES.setdefault(_q['street'], []).append((tuple(_q['box']) if _q.get('box') else (None, None, None, None), _q.get('side'), _q))
 TREE_KINDS = {'fig': 0, 'round': 1, 'gum': 2, 'upright': 3, 'cypress': 4, 'flowering': 5, 'pine': 6, 'umbrella': 7, 'lollipop': 8, 'glossy': 9, 'weeping': 10, 'pollard': 11, 'shrub': 12}   # (the forms a row may name: engine/plants.js TREE_KINDS)
 TREE_UNIT_H = {0: 2.14, 1: 2.9, 2: 5.1, 3: 3.4, 4: 4.4, 5: 1.9, 6: 5.0, 7: 2.2, 8: 3.33, 9: 2.4, 10: 2.6, 11: 2.0, 12: 2.0}   # (run 4, sides) each form's height in units of its crown's radius (engine/plants.js UNIT): a row's height h → the tiles' size h / this
@@ -3544,7 +3597,7 @@ def make_routes(places):
         out.append(spec_for(w['from'], w['to'], s, w)); done.add((w['from'], w['to'], s))
     for F in places:                                                               # the quickest streets where he named no way
         for Tp in places:
-            if Tp is F: continue
+            if Tp is F or not paired(F['id'], Tp['id']): continue
             for s in Tp['spots']:
                 if (F['id'], Tp['id'], s) in done: continue
                 st = stages_of(F['leave'].get('stages', [])) + [('any',)] + stages_of(Tp['arrive'][s].get('stages', []))
@@ -3552,6 +3605,18 @@ def make_routes(places):
                 sp['rule'] = 'quickest'; out.append(sp)
     return out
 
+HOME_KINDS = ('nhà', 'chỗ ở tạm', 'khách sạn')
+def lived_then(a, b):
+    """(B2) do the two atlas places share a day (each time's `from` to its `to`; YYYY and YYYY-MM their whole span)?"""
+    lo = lambda d: (d + '-01-01')[:10] if len(d) == 4 else (d + '-01')[:10]; hi = lambda d: (d + '-12-31')[:10] if len(d) == 4 else (d + '-31')[:10]
+    return any(lo(p['from']) <= hi(q['to']) and lo(q['from']) <= hi(p['to']) for p in a['times'] for q in b['times'])
+def paired(f, t):
+    """(B2) a place whose row says `routes: homes` (a shop, a market, a post office he went to from home) is joined only with the home he lived
+    in at the time, so that the list does not grow by the square; checks.mjs reads the same rule"""
+    P = {p['id']: p for p in ATLAS['places']}; a, b = P[f], P[t]
+    if 'homes' not in (a.get('routes'), b.get('routes')): return True
+    home = b if a.get('routes') == 'homes' else a
+    return home.get('kind') in HOME_KINDS and home.get('routes') != 'homes' and lived_then(a, b)
 ROUTES = make_routes(region_places())
 
 # ── a place from one line (atlas level 1: its point `at` [lat, lon], no spot): where the car stands and where he stands ──
@@ -3575,7 +3640,8 @@ def kerb_spot(place, roads, S, tiles):
             d, t = ST.seg_dist(P, r['p'][k], r['p'][k + 1])
             if best is None or d < best[0]: best = (d, ri, k, t)
     if best is None: return None, 'no street%s near its point' % (' named ' + name if name else '')
-    if best[0] > KERB_REACH: return None, 'the map has no%s street within %.0f m of its point (the nearest is %.0f m off): its blocks are not fetched' % (' ' + name if name else '', KERB_REACH, best[0])
+    reach = place.get('reach', KERB_REACH)                                         # (B2: a centre whose point lies in the middle of its car park gives its own)
+    if best[0] > reach: return None, 'the map has no%s street within %.0f m of its point (the nearest is %.0f m off): its blocks are not fetched' % (' ' + name if name else '', reach, best[0])
     _, ri, k, t = best; r = roads[ri]; (ax, az), (bx, bz) = r['p'][k], r['p'][k + 1]; u = unit(bx - ax, bz - az); rt = (-u[1], u[0])
     d0 = r['cl'][k] + t * (r['cl'][k + 1] - r['cl'][k]); sg = 1 if (P[0] - ax) * rt[0] + (P[1] - az) * rt[1] > 0 else -1
     nodes = set(r['nd']); cross = []                                                # where other streets meet it: their kerb from its node
@@ -3583,27 +3649,57 @@ def kerb_spot(place, roads, S, tiles):
         if q is r or q['bridge']: continue
         for n in set(q['nd']) & nodes: cross.append((r['cl'][r['nd'].index(n)], q.get('hw', 3.0)))
     runs = S['sides'].get((ri, sg), [])
-    ok = lambda d: any(a + CAR_HALF + 0.2 <= d <= b - CAR_HALF - 0.2 for a, b in runs) and all(abs(d - c) >= CAR_HALF + KERB_CLEAR + hw for c, hw in cross)
-    cand = sorted((abs(i * 0.5), d0 + i * 0.5) for i in range(-400, 401)); d = next((d for _, d in cand if 0 <= d <= r['cl'][-1] and ok(d)), None)
-    if d is None: return None, 'no stretch of kerb on its side of %s clear of its crossings within 200 m' % r['name']
-    (bxz, i) = at(r['p'], r['cl'], d); u = unit(r['p'][i + 1][0] - r['p'][i][0], r['p'][i + 1][1] - r['p'][i][1]); rt = (-u[1], u[0])
-    side = max(COMPASS, key=lambda c: COMPASS[c][0] * rt[0] * sg + COMPASS[c][1] * rt[1] * sg)
-    kf = S['hwf'](r, d)                                                            # (the kerb's face, from the way's line: the streets' own)
-    kerb = dict(b=[round(bxz[0], 2), round(bxz[1], 2)], street=r['name'], side=side, words=shown(r), inset=round(r['hw'] - (kf - CAR_SIDE - KERB_GAP), 3))
-    pk = parked(roads, [], dict(park=kerb_park(kerb)['park'], b=tuple(kerb['b'])))
-    _, w = ST.side_of(r, sg); hw = kf
-    hd = lambda dx, dz: round((math.degrees(math.atan2(dz, dx)) + 90) % 360, 1)
-    # he stands on the walk FOOT_BACK m behind the car (on the way it came), looking at it, clear of a tree, a palm, a lamp,
-    # a sign or a signal's pole by FOOT_CLEAR m (the tiles' own points); else the nearest such place further back or nearer
-    nose = COMPASS[NOSE[side]]; fs = 1 if u[0] * nose[0] + u[1] * nose[1] > 0 else -1
-    stuff = []
+    # (B2) the kerb where it is LAID on that side (a roadway with a turn bay lies off its line: Rosecrans Avenue, a metre), and the
+    # walk as the tiles have it: raised for 6 m and more past either end of the car (a drive's apron or a corner ends it) and
+    # under his feet
+    edge = lambda d: sg * ST.laid_edge(r, d, sg)
+    spot0 = at(r['p'], r['cl'], d0)[0]; walks_, aprons_ = [], []
     for (ti, tj), t in tiles.items():
-        if abs(ti * T + 250 - bxz[0]) > 300 or abs(tj * T + 250 - bxz[1]) > 300: continue
-        stuff += [(q[1] / 10 + ti * T, q[2] / 10 + tj * T) for q in t.get('p', []) if q[0] in (0, 1, 2, 4)] + [(q[0] / 10 + ti * T, q[1] / 10 + tj * T) for q in t.get('s', [])]
-    def stand(e):
-        (q, _) = at(r['p'], r['cl'], max(0, min(r['cl'][-1], d - fs * e))); return (q[0] + rt[0] * sg * (hw + w / 2), q[1] + rt[1] * sg * (hw + w / 2))
-    clear = lambda p: all(math.hypot(p[0] - x, p[1] - z) >= FOOT_CLEAR for x, z in stuff)
-    e = next((e for e in [FOOT_BACK + k * 0.5 for k in range(13)] + [FOOT_BACK - k * 0.5 for k in range(1, 7)] if 0 <= d - fs * e <= r['cl'][-1] and clear(stand(e))), FOOT_BACK)
+        ox, oz = ti * T, tj * T
+        if abs(ox + 250 - spot0[0]) > 500 or abs(oz + 250 - spot0[1]) > 500: continue
+        def ring(v, k0):
+            out, x, z = [], 0, 0
+            for q in range(k0, len(v) - 1, 2): x += v[q]; z += v[q + 1]; out.append((ox + x / 100, oz + z / 100))
+            return out
+        for v in t.get('k', []):
+            if v[0] not in (3, 4, 5): continue
+            x = z = 0; A_, B_ = [], []
+            for q in range((len(v) - 1) // 4): x += v[1 + 4 * q]; z += v[2 + 4 * q]; A_.append((ox + x / 100, oz + z / 100)); B_.append((ox + (x + v[3 + 4 * q]) / 100, oz + (z + v[4 + 4 * q]) / 100))
+            if len(A_) > 1: (aprons_ if v[0] == 5 else walks_).append(SPolygon(A_ + B_[::-1]).buffer(0))
+        for v in t.get('w', []):
+            if v[0] in (3, 4, 5) and len(v) > 2 + 2 * v[1] + 5: (aprons_ if v[0] == 5 else walks_).append(SPolygon(ring(v, 2 + 2 * v[1])).buffer(0))
+        for v in t.get('c', []):
+            if len(v) > 6: walks_.append(SPolygon(ring(v, 1)).buffer(0))
+    wtree, atree = STRtree(walks_), STRtree(aprons_)
+    def raised(x, z): q = SPoint(x, z); return any(walks_[int(k_)].distance(q) < 0.03 for k_ in wtree.query(q.buffer(0.03))) and not any(aprons_[int(k_)].contains(q) for k_ in atree.query(q))
+    def off(d, o): (x, z), i_ = at(r['p'], r['cl'], max(0.0, min(r['cl'][-1], d))); u_ = unit(r['p'][i_ + 1][0] - r['p'][i_][0], r['p'][i_ + 1][1] - r['p'][i_][1]); e_ = d - max(0.0, min(r['cl'][-1], d)); return (x + u_[0] * e_ - u_[1] * sg * o, z + u_[1] * e_ + u_[0] * sg * o)   # (past the way's end: straight on)
+    runs_on = lambda d: all(raised(*off(d + s_ * (CAR_HALF + 0.25 * j_), edge(d) + 0.4)) for s_ in (-1, 1) for j_ in range(int((KERB_CLEAR + 0.6) / 0.25) + 1))
+    ok = lambda d: any(a + CAR_HALF + 0.2 <= d <= b - CAR_HALF - 0.2 for a, b in runs) and all(abs(d - c) >= CAR_HALF + KERB_CLEAR + hw for c, hw in cross) and runs_on(d)
+    cand = sorted((abs(i * 0.5), d0 + i * 0.5) for i in range(-400, 401)); e = None
+    for _, d in cand:                                                              # (B2: the first stretch of kerb that has room for the car AND a place for him by it)
+        if not (0 <= d <= r['cl'][-1] and ok(d)): continue
+        (bxz, i) = at(r['p'], r['cl'], d); u = unit(r['p'][i + 1][0] - r['p'][i][0], r['p'][i + 1][1] - r['p'][i][1]); rt = (-u[1], u[0])
+        side = max(COMPASS, key=lambda c: COMPASS[c][0] * rt[0] * sg + COMPASS[c][1] * rt[1] * sg)
+        kf = edge(d)                                                                   # (the kerb's face, from the way's line: the streets' own)
+        kerb = dict(b=[round(bxz[0], 2), round(bxz[1], 2)], street=r['name'], side=side, words=shown(r), inset=round(r['hw'] - (kf - CAR_SIDE - KERB_GAP), 3))
+        pk = parked(roads, [], dict(park=kerb_park(kerb)['park'], b=tuple(kerb['b'])))
+        _, w = ST.side_of(r, sg); hw = kf
+        hd = lambda dx, dz: round((math.degrees(math.atan2(dz, dx)) + 90) % 360, 1)
+        # he stands on the walk FOOT_BACK m behind the car (on the way it came), looking at it, clear of a tree, a palm, a lamp,
+        # a sign or a signal's pole by FOOT_CLEAR m (the tiles' own points); else the nearest such place further back or nearer
+        nose = COMPASS[NOSE[side]]; fs = 1 if u[0] * nose[0] + u[1] * nose[1] > 0 else -1
+        stuff = []
+        for (ti, tj), t in tiles.items():
+            if abs(ti * T + 250 - bxz[0]) > 300 or abs(tj * T + 250 - bxz[1]) > 300: continue
+            stuff += [(q[1] / 10 + ti * T, q[2] / 10 + tj * T) for q in t.get('p', []) if q[0] in (0, 1, 2, 4)] + [(q[0] / 10 + ti * T, q[1] / 10 + tj * T) for q in t.get('s', [])]
+        def stand(e):
+            (q, _) = at(r['p'], r['cl'], max(0, min(r['cl'][-1], d - fs * e))); return (q[0] + rt[0] * sg * (hw + w / 2), q[1] + rt[1] * sg * (hw + w / 2))
+        clear = lambda p: all(math.hypot(p[0] - x, p[1] - z) >= FOOT_CLEAR for x, z in stuff)
+        near_ = lambda e: math.hypot(stand(e)[0] - pk['x'], stand(e)[1] - pk['z']) < 7.6 and all(raised(stand(e)[0] + ex, stand(e)[1] + ez) for ex, ez in ((0, 0), (0.25, 0), (-0.25, 0), (0, 0.25), (0, -0.25)))   # (by his car, and on the walk with both feet)
+        e = next((e for e in [FOOT_BACK + k * 0.5 for k in range(13)] + [FOOT_BACK - k * 0.5 for k in range(1, 7)] if 0 <= d - fs * e <= r['cl'][-1] and near_(e) and clear(stand(e))), None)
+        if e is not None: break
+    else:
+        return None, 'no stretch of kerb on its side of %s clear of its crossings within 200 m' % r['name']
     fx, fz = stand(e); cx, cz = pk['x'], pk['z']
     walk = [at(r['p'], r['cl'], max(0, min(r['cl'][-1], v)))[0] for v in [min(d, d - fs * e) - KERB_WALK + k * 2 for k in range(int((abs(e) + 2 * KERB_WALK) / 2) + 1)]]
     band = lambda o: [(round(x + rt[0] * sg * o, 2), round(z + rt[1] * sg * o, 2)) for x, z in walk]
@@ -3654,7 +3750,7 @@ SITE_GROUND = [tuple(a) for a in HUEOI['walk']['area'] + AMIE['walk']['area']] +
 # Mariposa east and west: the ends of those roadways just beyond that place's ground), and the speed they keep (m/s).
 ESA_TRAFFIC = [((-125.6, -279.9), (-116.5, 281.2), 15.0), ((-100.7, 267.9), (-108.5, -335.6), 15.0), ((-309.0, -79.5), (781.4, -80.3), 12.0), ((781.4, -80.3), (-309.0, -79.5), 12.0)]
 ESA_DIR = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'esa-el-segundo-2015'))
-FEEL_KEYS = ('arrived', 'over', 'lean', 'straightM', 'wheelOnStraight', 'rollOnStraight', 'sideOnStraight', 'yawOnStraight', 'perMin', 'wheelRate', 'wheelRateAt', 'sideJerk', 'sideJerkAt', 'pedal', 'events', 'jerk', 'stops', 'redRun', 'reds', 'off', 'gate', 'garGrade', 'garGradeRate', 'yTop', 'grade', 'push', 'pushAt')   # (what index.json `feel` keeps of each route's measures)
+FEEL_KEYS = ('arrived', 'over', 'lean', 'straightM', 'straightBy', 'straightLongest', 'wheelOnStraight', 'rollOnStraight', 'sideOnStraight', 'yawOnStraight', 'perMin', 'wheelRate', 'wheelRateAt', 'sideJerk', 'sideJerkAt', 'pedal', 'events', 'jerk', 'stops', 'redRun', 'reds', 'off', 'gate', 'garGrade', 'garGradeRate', 'yTop', 'grade', 'push', 'pushAt')   # (what index.json `feel` keeps of each route's measures)
 ROUTE_AUDIT, HELD_ROUTES, DECK_AUDIT, FELT = {}, [], {}, {}   # (FELT: each built route's measures as driven, feel())
 CLOSE_L, CLOSE_R = 1 << 26, 1 << 27       # a point's bits (walls): the segment from it to the next has a wall closing its fill on the left, right, where no parapet stands (tilework.js)
 RAIL_L, RAIL_R = 1 << 28, 1 << 29         # a point's bits (parapet): the segment from it to the next has a rail on the left, right — its edge is the outer edge of the decks at its height there (walls_closing_fill; tilework.js)
@@ -4714,7 +4810,11 @@ def feel(routes):
     except FileNotFoundError: raise SystemExit('the routes\' feel: no node to run tools/route-feel.mjs — a route\'s motion is measured with the page\'s own driving, or the bake does not finish')
     finally: os.remove(name); os.remove(yname)
     if out.returncode: raise SystemExit('the routes\' feel: tools/route-feel.mjs failed:\n' + out.stderr)
-    return json.loads(out.stdout)
+    got = json.loads(out.stdout)
+    for i, v in got.items():                                                       # (B2: said by name where the test on a straight street had nothing long enough to measure on: route-feel.mjs straightOf)
+        if v['m'].get('straightBy') == 'none': print(' %s: on a straight street — not measured: longest straight %.0f m' % (i, v['m']['straightLongest']), flush=True)
+        elif v['m'].get('straightBy') == 'longest': print(' %s: on a straight street — measured on its longest straight, %.0f m' % (i, v['m']['straightLongest']), flush=True)
+    return got
 def audit(r, walls=None, down=None, felt=None):
     """what is wrong with a route's line, as the checks measure it → [why, …] (empty: nothing)"""
     why = []
@@ -4771,7 +4871,13 @@ def main():
     found, unplaced = {}, []
     for p in ATLAS['places']:
         if p['region'] != REGION or p.get('level', 0) < 1 or p.get('spots') or not p.get('at'): continue
-        sp, why = kerb_spot(p, roads, S, tiles)
+        # (B2: `street` may be a list, in order: the first of them that has a kerb for him within reach)
+        tried = []
+        for nm_ in (p['street'] if isinstance(p.get('street'), list) else [p.get('street')]):
+            sp, why = kerb_spot(dict(p, street=nm_), roads, S, tiles)
+            if sp: break
+            tried.append(why)
+        why = ' · '.join(tried)
         if sp: found[p['id']] = [sp]; print(' place %s: its kerb spot on %s, car %s, he %s' % (p['id'], sp['street'], sp['car'], sp['foot']), flush=True)
         else: unplaced.append(dict(id=p['id'], why=why)); print(' place %s: NO kerb spot:' % p['id'], why, flush=True)
     specs = make_routes(region_places(found)) if found else ROUTES
@@ -4869,6 +4975,22 @@ def main():
     # the hotel place's streets, for its own page (a module of its own: that page is one file) — and the lanes the cars
     # of that page keep: each a route like the car's own (the lane's line as a car drives it), cut to that place's
     # ground, a point every 2 m; with it the speed they keep and where a car's middle stops for which signal
+    # (B2) … and what the rows of frontage_seen.json lay beside those streets: the buildings the tiles hold there, their boards, the lots'
+    # fronts, closes, poles with their wires and lights, small things — the same on that page as in the world
+    on_ = lambda x, z: ESA_GROUND[0] <= x < ESA_GROUND[2] and ESA_GROUND[1] <= z < ESA_GROUND[3]
+    for (i, j), t in tiles.items():
+        if not (i * T < ESA_GROUND[2] and (i + 1) * T > ESA_GROUND[0] and j * T < ESA_GROUND[3] and (j + 1) * T > ESA_GROUND[1]): continue
+        at_ = lambda x, z: on_(i * T + x / 10, j * T + z / 10); pl_ = place[(i, j)] if (i, j) in place else {}; put_ = lambda k, v: pl_.setdefault(k, []).append(v)
+        for b_, bx_ in zip(t.get('b', []), t.get('bx', [])):
+            n_ = (len(b_) - 2) // 2; cx_, cz_ = i * T + sum(b_[2::2]) / n_ / 10, j * T + sum(b_[3::2]) / n_ / 10
+            if ESA_BOX[0] < cx_ < ESA_BOX[1] and ESA_BOX[2] < cz_ < ESA_BOX[3]: put_('b', b_); put_('bx', bx_)
+        if pl_.get('b') and t.get('nm'): pl_['nm'] = t['nm']
+        for k_, a_ in (('a', 1), ('bl', 2), ('sk', 1), ('pw', 1), ('pl', 1)):
+            for v in t.get(k_, []):
+                if at_(v[a_], v[a_ + 1]): put_(k_, v)
+        for v in t.get('p', []):
+            if v[0] == 3 and at_(v[1], v[2]): put_('p', v)
+        if pl_: place[(i, j)] = pl_
     body = json.dumps({f'{i}_{j}': dict(v=1, i=i, j=j, n=1, **{k: t[k] for k in sorted(t)}) for (i, j), t in sorted(place.items()) if any(t.values())}, separators=(',', ':'))
     lanes = []; G = ESA_GROUND
     for n, (a, b, v) in enumerate(ESA_TRAFFIC):
@@ -4887,6 +5009,8 @@ def main():
                 '   and Mariposa (p: x, z in decimetres every 2 m; v: metres a second; stops: [metres along, junction, group] — where a\n'
                 '   car\'s middle stops while that signal is not green). Map data (c) OpenStreetMap contributors, ODbL. */\n'
                 'export const TILES = ' + body + ';\n'
+                '/* the map\'s buildings of this ground that those tiles build, each from what was SEEN (frontage_seen.json): town.js leaves them out */\n'
+                'export const HELD = ' + json.dumps(sorted(HELD_IN_BOX), separators=(',', ':')) + ';\n'
                 'export const LANES = ' + json.dumps(lanes, separators=(',', ':')) + ';\n'
                 'export const YELLOW = ' + json.dumps(YELLOW, separators=(',', ':')) + ';\n')
     # each route in a file of its own (a page loads the one it drives); routes.json lists them
@@ -4938,7 +5062,7 @@ def main():
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps]) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
         json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, street_audit=STREET_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, terminal_paving=TERM_AUDIT, terminals_whole=TERM_WHOLE, terminal_paving_at=TERM_PLACES, paint=PAINT_AUDIT, road_class=CLASS_AUDIT,
-                       route_lines=dict(splits=sorted({(x, z) for x, z, _ in SPLIT_SEEN}), off_the_kerb=sorted({(x, z): m for x, z, m in sorted(KERB_KEPT)}.items()))), f, separators=(',', ':'))   # (route_lines, B1: where the routes' lines were taken straight through a split, and moved back off a kerb)
+                       route_lines=dict(splits=sorted({(x, z) for x, z, _ in SPLIT_SEEN}), off_the_kerb=sorted({(x, z): m for x, z, m in sorted(KERB_KEPT)}.items()), no_turning_round=sorted(set(TURNED_ROUND)), off_the_median=sorted({(x, z): m for x, z, m in sorted(MEDIAN_KEPT)}.items()))), f, separators=(',', ':'))   # (route_lines, B1: where the routes' lines were taken straight through a split, and moved back off a kerb)
     traffic.clear(out)                                                               # (the other cars' lanes that lie on what the tiles draw)
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
     census(W, out)

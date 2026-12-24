@@ -17,7 +17,7 @@ import { API } from '../engine/hub.js';
 
 /** 100 m: of his positioned pictures near a built place, 144 lie within 100 m of it, one between 100 and 150, and the next only at the neighbours' (counted 23/12/2026) */
 export const R = 100, MIN = 3, PART = 0.1;
-/* The minutes of the pictures a place was built from, on the place's own clock, where its folder has no standpoints.js that says them. `hub`: how many hours the hub's stamp is ahead of that clock
+/* The minutes of the pictures a place was built from, on the place's own clock, where its folder has no standpoints.js that says them (there a standpoint may carry `hub` too). `hub`: how many hours the hub's stamp is ahead of that clock
    (0: the hub keeps the clock the telephone showed; the Canon of 2015 was left on Vietnam's) */
 export const PICTURED = [
   { place: 'pho-hue-oi', from: '2021-08-14T14:36', to: '2021-08-14T14:40', src: 'places/pho-hue-oi/EVIDENCE.md' },
@@ -62,7 +62,7 @@ export async function join(H, A = ATLAS) {
   const { pics, left } = measured(H.pics); H = { ...H, pics };   // (before anything else: no estimate gets past this line)
   const built = A.places.filter(p => p.level >= 1), REG = {}, STAND = [];
   for (const r of A.regions) { const o = r.page && JSON.parse(fs.readFileSync(`places/${r.page}/world/index.json`, 'utf8')).origin; REG[r.id] = { origin: o, tz: r.page ? (await import(`../places/${r.page}/meta.js`)).default.tz || 0 : 0 }; }
-  for (const p of built) for (const i of p.inside || []) { const f = `places/${i.scene}/standpoints.js`; if (fs.existsSync(f)) for (const s of (await import(`../${f}`)).STANDPOINTS) if (s.taken) STAND.push({ place: p.id, from: s.taken.slice(0, 16), to: s.taken.slice(0, 16), src: f }); }
+  for (const p of built) for (const i of p.inside || []) { const f = `places/${i.scene}/standpoints.js`; if (fs.existsSync(f)) for (const s of (await import(`../${f}`)).STANDPOINTS) if (s.taken) STAND.push({ place: p.id, from: s.taken.slice(0, 16), to: s.taken.slice(0, 16), src: f, ...(s.hub ? { hub: s.hub } : {}) }); }
   const seen = [...PICTURED, ...STAND].map(w => ({ ...w, a: shift(w.from, w.hub || 0), b: shift(w.to, w.hub || 0) }));
   const times = (p, day) => (p.times || []).some(t => holds(t, day)), all = Object.values(H.pics);
   /* where the places stand: the atlas's spots and points. A point that is itself a guess gives way to the middle of his own pictures round it: the thickest 100 m within a kilometre, in the place's times */

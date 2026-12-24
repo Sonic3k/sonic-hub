@@ -1,8 +1,8 @@
 {
-  "note": "The limits of a driven route's motion: the ONE place both read — the browser's checks (places/south-bay/checks.mjs, the routes driven on the page) and the bake (places/south-bay/data/world.py, through tools/route-feel.mjs: a route over one is held, the measure its reason). Change a limit here, never in either of them.",
+  "note": "The limits of a driven route's motion: the ONE place both read — the browser's checks (places/south-bay/checks.mjs, the routes driven on the page) and the bake (places/south-bay/data/world.py, through tools/route-feel.mjs: a route over one is held, the measure its reason). Change a limit here, never in either of them. straight.longestAtLeast: the conductor's choice of 23/12/2026, GUESSED: a route without straight.metres of straight is measured on its longest straight if that has these metres (a shorter one is mostly a crossing's approach and exit), else not measured, and said so.",
   "over": 0.6,
   "lean": 2.4,
-  "straight": { "metres": 400, "wheel": 2, "roll": 0.05, "side": 0.12, "yaw": 0.5 },
+  "straight": { "metres": 400, "longestAtLeast": 120, "wheel": 2, "roll": 0.05, "side": 0.12, "yaw": 0.5 },
   "swingsPerMin": 12,
   "wheelRate": 420,
   "sideJerk": 3.0,

@@ -13,6 +13,7 @@ import { launch, open as openPage } from '../../tools/lib.mjs';
 import { SWEEP, tally, linesOf } from '../../tools/walksweep.mjs';
 import { FLOOD, rowOf, ZONES_AT, SEEDS } from '../../tools/walkflood.mjs';
 import { ROUTE } from '../../tools/walkroute.mjs';
+import { straightOf } from '../../tools/route-feel.mjs';
 
 const PLACE = 'south-bay';
 const CEIL = { calls: 460, tris: 1.2e6, cabinCalls: 60, mb: 160, held: 49 };
@@ -53,16 +54,26 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   ok('no held route is offered', held.every(h => !routes.some(r => r.id === h.id) && !(listed.some(r => r.id === h.id)) && !fsx.existsSync(new URL(`./world/routes/${h.id}.json`, import.meta.url))), `${held.length} held, none offered`);
   ok('every route says what it joins: places and spots, the way, the stall at its end, where it starts', listed.length === routes.length && listed.every(labelled) && listed.every(named),
     `${listed.length} routes; ${listed.filter(r => !labelled(r) || !named(r)).map(r => r.id).join(', ') || 'all labelled and named by rule'}`);
+  // (B2, the conductor's ruling of 23/12/2026) where the test on a straight street is measured: every route with 400 m of straight in all on all of it, as before; the others on their longest, or named
+  const strs = listed.map(q => [q.id, straightOf(JSON.parse(fsx.readFileSync(new URL(`./world/routes/${q.id}.json`, import.meta.url))).straight)]), few = strs.filter(([, q]) => q.by !== 'all');
+  ok('the test on a straight street: a route with more than 400 m of straight is measured on all of it, one with less on its longest if that has 120 m, no other passes unnamed', FEEL.straight.metres === 400 && FEEL.straight.longestAtLeast === 120
+    && strs.every(([, q]) => q.by === (q.total > 400 ? 'all' : q.longest >= 120 ? 'longest' : 'none') && q.on.length === (q.by === 'all' ? q.on.length : q.by === 'longest' ? 1 : 0)), `${strs.length - few.length} on all their straights${few.map(([i, q]) => ` · ${i}: ${q.by === 'longest' ? 'its longest,' : 'NOT measured: longest'} ${Math.round(q.longest)} m`).join('')}`);
+  // (B2) no drive turns round on a street: nowhere does its line point back the way it came (150° and more) within 40 m of itself; the parking structure's own aisles, behind its gate, are no street
+  const roundAt = q => { const J = JSON.parse(fsx.readFileSync(new URL(`./world/routes/${q.id}.json`, import.meta.url))), p = J.pts, gate = J.ctl.find(c => c[1] === 2), inside = s => gate && (gate[0] > J.length / 2 ? s > gate[0] - 5 : s < gate[0] + 5), n = p.length / 2, S = [0], H = []; for (let i = 1; i < n; i++) { const dx = p[2 * i] - p[2 * i - 2], dz = p[2 * i + 1] - p[2 * i - 1]; S.push(S[i - 1] + Math.hypot(dx, dz) / 1000); H.push(Math.atan2(dz, dx)); }
+    for (let i = 0, j = 0; i < H.length; i += 4) { while (j < H.length - 1 && S[j + 1] - S[i] <= 40) j++; if (inside(S[i])) continue; for (let k = i + 1; k <= j; k += 2) if (Math.cos(H[k] - H[i]) < -0.866) return [Math.round(S[i]), Math.round(p[2 * i] / 1000), Math.round(p[2 * i + 1] / 1000)]; } return null; };
+  const rounds = listed.map(q => [q.id, roundAt(q)]).filter(([, v]) => v);
+  ok('no drive turns round on a street: its line never points back the way it came within 40 m', !rounds.length, `${listed.length} routes; ${rounds.map(([i, v]) => `${i} at ${v[0]} m (${v[1]}, ${v[2]})`).join(' · ') || 'none'}; ${((JSON.parse(fsx.readFileSync(new URL('./world/index.json', import.meta.url))).route_lines || {}).no_turning_round || []).length} ways across a divided road's middle not taken`);
   for (const r of routes) {
     if (!wanted(r.id) || ARRIVALS) continue;
-    const run = await page.evaluate(async ([id, ABOVE, LINE]) => {
+    const str = straightOf(JSON.parse(fsx.readFileSync(new URL(`./world/routes/${r.id}.json`, import.meta.url))).straight);
+    const run = await page.evaluate(async ([id, ABOVE, LINE, strOn]) => {
       const W = window.__world, D = W.drive(); W.route(id); W.setView('cabin');
       const R = D.route, st = D.state, at = (arr, s) => { let i = 0; while (i < R.n - 2 && R.s[i + 1] <= s) i++; return arr[i]; };
       const out = { t: 0, over: 0, lean: 0, redRun: [], stopsMin: {}, waitsRed: 0, top: 0, arrived: false, calls: 0, tris: 0, cabinCalls: 0, worst: '', off: 0, grade: 0, push: 0, pushAt: '', yTop: 0 };
       let gPrev = st.grade;
       // where the street is straight is the map's word, not the path's (routes.json: straight — the lane's own line turns
       // by no more than 0.6° within 20 m either way): what the car does there is what is held to account
-      const onStraight = s => R.straight.some(([a, b]) => s >= a && s <= b);
+      const onStraight = s => strOn.some(([a, b]) => s >= a && s <= b);
       const deg = 180 / Math.PI, feel = { straightM: R.straight.reduce((a, [p, q]) => a + q - p, 0), wheelOnStraight: 0, rollOnStraight: 0, sideOnStraight: 0, yawOnStraight: 0, swings: 0, moving: 0, pedal: 0, jerk: 0, wheelRate: 0, wheelRateFast: 0, sideJerk: 0, sideJerkAt: '' };
       let pSide = 0;
       let wLast = 0, wDir = 0, wBase = 0, aSide = 0, pAcc = 0, pWheel = 0, pHead = st.heading;
@@ -141,7 +152,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       out.feel = feel; out.events = R.ctl.length + R.turns.length; out.ahead = ahead.n;
       if (G) { gar.arrives = arrives; for (let k = 0; k < 200; k++) W.step(0.05); gar.armEnd = Math.max(...G.arms()); gar.gates = st.gates; gar.yEnd = st.y; gar.head = st.heading; gar.gate = !!gate; out.gar = gar; }
       out.tiles = W.tiles(); out.end = [st.x, st.z]; return out;
-    }, [r.id, FEEL.sideJerkAbove, FEEL.red.line]);
+    }, [r.id, FEEL.sideJerkAbove, FEEL.red.line, str.on]);
     // the same drive on an empty road (its cars taken off, and put on again after): the old sum, as it always was
     const alone = await page.evaluate(async id => {
       const W = window.__world, T = W.traffic(); if (!T) return null; const step = T.step, st = W.drive().state, out = { pedal: 0, jerk: 0, cars: 0, arrived: false }; T.step = () => {}; T.cars.length = 0;
@@ -153,8 +164,10 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
     ok(`${r.id}: never faster than the street allows`, run.over < FEEL.over, `over by at most ${run.over.toFixed(2)} m/s`);
     ok(`${r.id}: no leaning in the bends`, run.lean < FEEL.lean, `${run.lean.toFixed(2)} m/s² sideways at most`);
     const f = run.feel;
-    ok(`${r.id}: on a straight street the car goes straight`, f.straightM > FEEL.straight.metres && f.wheelOnStraight < FEEL.straight.wheel && f.rollOnStraight < FEEL.straight.roll && f.sideOnStraight < FEEL.straight.side && f.yawOnStraight < FEEL.straight.yaw,
-      `${Math.round(f.straightM)} m of straight street: the wheel within ${f.wheelOnStraight.toFixed(1)}° of the middle, the body within ${f.rollOnStraight.toFixed(2)}°, the nose turning ${f.yawOnStraight.toFixed(2)}° a second at most, ${f.sideOnStraight.toFixed(2)} m/s² sideways`);
+    // (B2: a route without 400 m of straight in all is measured on its longest one, or named as not measured: tools/route-feel.mjs straightOf)
+    if (str.by === 'none') console.log(`NOT MEASURED · ${r.id}: on a straight street the car goes straight — not measured: longest straight ${Math.round(str.longest)} m (${FEEL.straight.longestAtLeast} m asked)`);
+    else ok(`${r.id}: on a straight street the car goes straight`, f.wheelOnStraight < FEEL.straight.wheel && f.rollOnStraight < FEEL.straight.roll && f.sideOnStraight < FEEL.straight.side && f.yawOnStraight < FEEL.straight.yaw,
+      `${str.by === 'all' ? Math.round(str.total) : `its longest straight, ${Math.round(str.longest)}`} m of straight street: the wheel within ${f.wheelOnStraight.toFixed(1)}° of the middle, the body within ${f.rollOnStraight.toFixed(2)}°, the nose turning ${f.yawOnStraight.toFixed(2)}° a second at most, ${f.sideOnStraight.toFixed(2)} m/s² sideways`);
     const perMin = f.swings / (f.moving / 60);
     // (the sideways push may grow by 3 m/s³ at most: the brisk end of an ordinary change of lane — a hand sawing at the
     // wheel at speed gives far more; the hotel's streets stay under 1)
@@ -287,7 +300,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
      wind's clock runs with the world's */
   const plants = await page.evaluate(async () => {
     const W = window.__world; await W.route('esa-att'); const out = { spots: [] };   // (a route is loaded when chosen: wait for it)
-    for (const s of [330, 900, 1330]) {                                             // Mariposa under its figs; Nash under its palms
+    for (const s of [1330, 330, 900]) {                                             // (B2: the same three places, in the order of what stands there since the roadside is as it was SEEN: the first of the many trees, the last of the palms — Mariposa's north side and Lairport have no street trees)
       W.at(s); for (let w = 0; w < 120 && (w < 10 || !W.settled(1)); w++) { W.step(1e-6); await new Promise(f => setTimeout(f, 50)); } W.step(0.05); W.step(0.05);   // (the ground streams as the world steps: waited for without a step, nothing came near a spot two squares from the start)
       const near = W.near(), tiles = W.scene().getObjectByName('tiles'), e = W.eye(); let hidden = 0, pooled = 0, far = 0, nearest = 1e9;
       for (const g of tiles.children) {
@@ -375,7 +388,11 @@ if (process.env.PART === 'routes' || ARRIVALS) {
   const { insideOnly } = await import('../../engine/atlas.js');   // (a place that is only its inside for now: no spot and no point, so none can be asked of it; with a point it must have its spot like the rest)
   ok('places · every place of the atlas at level 1 or more has a spot (the atlas\'s or the bake\'s), but one that is only its inside for now', PL.every(p => p.spots.length > 0 || insideOnly(p)) && PL.filter(p => p.spots.length).length >= 6, PL.map(p => `${p.id}: ${p.spots.map(s => s.id).join(', ') || (insideOnly(p) ? 'only its inside' : 'NONE')}`).join(' · '));
   const cars = PL.filter(p => p.spots.some(s => s.car)), pairs = [];
-  for (const f of cars) for (const t of cars) if (f !== t) for (const sp of t.spots.filter(s => s.car)) pairs.push([f.id, t.id, sp.id]);
+  // (B2) a place whose row says `routes: homes` is joined only with the home he lived in at the time (world.py paired): the same rule, asked of the atlas here
+  const day = (d, end) => d.length === 4 ? d + (end ? '-12-31' : '-01-01') : d.length === 7 ? d + (end ? '-31' : '-01') : d, then = (a, b) => a.times.some(p => b.times.some(q => day(p.from) <= day(q.to, 1) && day(q.from) <= day(p.to, 1)));
+  const joined = (a, b) => { if (a.routes !== 'homes' && b.routes !== 'homes') return true; const home = a.routes === 'homes' ? b : a; return ['nhà', 'chỗ ở tạm', 'khách sạn'].includes(home.kind) && home.routes !== 'homes' && then(a, b); };
+  for (const f of cars) for (const t of cars) if (f !== t && joined(f, t)) for (const sp of t.spots.filter(s => s.car)) pairs.push([f.id, t.id, sp.id]);
+  ok('places · a place he went to from home is joined with the home he lived in then, and with no other', RJ.every(r => joined(ATL.places.find(p => p.id === r.fromPlace), ATL.places.find(p => p.id === r.toPlace))), `${PL.filter(p => p.routes === 'homes').length} such places, ${RJ.filter(r => [r.fromPlace, r.toPlace].some(i => ATL.places.find(p => p.id === i).routes === 'homes')).length} routes`);
   const has = ([f, t, sp]) => RJ.some(r => r.fromPlace === f && r.toPlace === t && r.toSpot === sp) || (IX.held || []).some(h => h.fromPlace === f && h.toPlace === t && h.toSpot === sp && h.why && h.why.length);
   const miss = pairs.filter(q => !has(q));
   ok('places · every ordered pair of car spots has a route or is held with why', miss.length === 0, `${pairs.length} pairs, ${RJ.length} routes offered, ${(IX.held || []).length} held${miss.length ? '; MISSING: ' + miss.map(q => q.join('→')).join(', ') : ''}`);
@@ -1183,6 +1200,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     { // (run 6, sides) where a street_trees row says `none` (seen, no tree there), the street's own rule stands no tree in its box
       const SJ = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))), none = (SJ.street_trees || []).filter(r => r.none && r.box);
       const inB = (x, z, b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3], left = none.map(r => SEEN4.p.filter(([ty, x, z]) => ty <= 1 && inB(x, z, r.box)).length);
+      // (B2) … and where it says `rows` (the trees seen there have rows of their own), every tree in its box is one of those rows'
+      const mine = [...(SJ.trees || []).map(q => q.at), ...(SJ.street_trees || []).flatMap(r => (r.at || []).filter(e => e && e.at).map(e => e.at))], byRows = (SJ.street_trees || []).filter(r => r.rows && r.box),
+        extra = byRows.flatMap(r => SEEN4.p.filter(([ty, x, z]) => ty <= 1 && inB(x, z, r.box) && !mine.some(at => Math.hypot(at[0] - x, at[1] - z) <= 2.5)).map(([, x, z]) => `${r.street} (${x.toFixed(0)}, ${z.toFixed(0)})`));
+      ok('where a row says the trees seen have rows of their own, no other tree stands', byRows.length >= 8 && extra.length === 0, `${byRows.length} stretches; other trees: ${extra.slice(0, 8).join(', ') || 'none'}`);
       ok('where a row says no street tree was seen, none stands', left.every(n => n === 0), none.map((r, i) => `${r.street} ${r.side} x ${r.box[0]}…${r.box[1]}: ${left[i]}`).join(' · ') || 'no such row');
     }
     { // (B1) every way between two of his places can be driven; and where a street splits into a pair of roadways (or a pair joins again) the car goes straight on:
@@ -1222,6 +1243,15 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         met++; const d = Math.abs((q[1] - z) * ux - (q[0] - x) * uz); if (d < least[0]) least = [d, `${id} and ${q[4]} at (${Math.round(x)}, ${Math.round(z)})`];
       }
       ok('no two of his ways run against each other in one lane: passing in opposite directions the cars\' middles are 2 m apart or more', met > 1000 && least[0] >= 2, `${met} meetings; the least ${least[0].toFixed(2)} m (${least[1]})`);
+    }
+    { // (B2) A BUILDING OF THE HOTEL PLACE'S BOX IS DRAWN ONCE: that place builds its own as plain blocks, but one with a row of what was SEEN is the tiles', and
+      // the place leaves out the ids the bake lists (streets.js HELD). So: each id listed has its outline in the tiles, no other of that place's buildings has, and each listed one has a row
+      const OSM = await import('../esa-el-segundo-2015/osm.js'), HELD = (await import('../esa-el-segundo-2015/streets.js')).HELD || [], ROWS = JSON.parse(fs.readFileSync(new URL('./data/frontage_seen.json', import.meta.url))).buildings;
+      const mids = []; for (const f of fs.readdirSync(new URL('./world/tiles/', import.meta.url))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number); if (ti < -1 || ti > 1 || tj < -1 || tj > 0) continue;
+        for (const b of JSON.parse(fs.readFileSync(new URL('./world/tiles/' + f, import.meta.url))).b || []) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 2; i + 1 < b.length; i += 2) { const x = ti * 500 + b[i] / 10, z = tj * 500 + b[i + 1] / 10; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } mids.push([x0, x1, z0, z1]); } }
+      const inTiles = o => { const X = o.filter((v, i) => !(i % 2)), Z = o.filter((v, i) => i % 2), q = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)]; return mids.some(m => m.every((v, i) => Math.abs(v - q[i]) < 0.8)); };
+      const twice = OSM.BUILDINGS.filter(([id, , , , o]) => !HELD.includes(id) && inTiles(o)).map(b => b[0]), gone = OSM.BUILDINGS.filter(([id, , , , o]) => HELD.includes(id) && !inTiles(o)).map(b => b[0]), bare = HELD.filter(id => !ROWS[id]);
+      ok('the hotel place\'s streets: a building SEEN from the street is drawn once, by the tiles, from its row; the others once, by that place', HELD.length >= 10 && !twice.length && !gone.length && !bare.length, `${HELD.length} of ${OSM.BUILDINGS.length} the tiles'; twice: ${twice.join(', ') || 'none'}; in neither: ${gone.join(', ') || 'none'}; without a row: ${bare.join(', ') || 'none'}`);
     }
     { // (B0c) THE CENSUS (tools/census.mjs): what the committed world holds, counted from its tiles, against the last accepted world's (data/census-base.json):
       // whatever fell has its cause and its source written (data/census-falls.json), down to the figure it fell to — or this fails. So nothing he had is lost without a word

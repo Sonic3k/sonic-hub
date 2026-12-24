@@ -237,7 +237,7 @@ export function makeBuilder() {
     if (!t.n && t.h) for (const g of t.h) flat.up(Y.base, BASE[t.g ? 1 : 0], g.map(v => v / 10), ox, oz, 1);   // (h: the tile's square with the open cuts taken out of it — world.py ground_with_cuts —, as triangles in decimetres)
     else if (!t.n) flat.up(Y.base, BASE[t.g ? 1 : 0], [0, 0, T, 0, T, T, 0, T], ox, oz, 1);          // (n: nothing under — a place that lays its own ground and takes only the streets)
     for (const u of t.u || []) poly(flat, Y.use, USE[u[0]], u, 1, ox, oz, 1);
-    for (const a of t.a || []) poly(flat, Y.area + (a[0] === 1 ? 0.01 : 0), AREA[a[0]], a, 1, ox, oz, 1);
+    for (const a of t.a || []) poly(flat, a[0] & 16 ? -0.012 : Y.area + (a[0] === 1 ? 0.01 : 0), AREA[a[0] & 15], a, 1, ox, oz, 1);   // (B2: + 16, a lot's front on the ground the hotel place lays under itself: over that place's asphalt, −0.018, under its drives)
 
     /* paved ribbons: service ways, runways */
     for (const r of t.r || []) {
@@ -904,6 +904,7 @@ export function makeBuilder() {
           continue;
         }
         if (gTex) { walls.wall(bx, bz, ax, az, 0, gTex, c, u1, u0, vG0, vG1); walls.wall(bx, bz, ax, az, gTex, g, c, u1, u0, vG1 - 0.004, vG1 - 0.002); }
+        else if (kind === 4 && X && X.length > 17 && (X[17] & 16777216)) { const vF = 1 - (ROWOF[5] * 2 + 1) / ROWS; walls.wall(bx, bz, ax, az, 0, h, c.map(v => v * 1.12), u1, u0, vF - 0.004, vF - 0.002); continue; }   // (B2, a row's make 'flat wall') brick, block or a tilt-up's panels: a shed's walls plain, not ribbed metal — its doors and windows are the makes' alone
         else walls.wall(bx, bz, ax, az, 0, g, c, u1, u0, vG0, floors ? vG1 : vG0 + (vG1 - vG0) * Math.min(1, h / S.g));
         for (let f = 0; f < floors; f++) walls.wall(bx, bz, ax, az, g + f * fh, g + (f + 1) * fh, c, u1, u0, vU0, vU1);
       }
@@ -1028,6 +1029,14 @@ export function makeBuilder() {
           const m = (k + 1) % n, ax0 = P[2 * k], az0 = P[2 * k + 1], bx0 = P[2 * m], bz0 = P[2 * m + 1], L0 = Math.hypot(bx0 - ax0, bz0 - az0); if (L0 < 0.3) continue;
           const o0 = 0.02, ox0 = (bz0 - az0) / L0 * o0, oz0 = -(bx0 - ax0) / L0 * o0;
           flatW(bx0 + ox0, bz0 + oz0, ax0 + ox0, az0 + oz0, h - 0.55, h + 0.02, AC); if (floors > 0) flatW(bx0 + ox0, bz0 + oz0, ax0 + ox0, az0 + oz0, top1 - 0.55, top1 + 0.25, AC);
+        }
+        if ((MK & 8388608) && main) for (let k = 0; k < n; k++) {                               // (B2) ONE band round the block at its parapet, 1.1 m deep (accent2 where the canopies have the accent)
+          const m = (k + 1) % n, ax0 = P[2 * k], az0 = P[2 * k + 1], bx0 = P[2 * m], bz0 = P[2 * m + 1], L0 = Math.hypot(bx0 - ax0, bz0 - az0); if (L0 < 0.3) continue;
+          const o0 = 0.02, ox0 = (bz0 - az0) / L0 * o0, oz0 = -(bx0 - ax0) / L0 * o0; flatW(bx0 + ox0, bz0 + oz0, ax0 + ox0, az0 + oz0, h - 1.1, h + 0.02, MK & 64 ? AC2 : AC);
+        }
+        if (MK & 33554432) for (let s0 = 1.2; s0 + 2.6 < L - 0.6; s0 += 4.2) {                  // (B2) a row of windows along the front, dark glass in a thin frame with two mullions
+          const y1 = Math.min(3.1, h - 0.7); panel(s0 - 0.06, s0 + 2.66, 1.04, y1 + 0.06, 0.035, AC.map(v => v * 0.45)); panel(s0, s0 + 2.6, 1.1, y1, 0.04, GLASS);
+          for (const q of [0.87, 1.73]) panel(s0 + q - 0.03, s0 + q + 0.03, 1.1, y1, 0.045, AC.map(v => v * 0.45));
         }
         if (MK & 8) for (let s0 = 0.4; s0 < L - 0.2; s0 += 3.1) panel(s0 - 0.07, s0 + 0.07, hb, h, 0.06, AC);   // full-height dark battens framing the window groups
         if (MK & 16) for (let s0 = 1.0, k = 0; s0 + 3.0 < L - 0.5; s0 += 6.2, k++) {   // full-height panels of stacked stone between the bays of glass
@@ -1185,7 +1194,7 @@ export function makeBuilder() {
     // (run 4, sides) a closing a row lays along a walk's back (frontage.py closes): kind 7 a stucco wall with its cap, 8 a split-face
     // block wall, 9 a breeze-block screen, 10 a cable railing; bits 5–9 its colour (CLOSE_COL, 0 the kind's own), bits 10– how high
     // its foot stands (dm: a fence on a retaining wall)
-    const CLOSE_COL = [null, '#cdb58f', '#d4b29a', '#202020', '#ecebe4', '#c7aa80', '#4b3527', '#e9dfc6', '#8c3f2e', '#c4ae88', '#8fb5ad', '#33482c', '#2f4a2a', '#e6cdb8', '#5a7088'].map(c => c && hex(c));   // (run 5: 13 a smooth light pinkish-tan stucco — the conductor 18:08)   // (run 4: 11 red-tipped — a dark green body, its top rust-red; 12 dark green, a clipped hedge)
+    const CLOSE_COL = [null, '#cdb58f', '#d4b29a', '#202020', '#ecebe4', '#c7aa80', '#4b3527', '#e9dfc6', '#8c3f2e', '#c4ae88', '#8fb5ad', '#33482c', '#2f4a2a', '#e6cdb8', '#5a7088', '#9ea2a2'].map(c => c && hex(c));   // (run 5: 13 a smooth light pinkish-tan stucco — the conductor 18:08)   // (run 4: 11 red-tipped — a dark green body, its top rust-red; 12 dark green, a clipped hedge)
     /* (A1) each piece of a wall or fence stops a walker with the thickness it is drawn by (FENCE_HW, half of it; FENCE_EXT how
        far it is drawn past its ends). (A1e) What is drawn is what is walked, where a piece lies over a way of this tile:
          · over a drive (a service way) for half its length or more it is a GATE, drawn shut, and shut (noted in `gates`);
