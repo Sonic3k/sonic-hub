@@ -1,5 +1,5 @@
-"""python3 bake.py <set,…> <hours,…> [spp] [out folder] [again]: a set of rooms and how light falls in it, as files for the page (engine/glow.js reads them)"""
-import base, sys, os, json, time, ctypes, numpy as np
+"""python3 bake.py <set,…> <hours,…> [spp] [out folder] [again [x0,z0,x1,z1;…]]: a set of rooms and how light falls in it, as files for the page (engine/glow.js reads them)"""
+import base, sys, os, json, time, ctypes, cv2, numpy as np
 from glowpack import *; from glow import look; import skins, lights, after; from plan import *
 M = skins.M; W = {'sanh': 2048, 'tren': 2048}                                          # the page's width, else 1024
 G_, U_ = (0., H), (UP, UP + U.H)
@@ -34,14 +34,21 @@ def whole(m, V):
 def finish(name, h, pl, m, im, V, b):
     """what is worked on the light once it has been followed, and the files of an hour"""
     V = whole(m, V); g = lights.EXPO[h]; ap = apertures(pl.sc, Z[name], g); im, V = after.through(pl, im, V); im = after.even(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(b, h, im * g, V * g, scale=top, q=100, lamps=lights.GLOW[h], extra=dict(eye=ap)); return ap
-def bake(name, hours, spp, out, again=False):
-    """again: the light as it was followed last time (kept beside the working folder), only finished anew"""
+def part(pl, m, im, V, boxes, spp=1200):
+    """what stands in these boxes (x0, z0, x1, z1) followed anew, all else as it was: for a lamp that was moved. Each spot takes the mean of the near ones that face the same way, so one caught inside something takes theirs"""
+    from scipy.spatial import cKDTree; ins = lambda X: np.any([(X[:, 0] > a) & (X[:, 2] > b) & (X[:, 0] < c) & (X[:, 2] < d) for a, b, c, d in boxes], 0); im, V = im.copy(), V.copy()
+    def lit(X, N, n): L, b = pl.sc.points(X, N, n, 5); g = (b < .35) & np.isfinite(L).all(1); q = np.c_[X, N * 2]; d, j = cKDTree(q[g]).query(q, k=min(12, int(g.sum()))); e = np.exp(-(d / np.maximum(.05, d[:, :1] * 1.5)) ** 2)[..., None]; return (L[g][j] * e).sum(1) / e.sum(1)
+    (r, c), X, N, mi, _ = pl.where(); w = ins(X); r, c = r[w], c[w]; im[r, c] = lit(X[w] + N[w] * 6e-4, N[w], spp); on = pl.tri >= 0; k = np.zeros(on.shape, np.uint8); k[r, c] = 1; k = (cv2.dilate(k, np.ones((9, 9), np.uint8)) > 0) & ~on; im[k] = fill(im, on, 4)[k]       # (and the seams round them)
+    i = np.flatnonzero(~pl.on & ins(m['P'])); T = m['T']; q = np.zeros((len(m['P']), 3)); n = np.zeros(len(q)); [(np.add.at(q, T[:, j], m['P'][T].mean(1)), np.add.at(n, T[:, j], 1)) for j in range(3)]; P = m['P'][i]; V[i] = lit(P + (q[i] / np.maximum(n[i], 1)[:, None] - P) * .06 + m['N'][i] * 6e-4, m['N'][i], spp // 2); print(f'  followed anew: {len(r)} points of the page, {len(i)} corners', flush=True); return im, V
+def bake(name, hours, spp, out, again=False, boxes=()):
+    """again: the light as it was followed last time (kept beside the working folder), only finished anew; with boxes: what stands in them followed anew too"""
     import see; t = time.time(); k = see.make(name); m = k.done(); os.makedirs(out, exist_ok=True); pl = Place(m, M, base.TEX, W.get(name, 1024), 2048, 1 if name == 'sanh' else 1.3, Zoner(Z[name])); b = f'{out}/{name}'; pl.shapes(b + '.glow', heads(Z[name])); json.dump([[round(float(v), 3) for v in s] for s in m['solids']], open(f'{out}/{name}-solids.json', 'w'))
     for h in hours:
         q = lights.hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, lights.LAMPS[h]), lights.portals(name), .35); keep = f'{base.OUT}/light-{name}-{h}.npz'
         if again: d = np.load(keep); im, V, pl.tri = d['im'].astype(np.float32), d['V'], d['tri']; assert len(V) == len(m['P']), 'other shapes than the light was followed on'
-        else: im, V = pl.light(max(16, spp // 3), max(16, spp // 3), 5); im, V = pl.again(im, whole(m, V), spp, spp, 4); np.savez(keep, im=im.astype(np.float16), V=V.astype(np.float32), tri=pl.tri)
+        if again and boxes: im, V = part(pl, m, im, whole(m, V), boxes); np.savez(keep, im=im.astype(np.float16), V=V.astype(np.float32), tri=pl.tri)
+        if not again: im, V = pl.light(max(16, spp // 3), max(16, spp // 3), 5); im, V = pl.again(im, whole(m, V), spp, spp, 4); np.savez(keep, im=im.astype(np.float16), V=V.astype(np.float32), tri=pl.tri)
         print(name, h, finish(name, h, pl, m, im, V, b), round(time.time() - t), 's', flush=True)
 if __name__ == '__main__':
-    import rooms; S_ = ['sanh', *rooms.SETS]; A = [a for a in sys.argv[1:] if a != 'again']
-    [bake(n, A[1].split(','), int(A[2]) if len(A) > 2 else 48, A[3] if len(A) > 3 else base.WORK + '/w', 'again' in sys.argv) for n in (S_ if A[0] == 'all' else A[0].split(','))]
+    import rooms; S_ = ['sanh', *rooms.SETS]; A = sys.argv[1:]; J = A.index('again') if 'again' in A else len(A); B = [tuple(map(float, b.split(','))) for b in ' '.join(A[J + 1:]).split(';') if b.strip()]; g_ = J < len(A); A = A[:J]
+    [bake(n, A[1].split(','), int(A[2]) if len(A) > 2 else 48, A[3] if len(A) > 3 else base.WORK + '/w', g_, B) for n in (S_ if A[0] == 'all' else A[0].split(','))]

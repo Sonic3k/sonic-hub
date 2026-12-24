@@ -286,8 +286,10 @@ def shell(k, y1=3.75, up=True):
     plane(k, a, c, 29.35, d, q, y1, lm=0); plane(k, 29.35, c, b, d, q, 7.55, lm=0); face(k, 'W', 29.35, c, d, q, y0=y1, y1=7.6, lm=0); face(k, 'S', -8.6, a, b, 'shellin', y0=-.1, y1=y1, lm=0); plane(k, a, c, b, d, q, -1.0, up=False, lm=0)
     for xd in (R1.DOOR, R2.DOOR):                                                    # the two rooms behind open doors, for the light on the leaves that stand in them
         for f, p, a0, a1 in (('S', -8.55, xd - 1.3, xd + 1.3), ('E', xd - 1.3, -8.55, -7.46), ('W', xd + 1.3, -8.55, -7.46)): face(k, f, p, a0, a1, 'litroom', y0=0, y1=H, lm=0)
-        plane(k, xd - 1.3, -8.55, xd + 1.3, -7.46, 'litroom', H, up=False, lm=0); plane(k, xd - 1.3, -8.55, xd + 1.3, -7.46, 'litroom', 0, lm=0); k.lamp('panel', 1, (xd - .35, H - .05, -8.4), (.7, 0, 0), (0, 0, .5))
+        plane(k, xd - 1.3, -8.55, xd + 1.3, -7.46, 'litroom', H, up=False, lm=0); plane(k, xd - 1.3, -8.55, xd + 1.3, -7.46, 'litroom', 0, lm=0); k.lamp('panel', 1, (xd - .35, H - .05, -8.4), (.7, 0, 0), (0, 0, .5)); [k.lamp('panel', 1, (xd + q, H - .05, -8.4), (.5, 0, 0), (0, 0, .5)) for q in (-1.22, .72)]      # (one between the leaves, one behind each)
     for x0, x1 in ((-15.2, -4.25), (4.25, 9.3)): plane(k, x0, Z1 + .3, x1, d + .02, q, 3.05, lm=0)
 def all_(vase=True):
-    k = Kit(lm=26, small=.05); shell(k); hall(k, vase); service(k); waiting(k); corridor(k); east(k); stairs(k); return k
+    k = Kit(lm=26, small=.05); shell(k); hall(k, vase); service(k); waiting(k); corridor(k); east(k); stairs(k)
+    for xd in (R1.DOOR, R2.DOOR): face(k, 'N', -7.455, xd - 1.3, xd + 1.3, 'litroom', [(xd - .67, xd + .67, 0, 2.17)], y0=0, y1=H, lm=0)      # (the rooms' own wall beside the doors: without it the leaves look into the back of the corridor's)
+    return k
 if __name__ == '__main__': k = all_(); m = k.done(); print(len(m['T']), 'triangles', len(m['lamps']), 'lamps', len(m['solids']), 'solids')

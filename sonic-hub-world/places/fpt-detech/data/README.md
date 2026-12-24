@@ -21,5 +21,6 @@ python3 pics.py                                   # once
 python3 see.py sanh sang out.jpg 620 24 "0,1.6,9>0,1.2,-4@70"
 python3 bake.py all sang,chieu,toi 36 out/w       # rooms: a minute an hour each; the ground floor: a quarter of an hour each, on two cores
 node places/fpt-detech/data/make/ngoai.mjs out/ngoai && python3 ngoai.py out/ngoai ../../world       # after a build of the site
+python3 bake.py sanh sang 36 out/w again "-10.4,-8.3,-8.7,-7.36"                              # a lamp was moved: only what stands in the box (x0,z0,x1,z1) is followed anew
 python3 ship.py out/w
 ```
