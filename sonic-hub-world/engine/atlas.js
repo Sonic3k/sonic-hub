@@ -86,7 +86,7 @@ export const whatAt = (p, when) => { const t = timeAt(p, when); return t ? t.wha
 export function nearestTime(p, when) {
   let best = null, bd = Infinity; for (const t of timesOf(p)) { const d = distTo(t, when); if (d < bd) { bd = d; best = t; } } return best;
 }
-/** a region that stands whole whatever the date (a city whose streets were all built as of one month): its `stands` { from, to: the years it may be seen in; as: that month }. There the times of a place say when he was
+/** a region that stands whole whatever the date (a city whose streets were all built as of one month): its `stands` { from, to: the years it may be seen in; as: that month; every: something in it was built for each of those years, so each can be gone to, whether he was there then or not }. There the times of a place say when he was
     there, not when the place was, and one may go to it on any date. null: a region of places with their own times */
 export const standsOf = (reg, A = ATLAS) => { const r = typeof reg === 'string' ? region(reg, A) : reg; return (r && r.stands) || null; };
 /** may one go to that place on that date */
@@ -95,6 +95,7 @@ export const openAt = (p, when, A = ATLAS) => !!standsOf(p.region, A) || activeA
 export function yearsOf(reg, A = ATLAS) {
   const id = typeof reg === 'string' ? reg : reg && reg.id, st = standsOf(id, A), s = new Set();
   for (const p of placesOf(id, A)) for (const t of p.times || []) for (const y of yearsOfTime(t)) s.add(y);
+  if (st && st.every) for (let y = +st.from; y <= +st.to; y++) s.add(y);
   return [...s].filter(y => !st || (y >= +st.from && y <= +st.to)).sort((a, b) => a - b);
 }
 /** the years of a region in which a place has a time of its own */

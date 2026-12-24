@@ -1,0 +1,291 @@
+# Phố Quán Thánh, front by front, from Hàng Đậu west to Thanh Niên. s: metres along the street's middle from its east end.
+side north 8.7
+9-17       4/16   #e6dcc4 g_shop+g_glass u_alu,u_alu,u_alu,u_board t_parapet b=glass
+17-21.3    4/15.6 #e9e5da g_glass       u_win         t_tin   b=glass
+21.3-25    4/17   #eef0ee g_glass       u_balus       t_tin   b=glass
+25-28.2    4/16   #e6dcc2 g_glass       u_iron        t_tin   b=glass
+28.2-30.6  2/10   #e2ddd0 g_shop        u_win         t_hip   r=clay
+30.6-35    1/7.4  #cfa85a g_pho         u_shut        t_hip   r=old b=pho
+35-39      1/7.4  #c79f52 g_cafe        u_shut        t_hip   r=old b=cafe
+39-41.2    2/10.5 #c3b492 g_shop        u_bare        t_tin
+41.2-45    2/12   #e8e0c8 g_shop        u_arch        t_ped   b=silk
+45-51.4    1/9.6  #d8d2c8 g_shop        u_board       t_tin   b=work
+51.4-56    2/10.4 #cdbf9a g_roller+g_house u_win      t_hip   -2005 r=clay
+51.4-56    5/20   #eef0f2 g_sheet       u_balus       t_balus 2006-
+56-59.3    2/11   #d9dad6 g_shop        u_win         t_parapet
+59.3-65    2/11.4 #d9dbd8 g_glass       u_arch        t_parapet b=glass
+65-74      1/8.4  #8f8a80 g_shop        u_tin         t_tin
+74-78.6    1/8.4  #b9c2b4 g_shop        u_cage2       t_parapet
+78.6-80.4  0/4.2  #c65a50 g_shop        -             -
+80.4-83.6  1/8.6  #b9bfb9 g_shop        u_cage2       t_parapet
+83.6-87.2  1/9    #c98a80 g_shop        u_board       t_parapet
+87.2-98.4  1/7.6  #d9b45c g_glass       u_shut        t_hip   r=clay b=quarter
+98.4-101.4 1/8    #cfc08f g_shop        u_win         t_hip   r=clay
+101.4-104.2 2/10  #6b645d g_glass       u_win,u_tin   t_parapet b=glass
+104.2-108  3/13   #c7bca4 g_shop        u_balus       t_tin
+108-112    4/16   #d8cfba g_shop        u_balus       t_parapet
+112-115.3  0/4.6  #b9b48f g_gate        -             t_hip   r=tin
+115.3-122.6 1/7.6 #cdb27a g_shop+g_pho  u_shut        t_hip   -2008 r=clay
+117.5-122.6 4/15.6 #f1f1ef g_hotel      u_french      t_parapet @8.7-13 2009- b=hotel
+117.8-122.4 9/33  #f1f1ef u_french      u_french      t_parapet @13-27 2009- around
+122.6-125  2/8.6  #7b6f62 g_shop        u_wood        t_parapet
+125-128    2/9    #b59a5c g_cafe        u_balus       t_parapet b=cafe
+128-133    1/7.3  #cbab63 g_shop        u_shut        t_hip   r=old
+133-138.5  1/7.6  #b98f45 g_shop        u_wood        t_hip   r=old
+138.5-141  1/7.4  #9aa09c g_shop        u_tin         t_hip   r=tin
+141-149    1/6.4  #dcbc6c g_shop+g_glass u_win        t_hip   r=clay
+149-157    1/7.4  #dfe2e0 g_shop        u_alu         t_hip   r=tin b=work
+157-160.2  1/7.2  #a9aaa4 g_glass       u_win         t_parapet b=glass
+160.2-166.4 4/15  #d9b9a4 g_glass       u_balus       t_tin   b=glass
+166.4-171  1/7    #cbbf9f g_shop        u_win         t_hip   r=clay
+171-173.3  1/7.8  #7b5c45 g_shop        u_wood        t_hip   r=clay
+173.3-177.7 1/7.6 #d9ae4e g_shop        u_wood        t_ped   r=old
+177.7-181  2/11.8 #b5bdb0 g_shop        u_alu,u_tin   t_tin
+181-185    2/9.2  #d8d3c5 g_pho         u_tin,u_win   t_parapet b=pho
+185-188.2  4/16   #e7dcc0 g_glass       u_balus       t_balus b=glass
+188.2-191.6 3/13.6 #eff0ee g_glass      u_glass       t_parapet b=glass
+191.6-195.3 3/12.4 #dcc8a2 g_glass      u_balus       t_balus b=glass
+195.3-201.2 3/13  #dfc3b0 g_glass       u_iron        t_hip   r=clay b=glass
+201.2-205.2 3/12.7 #d6cdb8 g_shop       u_win         t_rail  b=silk
+205.2-210  2/10   #5f5b5a g_glass       u_wood        t_hip   r=clay b=glass
+222-228.6  4/17   #d9dfd6 g_glass+g_pho u_board,u_balus,u_balus,u_balus t_parapet b=glass
+229-233.4  4/14   #f0f1f0 g_shop        u_balus       t_parapet
+233.4-242.8 2/9   #c9b58a g_shop+g_pho  u_win         t_hip   r=clay
+242.8-248.6 2/10  #cfbf98 g_roller+g_shop u_win       t_hip   -2009 r=clay
+242.8-248.6 8/32  #dfe2e2 g_glass       o_band        t_parapet 2010- b=glass
+248.6-252.6 1/8.4 #4a4a4e g_glass       u_glass       t_parapet b=glass
+252.6-258.2 1/8.6 #dcb45a g_shop        u_shut        t_ped   r=clay
+270-275.4  2/10   #eeeeea g_glass       u_win         t_parapet b=glass
+275.4-280.2 4/17.5 #e6dfcf g_glass      u_balus       t_parapet b=glass
+281.6-286.4 4/17.4 #ecebe6 g_shop       u_glass       t_tin
+286.4-293.4 1/9   #dfbc62 g_shop        u_shut        t_ped   r=clay b=silk
+293.4-298  1/8    #dcb75e g_pho         u_balus       t_hip   r=old b=pho
+298-305    3/12.6 #cfdbe2 g_shop        u_bare,u_balus,u_balus t_rail
+305-308.6  4/15   #b9c7cf g_shop        u_balus       t_tin
+308.6-314  1/8    #dba93f g_shop+g_folding u_shut     t_hip   r=old
+315.4-321.5 3/14.5 #6f9fc0 g_glass      u_cage,u_cage,u_bare t_tin b=glass
+321.5-323.4 2/10  #7b7a76 g_shop        u_bare        t_parapet
+323.4-328  1/6.5  #d3a94a g_shop        u_win         t_hip   r=clay
+328-332.5  1/8    #e7e7e2 g_shop        u_board       t_parapet
+332.5-341.6 1/7   #dfe4ea g_glass       u_board       t_hip   b=glass r=tin
+342-352    1/8.4  #a08a62 g_pho+g_shop  u_win         t_hip   r=old
+360-374    2/10   #cbb48a g_shop+g_roller u_win       t_hip   -2010 r=clay
+360-374    5/20   #4f7f6a b_foot        b_net         b_top   2011-2012 r=bare
+360-374    7/30   #e6d3a4 o_lobby       u_board,o_band,o_band,o_band,o_band,o_band,o_band t_parapet 2013- b=glass
+380-395.6  1/8    #cdb58a g_roller+g_shop+g_folding u_win t_hip -2003 r=clay
+380-395.6  4/17.8 #f0f0ea g_sheet+o_lobby+g_roller u_french t_parapet 2004-
+397.4-411  4/17   #e3d8bb g_shop        u_balus       t_balus b=silk
+keep 411-490
+490-493    2/9    #c97a70 g_shop        u_win         t_parapet
+493-501    3/12.6 #cdbfa4 g_shop+g_glass u_win        t_rail
+wall 501.5-506 w_gate #d9d28a @8.7
+506-512.4  2/8.8  #e7dfc8 g_shop        u_alu         t_hip   r=flat
+512.4-518  2/9.4  #cbb994 g_cafe        u_balus       t_parapet b=cafe
+518-524    3/11.5 #e2d6b4 g_shop        u_balus       t_parapet
+524-540    3/12.4 #d8c9a6 g_shop+g_glass+g_shop+g_pho u_balus t_tin
+keep 540-582
+583-605    9/34   #f2f3f1 o_lobby+g_glass u_alu       t_parapet @8.7-34 around b=glass
+627-643    2/9.6  #cdb78e g_shop+g_pho+g_roller u_win t_hip   -2008 r=clay
+627-643    4/17   #e9ecea g_glass       u_board,u_alu,u_alu,u_alu t_parapet 2009- b=glass
+643-647    2/9    #9fb8bc g_shop        u_win         t_tin
+647-650    4/14.6 #c98f3e g_shop        u_balus       t_tin
+650-654.6  3/11.6 #dfe3e0 g_shop        u_win         t_tin
+654.6-663  3/13   #d8cbac g_shop+g_pho  u_balus       t_tin
+keep 663-677
+678-688.6  3/13.4 #e3d7ba g_shop+g_glass+g_shop u_balus t_tin b=glass
+692.5-695.8 1/8.2 #e8ddbd g_glass       u_win         t_hip   r=clay b=glass
+695.8-700.2 4/17  #eef1f2 o_lobby       u_glass       t_parapet b=glass
+700.2-705.4 3/13  #dcca9c g_shop        u_win         t_parapet
+705.4-713  2/9.6  #9fb9cc g_shop        u_win         t_hip   r=tin
+713-722    1/7.6  #d4cfc3 g_shop        u_win         t_hip   r=tin
+722-732.4  2/10.6 #c99b4a g_shop+g_glass u_glass,u_balus t_tin b=glass
+739.5-748  0/4    #a99f86 g_pho         -             t_hip   r=tin b=pho
+748-752.4  2/10.4 #d3b562 g_shop        u_glass,u_bare t_tin
+752.4-758.4 1/8   #cdbb92 g_shop        u_win         t_hip   r=clay
+758.4-764.8 4/15.4 #e5dcb8 g_glass      u_balus       t_parapet b=glass
+764.8-772.4 1/8.4 #7a7d80 g_shop+g_glass u_bare       t_parapet b=glass
+773-785    1/8.2  #cfc9b5 g_gate+g_shop u_cage2       t_hip   @12-22 r=clay
+785-789.4  3/13   #ece8dc g_house       u_iron        t_parapet @12-24
+wall 789-805 w_screen #ece2c6 @8.7
+gate 805-809 w_gate #ece2c6 @8.7
+wall 809-813 w_screen #ece2c6 @8.7
+791-805.6  1/10.6 #e6dcc0 i_french      i_french      t_villa @18-32 r=steep around
+813.4-821  1/6.4  #c06a60 g_pho         u_board       -       b=pho
+821-838.2  2/10   #cdb78e g_house+g_shop u_win        t_hip   -2001 r=clay
+821-838.2  7/30   #e3e6e6 g_sheet+o_lobby u_alu       t_parapet @10-34 2002- around
+838.5-843.4 1/7.6 #d8cfba g_glass       u_french      t_neo   b=glass
+843.4-846  1/7.6  #d3ab55 g_shop        u_shut        t_hip   r=clay
+846-849    2/10   #cfc4a4 g_shop        u_win         t_parapet
+849-854    0/5.4  #dcb75c g_planks      -             t_ped   r=old
+854-859.4  3/12.6 #e6dcc0 g_glass       u_arch,u_alu,u_tin t_parapet b=glass
+878-884.4  1/7.8  #cf9c48 g_shop+g_cafe u_shut        t_hip   r=clay
+884.4-888.2 1/7   #c7b588 g_shop        u_win         t_hip   r=clay
+888.2-893.4 1/7.6 #cdb47c g_shop        u_shut        t_hip   -2007 r=clay
+888.2-893.4 6/25  #eef0ee g_glass       o_band        t_parapet 2008- b=glass
+893.4-902  0/4.8  #b87a5c g_cafe        -             t_tile  r=clay b=cafe
+902-910    1/8.2  #e2cf86 g_shop        u_win         t_parapet b=silk
+910-914    2/10   #b5b7b2 g_glass       u_win         t_parapet b=glass
+914-918    3/13   #c9c3b2 g_shop        u_alu         t_parapet
+918-923    2/10   #c9bc9c g_shop        u_win         t_tin   -2010
+918-923    5/19   #aeb4b8 g_glass       u_glass       t_parapet 2011- b=glass
+923-932.6  3/13.4 #cfc9bb g_glass       u_french      t_balus b=glass
+932.6-937  2/8.4  #c49d58 g_shop        u_cage        t_hip   r=clay
+937-942.6  1/8    #d9b258 g_shop+g_folding u_shut     t_hip   r=clay
+942.6-948  0/4.4  #cdb98c g_shop        -             t_hip   r=tin
+wall 948-951.6 w_wall #ecd08a @9 h=4.6
+gate 951.6-956 m_gate #ecd08a @9 h=5.4
+wall 956-960.6 w_wall #ecd08a @9 h=4.6
+gate 960.6-965 m_gate #ecd08a @9 h=5.4
+wall 965-966.4 w_wall #ecd08a @9 h=4.6
+966.4-971.6 2/10  #c8a35c g_shop+g_glass u_arch       t_hip   r=clay
+971.6-978  1/8    #55555a g_glass       u_board       t_parapet b=glass
+978-988.6  1/9    #e2c474 g_shop        u_shut+u_arch t_neo   r=clay
+988.6-992  1/8.6  #cdbd92 g_shop        u_win         t_hip   r=clay
+992-1000   0/6.2  #cfc097 g_sheet+g_shop -            t_hip   r=clay
+1000-1006  1/6.6  #cf8f4a g_shop        u_wood        t_hip   r=clay
+1006-1015  3/11.8 #cbbd9b g_shop+g_glass u_balus      t_parapet b=glass
+1015-1019.2 3/11.2 #e6e8ea g_glass      u_glass       t_parapet b=glass
+1019.2-1025 4/13.6 #d5c6a2 g_shop       u_balus       t_tin
+1025-1032.4 2/10  #d3bf8f g_shop        u_win         t_tin   -2008
+1025-1032.4 5/22  #e9edec g_glass       u_board,u_glass t_parapet 2009- b=glass
+1033.6-1041 4/17  #e5cf9c g_sheet+g_shop u_balus      t_hip   r=clay
+1041-1049  3/13   #dccba0 g_shop+g_glass u_win        t_tin   -2011
+1041-1049  6/26   #f3f3f1 g_glass       u_french      t_balus 2012- b=glass
+1050-1078  1/8    #d9b35a i_state       i_state       t_villa @24-38 -2010 r=clay around
+1050-1070  2/11.6 #ecdcae i_win         i_win         t_neo   @17-34 2012- around r=clay
+wall 1050-1060 w_iron #e6d3a0 @9
+gate 1060-1064 w_slide #e6d3a0 @9
+wall 1064-1070 w_iron #e6d3a0 @9
+wall 1070-1076.6 w_sheet #7fae8a @9 2012-
+1070-1076.6 2/11  #e3ded0 i_win         i_win         t_flat  @16-30 2012-
+1076.6-1082 2/10.4 #aab7ba g_shop       u_glass       t_tin
+1091.5-1098 1/6.6 #d9b65c g_shop        u_win         t_hip   r=clay
+1098-1101.4 2/8.6 #e2b23a g_shop        u_balus       t_tin
+1101.4-1180 3/13.4 #dcbf72 k_kiosk+k_shop+k_door k_cage,k_tin+k_cage2+k_open+k_win,k_cage+k_open t_flat @15-34 around b=kiosk
+1180-1203  0/4.6  #e4d39c i_win         -             t_hip   @10-17 r=clay around
+wall 1203-1210 w_wall #d9bd74 @9
+1210-1217  4/16.6 #d8cba6 g_shop        u_win+u_balus t_parapet
+1217-1222  2/10   #a9aaa2 g_shop        u_tin         t_parapet
+# (from 1233 on the wall of the Quán Thánh temple is a building of its own: buildings/moc-ba-dinh)
+clear 1233-1302 @62 temples
+side south 9.8
+# (the water tower at Hàng Đậu is a building of its own, on an island of its own)
+clear 2-59 @34
+wall 60-205 w_hedge #cfcabb @13 h=.7
+205-212    0/2.8  #6f9a7a k_kiosk       -             t_hip   @10-13 r=tin
+222-229    2/12   #9d9a92 g_cafe        u_balus       t_balus -2015 b=cafe
+222-229    2/12   #d8aeb0 g_cafe        u_glass       t_parapet 2016- b=cafe
+229-233.7  3/13.6 #dca93c g_shop        u_win,u_win,u_tin t_parapet
+233.7-241.9 2/13  #d8a63e g_shop        u_shut,u_tin  t_tin
+241.9-247.8 3/14  #a9803e g_glass       u_wood,u_win,u_tin t_tin b=glass
+247.8-252.4 2/13  #cf9d3c g_glass       u_shut,u_tin  t_hip   r=tin b=glass
+252.4-260  2/12   #c0705a g_glass+g_shop u_shut,u_balus t_hip r=clay b=glass
+260-268    0/5.4  #d9c48a g_pho         -             t_hip   r=clay b=pho
+268-276    0/5.4  #d08a50 g_shop+g_glass -            t_hip   r=clay b=work
+276-280.2  3/13   #c3c3b4 g_shop        u_win         t_hip   r=tin
+280.2-284.4 5/21  #ead2a0 g_glass       u_hotel,u_french     t_parapet b=glass
+284.4-286.4 2/10  #7c7480 g_glass       u_bare        t_parapet
+286.4-288.3 2/10  #cdbf9f g_house       u_balus       t_parapet
+288.3-294.2 2/11.6 #eadfbe g_gate       u_glass,u_arch t_parapet
+294.2-302  1/6.8  #c9b48a g_shop        u_win         t_hip   r=old
+302-305.4  1/6.6  #cfb98a g_shop        u_balus       t_hip   r=old
+305.4-309  0/5.8  #e7e4dc g_glass       -             t_parapet b=glass
+309-313    0/5.2  #e5e2d8 g_glass       -             t_parapet b=glass
+313-317    0/5    #c9b891 g_shop        -             t_hip   r=clay
+317-320    0/5    #d9a0a8 g_shop        -             t_parapet
+320-323    1/8    #eeeadd g_glass       u_french      t_parapet b=glass
+323-331.6  3/13.6 #cfccc2 g_roller+g_sheet u_balus    t_parapet
+331.6-336.6 1/8.6 #ecebe4 g_glass       u_board       t_parapet b=glass
+351-371    6/25   #ece4cf g_hotel+o_lobby o_band      t_parapet @12-36 around b=hotel
+371-377.6  3/11   #e6dcc2 g_shop+g_glass u_win        t_parapet
+379.6-384.4 2/10.2 #d9a0a0 g_shop       u_balus,u_glass t_parapet
+384.4-391  2/9.4  #8f98b0 g_shop        u_glass       t_parapet
+391-393    3/9.8  #d8cbaa g_shop        u_arch        t_ped
+393-398    2/10   #6c6358 g_shop        u_wood        t_parapet
+398-405    4/15   #ece08a g_cafe        u_balus       t_balus b=cafe
+405-408.4  2/9.2  #cdbb92 g_shop        u_win         t_hip   r=clay
+keep 410-480
+481-487.4  2/12   #ece6d8 g_glass       u_win         t_hip   r=clay b=glass
+487.4-501  2/10   #d3c49a g_shop+g_roller+g_shop u_win t_hip  -2006 r=clay
+487.4-501  5/21   #f0f1ef g_glass       u_board,u_win t_parapet 2007- b=glass
+504.6-518  1/8    #d5bf88 g_house+g_shop+g_folding u_shut t_hip -2003 r=clay
+504.6-518  6/26   #cfd3d0 o_lobby       o_pier        t_parapet @10-34 2004-
+518-522    2/13   #c9b46a g_shop        u_alu         t_hip   r=tin
+522-526.4  3/14   #d9a838 g_shop        u_balus       t_tin
+526.4-530  2/10   #5a5f65 g_shop        u_cage        t_parapet
+530-536    2/12   #d8a940 g_roller      u_bare        t_parapet
+536-538.2  1/10   #d2a23c g_shop        u_win         t_hip   r=clay
+538.2-543.6 3/13.6 #d5e0d2 g_pho        u_arch,u_balus,u_tin t_rail b=pho
+622-632    1/10   #d3a03c g_folding+g_shop u_shut     t_hip   r=clay
+632-641    1/10   #d8ab48 g_shop        u_balus       t_hip   r=clay
+641-646    3/14   #c5d6cc g_glass       u_bare,u_win  t_parapet b=glass
+646-655    4/17.5 #e2e7e6 g_pho         u_board,u_glass t_parapet b=pho
+655-664    3/14.6 #d9c79c g_shop+g_glass u_bare       t_parapet
+keep 664-677
+678-681.6  3/16   #d9d6cc g_glass       u_arch        t_balus b=glass
+681.6-687.8 3/17  #55535a g_glass       u_board,u_glass t_parapet b=glass
+687.8-695  3/17   #d8c9ab g_glass       u_board,u_alu t_parapet b=glass
+695-701.4  1/8    #cdb98c g_roller+g_shop u_win       t_hip   -2006 r=clay
+695-701.4  6/26   #a9c3cf o_lobby       u_glass       t_parapet 2007- b=glass
+705-709    3/13   #8b7a5a g_shop        u_wood        t_parapet
+709-713    3/16   #7f9fbd g_shop        u_win         t_parapet
+713-722    2/12.6 #c6c2b4 g_roller+g_sheet u_tile,u_tin t_hip r=tin
+722-731.4  1/9.4  #e6e3da g_pho+g_shop  u_shut        t_hip   r=clay b=pho
+742-752.6  1/9    #9a6c50 g_shop+g_glass u_cage       t_hip   r=clay
+754-757.6  1/7.4  #e9ebea g_glass       u_win         t_parapet b=glass
+757.6-763  3/15   #c77a4c g_roller      u_balus,u_balus,u_tin t_tin
+763-767.2  1/8    #7d7160 g_pho         u_bare        t_hip   b=pho
+767.2-772.2 2/9.6 #5d6a58 g_lattice     u_cage        t_parapet
+wall 772.4-782.4 w_gate #e2dcc8 @10
+772-783    1/9    #d9b7a0 i_french      i_french      t_villa @20-34 r=steep around
+782.6-787  1/7    #e9ebea g_glass       u_win         t_parapet b=glass
+795-802    3/15   #c7a56a g_glass       u_board,u_arch t_balus b=glass
+805-811    3/15.6 #d9c3b6 g_glass       u_board,u_bare,u_glass t_parapet b=glass
+811-815.7  4/17   #eaeceb g_house       u_win         t_rail
+815.7-823  2/13.4 #e6c878 u_shut        u_shut,u_alu  t_balus
+823-833.4  3/15   #e5d9bb g_gate+g_glass u_balus      t_ped
+wall 834-846 w_iron #d9d6cc @10
+834-846    1/10.6 #eceae2 i_french      i_french      t_neo   @15-28 r=steep around
+846-849.4  2/12.6 #d8b666 g_house       u_shut        t_parapet
+849.4-861  1/8.6  #cf9f42 g_folding+g_shop+g_shop u_shut t_hip r=old
+873-876.4  4/16   #b3bdc2 g_shop        u_win         t_parapet
+876.4-884.2 0/5.2 #55555a g_glass       -             t_parapet b=glass
+884.2-888  1/6    #c9b98f g_shop        u_win         t_hip   r=clay
+888-893.2  2/9.4  #d9dcdb g_glass       u_board,u_bare t_parapet b=glass
+893.2-895.4 3/13  #5b5650 g_shop        u_tin         t_parapet
+895.4-901.6 3/13.6 #cfc3ab g_shop       u_cage2,u_alu t_parapet
+901.6-906  0/6.4  #e0d3a9 g_lattice     -             t_parapet
+906-916.6  1/10   #e6dbb4 g_lattice     u_shut        t_hip   r=clay
+917-923.2  0/6.4  #cdbd93 g_lattice     -             t_ped   r=old
+gate 923.4-926.8 w_gate2 #e0c88a @10
+927-937    0/6.6  #b9b3a6 g_sheet       -             t_hip   r=tin
+927-938    4/18   #e8d9ac u_balus       u_balus       t_parapet @17-30 around
+937-940.2  3/14   #d9a89a g_sheet       u_win         t_parapet
+wall 940.4-958 w_wall #e6e5de @10
+946-957    1/9    #ece6d2 i_french      i_french      t_villa @16-30 r=steep around
+gate 959-966 w_slide #eceade @10
+968.8-973.5 0/4.6 #dcd7c8 g_pho         -             t_hip   r=tin b=pho
+973.5-979.6 0/4.8 #a9a9a0 g_pho         -             t_hip   r=tin b=pho
+973-980    3/13   #8b8476 u_bare        u_tin         t_parapet @14.6-26
+980-985    1/7.4  #eeeeec g_glass       u_board       -       b=glass
+985-990.4  0/6    #4f7fc5 g_shop        -             t_parapet
+# 990-1042: offices of the state among trees until 2012, a site from 2013, two dark floors with a white tower since 2016
+wall 990-1042 w_state #d9b56a @10 -2012
+1006-1036  1/8    #d9b56a i_state       i_state       t_villa @20-36 -2012 r=clay around
+wall 990-1042 w_sheet #5f8f86 @10 h=2.6 2013-2015
+1000-1038  2/11   #b0ab9f b_foot        b_frame       b_top   @16-44 2014-2014 r=bare around
+1000-1038  10/38  #4f7f6a b_foot        b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_frame b_top @16-44 2015-2015 r=bare around
+992-1041   2/11.6 #5c5c60 o_lobby       o_band        t_parapet @15-46 2016- around
+1000-1034  11/44  #e9ebec o_pier        o_pier        t_parapet @20-42 2016- around
+wall 990-1042 w_iron #55555a @10 2016-
+1048-1052  1/8.6  #d6a85a g_lattice     u_balus       t_hip   r=clay
+1052-1081  0/7.6  #ecebe5 g_lattice     -             t_parapet @9.8-14
+1053-1063  2/13   #d8cfb8 u_win         u_win         t_parapet @15-26
+1091.5-1110 3/16.4 #dcc78a k_kiosk+k_door k_cage+k_win+k_open+k_win t_flat @13-26 around b=kiosk
+# the football ground of Ba Đình until some time between 2004 and 2009; then a sports hall with a pool in a garden beside it
+1132-1182  2/14   #dfe4e4 h_win         h_win         t_hip   @20-58 2008- r=sheet around
+wall 1112-1186 w_screen #ddbf72 @10
+wall 1186-1249 w_screen #ddbf72 @10
+1190-1201  0/4.4  #eceae2 i_win         -             t_flat  @17-25 2008- around
+1240-1247  0/3.2  #4a4a4c g_cafe        -             -       @11-15 2010- b=cafe
+gate 1254-1258 w_gate #ddbf72 @12

@@ -19,7 +19,7 @@ sonic-hub-world/
     room.js  dates.js    a room of his shown by date: the kinds of his things, lamps, blinds, keys (anza-20606, gardena-2112) · which rows a date has
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
-    ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, street, as of June 2013
+    ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, and the streets of the city round it, as of June 2013; four of them year by year, 2000–2017
     phan-dinh-phung/     the Phan Đình Phùng high school, 2005–2012: yard, arcade, stairs, corridor, room 14 (entered from the world of Hà Nội, by its gate on Cửa Bắc)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
@@ -93,7 +93,7 @@ The fields (add one where the work needs it, and say so here):
 
 | field | what |
 |---|---|
-| `regions[]` | `id`, `name`, `short`, `page` (the world's place id, or `null`), `start` (the date it opens on without `?at=`: `"2019-04"`). Its years are not listed: they are every year one of its places has a time in (`yearsOf`). `stands` `{ from, to, as }`: a city that stands whole whatever the date (Hà Nội, all of it as of `as`), seen from one year to another: one may go to any of its places on any of those dates (`openAt`), and the `times` of its places only say when he was there |
+| `regions[]` | `id`, `name`, `short`, `page` (the world's place id, or `null`), `start` (the date it opens on without `?at=`: `"2019-04"`). Its years are not listed: they are every year one of its places has a time in (`yearsOf`). `stands` `{ from, to, as, every }`: a city that stands whole whatever the date (Hà Nội, all of it as of `as`), seen from one year to another: one may go to any of its places on any of those dates (`openAt`), and the `times` of its places only say when he was there (of a street drawn year by year: what stood in it). `every`: something in it was built for each of those years (streets, buildings), so each of them can be gone to, whether he was there then or not |
 | `ways[]` | how he went: `id`, `kind` (`foot`, `car`; later `motorbike`, `bicycle`, `bus`, `ride`…), `name`, `say` (how a sentence names it), `model` (where it has a body: `camry`), `times` (`[{ from, to, regions: [region ids], guess? }]`; none: always his, as on foot). On a date, the ways whose time holds there (for that region) are his; `foot` always is |
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
 | `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
@@ -857,7 +857,9 @@ further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs 
   balances its white as the film did (`BALANCE`). The sky is drawn in the same scale (`sky.gain`, `sky.js`); where the eye is
   wide open, `scene.userData.openSky(k)` (`engine/light.js`) lets only that much of the sky's own light through, so that it
   does not burn out behind a dark gallery.
-- Its years are those of the flat; out of doors only the Lotte tower changes with them, the rest stays as of 2013.
+- Its years run from 2000 to 2017. The flat has those from 2005 to 2013. Out of doors the city stays as of June 2013, but for what was made year by year: the Lotte tower, four streets with
+  their landmarks (*Four streets, year by year*), the Phan Đình Phùng school; and the traffic: the older the year the more bicycles and the fewer cars, no helmets
+  before 15/12/2007.
 
 ### The streets of Hà Nội
 
@@ -891,6 +893,19 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
 - **What a frame may cost**: some 600,000 triangles and 130 draw calls on a street, up to a million where the estate stands before him (`checks-streets.mjs`, `checks.mjs`). What
   stands on the roofs, thin poles and wires are left out from where they cannot be made out; a telephone gets a shorter `reach` and `nearReach` (`SPARE`).
 - `node places/ha-noi/checks-streets.mjs` walks through all of it: the files, the way out of the estate, the traffic, every place of the atlas, a telephone.
+
+### Four streets, year by year
+
+Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu were read off photographs, front by front, and stand as they did in the year that is shown.
+
+- **The fronts** are written down in `places/ha-noi/data/city/drawn/*.txt`, one line a house or a wall, with its years; `README.md` there says from what, how sure, and how such a line reads.
+  `data/city/make/drawn.py` lays them into the squares: `world/ha-noi/city/drawn.json` holds, by square, the houses, walls, trees and paving of all years, the ground between the map's walks and the fronts, and the numbers of what the city had guessed there. The
+  Worker leaves those out and builds the others bay by bay (`work.js`: `redrawn`, `asWritten`; a house that stands free gets a roof with four slopes, `hipped`).
+- **The year** comes from the region (`setYear` of the site `pho` → `city.setYear`): the Worker names the squares in which something differs, and they are laid again; what stood there shows until the new ones do.
+  The atlas has the four streets at level 2 with a row in `times` for each of their states: the panel's *Lúc khác* leads from one to the next.
+- **The landmarks** are buildings of their own (`places/ha-noi/buildings/moc-ba-dinh/index.js`): the citadel's north gate, the church, the water tower, the front of the Quán Thánh temple, the monument in Bắc Sơn, the hall of
+  Ba Đình and the National Assembly after it. `data/city/moc/` holds what makes them: the shapes (`moc.py`), their pictures, the baking of their light.
+- **Another street like them**: a file beside the four, its line in `STREETS` (`drawn.py`: its name on the map, where it begins, which side is which), a row in the atlas. What no picture shows is left to the city: `keep`.
 
 ### A building at its door
 

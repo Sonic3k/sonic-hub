@@ -30,22 +30,25 @@ const BOX = [-7600, -7600, 7600, 7600];
 /** what a phone is spared: squares farther off than this, and shapes near by beyond that (what lies past them is drawn plainer) */
 const SPARE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? { reach: 460, nearReach: 26 } : {};
 
-let C = null, runs = null, failed = false, asked = null, names = null;
+let C = null, runs = null, failed = false, asked = null, names = null, year = 2013, day = '2013-06-09';
 /** a name as one types it in haste: no tones, no capitals */
 const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9/]+/g, ' ').trim();
 /** made once, when the page first wants it: the kit and the list of squares; the squares come as he goes */
 export function city() {
   asked = asked || (async () => {
     const base = filesOf('ha-noi') + 'city/', ghost = await fetch(base + 'ghost.json').then(r => (r.ok ? r.json() : null)).catch(() => null);              // (how high the estate stands, for the light of the houses beside it)
-    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, ...SPARE });
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, drawn: 'drawn.json', year, ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
     const join = (t, lack) => t.then(o => { c.things.push(o); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees'); join(belt(c, base), 'nothing beyond the squares');
-    join(street(c, base), 'nothing on the pavements').then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; });
-    C = c; return c;
+    join(street(c, base), 'nothing on the pavements').then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; worn(); });
+    C = c; if (c.year !== year) c.setYear(year); return c;
   })().catch(e => { failed = true; console.warn('city:', e && e.message || e); throw e; });
   return asked;
 }
+
+/** riders wear helmets from the day the law asked it of everybody; the older the year the more bicycles */
+const worn = () => { if (!runs || !runs.helmets) return; if (worn.on !== (day >= '2007-12-15')) { worn.on = day >= '2007-12-15'; runs.helmets(worn.on); } if (worn.year !== year) { worn.year = year; runs.year(year); } }; worn.on = true; worn.year = 2013;
 
 const zone = { id: 'pho', name: 'Đường phố Hà Nội', ring: [BOX[0], BOX[1], BOX[2], BOX[1], BOX[2], BOX[3], BOX[0], BOX[3]], box: BOX, file: null, tile_list: [], loaded: null };
 let last = [0, 0];
@@ -86,6 +89,8 @@ export function build({ scene, ctx }) {
     /** on a street he waits in the dark for what stands round him; on the galleries the estate's own set fills the view meanwhile */
     get waiting() { return !failed && at.x < 1e8 && at.y < GROUND + 4 && !held(at.x, at.z) && !(on && C.settled(at.x, at.z, 130)); },
     setHour(id) { hour = id; if (C) C.setHour(id); },
+    /** four streets were read off photographs of several years (data/city/drawn): they stand as they did then; the rest of the city is June 2013's whatever the year */
+    setYear(y, d) { year = y; day = d || `${y}-06-09`; worn(); if (C) C.setYear(y); },
     animate(dt, clock, cam) { if (!cam) return; at.copy(cam.position); if (on) C.tick(dt, cam.position.x, cam.position.z, cam.position.y); },
   };
 }

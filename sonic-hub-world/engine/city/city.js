@@ -58,7 +58,7 @@ function hem(a, size, k) { const o = k * size * size * 4, at = (x, y) => o + 4 *
 function layers(data, size, n, srgb, aniso = 4) { const t = new THREE.DataArrayTexture(data, size, size, n); t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true; return t; }
 function plain(img, { srgb = true, aniso = 4, repeat = false } = {}) { const t = new THREE.Texture(img); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.flipY = false; t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = aniso; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
 
-export async function makeCity({ base, rules, resolve, hours, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], onError = e => console.warn('city:', e) }) {
+export async function makeCity({ base, rules, resolve, hours, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], drawn = null, year = 0, onError = e => console.warn('city:', e) }) {
   const group = new THREE.Group(); group.name = 'city'; group.matrixAutoUpdate = false;
   const json = f => fetch(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
   const [index, kit] = await Promise.all([json('index.json'), json('kit.json')]);
@@ -75,7 +75,7 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   const worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); worker.onmessage = e => { const w = waits.get(e.data.id); waits.delete(e.data.id); if (w) e.data.err ? w[1](new Error(e.data.err)) : w[0](e.data.r); };
   const ask = m => new Promise((ok, no) => { const id = ++uid; waits.set(id, [ok, no]); worker.postMessage({ ...m, id }); });
   const suns = ['sang', 'chieu'].map(h => (hours[h] && hours[h].sun ? hours[h].sun.dir : [0, -1, 0]));
-  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, index: { blocks: index.blocks } });
+  await ask({ do: 'init', base, kit, rules: R, suns, lamps, ghost, soft, drawn, year, index: { blocks: index.blocks } });
   const nearThere = Promise.all([ask({ do: 'init', base, kit, rules: R, suns, index: { blocks: index.blocks }, near: base + 'kit.bin' }), bitmap(base + 'kit-mats.webp'), bitmap(base + 'kit-light.webp')]).then(([, m, l]) => { tMats = layers(cells(m, 512, 4, kit.mats.length), 512, kit.mats.length, true, 8); tKit = plain(l, { srgb: false, aniso: 1 }); UN.tMats.value = tMats; UN.tKit.value = tKit; return true; });
   nearThere.catch(onError);
 
@@ -208,6 +208,9 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
     if (ring) given.set(id, ring); else if (!given.delete(id)) return; const n = ++asked, gone = await ask({ do: 'plots', plots: [...given.values()].map(r => ({ ring: r })) }); if (n < asked - 40) return;
     await Promise.all(gone.map(k => tiles.get(k)).filter(T => T && T.built).map(again));
   }
+  /* ── the years: where the fronts were read off photographs of several years (`drawn`: a file of them, places/ha-noi/data/city/drawn), they stand as they did in the one that is shown ── */
+  /** a promise: the squares that differ in that year stand again */
+  async function setYear(y) { if (y === year) return; year = y; const n = ++asked, gone = await ask({ do: 'year', year: y }), built = gone.map(k => tiles.get(k)).filter(Boolean); if (n < asked - 40) return; await Promise.all(built.map(async T => { if (!T.built) await T.ready; if (!T.gone && T.built) await again(T); })); }
   /** a square made anew; what stood there shows until the new one does */
   const again = T => make({ i: T.i, j: T.j, cells: new Map(), near: new Int32Array(4), built: false });
   /* ── what is made by hand in the city's light: ordinary shapes with ordinary materials (color, map, alphaTest, side, transparent and opacity; emissive: what of it burns by night), every corner given the four
@@ -241,8 +244,8 @@ export async function makeCity({ base, rules, resolve, hours, reach = 620, nearR
   let hour = null, late = false;
   function setHour(id) { const h = hours[id]; if (!h) return; hour = id; if (late !== !!h.glow) { late = !late; ask({ do: 'late', on: late }).then(async () => { for (const T of [...tiles.values()]) if (T.built && !T.gone) await again(T); }).catch(onError); } for (const [k, q] of [['uUp', h.up], ['uN', h.n], ['uE', h.e], ['uS', h.s], ['uW', h.w], ['uLamp', h.lamp || [0, 0, 0]]]) U[k].value.fromArray(q).multiplyScalar(h.gain); U.uSunA.value.fromArray(id === 'sang' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uSunB.value.fromArray(id === 'chieu' && h.sun ? h.sun.rgb : [0, 0, 0]).multiplyScalar(h.gain); U.uGlow.value = (h.glow || 0) * h.gain; }
   return {
-    group, U, kit, index, walk, nameAt, lightAt, eyeAt, setHour, give, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
-    get hour() { return hour; },
+    group, U, kit, index, walk, nameAt, lightAt, eyeAt, setHour, setYear, give, dress, suns, ears: ears(), things, tiles, near: nearThere, LIGHT, END, F_TOP, V_TOP, ask,
+    get hour() { return hour; }, get year() { return year; },
     /** y: how high the eye is (left out: on the street) */
     tick(dt, x, z, y = GROUND) { U.uTime.value += dt; look(x, z); plainer(x, z, y); closer(x, z, dt); for (const t of things) if (t.tick) t.tick(dt, x, z); },
     /** is all within r of a point built */

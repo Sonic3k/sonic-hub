@@ -171,6 +171,8 @@ function net() {
 const PACE = [1, 0.92, 0.72, 0.42];                                              // how fast one goes in a street of each kind, of what he likes to go
 const CROWD = { sang: [0.030, 0.028, 0.013, 0.0032], chieu: [0.040, 0.036, 0.017, 0.0042], toi: [0.014, 0.012, 0.006, 0.0016] };   // vehicles a square metre of roadway
 const MIX = [[0.85, 0.022, 0.115, 0.013], [0.875, 0.035, 0.085, 0.005], [0.9, 0.06, 0.04, 0], [0.93, 0.07, 0, 0]];                 // how many of each sort, by the street's kind
+/** the same in another year. Of the trips made in Hà Nội 61% went by bicycle in 1995, under 3% in 2013 (Huynh and Gómez-Ibáñez 2017, by way of PMC8758322); a straight line between the two, and cars that grow from few to what they are above, are a guess */
+const mixIn = y => MIX.map(([b, c, a, k]) => { const C = Math.max(c, 0.61 * (2012 - y) / 17), A = a * Math.min(1.15, Math.max(0.3, (y - 1994) / 19)); return [1 - C - A - k, C, A, k]; });
 // half its length, half its width; its outline is two boxes, one as long and so much narrower, one as wide and so much shorter; the front axle before its middle; from axle to axle
 const BODY = [[0.93, 0.34, 0.14, 0.50, 0.62, 1.24], [0.90, 0.29, 0.12, 0.45, 0.55, 1.08], [2.2, 0.86, 0.62, 1.8, 1.36, 2.6], [4.8, 1.24, 1.0, 4.5, 2.75, 4.7]];
 const ACC = [2.1, 0.9, 1.7, 1.0], TURN = [4.2, 3.6, 6.2, 10];
@@ -385,18 +387,20 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     // how many there are along here already, against how many there should be
     let have = 0; const mine = px, mz = pz, i0 = cellOf(px - 20 - gx0), i1 = cellOf(px + 20 - gx0), j0 = cellOf(pz - 20 - gz0), j1 = cellOf(pz + 20 - gz0); for (let r_ = j0; r_ <= j1; r_++) for (let c = i0; c <= i1; c++) for (let j = head[r_ * CN + c]; j >= 0; j = link[j]) if (E[j] === e && D[j] === d && Math.abs(S[j] - s) < 20) have += sort[j] === CAR ? 1.6 : sort[j] === BUS ? 3 : 1;
     const wish = (Math.min(e.L, s + 20) - Math.max(0, s - 20)) * (e.one ? 2 : 1) * e.w * crowd[e.k]; if (have + rnd() > wish) return false;
-    let q = rnd(), k = 0; const mix = MIX[e.k]; while (k < 3 && (q -= mix[k]) > 0) k++; if (e.no[nowhere(k) + d]) return false;
+    let q = rnd(), k = 0; const mix = mixes[e.k]; while (k < 3 && (q -= mix[k]) > 0) k++; if (e.no[nowhere(k) + d]) return false;
     const B = BODY[k]; sort[i] = k; PL[i] = B[0]; PW[i] = B[1]; FA[i] = B[4]; WB[i] = B[5]; REL[i] = k === BIKE ? 1 - Math.pow(rnd(), 1.25) : rnd(); const o = liked(i, e); along(e, d, s, o, 0); const x = px - tx * FA[i], z = pz - tz * FA[i]; if (s < B[0] + 1 || s > e.L - 3 || !clear(x, z, tx, tz, B[0], B[1])) return false;
     on[i] = 1; count++; E[i] = e; D[i] = d; M[i] = 0; THRU[i] = 0; S[i] = s; U[i] = 0; O[i] = OT[i] = o; hint[i] = 0; X[i] = x; Z[i] = z; HX[i] = tx; HZ[i] = tz; BX[i] = px - tx * WB[i]; BZ[i] = pz - tz * WB[i]; LEAN[i] = STOOD[i] = BACK[i] = 0; LOOK[i] = rnd() * 0.4; ROLL[i] = rnd() * 9; UP[i] = IN[i] = null;
     V0[i] = k === BIKE ? 6.1 + 3.2 * (rnd() + rnd()) / 2 + (rnd() < 0.08 ? 1.6 : 0) : k === CYCLE ? 2.8 + 1.1 * rnd() : k === CAR ? 6.6 + 2.4 * rnd() : 5.6 + 1.2 * rnd(); V[i] = V0[i] * PACE[e.k] * 0.8; choose(i); if ((!next[i] && !(d ? e.a : e.b).open) || next[i] && e.L - s < Math.max(CS[i], (d ? e.a : e.b).arms[armIn(i)].r + B[0]) + 2) { on[i] = 0; count--; next[i] = null; E[i] = null; return false; }
     const c = cellOf(z - gz0) * CN + cellOf(x - gx0); link[i] = head[c]; head[c] = i; LATE[i] = 0; fresh[i] = 1; return true;
   }
-  let turn = 0, old = 0, ticks = 0; const LATE = new Uint8Array(MAX), fresh = new Uint8Array(MAX);
+  let mixes = MIX, turn = 0, old = 0, ticks = 0; const LATE = new Uint8Array(MAX), fresh = new Uint8Array(MAX);
   function gone(i) { leave(i); on[i] = 0; count--; E[i] = next[i] = null; }
   return {
     on, sort, X, Z, HX, HZ, V, O, S, E, D, M, U, LEAN, ROLL, STOOD, THRU, PL, PW, FA, WB, UP, UQ, IN, IQ, next, get count() { return count; }, get total() { return total; }, get far() { return far; }, get acts() { return acts; },
     fresh, lag: i => (LATE[i] ? old : 0), lost() { for (let i = 0; i < MAX; i++) if (on[i] && (E[i].gone || (next[i] && next[i].e.gone))) gone(i); atAct = -9; },
     apart: (i, j) => apart(X[i], Z[i], HX[i], HZ[i], sort[i], j),
+    /** another year's: those of before go, others come at once */
+    year(y) { mixes = mixIn(y); for (let i = 0; i < MAX; i++) if (on[i]) gone(i); cells(); for (const T of G.squares.values()) T.raw = true; raw = 1.2; atAct = -9; },
     /** a square that is new: near him its streets are full at once, further off they fill as he comes */
     fill(T) { const dx = Math.max(T.i * TS - ex, ex - (T.i + 1) * TS, 0), dz = Math.max(T.j * TS - ez, ez - (T.j + 1) * TS, 0); if (dx * dx + dz * dz > 230 * 230) return; T.raw = true; raw = 1.2; atAct = -9; let left = false; for (let i = 0; i < MAX; i++) if (on[i] && (E[i].no[nowhere(sort[i]) + D[i]] || (!next[i] && (D[i] ? E[i].a : E[i].b).arms.length > 1))) { gone(i); left = true; } if (left) cells(); },
     step(dt, x, z, id) {
@@ -452,6 +456,14 @@ export async function traffic(C, base, { ahead = null } = {}) {
   // every corner of every quad, in the order of the lots: where it is and what it is; which way it looks and how open it lies; its paint
   const TW = 1024, TH = Math.ceil(nq * 4 / TW), place = new Int16Array(TW * TH * 4), way = new Uint8Array(TW * TH * 4), tone = new Uint8Array(TW * TH * 4);
   for (let q = 0; q < nq; q++) for (let c = 0; c < 4; c++) { const v = quad[c * nq + q], o = 4 * (4 * q + c); for (let k = 0; k < 4; k++) { place[o + k] = pos[k * nv + v]; way[o + k] = att[k * nv + v]; tone[o + k] = att[(4 + k) * nv + v]; } }
+  /* the same without helmets, for the years before everybody had to wear one (Việt Nam: 15/12/2007): a helmet's quads and its peak's are drawn together to a point, the hair is there beneath; far off, where helmet and head are one, it takes the hair's colour */
+  const bare = place.slice(), hair = tone.slice(); looks.forEach(l => l.at.forEach(([a, n], far) => {
+    const Q = [], mid = q => [0, 1, 2].map(k => [0, 1, 2, 3].reduce((t, c) => t + place[4 * (4 * q + c) + k], 0) / 4000), slot = q => place[16 * q + 3] & 15; for (let q = a * 16; q < Math.min(nq, (a + n) * 16); q++) if (slot(q) === 4 || slot(q) === 7) Q.push([q, mid(q)]); if (!Q.length) return;
+    if (far === l.at.length - 1) { for (const [q] of Q) for (let c = 0; c < 4; c++) { const o = 4 * (4 * q + c); bare[o + 3] = 1 << 4; hair[o] = 22; hair[o + 1] = 17; hair[o + 2] = 15; } return; }
+    const heads = []; for (const [, m] of Q) { const h = heads.find(h => Math.hypot(h[0] / h[3] - m[0], h[1] / h[3] - m[1], h[2] / h[3] - m[2]) < 0.24); if (h) { for (let k = 0; k < 3; k++) h[k] += m[k]; h[3]++; } else heads.push([...m, 1]); }
+    const none = q => { for (let c = 1; c < 4; c++) for (let k = 0; k < 3; k++) bare[4 * (4 * q + c) + k] = place[16 * q + k]; }; for (const [q] of Q) none(q);
+    for (let q = a * 16; q < Math.min(nq, (a + n) * 16); q++) if (slot(q) === 0 && ((place[16 * q + 3] >> 4) & 15) === 1 && tone[16 * q] < 60) { const m = mid(q); if (heads.some(h => { const x = m[0] - h[0] / h[3], y = m[1] - h[1] / h[3], z = m[2] - h[2] / h[3]; return x > 0.075 && x < 0.24 && Math.abs(y + 0.06) < 0.05 && Math.abs(z) < 0.14; })) none(q); }
+  }));
   const sheet = (data, w, h, format, type) => { const t = new THREE.DataTexture(data, w, h, format, type); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.unpackAlignment = 1; t.needsUpdate = true; return t; };
   const who = new Float32Array(SLOTS * ROWS * 4), tPlace = sheet(place, TW, TH, THREE.RGBAIntegerFormat, THREE.ShortType), tWay = sheet(way, TW, TH, THREE.RGBAFormat, THREE.UnsignedByteType), tTone = sheet(tone, TW, TH, THREE.RGBAFormat, THREE.UnsignedByteType), tWho = sheet(who, SLOTS, ROWS, THREE.RGBAFormat, THREE.FloatType); tPlace.internalFormat = 'RGBA16I';
   const axles = new Float32Array(looks.length * 4); looks.forEach((l, i) => axles.set(l.axle, 4 * i));
@@ -552,6 +564,10 @@ export async function traffic(C, base, { ahead = null } = {}) {
     G.instanceCount = n; iL.clearUpdateRanges(); iL.addUpdateRange(0, 2 * n); iL.needsUpdate = true; g2.instanceCount = quads.n; for (const a of [qa, qb]) { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * quads.n); a.needsUpdate = true; } tris = n * 32 + quads.n * 2;
   }
   return {
+    /** which year's streets these are: many bicycles and few cars, or the other way */
+    year(y) { D.year(y); dirty = true; },
+    /** do they wear helmets */
+    helmets(on) { tPlace.image.data = on ? place : bare; tTone.image.data = on ? tone : hair; tPlace.needsUpdate = tTone.needsUpdate = true; },
     add(T) { T.parked = rows(C, T); ways.add(T); D.lost(); D.fill(T); dirty = true; },                                                 // (a square that comes may make one junction of two: what drove between them is let go)
     drop(T) { ways.drop(T); D.lost(); T.parked = null; dirty = true; },
     tick(dt, x, z) {
