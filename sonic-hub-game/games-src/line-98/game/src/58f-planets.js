@@ -2,7 +2,7 @@ look({
   key: 'planets', name: 'Planets', type: 'Planets',
   pal: ['#dc2412', '#f58a2c', '#ffcf4a', '#2fae4e', '#2a6bf0', '#b04cf0', '#dcdee2'],
   other: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif', ink: '#dbe8ff', faint: '#a9c0e8', back: '#cfe0ff', go: '#cfe0ff', onGo: '#0a1226', edge: '#05070d', sure: '#ffb07a',
-  glow: 0, quad: 2.1, lifted: .10, risen: .12, shadeQuad: 3.4,
+  glow: 0, quad: 2.1, lifted: .10, risen: .12, shadow: round(3), byLamp: [0, 0],
   moves: Object.assign(Object.create(Moves), {
     ms: long => Math.min(680, 200 + 60 * Math.pow(long, .84)),
     /** each stands nearly upright on its axis */

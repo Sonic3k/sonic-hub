@@ -64,13 +64,26 @@ void main() {
 }
 //# ballVert
 layout(location = 0) in vec4 a0; layout(location = 1) in vec4 a1; layout(location = 2) in vec4 a2; layout(location = 3) in vec4 a3;
-uniform vec2 uRes; uniform vec4 uView, uTurn; uniform float uQuad, uReachOut;    // uReachOut: how much more of the table a lifted ball's shadow needs
+uniform vec2 uRes; uniform vec4 uView, uTurn; uniform float uQuad;
 out vec2 vUv; flat out vec4 v0, v1, v2, v3;
 void main() {
   vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1., at = a0.xy; float r = a0.w * (1. + a0.z * LIFTED); at.y -= a0.z * RISEN;
   float t = a3.w < 1.5 ? uTurn.x : 1.; at.x = 4.5 + (at.x - 4.5) * t;
-  k *= 1. + a0.z * uReachOut; vUv = k * uQuad; v0 = vec4(a0.xyz, a0.w); v1 = a1; v2 = a2; v3 = a3;
+  vUv = k * uQuad; v0 = vec4(a0.xyz, a0.w); v1 = a1; v2 = a2; v3 = a3;
   vec2 px = uView.xy + (at + k * uQuad * r * vec2(abs(t), 1.)) * uView.z; gl_Position = vec4(px / uRes * 2. - 1., 0., 1.) * vec4(1., -1., 1., 1.);
+}
+//# shadeVert
+layout(location = 0) in vec4 a0; layout(location = 1) in vec4 a1; layout(location = 2) in vec4 a2; layout(location = 3) in vec4 a3;
+uniform vec2 uRes, uDir, uByLamp; uniform vec4 uView, uTurn, uBox; uniform vec3 uLampAt; uniform float uNight;
+// Where a shadow can lie, in its ball's radii. The sun's lies along uDir: so far back from the ball (uBox.x), so far on (y), so far to either side (z); w: how much
+// farther it goes as the ball is lifted. The lamp's lies away from the lamp, uByLamp.x times as far as the lamp is off to the side, and is uByLamp.y large.
+out vec2 vUv, vEdge; flat out vec4 v0, v1, v2, v3;
+void main() {
+  vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1); float up = a0.z / a0.w, t = a3.w < 1.5 ? uTurn.x : 1.; vec2 at = a0.xy; at.y -= a0.z * RISEN; at.x = 4.5 + (at.x - 4.5) * t; vEdge = k * 2. - 1.;
+  vec2 side = vec2(-uDir.y, uDir.x); vec3 box = vec3(uBox.x + up * .5, uBox.y + up * (uBox.w + .5), uBox.z + up * .5);
+  if (uNight > 0.) { vec2 lp = (a0.xy - uLampAt.xy) / uLampAt.z * (uByLamp.x + up), q = vec2(dot(lp, uDir), dot(lp, side)); box = max(box, vec3(-q.x, q.x, abs(q.y)) + uByLamp.y); }
+  vUv = uDir * mix(-box.x, box.y, k.x) + side * vEdge.y * box.z; v0 = a0; v1 = a1; v2 = a2; v3 = a3;
+  vec2 px = uView.xy + (at + vUv * a0.w * (1. + a0.z * LIFTED) * vec2(abs(t), 1.)) * uView.z; gl_Position = vec4(px / uRes * 2. - 1., 0., 1.) * vec4(1., -1., 1., 1.);
 }
 //# ballMain
 in vec2 vUv; flat in vec4 v0, v1, v2, v3; out vec4 o;
@@ -88,8 +101,8 @@ vec4 bit(vec2 uv, Ball b) { float d = dot(uv, uv); return vec4(uPal[b.c] * exp(-
 #endif
 void main() { vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y); float a = come(px); if (a <= 0.) discard; Ball b = read(); vec4 c = bit(vUv, b); float l = max(c.a, .001); o = vec4(c.a > 0. ? show(c.rgb / l) * l : show(c.rgb), c.a) * a * b.fade; }
 //# shadeEnd
-uniform float uQuad, uReachOut;
-void main() { vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y); float a = come(px); if (a <= 0.) discard; Ball b = read(); if (b.fade <= 0.) discard; vec4 c = shade(vUv, b); vec2 e = abs(vUv) / (uQuad * (1. + b.z * uReachOut)); c *= smoothstep(1., .82, max(e.x, e.y)); o = vec4(pow(max(c.rgb, 0.), vec3(1. / 2.2)) * .8, c.a) * a * abs(uTurn.x); }
+in vec2 vEdge;
+void main() { vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y); float a = come(px); if (a <= 0.) discard; Ball b = read(); if (b.fade <= 0.) discard; vec4 c = shade(vUv, b); vec2 e = abs(vEdge); c *= smoothstep(1., .88, max(e.x, e.y)); o = vec4(pow(max(c.rgb, 0.), vec3(1. / 2.2)) * .8, c.a) * a * abs(uTurn.x); }
 //# bandVert
 layout(location = 0) in vec4 a0;            // where (xy), how far along (z), which side of it (w)
 uniform vec2 uRes; uniform vec4 uView, uTurn; uniform vec4 uPut;   // uPut: shifted by (xy), drawn at (z), on the board (w: 1) or lying free (0)
@@ -106,5 +119,8 @@ void main() {
 //# glowMain
 in vec2 vUv; flat in vec4 v0, v1, v2, v3; out vec4 o;
 void main() { if (v3.w > 1.5) discard; float d2 = dot(vUv, vUv) / (uQuad2 * uQuad2); if (d2 >= 1.) discard; int c = int(v1.x + .5); o = vec4(uPal[c] * sq(1. - d2) * v1.w * (.6 + v1.z), 1.) * uGlowAmt; }
+//# sunMain
+uniform vec2 uStep; out vec4 o;
+void main() { o = vec4(sunAt((gl_FragCoord.xy * uStep - uView.xy) / uView.z)); }
 //# fullVert
 void main() { vec2 k = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1.; gl_Position = vec4(k, 0., 1.); }

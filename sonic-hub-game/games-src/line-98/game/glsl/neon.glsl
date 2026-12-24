@@ -26,14 +26,13 @@ uniform sampler2D uGlow;
 vec3 heaven() { return mix(mix(vec3(.052, .040, .092), vec3(.115, .052, .098), smoothstep(.30, .02, uDay) + smoothstep(.70, .98, uDay)), vec3(.022, .030, .070), smoothstep(.15, .45, uDay) * smoothstep(.95, .65, uDay)); }
 vec3 glowAt(vec2 p) { vec2 k = (p + 1.5) / 12.; vec2 e = smoothstep(vec2(-.02), vec2(.05), k) * smoothstep(vec2(1.02), vec2(.95), k); vec2 h = vec2(.55 / 96.); return (texture(uGlow, k + h).rgb + texture(uGlow, k - h).rgb + texture(uGlow, k + vec2(h.x, -h.y)).rgb + texture(uGlow, k - vec2(h.x, -h.y)).rgb) * .25 * e.x * e.y; }
 vec3 lit(vec2 p, Surf s) {
-  vec3 sky = heaven(); vec2 n = s.n; float rain = 0.;
-  if (s.gloss > .94 && s.alb.r < .03) {                                                        // rings where drops fall in the puddles
+  vec3 sky = heaven(); vec2 n = s.n; float rain = 0.; bool on_ = max(abs(p.x - 4.5), abs(p.y - 4.5)) < 4.5 + uRim.x;
+  if (!on_ && s.gloss > .94 && s.alb.r < .03) {                                                        // rings where drops fall in the puddles
     for (int i = 0; i < 3; i++) { float k = 1.3 + .5 * float(i); vec2 c = floor(p / k + float(i) * 7.3), f = p - (c + .5 - float(i) * 7.3) * k; float t = uTime * .55 + hash(c + float(i) * 31.) * 9., life = fract(t); vec2 at = (vec2(hash(c + floor(t) * 3. + 5.), hash(c + floor(t) * 3. + 9.)) - .5) * k * .5; float d = length(f - at), ring = sin((d - life * .62) * 34.) * exp(-sq((d - life * .62) / .085)) * (1. - life) * step(hash(c + floor(t) + 77.), .55); n += normalize(f - at + 1e-4) * ring * .55; rain += abs(ring); }
-    if (max(abs(p.x - 4.5), abs(p.y - 4.5)) < 4.5 + uRim.x) { n = s.n; rain = 0.; }
   }
   // two signs somewhere up the street, seen in what is wet
   vec2 lo = -uView.xy / uView.z, hi = (uRes - uView.xy) / uView.z, w = p + n * 3.2; vec3 far = vec3(1., .10, .55) * exp(-length((w - vec2(lo.x - .5, lo.y + 1.2)) * vec2(.30, .20))) + vec3(.05, .55, 1.) * exp(-length((w - vec2(hi.x + .3, hi.y - 1.4)) * vec2(.30, .19))) + vec3(1., .45, .08) * exp(-length((w - vec2(hi.x + .6, lo.y - .2)) * vec2(.42, .34))) * .5;
-  bool on_ = max(abs(p.x - 4.5), abs(p.y - 4.5)) < 4.5 + uRim.x; sky += far * (on_ ? .012 : .16);
+  sky += far * (on_ ? .012 : .16);
   vec3 g = glowAt(p + n * .55) + glowAt(p + n * 1.1 + vec2(0., .10)) * s.gloss; g = g * g / (g + .55); vec3 c = s.alb * (sky * 5. + g * 7.) * s.ao; c += g * s.gloss * s.gloss * (.050 + .30 * smoothstep(.0, .35, length(n))) + sky * s.gloss * (.16 + .55 * sat(-n.y)); return c + vec3(.5, .6, .8) * rain * .035;
 }
 //# ball

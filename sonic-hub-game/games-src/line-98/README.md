@@ -75,8 +75,11 @@ game/src/              00 numbers, turning, what is kept · 10 the graphics card
 game/type, game/chips  the letters of the looks, cut down to the signs the game writes, and the pictures on their buttons
 ```
 
-A picture is made in this order: the table and the board (what they are made of is worked out once for a window's size and
-kept, and lit anew for each picture), the band, the shadows, the balls. `tools/still.py` shows any moment of it.
+A picture is made in this order: the sun that comes in by the window (coarsely, once for everything), the light the balls
+throw round them, the table and the board (what they are made of is worked out once for a window's size and kept, and lit
+anew for each picture), the band, the shadows, the balls. `tools/still.py` shows any moment of it. When pictures come too
+slowly the game draws them with fewer dots by itself; what a look says of its shadows (`shadow`, `byLamp`) keeps each of them
+no larger than it has to be, which is what costs most when the board is full.
 
 ## A new look
 

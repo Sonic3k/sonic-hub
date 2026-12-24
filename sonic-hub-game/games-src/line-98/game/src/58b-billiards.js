@@ -7,7 +7,7 @@ look({
   key: 'billiards', name: 'Billiards', type: 'Billiards',
   pal: ['#b30014', '#ff8406', '#fbd21c', '#0f9a4a', '#0d3f9e', '#8a2fb4', '#f1ecdf'],
   ink: '#f1dfb4', faint: '#dfc597', back: '#f1dfb4', go: '#f1dfb4', onGo: '#3a1009', edge: '#4a2c17', sure: '#ffb27a',
-  glow: .05, quad: 1.2, lifted: .10, risen: .16,
+  glow: .05, shadow: L => { const s = bySun(L); return Object.assign(s, { back: 3.2, side: 3.2, on: Math.max(3.2, .8 * s.far + 1.25), far: s.far * .5 }); }, byLamp: [0, 0], quad: 1.2, lifted: .10, risen: .16,
   moves: Object.assign(Object.create(Moves), {
     ms: long => Math.min(640, 170 + 62 * Math.pow(long, .84)),
     rest(b) { b.q = Turn.unit(Turn.then(faceUp.mend(b.q, .62), b.q)); },
