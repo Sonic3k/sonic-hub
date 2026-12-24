@@ -112,11 +112,11 @@ function picture(url, { srgb = true, repeat = true, aniso = 8, flip = true } = {
 export function filesOf(id) { return /\/places\//.test(location.pathname) || /\/places$/.test(location.pathname) ? new URL(`../world/${id}/`, location.href).href : new URL(`world/${id}/`, location.href).href; }
 
 /** Opens <base><name>.glow. Gives { group, head, nodes, setHour(id), settled(), tick(dt, clock), mirror(renderer, scene), dispose() };
-    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres: cut the widest meshes into squares this wide, drawn only where he looks } */
+    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres: cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks, pics: a Map several sets share, so that a picture they all wear is fetched and kept once (whoever made it gives them back), flat: without the pictures of how rough a thing is to the touch (a telephone) } */
 export function glow(base, name, o = {}) {
   const group = new THREE.Group(); group.name = 'glow ' + name; group.visible = false; group.matrixAutoUpdate = false;
-  const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], nodes = [], pics = new Map(), lights = new Map(), geos = [];
-  let head = null, hour = o.hour || null, dead = false, shown = null, eyes = null, whites = null;
+  const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], nodes = [], pics = o.pics || new Map(), lights = new Map(), geos = [];
+  let head = null, hour = o.hour || null, dead = false, shown = null, eyes = null, boxes = null, whites = null;
   const zoneOf = id => { if (!zones.has(id)) zones.set(id, { uMirror: { value: 1 }, uGlowRef: { value: 0.35 }, uEye0: { value: new THREE.Vector3() }, uBox0: { value: new THREE.Vector3(1, 1, 1) }, uBox1: { value: new THREE.Vector3(0, 0, 0) }, env: null, mats: [] }); return zones.get(id); };
   const pic = (f, opt) => { const k = f + JSON.stringify(opt); if (!pics.has(k)) pics.set(k, picture((o.pictures || base) + f + '.webp', { aniso: o.aniso || 8, ...opt })); return pics.get(k); };
 
@@ -158,13 +158,13 @@ export function glow(base, name, o = {}) {
       g.setIndex(new THREE.BufferAttribute(of(q, 'i', q.nv > 65535 ? Uint32Array : Uint16Array, 1, q.ni), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); geos.push(g);
       const key = q.mat + '|' + (q.zone || ''); if (!made.has(key)) made.set(key, material(h.mats[q.mat], q.zone || ''));
       const m = new THREE.Mesh(g, made.get(key)); m.name = `${name} ${h.mats[q.mat].id}`; m.userData.q = q; m.matrixAutoUpdate = q.node >= 0; m.castShadow = m.receiveShadow = false; if (h.mats[q.mat].alpha === 'blend' || h.mats[q.mat].opacity != null) m.renderOrder = 2;
-      (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m); if (o.cells && q.ni > 60000 && m.renderOrder === 0) parts(m, o.cells);
+      (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m); if (o.cells && q.ni > (o.least || 60000) && m.renderOrder === 0) parts(m, o.cells);
     }
     for (const z of h.zones || []) { const q = zoneOf(z.id); q.uEye0.value.set(...z.eye); q.uBox0.value.set(...z.lo); q.uBox1.value.set(...z.hi); }
     await Promise.all(mats.map(async m => {
       const d = m.userData.glow, t = d.tile || [1, 1], w = [];
       const set = (slot, f, srgb) => { if (f) w.push(pic(f, { srgb, repeat: !d.clamp }).then(x => { let y = x; if (t[0] !== 1 || t[1] !== 1) { y = x.clone(); y.repeat.set(1 / t[0], 1 / t[1]); y.needsUpdate = true; geos.push(y); } m[slot] = y; }).catch(e => console.warn('glow', e.message))); };
-      set('map', d.map, true); set('normalMap', d.nmap, false); set('roughnessMap', d.rmap, false); set('emissiveMap', d.emap, true); if (d.nmap) m.normalScale.set(d.nk ?? 1, d.nk ?? 1);
+      set('map', d.map, true); if (!o.flat) set('normalMap', d.nmap, false); set('roughnessMap', d.rmap, false); set('emissiveMap', d.emap, true); if (d.nmap && !o.flat) m.normalScale.set(d.nk ?? 1, d.nk ?? 1);
       await Promise.all(w); m.needsUpdate = true;
     }));
   }
@@ -182,7 +182,7 @@ export function glow(base, name, o = {}) {
   function setHour(id) {
     hour = id; if (shown === id) return Promise.resolve();
     wait = lightOf(id).then(({ page, v, on }) => {
-      if (dead || hour !== id) return; const h = v.head; U.tGlow.value = page; scale = h.scale / (2 ** RANGE - 1); U.uGlow.value = scale * share; for (const [n, z] of zones) z.uGlowRef.value = (h.refs && h.refs[n]) || h.ref; shown = id; eyes = h.eye || null; whites = h.white || null;
+      if (dead || hour !== id) return; const h = v.head; U.tGlow.value = page; scale = h.scale / (2 ** RANGE - 1); U.uGlow.value = scale * share; for (const [n, z] of zones) z.uGlowRef.value = (h.refs && h.refs[n]) || h.ref; shown = id; eyes = h.eye || null; boxes = h.box || null; whites = h.white || null;
       for (const m of meshes) { const q = m.userData.q, a = m.geometry.attributes.aVl; a.array.set(on.subarray(q.v0 * 3, (q.v0 + q.nv) * 3)); a.needsUpdate = true; }
       for (const m of mats) { const d = m.userData.glow; if (d.lamp) { const k = (h.lamps || {})[d.lamp] ?? 0; m.emissiveIntensity = k; } }
       if (!o.quiet) group.visible = true; if (o.onHour) o.onHour(id, h);
@@ -191,7 +191,7 @@ export function glow(base, name, o = {}) {
   }
   if (hour) setHour(hour);
   return {
-    group, nodes, get head() { return head; }, get hour() { return shown; }, /** how open a camera is in each room, as the hour's light says */ get eyes() { return eyes; }, /** … and how it balances its white there */ get whites() { return whites; }, meshes, mats, zones, setHour, settled: () => wait, built,
+    group, nodes, get head() { return head; }, get hour() { return shown; }, /** how open a camera is in each room, as the hour's light says */ get eyes() { return eyes; }, /** where each of those rooms lies */ get boxes() { return boxes; }, /** … and how it balances its white there */ get whites() { return whites; }, meshes, mats, zones, setHour, settled: () => wait, built,
     /** the light of another hour, fetched ahead of its time */
     ahead: id => lightOf(id).catch(() => {}),
     tick(dt) { U.uTime.value += dt; },
@@ -206,6 +206,6 @@ export function glow(base, name, o = {}) {
       }
       hide.forEach((x, i) => { x.visible = was[i]; }); renderer.toneMapping = tone; renderer.shadowMap.autoUpdate = sh; pm.dispose();
     },
-    dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); for (const p of pics.values()) p.then(t => t.dispose(), () => {}); for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); group.removeFromParent(); },
+    dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); if (!o.pics) for (const p of pics.values()) p.then(t => t.dispose(), () => {}); for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); group.removeFromParent(); },
   };
 }

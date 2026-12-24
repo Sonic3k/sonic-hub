@@ -1,0 +1,32 @@
+"""What the temple wears (pictures: vmtex.py, vmtex2.py): colour as seen, the picture's size in metres, how rough, how strong its bumps"""
+P = lambda m, t, c='#ffffff', r=.85, k=.9, n=True, **q: dict(map=m, color=c, tile=list(t), rough=r, **(dict(nmap=m + '_n', nk=k) if n else {}), **q)
+C = lambda m, t, c='#ffffff', r=.7, **q: dict(map=m, color=c, tile=list(t), rough=r, alpha='cut', two=True, **q)
+F = lambda m, c='#ffffff', r=.6, **q: dict(map=m, color=c, tile=[1, 1], clamp=True, rough=r, **q)
+M = {
+ # ground
+ 'gach': P('vm_gach', (2.4, 2.4), '#e9dcd4', .78, 1.), 'san': P('vm_san', (2.4, 2.4), '#e6e0d6', .85, 1.), 'dalat': P('vm_dalat', (1.8, 1.8), '#dcdad0', .8, .8), 'co': P('vm_co', (3, 3), '#c9cdb4', .95, .6), 'dat': P('vm_dat', (3, 3), '#cfc6b8', .95, .8), 'nhua': P('vm_nhua', (2, 2), '#8f8d88', .95, .6),
+ 'toc': C('vm_toc', (1, .25), '#b9c4ac', .9, thin=.35), 'labui': C('vm_labui', (1.2, .8), '#c4ccb0', .7, thin=.35), 'sung': C('vm_sung', (1, 1), '#cfd6c0', .6),
+ 'hoado': C('vm_hoa', (1, .33), '#e2604a', .8, thin=.3), 'hoavang': C('vm_hoa', (1, .33), '#f0c63a', .8, thin=.3), 'hoatim': C('vm_hoa', (1, .33), '#8d6a9c', .8, thin=.3), 'hoahong': C('vm_hoa', (1, .33), '#e88aa4', .8, thin=.3),
+ 'hangrao': P('vm_co', (1.3, 1.3), '#7f9468', .95, 1.),                     # clipped hedges and topiary: leaves seen from close by
+ # stone, brick, lime
+ 'vo': P('vm_vo', (2.1, 2.1), '#efe6dc', .92, 1.1), 'moi': P('vm_moi', (1.56, 1.56), '#efe4da', .9, 1.), 'voi': P('vm_voi', (3, 3), '#dedbd2', .92, .7), 'voicu': P('vm_voi', (3, 3), '#a9a79c', .94, .9), 'voitrang': P('vm_trang', (3, 1.9), '#f4f3ee', .9, .4), 'voih': dict(color='#9b988c', rough=.95, two=True), 'xam': P('vm_voi', (2.2, 2.2), '#b9b7ab', .94, .9),
+ 'da': P('vm_da', (1.2, 1.2), '#cfcdc2', .8, .7), 'dabac': P('vm_da', (1.2, 1.2), '#d6d2c4', .85, .8), 'dacu': P('vm_voi', (2, 2), '#7f7d72', .95, 1.), 'dakhuyet': dict(color='#4c4a43', rough=.95), 'datrang': P('vm_da', (1.2, 1.2), '#eceadf', .7, .5),
+ # roofs
+ 'ngoi': P('vm_ngoi', (1.28, 1.26), '#f0dccb', .85, 1.2), 'ngoiold': P('vm_ngoiold', (1.28, 1.26), '#d6cbc0', .9, 1.2), 'ngoibia': P('vm_ngoi', (1.28, 1.26), '#efe0d2', .85, 1.2), 'ngoimoi': P('vm_ngoi', (1.28, 1.26), '#c9b6aa', .85, 1.2), 'ngoicam': P('vm_ngoi', (1.28, 1.26), '#f2e2d2', .85, 1.2), 'ngoiong': P('vm_ngoiong', (1.12, 1.2), '#d8d2c6', .9, 1.3), 'rui': P('vm_rui', (.96, .96), '#cdbfb2', .85, .7), 'ruido': P('vm_rui', (.96, .96), '#c98a7c', .8, .7), 'mep': dict(color='#7c5140', rough=.9),
+ # wood
+ 'son': dict(nmap='vm_go_n', nk=.25, tile=[1.6, .8], color='#b8351f', rough=.42), 'sonden': dict(nmap='vm_go_n', nk=.25, tile=[1.6, .8], color='#6a1d17', rough=.30), 'go': dict(map='vm_go', nmap='vm_go_n', nk=.5, tile=[1.6, .8], color='#c9b3a3', rough=.6), 'gocu': dict(map='vm_go', nmap='vm_go_n', nk=.6, tile=[1.6, .8], color='#cbbfb3', rough=.8), 'sonphang': dict(color='#7d2019', rough=.45), 'den': dict(color='#1b1714', rough=.4),
+ 'song': C('vm_song', (.75, 2.4), '#ffffff', .45), 'buc': P('vm_buc', (3, 2.7), '#ffffff', .6, .7), 'vang': P('vm_vang', (.8, .8), '#ffffff', .42, .8), 'vangtron': dict(color='#c9963c', rough=.35, metal=.6), 'nhungdo': dict(color='#7a1a20', rough=.95),
+ # letters, carvings, lattices
+ 'bia': F('vm_bia', '#e6e3da', .8, nmap='vm_bia_n', nk=.8), 'dabia': P('vm_da', (1.2, 1.2), '#cdcabf', .78, .7),
+ 'tho': C('vm_tho', (1, 1), clamp=True), 'thoxanh': C('vm_tho', (1, 1), '#c88f7a', clamp=True), 'hoachanh': C('vm_hoachanh', (.9, .3)), 'trien': C('vm_trien', (1.6, .8)), 'votrien': C('vm_votrien', (1, 1), clamp=True), 'vothung': C('vm_vothung', (1, 1), clamp=True), 'lancan': C('vm_lancan', (1.2, .5)), 'rao': C('vm_rao', (1.5, 1.6)), 'raoden': C('vm_rao', (1.5, 1.6), '#5a5a5a'),
+ 'longho': F('vm_longho', '#d6d3c8', .92, nmap='vm_longho_n', nk=1.4), 'mayda': F('vm_mayda', '#e4e1d8', .92, nmap='vm_mayda_n', nk=1.4), 'tuong': F('vm_tuong', '#d6d3c8', .92, nmap='vm_tuong_n', nk=1.4), 'ngu': C('vm_co1', (1, 1), '#ffffff', .95, clamp=True, thin=.35),
+ 'leaves': C('vm_la', (1, 1), '#ffffff', .7, clamp=True, thin=.4), 'lathong': C('vm_lathong', (1, .5), '#ffffff', .8, clamp=True, thin=.3), 'bark': dict(color='#7d7263', rough=.95), 'bien1': F('vm_bien1'), 'loira': F('vm_loira'), 'chu': dict(map='vm_chu', color='#ffffff', tile=[1, 1], rough=.85, two=True), 'nam2013': C('vm_nam2013', (1, 1), clamp=True), 'hoaphang': P('vm_hoaphang', (1.6, 1.6), '#ffffff', .9, .9), 'coto': dict(color='#b51d17', rough=.9, two=True, thin=.4), 'sao': dict(color='#e8c82c', rough=.9, two=True),
+ # water, metal, small things
+ 'nuoc': dict(color='#4b5a34', rough=.06), 'nuocxanh': dict(color='#66743a', rough=.07), 'nuocden': dict(color='#39423a', rough=.05), 'dong': dict(color='#4a3c2c', rough=.45, metal=.5), 'sat': dict(color='#2a332e', rough=.6), 'satnau': dict(color='#54291f', rough=.55), 'datchau': dict(color='#4a3b2d', rough=.95),
+ 'chaudat': dict(color='#9a5c42', rough=.8), 'chausu': dict(color='#c9ccc6', rough=.35), 'sonmoi': dict(color='#b3201c', rough=.35), 'bien': dict(color='#2b3236', rough=.5), 'bienkem': dict(color='#dcd6c4', rough=.6), 'thamdo': dict(color='#9c2622', rough=.97), 'daydo': dict(color='#a81f22', rough=.6), 'trangsu': dict(color='#dcdcd4', rough=.3), 'nen': dict(color='#ff9a50', rough=.5, emi=(1., .5, .18), lamp='nen'), 'densang': dict(color='#ffe6b8', rough=.5, emi=(1., .8, .5), lamp='den'),
+ 'cotkinh': dict(color='#f2e2bc', rough=.4, emi=(1., .80, .48), lamp='cot'), 'ra': P('vm_dat', (1.2, 1.2), '#e0c890', .95, 1.), 'cau': dict(color='#efece2', rough=.4, emi=(1., .86, .62), lamp='cau'), 'longden': dict(color='#c81e18', rough=.6, emi=(1., .16, .06), lamp='longden', two=True), 'pl': dict(color='#ffffff', rough=.38), 'mt': dict(color='#ffffff', rough=.8), 'cl': dict(color='#ffffff', rough=.95), 'kinh': dict(color='#cfe0dc', rough=.03, opacity=.12, gflag=2, shine=1),
+}
+M['vocay'] = dict(map='lacay', color='#ffffff', tile=[1, 1], rough=.95); M['lacay'] = dict(color='#6f8a45', rough=.8, two=True, thin=.35)
+for k in ('doi1', 'doi2', 'doi3', 'doi4', 'kvdoi1', 'kvdoi2', 'b_vmm', 'b_dtm', 'b_kvc', 'b_dthm', 'b_vtsb', 'b_dat', 'b_thanh', 'b_hien', 'b_thtoc', 'gdoi1', 'gdoi2', 'rdoi1', 'rdoi2'): M[k] = F('vm_' + k)
+M.update({f'he_{k}': dict(map=f'vm_he{n}', tile=(3, 3), color='#ffffff', rough=.9) for k, n in (('qtg', 1), ('nth', 12), ('vm', 14), ('tdt', 15))})
+M.update({'tonkem': dict(map='vm_ton', tile=(1.2, 2.4), color='#ffffff', rough=.6, two=True), 'raoxam': dict(color='#8d9296', rough=.5, metal=.3)})

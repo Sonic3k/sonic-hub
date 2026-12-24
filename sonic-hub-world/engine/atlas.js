@@ -91,10 +91,12 @@ export function nearestTime(p, when) {
 export const standsOf = (reg, A = ATLAS) => { const r = typeof reg === 'string' ? region(reg, A) : reg; return (r && r.stands) || null; };
 /** may one go to that place on that date */
 export const openAt = (p, when, A = ATLAS) => !!standsOf(p.region, A) || activeAt(p, when);
-/** the years of a region: every year one of its places has a time in, derived (none listed by hand), within those it may be seen in */
+/** the states a place was built in, where it changes with the date ({ from, to, what }: whole years first in the list, single feasts between them), oldest first */
+export const stagesOf = p => [...((p && p.stages) || [])].sort((a, b) => firstDay(a.from).localeCompare(firstDay(b.from)));
+/** the years of a region: every year one of its places has a time in or was built for (`stages`), derived (none listed by hand), within those it may be seen in */
 export function yearsOf(reg, A = ATLAS) {
   const id = typeof reg === 'string' ? reg : reg && reg.id, st = standsOf(id, A), s = new Set();
-  for (const p of placesOf(id, A)) for (const t of p.times || []) for (const y of yearsOfTime(t)) s.add(y);
+  for (const p of placesOf(id, A)) for (const t of [...(p.times || []), ...(p.stages || [])]) for (const y of yearsOfTime(t)) s.add(y);
   return [...s].filter(y => !st || (y >= +st.from && y <= +st.to)).sort((a, b) => a - b);
 }
 /** the years of a region in which a place has a time of its own */

@@ -29,10 +29,12 @@ const CELL = 4;
 /* A piece of a walking area is a rectangle [x0, z0, x1, z1], or — where the ground does not run with the map's axes
    (a city laid out aslant: Cebu) — an outline with its holes: { rings: [[x, z, x, z, …], …], box: [x0, z0, x1, z1] },
    a point being in it when a ray from it crosses its rings an odd number of times (a hole is a ring inside the first:
-   a building in a plaza). `box` holds every ring, so most points are turned away by four comparisons. */
+   a building in a plaza). `box` holds every ring, so most points are turned away by four comparisons.
+   Or a net of its own: { box, has(x, z) } — whether he may stand there (a building with walls at every angle: engine/city/walknet.js). */
 export function inPiece(a, x, z) {
   if (Array.isArray(a)) return x >= a[0] && x <= a[2] && z >= a[1] && z <= a[3];
   const b = a.box; if (b && (x < b[0] || x > b[2] || z < b[1] || z > b[3])) return false;
+  if (a.has) return a.has(x, z);
   let c = false;
   for (const r of a.rings) for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) {
     const xi = r[2 * i], zi = r[2 * i + 1], xj = r[2 * j], zj = r[2 * j + 1];
@@ -45,6 +47,11 @@ export function nearestInPiece(a, x, z) {
   if (Array.isArray(a)) { const px = Math.min(a[2], Math.max(a[0], x)), pz = Math.min(a[3], Math.max(a[1], z)); return { x: px, z: pz, d: Math.hypot(px - x, pz - z) }; }
   if (inPiece(a, x, z)) return { x, z, d: 0 };
   let best = null;
+  if (a.has) {                                                                     // (a net: rings of points round him, the first that is open)
+    const b = a.box, out = Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])); if (out > 6) return { x, z, d: Infinity };
+    for (let d = 0.25; d <= 6; d += 0.25) for (let k = 0, n = Math.ceil(d * 10); k < n; k++) { const t = k / n * 2 * Math.PI, px = x + Math.cos(t) * d, pz = z + Math.sin(t) * d; if (inPiece(a, px, pz)) return { x: px, z: pz, d }; }
+    return { x, z, d: Infinity };
+  }
   for (const r of a.rings) for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) {
     const ax = r[2 * j], az = r[2 * j + 1], dx = r[2 * i] - ax, dz = r[2 * i + 1] - az, L2 = dx * dx + dz * dz || 1e-12;
     const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(px - x, pz - z);

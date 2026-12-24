@@ -30,7 +30,7 @@ export default {
   id: 'detech', name: 'Đại học FPT · toà Detech', ring, at: out(60, 20), reach: 560,
   walk: { area: AREAS, floor }, stage: stageOf,
   plot(id) {
-    if (!plots.has(id)) { const n = step(id), a = FRAME.turn; plots.set(id, { ring, stage: id, solid: solids(id), street: ringOut(STREET), few: FEW[id.slice(0, 7)], ways: ways(drill(id)), shut: SHUT(n), lamps: LAMPS.flatMap(u => [-2.3, 2.3].map(d => { const [x, z] = out(u, LAMP_V + d); return [x, LAMP_H - 0.2, z, 4.2]; })), bikes: bikes(id).map(([u, v, w, q]) => [...out(u, v), w - a, q]), people: people(id).map(([u, v, w, how, green, y]) => [...out(u, v), w - a, how, green, y]) }); }
+    if (!plots.has(id)) { const n = step(id), a = FRAME.turn; plots.set(id, { ring, stage: id, solid: solids(id), street: ringOut(STREET), few: FEW[id.slice(0, 7)], ways: ways(drill(id)), shut: SHUT(n), lamps: LAMPS.flatMap(u => [-2.3, 2.3].map(d => { const [x, z] = out(u, LAMP_V + d); return [x, LAMP_H - 0.2, z, 4.2]; })), bikes: bikes(id).map(([u, v, w, q]) => [...out(u, v), w - a, q]), people: people(id).map(([u, v, w, how, green, y]) => [...out(u, v), y, w - a, how, 7, green ? 'drill' : '']) }); }
     return plots.get(id);
   },
   async make({ city, base, stage }) {
