@@ -696,7 +696,7 @@
         { "from": "2015", "to": "2018", "what": "nhà bia sửa xong, lan can gỗ thay dây đỏ; bờ Hồ Văn lát gạch từ 2017" }
       ],
       "spots": [
-        { "id": "van-mieu-mon", "name": "trước cổng, bên kia phố Quốc Tử Giám", "foot": [2053.2, -159.2, 345], "car": null, "src": "on the walk of Phố Quốc Tử Giám before the fence of Hồ Văn, looking at 2043, -202 (the map), 44 m off" },
+        { "id": "van-mieu-mon", "name": "trước Tứ trụ, phố Quốc Tử Giám", "foot": [2047.1, -167.8, 356], "car": null, "src": "on the walk of Phố Quốc Tử Giám before the four pillars, where the great gate stands in the middle of them" },
         { "id": "tu-tru", "name": "trước Văn Miếu Môn", "foot": [2045.7, -187.3, 353], "car": null, "src": "the temple's own axes (data/make/canh.py: spot): 15 m south of the great gate, looking at it" },
         { "id": "dai-trung", "name": "sân Nhập Đạo", "foot": [2041.0, -228.0, 353], "car": null, "src": "half way up the first court, looking at Đại Trung Môn" },
         { "id": "khue-van-cac", "name": "trước Khuê Văn Các", "foot": [2034.2, -285.6, 353], "car": null, "src": "the second court, 25 m before Khuê Văn Các" },
