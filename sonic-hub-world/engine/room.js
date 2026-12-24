@@ -119,6 +119,11 @@ const redwood = painted => canvasTex(768, 512, (g, w, h) => {
     g.fillStyle = 'rgba(214,196,190,0.12)'; for (let i = 0; i < 26; i++) { g.beginPath(); g.ellipse(G() * w, G() * h, 4 + G() * 18, 1 + G() * 3, G() * 3, 0, 7); g.fill(); } }
 });
 /** the low table's frieze: gold branches and birds on black (a drawing of the kind of thing, not of the piece itself) */
+/** a quilted cloth: rows of down between seams, creased */
+const quilt = colour => canvasTex(256, 512, (g, w, h) => {
+  const c = new THREE.Color(colour), f = noise(29), im = g.createImageData(w, h), q = [c.r, c.g, c.b].map(v => Math.pow(v, 1 / 2.2) * 255);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const r = (j / h * 15 + 0.12 * f(i / w * 1.2, j / h * 2)) % 1, e = 0.72 + 0.42 * Math.sin(Math.PI * Math.abs(r)) ** 0.5 + 0.10 * f(i / w * 5, j / h * 9), k = (j * w + i) * 4; for (let l = 0; l < 3; l++) im.data[k + l] = Math.min(255, q[l] * e); im.data[k + 3] = 255; } g.putImageData(im, 0, 0);
+});
 const frieze = () => canvasTex(1024, 64, (g, w, h) => {
   g.fillStyle = '#120c0a'; g.fillRect(0, 0, w, h); g.fillStyle = '#a8662a'; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 8, w, 8); const G = rng(88);
   g.strokeStyle = '#b67a32'; g.fillStyle = '#c08a3c'; g.lineWidth = 2;
@@ -235,18 +240,19 @@ export const KINDS = {
   /** a jacket put over a chair's back as over shoulders: round the top rail, wider and in broad folds below, shorter before than
       behind, a collar, a sleeve hanging at each side with its cuff (IMG_7355, 8698). `part`: two share a back, each a half of it */
   jacket(b, t, x) {
-    const m = x.once('jacket' + t.colour, () => new THREE.MeshStandardMaterial({ color: t.colour, roughness: 0.62, side: THREE.DoubleSide })), sd = t.id.length * 1.7, f = noise(t.id.length * 3), n = 56, L = 16, pos = [], idx = [], half = t.part ? 0.62 : 1, off = t.part === 'north' ? 0.085 : t.part === 'south' ? -0.095 : 0;
+    // thrown over a chair's back (IMG_6682, 8697, 8698): thin along the rail, closed round its ends, short over the seat and long behind, a sleeve hanging at each end
+    const m = x.once('jacket' + t.colour + (t.quilt ? 'q' : ''), () => new THREE.MeshStandardMaterial({ color: t.quilt ? '#ffffff' : t.colour, map: t.quilt ? quilt(t.colour) : null, roughness: t.quilt ? 0.5 : 0.85, side: THREE.DoubleSide }));
+    const sd = t.id.length * 1.7, f = noise(t.id.length * 3 + 2), n = 72, L = 26, half = t.part ? 0.62 : 1, off = t.part === 'north' ? 0.085 : t.part === 'south' ? -0.095 : 0, top = 1.040, pos = [], uv = [], idx = [], P = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+    const slat = y => -0.298 + Math.max(0, 0.965 - y) * 0.19, wave = (a, v) => v ** 0.8 * (0.020 * Math.sin(a * 7 + sd + v * 1.1) + 0.011 * Math.sin(a * 13 - sd * 2 + v * 2.1) + 0.030 * f(Math.cos(a) * 0.7 + Math.sin(a) * 0.4, v * 1.1));
     for (let j = 0; j <= L; j++) for (let i = 0; i <= n; i++) {
-      const a = i / n * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a), v = j ? (j - 1) / (L - 1) : 0, out = j ? 1 : 0.2;
-      const front = Math.max(0, s2), yb = 0.33 + 0.15 * front + 0.02 * Math.sin(a * 3 + sd), cr = (k, p) => 1 - 2 * Math.abs(Math.sin(a * k + p)) ** 0.7, fold = v ** 0.8 * (0.075 * cr(3.5, sd + v * 0.35) + 0.04 * cr(6.5, 2 * sd - v * 0.5) + 0.06 * f(c * 0.5, v * 0.7)), slit = 0.45 * Math.exp(-(((a - Math.PI / 2) / 0.2) ** 2)) * v;
-      const back = s2 < 0 ? 1 + 0.75 * v : 1, hw = (0.212 + 0.045 * v) * out * half, hd = (0.034 + 0.085 * v ** 0.7) * out * (1 - slit), flat = Math.sign(c) * Math.abs(c) ** 0.7;
-      pos.push(off + flat * hw * (1 + fold), 1.022 - (1.022 - yb) * v - (j ? 0.012 * Math.abs(c) ** 4 * (1 - v) : -0.004), -0.302 + 0.075 * v + s2 * hd * back * (1 + 1.6 * fold));
+      const a = i / n * Math.PI * 2, c = Math.cos(a), k = Math.sin(a), v = j / L, front = Math.max(0, k), hem = 0.245 + 0.31 * front ** 1.4 + 0.07 * Math.abs(c) ** 3 + 0.022 * Math.sin(a * 3 + sd), d = (0.35 * v + 0.65 * v * v) * (top - hem), y = top - d - 0.022 * c ** 4 + 0.006 * Math.sin(c * 4 + sd), e = Math.sqrt(1 - Math.max(0, 1 - d / 0.042) ** 2), w = wave(a, v);
+      const zb = -0.306 - 0.040 * e - 0.100 * (d / 0.8) ** 1.2, zf = -0.306 + (slat(y) + 0.346) * e + 0.02 * v, q = 0.5 + 0.5 * P(k, 0.42), hw = (0.196 + 0.026 * e + 0.030 * v) * half;
+      pos.push(off + P(c, 0.50) * hw * (1 + 0.7 * w), y, zb + (zf - zb) * q + P(k, 0.6) * w * (k > 0 ? 0.4 : 1)); uv.push(i / n * 2, d / 0.8);
     }
-    for (let j = 0; j < L; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, q = a + n + 1; idx.push(a, a + 1, q, a + 1, q + 1, q); } sheet(b, m, pos, idx);
-    { const p = [], k = []; for (let j = 0; j <= 3; j++) for (let i = 0; i <= 24; i++) { const a = -0.62 + i / 24 * (Math.PI + 1.24) + Math.PI, r = 0.086 + 0.012 * j; p.push(off + Math.cos(a) * r * (1.05 - 0.2 * (1 - half)), 1.0 + [0, 0.045, 0.05, 0.012][j] + 0.006 * Math.sin(a * 3 + sd), -0.292 + Math.sin(a) * r * 0.62); } for (let j = 0; j < 3; j++) for (let i = 0; i < 24; i++) { const a = j * 25 + i; k.push(a, a + 1, a + 25, a + 1, a + 26, a + 25); } sheet(b, m, p, k, nc); }        // the collar, turned down
+    for (let j = 0; j < L; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, q = a + n + 1; idx.push(a, a + 1, q, a + 1, q + 1, q); } sheet(b, m, pos, idx, { uv });
     for (const s of t.part ? [t.part === 'north' ? 1 : -1] : [-1, 1]) {
-      const P0 = [[0.15, 0.965, -0.305], [0.208, 0.88, -0.312], [0.236, 0.70, -0.30], [0.244, 0.50, -0.275], [0.246, 0.33, -0.262]].map(([a, y, z]) => new THREE.Vector3(s * a, y, z)), g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P0), 22, 0.047, 12), p = g.attributes.position;
-      for (let i = 0; i < p.count; i++) { const y = p.getY(i); const e = 0.004 * (1 - 2 * Math.abs(Math.sin(y * 19 + p.getZ(i) * 22 + sd)) ** 0.6); p.setX(i, p.getX(i) + s * e); p.setZ(i, (p.getZ(i) + 0.27) * 0.92 - 0.27 + e); } g.computeVertexNormals(); b.geo(m, g); b.cyl(m, s * 0.246, 0.305, -0.262, 0.037, 0.035, { seg: 12 });
+      const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.150, 0.985, -0.322], [0.196, 0.90, -0.342], [0.216, 0.72, -0.366], [0.222, 0.50, -0.392], [0.216, 0.30, -0.406]].map(([a, y, z]) => new THREE.Vector3(s * a, y, z))), 22, 0.040, 12), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) { const y = p.getY(i), e = 0.0035 * Math.sin(y * 24 + p.getZ(i) * 30 + sd) + 0.002 * Math.sin(y * 57 + sd * 3); p.setX(i, p.getX(i) + s * e); p.setZ(i, (p.getZ(i) + 0.37) * 0.80 - 0.37 + e); } g.computeVertexNormals(); b.geo(m, g); b.cyl(m, s * 0.216, 0.275, -0.398, 0.033, 0.030, { seg: 12 });
     }
     if (t.hood) { b.push(0, 0.93, -0.30, 0); heap(b, M.plain(t.hood, 0.95), 0.40, 0.13, 0.17, 5, { folds: 0.5, rim: 0.12 }); b.pop(); }
   },
