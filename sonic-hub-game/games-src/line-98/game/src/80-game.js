@@ -25,7 +25,7 @@ const Play = {
   begin(saved) {
     let g = null; try { g = saved && this.unpack(saved); } catch (e) { console.error(e); }       // a save that cannot be read is no reason not to play
     if (g) Object.assign(this, g); else { this.s = Lines.newGame(anyOf); this.done = []; this.last = null; this.goal = Keep.goal(); this.begun = Math.floor(Date.now() / 60000); this.keep(); }
-    this.gen++; this.waiting = 0; Clock.hurry = 1; this.chain = Promise.resolve(); this.picked = -1; this.way = null; this.aimed = ''; this.beaten = this.s.score > this.goal.best; Way.drop(); Band.trails.clear(); this.lit = null; Scene.day = this.hour(); this.set(true);
+    this.gen++; this.waiting = 0; Clock.hurry = 1; Clock.rush = 0; this.ending = false; this.chain = Promise.resolve(); this.picked = -1; this.way = null; this.aimed = ''; this.beaten = this.s.score > this.goal.best; Way.drop(); Band.trails.clear(); this.lit = null; Scene.day = this.hour(); this.set(true);
   },
   hour() { return Band.far(this.s.score); },
   tell() { const s = this.s; Hud.best(this.goal, s.score, Keep.best > 0); Hud.undo(!!s.back && !s.over); },
@@ -40,14 +40,14 @@ const Play = {
   coming(wait = 0, next = this.s.next, shown = this.s.shown) {
     next.forEach((n, i) => {
       const [x, y] = Cast.xy(n.at), show = shown && Keep.d.next, small = Cast.small[i] = show ? Cast.lay(Ball(n.c, x, y, SMALL, 1)) : null, dish = Cast.dish[i] = Cast.lay(Ball(n.c, 0, 0, FULL, 2));
-      for (const b of [small, dish]) if (b) { b.s = 0; Clock.run(300, k => { b.s = k; }, { by: ease.back, wait: wait + i * 55, own: true }); }
+      for (const b of [small, dish]) if (b) { b.s = 0; Clock.run(240, k => { b.s = k; }, { by: ease.back, wait: wait + i * 40, own: true }); }
     });
   },
 
   /* ── picking and moving ── */
   pick(at) {
     if (this.picked === at) return; if (this.picked >= 0) this.unpick();
-    this.picked = at; this.way = null; const c = this.s.board[at]; this.aimed = ''; Way.pick(at, c); Sound.pick(c, at); if (navigator.vibrate) navigator.vibrate(6); Clock.wake();
+    this.picked = at; this.way = null; const c = this.s.board[at]; this.aimed = ''; Way.pick(at, c); Sound.pick(c, at); Clock.wake();
   },
   unpick() { const b = this.picked >= 0 && Cast.at[this.picked]; if (b && !b.busy) this.mv.drop(b); this.picked = -1; this.way = null; this.aimed = ''; Way.drop(); },
   /** the pointer, or the key cursor, is over this square: the way there */
@@ -93,7 +93,8 @@ const Play = {
     this.chain = this.chain.then(() => this.act(ev, from, to, gen)).catch(e => { console.error(e); if (gen === this.gen) this.set(false); }).then(() => { if (gen === this.gen && --this.waiting < 2) Clock.hurry = 1; });
   },
   async act(ev, from, to, gen) {
-    for (const e of ev) {
+    for (let i = 0; i < ev.length; i++) {
+      const e = ev[i];
       if (gen !== this.gen) return;
       if (e.type === 'move') {
         const b = Cast.at[from]; Cast.at[from] = null; Cast.at[to] = b; b.busy = true; const p = e.path, n = p.length - 1, a = Cast.xy(p[n - 1]), z = Cast.xy(to);
@@ -101,34 +102,38 @@ const Play = {
         const g = b.glow; Clock.run(170, k => { b.glow = g * (1 - k); }, { own: true }); this.mv.settle(b, z[0] - a[0], z[1] - a[1]); Sound.land(b.c, to);
       } else if (e.type === 'clear') {
         if (e.by === 'grow') { await Clock.wait(120); if (gen !== this.gen) return; }
-        for (const g of e.groups) this.take(g, gen); await Clock.wait(90);
-      } else if (e.type === 'grow') await this.grow(e.balls);
-      else if (e.type === 'next') this.coming(0, e.next, e.shown);
-      else if (e.type === 'over') { await Clock.wait(700); if (gen === this.gen) await this.end(gen); }
+        for (const g of e.groups) this.take(g, gen); const at = [...new Set(e.groups.flatMap(g => g.cells))]; if (at.length > 5) Cast.shock(at.map(Cast.xy), clamp((at.length - 5) / 4, .35)); await Clock.wait(90);
+      } else if (e.type === 'grow') {
+        const up = this.grow(e.balls), n = ev[i + 1]; if (n && n.type === 'next') { await Clock.wait(130); if (gen !== this.gen) return; this.coming(0, n.next, n.shown); i++; } await up;          // where the next three land shows while these are still coming up
+      } else if (e.type === 'next') this.coming(0, e.next, e.shown);
+      else if (e.type === 'over') { await Clock.wait(600); if (gen !== this.gen) return; this.ending = true; await this.end(gen); this.ending = false; Clock.rush = 0; }          // (the full board stands for a moment, and a touch meant for one more move does not send it away)
     }
   },
   /** a line leaves the board for the band */
   take(g, gen) {
     const balls = g.cells.map(at => { const b = Cast.at[at]; Cast.at[at] = null; if (b) { Cast.loose.add(b); b.busy = true; } return b; }).filter(Boolean), n = balls.length, piece = Band.add(g.colour, g.points); let got = 0;
-    const mx = balls.reduce((m, b) => m + b.x, 0) / n, my = balls.reduce((m, b) => m + b.y, 0) / n; Hud.plus(g.points, mx, my); if (navigator.vibrate) navigator.vibrate(n > 5 ? [10, 30, 16] : 12);
+    const mx = balls.reduce((m, b) => m + b.x, 0) / n, my = balls.reduce((m, b) => m + b.y, 0) / n; Hud.plus(g.points, mx, my); if (navigator.vibrate) navigator.vibrate(n > 5 ? [10, 30, 16] : 10);          // (a line is felt in the hand, what happens at every move is not)
     (Scene.look.gone || Gone.fly)(balls, piece, i => { if (gen !== this.gen) return; Sound.taken(g.colour, i, n); piece.got = ++got / n; if (Band.pieces.includes(piece)) { Band.grow(piece, piece.got); Hud.score(Band.arrived); } }).then(() => {          // (it may have been taken back on the way)
-      if (gen !== this.gen || !Band.pieces.includes(piece)) return; Band.cool(piece); this.tell(); this.light(); if (!this.beaten && this.s.score > this.goal.best && Band.points > this.goal.best) { this.beaten = true; Sound.best(); Hud.say('New best'); }
+      if (gen !== this.gen || !Band.pieces.includes(piece)) return; this.tell(); this.light();
+      if (this.beaten || this.s.score <= this.goal.best || Band.points <= this.goal.best) { Band.cool(piece); return; } this.beaten = true; Sound.best(); Hud.say('New best'); Band.lap(); Cast.shock([[mx, my]], 1);
     });
   },
   grow(balls) {
     const s = this.s; return Promise.all(balls.map(async (n, i) => {
       const [x, y] = Cast.xy(n.at); let b = Cast.small[i]; Cast.small[i] = null; if (b && (b.x !== x || b.y !== y)) { const old = b; Cast.loose.add(old); Clock.run(120, k => { old.s = 1 - k; }, { own: true }).then(() => Cast.loose.delete(old)); b = null; }       // its square was taken: it comes up on another
-      const dish = Cast.dish[i]; if (dish) Clock.run(150, k => { dish.s = 1 - k; }, { by: ease.in, wait: i * 40 });
-      if (!b) b = Cast.lay(Ball(n.c, x, y, .02)); b.kind = 0; b.x = x; b.y = y; Cast.at[n.at] = b; Sound.grow(i, n.at); await this.mv.grow(b, i * 45);
+      const dish = Cast.dish[i]; if (dish) Clock.run(120, k => { dish.s = 1 - k; }, { by: ease.in });
+      if (!b) b = Cast.lay(Ball(n.c, x, y, .02)); b.kind = 0; b.x = x; b.y = y; Cast.at[n.at] = b; Sound.grow(i, n.at); await this.mv.grow(b, i * 35);
     }));
   },
   /** the light goes on to where the game is */
   light(ms = 3500) { const a = Scene.day, to = this.hour(); if (Math.abs(a - to) < 1e-4) return; const id = this.lit = {}; Clock.run(ms, k => { if (this.lit === id) Scene.day = lerp(a, to, k); }, { own: true, by: ease.both }); },
 
   /* ── the end, and again ── */
+  /** the end of a game is worth seeing, but not every time: a touch or a key while it is shown brings it to its end at once */
+  hasten() { if (this.ending) Clock.rush = 7; },
   async end(gen) {
     this.tell(); Sound.over(); const all = []; Cast.at.forEach((b, at) => { if (b) all.push([b, Math.floor(at / N) + (at % N) * .35]); });
-    await Promise.all(all.map(([b, w]) => Clock.run(260, k => { b.s = 1 - k; b.z = k * .5; }, { by: ease.in, wait: w * 42, own: true })));
+    await Promise.all(all.map(([b, w]) => Clock.run(260, k => this.mv.leave(b, k), { by: ease.in, wait: w * 42, own: true })));
     if (gen !== this.gen) return; Cast.at.fill(null); Cast.small = [null, null, null];
     const g = this.ended, r = this.rank, n = Keep.d.past.length; Page.result = r === 1 ? (n > 1 ? 'Your best game' : 'Your first game') : `${r}${['th', 'st', 'nd', 'rd'][(r % 100 > 10 && r % 100 < 14) || r % 10 > 3 ? 0 : r % 10]} best of ${n}`;
     Page.ended = r <= Page.ROOM ? 'best' : 'latest'; Page.fresh = g; const ring = Band.pieces.length > 0; if (ring) Band.free = { k: 0, lift: 0, x0: 0, x1: 0, y: 0, half: View.rim.half };

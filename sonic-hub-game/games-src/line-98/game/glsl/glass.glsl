@@ -18,7 +18,7 @@ void table(vec2 p, inout Surf s) {
   float warpT = .55 + .45 * hash(vec2(i.x, 3.)), weftT = .55 + .45 * hash(vec2(i.y, 9.));
   float a = cos(f.x * PI) * (over > .5 ? .72 + .28 * cos(f.y * PI) : .55 - .3 * cos(f.y * PI)), b = cos(f.y * PI) * (over > .5 ? .55 - .3 * cos(f.x * PI) : .72 + .28 * cos(f.x * PI));
   float h = max(a * (.8 + .2 * warpT), b * (.8 + .2 * weftT)), fine = smoothstep(1.6, 4., dots); vec2 slope = (a > b ? vec2(sin(f.x * PI), 0.) : vec2(0., sin(f.y * PI)));
-  s.alb = vec3(.70, .635, .53) * mix(1., .62 + .46 * h, fine) * (.93 + .14 * mix(warpT, weftT, step(a, b)) * fine);
+  s.alb = vec3(.585, .520, .420) * mix(1., .62 + .46 * h, fine) * (.93 + .14 * mix(warpT, weftT, step(a, b)) * fine);
   s.alb *= .94 + .12 * grain(p * .23, 6.).x;
   vec2 g = grain(p * .19, 1.5).xy - .5, g2 = grain(p * .55, 11.5).zw - .5;
   s.n = slope * .30 * fine + g * .34 + g2 * .16;
@@ -36,7 +36,7 @@ void table(vec2 p, inout Surf s) {
 void board(vec2 p, inout Surf s) {
   float gl; vec2 n; vec3 c = walnut(p, 2., gl, n); vec2 m = p - 4.5; float R = 4.5 + uRim.x, d = roundBox(m, vec2(R), uRim.w);
   vec2 e = vec2(roundBox(m + vec2(.01, 0.), vec2(R), uRim.w) - d, roundBox(m + vec2(0., .01), vec2(R), uRim.w) - d) / .01;
-  s.alb = c; s.gloss = gl; s.ao = 1.;
+  s.alb = c * 1.22; s.gloss = gl; s.ao = 1.;
   n += e * smoothstep(-.12, 0., d) * 1.3;                                                     // its rounded edge
   // the groove the band lies in: a half round, let into the wood
   float g = roundBox(m, vec2(4.5 + uRim.y), uRim.w - (uRim.x - uRim.y)), v = g / (uRim.z * 1.25), av = abs(v);
