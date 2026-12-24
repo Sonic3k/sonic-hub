@@ -507,8 +507,8 @@
       "src": "OpenStreetMap; he walked by there often, no picture says when"
     },
     {
-      "id": "truong-phan-dinh-phung", "region": "ha-noi", "name": "Trường THPT Phan Đình Phùng", "short": "THPT Phan Đình Phùng", "address": "30 Cửa Bắc, Ba Đình, Hà Nội",
-      "kind": "trường học", "level": 1, "site": null,
+      "id": "truong-phan-dinh-phung", "region": "ha-noi", "name": "Trường THPT Phan Đình Phùng", "short": "THPT Phan Đình Phùng", "address": "30 Phan Đình Phùng (cổng phố Cửa Bắc), Ba Đình, Hà Nội",
+      "kind": "trường học", "level": 3, "site": "truong-phan-dinh-phung",
       "times": [
         { "from": "2005-03", "to": "2005-03", "what": "trường cấp 3" },
         { "from": "2006-03", "to": "2008-11", "what": "trường cấp 3" },
@@ -516,10 +516,20 @@
         { "from": "2013-12", "to": "2013-12", "what": "trường cấp 3" },
         { "from": "2016-01", "to": "2016-01", "what": "trường cấp 3" }
       ],
-      "spots": [
-        { "id": "cong-cua-bac", "name": "trước trường, phố Cửa Bắc", "foot": [1968.8, -1890.8, 99], "car": null, "src": "on the walk of Phố Cửa Bắc, looking at 2012, -1884 (the map), 44 m off" }
+      "stages": [
+        { "from": "2005-01", "to": "2006-12", "what": "còn dãy lớp mái ngói phía nam, hai tấm biển hình cuốn sách bên sân khấu" },
+        { "from": "2007-01", "to": "2008-03", "what": "hai bên sân khấu là biển hoa hướng dương" },
+        { "from": "2008-04", "to": "2009-11", "what": "phá dãy lớp cũ, xây nhà mới", "guess": "tháng bắt đầu phá: 5/9/2007 còn nguyên, 2/5/2008 đã thấy gạch vụn" },
+        { "from": "2009-12", "to": "2012-12", "what": "nhà mới và nhà thể chất đã xong", "guess": "tháng xây xong: ảnh từ trên không 5/12/2009 đã thấy mái ngói" }
       ],
-      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+      "spots": [
+        { "id": "cong-cua-bac", "name": "trước cổng trường, phố Cửa Bắc", "foot": [1974.2, -1878.2, 78], "car": null, "src": "across Cửa Bắc from the school's gate, looking at it: places/phan-dinh-phung/EVIDENCE.md" }
+      ],
+      "inside": [
+        { "scene": "phan-dinh-phung", "name": "Sân trường", "from": "2005", "to": "2012", "door": [1984.2, -12.05, -1877.0], "gate": [1982.7, -1878.5, 1984.4, -1875.1, 75, -13.4], "out": [1981.4, -1876.2, 255],
+          "src": "places/phan-dinh-phung/plan.js: the gate on Cửa Bắc, 86 m from Phan Đình Phùng along the street; out: 2.5 m before it" }
+      ],
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two; stages: what stood in its yard, by his pictures from 3/2005 to 11/2008 and pictures from the air (places/phan-dinh-phung/EVIDENCE.md)"
     },
     {
       "id": "dai-hoc-fpt-detech", "region": "ha-noi", "name": "Đại học FPT · toà Detech", "short": "Đại học FPT", "address": "8 Tôn Thất Thuyết, Cầu Giấy, Hà Nội",

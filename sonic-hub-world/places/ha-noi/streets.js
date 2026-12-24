@@ -59,7 +59,8 @@ export const zones = {
   /** the squares round the point last asked about, built */
   async load() {
     const [x, z] = last, c = await city().catch(() => null); if (!c) return null;
-    for (let k = 0; k < 600 && (!c.walk.ready(x, z) || pending(x, z)); k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
+    // two minutes at the most: a slow machine or line needs more than twelve seconds, and who is not given ground stands there for good. But no longer than he is to stand there: two that ask for squares in two places take them from each other
+    for (let k = 0; k < 6000 && (!c.walk.ready(x, z) || pending(x, z)) && Math.hypot(last[0] - x, last[1] - z) < 30; k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
     zone.loaded = zone.loaded || { counts: {}, tiles: [] }; return zone;
   },
   near() {},

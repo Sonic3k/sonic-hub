@@ -20,6 +20,7 @@ sonic-hub-world/
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
     ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, street, as of June 2013
+    phan-dinh-phung/     the Phan Đình Phùng high school, 2005–2012: yard, arcade, stairs, corridor, room 14 (entered from the world of Hà Nội, by its gate on Cửa Bắc)
     fpt-detech/          the FPT University at toà nhà Detech from inside, 2008–2012: hall, corridor, classrooms, canteen (also entered from the world of Hà Nội)
     esa-el-segundo-2015/ his studio at Extended Stay America, El Segundo, onsite 8–9/2015, and the streets around it
     anza-20606/          his flat, number 19 at 20606 Anza Ave, Torrance, 2019–2022 (also entered from the South Bay world)
@@ -97,7 +98,7 @@ The fields (add one where the work needs it, and say so here):
 | `ways[]` | how he went: `id`, `kind` (`foot`, `car`; later `motorbike`, `bicycle`, `bus`, `ride`…), `name`, `say` (how a sentence names it), `model` (where it has a body: `camry`), `times` (`[{ from, to, regions: [region ids], guess? }]`; none: always his, as on foot). On a date, the ways whose time holds there (for that region) are his; `foot` always is |
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
 | `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
-| `places[].stages[]` | the states a place was built in, where it changes with the date: `from`, `to`, `what` (what stood then, in his language), `say` (its name where months are too coarse: `Tết 2011`). The panel lists them under *Lúc khác*, apart from his own times, and the region's years take them in |
+| `places[].stages[]` | the states a place was built in, where it changes with the date: `from`, `to`, `what` (what stood then, in his language), `say` (its name where months are too coarse: `Tết 2011`), `guess` (as for the times). The panel lists them under *Lúc khác*, apart from his own times, and the region's years take them in |
 | `places[].at`, `.street`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on, or a list of names, the first that has a kerb within `reach` metres (80 if not said) taken (`note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
 | `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading, y]` (where he stands; `y`, the floor's height, only where it is not the ground's), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `guess`, `src` |
 | `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to` (its door is there on the dates between), `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
@@ -904,7 +905,8 @@ A building that is to look like itself, or to be entered, is made apart from the
 1. **The outside** is an object (its fields: the head of `engine/city/building.js`) in `places/ha-noi/buildings/<id>/index.js`, listed in
    `places/ha-noi/buildings/index.js`. `ring` is its plot in the region's metres; `node tools/plot.mjs <lat> <lon>` prints the plots the map has at a
    point, with the street they look on. `make()` builds it of ordinary shapes and materials; `dress()` gives them the city's light, for no lamp of the engine
-   shines here. It is fetched within `reach`; until it stands, and after he has gone, the city's own house fills the plot.
+   shines here. Or it names sets that were baked (`glow`), made in axes of their own and laid down by `stand`, with their pictures in another place's folder (`pictures`) when that place has them already;
+   `{ set, from, to }` is there on the days between. It is fetched within `reach`; until it stands, and after he has gone, the city's own house fills the plot.
 2. **The inside** is an ordinary place under `places/<id>/` (README: "What a place is"), in the region's `SCENES`.
 3. **The step between them** is the atlas's: the building's entry in `places` with `inside: [{ scene, door, gate, out, from, to }]`, all in the region's
    metres, the street's ground at y = -13.4. Walked at, the gate fades the page; the street is neither stepped nor drawn while he is inside, and
@@ -917,7 +919,18 @@ an outline in which the city draws no grass between the roadways and nothing of 
 roads run otherwise than the map's; `few`, the share of the traffic; `bikes` and `people` that stand there. Its trees are the city's own kinds: `city.plant(id, trees)`. The atlas's `stages` say the same in words (panel, *Lúc khác*).
 
 The pattern to follow is `places/ha-noi/buildings/lotte/index.js`: the Lotte tower as it stood in June 2013, unfinished, with what it rests on in its head, how it
-stood in other years (`setYear`) and a reach of its own, for it shows from everywhere.
+stood in other years (`setYear`) and a reach of its own, for it shows from everywhere. With a baked outside and an inside: `truong-phan-dinh-phung`.
+
+## phan-dinh-phung: what it rests on
+
+The Phan Đình Phùng high school from 2005 to 2012, behind its gate on Cửa Bắc: the yard, the main building's arcade, stairs and corridor, room 14, and the south side in the four states it went through. `EVIDENCE.md` there
+says which photograph gave what, how sure each measure is and what is guessed; no picture of the school is in the repository, and nobody is drawn in it.
+
+- **Four times** (`meta.js: phases`, `times.js`): two boards shaped as books by the stage; sunflowers in their place; the tiled classrooms behind the yard pulled down and a hoarding before the works; the new house, the sports hall and the lodge done.
+  The region's date picks the one he walks into.
+- **The sets**: `chung` (what always stood), `cay` (the trees), `trong` (upstairs), `xua` + `cu`, `dang`, `moi` (what stood in one time or another), each with the light of the three hours. `plan.js` has the floors, the ways and the spots; `solids.js` is written with the shapes.
+- **In the streets** the same shapes stand without what is thin or indoors (`places/ha-noi/buildings/truong-phan-dinh-phung`, sets `pdp*` in `places/ha-noi/world/b`), by the same day.
+- `data/make/` makes all of it, on the kit of `van-bao-507` (`data/make`, `data/rt` there); its `README.md` says in what order.
 
 A building may also be **a whole ground that he walks into without a door**, made beforehand like the estate: `places/ha-noi/buildings/van-mieu/` (the temple with its garden and its lake) is that pattern. Its fields: the head of `building.js`.
 
