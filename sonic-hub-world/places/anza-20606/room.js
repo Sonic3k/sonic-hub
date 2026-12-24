@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { M, rng } from '../../engine/tex.js';
 import { part } from '../../engine/kit.js';
+import { roomCell } from '../../engine/cell.js';
 import { KINDS, nc, dark, noise, softBox, sheet, heap, corners, datedRoom } from '../../engine/room.js';
 import { mats } from './shell.js';
 import * as P from './plan.js';
@@ -67,28 +68,26 @@ const OUT = { sang: '#ffffff', chieu: '#dbe6f2', toi: '#0d0f14' };           // 
 const BLIND = { sang: [48, 0.18], chieu: [66, 0.18], toi: [50, 0.18] };       // the afternoon's: IMG_8697 (edge on, the wall across the yard shows between them); the night's: IMG_9884; the morning's is a guess between them
 
 /* ── the room, built ── */
-/* its lights, in his room's own frame. The floor lamp has two bulbs: the bowl's looks up and is spread by the ceiling; the small
-   shade's is bare to the room, and it is this one that throws the hard shadows of his pictures (IMG_6682, 8697, the clip IMG_7921).
-   The place's one shadow map is the sun's by day; while the small shade burns it is that bulb's (the sun is given no light in the hours
-   it burns: place.js). `fill`: what the walls give back at night, the window's light by day. */
-const LIGHT = {
-  bowl: { chieu: 1.5, toi: 2.1, colour: '#ffeccf' }, shade: { chieu: 5.0, toi: 5.4, colour: '#ffe9c6' }, glow: { chieu: 0.5, toi: 0.75, colour: '#ffdfae' },
-  fill: { sang: ['#eef2f8', 2.7, [1.28, 1.62, 9.35]], chieu: ['#dbe2f0', 0.3, [1.28, 1.62, 9.35]], toi: ['#ffeedb', 1.15, [0.75, 1.35, 8.7]] },
-};
+/* its lights, in his room's own frame. The floor lamp and what its two bulbs do in a closed room is the same for every room it stood in
+   (engine/room.js: LAMP); the small shade's bulb is bare to the room and throws the hard shadows of his pictures (IMG_6682, 8697, the clip
+   IMG_7921), the ceiling over the bowl the soft ones. `fill`: the window's light by day, spread by the walls. The room is a cell of the flat
+   (engine/cell.js): its walls stop the light of the flat's other lamps, which until 12/2026 came through them and through the floor. */
+const LIGHT = { pane: { sang: ['#f7f5f0', 14, 1, 0.6], chieu: ['#f3f1ec', 7.5, 1, 0.6] }, seen: { sang: [0.34, [2.6, 2.75, 3.0]], chieu: [0.10, [0.95, 1.1, 1.35]], toi: [0, [0.004, 0.005, 0.009]] }, fill: { sang: ['#eef2f8', 2.7, [1.28, 1.62, 9.35]], chieu: ['#dbe2f0', 0.3, [1.28, 1.62, 9.35]], toi: ['#ffeedb', 1.15, [0.75, 1.35, 8.7]] } };
 const BURN = { sang: [0, 0], chieu: [0, 1], toi: [1, 1] };                      // where no photograph of the date says (things.js: NIGHTS)
 
 export function buildRoom(b, ctx, scene, shared, renderer) {
+  const wall = P.LANDING.x0 - R.x1, cell = roomCell({ lo: [R.x0, UP, R.z0], hi: [R.x1, UP + P.H, D], wall, back: R.z0 - R.closet.z0, window: { x0: R.window.x0, x1: R.window.x1, y0: UP + R.window.y0, y1: UP + R.window.y1 }, door: { x: R.x1 + wall / 2, z0: R.door.z0, z1: R.door.z1, y1: UP + R.door.y1 } });
   /* his door: open, as a room one walks into needs it; shut only for the pictures that show it shut (tools) */
   const door = shut => part(scene, shared, q => { const d = R.door, m = mats(), w = d.z1 - d.z0 - 0.03; q.push(R.x1, UP, d.z0, shut ? 0 : 0); if (shut) { q.box(m.white, 0.03, 0.01, 0.015, 0.07, 2.02, w, {}); q.cyl(m.steel, 0.03, 0.92, w - 0.07, 0.012, 0.045, { rz: 90, seg: 8, cast: false }); q.sphere(m.steel, -0.022, 0.92, w - 0.07, 0.028, { seg: 12, cast: false }); } else { q.box(m.white, -0.74, 0.01, -0.006, -0.01, 2.02, 0.03, {}); q.cyl(m.steel, -0.68, 0.92, 0.03, 0.012, 0.05, { rx: 90, seg: 8, cast: false }); q.sphere(m.steel, -0.68, 0.92, 0.085, 0.028, { seg: 12, cast: false }); } q.pop(); }, shut ? 'door shut' : 'door open');
   const doorOpen = door(false), doorShut = door(true); doorShut.visible = false;
   ctx.hot.push({ id: 'desk', pos: [2.60, UP + 1.12, 9.42], r: 0.35 }, { id: 'piano', pos: [PIANO.x0 + 0.12, UP + 0.95, (PIANO.z0 + PIANO.z1) / 2], r: 0.35 });
   const room = datedRoom({
-    b, ctx, scene, shared, renderer, frame: FRAME, things: THINGS, more: [[LIVING, 0, 'living']], kinds: OWN, nights: NIGHTS, light: LIGHT, burn: BURN, hang: BLIND, blinds: slats(),
+    b, ctx, scene, shared, renderer, frame: FRAME, things: THINGS, more: [[LIVING, 0, 'living']], kinds: OWN, nights: NIGHTS, light: LIGHT, burn: BURN, hang: BLIND, blinds: slats(), cell,
     lamp: [2.8, 8.6], dusk: [1.28, UP + 1.6, D - 0.28], start: '2021-12-31', inside: cam => cam.position.y >= UP + 0.2 && cam.position.z >= 5.6 && cam.position.x <= 3.4,
     fixed(b, x) { b.push(0, UP, 0, 0, true); closetTracks(b); corners(b, x, FRAME); { const W = R.window, m = mats(); b.box(m.white, W.x0 + 0.004, W.y1 - 0.034, D + 0.022, W.x1 - 0.004, W.y1 - 0.002, D + 0.07, nc); } b.pop(); },
     outside(c, hour) { for (const q of mats().across) q.color.copy(q.userData.day).multiply(new THREE.Color(c ?? OUT[hour] ?? OUT.chieu)); },
   });
-  return { ...room,
-    door(shut) { doorOpen.visible = !shut; doorShut.visible = !!shut; if (renderer) renderer.shadowMap.needsUpdate = true; },
+  return { ...room, close: () => cell.close(scene),
+    door(shut) { doorOpen.visible = !shut; doorShut.visible = !!shut; cell.open(shut ? 0 : 1); if (renderer) renderer.shadowMap.needsUpdate = true; },
   };
 }
