@@ -157,34 +157,39 @@ def west(h, b, V):
     [board('W_R', d, q) for d, q in ((B, [(.035, .52), (.325, .52), (.325, .165), (.18, .115), (.11, .108), (.055, .16), (.035, .18)]), (F, [(.325, .5), (.415, .5), (.415, .22), (.39, .19), (.35, .19), (.325, .22)]), (F, R(.4, .255, .535, .52)), (F, R(.385, .236, .56, .262)), (F, [(.54, .62), (.655, .64), (.64, .49), (.56, .46), (.54, .39)]),
                                          (B, [(.655, .64), (.8, .68), (.8, .46), (.65, .43)]), (B, [(.805, .9), (.96, .92), (.96, .53), (.805, .49)]), (B, [(.6, .41), (.78, .5), (.96, .55), (.96, .397), (.66, .375)]))]
     W3 = {k: (a, s) for k, (a, s, _) in V.items()}; quads(h, b, W3, 'quarter', new); return {k: (*W3[k], V[k][2]) for k in V}
-def awning(h, b, V):
-    """the board that hangs over the last bay of the gallery and over 507's cage: white underneath on dark beams, rusty tin on top. The film has it from below (3110: 78 s): its outer edge runs level, 2.30 up and 1.6 m out, from
-    z -3.2 to 3.1; the evening's sun says the same, for the patch it leaves on the living room's wall ends 1.61 m up. (Till then it was drawn after the pictures from the air, too far out and too far south.)"""
-    Y = lambda x: 2.31 + (x + 1.65) * .252; X = (-.28, -.9, -1.65); Z = np.linspace(-3.2, 3.1, 7); old = lambda P, N: (P[:, 0] > -2.4) & (P[:, 0] < 1) & (P[:, 1] > 2.15) & (P[:, 1] < 3.5) & (P[:, 2] > -.4) & (P[:, 2] < 6.7)
-    n = np.array([.22, -.975, 0]); y0 = lambda x: 2.70 + (x + 2.35) * .2246; at = lambda mat, m, o: light_at(h, b, V, np.array([[x - .5, y0(x - .5) + o, np.clip(z, .1, 5)] for x in X for z in Z]), (mat,), m, .4); lo, up = at('limewhite', n, -.02), at('tin', -n, .02)
-    drop(h, b, 'tin', old); drop(h, b, 'limewhite', old); drop(h, b, 'mt', lambda P, N: old(P, N) & (P[:, 1] > 2.17)); W = {k: (a, s) for k, (a, s, _) in V.items()}; P = lambda x, z, o=0.: (x, Y(x) + o, z)
-    def sheet(lt, o, down):
-        Q = []
-        for i in range(2):
-            for j in range(6): c = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; c = c[::-1] if down else c; Q.append(([P(X[a], Z[e], o) for a, e in c], [(Z[e], X[a]) for a, e in c], {k: np.array([lt[k][a * 7 + e] for a, e in c]) for k in V}))
-        return Q
-    def fix(q): return [(p if (np.cross(np.subtract(p[1], p[0]), np.subtract(p[2], p[0])) @ m) > 0 else p[::-1], u if (np.cross(np.subtract(p[1], p[0]), np.subtract(p[2], p[0])) @ m) > 0 else u[::-1], l) for p, u, l, m in q]
-    quads(h, b, W, 'tin', fix([(*q, -n) for q in sheet(up, .03, False)]), (.23, .11, .08)); quads(h, b, W, 'limewhite', fix([(*q, n) for q in sheet(lo, 0., True)]), (.80, .73, .62)); dim = {k: np.median(lo[k], 0) for k in V}; bright = {k: np.median(up[k], 0) for k in V}; B = []
-    def bar(a, c, w=.045, t=.05):
-        a, c = np.array(a, float), np.array(c, float); e = (c - a) / np.linalg.norm(c - a); s = np.cross(e, [0, 1., 0]); s /= np.linalg.norm(s); u = np.cross(s, e)
-        for m, r in ((s, u), (-s, u), (-u, s)): o = m * (w / 2 if abs(m @ s) > .5 else t / 2); q = r * (t / 2 if abs(m @ s) > .5 else w / 2); B.append(([a + o - q, c + o - q, c + o + q, a + o + q], [(0, 0)] * 4, {k: np.tile(dim[k] * (.8 if m @ u < -.5 else 1.), (4, 1)) for k in V}, m))
-    [bar(P(x, -3.15, -.05), P(x, 3.05, -.05)) for x in (-.42, -1.17)]; [bar(P(-.3, z, -.035), P(-1.62, z, -.035), .035, .035) for z in (-3.15, -1.55, .05, 1.6, 3.05)]
-    B += [([P(-1.65, Z[j], 0), P(-1.65, Z[j + 1], 0), P(-1.65, Z[j + 1], .045), P(-1.65, Z[j], .045)], [(0, 0)] * 4, {k: np.tile(bright[k] * .5, (4, 1)) for k in V}, np.array([-1., 0, 0])) for j in range(6)]
-    quads(h, b, W, 'mt', fix(B), (.045, .032, .026)); return {k: (*W[k], V[k][2]) for k in V}
+def apart(h, b, middles, name):
+    """the triangles whose middles are among these become a part of their own (a node with that name), so that a page can leave them out: the houses drawn only to fill the view, where the city's own stand"""
+    from scipy.spatial import cKDTree
+    t = cKDTree(middles); h['nodes'].append(dict(name=name, at=[0, 0, 0], kind='')); k = len(h['nodes']) - 1; n_ = 0
+    for q in [q for q in h['meshes'] if q['node'] < 0]:
+        T = np.uint32 if q['nv'] > 65535 else np.uint16; I = arr(b, q, 'i', T, 1, q['ni']).reshape(-1, 3); d, _ = t.query(points(b, q)[I].mean(1), distance_upper_bound=.012); w = np.isfinite(d); n_ += int(w.sum())
+        if w.all(): q['node'] = k; continue
+        if not w.any(): continue
+        m = dict(q, node=k)
+        for g, s in ((q, ~w), (m, w)): reindex(b, g, I[s], T)
+        h['meshes'].append(m)
+    print(name, n_, 'triangles of', len(middles))
+def gaps(h, b, V, paint=(86, 92, 95)):
+    """the sheet behind a roller door's slats (shops.py: shutter): its light was written down too coarsely for gaps of two centimetres and ran from black to white along them. It gets one light, a seventh of what it has on the whole: V as in west()"""
+    n_ = 0
+    for q in [q for q in h['meshes'] if h['mats'][q['mat']]['id'] == 'pl']:
+        K = arr(b, q, 'k', np.uint8, 3).astype(int); w = np.flatnonzero(abs(K - paint).max(1) <= 1)
+        if not len(w): continue
+        L = arr(b, q, 'l', np.uint16, 2); w = w[L[w, 0] < 65500]; w = w[:len(w) // 4 * 4]; Q = w.reshape(-1, 4); n_ += len(Q)
+        for k, (C, f, im) in V.items():
+            H_, W_ = im.shape[:2]
+            for c in Q: u = L[c].astype(float) / 65535 * [W_, H_]; (x0, y0), (x1, y1) = u.min(0), u.max(0); a = im[int(y0):int(np.ceil(y1)) + 1, int(x0):int(np.ceil(x1)) + 1].reshape(-1, 3).astype(float) / 255; l = (2 ** (16 * a) - 1).mean(0) * .15; C[q['v0'] + c] = np.round(np.log2(1 + l) / 16 * 255).astype(C.dtype)
+        L[w] = 65535; b.extend(b'\0' * (-len(b) % 4)); q['l'] = len(b); q['z'] = (q.get('z') or '').replace('l', '') + 'l'; b.extend(steps(L))
+    print('roller doors', n_)
 def estate(src, dst):
     """every set of the estate, each with its hours, from the folders where it was made to where the site takes it from"""
     import os, glob, cv2
     f = {os.path.basename(q): q for d in src for q in glob.glob(d + '/*')}
     for n in sorted({k[:-5] for k in f if k.endswith('.glow') and '-' not in k}):
         h, b = load(f[n + '.glow']); hs = [k for k in ('sang', 'chieu', 'toi') if f'{n}-{k}.glow' in f]; H = {k: load(f[f'{n}-{k}.glow']) for k in hs}; V = {k: (dec(H[k][1], h['nv']), H[k][0]['scale'] / (2 ** 16 - 1), cv2.imread(f[f'{n}-{k}.webp'])[:, :, ::-1]) for k in hs}
-        if n == 'far': V = awning(h, b, west(h, b, V)); tone(h, b, 'glasswall', lambda P, N: np.ones(len(P), bool), (.40, .54, .64))      # (the Lotte tower's glass, steel blue against the evening: 3110: 78 s)
+        if n == 'far': V = west(h, b, V); gaps(h, b, V); tone(h, b, 'glasswall', lambda P, N: np.ones(len(P), bool), (.40, .54, .64)); import pickle; apart(h, b, pickle.load(open('/home/claude/vb/out/estate.pkl', 'rb'))['ring'], 'ring')      # (the Lotte tower's glass, steel blue against the evening: 3110: 78 s)
         if n in ('fifth', 'lower'): paint(h, PAINT)
         if n == 'home': split(h, b, 'bamboo', dict(id='bamboow', map='bamboow'), lambda P, N: P[:, 0] < 0); paint(h, dict(PAINT, bamboow=dict(two=False, by=(1.02, .94, 1.06))))
         save(f'{dst}/{n}.glow', h, b)
-        for k in hs: g = dict(H[k][0]); save(f'{dst}/{n}-{k}.glow', g, enc(V[k][0])); import shutil; shutil.copy(f[f'{n}-{k}.webp'], dst)
+        for k in hs: g = dict(H[k][0]); [b_.__setitem__(5, .1) for q_, b_ in (g.get('box') or {}).items() if q_[:7] == 'gallery']; save(f'{dst}/{n}-{k}.glow', g, enc(V[k][0])); import shutil; shutil.copy(f[f'{n}-{k}.webp'], dst)
         yield n, h

@@ -18,8 +18,10 @@ import { SKY, sunDir, skyFor } from './sky.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
 const SCENES = { 'van-bao-507': flat };
-/* how the camera balances its white on the galleries and the stair, where the evening's sun comes in: the film has the old plaster grey there and the houses across the yard a little blue, not yellow all over. Down in the shade of yard and street it has nothing to balance */
-const BALANCE = { chieu: [0.9, 1, 1.16] }, PLAIN = [1, 1, 1];
+/* how the camera balances its white on the galleries and the stair, where the evening's sun comes in, as the film's own did, taken over its views (3110): a little colder than the light on the fifth
+   floor (1-3 s, 24-44 s), more so from the landing down (98-107 s, 139-143 s, 166-206 s). Down in the shade of yard and street it has nothing to balance */
+const BALANCE = { chieu: { up: [0.97, 1, 1.08], down: [0.9, 1, 1.16] } }, PLAIN = [1, 1, 1];
+const white = (hour, y) => { const b = y > -9.6 && BALANCE[hour]; if (!b) return PLAIN; const t = Math.max(0, Math.min(1, (y - 0.1) / 1.3)); return b.down.map((v, i) => v + (b.up[i] - v) * t); };
 
 /** the estate, built into its group: the fifth floor and the view first, the rest once those stand */
 function build({ scene, shared, ctx, renderer }) {
@@ -37,14 +39,14 @@ function build({ scene, shared, ctx, renderer }) {
     setYear(y) { if (y !== year) fetched = false; year = y; R.setYear(y); },
     card,
     animate(dt, clock, cam) {
-      film(renderer, !root().userData.look); R.tick(dt, cam && cam.position);
+      film(renderer, !root().userData.look); R.dim(null); R.tick(dt, cam && cam.position);
       if (rest && !asked) { asked = true; R.ready('home', 'lower').then(() => R.ready('xe')).catch(() => {}); }
       if (!cam) return; const p = cam.position;
       // near 507's gate its rooms are fetched ahead, so that the door opens on them
       const near = Math.abs(p.y - 1.5) < 1 && p.z > -9 && p.x > -0.5 && p.x < 2; if (rest && near && !fetched) { fetched = true; flat.ahead({ hour, year }); } else if (!near && p.y < -1.5) fetched = false;
       cam.getWorldDirection(d); const k = openness(R.eyes, p, d); if (!k) return;
       const jump = was.distanceToSquared(p) > 0.6 || R.eyes !== seenBy; seenBy = R.eyes;                              // (put down elsewhere, or another hour's light: seen as it is at once)
-      const w = 1 - Math.exp(-dt * 2.0), b = p.y > -9.6 && BALANCE[hour] || PLAIN; eye = jump ? k : eye * Math.pow(k / eye, w); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w); was.copy(p); renderer.toneMappingExposure = eye;
+      const w = 1 - Math.exp(-dt * 2.0), b = white(hour, p.y); eye = jump ? k : eye * Math.pow(k / eye, w); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w); was.copy(p); renderer.toneMappingExposure = eye;
       const top = root(); if (top.userData.openSky) top.userData.openSky(skyFor(hour, eye));
     },
   };

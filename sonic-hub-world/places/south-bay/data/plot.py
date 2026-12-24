@@ -20,7 +20,7 @@ for f in glob.glob(out + '/tiles/*.json'):
 W = lambda a, ox, oz: [(x / 10 + ox, z / 10 + oz) for x, z in pairs(a)]
 AC = [(70, 70, 72), (104, 140, 84), (190, 188, 180), (150, 130, 104), (90, 130, 170)]
 for t, ox, oz in tiles:
-    for a in t.get('a', []): d.polygon([X(*p) for p in W(a[1:], ox, oz)], fill=AC[a[0]])
+    for a in t.get('a', []): d.polygon([X(*p) for p in W(a[1:], ox, oz)], fill=AC[a[0] & 15])
 for t, ox, oz in tiles:
     for r in t.get('r', []):
         if r[1] == 1: pl(W(r[2:], ox, oz), r[0] / 5, (78, 78, 80))

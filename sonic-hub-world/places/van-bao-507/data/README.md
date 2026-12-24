@@ -18,6 +18,42 @@ The block, its galleries and its stair are `block32.py`; the yard and the neighb
 `eastside.py`, the street `streetside.py`, `shops.py`, `lane34.py`, `vanbao.py`; what goes by on it `xe.py`. Materials:
 `mats.py`; pictures: `tex.py`, `qtex.py`, `row10.py`, `wall51.py`, `boards.py` and others that write into `make/tex/`.
 
+**The stair** was measured once more by itself, with the film's cameras and its sizes solved together, and wears what those
+frames see of it:
+
+```
+cd sfm; python3 sfin5.py; python3 lowcams.py   # smodel.py: the stair as sizes; sclick.py: what was read off 21 frames; sfit.py solves both → s/fit.json; lowcams.py: the cameras once more with the sizes as drawn
+cd make; python3 stpose.py; python3 chain.py   # some 160 more frames hung on the drawn shapes → s/cams.json; does the way down close
+python3 stpics.py; python3 stpaint.py          # each wall laid straight from all frames that see it; the light taken out, the holes filled, cements sewn from the film's own pieces → tex/
+python3 strefit.py 10 24,25.2,…,107.4 .75      # how light and how warm each paint is, against the film; some rounds of it → pic/stby.json
+python3 stsee.py out 12 chieu 24,72.8,… far; python3 near.py out 8 chieu "x,y,z>x,y,z" far     # looks before baking: from the film's places, from anywhere
+python3 pairst.py out 24,72.8,105.2            # the page beside the film, afterwards
+```
+
+`pick.py` and `onplane.py` tell what a point of a frame shows and where it lies; `what.py 3 168.0 60,60` what of the drawing stands there.
+
+**The halls below** (third and second floor), each from its own stretch of film:
+
+```
+cd sfm; python3 hallmap.py three 164.7 176 2; python3 hallmap.py two 186.4 210 2      # each stretch as one model of its own (pycolmap) → h/three, h/two
+cd make; python3 halllat.py 3; python3 halllat.py 2      # stood upright and brought to the block's measure by the floor tiles alone
+python3 hallcam.py                                       # carried onto the drawing, the cameras with them → sfm/s/hallfix.json, hallcams.json
+python3 gtiles.py; python3 hallcem.py                    # the tiles' figure and the worn screed, read off the floor laid straight → tex/
+python3 lipfit.py                                        # how high every parapet's lip runs → sfm/s/lips.json (block32.py: ends, lips)
+python3 overl.py out 3:166.5,c:139.2                     # the drawn lines laid over the film; gridf.py, gridi.py: a frame with its points numbered
+python3 hallsee.py out 24 chieu 3:166.5,2:189.2          # the halls as drawn beside the film, from its own places
+python3 twice.py                                         # faces that lie in one another: they would flicker
+```
+
+**507's end of the gallery**, where the film turns round (27–34 s), and what is seen of it from the stair (77–84 s):
+
+```
+cd make; python3 endfit2.py                    # the rail bar by bar, its post, the gate, the corner, the two windows, the ceiling, with the cameras → sfm/s/end2.json
+python3 awnfit.py                              # the sheet over it, the cage, the wall's edge, from seven frames of the stair → sfm/s/awncams.json
+python3 slabedge.py                            # the slab's edge laid straight → pic/slabedge.npy
+python3 endsee.py out 16 chieu 27.4,33.8,78.6  # what is drawn there, beside the film
+```
+
 **The light**: `light.py` (the three hours), `glowpack.py` (packs a set, bakes it, writes `.glow` and `.webp`; the format is told in
 `engine/glow.js`). Rooms are looked at twice: the first look follows whole paths of light and is grainy where little of it
 comes round a corner; the second gathers what the first wrote down and aims at its bright spots (sun on a floor, a wall by a
