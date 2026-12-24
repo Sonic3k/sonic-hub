@@ -9,7 +9,8 @@ const Pieces = {
 const Keep = {
   save: null, d: null,
   open(changed) { this.save = SonicSave({ api: OPEN ? '' : CONFIG.api, game: CONFIG.game, onChange: changed }); this.take(); },
-  blank: () => ({ v: 1, look: 'glass', next: 1, marks: 0, past: [], game: null }),
+  /** look: what the board is made of; next: do the three to come show on their squares; roam: another look with every game; marks: signs on the balls */
+  blank: () => ({ v: 1, look: 'glass', next: 1, roam: 0, marks: 0, past: [], game: null }),
   /** reads the player who is playing, or whoever plays here without a name (kept by this browser alone); false when nobody is */
   take() { const c = this.save.current(), g = c ? null : Local.get('line-98.guest'), d = c ? c.data || {} : g; this.d = d ? Object.assign(this.blank(), JSON.parse(JSON.stringify(d))) : null; return !!d; },
   get name() { const c = this.save.current(); return c ? c.name : ''; },

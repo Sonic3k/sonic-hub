@@ -8,33 +8,34 @@ const App = {
     Clock.wake = () => this.wake(); Scene.look = lookOf(Local.get('line-98.look', 'glass'));
     Keep.open(what => this.kept(what)); if (Keep.d) Scene.look = lookOf(Keep.d.look);
     this.fit(); Hud.dress(Scene.look); Hands.open($('#scene'));
-    addEventListener('resize', () => this.fit()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.fit());
+    const refit = () => { if (!this.refit) this.refit = requestAnimationFrame(() => { this.refit = 0; this.fit(); }); }; addEventListener('resize', refit); if (window.visualViewport) visualViewport.addEventListener('resize', refit); document.addEventListener('focusout', refit);
     document.addEventListener('click', e => this.click(e)); document.addEventListener('submit', e => { e.preventDefault(); this.sign(e.target); });
     document.addEventListener('input', e => { e.target.className = letters(e.target.value); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (Sound.ctx) Sound.ctx.suspend(); } else { if (Sound.on && Sound.ctx) Sound.ctx.resume(); this.wake(); } });
     $('#scene').addEventListener('webglcontextlost', e => { e.preventDefault(); this.running = false; }); $('#scene').addEventListener('webglcontextrestored', () => location.reload());
     if (document.fonts && document.fonts.load) document.fonts.load('700 96px "Line Pool"', '1234567').then(() => { Scene.marks = Scene.drawMarks(); this.wake(); }).catch(() => {});
-    if (Keep.d) this.play(); else { Scene.back = true; Page.open = 'who'; Page.fill(); $('#page').hidden = false; document.body.classList.add('turned'); Page.focus(); }
+    if (Keep.d) this.play(); else { document.body.classList.add('nobody'); Scene.back = true; Page.open = 'who'; Page.fill(); $('#page').hidden = false; document.body.classList.add('turned'); Page.focus(); }
     if (LAB) this.show(); this.wake(); setTimeout(() => this.ahead(), 1200);
   },
   /** the player's own game, look and settings */
-  play() { const d = Keep.d; Scene.marked = !!d.marks; Hud.who(Keep.name || 'No name'); if (lookOf(d.look) !== Scene.look) { Scene.look = lookOf(d.look); Hud.dress(Scene.look); } Play.begin(d.game); },
+  play() { document.body.classList.remove('nobody'); const d = Keep.d; Scene.marked = !!d.marks; Hud.who(Keep.name || 'No name'); if (lookOf(d.look) !== Scene.look) { Scene.look = lookOf(d.look); Hud.dress(Scene.look); } Play.begin(d.game); },
   /** the save service has something to say */
   kept(what) {
     if (what === 'replaced') { if (Keep.take()) { if (Page.open !== 'who') { if (Page.open) Page.go(''); this.play(); } } else { this.nobody(); Page.go('who'); } }
     if (what === 'players' && Page.open === 'who') { const i = $('#page input'), typed = i ? i.value : '', held = i && document.activeElement === i; Page.fill(); const n = $('#page input'); if (n) { n.value = typed; n.className = letters(typed); if (held) n.focus(); } }
   },
   /** whoever was playing is no longer on the list */
-  nobody() { Keep.d = null; Play.s = null; Hud.who(''); Hud.undo(false); },
+  nobody() { document.body.classList.add('nobody'); Keep.d = null; Play.s = null; Hud.who(''); Hud.undo(false); },
   sign(form) { const i = $('input', form); if (!Keep.enroll((i.value.trim() || 'Player').slice(0, 16), Scene.look.key)) { Page.fill(); return; } i.blur(); Sound.wake(); this.play(); Page.go(''); },
 
   fit() {
-    const s = getComputedStyle($('#safe')), n = k => parseFloat(s.getPropertyValue(k)) || 0;
-    View.measure(innerWidth, innerHeight, { t: n('padding-top'), r: n('padding-right'), b: n('padding-bottom'), l: n('padding-left') }); Scene.size(); Hud.place(); if (Band.pieces.length && Band.colours) Band.relay(); if (Page.open) Page.bands(); this.wake();
+    const a = document.activeElement; if (a && a.tagName === 'INPUT' && View.w === innerWidth && matchMedia('(pointer: coarse)').matches) return;       // the keys that came up on the screen: no other window
+    const s = getComputedStyle($('#safe')), n = k => parseFloat(s.getPropertyValue(k)) || 0, safe = { t: n('padding-top'), r: n('padding-right'), b: n('padding-bottom'), l: n('padding-left') }, now = [innerWidth, innerHeight, window.devicePixelRatio, View.quality, ...Object.values(safe)].join();
+    if (now === this.fitted) return; this.fitted = now; View.measure(innerWidth, innerHeight, safe); Scene.size(); Hud.place(); if (Band.pieces.length && Band.colours) Band.relay(); if (Page.open) Page.bands(); this.wake();
   },
 
   click(e) {
-    const b = e.target.closest('button'); if (!b) return; Sound.wake(); const d = b.dataset;
+    Sound.wake(); const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.act) this.act(d.act, b); else if (d.look) { Sound.tap(); this.change(d.look, e.clientX || innerWidth / 2, e.clientY || innerHeight / 2); }
     else if (d.page !== undefined) { Sound.tap(); Page.go(d.page); } else if (d.sort) { Sound.tap(); Page.sort = d.sort; Page.fill(); } else if (d.again !== undefined) Play.again();
     else if (d.guest !== undefined) { Keep.guest(Scene.look.key); this.play(); Page.go(''); }
@@ -55,7 +56,7 @@ const App = {
   calmNew() { const el = $('[data-act=new]'); clearTimeout(this.sure); delete el.dataset.sure; el.textContent = 'New game'; },
   set(what) {
     if (what === 'sound') Sound.toggle(); else { Keep.d[what] = Keep.d[what] ? 0 : 1; Keep.write(); if (what === 'next') Play.coming(); if (what === 'marks') Scene.marked = !!Keep.d.marks; Sound.tap(); }
-    Page.fill();
+    const held = document.activeElement && document.activeElement.dataset.set; Page.fill(); if (held) { const b = $(`#page [data-set="${held}"]`); if (b) b.focus({ preventScroll: true }); }
   },
 
   /** another look: it opens from where it was asked for, over the game as it stands */
@@ -65,8 +66,13 @@ const App = {
     const D = View.dots, far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * D, soft = 34 * D; Scene.wave = [x * D, y * D, 0, soft]; Scene.coming = l; let dressed = false;
     await Clock.run(calm() ? 1 : 900, k => { Scene.wave[2] = -soft * 2 + (far + soft * 6) * k; if (k > .30 && !dressed) { dressed = true; Hud.dress(l); } }, { own: true, by: ease.both });
     Scene.look = l; Scene.coming = Scene.wave = null; Cast.relay(); for (const b of Page.balls) Cast.lay(b); for (const [k, s] of Scene.sheets) if (k !== l.key) { for (const n of ['table', 'front', 'back']) GLX.drop(s[n]); Scene.sheets.delete(k); }
-    Sound.change(); Local.set('line-98.look', l.key); if (Keep.d) { Keep.d.look = l.key; Keep.write(); }
+    Sound.ahead(); Sound.change(); Local.set('line-98.look', l.key); if (Keep.d) { Keep.d.look = l.key; Keep.write(); }
     this.changing = null; if (this.after) { const a = this.after; this.after = null; this.change(...a); }
+  },
+  /** one of the other looks, each of them once before any comes again */
+  roam() {
+    const seen = this.seen || (this.seen = new Set()); seen.add(Scene.look.key); let rest = LOOKS.filter(l => !seen.has(l.key)); if (!rest.length) { seen.clear(); seen.add(Scene.look.key); rest = LOOKS.filter(l => l !== Scene.look); }
+    this.change(rest[anyOf(rest.length)].key, innerWidth / 2, innerHeight / 2);
   },
   /** the other looks are made ready while nothing else is going on */
   async ahead() { if (LAB) return; for (const l of LOOKS) { if (Paint.made.has(l.key)) continue; while (Clock.busy || document.hidden) await new Promise(r => setTimeout(r, 400)); Paint.prepare(l); await new Promise(r => setTimeout(r, GLX.side ? 350 : 1500)); } },

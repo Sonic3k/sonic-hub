@@ -15,7 +15,8 @@ const Hands = {
       el.style.cursor = at < 0 ? '' : Play.s.board[at] >= 0 || (Play.picked >= 0 && Play.way) ? 'pointer' : '';
     });
     const up = (e, off) => {
-      const d = this.down; if (!d || d.id !== e.pointerId) return; this.down = null; if (off) { Play.aim(-1); return; } const at = View.square(e.clientX, e.clientY);
+      const d = this.down; if (!d || d.id !== e.pointerId) return; this.down = null; Sound.wake();             // (a finger may only turn the sound on as it leaves)
+      if (off) { Play.aim(-1); return; } const at = View.square(e.clientX, e.clientY);
       if (d.ball && !d.drawn) { if (d.again) Play.unpick(); return; }                     // a tap on a ball: picked already, or put back
       if (at >= 0 && at !== Play.picked && Play.picked >= 0 && Play.s.board[at] < 0) { Play.go(at); } if (e.pointerType !== 'mouse') Play.aim(-1);
     };

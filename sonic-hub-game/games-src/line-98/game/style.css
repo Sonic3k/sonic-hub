@@ -17,6 +17,7 @@ button { cursor: pointer; touch-action: manipulation; }
 h1 { font-weight: inherit; line-height: 1; white-space: nowrap; }
 #score { display: block; line-height: .82; font-variant-numeric: lining-nums tabular-nums; }
 #best { line-height: 1.1; color: var(--faint); white-space: nowrap; transition: color .5s; } #best.over { color: var(--ink); }
+#tally, #acts, #who { transition: opacity .4s; } .nobody #tally, .nobody #acts, .nobody #who { opacity: 0; visibility: hidden; }
 #acts button, #who { line-height: 1; white-space: nowrap; transition: opacity .25s; }
 #acts button:disabled { opacity: .34; cursor: default; }
 #acts [data-sure] { color: var(--sure, #a11d12); }

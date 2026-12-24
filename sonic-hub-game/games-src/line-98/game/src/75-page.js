@@ -20,7 +20,7 @@ const Page = {
     over() { return `<h2>${Page.result}</h2>${Page.lines(Page.ended)}<nav style="grid-row:9"><button type="button" class="go" data-again>Play again</button></nav>`; },
     more() {
       const d = Keep.d, row = (act, name, on) => `<button type="button" role="switch" aria-checked="${!!on}" data-set="${act}"><span>${name}</span><b>${on ? 'On' : 'Off'}</b></button>`;
-      return `<h2>Settings</h2><div class="set" style="grid-row:2/8">${row('sound', 'Sound', Sound.on)}${row('next', 'Show where the next three land', d.next)}${row('marks', 'Marks on the balls', d.marks)}<button type="button" data-page="who"><span>Player</span><b class="${letters(Keep.name)}">${esc(Keep.name) || 'No name'}</b></button><button type="button" data-page="how"><span>How to play</span><b>Read</b></button></div>
+      return `<h2>Settings</h2><div class="set" style="grid-row:2/8">${row('sound', 'Sound', Sound.on)}${row('next', 'Show where the next three land', d.next)}${row('roam', 'Another look every game', d.roam)}${row('marks', 'Marks on the balls', d.marks)}<button type="button" data-page="who"><span>Player</span><b class="${letters(Keep.name)}">${esc(Keep.name) || 'No name'}</b></button><button type="button" data-page="how"><span>How to play</span><b>Read</b></button></div>
         <nav style="grid-row:9"><a href="/">All games</a><button type="button" class="go" data-page="${Page.home}">Back</button></nav>`;
     },
     /** the rules, shown with the balls themselves: they lie on the board beside the words (see things()) */
@@ -32,10 +32,14 @@ const Page = {
         <nav style="grid-row:9"><button type="button" class="go" data-page="more">Back</button></nav>`;
     },
   },
-  balls: [],
+  balls: [], lain: null,
+  /** the row the seven lie in where it is asked who plays */
+  get row() { return Keep.save.players().length ? 7.5 : 6.5; },
   /** what lies on the back beside the words */
   things() {
-    this.balls = []; if (this.open !== 'how') return; const put = (c, x, y, r) => { const b = Cast.lay(Ball(c, x, y, r, 1.4)); b.s = 0; this.balls.push(b); Clock.run(300, k => { b.s = k; }, { by: ease.back, wait: this.balls.length * 45, own: true }); };
+    const was = this.lain; this.lain = this.open; if (this.open === 'who' && was === 'who') { for (const b of this.balls) b.y = this.row; return; }       // (the list was only written anew)
+    this.balls = []; if (this.open !== 'how' && this.open !== 'who') return; const put = (c, x, y, r) => { const b = Cast.lay(Ball(c, x, y, r, 1.4)); b.s = 0; this.balls.push(b); Clock.run(300, k => { b.s = k; }, { by: ease.back, wait: this.balls.length * 45, own: true }); };
+    if (this.open === 'who') { for (let i = 0; i < 7; i++) put(i, 1.5 + i, this.row, FULL); return; }           // what is played with: one of each, in the look that is chosen
     for (let i = 0; i < 5; i++) put(4, .48 + i * .74, 2, .31); [[0, .85], [2, 1.96], [3, 3.07]].forEach(([c, x], i) => put(c, x, 4, [.13, .22, .31][i]));
   },
   ROOM: 7, sort: 'latest', ended: 'best', list: [], fresh: null,
@@ -64,7 +68,7 @@ const Page = {
     Play.unpick(); Sound.turn(); document.body.classList.toggle('turned', !!name); if (!name) { this.open = null; }
     await Clock.run(ms, (k, t) => {
       const a = k * Math.PI, half = a > Math.PI / 2; Scene.turn = Math.max(.012, Math.abs(Math.cos(a))); Scene.lift = Math.sin(a);
-      if (half && !!Scene.back !== !!name) { Scene.back = !!name; if (name) { this.open = name; this.fill(); el.hidden = false; } else { el.hidden = true; el.innerHTML = ''; Band.rows = []; this.balls = []; } }
+      if (half && !!Scene.back !== !!name) { Scene.back = !!name; if (name) { this.open = name; this.fill(); el.hidden = false; } else { el.hidden = true; el.innerHTML = ''; Band.rows = []; this.balls = []; this.lain = null; } }
       if (!el.hidden) { el.style.transform = `scaleX(${Scene.turn.toFixed(4)})`; el.style.opacity = name ? clamp((k - .6) / .4) : clamp(1 - k / .4); }
     }, { by: ease.both, own: true });
     Scene.turn = 1; Scene.lift = 0; el.style.transform = el.style.opacity = ''; if (name) this.focus();

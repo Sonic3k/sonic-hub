@@ -14,7 +14,8 @@ const Sound = {
       const n = Math.floor(c.sampleRate * 1.5), ir = c.createBuffer(2, n, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let low = 0; for (let i = 0; i < n; i++) { low += ((Math.random() * 2 - 1) - low) * .42; d[i] = low * Math.pow(1 - i / n, 3.4); } }
       const room = c.createConvolver(); room.buffer = ir; this.room = c.createGain(); this.room.gain.value = .5; this.room.connect(room); room.connect(this.out);
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state !== 'running') { this.woken = performance.now(); this.ctx.resume().catch(() => {}); }
+    if (!this.kept.size) this.ahead();
   },
   toggle(v = !this.on) { this.on = v; Local.set('line-98.sound', v); if (v) { this.wake(); this.tap(); } else if (this.ctx) this.ctx.suspend(); return v; },
   get voice() { return Scene.look.voice; },
@@ -23,20 +24,29 @@ const Sound = {
   ring(hz, { parts, knock, bend = 0, attack = .002, long = 1.4 }) {
     const c = this.ctx, R = c.sampleRate, last = Math.max(...parts.map(p => p[2])) * 5, n = Math.floor(R * Math.min(long, Math.max(.12, last))), buf = c.createBuffer(1, n, R), d = buf.getChannelData(0);
     for (const [k, amp, dies] of parts) {
-      const f = hz * k; if (f > R * .45) continue; let ph = 0; const fall = Math.exp(-1 / (dies * R)); let a = amp;
-      for (let i = 0; i < n; i++) { const t = i / R; ph += TAU * f * (1 + bend * Math.exp(-t * 28)) / R; d[i] += Math.sin(ph) * a; a *= fall; }
+      const f = hz * k; if (f > R * .45) continue; const fall = Math.exp(-1 / (dies * R));
+      const w = TAU * f / R, k1 = 2 * fall * Math.cos(w), k2 = fall * fall, m = bend ? Math.min(n, Math.floor(R * .25)) : 1, ebb = Math.exp(-28 / R); let ph = 0, a = amp, off = bend;
+      for (let i = 0; i < m; i++) { if (i) ph += w * (1 + off); d[i] += Math.sin(ph) * a; a *= fall; off *= ebb; }          // as long as it still bends
+      let y2 = Math.sin(ph) * a / fall, y1 = Math.sin(ph + w) * a; for (let i = m; i < n; i++) { d[i] += y1; const y = k1 * y1 - k2 * y2; y2 = y1; y1 = y; }       // then a swing that dies away, each value from the two before it
     }
     if (knock) { const [amp, hz2, dies] = knock; let low = 0, high = 0; const g = clamp(hz2 / R * 3, .02, .95), fall = Math.exp(-1 / (dies * R)); let a = amp; for (let i = 0; i < n && a > .0005; i++) { const w = Math.random() * 2 - 1; low += (w - low) * g; high += (low - high) * g * .5; d[i] += (low - high) * a * 2; a *= fall; } }
     const up = Math.max(1, attack * R), end = Math.floor(R * .02); for (let i = 0; i < up; i++) d[i] *= i / up; for (let i = 0; i < end; i++) d[n - 1 - i] *= i / end;
     return buf;
   },
-  get(key, hz, how) { const k = Scene.look.key + key; if (!this.kept.has(k)) this.kept.set(k, this.ring(hz, how)); return this.kept.get(k); },
+  get(key, hz, how) { const k = Scene.look.key + ':' + key; if (!this.kept.has(k)) this.kept.set(k, this.ring(hz, how)); return this.kept.get(k); },
   play(buf, { gain = .2, wait = 0, rate = 1, wet = this.voice.wet || .2, pan = 0 } = {}) {
     const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = gain; s.connect(g); let end = g;
     if (pan && c.createStereoPanner) { end = c.createStereoPanner(); end.pan.value = pan; g.connect(end); }
     end.connect(this.out); const w = c.createGain(); w.gain.value = wet; end.connect(w); w.connect(this.room); s.start(c.currentTime + wait);
   },
-  get ready() { return this.on && this.ctx && this.ctx.state !== 'closed' && !LAB; },
+  /** what is asked for while the sound is still off is not kept for later, but for what a touch that turns it on asks for itself */
+  get ready() { return this.on && this.ctx && (this.ctx.state === 'running' || performance.now() - this.woken < 300) && !LAB; },
+  /** The sounds of the look worked out one by one between the pictures, so that none has to be in the middle of a move; those of the look before are let go of. */
+  ahead() {
+    const l = Scene.look, v = l.voice, list = [...Object.keys(v).filter(k => v[k].hz).map(k => () => this.get(k, v[k].hz, v[k])), ...Array.from({ length: 20 }, (_, n) => () => this.get('n' + n, this.hz(n), v.note))];
+    for (const k of [...this.kept.keys()]) if (!k.startsWith(l.key + ':')) this.kept.delete(k);
+    const next = () => { if (Scene.look !== l || !list.length) return; list.shift()(); setTimeout(next, 24); }; if (this.ctx && !LAB) next();
+  },
   /** step n of the look's scale */
   hz(n) { const v = this.voice, S = v.scale || [0, 2, 4, 7, 9], o = Math.floor(n / S.length); return v.root * Math.pow(2, o + S[n - o * S.length] / 12); },
   /** gain: how loud among the notes of a look; the look says how loud all of them are (loud) */

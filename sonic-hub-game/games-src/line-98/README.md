@@ -16,7 +16,8 @@ The board is one thing on a table by a window, and everything about the game is 
 - **Where a ball can go.** As a ball is picked, light runs from it over every square it can get to and round whatever is
   in the way. Every square of the way it then takes is a note, so every move is a run of its own.
 
-The board can be made of eight things, changed at any moment of a game without touching the game:
+The board can be made of eight things, changed at any moment without touching the game, or by itself with every new one
+(a setting):
 
 | | the balls | moving | a line taken |
 |---|---|---|---|

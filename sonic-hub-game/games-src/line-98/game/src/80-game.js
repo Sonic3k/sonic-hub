@@ -23,7 +23,7 @@ const Play = {
 
   /** a new game from the start, or the one that was left */
   begin(saved) {
-    const g = saved && this.unpack(saved);
+    let g = null; try { g = saved && this.unpack(saved); } catch (e) { console.error(e); }       // a save that cannot be read is no reason not to play
     if (g) Object.assign(this, g); else { this.s = Lines.newGame(anyOf); this.done = []; this.last = null; this.goal = Keep.goal(); this.begun = Math.floor(Date.now() / 60000); this.keep(); }
     this.gen++; this.waiting = 0; Clock.hurry = 1; this.chain = Promise.resolve(); this.picked = -1; this.way = null; this.aimed = ''; this.beaten = this.s.score > this.goal.best; Way.hide(); Band.trails.clear(); this.lit = null; Scene.day = this.hour(); this.set(true);
   },
@@ -75,15 +75,15 @@ const Play = {
     const s = this.s; if (!s.back || s.over) return; const l = this.last, gen = this.gen; this.unpick(); if (!Lines.stepBack(s, anyOf)) return; if (l) this.done.length = l.pieces;
     const board = s.board.slice(), next = s.next.map(n => ({ c: n.c, at: n.at })), shown = s.shown, score = s.score;        // as it is now: by the time it is shown another move may have been made
     this.chain = this.chain.then(() => {
-      if (gen !== this.gen) return; if (l) Band.cut(l.pieces);
+      if (gen !== this.gen) return; if (l) Band.cut(l.pieces); let home = null;            // the ball on its way home: the next move waits until it is there
       const b = l && Cast.at[l.to], moved = b && board[l.from] === b.c;
-      if (moved) { Cast.at[l.to] = null; Cast.at[l.from] = b; const a = Cast.xy(l.to), e = Cast.xy(l.from); let was = a; b.busy = true; Clock.run(240, k => { const p = [lerp(a[0], e[0], k), lerp(a[1], e[1], k)]; Cast.roll(b, p[0] - was[0], p[1] - was[1]); was = p; b.x = p[0]; b.y = p[1]; b.z = Math.sin(Math.PI * k) * .45; }, { own: true }).then(() => { b.busy = false; b.z = 0; }); }
+      if (moved) { Cast.at[l.to] = null; Cast.at[l.from] = b; const a = Cast.xy(l.to), e = Cast.xy(l.from); let was = a; b.busy = true; home = Clock.run(240, k => { const p = [lerp(a[0], e[0], k), lerp(a[1], e[1], k)]; Cast.roll(b, p[0] - was[0], p[1] - was[1]); was = p; b.x = p[0]; b.y = p[1]; b.z = Math.sin(Math.PI * k) * .45; }).then(() => { b.busy = false; b.z = 0; }); }
       for (let at = 0; at < CELLS; at++) {
         const c = board[at], o = Cast.at[at]; if ((o ? o.c : -1) === c) continue;
         if (o) { Cast.at[at] = null; Cast.loose.add(o); Clock.run(170, k => { o.s = 1 - k; }, { by: ease.in, own: true }).then(() => Cast.loose.delete(o)); }
         if (c >= 0) { const n = Cast.put(at, c); n.s = 0; Clock.run(240, k => { n.s = k; }, { by: ease.back, wait: 60, own: true }); }
       }
-      this.coming(0, next, shown); Hud.score(score); this.tell(); this.light(); Sound.hit('land', { rate: .85 });
+      this.coming(0, next, shown); Hud.score(score); this.tell(); this.light(); Sound.hit('land', { rate: .85 }); return home;
     }); this.keep(); Hud.undo(false);
   },
 
@@ -143,7 +143,7 @@ const Play = {
     await this.chain; const from = Scene.day, to = Math.ceil(from - .02); this.lit = null;
     if (!Page.open) { const left = Cast.at.filter(Boolean); left.forEach(b => Clock.run(200, k => { b.s = 1 - k; }, { by: ease.in, wait: Math.random() * 140, own: true })); await Clock.run(360, () => {}, { own: true }); }
     Cast.clear(); const dusk = to > from + .02 ? Clock.run(calm() ? 1 : 1500, k => { Scene.day = lerp(from, to, k); }, { own: true, by: ease.both }).then(() => { Scene.day = this.hour(); }) : null;
-    const day = Scene.day; this.begin(null); if (dusk) Scene.day = day; Page.fresh = null; if (Page.open) await Page.go(''); await dusk; this.starting = false;
+    const day = Scene.day; this.begin(null); if (dusk) Scene.day = day; Page.fresh = null; if (Keep.d.roam) App.roam(); if (Page.open) await Page.go(''); await dusk; this.starting = false;
   },
 
   /* ── each picture ── */
