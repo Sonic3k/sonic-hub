@@ -115,7 +115,7 @@ Everything above is the program's. Around it, this game adds things the program 
 changes what a move does:
 
 - the board can be made of eight different things, changed at any moment of a game;
-- the squares a picked ball can get to are lit, and the way it would take is shown before the move is made;
+- the way a picked ball would take to the square that is pointed at is shown before the move is made;
 - a ball can also be drawn to its square in one go, and a ball that is picked is put back by a second click (in the
   program it stays picked);
 - a move can be made while the one before it is still being shown;

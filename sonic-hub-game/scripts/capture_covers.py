@@ -200,7 +200,7 @@ GAMES = {
                      'seat': [{'kind': 'human'}, {'kind': 'bot', 'bot': 'house', 'level': 'sharp', 'name': 'The computer', 'label': 'Computer'}]}}},
         play=['wait:600', 'js:(async () => { for (const m of [95, 102, 47, 110, 55]) { while (!View.input) await sleep(40); View.input(m); await sleep(120); } })()', 'wait:1700']),
     # its title picture is a game of marbles in the morning. The picture of play is one look giving way to another in the
-    # middle of a game, with a ball picked and the way to a square it can get to lit
+    # middle of a game, with a ball picked and its way to a square marked
     'line-98': dict(
         ask='?lab',
         title_ls=kept_player('line-98', 'Sonic', {'v': 1, 'look': 'glass', 'next': 1, 'marks': 0, 'past': LINES, 'game': None}),

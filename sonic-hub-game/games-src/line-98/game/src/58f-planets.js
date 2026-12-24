@@ -7,11 +7,13 @@ look({
     ms: long => Math.min(680, 200 + 60 * Math.pow(long, .84)),
     /** each stands nearly upright on its axis */
     rest(b) { const r = n => (Math.sin(b.seed * n) * 43758.5453) % 1; b.q = Turn.then(Turn.about(0, 0, 1, r(12.9) * .5), Turn.about(1, 0, 0, .28 + r(78.2) * .2)); },
-    held(b, t, dt) { b.z = lerp(b.z, .25 + .03 * Math.sin(t * 2.4), 1 - Math.exp(-dt * 12)); },
+    /** turned about its own axis */
+    turn(b, a) { b.q = Turn.unit(Turn.then(b.q, Turn.about(0, 1, 0, a))); },
+    held(b, t, dt) { b.z = lerp(b.z, .25, 1 - Math.exp(-dt * 12)); this.turn(b, dt * .9); },
     async go(b, way, step) {
-      const line = wayLine(way), z = b.z; let passed = 0, dust = 0;
+      const line = wayLine(way), z = b.z; let passed = 0, dust = 0, was = 0;
       await Clock.run(this.ms(line.long), k => {
-        const d = k * line.long, p = line.at(d); b.x = p[0]; b.y = p[1]; b.z = z * Math.max(0, 1 - k * 2.2); const n = Math.floor(d + .5); while (passed < n) step(++passed);
+        const d = k * line.long; this.turn(b, (k - was) * 1.6); was = k; const p = line.at(d); b.x = p[0]; b.y = p[1]; b.z = z * Math.max(0, 1 - k * 2.2); const n = Math.floor(d + .5); while (passed < n) step(++passed);
         while (dust < d * 4) { const q = line.at(dust / 4); dust++; Cast.bit({ x: q[0] + (Math.random() - .5) * .22, y: q[1] + (Math.random() - .5) * .22, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35, r: .05 + Math.random() * .10, c: b.c, life: 420 + Math.random() * 520, drag: .6 }); }
       }, { by: ease.both });
     },

@@ -74,9 +74,6 @@ vec4 band(float at, float v, float in_, vec3 c, int id, float fresh, vec2 p) {  
   return vec4(col, 1.) * smoothstep(1., .84, abs(v));
 }
 //# over
-vec3 over(vec3 c, vec2 p, Surf s, Reach r) {                                                   // water runs out over the squares a picked drop can get to
-  if (any(lessThan(p, vec2(0.))) || any(greaterThan(p, vec2(9.)))) return c;
-  vec2 f = fract(p) - .5; float d = length(f), rip = r.front; vec3 wet = vec3(.80, .92, 1.02); c *= mix(vec3(1.), wet * .93, r.on * .85);
-  float ca = grain(vec3(p * 2.3 + vec2(uTime * .25, 0.), uTime * .5)).x, cb = grain(vec3(p * 2.3 - vec2(0., uTime * .22), uTime * .45 + 9.)).y, net = pow(1. - abs(ca - cb), 14.); c += (uSky * .5 + uSunCol * .6 * sunlit(p)) * net * r.on * .20; c += (uSky + uSunCol * .5) * rip * .42 * vec3(.75, .92, 1.1);
-  vec3 dye = pow(max(r.tint, vec3(.004)), vec3(.8)); float bead = smoothstep(.115, .095, d), ring = smoothstep(.040, .018, abs(d - .33)); c = mix(c, c * dye, bead * min(1., r.way * 1.15)); return mix(c, c * dye, ring * r.to);
+vec3 over(vec3 c, vec2 p, Surf s, Way w) {                                                     // specks of its ink on the enamel
+  float d = length(fract(p) - .5), bead = smoothstep(.100, .080, d), ring = smoothstep(.034, .014, abs(d - .33)); vec3 dye = pow(max(w.tint, vec3(.004)), vec3(.8)); c = mix(c, c * dye, bead * w.on * .8); return mix(c, c * dye, max(ring * w.end, round_(p, .455, .028) * w.from) * .95);
 }

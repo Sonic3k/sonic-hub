@@ -50,7 +50,7 @@ vec4 ball(vec2 uv, Ball b, float dot_) {
 }
 //# shade
 vec4 shade(vec2 q, Ball b) {
-  vec2 to = -uSun.xy / max(uSun.z, .16), dir = normalize(to + 1e-4); float far = min(length(to), 2.8), lift = b.z / b.r; vec2 l = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); float along = (l.x - far * (.45 + lift)) / (1. + far * .45), s = length(vec2(along, l.y)) + (grain(vec3(q * 6., b.seed * 9.)).x - .5) * .16;
+  vec2 to = -uSun.xy / max(uSun.z, .16), dir = normalize(to + 1e-4); float far = min(length(to), 2.8), lift = b.z / b.r; vec2 l = vec2(dot(q, dir), dot(q, vec2(-dir.y, dir.x))); float along = (l.x - far * .45 - min(far, .8) * lift) / (1. + far * .45), s = length(vec2(along, l.y)) + (grain(vec3(q * 6., b.seed * 9.)).x - .5) * .16;
   float sh = smoothstep(1.12 + .1 * far + lift * .2, .72, s) * sunlit(b.at) * smoothstep(0., .3, uSunCol.r); vec2 lp = (b.at - uLampAt.xy) / uLampAt.z * (1. + lift); float ls = smoothstep(1.3, .6, length(q - lp)) * uNight, foot = exp(-dot(q, q) * (1.35 + 3. * lift)) * (.62 - .3 * min(lift, 1.));
   float gone_ = b.fx > 0. ? 1. - b.fx : 1.; return vec4(0., 0., 0., 1. - (1. - sh * .52) * (1. - foot) * (1. - ls * .40)) * b.fade * gone_;
 }
@@ -68,9 +68,7 @@ vec4 band(float at, float v, float in_, vec3 c, int id, float fresh, vec2 p) {  
   return vec4(col, 1.) * smoothstep(r, r - .10, abs(v));
 }
 //# over
-vec3 over(vec3 c, vec2 p, Surf s, Reach r) {                                                   // the squares a picked pompom can get to are pressed flat and light, as if smoothed by a hand
-  if (any(lessThan(p, vec2(0.))) || any(greaterThan(p, vec2(9.)))) return c;
-  vec2 f = fract(p) - .5; float d = length(f), soft = smoothstep(.56, .34, max(abs(f.x), abs(f.y))); c *= 1. + soft * (r.on * .20 + r.front * .42); c = mix(c, c * vec3(1.10, 1.03, .92), r.on * soft);
-  // a running stitch along the way, a round one where it ends
-  float dotk = smoothstep(.13, .09, d), ring = smoothstep(.055, .030, abs(d - .33)), dash = smoothstep(.0, .12, abs(fract(atan(f.y, f.x) / 6.2832 * 11.) - .5) - .10); vec3 t = r.tint * (.75 + .5 * grain(p * 30., 5.).x) * (uSky + uSunCol * .55 + uLampCol * uNight * .6); c = mix(c, t, dotk * min(1., r.way * 1.1)); return mix(c, t, ring * dash * r.to);
+vec3 over(vec3 c, vec2 p, Surf s, Way w) {                                                     // a running stitch along its way, a round one where it ends
+  if (w.on + w.end <= 0.) return c; vec2 f = fract(p) - .5; float d = length(f), knot = smoothstep(.115, .08, d), ring = smoothstep(.050, .026, abs(d - .33)), dash = smoothstep(.0, .12, abs(fract(atan(f.y, f.x) / 6.2832 * 11.) - .5) - .10);
+  vec3 t = w.tint * (.75 + .5 * grain(p * 30., 5.).x) * (uSky + uSunCol * .55 + uLampCol * uNight * .6); c = mix(c, t, knot * w.on * .85); return mix(c, t, ring * dash * w.end);
 }
