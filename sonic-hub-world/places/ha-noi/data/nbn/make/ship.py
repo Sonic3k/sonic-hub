@@ -1,19 +1,18 @@
 """python3 ship.py : what is baked goes to the place (world/b), and the pictures it wears that are not there yet (world)"""
 import os, gzip, struct, json, shutil, glob, sys
 O, W, T = '/home/claude/nbn/out', '/home/claude/sonic-hub/sonic-hub-world/places/ha-noi/world', '/home/claude/nbn/make/tex'; os.makedirs(W + '/b', exist_ok=True); pics = set(); tot = 0; sets = []
-TUNE = dict(asphalt=(2.4, 2.45, 2.55), pave=(1.12, 1.14, 1.16), bark=(1.9, 2., 2.15), palmt=(.72, .70, .72), rfrond=(.76, .84, .84)); SWAP = dict(asphalt='asph2', pave='conc2'); LANE = dict(asphalt='conc2'), dict(asphalt=(.80, .80, .82))      # (LANE: the floor of ngõ 294 in 2014 is worn grey cement, light in his pictures)
+TUNE = dict(asphalt=(2.4, 2.45, 2.55), pave=(1.12, 1.14, 1.16), bark=(1.9, 2., 2.15), palmt=(.72, .70, .72), rfrond=(.76, .84, .84)); SWAP = dict(asphalt='asph2', pave='conc2')
 for f in sorted(glob.glob(O + '/*.glow')):
     n = os.path.basename(f)[:-5]
     if '-' in n: continue
     P = [f'{O}/{n}.glow'] + [f'{O}/{n}-{h}.{e}' for h in ('sang', 'chieu', 'toi') for e in ('glow', 'webp')]
     if not all(os.path.exists(p) for p in P): print('not whole yet:', n); continue
     b = gzip.decompress(open(f, 'rb').read()); k = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + k]); s = 0
-    swap, tune = ({**SWAP, **LANE[0]}, {**TUNE, **LANE[1]}) if n == 'nbn14' else (SWAP, TUNE)
     for m in h['mats']:
-        if m['id'].split('#')[0] in swap: m['map'] = swap[m['id'].split('#')[0]]
+        if m['id'].split('#')[0] in SWAP: m['map'] = SWAP[m['id'].split('#')[0]]
     for m in h['mats']: pics |= {m[q] for q in ('map', 'nmap', 'emap', 'rmap') if m.get(q)}
     for m in h['mats']:                                                          # what the street's own pictures say of a colour, said after the light was made (it is not in the light)
-        if m['id'].split('#')[0] in tune: m['color'] = [round(c * t, 4) for c, t in zip(m.get('color') or [1, 1, 1], tune[m['id'].split('#')[0]])]
+        if m['id'].split('#')[0] in TUNE: m['color'] = [round(c * t, 4) for c, t in zip(m.get('color') or [1, 1, 1], TUNE[m['id'].split('#')[0]])]
     j = json.dumps(h, separators=(',', ':'), ensure_ascii=False).encode(); j += b' ' * (-(8 + len(j)) % 8); shapes = gzip.compress(b[:4] + struct.pack('<I', len(j)) + j + b[8 + k:], 9, mtime=0); q0 = f'{W}/b/{n}.glow'
     if not os.path.exists(q0) or open(q0, 'rb').read() != shapes: open(q0, 'wb').write(shapes)
     s += len(shapes)

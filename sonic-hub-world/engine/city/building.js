@@ -53,7 +53,7 @@ export const standing = new Set();
 /** the buildings whose own ground he is waited for on: is the net of one that lies at (x, z) still to come */
 const nets = []; export const pending = (x, z) => nets.some(n => n.wait() && x > n.box[0] && x < n.box[2] && z > n.box[1] && z < n.box[3]);
 /** how far an eye opens in one of them (its sets say: the head of an hour's light, { eye, box }): null where none has a say */
-const seers = []; export const eyesAt = p => { for (const f of seers) { const e = f(p); if (e) return e; } return null; };
+const seers = []; export const eyesAt = p => { for (const f of seers) { const e = f(p); if (e) return e; } return null; }, seer = f => { seers.push(f); };
 /** the same where a building answers for itself (`eye`): how far the eye opens at p, looking along d; null where none does */
 const lookers = new Map(); export const eyeAt = (p, d) => { for (const f of lookers.values()) { const k = f(p, d); if (k) return k; } return null; };
 const inTime = (q, d) => (!q.from || q.from <= d) && (!q.to || d <= q.to + '~');

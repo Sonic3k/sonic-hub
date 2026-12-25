@@ -7,7 +7,8 @@
      at, reach  where it lies, and from how far off its edge it is fetched (metres; default 260)
      states     what it was, and when: [{ from, to, ring, glow, net, own, dark, shut }, …], years, both counted; what a state does not say the plot says for it
                   ring   its ground, [x, z, x, z, …] in the region's metres, or several such: the city leaves its houses, trees and poles out there
-                  glow   the names of its sets under world/<region>/b/ (engine/glow.js); what they wear lies with the region's other pictures, in world/<region>/ itself
+                  glow   the names of its sets under world/<region>/b/ (engine/glow.js); what they wear lies with the region's other pictures, in world/<region>/ itself. Where the head of an
+                         hour's light names rooms ({ eye, box }: building.js, eyesAt), the eye opens in them as it says; elsewhere as in the city
                   net    the name of its net (world/<region>/b/<net>.net): floors, steps, what stands in the way; and how high what stands there is, for the light round it
                   own    true: the ground is its own, the city's is not drawn there; dark: nor do the city's traffic lights stand there; shut: [ring] round streets that were not there yet
      asIn(year, date)   the year whose state a day shows, where it changed in the middle of one ('2013-11-30' → 2014)
@@ -17,8 +18,8 @@
 
    asPlot(plot, city, base) → what a world's `sites` takes; city: () → a promise of the city (engine/city/city.js). */
 import * as THREE from 'three';
-import { glow, unpackNet } from '../glow.js';
-import { standing } from './building.js';
+import { glow, unpackNet, holds } from '../glow.js';
+import { standing, seer } from './building.js';
 
 /** small things (a stool, a spoke, a packet) are drawn no farther off than this; wide shapes are cut into squares this wide (from so many corners on), so that what lies behind him is not drawn */
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, SPARE = COARSE ? 0.6 : 1, FINE = 50 * SPARE, CELL = 60, SMALL = 24, CUT = 30000;      // (SPARE: on a telephone all of it nearer)
@@ -52,6 +53,7 @@ export function asPlot(B, city, base) {
       }
       function gone({ o, sets }) { o.removeFromParent(); for (const s of sets) s.dispose(); worn(base, -sets.length); }
       async function go() { turn++; coming = null; const was = on; on = null; standing.delete(B.id); if (!was) return; await C.give(B.id, null); if (!on) C.walk.lay(B.id, null); gone(was); }
+      seer(p => { for (const s of on ? on.sets : []) if (s.eyes && s.boxes && Object.values(s.boxes).some(b => holds(b, p))) return { by: s.eyes, box: s.boxes }; return null; });
       const start = S => come(S).catch(e => { failed = true; coming = null; console.warn('plot', B.id + ':', e && e.message || e); });
       function near(at_once) { if (!on.fine.length) return; const t = performance.now(); if (!at_once && t - last < 160) return; last = t; for (const m of on.fine) { const { min: a, max: b } = m.geometry.boundingBox; m.visible = Math.hypot(Math.max(a.x - seen.x, 0, seen.x - b.x), Math.max(a.z - seen.z, 0, seen.z - b.z)) < m.userData.far; } }
       return {

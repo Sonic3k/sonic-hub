@@ -6,7 +6,7 @@ M.update(stucco=dict(map='stucco', nmap='oldpaint_n', color='#ffffff', tile=[4.2
  hexpave=dict(map='hexpave', color='#e8e2d6', tile=[1.2, 1.2], rough=.9), oldcement=dict(map='oldcement', nmap='oldcement_n', color='#ffffff', tile=[2.4, 2.4], rough=.93, nk=.5), greywash=dict(map='greywash', color='#ffffff', tile=[3., 3.], rough=.92), ochrewall=dict(map='ochrewall', color='#ffffff', tile=[3.4, 4.9], rough=.92), yardcon=dict(map='yardcon', color='#b8ad9c', tile=[5.12, 5.12], rough=.88), limewhite=dict(map='limewhite', color='#ffffff', tile=[3., 3.], rough=.92),
  rtile=dict(map='rtile', nmap='rtile_n', color='#ffffff', tile=[1.6, 1.6], rough=.72, nk=.5), startile=dict(map='startile', color='#ffffff', tile=[.6, .6], rough=.85), redbrick=dict(map='redbrick', color='#ffffff', tile=[1., 1.], rough=.85), smallsq=dict(map='smallsq', nmap='smallsq_n', color='#ffffff', tile=[1., 1.], rough=.88, nk=.5), gflower=dict(map='gflower', color='#ffffff', tile=[.4, .4], rough=.35), medal=dict(map='medal', color='#ffffff', tile=[.2, .2], rough=.3), fret=dict(map='fret', color='#ffffff', tile=[.16, .16], rough=.3), travert=dict(map='travert', color='#ffffff', tile=[1.6, .8], rough=.35),
  carved=dict(map='carved', color='#ffffff', tile=[1, 1], clamp=True, rough=.4, two=True, alpha='cut'), xep=dict(map='xep', color='#ffffff', tile=[1., 1.], rough=.5), roller=dict(map='roller', nmap='roller_n', color='#ffffff', tile=[1., 1.], rough=.5, nk=.6), chain=dict(map='chain', color='#ffffff', tile=[.24, .24], rough=.6, two=True, alpha='cut'), grass=dict(map='grass', color='#ffffff', tile=[2., 2.], rough=.95), hedge=dict(map='hedge', color='#ffffff', tile=[1., 1.], rough=.9),
- streetl=dict(color='#fff4e0', rough=.4, emi=(1., .86, .62), lamp='street'), lit=dict(color='#ffffff', rough=.6, emi=(1., .93, .78), lamp='shop'), awn=dict(map='stripes', color='#ffffff', tile=[1, 1], rough=.8, two=True, thin=.4), cloth2=dict(color='#ffffff', rough=.9, two=True, thin=.35), whitetile=dict(map='whitetile', nmap='whitetile_n', color='#ffffff', tile=[.5, .5], rough=.2, nk=.5), frond=dict(M['frond']))
+ streetl=dict(color='#fff4e0', rough=.4, emi=(1., .86, .62), lamp='street'), lit=dict(color='#ffffff', rough=.6, emi=(1., .93, .78), lamp='shop'), litb=dict(color='#fff0d8', rough=.4, emi=(1., .80, .50), lamp='bulb'), litr=dict(color='#c8301f', rough=.7, emi=(1., .15, .06), lamp='lantern'), awn=dict(map='stripes', color='#ffffff', tile=[1, 1], rough=.8, two=True, thin=.4), cloth2=dict(color='#ffffff', rough=.9, two=True, thin=.35), whitetile=dict(map='whitetile', nmap='whitetile_n', color='#ffffff', tile=[.5, .5], rough=.2, nk=.5), frond=dict(M['frond']))
 M.update(shelf=dict(map='shelf', color='#ffffff', tile=[2., 2.], rough=.5), packs=dict(map='packs', color='#ffffff', tile=[1.2, 1.2], rough=.35), clothes=dict(map='clothes', color='#ffffff', tile=[2., 1.], rough=.9), books=dict(map='books', color='#ffffff', tile=[1., 1.], rough=.7), parts=dict(map='parts', color='#ffffff', tile=[2., 2.], rough=.8))
 _F = dict(acad=(6 * 3.2, 6 * 3.35), teal=(12.5, 6 * 3.35), darkgl=(13., 21.), fins=(8 * 1.7, 17.5), junior=(11.2, 13.6), redwhite=(11.2, 13.6), ktt=(28., 5 * 3.05), whiteb=(18., 16.5), brownst=(13., 17.), conc3=(21.6, 10.5))
 M.update({n: dict(map=n, emap=n + '_e', emi=(1., 1., 1.), lamp='panes', color='#ffffff', tile=list(t), rough=.25 if n in ('teal', 'darkgl', 'junior') else .6) for n, t in _F.items()})
@@ -61,8 +61,8 @@ def wall(k, L, H, mat, holes=(), lm=8, depth=.12, reveal=None, y0=0, back=None):
     """a wall from (0, y0) to (L, H), with holes (x0, y0, x1, y1) as deep as `depth`"""
     k.panel((0, y0, 0), (1, 0, 0), (0, 1, 0), L, H - y0, mat, [(h[0], h[1] - y0, h[2], h[3] - y0) for h in holes], lm=lm); r = reveal or mat
     for x0, a, x1, b in holes:
-        k.quad((x0, a, 0), (x0, a, -depth), (x0, b, -depth), (x0, b, 0), r, lm=4) if 0 else skin(k, [(x0, a, 0), (x0, a, -depth), (x0, b, -depth), (x0, b, 0)], None, (x0 + 9, a, 0), r, 4); skin(k, [(x1, a, 0), (x1, a, -depth), (x1, b, -depth), (x1, b, 0)], None, (x1 - 9, a, 0), r, 4); skin(k, [(x0, b, 0), (x1, b, 0), (x1, b, -depth), (x0, b, -depth)], None, (x0, b - 9, 0), r, 4)
-        if a > y0 + .02: skin(k, [(x0, a, 0), (x1, a, 0), (x1, a, -depth), (x0, a, -depth)], None, (x0, a + 9, 0), r, 4)
+        k.quad((x0, a, 0), (x0, a, -depth), (x0, b, -depth), (x0, b, 0), r, lm=4) if 0 else skin(k, [(x0, a, 0), (x0, a, -depth), (x0, b, -depth), (x0, b, 0)], None, (x0 + 9, a, 0), r, 8); skin(k, [(x1, a, 0), (x1, a, -depth), (x1, b, -depth), (x1, b, 0)], None, (x1 - 9, a, 0), r, 8); skin(k, [(x0, b, 0), (x1, b, 0), (x1, b, -depth), (x0, b, -depth)], None, (x0, b - 9, 0), r, 8)
+        if a > y0 + .02: skin(k, [(x0, a, 0), (x1, a, 0), (x1, a, -depth), (x0, a, -depth)], None, (x0, a + 9, 0), r, 8)
 def frame(k, x0, y0, x1, y1, z, w, mat, d=.05, sill=True):
     k.box(x0, y0, z - d, x0 + w, y1, z, mat, lm=0); k.box(x1 - w, y0, z - d, x1, y1, z, mat, lm=0); k.box(x0 + w, y1 - w, z - d, x1 - w, y1, z, mat, lm=0)
     if sill: k.box(x0 + w, y0, z - d, x1 - w, y0 + w, z, mat, lm=0)
@@ -76,15 +76,15 @@ def window(k, x0, y0, x1, y1, z=-.09, n=2, rows=1, mat='pl#d9dcd8', glass=GL, w=
         for i in range(int((x1 - x0) / .13) + 1): x = x0 + (x1 - x0) * (i + .5) / (int((x1 - x0) / .13) + 1); k.cyl((x, y0, z + .07), (x, y1, z + .07), .007, grille, n=4, caps=False)
         for y in (y0 + (y1 - y0) * .25, y0 + (y1 - y0) * .75): k.box(x0, y - .01, z + .06, x1, y + .01, z + .08, grille, lm=0)
     if sill: k.box(x0 - .08, y0 - .07, -.02, x1 + .08, y0, .07, sill, lm=6)
-def leaf(k, w, h, mat, panels=3, glass=0, t=.035, gmat=GL, lm=10, deep=None):
-    """a door's or shutter's leaf from its hinge (0, 0), out along x, seen from both sides; the upper `glass` panels are panes"""
+def leaf(k, w, h, mat, panels=3, glass=0, t=.035, gmat=GL, lm=10, deep=None, lean=False):
+    """a door's or shutter's leaf from its hinge (0, 0), out along x, seen from both sides; the upper `glass` panels are panes; lean: its beads without the faces nobody sees"""
     k.box(0, 0, -t / 2, w, h, t / 2, mat, lm=lm); m = .07 * min(1, w / .5); hs = (h - m) / panels
     for j in range(panels):
         a, b = m + j * hs, (j + 1) * hs; pm = gmat if j >= panels - glass else deep or mat
         for s in (1, -1):
             z = s * (t / 2 + .002)
             P = [(m, a, z), (w - m, a, z), (w - m, b, z), (m, b, z)]; k.quad(*(P if s > 0 else [P[1], P[0], P[3], P[2]]), pm, lm=8 if j >= panels - glass else 0)
-            for q in ((m, a, w - m, a + .012), (m, b - .012, w - m, b), (m, a, m + .012, b), (w - m - .012, a, w - m, b)): k.box(q[0], q[1], min(z, z + s * .008), q[2], q[3], max(z, z + s * .008), mat, lm=0)
+            for q, e in (((m, a, w - m, a + .012), 'xXy'), ((m, b - .012, w - m, b), 'xXY'), ((m, a, m + .012, b), 'yYx'), ((w - m - .012, a, w - m, b), 'yYX')): k.box(q[0], q[1], min(z, z + s * .008), q[2], q[3], max(z, z + s * .008), mat, lm=0, skip=e + ('z' if s > 0 else 'Z') if lean else '')
 def roll(k, x0, y0, x1, y1, z=-.05, col='#c9ccca', box=.22, lm=10):
     """a roller shutter drawn down to y0, its housing over it"""
     k.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), 'roller' + col, lm=lm)
@@ -108,7 +108,8 @@ def wires(k, a, b, n=9, sag=.7, r=.012, spread=.16, seed=1, mat='mt#17181a'):
     for i in range(n): o = g.normal(0, spread / 2, 3) * [.6, 1, .6]; wire(k, a + o * .3, b + g.normal(0, spread / 2, 3) * .3, sag * g.uniform(.75, 1.35), r * g.uniform(.6, 1.5), 9, mat)
 def slope(k, P, mat, lm=8, th=.03, under='mt#8a8a86', see=(0, 99, 0)):
     """a sheet of tin over four corners"""
-    P = [np.array(p, float) for p in P]; c = sum(P) / 4; skin(k, P, None, c + np.array(see), mat, lm); skin(k, [p - [0, th, 0] for p in P], None, c - np.array(see), under, 2)
+    P = [np.array(p, float) for p in P]; c = sum(P) / 4; skin(k, P, None, c + np.array(see), mat, lm); skin(k, [p - [0, th, 0] for p in P], None, c - np.array(see), under, max(2, lm * .7))
+    if abs(see[1]) > 9: [skin(k, [p, q, q - [0, th, 0], p - [0, th, 0]], None, (p + q) / 2 + ((p + q) / 2 - c) * 9, under, 0) for p, q in zip(P, P[1:] + P[:1])]                 # (its edge: without it one looks in between the two)
 def meters(k, n=2, mat='pl#d8d4c4'):
     """electricity meters in their boxes, on a wall behind"""
     for i in range(n): k.box(i * .34, 0, 0, i * .34 + .3, .42, .16, mat, r=.01, lm=8); k.box(i * .34 + .06, .16, .161, i * .34 + .24, .34, .165, 'gl#4a5558', lm=0)
