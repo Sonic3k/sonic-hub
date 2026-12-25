@@ -111,8 +111,13 @@ async function world(page, place, take) {
       if (await page.evaluate(() => { const b = document.getElementById('f-car'); if (!b || b.hidden) return false; window.__world.getIn(); return true; })) { await still(); await take(`${name} in the car, parked`); await panels(`${name} in the car, parked`); }
     }
   }
+  // (B3) on a day at a place outside the ground, at the home he had then: its row in the panel with the drive there and the way straight there
+  for (const p of P.filter(p => p.far)) for (const t of p.times) {
+    const home = [].concat(p.far.from).map(id => P.find(q => q.id === id)).find(q => q && q.times.some(h => h.from <= t.from && h.to + '-99' >= t.from)); if (!home) continue;
+    await page.evaluate(async ([id, when]) => { await window.__world.goTo(id, { when }); }, [home.id, t.from]); await still(); await panels(`${home.id} ${t.from}, the day at ${p.id}`);
+  }
   // driving: each street's name once, the panels, the pads, the car's screen, the marks; every place's arrive card
-  const routes = await page.evaluate(() => window.__world.routes().map(r => r.id)), had = new Set(), came = new Set(); let first = true;
+  const routes = await page.evaluate(() => { window.__world.leaveBy(() => {}); return window.__world.routes().map(r => r.id); }), had = new Set(), came = new Set(); let first = true;
   for (const id of routes) {
     const f = `dist/world/${place}/routes/${id}.json`, J = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : null; if (!J) continue;
     const names = J.names.filter(([, n]) => !had.has(n)), to = J.toPlace + '/' + J.toSpot; if (!names.length && came.has(to)) continue;

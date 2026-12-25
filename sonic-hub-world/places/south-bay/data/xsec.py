@@ -333,7 +333,7 @@ def plan(roads):
                 up_, dn_ = [q2 for q2 in ins[n] if q2['cls'] == 'motorway'], [q2 for q2 in outs[n] if q2['cls'] == 'motorway']
                 mine_, other_ = (dn_, up_) if e == 1 else (up_, dn_)
                 qside = max(other_, key=lambda q2: q2['xs']['tw']) if other_ else None   # (xsec3: the freeway way the ramp's lanes run beside)
-                fw_beside = 0.0; wider = bool(mine_ and other_ and mine_[0]['xs']['tw'] > max(q2['xs']['tw'] for q2 in other_) + 1.0)
+                fw_beside = 0.0; wider = bool(mine_ and other_ and mine_[0]['xs']['tw'] > max(q2['xs']['tw'] for q2 in other_) + 1.0 and not mine_[0]['tg'].get('accel'))   # (B3: not the lane to join on that world.accel_lanes lays where the map has none: there the lane change stays on the stretch before the point, the lane beyond it is the ramp's running out)
                 if wider:
                     cur2, seen2 = mine_[0], set()
                     while cur2 is not None and cur2['id'] not in seen2 and cur2['xs']['tw'] >= mine_[0]['xs']['tw'] - 0.05 and fw_beside < sl:
