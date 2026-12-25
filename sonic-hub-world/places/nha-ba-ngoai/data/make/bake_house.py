@@ -48,6 +48,16 @@ def undimmed(pl, im, g):
     """where hardly any light comes and the eye opens wide for it (the far half of the long bedroom of a morning), the grain that is left shows as blotches on every box and board: there the light is run together over a hand's breadth"""
     import ctypes; lib = ctypes.CDLL(os.environ.get('EVEN', '/home/claude/bh/rt/libeven.so')); tri = pl.tri; t = np.maximum(tri, 0); m = pl.m; ci = np.where(tri >= 0, m['C'][m['T'][t, 0]], -1).astype(np.int32); l = im @ np.array([.3, .59, .11], np.float32) * g; w = np.clip((.16 - cv2.GaussianBlur(l.astype(np.float32), (0, 0), 3)) / .10, 0, 1) * (tri >= 0)
     q = np.ascontiguousarray(np.log2(np.maximum(im, 1e-7)).astype(np.float32)); o = q.copy(); on = np.ascontiguousarray((w > 0).astype(np.uint8)); P = lambda a, c: a.ctypes.data_as(ctypes.POINTER(c)); F = ctypes.c_float; lib.even(tri.shape[1], tri.shape[0], P(q, F), P(ci, ctypes.c_int32), P(on, ctypes.c_uint8), 3, 5, F(4.), F(.55), 2); return (2. ** (o + (q - o) * w[..., None])).astype(np.float32)
+def through_glass(pl, im, spp=256, let=.55):
+    """figured glass shows the light that comes through it from the other side, and only a little of the room's own (the tracer lets light pass, but writes on the glass what falls on its face)"""
+    m = pl.m; t = np.maximum(pl.tri, 0); w = np.isin(np.array([n.split('#')[0] for n in m['mats']])[m['M'][t]], ['kinhhoa']) & (pl.tri >= 0)
+    if not w.any(): return im
+    (r, c), X, N, _, _ = pl.where(); k = w[r, c]; r, c, X, N = r[k], c[k], X[k], N[k]; pane = m['C'][m['T'][pl.tri[r, c], 0]]; L, bad = pl.sc.points(X - N * 2e-3, -N, spp, 5, seed=9); L = np.asarray(L, np.float32); o = im.astype(np.float32).copy()
+    for q in np.unique(pane):                              # across a pane it changes little: a plane laid through what was found
+        j = pane == q; g = j & (np.asarray(bad) < .3)
+        if g.sum() < 12: continue
+        A = np.c_[np.ones(g.sum()), X[g][:, :2]]; mid = np.median(L[g], 0); B, *_ = np.linalg.lstsq(A, np.minimum(L[g], mid * 2.5), rcond=None); o[r[j], c[j]] = im[r[j], c[j]] * (1 - let) + let * np.clip(np.c_[np.ones(j.sum()), X[j][:, :2]] @ B, mid * .5, mid * 1.8)
+    return o
 def evenly(f):
     """says in the head of the shapes that the light on pale plaster and tiles is to be read evenly (engine/glow.js: GLOW_EVEN): the steps it is written down in showed there as patches of pink and green"""
     b = gzip.open(f).read(); n = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + n])
@@ -60,4 +70,4 @@ if __name__ == '__main__':
     for p in ps:
         m = made(p); pl = Place(m, M, os.environ.get('TEX', '/home/claude/vb/make/tex'), 2048, 2048, 1, Zoner()); pl.shapes(f'{out}/{p}.glow', heads(), dict()); evenly(f'{out}/{p}.glow'); json.dump([[round(float(v), 3) for v in b] for b in m['solids']], open(f'{out}/solids-{p}.json', 'w'))
         for h in hs:
-            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); g = EXPO[h]; im = undimmed(pl, evened(pl, unspecked(pl, im)), g); ap = apertures(pl.sc, g, h, p < 'e'); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)
+            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); g = EXPO[h]; im = through_glass(pl, undimmed(pl, evened(pl, unspecked(pl, im)), g)); ap = apertures(pl.sc, g, h, p < 'e'); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)
