@@ -349,6 +349,9 @@ export function makeTraffic(o = {}) {
     for (const c of cars) {
       if ((c.x - x0) ** 2 + (c.z - z0) ** 2 > (reach + 60) ** 2 || Math.abs(c.y - y) > 3) continue;
       const ca = Math.cos(c.a), sa = Math.sin(c.a), away = off_(bb, c.x, c.z);
+      if (away < 6 && c.v < 1.5) {                                                    // (one that stands or creeps: his own body is laid along his way and tried against its body — a nose out in the crossing is a corner, and he turns past it: the circles below let him touch it, 8 cm at Nash St × Mariposa Ave)
+        const m = touch({ x: x0, z: z0, a: path[0][2], y: c.y, half, wide }, c, 0.2) ? 0.02 : 0.2; for (const [x, z, a, d] of path) { if (d > 40) break; if (d > 0.3 && touch({ x, z, a, y: c.y, half, wide }, c, m)) { all.push({ g: Math.max(0, d - 1.2), v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }); break; } }
+      }
       if (away < 6) for (const [n, [x, z, a, d]] of path.entries()) {
         const ax = Math.cos(a), az = Math.sin(a); let hit = null;
         for (const e of [-c.half + 0.9, 0, c.half - 0.9]) { const px = c.x + ca * e, pz = c.z + sa * e, along = (px - x) * ax + (pz - z) * az, l = -(px - x) * az + (pz - z) * ax; if (Math.abs(along) < 0.8 && Math.abs(l) < (wide + c.wide) / 2 + 0.25 + (l * sw[n] < 0 ? Math.abs(sw[n]) : 0)) hit = Math.min(hit ?? 1e9, along - 0.9); }
