@@ -2,11 +2,11 @@
 0 xà cừ 1 sấu 2 bàng 3 bằng lăng (purple in June) 4 phượng (red in June) 5 hoa sữa 6 sao đen 7 liễu 8 lộc vừng 9 cau vua 10 muồng, keo 11 đa, bồ đề 12 bàng lá nhỏ, newly planted 13 cọ
 Grown, not heaped: a trunk parts into limbs, a limb into boughs, a bough into twigs, and a twig's end carries four or five sprays (leafsheet.py), each a strip of four faces that bends down. So the sky shows between the boughs
 as it does over Vạn Bảo and Vạn Phúc, and one sees what the leaves hang on."""
-import sys, os, json, math, gzip, struct, time, numpy as np, cv2; import mods; from mods import M, Kit; import plants; from plants import blob, cards, stem, palm; from kit import nrm; from view import Look; from glowpack import look, Place, lin; from PIL import Image; from scipy.spatial import cKDTree
+import sys, os, json, math, gzip, struct, time, numpy as np, cv2; import mods; from mods import M, Kit; import plants; from plants import blob, cards; from kit import nrm; from view import Look; from glowpack import look, Place, lin; from PIL import Image; from scipy.spatial import cKDTree
 OUT = '/home/claude/hn/kit/' if len(sys.argv) < 2 else '/tmp/trees_try/'; os.makedirs(OUT, exist_ok=True); TEX = '/home/claude/vb/make/tex'; SKY = np.ones((64, 128, 3), np.float32); SKY[32:] = .30; REF = .65; C = 384
 _l = dict(map='trees_leaf', color='#ffffff', tile=[1, 1], clamp=True, rough=.62, two=True, alpha='cut')
 M['leaf'] = dict(_l, thin=.35); M['bloom'] = dict(_l, thin=.45); M['frond'] = dict(_l, thin=.3)      # (bloom: flowers, pale in the picture, their colour laid over them; the page drops them out of season)
-M['bark'] = dict(map='trees_bark', color='#ffffff', tile=[1.1, 1.1], rough=.95)
+for _i in range(16): M[f'bark{_i}'] = dict(map=f'trees_bark_{_i}', color='#b0aca4', tile=[1.1, 1.1], rough=.95)      # (barks.py: a picture a kind, the sixteenth the stakes'; the colour: the grey of the street's dust and of standing in one's own shade)
 def limb(k, P, r0, r1, bark, n=6, fine=True):
     """a bough through these points, thinner toward its end, its joints round"""
     P = np.array(P, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; m = max(3, 2 * len(P) - 1) if fine else len(P); q = np.linspace(0, s[-1], m); c = np.stack([np.interp(q, s, P[:, a]) for a in range(3)], 1); c[1:-1] = (c[:-2] + 2 * c[1:-1] + c[2:]) / 4; r = np.linspace(r0, r1, m); d = nrm(np.gradient(c, axis=0)); u = nrm(np.cross(d, [.31, .17, .93])); w = np.cross(d, u); a = np.arange(n) / n * 2 * np.pi; pts, nn, uv, T = [], [], [], []
@@ -73,11 +73,10 @@ def heads(lv, g, n, gap):
     for i in o:
         if all(np.hypot(*(E[i] - E[j])[[0, 2]]) > gap for j in K): K.append(i)
     K = [E[i] for i in K]; g.shuffle(K); return K[:n]
-BARK = {0: '#8d8577', 1: '#7d7467', 2: '#7f7568', 3: '#a4937a', 4: '#75695b', 5: '#857d70', 6: '#6d6257', 7: '#6f6455', 8: '#7d7264', 9: '#a8a190', 10: '#74695a', 11: '#8b8274', 12: '#7d7466', 13: '#857a66', 14: '#6a5f55'}      # (the trunks' own colours, the picture's furrows over them)
-COUNT = {0: 3, 1: 3, 3: 3, 4: 4, 13: 3}                                                 # (how many of a kind, where it is more than two: the ones that stand in rows)
+COUNT = {0: 3, 1: 3, 3: 3, 4: 4, 13: 3, 15: 3}                                                 # (how many of a kind, where it is more than two: the ones that stand in rows)
 def make(kind, v):
     """→ (Kit, height it was drawn at)"""
-    k = Kit(lm=0, seed=3, small=.1); g = np.random.default_rng(kind * 100 + v + 7); bk = 'bark' + BARK[kind]; lv = Leaves(g); tint = '#ffffff'
+    k = Kit(lm=0, seed=3, small=.1); g = np.random.default_rng(kind * 100 + v + 7); bk = f'bark{0 if kind == 15 else kind}'; lv = Leaves(g); tint = '#ffffff'
     def dome(H, y0, R, p=2., flat=1.): return lambda x, z: y0 + (H - y0) * max(0., 1 - (math.hypot(x, z) / (R * 1.12)) ** p * flat) ** .5
     def forked(H, fork, tr, n, R, o, lean=.3, rise=(1.7, 2.3), shape=(2., 1.), foot=1.7, bend=.12):
         """the trunk parts into n limbs at one height"""
@@ -117,7 +116,8 @@ def make(kind, v):
             if g.random() < .55: a = az + g.choice((-1, 1)) * g.uniform(1.0, 1.9); lv.spray(along(q, .3), (math.cos(a), .1, math.sin(a)), o['size'] * .8, 'feather', out, .25)
         lv.ends += [p for p, _, _ in ends]; return H
     F = lambda **q: dict(leaf='feather', size=1.15, boughs=5, twigs=4, sprays=4, lift=(-.05, .38), droop=(.10, .36)) | q
-    if kind == 0: h = forked(18., 6.3 + .5 * v, .43, 5, 6.7, dict(leaf='pinnate', size=1.38, boughs=7, twigs=4, sprays=6, droop=(.15, .55), inner=1., climb=(.15, 1.), hang=(-.5, .55), under=(.04, .22), fan=1.7), .5, (1.35, 1.8), (2.2, .95), 1.9, .05); tint = '#a9bb98'
+    if kind == 15: h = forked(19., 7. + .8 * v, .24, 4 + v % 2, 4.9, dict(leaf='pinnate', size=1.36, boughs=8, twigs=4, sprays=7, droop=(.15, .55), inner=1., climb=(.05, 1.), hang=(-.6, .5), under=(.04, .34), fan=1.7, **{'from': .22}), .8, (1.1, 1.45), (2.4, .92), 1.65, .06); tint = '#a9bb98'      # (a khaya that grew up in a row, four metres from the next: Kim Mã's lawn, 4/2017: a trunk of forty to seventy centimetres, bare for eight metres, a narrow crown)
+    elif kind == 0: h = forked(18., 6.3 + .5 * v, .43, 5, 6.7, dict(leaf='pinnate', size=1.38, boughs=7, twigs=4, sprays=6, droop=(.15, .55), inner=1., climb=(.15, 1.), hang=(-.5, .55), under=(.04, .22), fan=1.7), .5, (1.35, 1.8), (2.2, .95), 1.9, .05); tint = '#a9bb98'
     elif kind == 1: h = leader(13., 3.4, .25, 22, 4.5, dict(leaf='pinnate', size=1.22, boughs=3, twigs=3, sprays=5, droop=(.12, .5), inner=1., climb=(.2, .9), hang=(-.45, .5), fan=1.6), lambda u: math.sin(math.pi * min(1, .22 + .80 * u)) ** .75, .25, 1.9, .42); tint = '#a6bd93'
     elif kind == 2:                                                                  # tiers of level boughs, stars of big leaves
         h = 9.; o = dict(leaf='whorl', size=1.05, boughs=4, twigs=3, sprays=4, lift=(.02, .55), droop=(.0, .2), climb=(.05, .6), hang=(-.2, .5), fan=1.6, inner=1.); T = np.array([g.normal(0, .15), h * .93, g.normal(0, .15)]); trunk(k, [(0, 0, 0), tuple(T * .5), tuple(T)], .17, bk, g, 10, .07, 1.6, .30); a = g.uniform(0, 6.28)
@@ -142,24 +142,34 @@ def make(kind, v):
                 for f in range(2): a = az + g.uniform(-1.6, 1.6); L = g.uniform(1.5, min(3.4, p[1] - 1.5)); out = np.array([math.cos(a), .1, math.sin(a)]); lv.spray(p, np.array([math.cos(a) * .35, -.55, math.sin(a) * .35]), L, 'strand', out, .22, .30, face=out)
     elif kind == 8:
         o = dict(leaf='broad', size=.92, boughs=4, twigs=3, sprays=4, droop=(.1, .4), inner=.7); h = forked(7.2, 1.5, .16, 5, 2.9, o, .2, (1.1, 1.5), (2.2, .85), 1.7, .08); tint = '#b3c68f'
-    elif kind == 9: h = 10.5; palm(k, 0, 0, 0, 7.6, 15, 3.1, 7 + v, (.15, .1), .17); fr = k.mat('frond'); [k.U.__setitem__(j, k.U[j] * [.25, .25] + [.75, .25]) for j in range(len(k.U)) if len(k.M[j]) and k.M[j][0] == fr]; k.cyl((0, -.06, 0), (0, 1.8, 0), .27, bk, r1=.165, n=9, caps=False)
+    elif kind == 9:                                                                  # the royal palms of Liễu Giai (his pictures of 8/2010): a stem like a pillar, thickest a man's height up, a green neck, fronds as long as two men that arch over and hang
+        h = 8.9; e = np.array([.12 if v else -.08, 5.1, .06]); trunk(k, [(0, 0, 0), tuple(e * [.2, .34, .3]), tuple(e * [.6, .7, .6]), tuple(e)], .215, bk, g, 12, .0, 1.32, .72); n0 = len(k.T); limb(k, [e - [0, .12, 0], e + [.01, .5, 0], e + [.02, 1.12, .01]], .165, .085, 'leaf#a9cf86', 9); U = k.U[-1]; U[:] = [.944, .81]; top = e + [.02, 1.0, .01]
+        for i in range(19):
+            a = i * 2.4 + g.uniform(-.2, .2); f = i / 18; el = 1.36 - 1.10 * f ** .9 + g.normal(0, .05); d = np.array([math.cos(a), 0, math.sin(a)]); L = g.uniform(3.0, 3.6) * (.8 if f < .1 else 1); s = np.linspace(0, 1, 8); ang = el - (1.55 + .50 * f) * s ** 1.15; st = L / 7; q = np.zeros((8, 3)); q[0] = top + [0, .22 - .30 * f, 0]
+            for m in range(1, 8): q[m] = q[m - 1] + (d * math.cos(ang[m]) + np.array([0, math.sin(ang[m]), 0])) * st
+            side = np.cross(d, [0, 1., 0]); P, N, U_ = [], [], []
+            for m in range(8): w = L * .20 * (.62 + .38 * math.sin(math.pi * min(1, s[m] * 1.1 + .1))); nn = nrm(np.cross(side, d * math.cos(ang[m]) + np.array([0, math.sin(ang[m]), 0]))); nn = nn if nn[1] > -.2 else -nn; dr = np.array([0, -.36 * w, 0]); P += [q[m] - side * w + dr, q[m], q[m] + side * w + dr]; N += [nrm(nn * .6 + [0, .5, 0] - side * .5), nrm(nn + [0, .4, 0]), nrm(nn * .6 + [0, .5, 0] + side * .5)]; U_ += [(.75 + .25 * s[m] * .996 + .001, .255), (.75 + .25 * s[m] * .996 + .001, .375), (.75 + .25 * s[m] * .996 + .001, .495)]
+            k.add(np.array(P), np.array(N), np.array(U_), [z for m in range(7) for c in (0, 1) for o_ in [3 * m + c] for z in ((o_, o_ + 1, o_ + 4), (o_, o_ + 4, o_ + 3))], 'frond')
     elif kind == 12:                                                                 # a bàng of the small-leaved sort, a year or two in the ground: a thin stem, level tiers with much air between them, three stakes tied to it
         h = 7.6; T = np.array([g.normal(0, .10), h * .97, g.normal(0, .10)]); trunk(k, [(0, 0, 0), tuple(T * .5), tuple(T)], .062, bk, g, 8, .04, 1.3, .45); a = g.uniform(0, 6.28); o = dict(leaf='whorl', size=.38, boughs=2, twigs=2, sprays=2, lift=(.0, .35), droop=(-.05, .12), climb=(.05, .5), hang=(-.1, .25), fan=1.5, inner=.6)
         for t, (y, r) in enumerate(((3.3, 1.30), (4.4, 1.20), (5.4, 1.0), (6.3, .78), (7.1, .52))):
             for i in range(4): az = a + t * .8 + i / 4 * 6.283 + g.uniform(-.25, .25); p = T * (y / h); p[1] = y; rr = r * g.uniform(.72, 1.1); y1 = y + rr * .16; grow(k, lv, g, path(p, az, rr, y1, g, 3, 1.4, .05), .018, bk, lambda x, z, y1=y1: y1 + .20, np.array([0, y - .5, 0]), o)
-        for i in range(3): az = a + i * 2.094; q = np.array([math.cos(az), 0, math.sin(az)]); limb(k, [q * .95, q * .52 + np.array([0, .95, 0]), q * .09 + np.array([0, 1.9, 0])], .034, .028, 'bark#b29a74', 5, False)
+        for i in range(3): az = a + i * 2.094; q = np.array([math.cos(az), 0, math.sin(az)]); limb(k, [q * .95, q * .52 + np.array([0, .95, 0]), q * .09 + np.array([0, 1.9, 0])], .030, .024, 'bark15', 5, False)
+        for y in (.98, 1.86): q = [np.array([math.cos(a + i * 2.094), 0, math.sin(a + i * 2.094)]) * (.95 - .93 * y / 2.05) + [0, y, 0] for i in range(4)]; [limb(k, [q[i], (q[i] + q[i + 1]) / 2, q[i + 1]], .020, .018, 'bark15', 4, False) for i in range(3)]
         tint = '#b9cf90'
-    elif kind == 13:                                                                 # the fan palm of Liễu Giai's middle: a rough stem, the stumps of old stalks under its head, some two dozen leaves, each a fan of folds that part toward their tips and hang there
-        h = (4.7, 3.5, 5.9)[v]; top = np.array([g.normal(0, .12), h - 1.25, g.normal(0, .12)]); trunk(k, [(0, 0, 0), tuple(top * .5 + [g.normal(0, .05), 0, 0]), tuple(top)], .135, bk, g, 9, .05, 1.35, .86)
-        for i in range(12): a = i * 2.4; y = -.95 + i * .075; q = np.array([math.cos(a), 0, math.sin(a)]); limb(k, [top + [0, y, 0] + q * .08, top + [0, y + .24, 0] + q * .20], .036, .020, 'bark#6d5a3e', 4, False)
-        n = (34, 27, 36)[v]
-        for i in range(n):
-            f = i / (n - 1); a = i * 2.4 + g.normal(0, .12); el = 1.38 - 1.95 * f ** 1.12 + g.normal(0, .07); d = np.array([math.cos(el) * math.cos(a), math.sin(el), math.cos(el) * math.sin(a)]); L = g.uniform(.95, 1.25) * (.82 if f < .12 else 1); p0 = top + [0, -.12 - .35 * f, 0]; p1 = p0 + d * L + [0, -.10 * math.cos(el) * L, 0]; k.tube([tuple(p0), tuple((p0 + p1) / 2 + np.array([0, .05, 0])), tuple(p1)], .014, 'bark#7f8a4e', n=3)
-            ax = nrm(d + np.array([0, -.42 * math.cos(el) - .10, 0])); sd = np.cross(ax, [0, 1., 0]); sd = nrm(sd) if np.linalg.norm(sd) > .1 else np.array([1., 0, 0]); up = nrm(np.cross(sd, ax)); R = g.uniform(.72, .92) * (.78 if f < .12 else 1); m = 15; span = 2.05 if f > .12 else 1.1; tone = g.uniform(.80, 1.12) * (1 if f < .8 else .92); old = f > .9 and g.random() < .6
-            for s in range(m):
-                th = -span + 2 * span * (s + .5) / m; e = ax * math.cos(th) + sd * math.sin(th); w = math.tan(span / m) * 1.12; cr = np.cross(up, e); fold = up * (.10 if s % 2 else -.10); drop = np.array([0, -1., 0]) * R * (.30 + .22 * f) * (.75 + .25 * abs(math.sin(th))); P = []; U = []
-                for t_, wd in ((.0, .22), (.50, 1.), (1., .62)): c = p1 + e * R * t_ + drop * max(0., t_ - .42) ** 1.6 * 1.7 + fold * R * .10 * t_; hw = max(.010, R * .5 * w) * wd; P += [c - cr * hw, c + cr * hw]; U += [(.9366, .757 + .118 * t_), (.9520, .757 + .118 * t_)]
-                q0 = np.array(P); nn = nrm(up + .9 * e * (.15 + .3 * f) + fold * 4 * .5); k.add(q0, np.tile(nn, (6, 1)), np.array(U), np.array([[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]]), 'leaf#%02x%02x%02x' % tuple(int(min(255, c * tone)) for c in ((204, 216, 156) if not old else (206, 186, 128))))
+    elif kind == 13:                                                                 # the fan palms of Liễu Giai's middle (4/2017, and behind the rounds in his picture of 11/2013): two to four thin dark stems out of one foot, leaning apart, each its round head of fans, and young ones without a stem round their feet
+        stems = (((5.7, .85), (4.7, .70), (3.6, 1.05)), ((5.1, .55), (4.0, .95)), ((6.1, .60), (5.3, 1.00), (4.4, .80), (3.2, 1.25)))[v]; a0 = g.uniform(0, 6.28); h = stems[0][0] + 1.0; S_ = []
+        for i, (y, out) in enumerate(stems): a = a0 + i / len(stems) * 6.283 + g.uniform(-.35, .35); d = np.array([math.cos(a), 0, math.sin(a)]); b = d * g.uniform(.16, .30); T = b + d * out + [0, y, 0]; trunk(k, [tuple(b), tuple(b + d * out * .42 + [0, y * .33, 0]), tuple(b + d * out * .80 + [0, y * .70, 0]), tuple(T)], .088, bk, g, 8, .05, 1.35, .84); S_.append((T, 27, 1.))
+        for i in range((2, 2, 3)[v]): a = a0 + 1.1 + i * 2.3; S_.append((np.array([math.cos(a) * .55, .42, math.sin(a) * .55]), 8, .72))
+        for top, n, big in S_:
+            if big == 1.: [limb(k, [top + [math.cos(i * 2.4) * .07, -.85 + i * .09, math.sin(i * 2.4) * .07], top + [math.cos(i * 2.4) * .17, -.62 + i * .09, math.sin(i * 2.4) * .17]], .030, .016, bk, 4, False) for i in range(9)]
+            for i in range(n):
+                f = i / (n - 1); a = i * 2.4 + g.normal(0, .14); el = 1.35 - 1.95 * f ** 1.05 + g.normal(0, .08) if big == 1. else 1.25 - .95 * f; d = np.array([math.cos(el) * math.cos(a), math.sin(el), math.cos(el) * math.sin(a)]); L = g.uniform(.62, .90) * big * (.8 if f < .12 else 1); p0 = top + [0, -.10 - .30 * f * big, 0]; p1 = p0 + d * L + [0, -.08 * math.cos(el) * L, 0]; k.tube([tuple(p0), tuple((p0 + p1) / 2 + np.array([0, .04, 0])), tuple(p1)], .011, 'leaf#8d9a58', n=3); k.U[-1][:] = [.944, .81]
+                ax = nrm(d + np.array([0, -.42 * math.cos(el) - .10, 0])); sd = np.cross(ax, [0, 1., 0]); sd = nrm(sd) if np.linalg.norm(sd) > .1 else np.array([1., 0, 0]); up = nrm(np.cross(sd, ax)); R = g.uniform(.74, .94) * big * (.78 if f < .12 else 1); m = 13; span = 2.0 if f > .12 else 1.1; tone = g.uniform(.78, 1.10) * (1 if f < .8 else .90); old = f > .93 and g.random() < .4
+                for s in range(m):
+                    th = -span + 2 * span * (s + .5) / m; e = ax * math.cos(th) + sd * math.sin(th); w = math.tan(span / m) * 1.12; cr = np.cross(up, e); fold = up * (.10 if s % 2 else -.10); drop = np.array([0, -1., 0]) * R * (.30 + .24 * f) * (.75 + .25 * abs(math.sin(th))); P = []; U = []
+                    for t_, wd in ((.0, .22), (.50, 1.), (1., .50)): c = p1 + e * R * t_ + drop * max(0., t_ - .42) ** 1.6 * 1.7 + fold * R * .10 * t_; hw = max(.010, R * .5 * w) * wd; P += [c - cr * hw, c + cr * hw]; U += [(.9366, .757 + .118 * t_), (.9520, .757 + .118 * t_)]
+                    q0 = np.array(P); nn = nrm(up + .9 * e * (.15 + .3 * f) + fold * 4 * .5); k.add(q0, np.tile(nn, (6, 1)), np.array(U), np.array([[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]]), 'leaf#%02x%02x%02x' % tuple(int(min(255, c * tone)) for c in ((190, 210, 146) if not old else (206, 186, 128))))
     elif kind == 14:                                                                 # the pine of tiers (bách tán) that stands in yards: a stem like a mast, five or six level boughs to a tier, each a flat feather that turns up at its end, shorter tier by tier; air between them
         h = (11.6, 9.2)[v]; T = np.array([g.normal(0, .10), h * .985, g.normal(0, .10)]); trunk(k, [(0, 0, 0), tuple(T * .5 + [g.normal(0, .05), 0, 0]), tuple(T)], (.120, .100)[v], bk, g, 9, .05, 1.4, .12); y = (1.9, 1.5)[v]; a = g.uniform(0, 6.28); n = 0
         while y < h * .965:
@@ -184,15 +194,16 @@ def pack(A, out):
         a = A[k].astype(np.int64); mod = 65536 if two else 256; d = np.diff(a, axis=0, prepend=np.zeros((1, a.shape[1]), np.int64)) % mod; d = np.where(d >= mod // 2, d - mod, d); z = ((d << 1) ^ (d >> 63)) % mod; at[k] = [len(b), *a.shape]; b.extend(b''.join((z[:, c] >> (8 * w) & 255).astype(np.uint8).tobytes() for c in range(a.shape[1]) for w in range(1 + two)))
     j = json.dumps(dict(v=2, at=at), separators=(',', ':')).encode(); j += b' ' * (-(8 + len(j)) % 4); open(out, 'wb').write(gzip.compress(b'HNK2' + struct.pack('<I', len(j)) + j + bytes(b), 9, mtime=0)); print(out, os.path.getsize(out) // 1000, 'kB')
 def main():
-    t0 = time.time(); PER = 6; n = sum(COUNT.get(q, 2) for q in range(15)); sheet = np.zeros((-(-n // PER) * C, PER * C, 4), np.float32); info = []; i = -1; A = dict(pos=[], nor=[], uv=[], col=[], own=[], idx=[]); vb = ib = 0
-    only = [int(x) for x in sys.argv[1].split(',')] if len(sys.argv) > 1 else range(15)
-    for kd in range(15):
+    t0 = time.time(); PER = 6; n = sum(COUNT.get(q, 2) for q in range(16)); sheet = np.zeros((-(-n // PER) * C, PER * C, 4), np.float32); info = []; i = -1; A = dict(pos=[], nor=[], uv=[], col=[], own=[], idx=[]); vb = ib = 0
+    only = [int(x) for x in sys.argv[1].split(',')] if len(sys.argv) > 1 else range(16)
+    for kd in range(16):
         for v in range(COUNT.get(kd, 2)):
             i += 1
             if kd not in only or (len(sys.argv) > 2 and str(v) not in sys.argv[2]): continue
             k, h = make(kd, v); k.quad((-60, -60, -60), (-59, -60, -60), (-59, -59, -60), (-60, -59, -60), 'paint', lm=8); m = k.done(); pl = Place(m, M, TEX, 256, 64, .02, None); gr = Kit(lm=6); gr.quad((-60, 0, 60), (60, 0, 60), (60, 0, -60), (-60, 0, -60), 'pave#8a8a84', lm=6); pl.scene(None, SKY, [], (), 0, others=[gr.done()]); im, V = pl.light(16, 28, 4)
-            nm = [str(x).split('#')[0] for x in m['mats']]; keep = np.array([nm[i] != 'paint' for i in m['M']]); T = m['T'][keep]; mt = m['M'][keep]; vs, inv = np.unique(T.ravel(), return_inverse=True); mv = np.zeros(len(m['P']), int); mv[T.ravel()] = np.repeat(mt, 3); mv = mv[vs]; P = m['P'][vs]; tile = np.array([M[str(x)].get('tile', (1, 1)) for x in m['mats']], float); alb = np.array([lin(M[str(x)].get('color', '#ffffff')) for x in m['mats']]); lay = np.array([dict(leaf=1, frond=1, bloom=3).get(x, 0) for x in nm]); R = float(np.percentile(np.hypot(P[:, 0], P[:, 2]), 99)); top = float(P[:, 1].max())
-            o_ = np.clip(V[vs] @ [.3, .59, .11] / REF, 0, 1); wood = np.flatnonzero(lay[mv] == 0)                                      # (the light on the wood evened out over a span: where a leader grows out of the trunk's end no ring shows)
+            nm = [str(x).split('#')[0] for x in m['mats']]; keep = np.array([nm[i] != 'paint' for i in m['M']]); T = m['T'][keep]; mt = m['M'][keep]; vs, inv = np.unique(T.ravel(), return_inverse=True); mv = np.zeros(len(m['P']), int); mv[T.ravel()] = np.repeat(mt, 3); mv = mv[vs]; P = m['P'][vs]; tile = np.array([M[str(x)].get('tile', (1, 1)) for x in m['mats']], float); alb = np.array([lin(M[str(x)].get('color', '#ffffff')) for x in m['mats']]); lay = np.array([dict(leaf=1, frond=1, bloom=3, bark15=-1).get(x, 0) for x in nm]); R = float(np.percentile(np.hypot(P[:, 0], P[:, 2]), 99)); top = float(P[:, 1].max())
+            # (lay: 0 wood, 1 leaves, 3 flowers; -1 the stakes, for which the page has a picture of its own)
+            o_ = np.clip(V[vs] @ [.3, .59, .11] / REF, 0, 1); wood = np.flatnonzero(lay[mv] <= 0)                                      # (the light on the wood evened out over a span: where a leader grows out of the trunk's end no ring shows)
             if len(wood): T_ = cKDTree(P[wood]); o_[wood] = [o_[wood[j]].mean() for j in T_.query_ball_point(P[wood], .42)]
             A['pos'].append(np.round(P * 1000).clip(-32767, 32767).astype(np.int16)); A['nor'].append(np.concatenate([np.round(m['N'][vs] * 127), lay[mv][:, None]], 1).astype(np.int8)); A['uv'].append(np.round(m['U'][vs] / tile[mv] * 4096).clip(-32768, 32767).astype(np.int16)); A['col'].append(np.concatenate([np.round(np.sqrt(np.clip(alb[mv] * m['K'][vs], 0, 1)) * 255), np.round(o_ ** .5 * 255)[:, None]], 1).astype(np.uint8)); A['idx'].append(inv.astype(np.uint16)); 
             # from the side, twice as fine, cut out

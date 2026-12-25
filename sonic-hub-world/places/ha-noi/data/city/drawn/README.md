@@ -72,6 +72,19 @@ what the street shows of 2017 (the flyover's building site and its hoardings, th
 before 2013 beyond what his pictures of 2010 show; the belt in the middle of Kim Mã before 2016; Kim Mã's northern edge from 1935 to 2352, which stood behind the metro's hoarding; trees that stand behind walls; the corner with the pierced screens before 2017;
 that the market house on Đội Cấn was finished in 2013. No shop's name, no telephone number, no trade mark was copied.
 
+## Kim Mã's two roads
+
+Between Núi Trúc (s 758) and the bend before Liễu Giai (s 1300) Kim Mã is not one road but two, side by side. The **upper** one is the main road: a roadway each way, between them the belt of worn grey setts with the old khayas. North of it, behind a walk, a **lower** one, 0.6 to 1.5 m deeper,
+goes both ways by itself (his picture of 23/1/2012 from a car on it: the dashed middle, a motorbike coming). Between the two: a wall of rubble with a stone on it, a railing, a lawn, a strip of pavement. From the lower road Vạn Bảo climbs back to the level of his home. `make/relief.py` has the depths, read every twenty to
+thirty metres off both roads' pictures of 4/2017 laid out squarely (± 5 cm at the wall), and lays them under everything that stands there; the page's own part is `engine/city/relief.js`.
+The wall, the lawn, the trees' white feet, the stairs along the wall at s 1120 and the wavy red blocks of the lower road's walks: his pictures of 24/11 and 1/12/2010 and of 23/1/2012, a friend's of 10/6/2011; the dark eight-sided blocks of the upper walk: the same of 2011, and 4/2017. The railing's pattern: 4/2017.
+**Guessed**: when the lower road's red blocks were taken up for the tiles of 4/2017 (after 2014 here); how the ground falls behind the fences between the two streets.
+
+## The green of Liễu Giai
+
+Before 2016 it was another garden than the one in Google's pictures. The picture from the air of 13/6/2013 gives its outline (wider by a metre than in 2017, and as wide at its southern end as elsewhere), the grove of fan palms, the row of single clumps, the rounds, the long beds; his pictures of 18/8/2010 the lawn's own grass, the
+royal palms with white feet and what was planted round them, the beds of dark red and of green with red flowers, the low hedges; his of 30/11/2013 the **rounds of clipped bushes**, three and three and two, each a dome inside a ring. Since 2016: young trees on stakes, the rounds let grow.
+
 ## A street from its pictures
 
 1. **The line.** The places the pictures were taken from, smoothed; a second one where the street has two roadways or a crossing has a middle of its own. The pictures' frame lies 1.8 m east and 1.2 m north of the city's: `middles.json` is already in the city's.
@@ -87,16 +100,19 @@ that the market house on Đội Cấn was finished in 2013. No shop's name, no t
 
 | line | what it lays |
 |---|---|
-| `lay <sort> s:v:v …` | a strip of ground: `road` `walk` `alley` `belt` `green` `tiles` (small pink) `stars` (the pavers of Liễu Giai's middle) `site` (under roof or slab) `works` (a building site's bare earth) `blocks` (red, six-sided). `lay walk front 34 612`: from front to front |
+| `lay <sort> s:v:v …` | a strip of ground: `road` `walk` `alley` `belt` `green` `tiles` (small pink) `stars` (the pavers of Liễu Giai's middle) `site` (under roof or slab) `works` (a building site's bare earth) `blocks` (red, six-sided) `setts` (the worn grey stones of Kim Mã's belt), and pavements that differ from their street's own: `dark` (eight-sided blocks gone dark) `moons` `rosemoons` (cement tiles with a round in a round) `bricks` `zigzag`. `lay walk front 34 612`: from front to front |
+| `repave -2014 redzig s:v:v …` | what is walk in there was laid with that in those years (`redzig` red blocks with a wavy edge, `oldcement`) |
 | `area <sort> s:v …` | a piece of ground by its corners. Years after `lay` or `area` (`area 2014- belt …`): on top of what lies there in all years |
 | `mouth right 154-161.4 to=60 r=4` | where a lane comes in: as wide, its asphalt so far in, its corners so round; `alley`: paved as one |
 | `line dash .12 s:v …`, `crosses s:v …` | painted lines; crosses of ochre tiles in the walk |
 | `way s:v:v …`, `move s:v s:v`, `path half s:v …`, `halt 2013-2013 s:v …` | the map's ways the traffic follows: how wide its roadway is here, a knot moved, a way laid, a way nobody drove in those years |
-| `rail` `hedge` `shrubs` `rim` (a hedge a foot high) `kerb` (red and white) `bed` (red leaves) `trans` (a transformer between two poles) | what runs along a line |
+| `without 738-1262 4:20`, `go one 4.6 s:v …`, `go two 4 s:v …` | the map's ways that run wholly in there are none (`any`: whatever they are called); a roadway the map has not, half as wide as that, one way as it is written or both |
+| `step 761-1117 @8.72 h=.42 w=.3`, `stairs 1123.6-1119.4 @8.7-10.3` | the ground to the right lies lower (`make/relief.py`): the wall that holds the left, the stone on it; a flight along it, from its foot to its head |
+| `rail` `hedge` `shrubs` `rim` (a hedge a foot high) `kerb` (red and white) `bed` (red leaves) `bedg` (green, red flowers over it) `trans` (a transformer between two poles) | what runs along a line |
 | `poles s:v …`, `lamps two s:v …` | concrete poles with their cables, in the order they are wired; lamps: `arm` `two` `globe` `mast` |
-| `tree 45.6 bang-non 7 @2 2016-`, `felled 33-48 v:v`, `round s v r` | a tree: kind, height, distance; where the city's own go; a ring round a trunk |
+| `tree 45.6 bang-non 7 @2 2016-`, `felled 33-48 v:v`, `round s v r` | a tree: kind, height, distance (`lime`: its foot whitewashed, `lime=-2015`: until then); where the city's own go; a ring round a trunk |
 | `cars 32-42 34.6 0 step=5.4 p=.7`, `bikes …` | rows of what is parked: from-to, distance, which way it looks, how close, how full |
-| `thing <shape> s:v:heading …`, `names s:v Phố_X@90 …` | signs, boxes, barriers of the street's own kit; a post with the streets' names |
+| `thing <shape> [years] s:v:heading …`, `names s:v Phố_X@90 …` | signs, boxes, barriers of the street's own kit; a post with the streets' names |
 | `quiet s:v …` | within this the city puts no railings between roadways |
 
-For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower); `stay` a wall that is meant to stand in a roadway; `r=blue`, `r=green` roofs of sheet.
+For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower); `stay` a wall that is meant to stand in a roadway; `foot=.42` one that begins so high (a railing on a stone); `r=blue`, `r=green` roofs of sheet.

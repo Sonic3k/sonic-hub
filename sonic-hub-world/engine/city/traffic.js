@@ -499,7 +499,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
      
       if (turn > 0 && s < ${RIDE}) { vec4 x = uAxle[int(B.w)]; vec2 h = vec2(turn == 1 ? x.x : x.y, x.z), q = p.xy - h; float r = -B.x / x.z, c = cos(r), d = sin(r); p.xy = h + vec2(q.x * c - q.y * d, q.x * d + q.y * c); n.xy = vec2(n.x * c - n.y * d, n.x * d + n.y * c); }
       { float c = cos(B.y), d = sin(B.y); p.yz = vec2(p.y * c - p.z * d, p.y * d + p.z * c); n.yz = vec2(n.y * c - n.z * d, n.y * d + n.z * c); }                    // (he leans)
-      p *= B.z; vec3 w = vec3(A.x + p.x * A.z - p.z * A.w, ${GROUND.toFixed(1)} + p.y + (s >= ${RIDE} ? B.x : -dp), A.y + p.x * A.w + p.z * A.z); vN = vec3(n.x * A.z - n.z * A.w, n.y, n.x * A.w + n.z * A.z);
+      p *= B.z; vec3 w = vec3(A.x + p.x * A.z - p.z * A.w, ${GROUND.toFixed(1)} + rise(A.xy) + p.y + (s >= ${RIDE} ? B.x : -dp), A.y + p.x * A.w + p.z * A.z); vN = vec3(n.x * A.z - n.z * A.w, n.y, n.x * A.w + n.z * A.z);
       vec3 c = t.rgb; if (slot > 0) { vec4 D = texelFetch(tWho, ivec2(s, slot < 5 ? 3 : 4), 0); vec3 e = of(D[(slot - 1) & 3]); c *= e; } vC = c * c; vO = b.w / 255.0; vO *= vO; vL = texelFetch(tWho, ivec2(s, 2), 0); vW = w;
       vec4 mvPosition = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
@@ -523,9 +523,9 @@ export async function traffic(C, base, { ahead = null } = {}) {
     in vec2 corner; in vec4 iA, iB; uniform vec3 uSun; out vec2 vP; out vec4 vD; flat out int vK;
     void main() {
       vK = int(iB.x); vD = iB; vec2 f = iA.zw, r = vec2(-f.y, f.x); vec3 w;                                                      // iB: what it is, half its length, half its width, how strong
-      if (vK == 0) { vec2 h = vec2(iB.y + 0.35, iB.z + 0.35); vP = corner * h; w = vec3(iA.x + f.x * vP.x + r.x * vP.y, ${(GROUND + 0.022).toFixed(3)}, iA.y + f.y * vP.x + r.y * vP.y); if (iB.w < 0.0) w.y += 0.13; }
-      else if (vK == 1) { vP = corner; float x = iB.y + 3.6 + corner.x * 3.4, y = corner.y * (iB.z > 0.6 ? 2.6 : 1.5); w = vec3(iA.x + f.x * x + r.x * y, ${(GROUND + 0.03).toFixed(3)}, iA.y + f.y * x + r.y * y); }
-      else { vP = corner; float back = vK == 3 ? -1.0 : 1.0; vec3 c = vec3(iA.x + f.x * iB.y * back, ${GROUND.toFixed(1)} + iB.z, iA.y + f.y * iB.y * back), e = cameraPosition - c; float D = length(e), face = dot(normalize(e.xz), f) * back; vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), e)), b = normalize(cross(e, a)); float s = (vK == 3 ? 0.10 : 0.17) + D * (vK == 3 ? 0.0028 : 0.0042); vD.w *= smoothstep(-0.05, 0.6, face); w = c + (a * corner.x + b * corner.y) * s + e / D * 0.12; }
+      if (vK == 0) { vec2 h = vec2(iB.y + 0.35, iB.z + 0.35); vP = corner * h; w = vec3(iA.x + f.x * vP.x + r.x * vP.y, ${(GROUND + 0.022).toFixed(3)}, iA.y + f.y * vP.x + r.y * vP.y); w.y += rise(w.xz); if (iB.w < 0.0) w.y += 0.13; }
+      else if (vK == 1) { vP = corner; float x = iB.y + 3.6 + corner.x * 3.4, y = corner.y * (iB.z > 0.6 ? 2.6 : 1.5); w = vec3(iA.x + f.x * x + r.x * y, ${(GROUND + 0.03).toFixed(3)}, iA.y + f.y * x + r.y * y); w.y += rise(w.xz); }
+      else { vP = corner; float back = vK == 3 ? -1.0 : 1.0; vec3 c = vec3(iA.x + f.x * iB.y * back, ${GROUND.toFixed(1)} + rise(iA.xy) + iB.z, iA.y + f.y * iB.y * back), e = cameraPosition - c; float D = length(e), face = dot(normalize(e.xz), f) * back; vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), e)), b = normalize(cross(e, a)); float s = (vK == 3 ? 0.10 : 0.17) + D * (vK == 3 ? 0.0028 : 0.0042); vD.w *= smoothstep(-0.05, 0.6, face); w = c + (a * corner.x + b * corner.y) * s + e / D * 0.12; }
       vec4 mvPosition = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`, fragmentShader: C.F_TOP + /* glsl */`

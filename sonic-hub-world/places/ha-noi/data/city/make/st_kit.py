@@ -221,6 +221,92 @@ def bed(k, q):
     o = nrm(np.gradient(S, axis=0)[:, ::-1] * [-1, 1]); N = nrm(np.broadcast_to(np.stack([0 * o[:, 0], o[:, 1] + .35, o[:, 0]], 1), (len(X), m, 3))); uv = np.array([[(.5 + x * .48, .04 + .92 * c / (m - 1)) for c in range(m)] for x in X]); k.add(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), [t for i in range(len(X) - 1) for c in range(m - 1) for z in [i * m + c] for t in ((z + m, z, z + 1), (z + m, z + 1, z + m + 1))], 'pic:leafr#e6b4ae')
     [k.add(np.c_[np.full(m, x), S[:, 1], S[:, 0]], np.tile((x, 0, 0), (m, 1)), np.c_[S[:, 0] + .5, S[:, 1] * 2].clip(.02, .98), [(0, c, c + 1) for c in range(1, m - 1)], 'pic:leafr#e6b4ae', flip=x < 0) for x in (-1, 1)]
     if q: n = 64; z = g.uniform(-.50, .50, n); y = np.interp(abs(z), [0, .16, .43, .54], [.38, .37, .31, .18]); plants.cards(k, np.stack([g.uniform(-1, 1, n), y + g.uniform(-.02, .05, n), z], 1), np.stack([g.normal(0, .35, n), np.ones(n), z * 1.6], 1), .17, 'fine', g, '#ff8f84')
+@shape('bedg', 18, 170)
+def bedg(k, q):
+    """the same bed's rows of green between the red ones, red flowers standing over them (his picture of 8/2010)"""
+    g = np.random.default_rng(67); S = np.array([(-.52, 0), (-.53, .16), (-.43, .29), (-.16, .34), (.16, .34), (.43, .29), (.53, .16), (.52, 0)] if q else [(-.52, 0), (-.46, .28), (.46, .28), (.52, 0)]); X = np.linspace(-1, 1, 11 if q else 3); m = len(S); W_ = g.normal(0, .035, (len(X), m)) if q else np.zeros((len(X), m)); W_[-1] = W_[0]
+    P = np.array([[(x, max(0., S[c, 1] * (1 + 1.4 * W_[i, c])), S[c, 0] * (1 + .5 * W_[i, c])) for c in range(m)] for i, x in enumerate(X)]); P[:, 0, 1] = P[:, -1, 1] = 0.; o = nrm(np.gradient(S, axis=0)[:, ::-1] * [-1, 1]); N = nrm(np.broadcast_to(np.stack([0 * o[:, 0], o[:, 1] + .35, o[:, 0]], 1), (len(X), m, 3))); uv = np.array([[(.5 + x * .48, .04 + .92 * c / (m - 1)) for c in range(m)] for x in X])
+    k.add(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), [t for i in range(len(X) - 1) for c in range(m - 1) for z in [i * m + c] for t in ((z + m, z, z + 1), (z + m, z + 1, z + m + 1))], 'pic:carpet#c9dcae')
+    if q: n = 40; z = g.uniform(-.48, .48, n); plants.cards(k, np.stack([g.uniform(-1, 1, n), .33 + g.uniform(-.03, .04, n), z], 1), np.stack([g.normal(0, .35, n), np.ones(n), z * 1.4], 1), .17, 'fine', g, '#b4d08a'); n = 34; x, z = g.uniform(-1, 1, n), g.uniform(-.46, .46, n); [k.cyl((a, .34, b), (a + g.normal(0, .01), .34 + h, b), .012, 'pl#b5322c', r1=.004, n=4, caps=False) for a, b, h in zip(x, z, g.uniform(.05, .12, n))]
+def leafed(k, R, Y, n, mat, flip=False, wave=None):
+    """a surface turned round the middle, of leaves: through the rings (radius, height), n pieces round; the picture of leaves is a metre wide on it and turned over at every piece"""
+    a = np.arange(n + 1) / n * 2 * np.pi; R, Y = np.asarray(R, float), np.asarray(Y, float); s = np.r_[0, np.cumsum(np.hypot(np.diff(R), np.diff(Y)))]; d = nrm(np.stack([np.gradient(Y), -np.gradient(R)], 1)); d = -d if flip else d
+    for j in range(len(R) - 1):
+        P, N, U, T = [], [], [], []
+        for i in range(n):
+            v = len(P); u = (0., 1.) if i % 2 else (1., 0.)
+            for e in (0, 1):
+                for c in (0, 1): w = wave[(i + e) % n, j + c] if wave is not None else 0.; r = max(0., R[j + c] + d[j + c][0] * w); y = Y[j + c] + d[j + c][1] * w; b = a[i + e]; P.append((r * np.cos(b), y, r * np.sin(b))); N.append((d[j + c][0] * np.cos(b), d[j + c][1], d[j + c][0] * np.sin(b))); q0 = 1 - abs((s[j + c]) % 2 - 1); U.append((.5 + (u[e] - .5) * min(1., 2 * np.pi * max(R[j], R[j + 1]) / n) * .96, .02 + .96 * q0))
+            T += [(v, v + 1, v + 3), (v, v + 3, v + 2)] if not flip else [(v, v + 3, v + 1), (v, v + 2, v + 3)]
+        P, N, T = np.array(P), np.array(N), np.array(T); g_ = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); T = np.where(((g_ * N[T[:, 0]]).sum(1) < 0)[:, None], T[:, ::-1], T); k.add(P, N, np.array(U), T, mat)
+def spread(k, R, prof, step, mat, g=None, s=0.):
+    """leaves laid over a round from above, a metre of them to a metre: a net of squares, its rim drawn in to the circle R; prof(radius): how high they stand there"""
+    m = int(np.ceil(R / step)); u = np.arange(-m, m + 1) * step; X, Z = np.meshgrid(u, u, indexing='ij'); r = np.hypot(X, Z); c = np.minimum(1, R / np.maximum(r, 1e-6)); X, Z = X * c, Z * c; r = np.minimum(r, R); Y = prof(r) + (g.normal(0, s, r.shape) * (r < R - .01) if g is not None else 0); P = np.stack([X, Y, Z], -1); e = .01; N = np.stack([-(prof(r + e) - prof(r - e)) / (2 * e) * X / np.maximum(r, 1e-6), np.ones_like(r), -(prof(r + e) - prof(r - e)) / (2 * e) * Z / np.maximum(r, 1e-6)], -1); N /= np.linalg.norm(N, axis=-1, keepdims=True)
+    p_, n_, u_, T = [], [], [], []
+    for i in range(2 * m):
+        for j in range(2 * m):
+            Q = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]; c4 = np.array([P[q] for q in Q]); a = .5 * (np.cross(c4[1] - c4[0], c4[2] - c4[0])[1] + np.cross(c4[2] - c4[0], c4[3] - c4[0])[1])
+            if abs(a) < .02 * step * step: continue
+            v = len(p_); p_ += list(c4); n_ += [N[q] for q in Q]; u_ += [(.02 + .96 * (a_ % 2), .02 + .96 * (b_ % 2)) for a_, b_ in Q]; T += [(v, v + 1, v + 2), (v, v + 2, v + 3)]
+    k.add(np.array(p_), np.array(n_), np.array(u_), T, mat)
+def round_(k, q, R, high, mid, side, top, g, wild=0.):
+    """a round of clipped bushes in the green of Liễu Giai, R out to its edge: a low hedge round it, inside a step the bushes themselves, upright at their side, their top drawn up to the middle"""
+    n = 28 if q else 14; w = lambda m, s: g.normal(0, s, (n, m)) if q else None; leafed(k, [R, R + .02, R - .04, R - .34, R - .38, R - .36], [0, .24, .31, .31, .24, 0], n, side, wave=w(6, .010)); r = R - .52
+    Q = np.r_[r, r + .02, r - .10, np.linspace(r - .75, 0, 5 if q else 3)]; Y = np.r_[0, high - .12, high, high + (mid - high) * np.sin(np.linspace(.22, 1, 5 if q else 3) * np.pi / 2)]; W_ = w(len(Q), .012 + .05 * wild); leafed(k, Q[:3], Y[:3], n, side, wave=None if W_ is None else W_[:, :3]); spread(k, r - .10, lambda z: np.interp(z, Q[2:][::-1], Y[2:][::-1]), 1. if q else 2., top, g if q else None, .012 + .05 * wild)
+    if q:
+        def along(m, r0, y, out, up, size, tint): a = (np.arange(m) + g.random(m)) / m * 2 * np.pi; plants.cards(k, np.stack([np.cos(a) * r0, y + g.uniform(-.03, .03, m), np.sin(a) * r0], 1), np.stack([np.cos(a) * out, np.full(m, up), np.sin(a) * out], 1), size, 'fine', g, tint)
+        along(60, R - .02, .29, 1., .8, .20, '#a9bf86'); along(70, r - .04, high - .02, .8, 1., .24, '#b5cc8c'); m = int(70 + 110 * wild); a, z = g.uniform(0, 6.283, m), (r - .3) * np.sqrt(g.random(m)); plants.cards(k, np.stack([np.cos(a) * z, np.interp(z, Q[::-1], Y[::-1]) + .015 + .05 * wild * g.random(m), np.sin(a) * z], 1), np.stack([g.normal(0, .3, m), np.ones(m), g.normal(0, .3, m)], 1), .24 + .08 * wild, 'fine', g, '#bdd38f')
+@shape('dome', 40, 260)
+def dome(k, q): """one of the green rounds of Liễu Giai as his picture of 11/2013 has them: 8.4 m across, clipped smooth"""; round_(k, q, 4.2, .62, 1.02, 'pic:carpet#a9c088', 'pic:carpet#dfeeb0', np.random.default_rng(71))
+@shape('thicket', 40, 260)
+def thicket(k, q): """the same round as the street's pictures of 4/2017 have it: dark broad leaves, let grow"""; round_(k, q, 4.2, .78, .98, 'pic:carpet#8fa679', 'pic:carpet#a8bf8a', np.random.default_rng(73), 1.)
+@shape('skirt', 16, 60)
+def skirt(k, q):
+    """what is planted round the foot of a royal palm: broad yellow-green leaves, a hand high"""
+    g = np.random.default_rng(79); n = 46 if q else 14; a = np.arange(n) / n * 2 * np.pi * (3 if q else 1) + g.uniform(-.2, .2, n); r = g.uniform(.30, .56, n); plants.cards(k, np.stack([np.cos(a) * r, .10 + g.uniform(-.03, .06, n), np.sin(a) * r], 1), np.stack([np.cos(a), np.full(n, .7), np.sin(a)], 1), .26 if q else .42, 'fine', g, '#dfe88e')
+BRICK = ('concrete#a87a68', 'concrete#9a6b5b', 'concrete#b58a76', 'concrete#8f6a5e')
+def soil(k, X, Z, y):
+    """earth trodden hard, inside these corners"""
+    X, Z = np.asarray(X, float), np.asarray(Z, float); m = max(np.abs(X).max(), np.abs(Z).max()); n = len(X); k.add(np.c_[np.r_[X, 0], np.full(n + 1, y), np.r_[Z, 0]], np.tile((0, 1., 0), (n + 1, 1)), np.c_[np.r_[X, 0], np.r_[Z, 0]] / m * .49 + .5, [((i + 1) % n, i, n) for i in range(n)], 'pic:earth')
+@shape('pitr', 24, 90)
+def pitr(k, q):
+    """where a tree stands on Kim Mã's upper walk (4/2017): a round of earth in a ring of bricks set on end, their ends to the middle, 1.6 m across"""
+    g = np.random.default_rng(83); n = 30 if q else 10; a = np.arange(n + 1) / n * 2 * np.pi; r0, r1 = .60, .80; e = .012 if q else 0
+    for i in range(n):
+        h = .035 + (g.uniform(-.012, .016) if q else 0); c, d = a[i] + e, a[i + 1] - e; p = lambda r, b, y: (r * np.cos(b), y, r * np.sin(b)); m = BRICK[int(g.integers(4))]; k.quad(p(r0, d, h), p(r1, d, h), p(r1, c, h), p(r0, c, h), m, lm=0)
+        q and [k.quad(*Q, m, lm=0) for Q in ((p(r1, c, 0), p(r1, c, h), p(r1, d, h), p(r1, d, 0)), (p(r0, d, 0), p(r0, d, h), p(r0, c, h), p(r0, c, 0)))]
+    b = np.arange(16) / 16 * 2 * np.pi; soil(k, np.cos(b) * .61, np.sin(b) * .61, .014)
+@shape('pitb', 24, 90)
+def pitb(k, q):
+    """where a tree stands on Vạn Bảo and on Đội Cấn (4/2017, laid out flat): a rectangle of earth, bricks laid flat round it with their ends to the tree, here and there one gone or trodden down"""
+    g = np.random.default_rng(89); X, Z, L = .56, .46, .21
+    for z, l, turn in ((Z, X, 0), (-Z, X, 0), (X, Z, 1), (-X, Z, 1)):
+        n = round(2 * (l + (0 if turn else L)) / .108) if q else 2; l = l + (0 if turn else L); s = 1 if z > 0 else -1
+        for i in range(n):
+            if q and g.random() < .07: continue
+            c, w = -l + 2 * l * (i + .5) / n, l / n - (.006 if q else 0); h = .026 + (g.uniform(-.016, .018) if q else 0); a, b = sorted((z + s * .004, z + s * (L + (g.uniform(-.02, .02) if q else 0)))); k.box(*((a, 0, c - w, b, h, c + w) if turn else (c - w, 0, a, c + w, h, b)), BRICK[int(g.integers(4))], lm=0, skip='y')
+    soil(k, [-X, X, X, -X], [Z, Z, -Z, -Z], .010)
+@shape('pitq', 24, 70)
+def pitq(k, q):
+    """where one stands on Liễu Giai (4 and 6/2017): a square left out of the tiles, 1.3 m, bare earth level with them"""
+    a, b = .65, .61; [k.quad(*Q, 'concrete#8d877d', lm=0) for Q in (((-a, .012, a), (a, .012, a), (b, .012, b), (-b, .012, b)), ((a, .012, a), (a, .012, -a), (b, .012, -b), (b, .012, b)), ((a, .012, -a), (-a, .012, -a), (-b, .012, -b), (b, .012, -b)), ((-a, .012, -a), (-a, .012, a), (-b, .012, b), (-b, .012, -b)))]; soil(k, [-b, b, b, -b], [b, b, -b, -b], .010)
+@shape('pitc', 24, 90)
+def pitc(k, q):
+    """on Vạn Phúc (4/2017): a ring of concrete a hand's breadth thick, 1.15 m across, red earth in it"""
+    n = 20 if q else 9; a = np.arange(n) / n * 2 * np.pi; k.lathe([(.575, 0), (.575, .035), (.565, .045), (.505, .045), (.495, .010)], 'concrete#b4afa4', n, sharp=(1, 2, 3)); soil(k, np.cos(a) * .50, np.sin(a) * .50, .014)
+def pigeon(k, q, body, neck, pose=0):
+    """a pigeon on the pavement, 30 cm from beak to tail, looking along +z; pose 1: it pecks"""
+    n, m = (9, 6) if q else (5, 4); up = .115; hx = (.018, .205, .098) if not pose else (.0, .050, .150); ne = (0, .150, .062) if not pose else (0, .105, .085); legs = 'mt#a8574c'
+    limb(k, [(0, up + .010, -.085), (0, up + .012, -.02), (0, up + .022, .045), ne], [.026, .056, .058, .036], body, n); limb(k, [ne, tuple((np.array(ne) + hx) / 2), hx], [.036, .025, .020], neck, n); ell(k, (hx[0], hx[1] + .008, hx[2] + .008), (.019, .020, .024), body, n, m)
+    b = np.array([hx[0], hx[1] + .004, hx[2] + .028]); d = np.array([.012, -.004, .022]) if not pose else np.array([0, -.026, .012]); k.tube([tuple(b), tuple(b + d)], .0045, 'mt#4a4744', n=4 if q else 3)
+    k.quad((-.030, up + .012, -.085), (.030, up + .012, -.085), (.036, up - .020, -.190), (-.036, up - .020, -.190), body, lm=0); k.quad((-.036, up - .022, -.190), (.036, up - .022, -.190), (.030, up - .006, -.085), (-.030, up - .006, -.085), body, lm=0)
+    for s in (-1, 1): k.tube([(s * .020, up - .035, 0), (s * .021, .004, .006 * s)], .0045, legs, n=4 if q else 3, caps=False); q and k.box(s * .021 - .009, 0, -.012, s * .021 + .009, .005, .030, legs, lm=0, skip='y')
+@shape('dove1', 12, 44)
+def dove1(k, q): """one of the pigeons he photographed at the corner of Vạn Bảo and Kim Mã (24/11 and 1/12/2010): slate grey, standing"""; pigeon(k, q, 'mt#5d6168', 'mt#33403f')
+@shape('dove2', 12, 44)
+def dove2(k, q): """another, darker, pecking"""; pigeon(k, q, 'mt#3c3a3d', 'mt#2b3034', 1)
+@shape('dove3', 12, 44)
+def dove3(k, q): """the white one"""; pigeon(k, q, 'mt#e6e4de', 'mt#eceae5')
 @shape('kerb2', 24, 260)
 def kerb2(k, q):
     """two metres of a divider's kerbstones painted red and white, metre by metre"""
@@ -316,7 +402,7 @@ def main(only=None):
         if only and name not in only: continue
         L = []; n3 = []
         for q in (1, 0):
-            b = bake(name, q); c = np.round(np.sqrt(b['C']) * 255).astype(int); st_ = 14 if name.startswith('shrub') else 4; c = (c + st_ // 2) // st_ * st_; c = np.minimum(c, 255); ix = np.array([pal.setdefault(tuple(x), len(pal)) for x in c.tolist()]); T = np.concatenate([b['T'], b['T2']]); n3.append(len(T)); A['pos'].append(b['P']); A['nor'].append(octa(b['N'])); A['col'].append(ix); A['share'].append(np.round(np.sqrt(b['S']) * 255).astype(int)); A['kind'].append(b['K']); A['uv'].append(np.round(b['U'] * [st_pics.W * 4 - 1, st_pics.H * 4 - 1]).astype(int)); A['idx'].append(T.ravel()); L.append([nv, len(b['P']), ni, int(b['T'].size), int(b['T2'].size)]); nv += len(b['P']); ni += T.size
+            b = bake(name, q); c = np.round(np.sqrt(b['C']) * 255).astype(int); st_ = 40 if name.startswith('dove') else 17 if name.startswith(('shrub', 'dome', 'thicket', 'skirt', 'bedg')) else 4; c = (c + st_ // 2) // st_ * st_; c = np.minimum(c, 255); ix = np.array([pal.setdefault(tuple(x), len(pal)) for x in c.tolist()]); T = np.concatenate([b['T'], b['T2']]); n3.append(len(T)); A['pos'].append(b['P']); A['nor'].append(octa(b['N'])); A['col'].append(ix); A['share'].append(np.round(np.sqrt(b['S']) * 255).astype(int)); A['kind'].append(b['K']); A['uv'].append(np.round(b['U'] * [st_pics.W * 4 - 1, st_pics.H * 4 - 1]).astype(int)); A['idx'].append(T.ravel()); L.append([nv, len(b['P']), ni, int(b['T'].size), int(b['T2'].size)]); nv += len(b['P']); ni += T.size
         info[name] = dict(at=L, near=near, far=far); tri[name] = n3
     assert len(pal) < 256, len(pal); print({k: v for k, v in tri.items()}, len(pal), 'paints', nv, 'corners', round(time.time() - t0), 's'); body, at = bytearray(), {}; sz = {}
     def put(k, a, wide, step):

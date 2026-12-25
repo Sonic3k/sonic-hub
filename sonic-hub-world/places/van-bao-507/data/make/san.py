@@ -173,12 +173,12 @@ def yardground(k):
         skin(k, [(-.30, G0, 6.1), (9.9, G0, 6.1), (9.9, G0, 13.6), (-.30, G0, 14.3)], None, (5, 40, 5), 'yardcon'); skin(k, [(9.9, G0, 5.4), (18.7, G0, 5.4), (18.7, G0, 11.4), (9.9, G0, 13.6)], None, (15, 40, 5), 'yardcon')
 # ─────────────────────────────────────────────── the lane from the gate to the yard
 def lane(k):
-    """lane 32 as one sees it through the gate: along number 34's wall a row of motorbikes under orange sheets, a bench; across from them more motorbikes, the leaning tree, the tea stall against the block's corner"""
+    """lane 32 as one sees it through the gate: along number 34's wall a row of motorbikes under orange sheets, a bench; across from them more motorbikes, the leaning tree"""
     y = G0; r = np.random.default_rng(41); zw = lambda x: np.interp(x, (4., 11.4, 15., 18.95), (10.75, 9.95, 9.55, 9.75)) - .02
     C = ('#1c1e22', '#8a1c1c', '#23262c', '#9aa0a6', '#1b2a44', '#7a1c22', '#30343a', '#c9ccd0', '#16181c', '#5a1a1c')
     for i, x in enumerate((17.05, 16.28, 15.55, 14.75, 13.95, 13.2, 12.3, 11.5, 10.6, 9.75, 8.7, 7.8)):
         bike(k, x + r.uniform(-.06, .06), zw(x) - .98 + r.uniform(-.06, .10), -90 - 14 + r.uniform(-5, 5), C[i % 10], 'vespa' if i in (3, 7, 10) else 'wave')
-    for i, (x, z, ry) in enumerate(((17.2, 6.25, 118), (16.45, 6.30, 114), (15.72, 6.28, 120), (15.02, 6.20, 112), (10.95, 7.25, 100))[:4]): bike(k, x, z, ry, C[(i * 3 + 2) % 10], 'wave')
+    for i, (x, z, ry) in enumerate(((14.86, 6.80, 108), (13.35, 6.62, 116), (12.7, 6.66, 110), (12.02, 6.6, 114))): bike(k, x, z, ry, C[(i * 3 + 2) % 10], 'wave')      # (their fronts to the ledge of the yard, clear of its steps and its ramp)
     # the orange sheets on their poles: the nearer one low, the further one drawn up to the tree's side; their undersides, the hem that hangs
     for P in (((17.75, 2.30, 9.62), (17.45, 2.42, 7.55), (13.3, 2.62, 7.30), (13.1, 2.36, 9.62)), ((13.5, 2.62, 9.66), (13.6, 2.86, 7.25), (9.3, 3.35, 6.95), (9.2, 2.55, 9.98))):
         a, b, c, d = (np.array([p[0], y + p[1], p[2]]) for p in P); f = lambda u, v, a=a, b=b, c=c, d=d: ((1 - u)[..., None] * ((1 - v)[..., None] * a + v[..., None] * b) + u[..., None] * ((1 - v)[..., None] * d + v[..., None] * c)) - np.array([0, 1., 0]) * (.34 * np.sin(np.pi * u) * np.sin(np.pi * v) + .03 * np.sin(u * 13 + v * 5) + .02 * np.sin(v * 17))[..., None]
@@ -191,15 +191,6 @@ def lane(k):
     for e, w in (((13.0, y + 5.2, 6.6), .08), ((16.4, y + 5.6, 7.0), .08), ((14.3, y + 6.2, 9.2), .07), ((12.6, y + 6.3, 8.0), .06), ((16.6, y + 6.4, 8.8), .06)): e = np.array(e); m = (q + e) / 2 + [0, .35, 0]; k.tube([tuple(q), tuple(m), tuple(e)], [.10, w, .035], 'bark', n=7)
     bush(k, 11.6, 5.7, 17.8, 10.2, y + 4.5, 2.5, 1500, 'fine', .78, 581, tint='#dcebb0'); bush(k, 12.9, 4.6, 17.2, 7.2, y + 3.6, 1.9, 420, 'fine', .7, 582, tint='#d3e2b0'); k.solid((13.95, y, 5.85), (14.48, y + 2.2, 6.4))
     r_ = np.random.default_rng(12); [k.ball(14.8 + 1.8 * r_.normal(), y + r_.uniform(5.2, 6.8), 7.6 + 1.6 * r_.normal(), .05, 'cl#d9688f', 5, 3) for _ in range(34)]
-    # the tea stall at the block's corner: boards of brown ply on a frame, corrugated sheet over it, a white canvas let down, blue plastic chairs, a low table with glasses
-    x0, x1, z0, z1, B_ = 11.72, 13.72, 4.70, 6.15, 'greywash#b8773a'; k.box(x0, y, z0, x1, y + 2.1, z0 + .03, B_, lm=12); k.box(x0, y, z0, x0 + .03, y + 2.1, z1, B_, lm=12); k.box(x1 - .03, y, z0, x1, y + 2.0, z1 - .55, B_, lm=12); k.box(x0 + .05, y, z1 - .52, x1 - .75, y + .88, z1 - .05, B_, lm=14); k.box(x0 + .03, y + .88, z1 - .56, x1 - .72, y + .92, z1 - .01, 'greywash#8a5a30', r=.005, lm=14)
-    [k.box(x, y, z, x + .06, y + 2.35, z + .06, 'greywash#6a4c36', lm=0) for x in (x0, x1 - .06) for z in (z0, z1 - .06)]; q = [(x0 - .15, y + 2.62, z0 - .1), (x1 + .25, y + 2.62, z0 - .1), (x1 + .25, y + 2.18, z1 + .75), (x0 - .15, y + 2.18, z1 + .75)]; skin(k, q, None, (12, 40, 5), 'tin#8f8a80', 10); skin(k, [np.array(p) - [0, .015, 0] for p in q], None, (12, -40, 5), 'mt#4f4a42', 6)
-    k.sheet(lambda u, v: np.array([x1 + .22 - .02 * np.sin(v * 9), y + 2.2 - 1.05 * (1 - v), z1 + .72 - 1.5 * u + .05 * np.sin(u * 8 + v * 3)]), 9, 6, 'rag#dedbd2', two=True, lm=0); k.cyl((x1 + .22, y + 1.15, z1 + .75), (x1 + .22, y + 1.15, z1 - .8), .02, 'mt#9aa08a', n=6); k.solid((x0 - .05, y, z0), (x1, y + 2.4, z1))
-    for x, z, a in ((14.25, 5.45, 160), (14.75, 5.0, 200), (13.0, 6.55, 20)):
-        with k.at(x, y, z, ry=a): chairblue(k)
-    k.box(13.95, y + .42, 4.75, 14.45, y + .45, 5.15, 'pl#8a2a26', r=.006, lm=8); [k.box(x, y, z, x + .035, y + .42, z + .035, 'pl#8a2a26', lm=0) for x in (13.98, 14.38) for z in (4.78, 5.08)]; [k.cyl((14.05 + i * .11, y + .45, 4.92 + .06 * (i % 2)), (14.05 + i * .11, y + .55, 4.92 + .06 * (i % 2)), .03, 'gl#b9c4b4', n=10) for i in range(4)]; [k.lathe_at(k, *q_) if False else None for q_ in ()]
-    with k.at(12.35, y + .92, 5.85): k.lathe([(.07, 0), (.10, .03), (.105, .12), (.05, .17), (.03, .20), (1e-3, .21)], 'gl#7a8a9a', 14)
-    [k.cyl((12.6 + i * .10, y + .92, 5.88), (12.6 + i * .10, y + 1.14, 5.88), .036, 'gl#' + c, n=10) for i, c in enumerate(('c8a03a', '8a4a2a', 'd8d2b4'))]
     # the white lamp on its bent arm at the block's corner
     k.tube([(11.68, y + 3.35, 6.36), (11.9, y + 3.75, 6.6), (12.35, y + 3.95, 6.9)], .024, 'pl#e6e8e6', n=7); k.tube([(12.2, y + 3.92, 6.82), (12.75, y + 3.98, 7.1)], [.06, .045], 'pl#e9ebe9', n=9)
 def chairblue(k):

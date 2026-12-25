@@ -904,7 +904,8 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
 |---|---|
 | `engine/city/city.js` | the city: squares of 200 m round whoever walks there (`reach` 620 m), one material for all houses from afar, the parts of the kit as they are built within `nearReach` (34 m) of the eye, in cells of 20 m that come and go through a sieve of dots, the ground and the water, the eye's rule (`eyeAt`). It knows no town: the region hands in its rules and hours |
 | `engine/city/work.js` | in a Worker: a square's numbers → houses, ground, light, where one may walk |
-| `engine/city/things.js`, `belt.js` | trees, poles and wires; the city beyond the squares (blocks of 50 m, towers) and the tower cranes over what was going up |
+| `engine/city/relief.js` | the heights of the ground, where it was measured to be other than flat: a net of two levels (over and under a wall) that lifts the squares' shapes as they are made and, in every vertex shader, whatever is set out by the thousand (`onGround`) |
+| `engine/city/things.js`, `belt.js` | trees (each kind with a bark of its own), poles and wires; the city beyond the squares (blocks of 50 m, towers) and the tower cranes over what was going up |
 | `engine/city/street.js` | what stands and is painted on the streets: names on their plates, house numbers, crossings, traffic lights, bus stops, hedges and railings, tea stalls, pots, bins, people who sit, stand and walk. Five draw calls in all. `ahead(x, z, heading)`: the light before whoever drives there |
 | `engine/city/traffic.js` | what goes by: motorbikes above all, bicycles, cars, buses, each choosing its way at every junction, keeping clear of the others and of him, stopping at the lights; and the motorbikes parked before the shops. Up to 420, two draw calls |
 | `engine/city/building.js`, `walknet.js`, `water.js`, `shapes.js` | a building of its own on its plot, the net he walks on in it, its still water (below); shapes written beforehand and lit by the city |
@@ -917,6 +918,10 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
   morning's sun and the evening's reach it, the street lamps. The hour's colours are uniforms, in the scale of the estate's traced light, and the few
   numbers in `lightOf` were fitted to it (`data/city/make/lightfit.py`), so that the one runs on into the other. In the evening the open shops throw
   their light on the pavement (`spillOf`).
+- **The eye down in the street.** The page's camera balances its white and opens itself as a camera would: under a blue sky alone, in the shade, a part of the blue is taken out again (`place.js`: `STREET`), and before the estate,
+  whose light is traced and falls off steeply under the trees and the roofs of its yard, the eye sees further into the shade (`engine/glow.js`: `LIFT`, `place.js`: `DIM`). Upstairs both are as the films of 2013 have them.
+- **Two roads side by side.** Kim Mã between Núi Trúc and Liễu Giai is two roads on two levels, each with traffic both ways, a wall between them (`data/city/make/relief.py`; `work.js`: `stepped`, `settled`; the traffic's own lanes there: `go` in
+  `data/city/drawn/README.md`). One goes from the one to the other by the stairs in the wall (`city.js`: `onSteps`).
 - **The estate's ground** is left out of the squares (`HOLD`; the alleys to nhà 222C and a stretch of Vạn Bảo to the south are given up as the page starts: `PLOT`, `SOUTH`); what the estate had drawn beyond it only to fill the view (the node `ring` of the set
   `far`) goes once the streets round it stand. Flat 507, inside, keeps it: it fetches no street.
 - **Walking**: wherever the map has a street, an alley or a square; the net of half metres comes with each square (`walk`); stalls, pots and parked motorbikes close
