@@ -54,7 +54,7 @@ export default {
   speed: 1.2, tapRange: 6, light, tour, notes, card: (id, o) => card(id, { ...o, date: now }),
   build({ scene, shared, ctx, renderer, phase }) {
     const b = new Builder(shared), room = buildRoom({ b, ctx, scene, shared, renderer }); b.build(scene); void H;
-    let chords = 0;
+    room.close(); let chords = 0;
     const show = d => { now = d; room.setDate(d); };
     if (phase) show(dayIn(phase));
     return {

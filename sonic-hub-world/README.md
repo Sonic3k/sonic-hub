@@ -18,6 +18,7 @@ sonic-hub-world/
     sound.js
     rooms.js  glow.js    a place made beforehand room by room, in phases (nha-ba-ngoai, cung-thieu-nhi, kem-trang-tien) · the reader of such shapes and their light
     room.js  dates.js    a room of his shown by date: the kinds of his things, lamps, blinds, keys (anza-20606, gardena-2112) · which rows a date has
+    cell.js  relief.js   a room whose walls stop light, with soft shadows and an air of its own · small relief as slopes: a rolled wall, a sheet's creases, a board's grain (the same two rooms)
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
     ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, and the streets of the city round it, as of June 2013; Hồ Gươm and its streets, Văn Miếu and what is round it from 2000 to 2018, four more streets year by year, 2000–2017
@@ -1019,6 +1020,7 @@ Round the lake what one sees is of the day: `places/ha-noi/data/bo-ho/EVIDENCE.m
 - **Lamplight**: the globes along the bank and round the square (`bo-ho/lamps.js`, written by `make/furniture.py`) are lamps of the city's like those over its streets (`streets.js`: `LAMPS`).
 - **Where he is set down** when he comes to a place (the atlas's `spots`) and the three metres before it stay free: nobody sits or stands there, nothing is put up, no motorbike is left (`rules.keep`).
 - **Its three doors** lead into places of their own, each made room by room with its light (`engine/rooms.js`), with an `EVIDENCE.md` and checks: `nha-ba-ngoai`, `cung-thieu-nhi`, `kem-trang-tien`.
+  The head of each hour's light says room by room how far the eye opens there (`eye`) and, if it is written down, what it takes for white (`white`: `nha-ba-ngoai`); without it white stays as it is.
   `tools/inside.mjs` holds what every such place has to pass.
 - `node places/ha-noi/checks-lake.mjs` walks through all of it.
 
@@ -1083,8 +1085,8 @@ its hours' heads). Its door is the foot of the staircase (README: "The way to nh
   measured himself on 26/3/2022; `standpoints.js` keeps where each picture was taken from, and
   `node places/anza-20606/standpoints.mjs <out dir> [ids] [look]` renders the built room from there, to be held against the
   photograph. To move or add a thing: its row; a new kind: a function in `KINDS`. It is shown at a date (`setDate`): the address's `?at=`
-  first, else the last state of the year picked; 15 states. Its lights are its own (`room.js`: `LIGHT`), because which bulb burns hangs on the date; the
-  one shadow map goes to the lamp's small shade while it burns. What moves: the picture on a screen (3/2020, 6/2021), the piano's keys when touched, the slats
+  first, else the last state of the year picked; 29 states. Its light is its own (`engine/room.js`: `LAMP`, the same law on every evening; `NIGHTS`: which bulb burned and how far the telephone's eye stood open), set on the
+  tones of its photographs (`tools/room-light.mjs`); each bulb, and by day the window, throws its own shadows, and its walls stop the light of the flat's other lamps (`engine/cell.js`). What moves: the picture on a screen (3/2020, 6/2021), the piano's keys when touched, the slats
   of the blinds (only while he is upstairs at the back).
 
 ## gardena-2112: what it rests on
@@ -1092,15 +1094,18 @@ its hours' heads). Its door is the foot of the staircase (README: "The way to nh
 His room of 30/3–29/12/2022, solved from six of his photographs at once to the scale of the furniture he had measured himself; built the way his room at
 Anza is and with the same functions (`engine/room.js`: a kind of thing is one function, used by both; a kind only one of them has is in that place's `room.js`).
 Nothing else of the house is built, nor its outside: the bright dot in the world stands at the walk's edge by the kerb where the car is. Its axes are the
-room's own. `things.js` has the rows, their dates (12) and `NIGHTS` (bulbs, blind, fan by date); `EVIDENCE.md` lists pictures and guesses;
+room's own. `things.js` has the rows, their dates (11) and `NIGHTS` (bulbs, blind, fan by date); `EVIDENCE.md` lists pictures and guesses;
 `PLACE=gardena-2112 node tools/standpoints.mjs <out dir> [ids] [look]` renders it from where he took each. A change to `engine/room.js` asks for the checks of BOTH places.
 
 ## fpt-detech: what it rests on
 
-The inside of the school whose outside is `places/ha-noi/buildings/detech/`, over two floors. The hall is solved from nine of his photographs of 28/4/2009, the stair hall from one of 22/4/2009, to the scale of the
-floor's tiles; each other room is as its own pictures have it, and where it lies in the building is guessed. Shapes and light are files, made the way of flat 507 (`data/README.md`): seven sets, of which a stretch of
-days (`phases`: 2008–2011 and 2011–2012) has five — the green room as a classroom or with the defence in it, the canteen with its older or its newer benches — fetched one by one, those first that show from where he
-stands. Outside the windows stand pictures taken from the quarter's own model at that day and hour (`view.js`). `floor` has the stair in two flights. `data/EVIDENCE.md` lists pictures, measures and guesses.
+The inside of the school whose outside is `places/ha-noi/buildings/detech/`, over two floors. Solved from his photographs to the scale of the floor's tiles and the ceiling's: the hall (nine of 28/4/2009), the stair
+hall and the stair in the block behind the house (two of 22/4/2009, held against pictures from the air), the canteen over the hall, 31 m from the street to the glass door by the stair (two of 28/2/2012, one of
+13/2/2009). Each other room is as its own pictures have it; the way from the hall to the stair is guessed. Shapes and light are files, made the way of flat 507 (`data/README.md`): seven sets, of which a stretch of
+days (`phases`: 2008–2011 and 2011–2012) has five — the green room as a classroom or with the defence in it, the canteen with its older or its newer tables — fetched one by one, those first that show from where he
+stands. Outside the windows stand pictures taken from the quarter's own model at that day and hour (`view.js`; one that belongs to a single window shows while he stands where he can see that window), and before them,
+round the yard behind the stair, the house's own back walls as plain sheets with their windows left free (`BACK`, `behind()` in `place.js`): the model outside has no stair block. `floor` has the stair in three flights
+round its core; the flight on from there is shut by a chain. `data/EVIDENCE.md` lists pictures, measures and guesses.
 
 ## seven-leaves-torrance: what it rests on
 

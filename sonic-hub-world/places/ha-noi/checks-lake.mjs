@@ -90,7 +90,7 @@ const walk = (page, pts) => page.evaluate(async pts => {
       for (let i = 0; i < 400 && W.mode() !== 'inside'; i++) await new Promise(r => setTimeout(r, 20)); const i = W.inside(); return { mode: W.mode(), was: [was.x, was.z, was.feet], i: i && { id: i.id, pose: i.pose, dots: i.dots.length } }; });
     ok(`${id}: walking at its door takes him in`, into.i && into.i.id === id, JSON.stringify(into));
     if (!into.i) continue; const cost = await page.evaluate(async () => { const W = window.__world; for (let i = 0; i < 300; i++) { W.step(0.03); await new Promise(r => setTimeout(r, 10)); } W.renderOnce(); return W.info(); });
-    ok(`${id}: inside a frame costs what it may`, cost.calls < 130 && cost.tris < 2.2e5, JSON.stringify(cost));
+    const most = id === 'nha-ba-ngoai' ? [200, 3.3e5] : [130, 2.2e5]; ok(`${id}: inside a frame costs what it may`, cost.calls < most[0] && cost.tris < most[1], JSON.stringify(cost));      // (the house: as its own checks say)
     const out = await page.evaluate(async () => { const W = window.__world; await W.leave(true); W.step(0.03); W.renderOnce(); const f = W.foot(); return f && [W.mode(), +f.x.toFixed(2), +f.z.toFixed(2), +f.feet.toFixed(2)]; });
     ok(`${id}: and out again before its door`, out && out[0] === 'foot' && Math.hypot(out[1] - I.out[0], out[2] - I.out[1]) < 0.7, JSON.stringify(out));
   }
