@@ -733,9 +733,16 @@ where a way lies open within 1.1 m (`engine/nav.js`: goRound). `tools/walksweep.
 drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says what of it he cannot get to;
 `tools/walkroute.mjs <zone> <x,z> <x,z> [foot|ride]` finds a way along the drawn sidewalks and crossings and walks it.
 
+**The years' layers** (`engine/world/layers.js`, a world's rows in `places/<world>/layers.js`): the tiles are today's map, one for
+all dates; what stood somewhere on some dates only — a field before the offices on it, a building site before its building, a
+tower's old name — is a row of data beside them: from when to when, what of the tiles is not there then (`off`), what is
+(`add`, in the tiles' own words), what was seen and when (`src`) and what in it is a guess (`guess`). A tile a row touches is
+altered as it is read, before it is built, so what is drawn, what stops a walker and what a frame costs all follow; when the
+moment moves over a row's edge the tiles it touches are built anew, and on a date no row holds nothing is read or changed.
+South Bay has eight rows, seven of them on or beside his walk of 8–9/2015. `node places/south-bay/layer-checks.mjs` checks them.
+
 Not there yet: other cars on the road (the hotel's
-own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
-years. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
+own page has a few, see Sites), more routes and sites, more of the years' layers. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
 floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
 jacarandas yet; the lawns are flat colour.
