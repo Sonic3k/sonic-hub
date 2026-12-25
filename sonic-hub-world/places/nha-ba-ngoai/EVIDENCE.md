@@ -70,6 +70,6 @@ the children's television are drawn by `pics.py`, `pics_more.py` and `pics_up.py
 
 In `data/make/`: `house_make.py` (the ground floor and the stair, what stands where in each phase), `house_upstairs.py` (the rooms of the two floors above and the balcony), `house_terrace.py` (the garden and the
 roofs round it), `house_things.py` (each thing by itself), `pics.py`, `pics_more.py`, `pics_up.py`, `garden_wall.py` (what they wear), `look_house.py` (quick pictures), `bake_house.py` (`python3 bake_house.py out phases hours`: shapes, light on a page and on corners, how far the eye opens in each room and what it
-takes for white), `solids_house.py` (what stops the walker). They need the kit of `places/van-bao-507/data/make` and its light tracer. The page reads them by `engine/rooms.js`.
+takes for white), `calm_pages.py` (the saved pages of light once more, chart by chart: saving had left squares on bare walls), `solids_house.py` (what stops the walker). They need the kit of `places/van-bao-507/data/make` and its light tracer. The page reads them by `engine/rooms.js`.
 Of three floors only what can be seen from the room one is in is drawn (`part` and `seen` in `plan.js`). `node places/nha-ba-ngoai/checks.mjs` walks from the street to the garden and the small bedroom and down
 again in every phase.
