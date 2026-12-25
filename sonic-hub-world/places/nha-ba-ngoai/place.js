@@ -5,7 +5,7 @@ import { rooms, daylight } from '../../engine/rooms.js';
 import { SKY, SUN_AT } from '../ha-noi/sky.js';
 import meta from './meta.js';
 import { SOLIDS } from './solids.js';
-import { VIEWS, DOTS, UP, TOP, floor, room, part, seen, sight } from './plan.js';
+import { VIEWS, DOTS, UP, TOP, floor, room, between, part, seen, sight } from './plan.js';
 import { card, notes } from './cards.js';
 
 /* The walk the tour takes. In by the passage, across the yard; through the long room as its things stood in that time; the stair, the kitchen; up the stair, the grandmother's room to the left and the long bedroom to the right; once more up, the garden and the small room. */
@@ -30,7 +30,7 @@ const TOUR = { a1995: [...IN, ...LONG.sofa, ...REST(false)], b1999: [...IN, ...L
 let now = meta.start;                                                               // the phase that stands (what the tour goes by)
 
 const R = rooms({
-  id: meta.id, first: meta.start, room, solids: SOLIDS, dots: ph => DOTS[ph], parts: part, seen, sight, whole: 9000,
+  id: meta.id, first: meta.start, room, between, solids: SOLIDS, dots: ph => DOTS[ph], parts: part, seen, sight, whole: 9000,
   more({ set, phase }) {
     now = phase;
     const TURNS = { quat1: 3.4, quat2: 2.6 };                                         // the ceiling fans, turns a second

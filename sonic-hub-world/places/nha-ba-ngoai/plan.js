@@ -43,6 +43,8 @@ export function room(x, y, z) {
   if (y > UP + 0.9) return z < -0.1 ? 'san' : z < 8.3 ? 'phong-dai' : z < 10.42 ? 'dau-thang' : 'phong-ba';
   return z < -3.1 ? 'loi-vao' : z < -0.1 ? 'san' : z < 3.85 ? 'truoc' : z < 8.3 ? 'sau' : z < 10.4 ? 'thang' : 'bep';
 }
+/** on the flight to the top floor the day from its roof comes nearer with every step: how open the eye is there lies between the two landings */
+export const between = (x, y, z) => (z > 8.3 && z < 10.42 && y > UP + 1.75 && y < TOP + 1.2 ? ['dau-thang', 'dau-thang-3', Math.min(1, (y - UP - 1.75) / 1.9)] : null);
 /* the parts of the house, by number, and which of them can be seen from each room: what cannot is not drawn.
    0 the passage · 1 the yard, the balcony · 2 the long room · 3 the stair · 4 the kitchen · 5 the first landing · 6 the long bedroom · 7 the grandmother's room · 8 the top landing · 9 the small bedroom
    10 the garden and the roofs round it · 11 the well behind the kitchen */

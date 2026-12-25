@@ -259,7 +259,7 @@ def the_stairs(k, p):
     if stair(p): reveal(k, 'x', z1, z1 + T, vt, wall); pq(k, vt[1], vt[2], vt[0], vt[3], z1 + .05, 'ventiron', lm=0); face(k, 'S', z0, x0, x1, wall, y0=H, y1=UP)
     else: face(k, 'S', z0, x0, x1, wall, [OPEN, VENT], y1=UP)
     face(k, 'S', z0, x0, x1, above, [DL, DN], y0=UP, y1=TH)
-    zf0, zf1 = z0 + .02, z0 + .90; zb0, zb1 = z0 + .97, z1 - .02                              # the two flights
+    zf0, zf1 = z0 - .003, z0 + .90; zb0, zb1 = z0 + .97, z1 + .003                              # the two flights
     def flight(xa, ya, n, d, z0_, z1_, r=RISE):
         """n steps up from (xa, ya) toward d (+1 east, -1 west): treads of speckled stone with a round nose, a smooth slab under them"""
         P = [(xa, ya)]
@@ -275,7 +275,7 @@ def the_stairs(k, p):
     flight(TOP, UP, 6, 1, zf0, zf1, RISE2); winding(UP + 6 * RISE2, RISE2); flight(LX, UP + 10 * RISE2, 6, -1, zb0, zb1, RISE2)
     # the two landings at the head of the flights
     for y, t in ((UP, 'figg'), (TP, 'figb')):
-        k.box(x0, y - .13, z0 - T, TOP + .001, y - .004, z1, under, skip='xzZY'); k.box(TOP - .02, y - .13, z0, TOP + .010, y, z1, m, r=.006, lm=30); floor(k, (x0, z0 - T, TOP, z1 + T), t, y, lm=50)
+        k.box(x0, y - .13, z0 - T, TOP + .001, y - .004, z1, under, skip='xzZY'); k.box(TOP - .02, y - .205, z0, TOP + .010, y, z1, m, r=.006, lm=30); floor(k, (x0, z0 - T, TOP, z1 + T), t, y, lm=50)
     def rail(a, b, zz):
         """a rail of dark wood on cream iron: two level bars that climb with it, an upright on every tread, lozenge and curls by turns"""
         (xa, ya), (xb, yb) = a, b; n = max(1, int(round(abs(xb - xa) / RUN))); c = 'mt#e6dcc0'

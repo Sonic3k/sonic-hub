@@ -13,7 +13,7 @@ class Zoner:
 heads = lambda: [dict(id=n, eye=list(e), lo=[x0, max(y0, 0.) if y0 < 1 else UP if y0 < 5 else TP, z0], hi=[x1, min(y1, H if y0 < 1 and n not in ('san', 'thang') else y1), z1]) for n, x0, y0, z0, x1, y1, z1, e in Z]
 def apertures(sc, base, hour, shut, key=.24):
     """how far a camera opens in each room toward each wind: by the middle of what it sees, and never so far that a sunlit yard goes white, nor a night one grey"""
-    out = {'sang': {'san-vuon': .66, 'loi-vao': .8}, 'chieu': {'san-vuon': .66, 'loi-vao': .8}, 'toi': {'san': .56, 'san-vuon': .34, 'thang': 1.7 if shut else 1}}[hour]      # what looked too light or too dark in the page after all (shut: the stair behind its wall, before 2010)
+    out = {'sang': {'san-vuon': .66, 'loi-vao': .8, 'phong-dai': 1.6}, 'chieu': {'san-vuon': .66, 'loi-vao': .8}, 'toi': {'san': .56, 'san-vuon': .34, 'thang': 1.7 if shut else 1}}[hour]      # what looked too light or too dark in the page after all (shut: the stair behind its wall, before 2010)
     o = {}
     for n, *_, e in Z:
         q = []
@@ -44,6 +44,10 @@ def evened(pl, im):
     l = np.maximum(o @ np.array([.3, .59, .11], np.float32), 1e-7)[..., None]; c = np.log2(np.maximum(o, 1e-7) / l); on = (tri >= 0)
     for sg, who, near in ((3.5, on, .30), (9., mine, .22)): w = cv2.GaussianBlur(who.astype(np.float32), (0, 0), sg)[..., None]; b = cv2.GaussianBlur(np.where(who[..., None], c, 0).astype(np.float32), (0, 0), sg) / np.maximum(w, 1e-4); own = (np.abs(b - c).max(-1, keepdims=True) < near) & who[..., None]; o = np.where(own, l * 2. ** b, o)
     return o.astype(np.float32)
+def undimmed(pl, im, g):
+    """where hardly any light comes and the eye opens wide for it (the far half of the long bedroom of a morning), the grain that is left shows as blotches on every box and board: there the light is run together over a hand's breadth"""
+    import ctypes; lib = ctypes.CDLL(os.environ.get('EVEN', '/home/claude/bh/rt/libeven.so')); tri = pl.tri; t = np.maximum(tri, 0); m = pl.m; ci = np.where(tri >= 0, m['C'][m['T'][t, 0]], -1).astype(np.int32); l = im @ np.array([.3, .59, .11], np.float32) * g; w = np.clip((.16 - cv2.GaussianBlur(l.astype(np.float32), (0, 0), 3)) / .10, 0, 1) * (tri >= 0)
+    q = np.ascontiguousarray(np.log2(np.maximum(im, 1e-7)).astype(np.float32)); o = q.copy(); on = np.ascontiguousarray((w > 0).astype(np.uint8)); P = lambda a, c: a.ctypes.data_as(ctypes.POINTER(c)); F = ctypes.c_float; lib.even(tri.shape[1], tri.shape[0], P(q, F), P(ci, ctypes.c_int32), P(on, ctypes.c_uint8), 3, 5, F(4.), F(.55), 2); return (2. ** (o + (q - o) * w[..., None])).astype(np.float32)
 def evenly(f):
     """says in the head of the shapes that the light on pale plaster and tiles is to be read evenly (engine/glow.js: GLOW_EVEN): the steps it is written down in showed there as patches of pink and green"""
     b = gzip.open(f).read(); n = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + n])
@@ -56,4 +60,4 @@ if __name__ == '__main__':
     for p in ps:
         m = made(p); pl = Place(m, M, os.environ.get('TEX', '/home/claude/vb/make/tex'), 2048, 2048, 1, Zoner()); pl.shapes(f'{out}/{p}.glow', heads(), dict()); evenly(f'{out}/{p}.glow'); json.dump([[round(float(v), 3) for v in b] for b in m['solids']], open(f'{out}/solids-{p}.json', 'w'))
         for h in hs:
-            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); im = evened(pl, unspecked(pl, im)); g = EXPO[h]; ap = apertures(pl.sc, g, h, p < 'e'); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)
+            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); g = EXPO[h]; im = undimmed(pl, evened(pl, unspecked(pl, im)), g); ap = apertures(pl.sc, g, h, p < 'e'); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)

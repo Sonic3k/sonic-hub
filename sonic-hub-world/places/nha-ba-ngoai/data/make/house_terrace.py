@@ -154,6 +154,9 @@ def roofs(k, p):
     xw = -W - .14; S((xw, u - .42, g0), (xw, u - .42, 1.), (-5.4, u - .05, 1.), (-5.4, u - .05, g0), 'tinroof'); k.box(-5.6, u - .4, 1., -5.4, u + .9, g0, 'stained', lm=6); S((-5.6, u + .6, g0), (-5.6, u + .6, 1.), (-R, u + 1.5, 1.), (-R, u + 1.5, g0), 'ngoi'); face(k, 'E', -R, 1., g1 + 4.35, 'cast#cfbf98', y0=2., y1=u + 5.6, lm=6); face(k, 'S', g0, -R, xw - .58, 'cast#cdbf9c', y0=3.8, y1=u + .9, lm=6)
     xe = W + .14; S((xe, u - .55, 1.), (xe, u - .55, g0), (4.7, u + .75, g0), (4.7, u + .75, 1.), 'ngoi'); S((7.7, u - .5, g0), (7.7, u - .5, 1.), (4.7, u + .75, 1.), (4.7, u + .75, g0), 'ngoi'); face(k, 'W', R, 1., g1 + 4.35, 'cast#d9cdb4', y0=2., y1=u + 2.5, lm=6)
     for z, y in ((5.2, 2.3), (9.0, 2.3), (12.8, 2.3)): k.quad((-R + .03, u + y, z + 1.2), (-R + .03, u + y, z - .0), (-R + .03, u + y + 1.5, z), (-R + .03, u + y + 1.5, z + 1.2), 'shutc', [[0, 0], [.5, 0], [.5, 1], [0, 1]], 16)
+    for z, y, o in ((4.6, 1.35, 0), (9.4, 1.20, 1), (14.2, 1.45, 0)): k.quad((R - .03, u + y, z), (R - .03, u + y, z + 1.3), (R - .03, u + y + .85, z + 1.3), (R - .03, u + y + .85, z), 'shuto' if o else 'shutc', [[0, 0], [.5, 0], [.5, 1], [0, 1]], 16)
+    for x, z, h, a in ((6.9, 7.2, 2.6, 20), (R + .4, 12.6, 1.9, -35)):      # aerials over the roofs to the east
+        with k.at(x, u + (.05 if x < R else 2.45), z, ry=a): k.cyl((0, 0, 0), (0, h, 0), .016, 'mt#8a8c8a', n=6); k.cyl((-.62, h - .12, 0), (.62, h - .12, 0), .010, 'mt#9a9c9a', n=5); [k.cyl((q, h - .12, -.34 + .03 * i), (q, h - .12, .34 - .03 * i), .006, 'mt#a4a6a4', n=4) for i, q in enumerate(np.linspace(-.58, .58, 8))]
     face(k, 'S', 1., -R, -W - .3, 'cast#d9cba6', y0=2., y1=u + 3.4, lm=6); face(k, 'S', 1., W + .3, R, 'cast#cfc4a8', y0=2., y1=u + 2.9, lm=6)
     # the outer faces of the top floor (the small room and the stair), the roof of the long bedroom before its window
     n0 = D.LITTLE[1] - T

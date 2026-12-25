@@ -52,7 +52,7 @@ New Year 2012 beside the roses of New Year 2013.
 - The long room after 2014: seats and round table as in August 2013, the flat television after the one above.
 - The long bedroom: its half toward the stair (wardrobe, low cupboard, boxes, fan). When its door got the upright bars: about 2003 it has a frame with one rail, in 2016 bars.
 - The balcony: that it is one is seen through that door (a kerb, cream iron, a rail); how deep it is, is not.
-- The grandmother's room: where the big bed and the wardrobe with a looking glass stood about 2003, the east wall in every phase, the fan on it.
+- The grandmother's room: where the big bed and the wardrobe with a looking glass stood about 2003, the east wall in every phase, the fan and the calendar on it.
 - The small bedroom: all of it. No picture of it has been found; its size follows from the stair, its window looks over the roof of the long bedroom.
 - The garden: everything behind the camera of its one picture (the door, the pots and the boxes of herbs along both parapets); that it looked the same in every phase.
 - The desk by the doors in 2004; the computer of 1999, its make and place; in 1999 the dining table stands a little further back than in the pictures, so that one can walk past the computer.

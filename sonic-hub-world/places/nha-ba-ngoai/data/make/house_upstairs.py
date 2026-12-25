@@ -8,7 +8,7 @@ x east, y up, z away from the street; own axes of what stands by a wall as in ho
 from house_things import *
 W, L, T = 1.68, 8.2, .2
 M.update(foammat=dict(map='foammat', color='#e8e0bc', tile=[.716, .716], rough=.36), redcloth=dict(map='redcloth', color='#ffffff', tile=[.95, .95], rough=.95), nemvang=dict(map='nemvang', color='#d6d6d0', tile=[.70, .70], rough=.50), nemdo=dict(map='nemdo', color='#ffffff', tile=[.86, .86], rough=.9), flowerheap=dict(map='flowerheap', color='#ffffff', tile=[.62, .62], rough=.95), rugdark=dict(pic('rugdark', .97), two=True), reedmat=dict(pic('reedmat', .85), two=True), rosettes=dict(map='rosettes', color='#ffffff', tile=[.42, .42], rough=.95, two=True),
- kinhhoa=dict(map='kinhhoa', color='#ffffff', tile=[.32, .32], rough=.30, two=True, thin=.62), toon=dict(map='toon', color='#000000', emap='toon', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.12), blackiron=dict(color='#1b1c1e', rough=.5, metal=.2), walnut=dict(map='pine', color='#7e80a4', tile=[1.2, .6], rough=.34), panelw=dict(map='sofa', color='#a5e2f6', tile=[1.2, .6], rough=.30), tweed=dict(map='cloth', color='#4a443c', tile=[.10, .10], rough=.98), porcelain=dict(color='#e9ece9', rough=.10))
+ kinhhoa=dict(map='kinhhoa', color='#ffffff', tile=[.32, .32], rough=.30, two=True, thin=.62), toon=dict(map='toon', color='#000000', emap='toon', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.12), blackiron=dict(color='#1b1c1e', rough=.5, metal=.2), walnut=dict(map='pine', color='#77758f', tile=[1.2, .6], rough=.34), panelw=dict(map='sofa', color='#a5e2f6', tile=[1.2, .6], rough=.30), birchlight=dict(map='pine', color='#d2d2c8', tile=[1.2, .6], rough=.38), tweed=dict(map='tweed', color='#ffffff', tile=[.13, .13], rough=.98), porcelain=dict(color='#e9ece9', rough=.10))
 def upstairs(k, p): [f(k, p) for f in (long_bedroom, grandmothers, heads, little_bedroom)]
 def D_(): import house_make as D; return D
 def jambs(k, c0, c1, h, mat): a0, a1, y0, y1 = h; face(k, 'E', a0, c0, c1, mat, y0=y0, y1=y1, lm=30); face(k, 'W', a1, c0, c1, mat, y0=y0, y1=y1, lm=30); ceil(k, (a0, c0, a1, c1), mat, y1, lm=30)
@@ -116,8 +116,10 @@ def bedroom2016(k, p, y):
     # the second bed, lower and narrower, across its foot: pale green, a yellow blanket thrown over the far end and down its side, a grey one by the wall
     with at(1.12, y + .012, 3.20):
         k.box(-.50, .02, -.98, .50, .31, .98, 'brownw', r=.008, grain='z'); k.box(-.505, .31, -.985, .505, .335, .985, 'mt#c8a878', r=.004); k.box(-.50, .335, -.98, .50, .53, .98, 'cl#ccd6bf', r=.035); k.solid((-.5, 0, -.98), (.5, .56, .98))
-        s, t = np.meshgrid(np.linspace(-.82, .30, 21), np.linspace(-1.02, .18, 19)); d_ = np.clip(-.50 - s, 0, None); wob = .020 * np.sin(t * 15 + 1) + .012 * np.sin(t * 27); X = np.where(d_ > 0, -.512 - .035 * np.minimum(d_ * 6, 1) + wob * np.minimum(d_ * 5, 1), s); Y = .552 - d_ + (.020 * (1 + np.sin(s * 13 + t * 5)) + .014 * (1 + np.sin(t * 17 - s * 8))) * (d_ <= 0) + .02 * np.exp(-((t - .10) / .07) ** 2) * (d_ <= 0); k.net(np.stack([X, np.maximum(Y, .10), t + .035 * np.sin(s * 9)], 2)[::-1], 'cl#c9a94e', lm=30, two=True, uv=np.stack([s + 1, 1 - t], 2)[::-1])
-    with at(1.30, y + .535, 2.52, ry=-14): rumpled(k, .56, .70, .17, 'cl#a9adae', 8, 13, 11)
+        s, t = np.meshgrid(np.linspace(-.82, .30, 21), np.concatenate([np.linspace(-1.20, -.99, 5), np.linspace(-.97, .18, 18)])); d_, e_ = np.clip(-.50 - s, 0, None), np.clip(-.98 - t, 0, None); on = (d_ <= 0) & (e_ <= 0); wob = .020 * np.sin(t * 15 + 1) + .012 * np.sin(t * 27)
+        X = np.where(d_ > 0, -.512 - .035 * np.minimum(d_ * 6, 1) + wob * np.minimum(d_ * 5, 1), s); Y = .546 - np.maximum(d_, e_) - .35 * np.minimum(d_, e_) + (.018 * (1 + np.sin(s * 13 + t * 5)) + .012 * (1 + np.sin(t * 17 - s * 8))) * on * np.clip((t + .98) / .12, 0, 1) + .02 * np.exp(-((t - .10) / .07) ** 2) * on; Z = np.where(e_ > 0, -.990 - .016 * np.minimum(e_ * 8, 1), t + .035 * np.sin(s * 9) * np.clip((t + .98) / .2, 0, 1))
+        k.net(np.stack([X, np.maximum(Y, .10), Z], 2)[::-1], 'cl#c9a94e', lm=30, two=True, uv=np.stack([s + 1, 1 - t], 2)[::-1])
+    with at(1.30, y + .540, 2.66, ry=-14): rumpled(k, .54, .68, .17, 'cl#a9adae', 8, 13, 11)
     with at(1.44, y + .535, 3.02, ry=20): rumpled(k, .34, .46, .10, 'cl#d6a86a', 9, 11, 9)
     with at(.98, y + .548, 3.94, ry=68): k.box(-.024, 0, -.085, .024, .022, .085, 'pl#8f9496', r=.006, lm=0); [k.box(-.012 + (i % 3) * .010, .022, -.05 + (i // 3) * .018, -.006 + (i % 3) * .010, .0245, -.042 + (i // 3) * .018, 'pl#e2e4e2', lm=0) for i in range(15)]
     with east(k, x1 - .02, 5.84, y + .012):
@@ -181,7 +183,7 @@ def wallfan(k):
     with k.at(0, .16, .20, rx=14): fanhead_(k, c)
     k.tube([(.03, -.09, .03), (.032, -.42, .034)], .0016, 'pl#cfcabb', n=4); k.ball(.032, -.43, .034, .009, c, 8, 6)
 def bedroom2003(k, p, y):
-    """as the two cousins sat on its floor in 2003: rugs and a reed mat, toys, a red mattress stood against the wall, the bed in the corner; what the years before had is not known"""
+    """as two children sat on its floor in 2003: rugs and a reed mat, toys, a red mattress stood against the wall, the bed in the corner; what the years before had is not known"""
     x0, x1 = -W, W; at = k.at
     for (a, b, c, d), t in (((-.95, 2.35, 1.10, 3.75), 0), ((-1.02, 3.85, 1.12, 5.32), 1)): k.box(a, y + .001, b, c, y + .010, d, 'cl#4a4442', skip='yY', lm=0); q = [[0, 0], [1, 0], [1, 1], [0, 1]]; k.quad((a, y + .0105, d), (c, y + .0105, d), (c, y + .0105, b), (a, y + .0105, b), 'rugdark', q if t else q[2:] + q[:2], 40)
     k.quad((-1.10, y + .0125, 7.05), (1.05, y + .0125, 7.05), (1.05, y + .0125, 5.40), (-1.10, y + .0125, 5.40), 'reedmat', [[0, 0], [1, 0], [1, 1], [0, 1]], 40)
@@ -301,6 +303,7 @@ def room2018(k, p, y):
     with west(k, x0, 12.54, y): k.box(-.065, 1.73, 0, .065, 1.815, .030, 'pl#eceae2', r=.006, skip='z'); [k.box(s * .03 + q * .007 - .002, 1.765, .030, s * .03 + q * .007 + .002, 1.780, .0305, 'pl#2a2a2a', lm=0) for s in (-1, 1) for q in (-1, 1)]; [k.box(s * .03 - .014, 1.752, .030, s * .03 + .014, 1.792, .062, 'pl#1d1e20', r=.004, lm=0) for s in (-1, 1)]
     k.tube([tuple(q) for q in cr([(x0 + .06, y + 1.76, 12.57), (x0 + .09, y + 1.66, 12.62), (x0 + .14, y + 1.56, 12.72), (x0 + .16, y + 1.48, 12.80)], 4)], .003, 'black', n=5); k.tube([(x0 + .015, y + 2.80, 12.485), (x0 + .018, y + 1.95, 12.490), (x0 + .05, y + 1.80, 12.520)], .006, 'pl#cfc9b4', n=5); k.tube([tuple(q) for q in cr([(x0 + .02, y + 2.80, 12.475), (x0 + .03, y + 2.30, 12.478), (x0 + .02, y + 1.60, 12.480), (x0 + .03, y + .10, 12.476)], 6)], .0035, 'black', n=4)
     with east(k, x1, 13.36, y + 1.86): wallfan(k)
+    with east(k, x1, 11.62, y + 1.24): hungsheet(k, .40, .58, 'officecal')
     with at(-.80, y, 14.42, ry=-155):
         recliner(k)
         with at(.02, .50, .07, rx=-6, ry=12): pillow(k, .42, .36, .11, 'plaid#b9b089')
@@ -467,11 +470,13 @@ def bottlesby(k):
         with k.at(x, 0, z): k.lathe([(.001, 0), (r, 0), (r, h * .72), (r * .45, h * .86), (r * .45, h * .92)], 'gl#' + c, 16); k.lathe([(r * .5, h * .90), (r * .5, h), (.001, h)], 'pl#' + q, 12)
 def recliner(k):
     """the armchair of bent birch: two springs of laminated wood for sides, a long dark cushion in one fall with a roll at the head"""
-    m = 'birch'; S = cr([(.36, .020), (.05, .012), (-.26, .022), (-.375, .085), (-.345, .24), (-.20, .42), (-.02, .555), (.18, .600), (.33, .585), (.385, .520), (.372, .36), (.352, .18), (.34, .035)], 4)
+    m = 'birchlight'; S = cr([(.36, .020), (.05, .012), (-.26, .022), (-.375, .085), (-.345, .24), (-.20, .42), (-.02, .555), (.18, .600), (.33, .585), (.385, .520), (.372, .36), (.352, .18), (.34, .035)], 4)
     for s in (-1, 1):
         with k.at(s * .305, 0, 0, ry=-90): ribbon(k, S * [1, 1], .024, -.030, .030, m)
-    [k.box(-.30, y - .012, z - .025, .30, y + .012, z + .025, m, r=.004, lm=0, grain='x') for y, z in ((.32, .345), (.17, -.30), (.022, -.20))]; F = np.array([(1.04, -.500), (.98, -.470), (.80, -.390), (.60, -.300), (.44, -.205), (.365, -.10), (.375, .06), (.410, .22), (.430, .34), (.405, .385)]); n = cr(F, 3); d = np.gradient(n, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); up = np.stack([d[:, 1], -d[:, 0]], 1); u = np.linspace(-1, 1, 9); q = .058 * (1 + .55 * np.exp(-((np.arange(len(n)) - 3.0) / 2.2) ** 2)); e = 1 - np.abs(u) ** 6
+    [k.box(-.30, y - .012, z - .025, .30, y + .012, z + .025, m, r=.004, lm=0, grain='x') for y, z in ((.32, .345), (.17, -.30), (.022, -.20))]; F = np.array([(1.04, -.500), (.98, -.470), (.80, -.390), (.60, -.300), (.44, -.205), (.365, -.10), (.375, .06), (.410, .22), (.430, .34), (.405, .385)]); n = cr(F, 3); d = np.gradient(n, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); up = np.stack([d[:, 1], -d[:, 0]], 1); u = np.linspace(-1, 1, 9); ix = np.arange(len(n)); q = .054 + .046 * np.clip((ix + .6) / 1.2, 0, 1) * np.clip((8.4 - ix) / 1.3, 0, 1); e = 1 - np.abs(u) ** 6
     top = np.array([[(x * .275, a[0] + v[0] * (.012 + w * f), a[1] + v[1] * (.012 + w * f)) for x, f in zip(u, e)] for a, v, w in zip(n, up, q)]); k.net(top, 'tweed', lm=26, two=True); bot = np.array([[(x * .275, a[0], a[1]) for x in u] for a, v in zip(n, up)]); k.net(bot[::-1], 'tweed', lm=0, two=True); k.net(np.array([[(x * .270, a[0] - v[0] * .014, a[1] - v[1] * .014) for x in (-1, 0, 1)] for a, v in zip(n, up)]), m, lm=0, two=True)
+    for s in (-1, 1):
+        with k.at(s * .289, 0, 0, ry=-90): ribbon(k, n[:, ::-1] + up[:, ::-1] * .006, .034, -.012, .012, m)
     with k.at(-.305, .615, .12): w_ = np.linspace(-1, 1, 7); k.net(np.array([[(-.045 - .02 * abs(t) if s < 0 else (.045 + .02 * abs(t) if s > 0 else 0), .010 - (.16 + .02 * math.sin(t * 5)) * abs(s) , t * .09) for t in w_] for s in (-1, -.2, .2, 1)]), 'terry#3f9a90', lm=0, two=True)
     k.solid((-.33, 0, -.38), (.33, .9, .39))
 def the_bed(k, cloth, w=1.46, d=2.02):

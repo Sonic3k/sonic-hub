@@ -23,6 +23,7 @@ export function daylight(SKY, at, north) {
       dots(phase, ctx) → { id: [x, y, z, r] } · way: the dot that lets him out when he came in through a door of a world (its name in dots: 'cua')
       more({ scene, shared, ctx, renderer, phase, set }) → { setHour, tick(dt, clock, cam), ready, dispose, touch } : what the place adds itself
       parts(x, z, y) → the number of the part of the house a spot belongs to, seen(room) → the numbers of the parts that can be seen from that room: the rest is not drawn while one is there (a house of several floors); sight(x, y, z) → a name for `seen` where the room's own says too little, half way up a stair
+      between(x, y, z) → [room, room, how far from the one toward the other] or null: on a stair that climbs from a dim landing to a bright one the eye is somewhere between the two
       speed: how fast the eye gets used to another room · dim(room, hour, phase) → how much of the light it takes there after all (1: as the light's files say) */
 export function rooms(o) {
   const setOf = o.set || (p => p), base = filesOf(o.id), box = ([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }), cut = o.parts ? { rooms: o.parts, whole: o.whole } : {}, all = Array(64).fill(true); let kept = null;      // (kept: a set fetched ahead of a visit)
@@ -38,9 +39,9 @@ export function rooms(o) {
       let seen = show(); const d = new THREE.Vector3(), was = new THREE.Vector3(1e9, 0, 0), white = new THREE.Vector3(1, 1, 1);
       /** how open the eye is where he stands and looks: each room toward each wind, as the hour's light says, and what it takes for white there; it takes a moment to get used to another room */
       function open(dt, cam) {
-        const all = g.eyes, e = all && all[o.room(cam.position.x, cam.position.y, cam.position.z)]; if (!e) return; if (all !== seenBy) { seenBy = all; was.x = 1e9; }
+        const all = g.eyes, { x: X, y: Y, z: Z } = cam.position, here = o.room(X, Y, Z), two = all && o.between && o.between(X, Y, Z), e = two && all[two[0]] && all[two[1]] ? all[two[0]].map((v, i) => v ** (1 - two[2]) * all[two[1]][i] ** two[2]) : all && all[here]; if (!e) return; if (all !== seenBy) { seenBy = all; was.x = 1e9; }
         cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0));
-        const jump = was.distanceTo(cam.position) > 0.6, soon = 1 - Math.exp(-dt * (o.speed || 2.2)); eye = jump ? k : eye * Math.pow(k / eye, soon); const [r, v, b] = (g.whites || {})[o.room(cam.position.x, cam.position.y, cam.position.z)] || [1, 1, 1]; white.set(r, v, b); if (jump) WHITE.value.copy(white); else WHITE.value.lerp(white, soon); was.copy(cam.position); renderer.toneMappingExposure = o.dim ? eye * o.dim(o.room(cam.position.x, cam.position.y, cam.position.z), hour, ph) : eye;
+        const jump = was.distanceTo(cam.position) > 0.6, soon = 1 - Math.exp(-dt * (o.speed || 2.2)); eye = jump ? k : eye * Math.pow(k / eye, soon); const [r, v, b] = (g.whites || {})[here] || [1, 1, 1]; white.set(r, v, b); if (jump) WHITE.value.copy(white); else WHITE.value.lerp(white, soon); was.copy(cam.position); renderer.toneMappingExposure = o.dim ? eye * o.dim(o.room(cam.position.x, cam.position.y, cam.position.z), hour, ph) : eye;
       }
       return {
         loaded: seen, get waiting() { return !stands; }, get set() { return g; },
