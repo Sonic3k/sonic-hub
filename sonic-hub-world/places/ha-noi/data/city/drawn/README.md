@@ -78,7 +78,8 @@ Between Núi Trúc (s 758) and the bend before Liễu Giai (s 1300) Kim Mã is n
 goes both ways by itself (his picture of 23/1/2012 from a car on it: the dashed middle, a motorbike coming). Between the two: a wall of rubble with a stone on it, a railing, a lawn, a strip of pavement. From the lower road Vạn Bảo climbs back to the level of his home. `make/relief.py` has the depths, read every twenty to
 thirty metres off both roads' pictures of 4/2017 laid out squarely (± 5 cm at the wall), and lays them under everything that stands there; the page's own part is `engine/city/relief.js`.
 The wall, the lawn, the trees' white feet, the stairs along the wall at s 1120 and the wavy red blocks of the lower road's walks: his pictures of 24/11 and 1/12/2010 and of 23/1/2012, a friend's of 10/6/2011; the dark eight-sided blocks of the upper walk: the same of 2011, and 4/2017. The railing's pattern: 4/2017.
-**Guessed**: when the lower road's red blocks were taken up for the tiles of 4/2017 (after 2014 here); how the ground falls behind the fences between the two streets.
+The khayas on the lawn are not the old ones of the belt: trunks of forty to seventy centimetres four metres apart, bare to the third floor (`xa-cu-cao`; 4/2017, every one of them, their heights from the measured crowns of 2016). The pigeons across from the stairs stand where he took their picture (24/11 and 1/12/2010).
+**Guessed**: when the lower road's red blocks were taken up for the tiles of 4/2017 (after 2014 here); how many years the pigeons came (2008 to 2014 here); how the ground falls behind the fences between the two streets.
 
 ## The green of Liễu Giai
 

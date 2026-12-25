@@ -177,7 +177,8 @@ def lane(k):
     y = G0; r = np.random.default_rng(41); zw = lambda x: np.interp(x, (4., 11.4, 15., 18.95), (10.75, 9.95, 9.55, 9.75)) - .02
     C = ('#1c1e22', '#8a1c1c', '#23262c', '#9aa0a6', '#1b2a44', '#7a1c22', '#30343a', '#c9ccd0', '#16181c', '#5a1a1c')
     for i, x in enumerate((17.05, 16.28, 15.55, 14.75, 13.95, 13.2, 12.3, 11.5, 10.6, 9.75, 8.7, 7.8)):
-        bike(k, x + r.uniform(-.06, .06), zw(x) - .98 + r.uniform(-.06, .10), -90 - 14 + r.uniform(-5, 5), C[i % 10], 'vespa' if i in (3, 7, 10) else 'wave')
+        q = (x + r.uniform(-.06, .06), zw(x) - .98 + r.uniform(-.06, .10), -90 - 14 + r.uniform(-5, 5))
+        if i not in (2, 3, 4, 5, 6): bike(k, *q, C[i % 10], 'vespa' if i in (7, 10) else 'wave')      # (none where others stand at the yard's ledge: one has to come through)
     for i, (x, z, ry) in enumerate(((14.86, 6.80, 108), (13.35, 6.62, 116), (12.7, 6.66, 110), (12.02, 6.6, 114))): bike(k, x, z, ry, C[(i * 3 + 2) % 10], 'wave')      # (their fronts to the ledge of the yard, clear of its steps and its ramp)
     # the orange sheets on their poles: the nearer one low, the further one drawn up to the tree's side; their undersides, the hem that hangs
     for P in (((17.75, 2.30, 9.62), (17.45, 2.42, 7.55), (13.3, 2.62, 7.30), (13.1, 2.36, 9.62)), ((13.5, 2.62, 9.66), (13.6, 2.86, 7.25), (9.3, 3.35, 6.95), (9.2, 2.55, 9.98))):

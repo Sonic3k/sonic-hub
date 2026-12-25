@@ -210,10 +210,21 @@ def kerbs(h, b, G=-13.4):
     on = lambda P, N: (abs(P[:, 1] - G - .004) < .006) & (N[:, 1] > .9) & (P[:, 0] > 19) & (P[:, 0] < 30.5) & (abs(P[:, 2]) < 64)
     split(h, b, 'concrete', dict(next(m for m in h['mats'] if m['id'] == 'asphalt'), nmap=None, id='dust'), on); tone(h, b, 'dust', on, (2.15, 2.2, 2.4)); paint(h, dict(rag=dict(map='cloth', nmap='weave_n', tile=[.3, .3], nk=.4)))
     if any(m['id'] == 'hexpave' for m in h['mats']): paint(h, dict(hexpave=dict(map='oldwalk')))      # (the walk was cement until after 2013: oldwalktex.py)
+def pieces(h, b, mats, inside):
+    """takes away whatever hangs together and has its middle where inside(middles) holds"""
+    from scipy.sparse import csr_matrix; from scipy.sparse.csgraph import connected_components; n_ = 0
+    for q in [q for q in h['meshes'] if h['mats'][q['mat']]['id'] in mats and q['node'] < 0]:
+        T = np.uint32 if q['nv'] > 65535 else np.uint16; I = arr(b, q, 'i', T, 1, q['ni']).reshape(-1, 3).astype(np.int64); P = points(b, q); u, v = np.unique(np.round(P * 500).astype(np.int64), axis=0, return_inverse=True); J = v.ravel()[I]; c = connected_components(csr_matrix((np.ones(2 * len(J)), (np.r_[J[:, 0], J[:, 1]], np.r_[J[:, 1], J[:, 2]])), (len(u), len(u))), False)[1][J[:, 0]]
+        k = c.max() + 1; lo, hi = np.full((k, 3), 1e9), np.full((k, 3), -1e9)
+        for a in range(3): np.minimum.at(lo, c, P[I[:, a]]); np.maximum.at(hi, c, P[I[:, a]])
+        w = (inside((lo + hi) / 2) & ((hi - lo).max(1) < 2.4))[c]; n_ += int(w.sum())
+        if w.any(): reindex(b, q, I[~w], T)
+    print('pieces taken away', n_)
 def front(h, b, V, G=-13.4, XB=10.546, XF=11.506):
     """the yard before the block, for whoever walks in it (frontyard.py): the joints of its cement and its cracks were lines of paint that shone; the damp at the foot of the house's wall stood there in peaks, cut out with a knife; round the posts of the old wall one looked through a
     crack of seven centimetres; and the wall itself was darker than it is (the street pictures of April 2017: it gives back half of what the pavement does). V as in west()"""
     from frontyard import level; from streetside import WF; rnd = np.random.default_rng(12)
+    pieces(h, b, ('mt', 'pl', 'me', 'gl', 'rub', 'chrome', 'steel', 'paint'), lambda c: (c[:, 0] > 11.92) & (c[:, 0] < 15.95) & (c[:, 2] > 7.62) & (c[:, 2] < 9.9) & (c[:, 1] > G + .02) & (c[:, 1] < G + 1.25))      # (of the motorbikes along number 34's wall the five across from those at the yard's ledge: between the two rows nobody came through)
     on = lambda P, N: (P[:, 0] > XF - .1) & (P[:, 0] < 18.3) & (P[:, 2] > -13.7) & (P[:, 2] < 5.8) & (N[:, 1] > .9) & (abs(P[:, 1] - G - level(P[:, 0], P[:, 2]) - .012) < .006)
     split(h, b, 'mt', dict(id='joint', metal=0, rough=1, map=None, nmap=None), on); tone(h, b, 'joint', lambda P, N: np.ones(len(P), bool), (.42, .42, .42))
     drop(h, b, 'greywash', lambda P, N: (N[:, 0] > .9) & ((abs(P[:, 0] - XB) < .004) | (abs(P[:, 0] - XF) < .004)) & (P[:, 1] > G + .3) & (P[:, 1] < G + 1.15) & (P[:, 2] > -13.2) & (P[:, 2] < 6.4))
