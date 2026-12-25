@@ -1052,9 +1052,9 @@ its hours' heads). Its door is the foot of the staircase (README: "The way to nh
 
 ## nang-huong: what it rests on
 
-- **The flat** is measured from the developer's plan of a typical storey and from his photographs of 2013–2023, twenty of them placed in it to within a few centimetres; **the lane and the court**
+- **The flat** is measured from the developer's plan of a typical storey, from his photographs of 2013–2023 and from two films of 12/2/2023 that go through every room, all placed in it to within a few centimetres; **the lane and the court**
   from street pictures of 2014, 2017 and 2019, looked at and measured with, none kept. `places/nang-huong/EVIDENCE.md` says what each part rests on and what is guessed.
-- **Six times** (`meta.js: phases`), the same six as in the atlas: the day of the keys, just moved in, summer 2014, 2015–2016, after the works of January 2017, moving out. Each has a set of its own under `world/`
+- **Six times** (`meta.js: phases`), the same six as in the atlas: the day of the keys, just moved in, summer 2014, 2015–2016, after the works of January 2017, swept out in February 2023. Each has a set of its own under `world/`
   (`nha-<time>`): shapes, and the light of the three hours of the Hà Nội world. `plan.js` holds the rooms, the viewpoints and which dots a time has; `cards.js` what they say.
 - **What is seen from the windows** (`ngoai13`, `14`, `15`, `19`) is the Hà Nội world itself in that year, taken from three spots just outside the glass (`data/make/outlook.mjs`) and hung at the distance each thing
   has, so it shifts as he walks along the balcony. When the streets change much, take it again.
