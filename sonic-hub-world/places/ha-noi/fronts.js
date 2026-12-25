@@ -157,6 +157,7 @@ export const FRONTS = [
    in the place of what the map's reader threw */
 export const LAID = [
   { box: [1880, -520, 1927, 10], own: 4, as: 1, from: '2017-06', src: 'Tôn Đức Thắng, the west pavement: dark bricks in the panoramas of 4/2017, pale slabs of stone in those of 10/2018' },
+  { box: [1920, -178, 2090, -160], own: 0, as: 4, from: '1998', src: 'Quốc Tử Giám, the side of the temple: red-brown bricks in the panoramas of 10/2014 and 10/2018; before that guessed' },
 ];
 export const DIVIDED = [
   { box: [1890, -520, 1950, 10], as: 'rail', src: 'Tôn Đức Thắng: white railings on posts between the roadways in the panoramas of 10/2014' },

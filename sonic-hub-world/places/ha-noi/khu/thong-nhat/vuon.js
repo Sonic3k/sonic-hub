@@ -1,7 +1,7 @@
-/* What stands in the garden: the fountain on the axis, the round pool, the pergolas by the eastern shore, the hall and the shop beside the gate, the rides, the square on the lake.
+/* What stands in the garden: the fountain on the axis, the round pool, the rides, the square on the lake.
 
-   The fountain: eight petals (the map; the pictures from the air), its rim pink stone, its jets in a ring (a photograph of December 2006). The pergolas: his own pictures of 10/4/2011 and 22/4/2012 — green iron
-   posts and laths, trees growing through them, sand under foot, the lake behind — set on the two pale terraces the picture from the air of 19/6/2012 has beside that shore; which of the two it was is a guess. */
+   The fountain: eight petals (the map; the pictures from the air), its rim pink stone, its jets in a ring (a photograph of December 2006). The green frames by the
+   eastern shore and what else his own pictures show: trong-vuon.js. */
 import { FOUNT } from './cong.js';
 
 const PINK = '#c9a08f', T2 = 2 * Math.PI;
@@ -17,20 +17,6 @@ export async function pool(S) {      // the round pool east of the axis, a swan 
   p.wear('rubble', '#d2cbbd').turn(-1.5, 0.4, [[2.3, 0.1], [1.9, 0.6], [0.8, 0.9], [0, 0.95]], 11, 0, T2, true).wear('plaster', '#f1efe8').turn(-1.5, 0.4, [[0.1, 0.9], [0.75, 1.15], [0.85, 1.45], [0.55, 1.75], [0, 1.85]], 12).pipe([[-0.9, 1.45, 0.4], [-0.5, 1.8, 0.4], [-0.45, 2.2, 0.4], [-0.62, 2.5, 0.4], [-0.45, 2.62, 0.4], [-0.25, 2.55, 0.4]], 0.11, 8);
   p.wear('washed', '#d9d0c0'); for (const [t0, t1] of [[0.5, 1.3], [2.2, 3.4], [4.2, 5.4]]) { const n = 12, a = Array.from({ length: n + 1 }, (_, k) => t0 + (t1 - t0) * k / n), o = a.map(t => [Math.cos(t) * 14.2, Math.sin(t) * 14.2]), i = a.map(t => [Math.cos(t) * 13.75, Math.sin(t) * 13.75]); p.slab([...o, ...i.reverse()], 0.06, 0.48); }
   const w = S.jets(Array.from({ length: 5 }, (_, k) => { const t = k / 5 * T2; return { x: c[0] + 2.6 + Math.cos(t) * 0.2, z: c[1] - 1 + Math.sin(t) * 0.2, y: 0.3, dx: Math.cos(t) * 0.8, dz: Math.sin(t) * 0.8, h: 1.7, w: 0.3 }; })); return S.group([await S.mesh(p, 'the round pool'), w]);
-}
-/** green iron, open overhead: posts in two rows, beams, laths both ways */
-export const PERGOLAS = [[3675.6, 755.0, 0.36, 0.933, 18, 4.6], [3719.6, 796.6, 0.905, 0.425, 16, 6.2]];
-export function pergolas(S) {
-  const p = S.pile(), G = '#2c6a49'; for (const [x, z, ux, uz, L, W] of PERGOLAS) { p.at(x, z, ux, uz); const n = Math.round(L / 3.2), s = L / n; for (let i = 0; i <= n; i++) for (const d of [-W / 2, W / 2]) { const a = -L / 2 + i * s; p.wear('steel', G).box(a - 0.06, 0.06, d - 0.06, a + 0.06, 2.75, d + 0.06, 'ut').wear('concrete', '#b9b2a2').box(a - 0.16, 0, d - 0.16, a + 0.16, 0.14, d + 0.16); }
-    p.wear('steel', G); for (const d of [-W / 2, 0, W / 2]) p.box(-L / 2 - 0.4, 2.75, d - 0.05, L / 2 + 0.4, 2.87, d + 0.05, ''); for (let i = 0; i <= n; i++) { const a = -L / 2 + i * s; p.box(a - 0.05, 2.62, -W / 2 - 0.4, a + 0.05, 2.75, W / 2 + 0.4, ''); } for (let a = -L / 2 - 0.3; a <= L / 2 + 0.31; a += 0.6) p.box(a - 0.025, 2.87, -W / 2 - 0.5, a + 0.025, 2.92, W / 2 + 0.5, 'u'); for (let d = -W / 2; d <= W / 2 + 0.01; d += 0.75) p.box(-L / 2 - 0.3, 2.92, d - 0.02, L / 2 + 0.3, 2.96, d + 0.02, '');
-    p.wear('sprays', '#e6f0c8', { sky: 0.9 }); for (const [a, d] of [[-L / 2, -W / 2], [L / 2, W / 2], [-L / 2 + s, W / 2]]) for (const t of [0, 1.05, 2.1]) { p.in(a, 0, d, t); p.pane(-0.5, 0.1, 0.5, 2.9, 0); p.out(); } p.wear('sprays', '#dbe8bb'); for (const [a, d] of [[-L / 2 + 0.6, -W / 2 + 0.4], [L / 2 - 0.9, W / 2 - 0.5]]) p.flat(a - 1.1, d - 0.9, a + 1.1, d + 0.9, 3.02).flat(a - 1.1, d - 0.9, a + 1.1, d + 0.9, 3.01, true); } return S.mesh(p, 'the pergolas');
-}
-/** the hall with the light roof and the red-roofed shop east of the gate */
-export function halls(S, when) {
-  const p = S.pile(); { p.at(3509, 380, 24.2, -9.2); const W = 25.9, L = 38.2;      // (its corners on the map: 3509,380 · 3533,371 · 3553,405 · 3527,417)
-    p.wear('steel', '#8f9aa0'); for (let i = 0; i <= 7; i++) for (const a of [0.3, W - 0.3]) p.box(a - 0.1, 0, i * L / 7 - 0.1, a + 0.1, 4.2, i * L / 7 + 0.1, 'ut'); p.wear('sheet', '#d9ddd8').quad([-0.6, 4.1, L + 0.6], [W / 2, 6.6, L + 0.6], [W / 2, 6.6, -0.6], [-0.6, 4.1, -0.6]).quad([W / 2, 6.6, L + 0.6], [W + 0.6, 4.1, L + 0.6], [W + 0.6, 4.1, -0.6], [W / 2, 6.6, -0.6]); p.wear('sheet', '#8f938f').shade(0.35, 0).quad([-0.6, 4.07, -0.6], [W / 2, 6.57, -0.6], [W / 2, 6.57, L + 0.6], [-0.6, 4.07, L + 0.6]).quad([W / 2, 6.57, -0.6], [W + 0.6, 4.07, -0.6], [W + 0.6, 4.07, L + 0.6], [W / 2, 6.57, L + 0.6]); p.wear('sheet', '#c7ccc6'); for (const [d, b] of [[-0.6, true], [L + 0.6, false]]) p.quad(...(b ? [[W + 0.6, 4.1, d], [-0.6, 4.1, d], [W / 2, 6.6, d], [W / 2, 6.6, d]] : [[-0.6, 4.1, d], [W + 0.6, 4.1, d], [W / 2, 6.6, d], [W / 2, 6.6, d]])); p.wear('plaster', '#e2d3a6').box(0, 0, 0, W, 1.0, 0.15).box(0, 0, 0, 0.15, 1.0, L).box(W - 0.15, 0, 0, W, 1.0, L); p.wear('steel', '#4f6f8f').box(-0.6, 4.0, L + 0.5, W + 0.6, 4.3, L + 0.62); p.wear('plain', '#ffffff').sign('duquay', W / 2 - 2.6, 3.0, L + 0.64, 5.2); }
-  if (when >= 2001) { p.at(3529.0, 420.6, 47.4, -18.8); const W = 47.4, D = 16.4; p.wear('plaster', '#e9ddb9').wall(0, 0, W, 3.6, D, Array.from({ length: 9 }, (_, i) => [1.6 + i * 5.1, i % 3 === 1 ? 0.05 : 0.9, 4.2 + i * 5.1, 2.7]), 0.2).face(0, 0, W, 3.6, 0, true).quad([0, 0, 0], [0, 0, D], [0, 3.6, D], [0, 3.6, 0]).quad([W, 0, D], [W, 0, 0], [W, 3.6, 0], [W, 3.6, D]).wear('curtain', '#ffffff', { sky: 0.7, sun: 0.4, glow: 0.12 }).face(0, 0, W, 3.6, D - 0.2).wear('sheet', '#c8453a').hip(0, 0, W, D, 3.6, 6.4, 0.9).wear('plain', '#ffffff').sign('nhahang', W / 2 - 3.2, 2.75, D + 0.03, 6.4); p.wear('sheet', '#7c3a33').shade(0.3, 0).flat(-0.9, -0.9, W + 0.9, D + 0.9, 3.58, true); }
-  return S.mesh(p, 'the halls');
 }
 /** the rides: a tent roof of a roundabout, little chairs on chains, an arch to a path, the orange star roof of the pavilion west of the fountain (all from the air; their machines guessed) */
 export function rides(S) {
@@ -48,5 +34,5 @@ export function square(S, when) {
   return S.mesh(p, 'the square');
 }
 /** what the ground is told of all this: where nobody walks, what shades it */
-export const netOf = when => [[1, 0, Array.from({ length: 24 }, (_, k) => [FOUNT[0] + Math.cos(k / 24 * T2) * 8.9, FOUNT[1] + Math.sin(k / 24 * T2) * 8.9]).flat()], [1, 0, Array.from({ length: 20 }, (_, k) => [3500 + Math.cos(k / 20 * T2) * 8.8, 471 + Math.sin(k / 20 * T2) * 8.8]).flat()], ...(when >= 2001 ? [[1, 0, [3529, 420.6, 3576.4, 401.8, 3582.5, 417, 3535, 436]]] : []), [1, 0, [3330, 594, 3354, 604, 3349.5, 616, 3325.5, 606]], [1, 0, [3319, 612, 3334, 612, 3334, 624, 3319, 624]]];
-export const massesOf = when => [[4.6, [3509, 380, 3533, 371, 3553, 405, 3527, 417]], ...(when >= 2001 ? [[5, [3529, 420.6, 3576.4, 401.8, 3582.5, 417, 3535, 436]]] : []), [5, [3330, 594, 3354, 604, 3349.5, 616, 3325.5, 606]]];
+export const netOf = when => [[1, 0, Array.from({ length: 24 }, (_, k) => [FOUNT[0] + Math.cos(k / 24 * T2) * 8.9, FOUNT[1] + Math.sin(k / 24 * T2) * 8.9]).flat()], [1, 0, Array.from({ length: 20 }, (_, k) => [3500 + Math.cos(k / 20 * T2) * 8.8, 471 + Math.sin(k / 20 * T2) * 8.8]).flat()], [1, 0, [3330, 594, 3354, 604, 3349.5, 616, 3325.5, 606]], [1, 0, [3319, 612, 3334, 612, 3334, 624, 3319, 624]]];
+export const massesOf = when => [[5, [3330, 594, 3354, 604, 3349.5, 616, 3325.5, 606]]];
