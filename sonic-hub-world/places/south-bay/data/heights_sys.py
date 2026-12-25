@@ -200,6 +200,14 @@ def solve(roads, rails=(), report=None, _above=None):
                 trip[(sa, s, sb)] = (d1, d2, max(kappa(roads[ra]), kappa(roads[rb])))
     # ── one surface: a ramp (or a carriageway) drawn over another's deck, lines within TIE_ANG ──
     ties = _ties(roads, rs, cross_all)
+    # (B3) … but not where the ramp cannot be up there yet: it climbs from the street at its foot no faster than its class's steepest, and its
+    # freeway lies as high as its bridge over that street has it (coming down from there at its gentle grade at most, not diving to meet a ramp). Beside each other, then,
+    # each at its own height, as a ramp climbs along its freeway's bank — Crenshaw Boulevard onto I-405 south, 7 m from it 54 m from the street: tied there, the ramp
+    # climbed at 15 %.
+    up_ = _reach(N, {s: 0.0 for s, v in fixed.items() if v == 0.0}, {e: (d, G) for e, (d, g, G) in edges.items()})
+    down_ = _reach(N, {sample(ur, ud): -c for ur, ud, lo, c in cross if ur is not None and lo[0] == 'r' and roads[ur]['cls'] == 'motorway' and street(roads[lo[1]])}, {e: (d, g) for e, (d, g, G) in edges.items()})
+    NOTYET[:] = [(s, w) for s, w in ties if roads[pos[s][0]]['cls'].endswith('_link') and up_[s] - H.steep(roads[pos[s][0]]) ** 2 / (2 * kappa(roads[pos[s][0]])) < sum(cw * -down_[q] for q, cw in w) and all(down_[q] < 0 for q, _ in w)]
+    if NOTYET: gone_ = {s for s, _ in NOTYET}; ties = [q for q in ties if q[0] not in gone_]; TIE_IN.difference_update(gone_); audit['one surface: not yet (a ramp still climbing beside its freeway)'] = len(NOTYET)
     # ── the lower bounds: a crossing's clearance, a freeway's bridge (not where a junction's gentle grade leaves no room) ──
     seeds = dict(fixed); seeds.update({s: v for s, v in enumerate(hi_b) if math.isfinite(v) and s not in fixed})   # (the ground, and what a track over a road leaves under it)
     Ug = _spread_up(N, seeds, edges)
@@ -324,6 +332,7 @@ def _below(roads, rs, fixed, lo_b, cover, audit):
     audit['ground below 0: samples that may lie below 0 (tunnels, and ramps within reach of one)'] = len(reach)
     return tun
 
+CROSSED, MOUTH_MOST, CLIMBED = 2.5, 50.0, 15.0                                       # m: past a crosswalk's middle a ramp may begin to climb; a crosswalk further in than that is no mouth's; and nearer than that to where the climb begins the ramp is not off the ground yet (0.2 m at the most, in the other 40)
 def _foot(r, e, streets, beyond=1.0):
     """how far from its end at the street a ramp's line lies on the streets' pavement (within `beyond` of a street's
     edge: world.py's held_far measures it so), stepping 0.5 m, at most half the ramp"""
@@ -339,7 +348,26 @@ def _foot(r, e, streets, beyond=1.0):
     f = 0.0
     cap = min(cl[-1] / 2, max(q['w'] for q in streets))                           # (a ramp that leaves along the street, its line within a metre of the kerb for 100 m — Inglewood Ave's entry to I-405 N —, lies on the street for no more than the street's width: GUESSED, as if it left at 30°)
     while f < cap and off(f) < beyond: f += 0.5
-    return f
+    # (B3) and on to where the map draws a crosswalk over its mouth: who walks along the street walks over the ramp there, on the ground (Crenshaw Blvd's entry to I-405 north
+    # runs on beside the street for 36 m and only then turns off: it climbed from its first metre, a metre up at the crosswalk, a deck over the street's outer lane)
+    walk = [d if e == 0 else cl[-1] - d for d in r.get('walkover', ())]; walk = [d for d in walk if d - f > CLIMBED and d <= MOUTH_MOST]
+    return min(cl[-1] / 2, max(walk) + CROSSED) if walk else f
+
+NOTYET = []                                                                         # (B3) ties left out: a ramp's samples beside its freeway that it cannot have climbed to
+def _reach(N, seeds, edges):
+    """as high as a sample may be from the seeds' heights, climbing at each edge's grade (edges: {(a, b): (length, grade)}) (Dijkstra)"""
+    import heapq
+    adj = collections.defaultdict(list)
+    for (a, b), (d, G) in edges.items(): adj[a].append((b, G * d)); adj[b].append((a, G * d))
+    val = [math.inf] * N; pq = [(v, s) for s, v in seeds.items()]
+    for v, s in pq: val[s] = min(val[s], v)
+    heapq.heapify(pq)
+    while pq:
+        v, s = heapq.heappop(pq)
+        if v != val[s]: continue
+        for t, w in adj[s]:
+            if v + w < val[t] - 1e-9: val[t] = v + w; heapq.heappush(pq, (v + w, t))
+    return val
 
 def _spread_up(N, fixed, edges):
     """as high as a sample may be coming down to the ground at its gentle grade (Dijkstra: no order)"""

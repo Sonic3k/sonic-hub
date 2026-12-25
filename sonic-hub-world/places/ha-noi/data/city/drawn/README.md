@@ -1,11 +1,11 @@
-# Nine streets, front by front, from 2000 to 2017
+# Ten streets, front by front, from 2000 to 2017
 
 Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu, and round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from Vạn Bảo to ngõ 294), Liễu Giai and Kim Mã are not guessed by kind as the rest of the city is: every house and wall along
 them that a picture shows is written down here, one file a street, with the years it stood. `make/drawn.py` lays them into the city's
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
 
-The first four are fronts only: the ground, the kerbs and what stands on the walks are the city's own there. In the five round his home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the
+The first four are fronts only: the ground, the kerbs and what stands on the walks are the city's own there. Trần Nhân Tông along Thống Nhất park came later and has a paragraph of its own at the end. In the five round his home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the
 middle, trees, poles, lamps, signs, where motorbikes and cars stand. They are the pattern for the next streets: see *A street from its pictures* below.
 
 ## What the first four were read from
@@ -98,5 +98,14 @@ that the market house on Đội Cấn was finished in 2013. No shop's name, no t
 | `cars 32-42 34.6 0 step=5.4 p=.7`, `bikes …` | rows of what is parked: from-to, distance, which way it looks, how close, how full |
 | `thing <shape> s:v:heading …`, `names s:v Phố_X@90 …` | signs, boxes, barriers of the street's own kit; a post with the streets' names |
 | `quiet s:v …` | within this the city puts no railings between roadways |
+| `bare s:v …` | the same, and none of the crossings the map has there: only what is written here |
+| `zebra 210.3-213.5 -4:7` | a crossing of white bars: from-to along the street, from edge to edge of the roadway |
 
 For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower); `stay` a wall that is meant to stand in a roadway; `r=blue`, `r=green` roofs of sheet.
+
+## Trần Nhân Tông
+
+`tran-nhan-tong.txt`: from Lê Duẩn to Quang Trung and Nguyễn Đình Chiểu, read as the five were (26/9/2014, January and February 2017, October 2018, 2019; from the air on twenty-one days from 30/3/2000 to 28/7/2017). Its fronts, verge trees, poles, lamps, lines, shelters and parked cars are here; its ground, the
+forecourt of the park's main gate, the garden strip and the walk by Thiền Quang lake lie in the park's own quarter, which knows more surfaces and every year from 1998 to 2018: `../../khu/tran_nhan_tong.py` reads the kerbs out of this file, so that they are written down once. How sure: `../../khu/EVIDENCE.md`.
+
+`python3 make/drawn.py --only=tran-nhan-tong` lays this one street anew and leaves the squares of all others as they are in `drawn.json`.
