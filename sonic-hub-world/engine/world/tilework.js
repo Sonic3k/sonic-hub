@@ -27,7 +27,7 @@ export function makeBuilder() {
   /* flat ground, by kind (no texture) */
   const BASE = [hex('#716f69'), hex('#7d8261')];                                       // paved lots · yards
   const USE = [hex('#6c6a65'), hex('#7b8160')];
-  const CONCD = hex('#c9c6bd'), AREA = [hex('#47474a'), hex('#5f7f45'), hex('#a09d94'), hex('#8a7a62'), hex('#4f7f9a'), hex('#c9a48c'), hex('#9a5240'), hex('#c4c1b8'), hex('#c49a84'), hex('#e2e0da')];   // (run 9: 7 pale gravel, 8 salmon paving, 9 white rock)   // (run 9: 6 red brick pavers)   // parking · green · concrete · bare · water · (run 8b) tan-pink brick pavers
+  const CONCD = hex('#c9c6bd'), AREA = [hex('#47474a'), hex('#5f7f45'), hex('#a09d94'), hex('#8a7a62'), hex('#4f7f9a'), hex('#c9a48c'), hex('#9a5240'), hex('#c4c1b8'), hex('#c49a84'), hex('#e2e0da'), hex('#a09562')];   // (the years' layers: 10 dry grass) (run 9: 7 pale gravel, 8 salmon paving, 9 white rock)   // (run 9: 6 red brick pavers)   // parking · green · concrete · bare · water · (run 8b) tan-pink brick pavers
   /* the paved ribbons wear the hotel place's asphalt (#363636): street as it is, a service way and a runway lighter */
   const RIB = [[1, 1, 1], [1.34, 1.34, 1.32], [3.4, 3.4, 3.3], [3.1, 2.25, 1.85]];   // (run 8: 3 a drive in tan-pink brick pavers — a drives row's `surface`)
   /* painted lines: 0 yellow · 1 white · 2 white, broken 12 ft in 48 (fast roads) · 3 a crosswalk's bars · 4 yellow, broken likewise
@@ -1283,6 +1283,7 @@ export function makeBuilder() {
        shapes and plain letters; no emblem. */
     const SKCOL = [null, hex('#6f7f72'), hex('#d9d8d0'), hex('#f0efe8'), hex('#2d4a7a'), hex('#e9e1cc'), hex('#2b2b2b'), hex('#7a7d78'), hex('#3f6f6a'), hex('#b8986e'), hex('#c4ae88'), hex('#8c3f2e'), hex('#b8946a'), hex('#b5a38a'), hex('#d2b48c'), hex('#8e9294'), hex('#4b3527'), hex('#e3b32a'), hex('#2f6b3a')];   // (… 17 yellow, 18 street-sign green: run 9)   // (run 8: 14 tan stucco, 15 grey siding, 16 dark brown wood)   // (… 10 tan block, 11 brick red, 12 brown tan, 13 tan stone: run 7)   // (… 9 tan brick: run 6, a closing's piers)
     KIND = 3;   // (A1: h and w are metres from the line below on; the kinds of run 9 — 14 … 18, 20, 21 — divided by a hundred once more, and stood a hundredth as high: street-name blades lay on the pavement, wall letters were 3 mm)
+    const quad2 = (P, c) => { both([P[0], P[1], P[2]], c); both([P[0], P[2], P[3]], c); };   // (four points, seen from either side)
     for (const q of t.sk || []) {
       const k = q[0], x = q[1] / 10, z = q[2] / 10, a = q[3] * Math.PI / 180, h = q[4] / 100, w = q[5] / 100, txt = q[6] || '', C = SKCOL[q[7]] || null, fx = Math.cos(a), fz = Math.sin(a), side = a + Math.PI / 2;
       if (k === 0) { metal.box(x, z, side, 0.025, 0.025, 0, 2.4, METAL.post); metal.box(x, z, side, 0.15, 0.012, 1.9, 2.35, SIGNW); }
@@ -1304,6 +1305,21 @@ export function makeBuilder() {
       else if (k === 16) {                                                            // (run 9) a round utility cover flush in the roadway, the walk or a strip (a square concrete collar when w > 120)
         const rr = 0.35, col = [0.22, 0.22, 0.22]; if (w > 1.2) flat.box(x, z, 0, w / 2, w / 2, 0, 0.012, [0.62, 0.62, 0.6]);
         for (let j = 0; j < 8; j++) { const a0 = 2 * Math.PI * j / 8, a1 = 2 * Math.PI * (j + 1) / 8; flat.up(0.016, col, [x, z, x + rr * Math.cos(a0), z + rr * Math.sin(a0), x + rr * Math.cos(a1), z + rr * Math.sin(a1)], 0, 0, 1); }
+      }
+      else if (k === 22) {                                                            // (the years' layers) a FLAGPOLE: a slim pale pole, a ball on it, a plain cloth hanging in a light wind (its colour the row's; no emblem)
+        const PL = [0.82, 0.83, 0.84], y1 = h || 12, CL = C || SKCOL[4]; metal.box(x, z, a, 0.06, 0.06, 0, y1, PL); metal.box(x, z, a, 0.1, 0.1, y1, y1 + 0.18, SKCOL[17]);
+        const n = 6, L = w || 2.4, H = L * 0.6, at = q => { const d = L * q / n, s = Math.sin(q * 1.3) * 0.12 * (q / n); return [x + fx * d - fz * s, z + fz * d + fx * s]; };
+        for (let q = 0; q < n; q++) { const p0 = at(q), p1 = at(q + 1), d0 = 0.16 * q / n, d1 = 0.16 * (q + 1) / n; quad2([[p0[0], y1 - 0.2 - d0, p0[1]], [p1[0], y1 - 0.2 - d1, p1[1]], [p1[0], y1 - 0.2 - H - d1, p1[1]], [p0[0], y1 - 0.2 - H - d0, p0[1]]], CL.map(v => v * (0.9 + 0.1 * Math.cos(q * 1.3)))); }
+      }
+      else if (k === 23) {                                                            // … a playing field's LIGHT MAST: a tall pole, two cross arms w wide, a row of lamps on each looking at the field (the way it faces)
+        const y1 = h || 21, G_ = [0.5, 0.51, 0.51]; metal.box(x, z, side, 0.16, 0.16, 0, y1, G_);
+        for (const y of [y1 - 0.15, y1 - 1.5]) { metal.box(x, z, side, (w || 4) / 2, 0.06, y, y + 0.12, G_); for (let q = -2; q <= 2; q++) metal.box(x - fz * q * (w || 4) / 5 + fx * 0.22, z + fx * q * (w || 4) / 5 + fz * 0.22, side, 0.26, 0.16, y + 0.14, y + 0.62, [0.72, 0.73, 0.72]); }
+      }
+      else if (k === 24) {                                                            // … a MOUND of dug earth: w across, h high, uneven (the seed is where it stands)
+        const R_ = (w || 8) / 2, E = C || [0.35, 0.25, 0.16], hv = hash(q[1], q[2], 24), n = 12, P = [[], []];
+        for (let j = 0; j < n; j++) { const t_ = 2 * Math.PI * j / n; for (const [r, f] of [[0, 1], [1, 0.52]]) { const u = 0.82 + ((hv >>> ((j * 3 + r * 5) % 24)) % 9) / 26; P[r].push([x + Math.cos(t_) * R_ * f * u, r ? h * (0.7 + ((hv >>> ((j * 2) % 20)) % 7) / 24) : -0.05, z + Math.sin(t_) * R_ * f * u]); } }
+        for (let j = 0; j < n; j++) { const m = (j + 1) % n, d_ = 0.86 + ((hv >>> (j % 16)) % 6) / 30; quad2([P[0][j], P[0][m], P[1][m], P[1][j]], E.map(v => v * d_)); both([P[1][j], P[1][m], [x, h, z]], E.map(v => v * (d_ + 0.05))); }
+        solidBox(4, x, z, 1, 0, R_ * 0.55, R_ * 0.55, 0.3, 0, h);
       }
       else if (k === 17) { const B_ = C || [0.9, 0.9, 0.88]; metal.box(x, z, a, 0.08, 0.08, 0, h || 1, B_); metal.box(x, z, a, 0.085, 0.085, 0, 0.15, SKCOL[17]); }   // (run 9) a BOLLARD: a short post, a yellow foot
       else if (k === 18) {                                                            // (run 9) a STREET-NAME POST: a slim post, two green blades crossing at its top, their names in pale letters
