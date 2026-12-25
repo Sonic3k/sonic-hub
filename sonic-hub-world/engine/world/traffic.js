@@ -251,7 +251,9 @@ export function makeTraffic(o = {}) {
   const ghost = {};
   /** two hold each other fast, each with its nose in what the other must cross: h stands and has given way — may c pass it, at a walk, body by body? h stays where it is while c does */
   function past(c, h, s, v) {
-    if (h.v > 0 || v > 1.8 || h.stood < 3 || !(gives(h, c) || (h.why === 'line' && h.no && !gives(c, h)))) return false;   /* (it lets c go first, or stands at its line and may not go: whose nose is near the way there is no reason to stand in the crossing for as long as that one's light is red, if there is room past it) */ for (let d = 0; d <= 10; d += 0.2) if (touch(bodyAt(c, s + d, ghost), h, 0.12)) { h.give = null; c.give = [h.id, time + 10]; return false; }   // (the whole way past it, not a part; if it cannot, the other tries)
+    if (h.v > 0 || v > 1.8 || h.stood < 3 || !(gives(h, c) || (h.why === 'line' && h.no && h.gate && h.gate.k === h.k && h.gate.to < 2.5 && !gives(c, h)))) return false;   /* (it lets c go first, or stands AT its line and may not go: whose nose is near the way there is no reason to stand in the crossing for as long as that one's light is red, if there is room past it) */
+    const m = c.stood > 6 || c.tight > time ? 0.05 : 0.12; for (let d = 0; d <= 10; d += 0.2) if (touch(bodyAt(c, s + d, ghost), h, m)) { h.give = null; c.give = [h.id, time + 10]; return false; }   // (the whole way past it, not a part; if it cannot, the other tries. Two that stood six seconds side by side where two lanes become one take less room: 12 cm there were, and neither went)
+    if (m < 0.1) c.tight = time + 4;
     h.hush = c.walk = time + 0.3; return true;
   }
   /** may c be at s going at v? */
