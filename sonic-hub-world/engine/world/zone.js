@@ -16,7 +16,7 @@ function inRings(rings, x, z) {
 /** index: what zones.json holds; get(file) → a promise of a zone's own file */
 export function makeZones(index, get) {
   const cells = new Map(), got = new Map(), list = index.map(z => { const xs = z.ring.filter((_, i) => i % 2 === 0), zs = z.ring.filter((_, i) => i % 2 === 1); return { ...z, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], loaded: null }; });
-  let C = 50, ground = -0.02;
+  let C = 50, ground = -0.02, gone = null;
   const cell = (x, z) => cells.get(Math.floor(x / C) + '_' + Math.floor(z / C));
   const at = (x, z) => list.find(q => x > q.box[0] && x < q.box[2] && z > q.box[1] && z < q.box[3] && inRings([q.ring], x, z)) || null;
   return {
@@ -37,8 +37,10 @@ export function makeZones(index, get) {
     ready(x, z) { const q = at(x, z); return !q || !!q.loaded; },
     /** inside a zone at all (its edge holds him) */
     has(x, z) { const e = cell(x, z); return !!e && (!e.in || inRings(e.in, x - e.x, z - e.z)); },
+    /** (the page's) f(x, z): is what is closed at this point a building that did not stand there on the date shown? (layers.js) */
+    unless(f) { gone = f; },
     /** may his middle stand here: in the zone and not in what is closed */
-    free(x, z) { const e = cell(x, z); if (!e) return false; const u = x - e.x, v = z - e.z; return (!e.in || inRings(e.in, u, v)) && !(e.shut && inRings(e.shut, u, v)); },
+    free(x, z) { const e = cell(x, z); if (!e) return false; const u = x - e.x, v = z - e.z; return (!e.in || inRings(e.in, u, v)) && !(e.shut && inRings(e.shut, u, v) && !(gone && gone(x, z))); },
     /** the ground's height under him: the raised pieces' own, else the roadway's */
     floor(x, z) { const e = cell(x, z); if (e) { const u = x - e.x, v = z - e.z; for (const [y, rs] of e.up) if (inRings(rs, u, v)) return y; } return ground; },
   };

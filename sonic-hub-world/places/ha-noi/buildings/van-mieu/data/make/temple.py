@@ -103,25 +103,56 @@ def tuongtrang(g, a, b, h=1.7, k=2.3, mat='voitrang', o=.58, step=0):
         t = .15; g.panel((0, 0, t), (1, 0, 0), (0, 1, 0), L, h, mat, H); g.panel((L, 0, -t), (-1, 0, 0), (0, 1, 0), L, h, mat, [(L - q[2], q[1], L - q[0], q[3]) for q in H])
         for q in H: g.reveal(rect(*q), t, -t, mat, lm=0, foot=True); g.quad((q[0], q[1], 0), (q[2], q[1], 0), (q[2], q[3], 0), (q[0], q[3], 0), 'vothung', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
         g.box(-.05, h, -t - .10, L + .05, h + .08, t + .10, 'voi', r=.012, lm=5); g.gable(-.05, L + .05, t + .04, h + .08, .14, 'voicu', 5); g.box(0, 0, -t - .05, L, .22, t + .05, 'voicu', skip='y', lm=5)
-def aovuong(g, u0, v0, u1, v1, y=-.62, water='nuocxanh', lily=0, cua=()):
-    """a pond in a brick basin behind a low stone parapet. cua: gates of iron in it, (side, where)"""
+def tuonglancan(g, a, b, k=2.85, mat='voixam'):
+    """the wall on either side of the middle gate, as the panoramas of 2018 have it: grey plaster, a pier every three metres, between them a panel sunk in its frame and over it a row of small turned balusters under the coping"""
+    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); n = max(1, round(L / k)); w = L / n; t, y0, y1, y2 = .13, 1.20, 1.32, 1.70; H = [(i * w + .34, .40, (i + 1) * w - .34, y0 - .12) for i in range(n)]
+    with g.at(a[0], 0, -a[1], ry=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))):
+        g.panel((0, 0, t), (1, 0, 0), (0, 1, 0), L, y0, mat, H); g.panel((L, 0, -t), (-1, 0, 0), (0, 1, 0), L, y0, mat, [(L - q[2], q[1], L - q[0], q[3]) for q in H]); g.box(0, 0, -t - .05, L, .24, t + .05, 'voicu', skip='y', lm=5)
+        for q in H:
+            for s in (1, -1): z = s * (t - .045); g.reveal(rect(*q), s * t, z, mat, lm=0, foot=True); g.quad(*(((q[0], q[1], z), (q[2], q[1], z), (q[2], q[3], z), (q[0], q[3], z)) if s > 0 else ((q[2], q[1], z), (q[0], q[1], z), (q[0], q[3], z), (q[2], q[3], z))), mat, lm=5)
+        g.box(0, y0, -t - .05, L, y1, t + .05, 'voicu', r=.012, lm=5); g.box(-.03, y2, -t - .07, L + .03, y2 + .13, t + .07, 'voicu', r=.015, lm=5)
+        for i in range(n):
+            m = int((w - .36) / .155)
+            for j in range(m):
+                with g.at((i + .5) * w + (j - (m - 1) / 2) * .155, 0, 0): g.lathe([(.030, y1), (.052, y1 + .11), (.030, y1 + .25), (.046, y2)], mat, 6)
+        for i in range(n + 1): x = i * w; g.box(x - .16, 0, -t - .09, x + .16, y2 + .19, t + .09, mat, r=.01, skip='y', lm=5); g.box(x - .20, y2 + .19, -t - .13, x + .20, y2 + .27, t + .13, 'voicu', r=.01, lm=5)
+def cotgieng(g, x, H=.95):
+    """a post of the parapet with its stepped cap"""
+    g.box(x - .165, 0, -.165, x + .165, H, .165, 'voi', skip='yY', lm=6)
+    for s in (1, -1): g.box(x - .10, .16, s * .165 - .012, x + .10, H - .12, s * .165 + .012, 'voi', skip='yY', lm=0)
+    g.box(x - .195, H, -.195, x + .195, H + .045, .195, 'voi', skip='Y', lm=0); g.box(x - .235, H + .045, -.235, x + .235, H + .095, .235, 'voi', r=.012, lm=0)
+    with g.at(x, H + .095, 0): q = math.sqrt(2); g.lathe([(.205 * q, 0), (.190 * q, .035), (.105 * q, .115), (.070 * q, .130), (.060 * q, .165), (.004, .180)], 'voi', 4, a0=45, a1=405)
+def langieng(g, a, b, seq):
+    """a length of parapet between two posts, along points (u, v): under a coping of three steps panels pierced (p: glazed tiles, 1.43 m) and panels plain (b: .68 m) by turns, a pier of .33 between them, as measured off a panorama of 3/2018
+    and seen in the photographs of 14–16/10/2011. Drawn out or drawn in a little so that the row comes out even"""
+    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); w = {'p': 1.43, 'b': .68}; k = (L - .33) / (sum(w[q] for q in seq) + .335 * (len(seq) + 1)); y0, y1, e = .17, .585, .10
+    with g.at(a[0], G0, -a[1], ry=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))):
+        x, H = .165 + .335 * k, []
+        for q in seq: H.append((x, x + w[q] * k, q)); x += (w[q] + .335) * k
+        for s in (1, -1): g.panel((0 if s > 0 else L, 0, s * e), (s, 0, 0), (0, 1, 0), L, .73, 'voi', [((p, y0, q, y1) if s > 0 else (L - q, y0, L - p, y1)) for p, q, _ in H], lm=7)
+        for p, q, c in H:
+            d = 0 if c == 'p' else .062                            # (how far in the panel lies behind the face)
+            for s in (1, -1):
+                g.panel((p, y0, s * e) if s > 0 else (q, y0, s * e), (s, 0, 0), (0, 0, -s), q - p, e - d, 'voi', lm=0); g.panel((p, y1, s * d) if s > 0 else (q, y1, s * d), (s, 0, 0), (0, 0, s), q - p, e - d, 'voi', lm=0)
+                for x, f in ((p, 1), (q, -1)): z0, z1 = (s * d, s * e); g.quad((x, y0, z1 if f * s > 0 else z0), (x, y0, z0 if f * s > 0 else z1), (x, y1, z0 if f * s > 0 else z1), (x, y1, z1 if f * s > 0 else z0), 'voi', lm=0)
+                if c == 'b': g.panel((p if s > 0 else q, y0, s * d), (s, 0, 0), (0, 1, 0), q - p, y1 - y0, 'voi', lm=6)
+            if c == 'p': n = round((q - p) / .286); [g.quad((p, y0, z), (q, y0, z), (q, y1, z), (p, y1, z), 'guogieng', [[0, 0], [n / 2, 0], [n / 2, 1], [0, 1]], lm=0) for z in (.03, -.03)]
+        for y, h, d in ((.72, .055, .135), (.775, .055, .185), (.83, .05, .140)): g.box(0, y, -d, L, y + h, d, 'voi', skip='xX', lm=5 if y > .8 else 0)
+        g.box(0, 0, -.125, L, .10, .125, 'voi', skip='xXy', lm=0)
+def aovuong(g, u0, v0, u1, v1, y=-.62, water='nuocxanh', lily=0, cua=(), giua=()):
+    """a pond in a brick basin behind its low stone parapet. cua: gates of iron in it, (side, where along it); giua: posts between the corners, (side, where)"""
     for a, b, c, d in ((u0, v0, u1, v0), (u1, v0, u1, v1), (u1, v1, u0, v1), (u0, v1, u0, v0)):
         L = math.hypot(c - a, d - b); e = np.array([c - a, d - b]) / L; g.panel((c, y - .3, -d), (-e[0], 0, e[1]), (0, 1, 0), L, G0 - y + .3 + .06, 'vo', lm=5)
     g.flat(u0, v0, u1, v1, water, y, lm=5)
-    def side(a, b, gate=None):
-        a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); n = max(2, int(round(L / 2.45)))
-        with g.at(a[0], G0, -a[1], ry=math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))):
-            xs = np.linspace(0, L, n + 1); 
-            for i in range(n):
-                if gate is not None and abs((xs[i] + xs[i + 1]) / 2 - gate) < (L / n) * .55: 
-                    m = (xs[i] + xs[i + 1]) / 2; w = xs[i + 1] - xs[i] - .30
-                    for k in (0, 1): g.quad((m - w / 2 + k * w / 2, .02, 0), (m + k * w / 2, .02, 0), (m + k * w / 2, 1.0, 0), (m - w / 2 + k * w / 2, 1.0, 0), 'tho', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
-                    continue
-                p, q = xs[i] + .13, xs[i + 1] - .13; w = min(.90, q - p - .3); m = (p + q) / 2; hole = (m - w / 2 - p, .22, m + w / 2 - p, .50)
-                for s in (1, -1): g.panel((p if s > 0 else q, 0, s * .07), (s, 0, 0), (0, 1, 0), q - p, .62, 'voi', [hole], lm=7)
-                g.quad((m - w / 2, .22, 0), (m + w / 2, .22, 0), (m + w / 2, .50, 0), (m - w / 2, .50, 0), 'hoachanh', [[0, 0], [w, 0], [w, .3], [0, .3]], lm=0); g.box(p - .02, .62, -.12, q + .02, .74, .12, 'voi', skip='xX', lm=5)
-            for x in xs[:-1]: g.box(x - .13, 0, -.13, x + .13, .82, .13, 'voi', skip='yY', lm=0); g.box(x - .17, .82, -.17, x + .17, .89, .17, 'voi', lm=0); g.box(x - .13, .89, -.13, x + .13, .97, .13, 'voi', r=.035, skip='y', lm=0)
-    q = dict(cua); side((u0, v0), (u1, v0), q.get('s')); side((u1, v0), (u1, v1), q.get('e')); side((u1, v1), (u0, v1), q.get('n')); side((u0, v1), (u0, v0), q.get('w'))
+    for n, a, b in (('s', (u0, v0), (u1, v0)), ('e', (u1, v0), (u1, v1)), ('n', (u1, v1), (u0, v1)), ('w', (u0, v1), (u0, v0))):
+        a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); d = (b - a) / L; at = sorted([(0, 0)] + [(x, 0) for q, x in giua if q == n] + [(x + s * 1.25, s) for q, x in cua if q == n for s in (-1, 1)] + [(L, 0)])
+        for (p, i), (q, j) in zip(at[:-1], at[1:]):
+            with g.at((a + d * p)[0], G0, -(a + d * p)[1], ry=math.degrees(math.atan2(d[1], d[0]))):
+                cotgieng(g, 0)
+                if i < 0 < j:
+                    for k in (0, 1): m = (q - p) / 2; g.quad((.165 + k * (m - .165), .04, 0), (m + k * (m - .165), .04, 0), (m + k * (m - .165), .90, 0), (.165 + k * (m - .165), .90, 0), 'tho', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
+            if i < 0 < j: continue
+            l = q - p; f = 'p' if n in 'ew' and cua else 'b'; r = lambda m: (l - .33) / (sum((1.43, .68)[(x + (f == 'b')) % 2] for x in range(m)) + .335 * (m + 1)); m = min(range(1, 22, 2), key=lambda m: abs(math.log(r(m)))); langieng(g, a + d * p, a + d * q, ''.join(('pb', 'bp')[f == 'b'][x % 2] for x in range(m)))
     for k in range(lily): a = g.rng.random(3); r = .8 + .7 * a[2]; x, z = u0 + 1 + (u1 - u0 - 2) * a[0], v0 + 1 + (v1 - v0 - 2) * a[1]; t = a[2] * 6.28; c, s = math.cos(t) * r, math.sin(t) * r; g.add([[x - c + s, y + .015, -(z - s - c)], [x + c + s, y + .015, -(z + s - c)], [x + c - s, y + .015, -(z + s + c)], [x - c - s, y + .015, -(z - s + c)]], [[0, 1, 0]] * 4, [[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 1, 2], [0, 2, 3]], 'sung', lm=0)
 # ── wooden halls ──
 def khung(g, xs, zs, y0, ye, rise, wood='son', r=.17, base=.10, skip=(), xa=True, inner=None, foot='da', yx=None, beam=.26, ridge=None, chan=0):
@@ -167,47 +198,56 @@ def daitrung(g, name='b_dtm', a=3.65, b=2.55, ye=3.0, yr=4.95, y=.52, wood='son'
     for s in ((1, -1) if sg == 2 else (1,)):
         with g.at(ry=0 if s > 0 else 180): g.steps(-1.15, 1.15, b + .25, y, 3, .34)
 def khue(g):
-    """Khuê Văn Các: a red room with round windows on four white piers"""
-    y = .74; nen(g, 3.4, 3.4, y, 'gach', 'dabac', .42)
+    """Khuê Văn Các: a red room with round windows on four white piers. Its measures: solved from a panorama of 3/2018 by the well (the piers 4.84 m from side to side, the gallery 5.0, the rail 4.66 up), its window, struts and
+    colours from the photographs of 14–16/10/2011: a ring that stands free in a square opening, sixteen short rays from it to the frame, nothing inside it; the lacquer faded to a dull rose"""
+    y = .60; nen(g, 3.4, 3.4, y, 'gach', 'dabac', .42)
     for ry in (0, 180):
         with g.at(ry=ry): g.steps(-1.35, 1.35, 3.4, y, 4, .33)
-    P, e, t = 2.02, .37, 3.95
+    P, e, t = 2.05, .37, 3.78; W, V, N = 'sonkhue', 'sonkhuep', 'sonkhuen'; O = P + e
     for sx in (-1, 1):
         for sz in (-1, 1):
-            x, z = sx * P, sz * P; g.box(x - e, y, z - e, x + e, y + .30, z + e, 'voi', r=.015, skip='y', lm=8); g.box(x - e + .03, y + .30, z - e + .03, x + e - .03, t, z + e - .03, 'voitrang', skip='yY', lm=8)
+            x, z = sx * P, sz * P; g.box(x - e - .03, y, z - e - .03, x + e + .03, y + .23, z + e + .03, 'voi', r=.015, skip='y', lm=8); g.box(x - e, y + .23, z - e, x + e, t, z + e, 'voitrang', skip='yY', lm=8)
             for ry in (0, 90, 180, 270):
-                with g.at(x, 0, z, ry=ry): g.quad((-e + .10, y + .42, e - .018), (e - .10, y + .42, e - .018), (e - .10, t - .12, e - .018), (-e + .10, t - .12, e - .018), 'mayda', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=10)
-    W = 'sonden'
-    for s in (-1, 1): g.box(-2.62, t, s * P - .16, 2.62, t + .30, s * P + .16, W, r=.02, lm=0); g.box(s * P - .16, t + .02, -2.62, s * P + .16, t + .28, 2.62, W, r=.02, lm=0)
-    for k in np.linspace(-1.5, 1.5, 5): g.box(-2.6, t + .16, k - .06, 2.6, t + .32, k + .06, W, lm=0)
-    F = t + .30; g.box(-2.66, F, -2.66, 2.66, F + .10, 2.66, 'sonphang', r=.01, lm=6); R = 1.86
-    # the balcony's rail
+                with g.at(x, 0, z, ry=ry): g.quad((-e + .10, y + .36, e + .008), (e - .10, y + .36, e + .008), (e - .10, t - .14, e + .008), (-e + .10, t - .14, e + .008), 'mayda', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=10)
+    for s in (-1, 1): g.box(-P, t - .27, s * P - .14, P, t - .02, s * P + .14, W, r=.02, lm=0); g.box(s * P - .14, t - .27, -P, s * P + .14, t - .02, P, W, r=.02, lm=0)
+    for ry in (0, 90, 180, 270):
+        with g.at(ry=ry): g.box(-O - .02, t, O - .30, O + .02, t + .10, O + .02, 'voitrang', skip='z', lm=6); g.box(-P + e, t - .05, O - .10, P - e, t + .002, O + .006, 'sonmoi', lm=0)
+    for k in np.linspace(-1.5, 1.5, 5): g.box(-2.3, t + .04, k - .06, 2.3, t + .20, k + .06, W, lm=0)
+    F, B, R = t + .32, 2.50, 1.77; g.box(-B, F - .06, -B, B, F, B, V, r=.01, lm=6)
+    # the band of scrolls and the gallery's rail: between its two posts the middle of each side is open but for a low bar
     for ry in (0, 90, 180, 270):
         with g.at(ry=ry):
-            for h, k in ((.16, .07), (.60, .06), (.78, .09)): g.box(-2.62, F + h, 2.55 - k / 2, 2.62, F + h + k, 2.55 + k / 2, W, lm=0)
-            for x in np.linspace(-2.56, 2.56, 6)[:-1]: g.box(x - .06, F + .08, 2.49, x + .06, F + .98, 2.61, W, lm=0); g.lathe([(.05, F + .98), (.085, F + 1.05), (.01, F + 1.14)], W, 6) if False else None
-            for x in np.linspace(-2.4, 2.4, 25): g.box(x - .022, F + .22, 2.535, x + .022, F + .60, 2.565, W, skip='yYz', lm=0)
-    # the room: a round window in each side with its rays
-    T = F + 2.05; r = .60; yc = F + 1.10
+            X, Y = np.meshgrid(np.linspace(-B, B, 13), [t + .112, t + .145, t + .215, F - .062]); g.net(np.stack([X, Y, np.full_like(X, B - .018)], -1), 'dienkhue', 0, uv=np.stack([(X + B) / 2.5, (Y - t - .10) / (F - .055 - t - .10)], -1)); g.box(-B - .02, t + .08, B - .06, B + .02, t + .115, B + .015, W, lm=0); g.box(-B - .03, F - .06, B - .06, B + .03, F + .012, B + .03, W, lm=0)
+            for x in (-B + .05, -.90, .90): g.box(x - .05, F, B - .10, x + .05, F + .66, B, N, lm=0); g.box(x - .065, F + .66, B - .115, x + .065, F + .70, B + .015, N, lm=0); g.box(x - .045, F + .70, B - .095, x + .045, F + .745, B - .005, N, r=.012, lm=0)
+            for x0, x1 in ((-B + .1, -.95), (.95, B - .05)):
+                for h, k, m in ((.04, .05, W), (.24, .045, N), (.50, .06, N)): g.box(x0, F + h, B - .05 - k / 2, x1, F + h + k, B - .05 + k / 2, m, lm=0)
+                for x in np.linspace(x0, x1, 13)[1:-1]: g.box(x - .016, F + .285, B - .064, x + .016, F + .50, B - .036, N, skip='yYz', lm=0)
+            g.box(-.85, F + .20, B - .075, .85, F + .25, B - .025, N, lm=0); g.box(-.85, F + .03, B - .07, .85, F + .08, B - .03, W, lm=0); [g.box(x - .03, F + .08, B - .07, x + .03, F + .20, B - .03, N, skip='yY', lm=0) for x in (-.30, .30)]
+    # the room: posts, boards with a couplet, the ring and its rays
+    T, h0, h1, hw = F + 2.30, F + .46, F + 2.12, .83; c = (h0 + h1) / 2; o, i = .745, .635
     for ry in (0, 90, 180, 270):
         with g.at(ry=ry):
-            g.thick(rect(-R, F + .08, R, T), [disk(0, yc, r, 22)], R, R - .07, 'sonphang', lm=8)
-            for x in (-R, -.98, .98): g.box(x - .10, F, R - .10, x + .10, T, R + .07, W, lm=0)
-            for a, b in ((F + .08, F + .22), (F + .40, F + .47), (T - .30, T - .20), (T - .10, T + .04)): g.box(-R, a, R, R, b, R + .05, W, skip='z', lm=0)
-            P0 = [(r * 1.0 * math.cos(a), yc + r * math.sin(a), R + .01) for a in np.linspace(0, 2 * math.pi, 23)[:-1]]; g.tube(P0, .055, W, 6, closed=True)
-            for k in range(8): a = k * math.pi / 4 + math.pi / 8; c = np.array([math.cos(a), math.sin(a), 0]); g.cyl(c * r * .52 + [0, yc, R], c * r * 1.0 + [0, yc, R], .030, W, n=5, caps=False); 
-            g.tube([(r * .52 * math.cos(a), yc + r * .52 * math.sin(a), R) for a in np.linspace(0, 2 * math.pi, 15)[:-1]], .03, W, 5, closed=True)
-            for s in (-1, 1): g.quad((s * 1.40 - .13, F + .52, R + .012), (s * 1.40 + .13, F + .52, R + .012), (s * 1.40 + .13, T - .34, R + .012), (s * 1.40 - .13, T - .34, R + .012), 'kvdoi1' if s > 0 else 'kvdoi2', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
-    with g.at(z=0): g.quad((-.42, T - .36, R + .03), (.42, T - .36, R + .03), (.42, T - .02, R + .07), (-.42, T - .02, R + .07), 'b_kvc', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
-    g.flat(-R, -R, R, R, 'sonphang', F + .11, lm=5); g.panel((-R, T + .02, -R), (1, 0, 0), (0, 0, 1), 2 * R, 2 * R, 'sonphang', lm=4)
-    # brackets under the eaves, two roofs of tube tiles
-    for ry in (0, 90, 180, 270):
-        with g.at(ry=ry):
-            for x in np.linspace(-1.9, 1.9, 5): g.box(x - .05, T - .12, R, x + .05, T + .06, R + 1.05, W, lm=0)
-            with g.at(ry=45): g.box(-.06, T - .10, R * 1.38, .06, T + .10, R * 1.38 + 1.5, W, lm=0)
+            g.thick(rect(-R, F, R, T), [rect(-hw, h0, hw, h1)], R, R - .07, V, lm=8); g.cyl((-R, F, R), (-R, T + .02, R), .13, W, n=12, caps=False, lm=6)
+            for s in (-1, 1):
+                g.box(s * (hw + .06) - .06, F, R - .09, s * (hw + .06) + .06, T, R + .06, W, r=.01, skip='yY', lm=0); g.box(s * 1.50 - .035, F, R, s * 1.50 + .035, T, R + .035, W, skip='yYz', lm=0)
+                g.quad((s * 1.235 - .13, F + .52, R + .010), (s * 1.235 + .13, F + .52, R + .010), (s * 1.235 + .13, T - .34, R + .010), (s * 1.235 - .13, T - .34, R + .010), ('kvdoi1' if s > 0 else 'kvdoi2') + '#c9a49a', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
+            for a, b, k in ((h0 - .13, h0, .07), (h1, h1 + .10, .07), (T - .10, T + .04, .06), (F + .02, F + .12, .05)): g.box(-R, a, R - .06, R, b, R + k, W, lm=0)
+            g.thick(disk(0, c, o, 30), [disk(0, c, i, 30)], R + .035, R - .045, N, lm=0)
+            for k in range(16): a = k * math.pi / 8; d = np.array([math.cos(a), math.sin(a), 0]); q = hw / max(abs(d[0]), abs(d[1])); m = np.array([0, c, R - .005]); g.cyl(m + d * (o - .02), m + d * (q + .01), .026, W, n=5, caps=False)
+            # struts under the eaves, knots carved on them
+            for x in (-R, -hw - .06, hw + .06, R): S = np.array([[x, T - .92, R + .10], [x, T - .50, R + .36], [x, T + .02, R + 1.12]]); g.tube(S, .055, W, 5, caps=False); [g.ball(*(S[0] * (1 - q) ** 2 + 2 * S[1] * q * (1 - q) + S[2] * q * q), .078, W, 6, 4, .8) for q in (.25, .42, .59, .76)]
+        with g.at(ry=ry + 45): S = np.array([[0, T - .92, R * 1.414 + .10], [0, T - .46, R * 1.414 + .52], [0, T + .10, R * 1.414 + 1.72]]); g.tube(S, .062, W, 5, caps=False); [g.ball(*(S[0] * (1 - q) ** 2 + 2 * S[1] * q * (1 - q) + S[2] * q * q), .088, W, 6, 4, .8) for q in (.22, .36, .50, .64, .78)]
+    g.quad((-.42, T - .36, R + .075), (.42, T - .36, R + .075), (.42, T - .02, R + .115), (-.42, T - .02, R + .115), 'b_kvc', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
+    g.flat(-R, -R, R, R, V, F + .012, lm=5); g.panel((-R, T + .02, -R), (1, 0, 0), (0, 0, 1), 2 * R, 2 * R, V, lm=4)
+    # two roofs of tube tiles
     g.skirt(1.72, 1.72, 3.12, 3.12, T + .92, T + .06, .42, 'ngoiong', 20, .16, under='ruido', rmat='voicu', rw=.17, rh=.17, p=5, lm=7); [g.cuon((sx * 3.28, T + .53, sz * 3.28), (sx * .7, sz * .7), .42, 'voicu', 1.0, 10, 1, .2) for sx in (-1, 1) for sz in (-1, 1)]
-    K = T + .80; g.box(-1.78, K, -1.78, 1.78, K + .42, 1.78, 'sonphang', skip='yY', lm=6)
+    g.box(-1.74, T, -1.74, 1.74, T + .94, 1.74, V, skip='yY', lm=0)      # (the loft: one looked through under the lower roof)
+    K = T + .80; g.box(-1.78, K, -1.78, 1.78, K + .42, 1.78, V, skip='yY', lm=6)
     g.roof(2.36, 2.36, K + .38, K + 1.62, r=1.28, tg=.42, sag=.22, lift=.34, out=.12, mat='ngoiong', under='ruido', nu=16, nv=5, ridge='voicu', rw=.17, rh=.20, lm=7, tip=.42)
+    for w, y0, up, o_, n in ((3.12, T + .06, .42, .16, 26), (2.36, K + .38, .34, .12, 20)):      # the round ends of the tiles along both eaves
+        for ry in (0, 90, 180, 270):
+            with g.at(ry=ry):
+                for i in range(n): k = -1 + 2 * (i + .5) / n; e_ = abs(k) ** 5; p = np.array([k * w + o_ * e_ * np.sign(k), y0 + up * e_ - .035, w + o_ * e_]); g.cyl(p - [0, -.03, .10], p + [0, 0, .022], .056, 'voicu', n=7, lm=0)
     Y = K + 1.62 + .16; g.nguyet(0, Y, 0, .30, 'voicu'); [g.cuon((s * 1.15, Y - .05, 0), (s * .8, 0), .5, 'voicu', 1.1, 12, 1, .2) for s in (-1, 1)]
 def nhabia(g, L=16.5, W=5.0, roofmat='ngoibia'):
     """a stele house: a long open roof on two rows of posts; the steles stand in it (bia), their faces to the well"""

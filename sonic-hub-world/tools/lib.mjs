@@ -62,7 +62,8 @@ export async function open(browser, o = {}) {
     const u = route.request().url();
     if (u.startsWith('file://')) return route.continue();
     if (u.endsWith('/three.module.min.js')) return route.fulfill({ status: 200, contentType: 'text/javascript', body: three });
-    if (u.startsWith(SITE)) { const f = path.resolve('dist', decodeURIComponent(new URL(u).pathname).replace(/^\/+/, '')); return fs.existsSync(f) && fs.statSync(f).isFile() ? route.fulfill({ status: 200, contentType: types[f.split('.').pop()] || 'application/octet-stream', body: fs.readFileSync(f) }) : route.fulfill({ status: 404, body: 'not found' }); }
+    // (an address without .html is the page of that name, as on the site: Caddyfile try_files — a check may follow a link)
+    if (u.startsWith(SITE)) { const f0 = path.resolve('dist', decodeURIComponent(new URL(u).pathname).replace(/^\/+/, '')), f = !fs.existsSync(f0) && fs.existsSync(f0 + '.html') ? f0 + '.html' : f0; return fs.existsSync(f) && fs.statSync(f).isFile() ? route.fulfill({ status: 200, contentType: types[f.split('.').pop()] || 'application/octet-stream', body: fs.readFileSync(f) }) : route.fulfill({ status: 404, body: 'not found' }); }
     const face = typeAnswer(u); if (face) return route.fulfill(face);
     return route.abort();
   });

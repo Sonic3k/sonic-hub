@@ -251,22 +251,6 @@ def vm_lanho():
     for r, a in L:
         x, y = 128 + r * math.cos(a), 128 + r * math.sin(a); b = a + g.normal(0, .8); l = g.uniform(13, 21); w = l * .27; v = g.uniform(.62, 1.14); c = tuple(int(min(255, q * v)) for q in ((104, 134, 58) if g.random() < .72 else (132, 156, 70))); t = np.linspace(0, 1, 9); m = np.stack([x + np.cos(b) * l * (t - .5), y + np.sin(b) * l * (t - .5)], 1); o = np.array([-math.sin(b), math.cos(b)]); W = (w * np.sin(t * math.pi) ** .8)[:, None]; d.polygon([(float(p) * k, float(q) * k) for p, q in np.vstack([m + o * W, (m - o * W)[::-1]])], fill=c); d.line([tuple(m[1] * k), tuple(m[-2] * k)], fill=tuple(int(q * .82) for q in c), width=k)
     a = np.asarray(im.resize((n, n), Image.LANCZOS), np.float32); save('vm_lanho', bleed(a[..., :3], a[..., 3]), a[..., 3], 86)
-@tex
-def vm_hoabui():
-    """four tufts for the beds, side by side: red salvia, yellow marigolds, pink periwinkle, purple cockscomb"""
-    k = 3; W, H = 512, 256; im = Image.new('RGBA', (W * k, H * k), (62, 88, 44, 0)); d = ImageDraw.Draw(im); g = rng(910); E = lambda x, y, r, c, f=1.: d.ellipse([(x - r) * k, (y - r * f) * k, (x + r) * k, (y + r * f) * k], fill=c)
-    for i in range(4):
-        ox = 128 * i + 64
-        for _ in range(130):
-            x, y = ox + g.normal(0, 27), 256 - g.uniform(0, 1) ** .8 * 170; x = np.clip(x, ox - 56, ox + 56); b = g.uniform(0, TAU); l = g.uniform(16, 28); v = g.uniform(.6, 1.1); c = tuple(int(q * v) for q in (84, 124, 54)); t = np.linspace(0, 1, 8); m = np.stack([x + np.cos(b) * l * (t - .5), y + np.sin(b) * l * (t - .5)], 1); o = np.array([-math.sin(b), math.cos(b)]); w = (l * .24 * np.sin(t * math.pi) ** .8)[:, None]; q = np.vstack([m + o * w, (m - o * w)[::-1]]); q[:, 0] = np.clip(q[:, 0], 128 * i + 2, 128 * i + 126); d.polygon([(float(a) * k, float(e) * k) for a, e in q], fill=c)
-        F = sorted([(ox + g.uniform(-46, 46), g.uniform(26, 120)) for _ in range((9, 11, 18, 8)[i])], key=lambda q: q[1])
-        for x, y in F:
-            v = g.uniform(.85, 1.1); C_ = lambda r_, g_, b_: (int(min(255, r_ * v)), int(min(255, g_ * v)), int(min(255, b_ * v)))
-            if i == 0: d.line([(x * k, (y + 60) * k), (x * k, y * k)], fill=(96, 40, 34), width=2 * k); [E(x + g.uniform(-6, 6), y + j * 5.2, 5.2 - .12 * j, C_(206, 34, 30)) for j in range(11)]
-            elif i == 1: r = g.uniform(11, 15); E(x, y, r, C_(206, 138, 22), .8); E(x, y - 1, r * .78, C_(232, 172, 36), .8); [E(x + r * .8 * math.cos(a), y + r * .62 * math.sin(a), r * .26, C_(240, 188, 52)) for a in np.linspace(0, TAU, 11)[:-1]]; E(x, y - 1, r * .34, C_(214, 134, 20), .8)
-            elif i == 2: r = g.uniform(8, 10); [E(x + r * .72 * math.cos(a), y + r * .60 * math.sin(a), r * .50, C_(222, 120, 160)) for a in np.linspace(0, TAU, 6)[:-1]]; E(x, y, 2, (250, 236, 200))
-            else: d.line([(x * k, (y + 60) * k), (x * k, y * k)], fill=(90, 50, 80), width=2 * k); [E(x + g.uniform(-7, 7), y + j * 4.6, 6.4 - .3 * j, C_(142, 66, 142)) for j in range(9)]
-    a = np.asarray(im.resize((W, H), Image.LANCZOS), np.float32); save('vm_hoabui', bleed(a[..., :3], a[..., 3]), a[..., 3], 86)
 cell('vm_nguoi', 512, 512, cnao=(0, 0, 256, 512), cnmat=(256, 0, 384, 128), cnmat2=(384, 0, 512, 128), cnbang=(256, 128, 352, 264), cntoc=(384, 128, 448, 192), cnda=(448, 128, 512, 192), cntrang=(384, 192, 448, 256), cnden=(448, 192, 512, 256), cndo=(256, 272, 320, 336), cnhoa=(320, 272, 512, 512))
 @tex
 def vm_nguoi():

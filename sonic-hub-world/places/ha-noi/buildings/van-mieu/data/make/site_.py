@@ -14,38 +14,39 @@ def core(g):
     # ── the forecourt: two lawns behind low kerbs, an iron fence on a brick foot, the four pillars ──
     for u0, v0, u1, v1 in ((-28.2, -21.8, -5.2, -7.4), (4.6, -22.4, 28.0, -8.4)):
         q = [(u0 + 1, v0), (u1 - 1, v0), (u1, v0 + 1), (u1, v1 - 1), (u1 - 1, v1), (u0 + 1, v1), (u0, v1 - 1), (u0, v0 + 1)]; g.poly(q, 'co', G0 + .10, .12, 'dabac', 5); g.edge([(a + (.3 if a < (u0 + u1) / 2 else -.3), b + (.3 if b < (v0 + v1) / 2 else -.3)) for a, b in q], .22, closed=True)
-    for a, b in ((-31.9, -6.3), (6.3, 30.4)): c, d = -25.6 - (a + 32) * .033, -25.6 - (b + 32) * .033; g.wall([(a, c), (b, d)], .52, .34, 'vo', 'dacu', G0 - .02, .07, .03); g.ribbon([(a + (b - a) * k / 16, c + (d - c) * k / 16) for k in range(17)], G0 + .55, G0 + 2.15, 'rao'); [g.box(a + (b - a) * k / 5 - .16, G0, -(c + (d - c) * k / 5) - .16, a + (b - a) * k / 5 + .16, G0 + 2.3, -(c + (d - c) * k / 5) + .16, 'sat', r=.02, skip='y', lm=0) for k in range(6)]
-    for q, k in ((W1[:2], 12), (E1[:2], 12)): (a, b), (c, d) = q; b += .4; d -= .4 if q is W1[:2] else 0; g.wall([(a, b), (c, d)], .52, .34, 'vo', 'dacu', G0 - .02, .07, .03); g.ribbon([(a + (c - a) * i / k, b + (d - b) * i / k) for i in range(k + 1)], G0 + .55, G0 + 2.15, 'rao')
+    for a, b in ((-31.9, -6.3), (6.3, 30.4)): c, d = -25.6 - (a + 32) * .033, -25.6 - (b + 32) * .033; g.wall([(a, c), (b, d)], .52, .34, 'vo', 'reu', G0 - .02, .07, .03); g.ribbon([(a + (b - a) * k / 16, c + (d - c) * k / 16) for k in range(17)], G0 + .55, G0 + 2.15, 'rao'); [g.box(a + (b - a) * k / 5 - .16, G0, -(c + (d - c) * k / 5) - .16, a + (b - a) * k / 5 + .16, G0 + 2.3, -(c + (d - c) * k / 5) + .16, 'sat', r=.02, skip='y', lm=0) for k in range(6)]
+    for q, k in ((W1[:2], 12), (E1[:2], 12)): (a, b), (c, d) = q; b += .4; d -= .4 if q is W1[:2] else 0; g.wall([(a, b), (c, d)], .52, .34, 'vo', 'reu', G0 - .02, .07, .03); g.ribbon([(a + (c - a) * i / k, b + (d - b) * i / k) for i in range(k + 1)], G0 + .55, G0 + 2.15, 'rao')
     for u, s, h, top in ((-3.05, .86, 5.0, 'nghe'), (.95, .86, 5.0, 'nghe'), (-6.0, .68, 3.7, 'phuong'), (3.9, .68, 3.7, 'phuong')):
-        with g.uv(0, -26.6): cotvuong(g, u, 0, 0, s, h, 'xam', ('doi3' if u < 0 else 'doi4') if s > .8 else None, top, (1, -1), quay=(55 if u < -1 else -55) if top == 'nghe' else 45)
+        with g.uv(0, -26.6): cotvuong(g, u, 0, 0, s, h, 'voitru', ('doi3' if u < 0 else 'doi4') if s > .8 else None, top, (1, -1), quay=(55 if u < -1 else -55) if top == 'nghe' else 45)
     for u in (-25.5, 23.5):                                        # the two "dismount" steles under their little stone roofs, on the pavement
         with g.uv(u, -30.6, ry=0): g.box(-1.0, 0, -.8, 1.0, .35, .8, 'da', r=.02, skip='y'); [g.box(sx * .78 - .12, .35, sz * .58 - .12, sx * .78 + .12, 2.0, sz * .58 + .12, 'da', skip='yY', lm=0) for sx in (-1, 1) for sz in (-1, 1)]; g.box(-.42, .35, -.10, .42, 1.75, .10, 'dabia', r=.02, skip='y', lm=10); g.box(-1.0, 2.0, -.8, 1.0, 2.16, .8, 'da', r=.02, lm=5); g.roof(1.15, .95, 2.16, 2.95, r=.7, tg=.3, lift=.18, out=.06, mat='xam', under='xam', nu=10, nv=3, ridge='voicu', rw=.12, rh=.14, tip=.2, lm=6, mep='xam')
     # ── the great gate, the walls to either side ──
     with g.uv(0, 0): tamquan(g)
-    g.wall([(-31.75, -2.1), (-7.4, -2.05)], 1.78, .42, 'vo', 'dacu', G0 - .02, .10, .05, cap='mai'); g.wall([(7.4, -2.05), (31.55, -2.5)], 1.78, .42, 'vo', 'dacu', G0 - .02, .10, .05, cap='mai')
-    g.wall(W1[2:], 1.72, .42, 'vo', 'dacu', G0 - .02, .10, .05, cap='mai'); g.wall(E1[2:], 1.72, .42, 'vo', 'dacu', G0 - .02, .10, .05, cap='mai')
+    g.wall([(-31.75, -2.1), (-7.4, -2.05)], 1.78, .42, 'vo', 'reu', G0 - .02, .10, .05, cap='mai'); g.wall([(7.4, -2.05), (31.55, -2.5)], 1.78, .42, 'vo', 'reu', G0 - .02, .10, .05, cap='mai')
+    g.wall(W1[2:], 1.72, .42, 'vo', 'reu', G0 - .02, .10, .05, cap='mai'); g.wall(E1[2:], 1.72, .42, 'vo', 'reu', G0 - .02, .10, .05, cap='mai')
     # ── the first two courts ──
     H = [(-1.32, 5.2), (-1.0, 59.2)]; g.way([(0, 3.9), (.2, 6), (AX['dtm'], 60.3)], 2.7, 'gach'); g.way([(-12.9, 7.0), (-12.9, 39.4), (-14.8, 42.2), (-14.7, 69.0)], 1.7, 'gach'); g.way([(15.0, 7.0), (15.4, 40.4), (17.2, 43.0), (18.2, 69.0)], 1.7, 'gach'); g.way([(-12.9, 6.3), (15.0, 6.3)], 2.2, 'gach')
     g.way([(-14.7, 51.2), (17.7, 50.6)], 1.7, 'gach', G0 + .032)
     for u, v in ((-11.5, 51.4), (14.3, 50.7)): g.way([(u + 2.5 * math.cos(a), v + 2.5 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)[:-1]], 1.5, 'gach', G0 + .036, closed=True); g.edge([(u + 1.65 * math.cos(a), v + 1.65 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)[:-1]], .22, closed=True)
     for s in (-1, 1): g.hedge([(s * 1.72 + (.1 if 1 else 0), 8.0), (AX['dtm'] * .86 + s * 1.72, 49.4)]); g.hedge([(AX['dtm'] * .95 + s * 1.72, 52.2), (AX['dtm'] + s * 1.72, 58.8)])
     for pts in ([(-11.8, 8.2), (-11.8, 39.6), (-13.6, 42.5), (-13.6, 47.8)], [(-14.0, 8), (-14.0, 40.0), (-15.9, 42.8), (-15.8, 61.8)], [(13.9, 8.2), (14.2, 40.2), (16.1, 43.0), (16.2, 47.8)], [(16.1, 8), (16.5, 40.5), (18.3, 43.4), (19.1, 61.5)], [(-13.6, 53.6), (-13.5, 61.8)], [(16.6, 53.4), (17.0, 61.6)]): g.edge(pts)
-    aovuong(g, *AO1, lily=9); aovuong(g, *AO2, lily=9); g.way([(AO1[2] + 1.0, 16.2), (AO1[2] + 1.0, 39.6)], .9, 'gach', G0 + .02); g.way([(AO2[0] - 1.0, 17.2), (AO2[0] - 1.0, 40.6)], .9, 'gach', G0 + .02)
+    aovuong(g, *AO1, giua=(('e', 11.0), ('w', 11.0)), lily=9); aovuong(g, *AO2, giua=(('e', 11.0), ('w', 11.0)), lily=9); g.way([(AO1[2] + 1.0, 16.2), (AO1[2] + 1.0, 39.6)], .9, 'gach', G0 + .02); g.way([(AO2[0] - 1.0, 17.2), (AO2[0] - 1.0, 40.6)], .9, 'gach', G0 + .02)
     with g.uv(AX['dtm'], 63.0): daitrung(g)
-    a, b = AX['dtm'] - 3.7, AX['dtm'] + 3.7; tuongtrang(g, (-15.9, 63.2), (-31.0, 63.8)); tuongtrang(g, (a, 63.0), (-13.4, 63.1)); tuongtrang(g, (b, 62.8), (17.2, 62.5)); tuongtrang(g, (19.4, 62.4), (34.1, 61.9))
+    a, b = AX['dtm'] - 3.7, AX['dtm'] + 3.7; tuonglancan(g, (-15.9, 63.2), (-31.0, 63.8)); tuonglancan(g, (a, 63.0), (-13.4, 63.1)); tuonglancan(g, (b, 62.8), (17.2, 62.5)); tuonglancan(g, (19.4, 62.4), (34.1, 61.9))
     with g.uv(-14.65, 63.1): congvom(g, 1.15, 1.18, 2.75, .55, False, 'b_dat')
     with g.uv(18.3, 62.45): congvom(g, 1.15, 1.18, 2.75, .55, False, 'b_thanh')
     g.way([(AX['dtm'], 65.7), (AX['kvc'], 107.0)], 2.7, 'gach'); g.way([(-14.7, 68.6), (18.2, 68.0)], 1.7, 'gach', G0 + .034); g.way([(-13.1, 69.2), (-13.0, 101.2)], 1.6, 'gach'); g.way([(17.5, 68.5), (17.6, 101.2)], 1.6, 'gach'); g.way([(-15.7, 111.6), (-15.8, 103.0), (-14.2, 101.3), (16.0, 101.0), (17.8, 103.0), (17.5, 111.6)], 1.8, 'gach', G0 + .034)
     for s in (-1, 1): g.hedge([(AX['dtm'] + s * 1.72, 70.2), (AX['dtm'] * .3 + AX['kvc'] * .7 + s * 1.72, 99.6)]); g.hedge([(AX['kvc'] + s * 1.72, 102.6), (AX['kvc'] + s * 1.72, 106.4)])
     for pts in ([(-12.0, 70.0), (-11.9, 99.6)], [(-14.2, 70.4), (-14.1, 100)], [(16.4, 70.0), (16.5, 99.6)], [(18.6, 69.6), (18.7, 100)], [(-14.4, 110.8), (-14.4, 103.6), (-13.4, 102.6), (-2.2, 102.4)], [(2.6, 102.3), (15.4, 102.2), (16.4, 103.6), (16.2, 110.8)]): g.edge(pts)
-    aovuong(g, *AO3, lily=7); aovuong(g, *AO4, lily=7)
+    aovuong(g, *AO3, giua=(('e', 11.0), ('w', 11.0)), lily=7); aovuong(g, *AO4, giua=(('e', 11.0), ('w', 11.0)), lily=7)
     with g.uv(AX['kvc'], 110.6): khue(g)
-    for a, b in (((AX['kvc'] - 2.5, 112.35), (-14.5, 112.15)), ((-16.9, 112.35), (-40.4, 112.3)), ((AX['kvc'] + 2.5, 112.55), (16.4, 112.3)), ((18.7, 112.3), (36.1, 112.0))): g.wall([a, b], 1.85, .46, 'vo', 'dacu', G0 - .02, .11, .05, cap='mai')
+    for a, b in (((AX['kvc'] - 2.5, 112.35), (-14.5, 112.15)), ((-16.9, 112.35), (-40.4, 112.3)), ((AX['kvc'] + 2.5, 112.55), (16.4, 112.3)), ((18.7, 112.3), (36.1, 112.0))): g.wall([a, b], 1.85, .46, 'vo', 'reu', G0 - .02, .11, .05, cap='mai')
     for u, b in ((-15.7, 112.25), (17.55, 112.3)):
         with g.uv(u, b): congvom(g, 1.25, 1.2, 2.95, .62, True)
     # ── the well, its flowers and its paths, the four rows of steles ──
-    aovuong(g, *GIENG, y=-.48, water='nuoc', cua=(('e', 12.8), ('w', 12.8)))
-    for u0, u1 in ((-15.8, -12.9), (15.2, 18.1)): g.poly(quadr(u0, 116.9, u1, 130.0), 'co', G0 + .03, .05, 'dabac', 5); g.poly(quadr(u0, 132.8, u1, 146.4), 'co', G0 + .03, .05, 'dabac', 5); [g.edge(quadr(u0 + .1, a, u1 - .1, b), .2, closed=True) for a, b in ((117.0, 129.9), (132.9, 146.3))]
+    aovuong(g, *GIENG, y=-.48, water='nuoc', cua=(('e', 12.8), ('w', 12.8)), giua=(('s', 10.25), ('s', 16.85), ('n', 10.25), ('n', 16.85)))
+    for u0, u1 in ((-15.0, -12.5), (14.8, 17.3)):       # (what grows in them: bay.py)
+        g.poly(quadr(u0, 116.9, u1, 130.0), 'co', G0 + .03, .05, 'dabac', 5); g.poly(quadr(u0, 132.8, u1, 146.4), 'co', G0 + .03, .05, 'dabac', 5)
     g.poly(quadr(-12.6, 113.0, -2.6, 114.6), 'co', G0 + .02, .04, 'dabac', 5); g.poly(quadr(3.4, 113.0, 15.0, 114.6), 'co', G0 + .02, .04, 'dabac', 5); g.poly(quadr(-22.0, 149.8, -5.4, 157.2), 'co', G0 + .04, .06, 'dabac', 5); g.poly(quadr(3.6, 148.8, 19.2, 156.8), 'co', G0 + .04, .06, 'dabac', 5); [g.edge(q, .2, closed=True) for q in (quadr(-21.9, 149.9, -5.5, 157.0), quadr(3.7, 148.9, 19.1, 156.6))]
     ROW = [(23.4, 121.5, 1), (29.2, 121.5, 1), (23.8, 145.9, 1), (29.6, 145.9, 1), (-25.2, 122.6, -1), (-31.0, 122.8, -1), (-24.8, 145.2, -1), (-30.4, 145.4, -1)]
     for u, v, s in ROW:                                            # (they face the well: forty-one on either side)
@@ -73,11 +74,11 @@ def core(g):
     tuongtrang(g, (-3.7, 221.0), (-27.0, 221.0)); tuongtrang(g, (-29.6, 221.0), (-38.3, 221.1)); tuongtrang(g, (3.7, 221.2), (24.8, 221.1)); tuongtrang(g, (27.2, 221.1), (38.7, 222.0))
     for u in (-28.3, 26.0):
         with g.uv(u, 221.05): congvom(g, 1.2, 1.18, 2.7, .55, False)
-    g.wall(W3[1:], 1.72, .42, 'vo', 'dacu', G0 - .02, .10, .05, cap='mai')
+    g.wall(W3[1:], 1.72, .42, 'vo', 'reu', G0 - .02, .10, .05, cap='mai')
     # the two gates to the streets either side of the last court
     for u, v, ry in ((-38.5, 225.2, 90), (39.0, 226.1, 90)):
         with g.uv(u, v, ry=ry): congvom(g, 1.5, 1.35, 2.9, .55, False)
-    g.wall(W5, 1.75, .42, 'vo', 'dacu', G0 - .02, .10, .05, cap='mai'); g.wall([(39.1, 230.1), (39.0, 227.6)], 1.75, .42, 'vo', 'dacu', G0 - .02, .10, .05, cap='mai')
+    g.wall(W5, 1.75, .42, 'vo', 'reu', G0 - .02, .10, .05, cap='mai'); g.wall([(39.1, 230.1), (39.0, 227.6)], 1.75, .42, 'vo', 'reu', G0 - .02, .10, .05, cap='mai')
     # lanterns of stone along the ways, benches
     for u, v in ((-2.6, 12), (2.7, 12), (-2.4, 26), (3.0, 26), (-2.2, 40), (3.3, 40), (-1.0, 74), (4.0, 74), (-1.3, 88), (3.6, 88), (-10.8, 109), (12.6, 109), (-4.6, 104.6), (5.2, 104.6), (-9.6, 148.6), (8.4, 147.6)):
         with g.uv(u, v): g.longdinh(0, 0, 0, 1.15)
