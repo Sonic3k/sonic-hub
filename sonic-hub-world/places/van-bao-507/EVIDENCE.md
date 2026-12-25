@@ -216,9 +216,10 @@ block of flats, by the outline the map has of it: ten metres off, yellow, its fl
 What the street looked like in 2013 where only the pictures of 2017 exist is a guess.
 
 - **The block's front** (Street View, April 2017, from four spots): the cages, awnings, glazing and washing of each flat and
-  storey; 507's own cage and blinds after the film of 2013. The front garden under one roof of leaves, the lamp wrapped in
+  storey; 507's own cage and blinds after the film of 2013. The front under one roof of leaves, the lamp wrapped in
   creepers, the light tree in flower at the lane's mouth: the film, 255–262 s. The brick wall, the gap that is the second way
-  in, the telephone cabinet, the poles, the pavement of six-sided stones: Street View.
+  in, the telephone cabinet, the poles: Street View. The pavement: plain cement, patched and cracked, as his pictures of 3 February 2011 and 23 January 2012
+  and the film of June 2013 have it; the eight-sided blocks of April 2017 were laid later. What lies behind the wall: *The yard before the block*, below.
 - **Lane 32**: two concrete posts with cut tops, the blue sign, the white iron leaves, 20 m between number 34's wall and the
   block's south face. **Number 34**: its corner stands at 154.5° in the film and at 154.8° in Street View.
 - **North** (z −13…−35): the clinic's shutter, the café, number 37 with its steel gate, the porridge shop at 35, the pole with the meters and
@@ -235,9 +236,26 @@ What the street looked like in 2013 where only the pictures of 2017 exist is a g
   place), so it is not built.
 
 **May be later than 2013:** the shops of the north stretch and the grocer's, the gates of 37 and 39, washing and awnings of the other
-flats: Street View has no earlier drive, and in the film leaves cover them. **Guessed:** the rooms on the ground floor behind the garden and along the
+flats: Street View has no earlier drive, and in the film leaves cover them. **Guessed:** the rooms on the ground floor behind the yard and along the
 lane, the windows and doors of the pale house that closes lane 49 (the film has its green roof only), what the street looked like in 2013 north of z −35 and south of z 46, the low houses
 behind the white shop at its south end.
+
+## The yard before the block
+
+Between the ground floor's front and the old wall along Vạn Bảo lies **one wide floor of cement**, 19 m long and 6.5 to 7 m deep, a good 40 cm over the lane. (Until December 2026 a made-up garden of earth with sheds stood here.) It was measured on the
+street's own pictures, solved together with the block, through both gates and over the wall: April 2017 (four of them, ± 0.15 m where two agree), and September 2018, June 2019, October 2021, April 2022 and January 2026 for what the first do not show.
+
+- **The main gate** (from the lane): the ledge's edge at z 5.74 with its broken lip, two steps let into it 1.1 m wide, beside them the ramp for motorbikes with strips of iron across; to the right of it the wall's end.
+- **The small gate** in the wall: 1.2 m wide, an iron leaf, the floor falling to it, an apron of cement out to the pavement. The wall bay by bay: brick posts, the pierced bays, the plaster fallen off where the pictures have it (`data/make/yardwalltex.py`), its foot not straight but bent
+  as measured, 1.70 m high.
+- **Along the ground floor**: the kitchen's opening, the red door and the window with green shutters of the southern dwelling, whose wall stands a metre behind the galleries' edge; a rust-red folding gate, a grey door, white folding gates, a green door north of it; over them roofs of cement sheet and green sheet, one
+  yellow, striped awnings, a canvas on poles.
+- **In June 2013**: the film (257 s) shows an orange sheet over the wall between the lamp and the small gate, seen through the leaves; the pictures from the air of September 2012 and November 2013 a pale strip of roof along the wall and the floor's middle open. So a shelter of pale sheet stands along the wall from z −4.7 to 1.3, the orange sheet over it, and the middle is bare.
+- What stands in it (blue plastic chairs and low tables, motorbikes, washing on its lines, pots, a gas bottle) is of the kind the pictures show there in other years, not where it was on a day.
+
+- **The stencils on the wall** (who drills and cuts concrete, in blue, washed out) are of the kind and in the bays April 2017 has them; the figures under them are nobody's: they cannot be read.
+
+**Guessed:** what burns there after dark (a tube over the kitchen, a bulb over the red folding gate, one in the room behind the white one, one under the roof for the motorbikes); the kinds of doors on the ground floor and the eatery at the corner by the lane in 2013. No picture of that year shows them; they were taken from April 2017 on.
 
 ## Further off
 
@@ -261,4 +279,5 @@ white and blue block, which our own stair hides in the film (painted from the fl
 measuring in the films, `data/geo/` with the map and the street panoramas. They read the films and photographs from a working folder that is not in the repository; they are kept so that a
 later change starts from the same numbers. In short: shapes (`flatall.py` with the year of a set, `block32.py`, `quarter.py`) →
 `bake_flat.py <set>`, `bake_desk.py` and `bake_out.py` → `.glow` and `.webp` files → `ship.py`, `ship_hn.py` (through `refit.py`: what was set after the light was made) into `world/`,
-`solids_js.py` for what stops the walker.
+`solids_js.py` for what stops the walker. The yard before the block and the pavement at its wall were looked at a second time by themselves, five times as long
+(`yardlight.py`, between `bake_out.py` and `ship_one.py`): one walks there, and under its roofs the first light had grain.

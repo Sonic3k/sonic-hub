@@ -322,6 +322,15 @@ def wl(k, w, h):
         for i in range(nx):
             c = np.array([[X[j, i], Y[j, i]], [X[j, i + 1], Y[j, i + 1]], [X[j + 1, i + 1], Y[j + 1, i + 1]], [X[j + 1, i], Y[j + 1, i]]]); m = c.mean(0); c = m + (c - m) * .86; k.quad(*[(x, max(.01, y), .018) for x, y in c], ('concrete#c2bdb0', 'concrete#aaa69b', 'concrete#d6d0c2', 'concrete#bfb2a2')[int(g.integers(4))], lm=0)
     b_ = 'bar#3f6a58'; upright(k, np.arange(.10, w - .02, .15), y1 + .09, h - .10, -.16, .009, b_); level(k, 0, w, [y1 + .22, h - .10], -.156, .016, b_); k.box(.0, y1 + .09, -.19, .05, h, -.13, 'mt#3f6a58', lm=0, skip='y')
+@mod('w_rings', 'wall', w=2.35, h=.52, open=1)
+def wl(k, w, h):
+    """the railing on the stone of Kim Mã's wall (laid out squarely from the lower road, 4/2017): between square posts panels of thin iron, rings under the top rail an arm's length apart, below them two close rows of rings, a bar in the middle"""
+    I, a, b = 'bar#73787e', .115, w - .068; k.box(0, 0, -.0225, .045, h, .0225, 'mt#868c93', lm=4, skip='y'); y0, y1, y2 = .085, .37, .50; upright(k, [a, (a + b) / 2, b], 0, y2, 0, .008, I); level(k, a, b, [y0, y1, y2], 0, .007, I); level(k, .045, a, [y0, y1], 0, .006, I); level(k, b, w, [y0, y1], 0, .006, I)
+    def ring(cx, cy, r, n=9, t=.0055):
+        q = np.linspace(0, 2 * np.pi, n + 1); [k.quad(*[(cx + (r + d) * math.cos(u), cy + (r + d) * math.sin(u), 0) for u, d in ((q[i], -t), (q[i], t), (q[i + 1], t), (q[i + 1], -t))], I, lm=0) for i in range(n)]
+    n = 17; s = (b - a) / n; H = (y1 - y0) / 2
+    for i in range(n): [ring(a + s * (i + .5), y0 + H * (j + .5), .062) for j in (0, 1)]
+    for i in range(5): ring(a + (b - a) * (i + .5) / 5, (y1 + y2) / 2, .060)
 # ─── a building going up ───
 # The city of 2013 stood full of them: a raw frame of concrete, floor over floor, wrapped in green net on steel scaffolding from the third floor up, bricked in from below. Nothing glazed, nothing lit but a bulb.
 RAW = 'concrete#dcd8ce'; NW, NH = 4.3, 3.4

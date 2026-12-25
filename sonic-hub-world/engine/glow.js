@@ -18,6 +18,8 @@ import * as GROUND from './ground.js';
 export const RANGE = 16;
 /** how the camera balances its white: what all light read here is multiplied by (a place sets it with the hour and the room it is seen from; 1, 1, 1: as it is) */
 export const WHITE = { value: new THREE.Vector3(1, 1, 1) };
+/** how an eye that has got used to the shade sees into it: what is darker than y is brought nearer to it, by the power x (0: as written down) */
+export const LIFT = { value: new THREE.Vector2(0, 1) };
 /** no light brighter than this is drawn (only while a room's mirror picture is taken: a patch of sun in it would turn every varnish white) */
 const CAP = { value: 1e6 };
 const PAD = 'GLOW';
@@ -89,7 +91,7 @@ vLm = aLm; vVl = aVl;
 vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
 `;
 const F_HEAD = `
-uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror, uCap; uniform vec3 uEye0, uBox0, uBox1, uWhite;
+uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror, uCap; uniform vec3 uEye0, uBox0, uBox1, uWhite; uniform vec2 uLift;
 centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;
 vec3 glowHere() {
   vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715)); float n = fract(52.9829189 * fract(h.x + h.y));
@@ -101,7 +103,7 @@ vec3 glowHere() {
   }
 #endif
   q += (n - 0.5) / 255.0;                                                         // the steps of what is written down, broken up
-  return (exp2(max(q, 0.0) * ${RANGE.toFixed(1)}) - 1.0) * uGlow;
+  vec3 g = (exp2(max(q, 0.0) * ${RANGE.toFixed(1)}) - 1.0) * uGlow; if (uLift.x > 0.0) g *= pow(max(uLift.y / max(dot(g, vec3(0.30, 0.59, 0.11)), 1e-4), 1.0), uLift.x); return g;
 }
 `;
 const F_BODY = `
@@ -170,7 +172,7 @@ export function glow(base, name, o = {}) {
     m.envMapIntensity = d.shine ?? 1; m.vertexColors = !!d.tint; m.userData.glow = d; if (d.lamp) m.userData.lampGlow = d.lamp;
     if (d.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -d.offset; m.polygonOffsetUnits = -d.offset; }
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, U, { uWhite: WHITE, uCap: CAP, uMirror: z.uMirror, uGlowRef: z.uGlowRef, uEye0: z.uEye0, uBox0: z.uBox0, uBox1: z.uBox1 }); if (d.sway) sh.uniforms.uSway = { value: new THREE.Vector4(...d.sway) };
+      Object.assign(sh.uniforms, U, { uWhite: WHITE, uLift: LIFT, uCap: CAP, uMirror: z.uMirror, uGlowRef: z.uGlowRef, uEye0: z.uEye0, uBox0: z.uBox0, uBox1: z.uBox1 }); if (d.sway) sh.uniforms.uSway = { value: new THREE.Vector4(...d.sway) };
       const lies = liesAs(d); if (lies) { Object.assign(sh.uniforms, soil); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + GROUND.BODY); }
       const def = d.sway ? '#define GLOW_SWAY\n' : '';
       sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>' + V_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>' + V_BODY);

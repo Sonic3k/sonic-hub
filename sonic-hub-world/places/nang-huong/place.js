@@ -1,5 +1,5 @@
-/* The family's flat at Nàng Hương, 583 Nguyễn Trãi, from the day it was handed over in August 2013 to the weeks it was emptied in February 2023, in six stretches of time
-   (meta.js: `phases`), each drawn after the photographs taken in it. The rooms were made beforehand (dist/world/nang-huong/: a set of shapes for each time, and how light fell in it at
+/* The family's flat at Nàng Hương, 583 Nguyễn Trãi, from the day it was handed over in August 2013 to February 2023, when it stood swept out, in six stretches of time
+   (meta.js: `phases`), each drawn after the photographs taken in it and, from 2017 on, after two films of 2/2023. The rooms were made beforehand (dist/world/nang-huong/: a set of shapes for each time, and how light fell in it at
    each hour, followed from wall to wall — engine/glow.js reads them); here is only what comes and goes: which set, the television, the clock's hands, the fairy lights of the first Tết,
    how the eye opens from room to room, what is seen from the windows.
    It is a place of its own, and the inside behind the lifts of tower CT1 in the world of Hà Nội (places/ha-noi/buildings/nang-huong). */
@@ -52,15 +52,18 @@ export default {
   /** Builds the flat as it was in a phase (and again after it was disposed: nothing is kept between builds). */
   build({ scene, shared, ctx, renderer, phase }) {
     const at = meta.phases.some(p => p.id === phase) ? phase : meta.start, base = filesOf('nang-huong'), id = setOf(at), box = ([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 });
-    shared.solids.push(...SOLIDS[at].map(box)); const of = P.DOTS_OF[at] || {};
+    shared.solids.push(...SOLIDS[at].map(box)); P.viewsAt(at); const of = P.DOTS_OF[at] || {};
     for (const [k, d] of Object.entries(P.DOTS)) { const q = of[k] === undefined ? d : of[k]; if (q) ctx.hot.push({ id: k === 'cua-ra' && ctx.entered ? 'ra-ngoai' : k, pos: q.slice(0, 3), r: q[3] }); }
     film(renderer, true);
-    let gone = false, hour = ctx.hour, on = false, tv = false, stale = false, eye = 1, life = null;
+    let gone = false, hour = ctx.hour, on = false, tv = null, stale = false, eye = 1, life = null;
     const g = kept && kept.id === id ? kept.g : glow(base, id, { hour, quiet: true }); if (kept && kept.g === g) kept = null; const out = glow(base, VIEW[at], { hour, quiet: true });
     g.group.visible = out.group.visible = false; scene.add(out.group, g.group);
-    const tvs = () => g.mats.filter(m => m.name === 'tvshow'), shine = () => { for (const m of tvs()) m.emissiveIntensity = tv ? 1.1 : 0; };
+    /* the television: on by itself only on the evening it was photographed (4/7/2014), until he touches it */
+    const tvs = () => g.mats.filter(m => m.name === 'tvshow'), lit = () => tv ?? (at === 'he14' && hour === 'toi'), shine = () => { for (const m of tvs()) m.emissiveIntensity = lit() ? 1.1 : 0; };
+    /* the blind that was let down of an evening (summer 2014): by day it is drawn up, and the day's light was followed without it */
+    const night = h => g.group.traverse(o => { if (o.isMesh && o.material && o.material.name === 'nightcloth') o.visible = h === 'toi'; });
     function show() {
-      const of_ = hour; return Promise.all([g.setHour(of_), out.setHour(of_).catch(e => console.warn('the view did not come:', e && e.message || e))]).then(() => { if (gone || hour !== of_) return; if (!life) life = liven(g, at); g.group.visible = out.group.visible = true; on = true; life.setHour(of_); shine(); stale = true; }).catch(e => { if (!gone) console.warn('the rooms did not come:', e && e.message || e); });
+      const of_ = hour; return Promise.all([g.setHour(of_), out.setHour(of_).catch(e => console.warn('the view did not come:', e && e.message || e))]).then(() => { if (gone || hour !== of_) return; if (!life) life = liven(g, at); g.group.visible = out.group.visible = true; on = true; life.setHour(of_); night(of_); shine(); stale = true; }).catch(e => { if (!gone) console.warn('the rooms did not come:', e && e.message || e); });
     }
     let seen = show(); const d = new THREE.Vector3(), was = { x: 1e9, z: 0 }; let by = null;
     /* a camera carried from the bright balcony into the hall takes a moment to see: how open it is in each room, toward each side, and how it balances its white there come with the light */
@@ -75,7 +78,7 @@ export default {
       async settled() { let s; do { s = seen; await s; } while (s !== seen); return on; },
       setHour(h) { if (h === hour && on) return; hour = h; seen = show(); },
       /** a bright dot was touched; what comes back goes to the card as `extra` */
-      touch(k) { if (k === 'tivi') { tv = !tv; shine(); return tv; } if (k === 'dan') chord(); return undefined; },
+      touch(k) { if (k === 'tivi') { tv = !lit(); shine(); return tv; } if (k === 'dan') chord(); return undefined; },
       animate(dt, clock, cam) {
         film(renderer, !scene.userData.look); if (!on) return; g.tick(dt); if (life) life.animate(dt);
         if (stale && cam) { stale = false; g.mirror(renderer, scene, scene.children.filter(o => o.isSprite || (o.isMesh && o.renderOrder >= 19))); }

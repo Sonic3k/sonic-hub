@@ -340,8 +340,8 @@ M.update(glasswall=dict(map='glasswall', color='#ffffff', tile=[4, 4], rough=.18
 def quarter(year=2013, far=True):
     k = Kit(lm=1.5, seed=9, small=.3)
     from shops import shops; from vanbao import vanbao; from streetside import FX; from san import yard2
-    from ngo import beyond, base
-    for f in (street, tall, south, west, garden, yard2, shops, vanbao) + ((houses, skyline, base, beyond) if far else ()):
+    from ngo import beyond, base; from frontyard import frontyard
+    for f in (street, tall, south, west, garden, frontyard, yard2, shops, vanbao) + ((houses, skyline, base, beyond) if far else ()):
         with k.tagged(f.__name__), k.at(m=ME if f in (street, tall) else np.eye(4)): f(k)
     # north of 39 the row stands further from us than the film alone had it (geo/svc.py: the street picture taken before 37)
     for i, (t, *_) in enumerate(k.tags):

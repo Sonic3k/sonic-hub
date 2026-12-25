@@ -18,12 +18,12 @@ def portals():
     for w in (D.WCR, D.WSR): q((w[0], w[2], D.CR[1] - .16), (w[1] - w[0], 0, 0), (0, w[3] - w[2], 0))
     w = D.WPR; q((w[1], w[2], D.PR[3] + .16), (w[0] - w[1], 0, 0), (0, w[3] - w[2], 0))
     return o
-W_ = np.array([.96, 1.0, .97]); WARM = np.array([1.0, .80, .54]); T = np.array([.93, 1.0, 1.03])
+W_ = np.array([.96, 1.0, .97]); WARM = np.array([1.0, .80, .54]); T = np.array([.93, 1.0, 1.03]); LED = np.array([.86, 1.0, 1.6])      # LED: the small spots of kitchen and passage, much whiter than the hidden tubes (4/7/2014, 10/3/2015)
 def lamps(ph, id):
     """how strongly each kind of lamp gives light: {name: colour}"""
-    if id == 'sang': return {}
-    if id == 'chieu': return dict(screen=np.array([.5, .75, 1.]) * .05) if ph not in ('trong', 'n23') else {}
+    if id == 'sang': return dict(frost=np.array([.72, .93, 1.]) * .55)                                  # (the frosted door in the closet passage lets in the light of the window behind it)
+    if id == 'chieu': return dict(frost=np.array([.86, .92, .92]) * .40, **(dict(screen=np.array([.5, .75, 1.]) * .05, lapt=np.array([.5, .75, 1.]) * .05) if ph not in ('trong', 'n23') else {}))
     if ph == 'trong': return dict(covef=WARM * 7, chand=WARM * 9, bulb=WARM * 6)
-    if ph == 'n23': return dict(spot=T * 7, bulb=W_ * 3, wc=WARM * 6)
+    if ph == 'n23': return dict(spot=LED * 8, bulb=T * 12, covep=W_ * 22, wc=WARM * 6)
     c = WARM * np.array([1., 1.05, 1.0]) if ph == 'n19' else W_
-    return dict(coved=c * 22, covel=c * 22, covep=W_ * 16, spot=W_ * 26, hood=WARM * 5, screen=np.array([.6, .55, 1.]) * 2.4, bulb=T * 20, fairy=np.array([.35, .3, 1.]) * .5, altar=np.array([1., .3, .1]) * .3, down=WARM * 5, wc=WARM * 0)
+    return dict(coved=c * 22, covel=c * 22, covep=W_ * 45, spot=LED * 26, hood=np.array([1., .62, .25]) * (60 if ph != 'n16' else 0), screen=np.array([.6, .55, 1.]) * 2.4, lapt=np.array([.75, .82, 1.]) * .45, bulb=T * 20, fairy=np.array([.35, .3, 1.]) * .5, altar=np.array([1., .3, .1]) * .3, down=WARM * 5, wc=WARM * 0)
