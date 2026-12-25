@@ -2,11 +2,12 @@
 the shapes as the site has them (<world>/far.glow, pho.glow, ngo.glow, home.glow) and writes places/ha-noi/sight-table.js.
 
 From every three metres of ground on which one can stand between the houses, rays go out all round from the height of an eye; what they meet first is seen, and the leaves before it. Then the squares of ten metres that
-each set falls into are gathered into a few rooms, two at a time, always the two that cost least together (the triangles drawn for nothing against the calls that are saved), over all the places one stands at and eight ways to look. Whatever is not in the table is drawn."""
+each set falls into are gathered into a few rooms, two at a time, always the two that cost least together (the triangles drawn for nothing against the calls that are saved), over all the places one stands at and eight ways to look,
+a heavy frame counting for more than a light one. Whatever is not in the table is drawn."""
 import sys, os, json, time, subprocess, numpy as np; H_ = '/home/claude/hn/'; sys.path[:0] = [H_ + 'repo/sonic-hub-world/places/van-bao-507/data/make']
 import refit as RF; sys.path.insert(0, H_ + 'make'); import pack
 from embreex import rtcore_scene as rtcs; from embreex.mesh_construction import TriangleMesh
-G = -13.4; EYE = G + 1.52; SQ = 10.; STEP = 3.; BOX = (-150., -96., 60., 114.); ROOMS, MANY = dict(far=6, pho=5, ngo=9, home=1), 16000                    # (squares, steps, the ground looked over; the sets that fall into rooms and how many rooms each at the most, no more than twelve; meshes of fewer triangles are not cut)
+G = -13.4; EYE = G + 1.52; SQ = 10.; STEP = 3.; BOX = (-150., -96., 60., 114.); ROOMS, MANY = dict(far=6, pho=6, ngo=9, home=1), 16000                    # (squares, steps, the ground looked over; the sets that fall into rooms and how many rooms each at the most, no more than twelve; meshes of fewer triangles are not cut)
 PLAIN = ('ring', 'beyond', 'lotte')
 def load(w):
     P, S, L, M = [], [], [], []
@@ -73,21 +74,27 @@ def look(w):
         for b in (-1, 0, 1): more |= np.roll(f, (a, b), (0, 1))
     v = np.flatnonzero(there); m = more.reshape(len(at), -1); print('from those steps shows', ', '.join(f'{n} {100 * m[v, i].mean():.0f} %' for i, (n, _) in enumerate(plots))); return sets, wide.reshape(-1, N)[v], v, at, W, H, vw, vh, [n for n, _ in plots], m
 def gather(sets, near, v, at, W, H, vw, vh):
-    f, res, CALL = at[v], {}, 800 * 4                                                                                   # (what drawing one more room costs, in triangles: four heavy meshes, each a call of its own)
+    f, res, CALL, EDGE = at[v][:, [0, 2]], {}, 800 * 4, np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * SQ / 2             # (what drawing one more room costs, in triangles: four heavy meshes, each a call of its own)
+    def look_to(c, r):
+        """from every place, to each of eight sides: does a circle reach into the picture"""
+        way = c - f; d = np.hypot(way[:, 0], way[:, 1]); head = np.degrees(np.arctan2(way[:, 0], -way[:, 1])); half = 47 + np.degrees(np.arcsin(np.minimum(1, r / np.maximum(d, 1e-3)))); return np.concatenate([(np.abs((head - o + 180) % 360 - 180) < half) | (d < r) for o in range(0, 360, 45)])
+    def ring(c): q = (c[:, None] + EDGE[None]).reshape(-1, 2); mid = (q.min(0) + q.max(0)) / 2; return mid, np.hypot(*(q - mid).T).max()    # (a room is left out of a picture by the ball round all of it, so that one of scattered squares is nearly always drawn)
+    S_ = {}; heavy = np.zeros(8 * len(v))
+    for n, (u, base, tri) in sets.items(): c = np.stack([BOX[0] + (u % W + .5) * SQ, BOX[1] + (u // W + .5) * SQ], -1); S_[n] = c, np.stack([look_to(q, SQ * .7) for q in c], 1), np.tile(near[:, base:base + len(u)], (8, 1)); heavy += (S_[n][1] & S_[n][2]) @ tri
+    heavy /= heavy.mean()                                                                                                # (a frame that is heavy anyhow counts for as much more: it is there that one can afford no room for nothing)
     for n, (u, base, tri) in sets.items():
-        c = np.stack([BOX[0] + (u % W + .5) * SQ, BOX[1] + (u // W + .5) * SQ], -1); s = near[:, base:base + len(u)]; way = c[None] - f[:, [0, 2]][:, None]; r = np.hypot(way[..., 0], way[..., 1]); head = np.degrees(np.arctan2(way[..., 0], -way[..., 1])); half = 47 + np.degrees(np.arctan2(SQ * .7, np.maximum(r, 1)))
-        fr = np.concatenate([np.abs((head - o + 180) % 360 - 180) < half for o in range(0, 360, 45)]) | np.tile(r < SQ, (8, 1)); s8 = np.tile(s, (8, 1)); room = [[i] for i in range(len(u))]; SE = [s8[:, i] for i in range(len(u))]; FR = [fr[:, i] for i in range(len(u))]; TR = list(tri)
-        cost = lambda i: (TR[i] + CALL) * (SE[i] & FR[i]).sum(); c1 = [cost(i) for i in range(len(u))]; whole = sum(t * (a & b).sum() for t, a, b in zip(TR, SE, FR))
-        def pair(i, j): return (TR[i] + TR[j] + CALL) * ((SE[i] | SE[j]) & (FR[i] | FR[j])).sum() - c1[i] - c1[j]
+        c, fr, s8 = S_[n]; room = [[i] for i in range(len(u))]; SE = [s8[:, i] for i in range(len(u))]; FR = [fr[:, i] for i in range(len(u))]; TR = list(tri); whole = sum(t * (a & b).sum() for t, a, b in zip(TR, SE, FR))
+        cost = lambda t, s, r: (t + CALL) * (heavy * (s & r)).sum(); c1 = [cost(TR[i], SE[i], FR[i]) for i in range(len(u))]
+        def pair(i, j): return cost(TR[i] + TR[j], SE[i] | SE[j], look_to(*ring(c[room[i] + room[j]]))) - c1[i] - c1[j]
         PC = np.full((len(u), len(u)), np.inf)
         for i in range(len(u)):
             for j in range(i + 1, len(u)): PC[i, j] = pair(i, j)
         live = list(range(len(u)))
         while len(live) > 1 and (len(live) > ROOMS[n] or PC.min() < 0):
-            i, j = np.unravel_index(np.argmin(PC), PC.shape); room[i] += room[j]; SE[i] = SE[i] | SE[j]; FR[i] = FR[i] | FR[j]; TR[i] += TR[j]; c1[i] = cost(i); live.remove(j); PC[j] = np.inf; PC[:, j] = np.inf
+            i, j = np.unravel_index(np.argmin(PC), PC.shape); room[i] += room[j]; SE[i] = SE[i] | SE[j]; FR[i] = look_to(*ring(c[room[i]])); TR[i] += TR[j]; c1[i] = cost(TR[i], SE[i], FR[i]); live.remove(j); PC[j] = np.inf; PC[:, j] = np.inf
             for k in live:
-                if k != i: PC[min(i, k), max(i, k)] = pair(i, k)
-        drawn = [(SE[i] & FR[i]) for i in live]; print(n, len(u), 'squares,', f'{tri.sum() / 1000:.0f}k triangles; drawn in a frame: {whole / len(s8) / 1000:.0f}k square by square, {sum(TR[i] * q.sum() for i, q in zip(live, drawn)) / len(s8) / 1000:.0f}k in {len(live)} rooms ({sum(q.mean() for q in drawn):.1f} of them at a time); by looking alone {sum(TR[i] * FR[i].sum() for i in live) / len(s8) / 1000:.0f}k')
+                if k != i: PC[min(i, k), max(i, k)] = pair(min(i, k), max(i, k))
+        drawn = [(SE[i] & FR[i]) for i in live]; mine = sum(TR[i] * q for i, q in zip(live, drawn)) / 1000; print(n, len(u), 'squares,', f'{tri.sum() / 1000:.0f}k triangles; drawn in a frame: {whole / len(s8) / 1000:.0f}k square by square, {mine.mean():.0f}k in {len(live)} rooms ({sum(q.mean() for q in drawn):.1f} of them at a time), in one of a hundred over {np.percentile(mine, 99):.0f}k; by looking alone {sum(TR[i] * FR[i].sum() for i in live) / len(s8) / 1000:.0f}k')
         of = np.full(W * H, -1); mask = np.zeros(len(at), int)
         for q, i in enumerate(sorted(live, key=lambda i: -TR[i])):
             of[u[room[i]]] = q; shows = near[:, base + np.array(room[i])].any(1); mask[v] |= shows.astype(int) << q; print('   room', q, f'{TR[i] / 1000:.0f}k', len(room[i]), 'squares, middle', np.round(c[room[i]].mean(0)).astype(int).tolist(), 'seen from', f'{100 * shows.mean():.0f} %')
