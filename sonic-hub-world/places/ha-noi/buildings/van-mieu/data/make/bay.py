@@ -12,14 +12,14 @@ def la(g, c, r, n, s=.55, tint=None, seed=0, mat='leaves', up=.35):
 def bon(g, w=1.0, d=.62, h=.36, mat='da'):
     """a stone basin on two carved feet"""
     [g.box(sx * w * .30 - .09, 0, -d * .42, sx * w * .30 + .09, .11, d * .42, mat, r=.02, skip='yY', lm=0) for sx in (-1, 1)]; g.box(-w / 2 + .03, .11, -d / 2 + .03, w / 2 - .03, h - .06, d / 2 - .03, mat, r=.02, lm=0); g.box(-w / 2, h - .08, -d / 2, w / 2, h, d / 2, mat, r=.015, skip='Y', lm=0); g.box(-w / 2 + .05, h - .03, -d / 2 + .05, w / 2 - .05, h - .012, d / 2 - .05, 'datchau', skip='yxXzZ', lm=0); [g.box(-w * .36, .17, sz * (d / 2 - .03) - .008, w * .36, h - .12, sz * (d / 2 - .03) + .008, 'dabia', lm=0) for sz in (-1, 1)]; return h - .02
-def caythe(g, seed, s=1., cao=1.05, may=6, nghieng=0.):
+def caythe(g, seed, s=1., cao=1.05, may=6, nghieng=0., core='lamin'):
     """a little old tree trained in clouds: a bent trunk on spread roots, a pad of leaves at every limb's end"""
     q = np.random.default_rng(seed); n = 6; a0 = q.uniform(0, 6.28); L = np.array([nghieng, 0, 0]); P = np.array([[.11 * cao * math.sin(i * 1.9 + a0) * (i > 0), cao * i / (n - 1) * .86, .09 * cao * math.cos(i * 2.3 + a0) * (i > 0)] for i in range(n)]) + L * np.linspace(0, 1, n)[:, None]; P[0] = 0; R = np.linspace(.085, .026, n) * (.8 + .3 * cao); g.tube(P, R, 'bark', 7)
     for k in range(4): a = a0 + k * 1.6; g.tube([(0, .10, 0), (.10 * math.cos(a), .035, .10 * math.sin(a)), (.19 * math.cos(a), -.02, .19 * math.sin(a))], [.05, .035, .012], 'bark', 5)
     for k in range(may):
         t = .34 + .62 * k / max(1, may - 1); b = P[min(n - 1, int(t * (n - 1)))] * (1 - (t * (n - 1)) % 1) + P[min(n - 1, int(t * (n - 1)) + 1)] * ((t * (n - 1)) % 1); a = a0 + k * 2.4 + q.uniform(-.3, .3); l = (.46 - .30 * t) * cao * q.uniform(.85, 1.15); e = b + [math.cos(a) * l, .07, math.sin(a) * l] if k < may - 1 else P[-1] + [0, .05, 0]
         if k < may - 1: g.tube([b, (b + e) / 2 + [0, .03, 0], e], [.032, .022, .013], 'bark', 5)
-        g.tan(e + [0, .04, 0], (.27 - .10 * t) * cao * q.uniform(.9, 1.12), .46, 20, .155 * cao ** .5, seed * 7 + k, a=8, b=5)
+        g.tan(e + [0, .04, 0], (.27 - .10 * t) * cao * q.uniform(.9, 1.12), .46, 20, .155 * cao ** .5, seed * 7 + k, core, a=8, b=5)
 def suda(g, x, z, y, s=1., seed=1, la_=0):
     """a frangipani in a round carved basin of stone, its limbs bare in the cold months"""
     q = np.random.default_rng(seed)
@@ -54,12 +54,15 @@ def cautia(g, u, v, r=1.15, h=1.35):
         g.tube([(0, -.05, 0), (.03, h * .5, .02), (.0, h * 1.05, 0)], [.12, .09, .07], 'bark', 7); n, m = 14, 9; t = np.radians(np.linspace(-90, 90, m + 1)); k = lambda b, a: 1 + .05 * math.sin(5 * b + 3 * a); S = lambda a, b: ((r * math.cos(a) + .001) * math.cos(b) * k(b, a), h + r * .92 + r * .92 * math.sin(a), -(r * math.cos(a) + .001) * math.sin(b) * k(b, a)); P = [[np.array(S(a, b)) * [.93, 1, .93] - [0, .02, 0] for b in np.linspace(0, 2 * math.pi, n + 1)] for a in t]; g.net(P, 'hangrao', 5)
         q = np.random.default_rng(int(abs(u * 10) + v)); c = int(255 * r ** 1.55 + 40); a = np.arcsin(q.uniform(-.85, 1, c)); b = q.uniform(0, 2 * math.pi, c); X = np.array([S(i, j) for i, j in zip(a, b)]); D = nrm(X - [0, h + r * .92, 0]); g.rai(X + D * .02, D, .33 if r > .7 else .22, 'lanho', 7, .55)
 def tung(g, u, v, h=13, seed=3):
-    """a Norfolk pine: whorls of flat branches"""
+    """a Norfolk pine: storey over storey of boughs that sag and turn up at their ends, twigs hanging off them (crowns 4.5 m wide from the ground half way up, as the panoramas of 3/2018 and the view from the air have them)"""
     with g.uv(u, v):
-        q = np.random.default_rng(seed); g.cyl((0, 0, 0), (0, h * .97, 0), .19, 'bark', .03, 8, False); n = int(h / .82)
+        q = np.random.default_rng(seed); g.cyl((0, 0, 0), (0, h * .985, 0), .17, 'bark', .025, 8, False); n = int(h / .92)
         for k in range(n):
-            y = 1.9 + (h - 2.2) * k / n; R = (h - y) * .21 + .25; m = 6; a0 = q.uniform(0, 6.28)
-            for j in range(m): a = a0 + j * 2 * math.pi / m; d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-math.sin(a), 0, math.cos(a)]) * R * .30; e = d * R + [0, R * .10, 0]; c = np.array([0, y, 0]); N = nrm(np.array([0, 1, 0]) - d * .1); g.add([c - s, c + e - s, c + e + s, c + s], [N] * 4, [[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 1, 2], [0, 2, 3]], 'lathong', lm=0)
+            y = 1.7 + (h - 2.0) * (k / (n - 1)) ** .95; t = y / h; R0 = 2.45 * (1 - t ** 2.6) + .20; m = 6 if t < .8 else 5; a0 = q.uniform(0, 6.28)
+            for j in range(m):
+                if q.random() < .10 and t < .8: continue
+                a = a0 + (j + q.uniform(-.14, .14)) * 2 * math.pi / m; R = R0 * q.uniform(.74, 1.08); d = np.array([math.cos(a), 0, math.sin(a)]); s = np.array([-math.sin(a), 0, math.cos(a)]); up = np.array([0, 1, 0]); x = np.linspace(0, 1, 4); C = np.array([0, y, 0]) + d * (R * x)[:, None] + up * (R * (-.16 * np.sin(math.pi * x * .8) + .26 * x ** 2.2 + .03))[:, None]; w = min(.50, .22 * R + .06); T = [q_ for i in range(3) for q_ in ([i, i + 1, i + 5], [i, i + 5, i + 4])]
+                for o0, o1, f0, f1, nn in ((-s * w, s * w, 0, 1, up), (0 * s, (s * .62 - up * .62) * w, .5, 1, up * .7 + s * .5), (0 * s, (-s * .62 - up * .62) * w, .5, 1, up * .7 - s * .5)): g.add(np.concatenate([C + o0, C + o1]), np.tile(nrm(nn + d * .25), (8, 1)), np.concatenate([np.stack([x, np.full(4, f0)], 1), np.stack([x, np.full(4, f1)], 1)]), T, 'lathong', lm=0)
 def dai(g, u, v, h=4.2, seed=5):
     """a frangipani: bare forked limbs, leaves at their ends"""
     q = np.random.default_rng(seed)
@@ -69,26 +72,25 @@ def dai(g, u, v, h=4.2, seed=5):
             if k == 0: la(g, e + d * .15, .30, 6, .62, seed=int(q.integers(1e6))); return
             for j in range(2 if k < 3 else 3): a = q.uniform(0, 6.28) + j * 2.2; limb(e, nrm(d * .75 + np.array([math.cos(a) * .75, .38, math.sin(a) * .75])), L * .72, r * .68, k - 1)
         limb(np.zeros(3), np.array([.05, 1, .02]), h * .32, .15, 4)
-def cotco(g, u, v, h=8.6, mat='coto', w=2.0, ry=20, fall=.35, star=False, hang=None):
-    """a flag on its pole; hang: a square feast flag from a bamboo pole"""
+def cotco(g, u, v, h=8.6, mat='coto', w=2.0, ry=20, fall=.35, star=False, hang=None, H=None):
+    """a flag on its pole: w long and H high, in the little wind there is it hangs down in folds; hang: a square feast flag from a bamboo pole"""
     with g.uv(u, v, ry=ry):
-        g.cyl((0, 0, 0), (0, h, 0), .045, 'mt#c9ccc8' if hang is None else 'mt#b99b5c', .025, 7); W, H = (w, w * .67) if hang is None else (w, w); a = np.linspace(0, 1, 7); b = np.linspace(0, 1, 5); A, B = np.meshgrid(a, b); X = A * W * .92; Y = h - .15 - H + B * H - A * W * fall * .35; Z = .16 * np.sin(A * 7 + B * 1.4) * A * W * .5; P = np.stack([X, Y, Z], -1); U = np.stack([A, B], -1); g.net(P, mat, 0, uv=U)
-        if star: c = P[2, 3]; pts = [c + [math.cos(math.radians(90 + 36 * k)) * (.30 if k % 2 == 0 else .125) * W * .67, math.sin(math.radians(90 + 36 * k)) * (.30 if k % 2 == 0 else .125) * W * .67, .02] for k in range(10)]; [g.add([c + [0, 0, .02 * s], pts[k] * [1, 1, 1] + [0, 0, .02 * (s - 1)], pts[(k + 1) % 10] + [0, 0, .02 * (s - 1)]], [[0, 0, s]] * 3, np.zeros((3, 2)), [[0, 1, 2]] if s > 0 else [[0, 2, 1]], 'sao', lm=0) for k in range(10) for s in (-1, 1)]
-def cotden(g, u, v, h=3.6):
-    """a cast-iron post with two lanterns"""
-    with g.uv(u, v): g.box(-.22, 0, -.22, .22, .16, .22, 'da', skip='y', lm=0); g.lathe([(.15, .16), (.17, .30), (.10, .42), (.13, .62), (.07, .80), (.06, 1.6), (.075, 1.7), (.05, 1.8), (.045, h)], 'sat', 8); [(g.tube([(0, h - .25, 0), (s * .28, h - .12, 0), (s * .40, h - .30, 0)], .022, 'sat', 5), g.lathe if 0 else None) for s in (-1, 1)]; [g.at(s * .40, h - .62, 0).__enter__() and None for s in ()]
-    for s in (-1, 1):
-        with g.uv(u, v):
-            with g.at(s * .40, h - .66, 0): g.lathe([(.07, 0), (.12, .26)], 'cotkinh', 6); g.lathe([(.14, .26), (.03, .36)], 'sat', 6)
-    with g.uv(u, v): g.lamp('cot', 0, (0, h - .3, 0), r=.45)
+        g.cyl((0, 0, 0), (0, h, 0), .045, 'mt#c9ccc8' if hang is None else 'mt#b99b5c', .025, 7)
+        if hang is None:
+            H = H or w * .667; g.ball(0, h + .05, 0, .07, 'mt#c9ccc8', 7, 5); n, m = 12, 7; A = np.linspace(0, 1, n); f = np.radians(34 + 50 * np.linspace(0, 1, 60)); X = np.interp(A, np.linspace(0, 1, 60), np.cumsum(np.cos(f)) / 60); Y = np.interp(A, np.linspace(0, 1, 60), np.cumsum(np.sin(f)) / 60); P, U = np.zeros((m, n, 3)), np.zeros((m, n, 2))
+            for i, b in enumerate(np.linspace(0, 1, m)): k = 1 - .30 * (1 - b); fold = np.sin(2 * math.pi * (1.45 * A + .42 * b)) * .085 * w * np.minimum(1, 2.2 * A); P[i] = np.stack([.03 + X * w * k + .35 * fold, h - .12 - (1 - b) * H * (1 - .10 * A) - Y * w * (.96 - .10 * (1 - b)), fold], 1); U[i] = np.stack([A, np.full(n, b)], 1)
+            g.net(P, mat, 0, uv=U)
+        else: W = w; a = np.linspace(0, 1, 7); b = np.linspace(0, 1, 5); A, B = np.meshgrid(a, b); X = A * W * .92; Y = h - .15 - W + B * W - A * W * fall * .35; Z = .16 * np.sin(A * 7 + B * 1.4) * A * W * .5; g.net(np.stack([X, Y, Z], -1), mat, 0, uv=np.stack([A, B], -1))
+def denhat(g, u, v):
+    """a floodlight in the grass, no bigger than a brick, turned up into the leaves: by night the ground has its light from there (no lamp post stands in any of the panoramas of 2018, only the light itself is guessed)"""
+    with g.uv(u, v): g.box(-.13, .02, -.08, .13, .17, .08, 'sat', lm=0); g.lamp('cot', 0, (0, 3.3, 0), r=.45)
 def trong(g):
-    """what grows and stands there all the years: clipped balls, pines, frangipani, the pots along the well, lamps, the two flagpoles"""
-    [cautia(g, u, v, r) for u, v, r in ((-4.6, 9.5, 1.25), (4.8, 9.7, 1.25), (-4.5, 16.5, .9), (5.0, 16.6, .9))]; [cautia(g, u, v, .55, .30) for u, v in ((-3.2, 22), (3.8, 22), (-3.1, 34), (4.2, 34), (-2.4, 57), (5.2, 57), (-1.4, 80), (3.6, 80), (-1.6, 94), (3.4, 94))]
+    """what grows and stands there all the years: clipped balls, pines, frangipani, floodlights in the grass, the two flagpoles"""
+    [cautia(g, u, v, r) for u, v, r in ((-4.6, 9.5, 1.25), (4.8, 9.7, 1.25), (-4.5, 16.5, .9), (5.0, 16.6, .9))]; [cautia(g, u, v, .55, .30) for u, v in ((-3.2, 22), (3.8, 22), (-3.1, 34), (4.2, 34), (-2.6, 57), (5.2, 57), (-2.2, 70.4), (4.7, 70.4), (-2.3, 86.4), (4.7, 86.6), (-2.4, 97.2), (4.8, 97.0))]
     tung(g, -7.6, 151.6, 13.5, 3); tung(g, 6.4, 151.2, 14.2, 4); dai(g, -14.6, 151.8, 4.4, 5); dai(g, 13.2, 152.4, 4.6, 6); dai(g, -21.8, 256.8, 3.8, 7); dai(g, 6.6, 165.2, 0.1, 8) if 0 else None
-    for s, x in ((-1, -12.75), (1, 15.05)): [chaucay(g, x + s * 3.05 + .0, -v, G0, 1.12, 'tron', int(v), 'chausu' if int(v) % 2 else 'da') for v in (118.6, 122.4, 126.2, 129.6, 133.6, 137.4, 141.2, 145.0)]
     for u, v in ((-13.6, 162.4), (13.0, 162.4), (-14.4, 187.0), (13.8, 187.0), (-9.4, 187.4), (9.2, 187.4)): chaucay(g, u, -v, G0, 1.35, 'tron', int(abs(u) * 3 + v), 'da', .5)
-    [cotden(g, u, v) for u, v in ((-7.6, -14), (7.0, -14.4), (-7.4, -4.6), (7.2, -5.0), (-3.0, 47.6), (4.6, 47.6), (-2.8, 20), (3.4, 20), (-2.4, 72), (4.4, 72), (-2.2, 98.6), (4.0, 98.6), (-20.6, 116.4), (18.9, 116.4), (-20.6, 148.6), (19.8, 148.0), (-15.6, 222.8), (15.4, 222.8), (-27.0, 200), (25.6, 200))]
-    cotco(g, -4.7, 145.9, 9.2, 'ngu', 1.9, 10); cotco(g, 3.9, 146.0, 9.2, 'coto', 2.4, 14, star=True)
+    [denhat(g, u, v) for u, v in ((-7.6, -14), (7.0, -14.4), (-7.4, -4.6), (7.2, -5.0), (-3.4, 47.6), (5.2, 47.6), (-3.2, 20), (4.0, 20), (-2.8, 72), (5.0, 72), (-2.6, 98.6), (4.6, 98.6), (-20.6, 116.4), (18.9, 116.4), (-20.6, 148.6), (19.8, 148.0), (-15.6, 222.8), (15.4, 222.8), (-27.0, 200), (25.6, 200))]
+    cotco(g, -4.7, 146.4, 7.2, 'ngu', 2.3, 10, H=2.3); cotco(g, 3.9, 146.5, 9.2, 'coto', 2.7, 14)
 def daydo(g, a, b, h=.72, n=None, mat='daydo', post='vangtron', two=True):
     """a rope between posts"""
     a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b - a); n = n or max(1, int(round(L / 2.1)))
@@ -103,20 +105,69 @@ def dinh(g, u, v):
 def giabien(g, x, z, y, ry, w=1.15, mat='bien1', foot='sonmoi'):
     """a slanting board on a stand"""
     with g.at(x, y, z, ry=ry): g.box(-.32, 0, -.28, .32, .05, .28, foot, lm=0); g.box(-.20, .05, -.03, .20, .92, .03, foot, lm=0, skip='yY'); a = math.radians(48); h = .74; q = [(-w / 2, .86, .24), (w / 2, .86, .24), (w / 2, .86 + h * math.sin(a), .24 - h * math.cos(a)), (-w / 2, .86 + h * math.sin(a), .24 - h * math.cos(a))]; g.quad(*q, mat, [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0); g.quad(q[1], q[0], q[3], q[2], 'den', lm=0)
-def hoagieng(g, red=True):
-    """the beds by the well, flowers set in rows"""
-    q = np.random.default_rng(8)
-    for (u0, v0, u1, v1), c in zip(((-15.4, 117.3, -13.2, 129.6), (-15.4, 133.2, -13.2, 146.0), (15.6, 117.3, 17.7, 129.6), (15.6, 133.2, 17.7, 146.0)), ((0, 1), (1, 0), (0, 2), (1, 3))):
-        for k, u in enumerate(np.linspace(u0 + .18, u1 - .18, 6)):
-            for v in np.arange(v0 + .2, v1, .36):
-                i = c[(k // 2) % 2]; w = .23 * q.uniform(.85, 1.15); H = .44 * q.uniform(.85, 1.15); x, z, a = u + q.normal(0, .035), -(v + q.normal(0, .05)), q.uniform(0, 3.14)
-                for e in (0, 1.57): d = np.array([math.cos(a + e), 0, math.sin(a + e)]) * w; p = np.array([x, G0 + .03, z]); n = nrm([d[2] * .4, 1, -d[0] * .4]); g.add([p - d, p + d, p + d + [0, H, 0], p - d + [0, H, 0]], [n] * 4, [[i / 4, 0], [i / 4 + .25, 0], [i / 4 + .25, 1], [i / 4, 1]], [[0, 1, 2], [0, 2, 3]], 'hoabui', lm=0)
+LUONG = [(-12.53, -14.55, 117.0, 130.1), (-12.53, -14.55, 133.1, 146.2), (14.83, 16.85, 117.0, 130.1), (14.83, 16.85, 133.1, 146.2)]      # the beds along the well: their inner and outer edge, from where to where
+NGANG = [(-12.45, -2.6, 118.67, 117.15), (4.9, 14.75, 118.67, 117.15), (-12.45, -5.7, 144.53, 146.05), (5.0, 14.75, 144.53, 146.05)]      # those of 2018 along its south and north side
+def vien(g, pts, mat, S=(.72, .95), rows=2, seed=3):
+    """a thick hem of mạch môn along points (u, v), plant by plant"""
+    import tham
+    r = np.random.default_rng(seed); q = tham.along(np.array(pts, float), .125 if rows > 1 else .2, False, r, .10, .035); tham.clumps(g, q, r.uniform(*S, len(q)), np.full(len(q), G0 - .015), r, mat)
+def hem(a, b, v0, v1, d=.30): e = b + (d if b > a else -d); return [(a, v0 + .05), (e, v0 + .05), (e, v1 - .05), (a, v1 - .05)]
+def thamhoa(g):
+    """October 2011: a carpet of lime-green leaves that rises to the parapet, orange-red drawn into it, a hem of white-striped mạch môn (the photographs of 16/10/2011 show the bed at the north-west; the other three are taken to have been like it)"""
+    for i, (a, b, v0, v1) in enumerate(LUONG):
+        s = 1 if b > a else -1; t = np.linspace(0, 1, 7); v = np.r_[v0 + .10 + np.array([0, .16, .36, .62]), np.linspace(v0 + 1.1, v1 - 1.1, 26), v1 - .10 - np.array([.62, .36, .16, 0])]; q = np.random.default_rng(20 + i); A, V = np.meshgrid(t, v); end = np.clip(np.minimum(V - v0 - .10, v1 - .10 - V) / .62, 0, 1) ** .55; Y = G0 + .04 + (.36 - .30 * A ** 1.25) * end + q.normal(0, .010, A.shape); P = np.stack([a + (b - a) * A, Y, -V], -1); U = np.stack([V, A * 2.1 + .02], -1)
+        P, U = (P, U) if s > 0 else (P[::-1], U[::-1]); g.net(P, 'tham11', 6, uv=U)
+        vien(g, hem(a, b, v0, v1), 'machsoc', (.86, 1.10), 2, 30 + i)
+def bui(g, u0, v0, u1, v1, kinds, seed, step=.40, dense=26):
+    """a bed in flower: a mat of leaves with bushes rising out of it, heads over them, each a disc that looks up and a card on its stalk (vmtex3.MAU: which colour is which)"""
+    q = np.random.default_rng(seed); u0, u1, v0, v1 = min(u0, u1), max(u0, u1), min(v0, v1), max(v0, v1); E = G0 + .07; ger = sum(k < 4 for k in kinds) >= len(kinds) / 2; nu, nv = max(4, int((u1 - u0) / .17)), max(4, int((v1 - v0) / .17)); A, V = np.meshgrid(np.linspace(u0, u1, nu + 1), np.linspace(v0, v1, nv + 1)); d = np.minimum(np.minimum(A - u0, u1 - A), np.minimum(V - v0, v1 - V)); top = .30 * np.clip(d / .20, 0, 1) ** .5 + q.normal(0, .032, A.shape) * (d > .05); A = A + q.normal(0, .02, A.shape) * (d > .05); V = V + q.normal(0, .02, V.shape) * (d > .05)
+    du, dv, fall = np.minimum(A - u0, u1 - A), np.minimum(V - v0, v1 - V), .30 - np.clip(top, 0, .30); UA = A + np.where(du <= dv, np.where(A < (u0 + u1) / 2, -fall, fall), 0); UV = V + np.where(du > dv, np.where(V < (v0 + v1) / 2, -fall, fall), 0)      # (down its sides the leaves lie as thick as on top)
+    g.net(np.stack([A, E + top, -V], -1), 'lapl' if ger else 'latd', 5, uv=np.stack([UV, UA], -1)); high = lambda u, v: E + .30 * min(1, max(0, min(u - u0, u1 - u, v - v0, v1 - v)) / .20) ** .5
+    for i in range(max(2, int((u1 - u0) / step))):
+        for j in range(max(2, int((v1 - v0) / step))):
+            mu, mv = max(2, int((u1 - u0) / step)), max(2, int((v1 - v0) / step)); u, v = u0 + (i + .5 + q.uniform(-.3, .3)) / mu * (u1 - u0), v0 + (j + .5 + q.uniform(-.3, .3)) / mv * (v1 - v0); k = (0 if ger else 2) + int(q.random() < .5); W = .27 * q.uniform(.84, 1.14); H = W / .28 * .50 * q.uniform(.80, 1.0); a = q.uniform(0, math.pi)
+            for e in (0, 1.57):
+                d_ = np.array([math.cos(a + e), 0, math.sin(a + e)]); p = np.array([u, E - .01, -v]); o = np.array([-d_[2], 0, d_[0]]); t = np.array([0, H, 0]) + o * H * q.normal(0, .16); c0, c1 = (k + .004) / 4, (k + .996) / 4; c0, c1 = (c1, c0) if q.random() < .5 else (c0, c1); g.add([p - d_ * W, p + d_ * W, p + d_ * W + t, p - d_ * W + t], [nrm(np.array([0, 1, 0]) - d_ * .35)] * 1 + [nrm(np.array([0, 1, 0]) + d_ * .35)] * 2 + [nrm(np.array([0, 1, 0]) - d_ * .35)], [[c0, .602], [c1, .602], [c1, .998], [c0, .998]], [[0, 1, 2], [0, 2, 3]], 'hoabui', lm=0)
+    for _ in range(int((u1 - u0) * (v1 - v0) * dense)):
+        u, v = q.uniform(u0 + .10, u1 - .10), q.uniform(v0 + .10, v1 - .10); k = kinds[int(q.integers(len(kinds)))]; y = high(u, v) + q.uniform(.05, .15); r = .045 * q.uniform(.85, 1.25); a = q.uniform(0, 6.28); n = nrm(np.array([q.normal(0, .33), 1, q.normal(0, .33)])); x = nrm(np.cross(n, [math.cos(a), 0, math.sin(a)])); z = np.cross(n, x); c = np.array([u, y, -v]); u_, w_ = k / 8 + .002, (k + 1) / 8 - .002
+        g.add([c - x * r - z * r, c + x * r - z * r, c + x * r + z * r, c - x * r + z * r], [n] * 4, [[u_, .002], [w_, .002], [w_, .198], [u_, .198]], [[0, 2, 1], [0, 3, 2]], 'hoabui', lm=0); d_ = np.array([math.cos(a), 0, math.sin(a)]) * r; h = np.array([0, r * 4, 0]); f = c - np.array([0, r * 3.05, 0]); g.add([f - d_, f + d_, f + d_ + h, f - d_ + h], [nrm(np.array([0, 1., 0]) + n * .3)] * 4, [[u_, .202], [w_, .202], [w_, .598], [u_, .598]], [[0, 1, 2], [0, 2, 3]], 'hoabui', lm=0)
+def hoagieng(g):
+    """March 2018, as two panoramas beside the well show the beds: geraniums orange, red and pink, dahlias yellow and red, a hem of bricks on edge, mạch môn outside it, clipped trees in pots on the bricks, a small lantern of stone among the flowers. Along the well's north and south sides there are beds too, but before the pavilion and the gate"""
+    S = NGANG; K = [(0, 1, 2, 3), (0, 0, 1), (6, 6, 7, 2, 3, 0), (0, 0, 1, 7)]
+    for i, (a, b, v0, v1) in enumerate(LUONG):
+        s = 1 if b > a else -1; g.poly([(min(a, b), v0 + .1), (max(a, b), v0 + .1), (max(a, b), v1 - .1), (min(a, b), v1 - .1)], 'dat', G0 + .09, .09, 'dabac', 5); bui(g, a + s * .04, v0 + .16, b - s * .36, v1 - .16, K[i], 50 + i)
+        g.way([(b - s * .02, v0 + .1), (b - s * .02, v1 - .1)], .13, 'moi', G0 + .13, .13, flat=True); vien(g, hem(a, b, v0, v1, .33), 'mach#c3cfba', seed=60 + i)
+        for v in np.arange(v0 + 1.4, v1 - .8, 3.9):
+            k = int(v * 3 + i); x = b + s * .02; g.chau(x, -v, G0 + .12, .40, .44, mat='da')
+            with g.at(x, G0 + .52, -v, ry=(k * 137) % 360): caythe(g, k, 1.05, 1.0 + .22 * (k % 3 == 0), 5 + k % 3, (0, .16, -.12, .05)[k % 4])
+    for i, (a, b, v0, v1) in enumerate(S):
+        f = 1 if v1 > v0 else -1; g.poly([(a, min(v0, v1)), (b, min(v0, v1)), (b, max(v0, v1)), (a, max(v0, v1))], 'dat', G0 + .09, .09, 'dabac', 5); bui(g, a + .1, v0 + f * .04, b - .1, v1 - f * .36, ((0, 1, 1, 2, 3), (4, 4, 5, 6), (0, 1, 6), (0, 2, 3))[i], 70 + i, dense=(26, 17, 24, 24)[i]); g.way([(a, v1 - f * .02), (b, v1 - f * .02)], .13, 'moi', G0 + .13, .13, flat=True); e = v1 + f * .33; vien(g, [(a, v0 + f * .1), (a, e), (b, e), (b, v0 + f * .1)][(1 if a < -12 else 0):(3 if b > 14 else 4)], 'mach#c3cfba', seed=80 + i)
+    for u, v in ((16.1, 118.0), (-13.9, 145.3)):
+        with g.uv(u, v): g.longdinh(0, 0, .05, .95)
+    for a, b, k in ((-12.3, -4.4, 90), (5.0, 14.7, 91)): bui(g, a, 113.15, b, 114.45, (2, 3), k, .42, 6)      # (roses, low, at the foot of the wall)
+    for u, v, k in ((-3.7, 114.3, 11), (4.4, 114.2, 14), (-2.3, 116.9, 17)):
+        with g.uv(u, v, ry=k * 50): caythe(g, k, 1.5, 1.25, 7, .05)
+def dencot(g, u, v, h=3.5):
+    """a lamp post of the academy: black iron, one lantern with four panes"""
+    with g.uv(u, v):
+        g.lathe([(.12, 0), (.12, .18), (.075, .24), (.055, .42), (.036, .60), (.032, h - .62), (.055, h - .56), (.03, h - .50)], 'sat', 9); y = h - .48; q = math.sqrt(2); g.box(-.105, y, -.105, .105, y + .33, .105, 'cau', skip='yY', lm=0); g.box(-.13, y - .03, -.13, .13, y, .13, 'sat', lm=0); g.lathe([(.19 * q, y + .33), (.17 * q, y + .36), (.05 * q, y + .47), (.012, y + .56)], 'sat', 4, a0=45, a1=405)
+        for sx in (-1, 1): [g.box(sx * .115 - .012, y, sz * .115 - .012, sx * .115 + .012, y + .34, sz * .115 + .012, 'sat', skip='yY', lm=0) for sz in (-1, 1)]
+        g.lamp('cau', 0, (0, y + .2, 0), r=.4)
+def lahoc(g):
+    """the four beds round the academy's frangipanis: low lime-green leaves in them, as the panoramas of 3/2018 have it"""
+    for i, (u0, v0, u1, v1) in enumerate(((-24.9, 257.2, -19.6, 266.6), (16.9, 258.2, 22.4, 268.0), (-26.0, 278.6, -21.9, 288.4), (18.7, 278.2, 22.3, 288.2))):
+        q = np.random.default_rng(130 + i); d = .34; A, V = np.meshgrid(np.linspace(u0 + d, u1 - d, 12), np.linspace(v0 + d, v1 - d, 22)); e = np.minimum(np.minimum(A - u0, u1 - A), np.minimum(V - v0, v1 - V)) - d; Y = G0 + .07 + .13 * np.clip(e / .3, 0, 1) ** .5 + q.normal(0, .012, A.shape); g.net(np.stack([A, Y, -V], -1), 'thamla', 6, uv=np.stack([A, V], -1))
+def coc(g, mat='mach#c3cfba'):
+    """the years before: grass along the well within its hem of mạch môn"""
+    for i, (a, b, v0, v1) in enumerate(LUONG): vien(g, hem(a, b, v0, v1), mat, seed=60 + i)
 def bay_a(g):
+    coc(g)
     with g.uv(0, 174.6):                                           # the block of stone with figures of clay on it, April 2005
         g.box(-.72, 0, -.72, .72, .30, .72, 'dacu', r=.02, skip='y'); g.box(-.52, .30, -.52, .52, 1.08, .52, 'xam', r=.02, skip='y'); g.box(-.66, 1.08, -.66, .66, 1.24, .66, 'xam', r=.02); [g.ball(dx, 1.24 + h * .5, dz, h * .36, 'chaudat', 8, 6, 1.35) or g.ball(dx * .9, 1.24 + h * 1.08, dz * .9, h * .20, 'chaudat', 7, 5) for dx, dz, h in ((-.18, .05, .62), (.20, .10, .56), (.02, -.20, .74))]
     for u, v, s in ((-11.0, 181.6, 1.5), (10.6, 181.6, 1.5), (-12.2, 172, 1.35), (12.2, 172, 1.35), (-12.0, 166.4, 1.3), (11.8, 166.6, 1.3)): chaucay(g, u, -v, G0, s, 'tron', int(v + abs(u)), 'chausu', .52)
     with g.uv(-26.6, 101.2): pass
 def bay_b(g):
+    coc(g)
     for x, s in ((-2.6, 1.0), (0, 1.35), (2.6, 1.0)):
         with g.uv(x, 175.0): g.lathe([(.42 * s, 0), (.44 * s, .10), (.36 * s, .16)], 'dong', 14); 
         with g.uv(x, 175.0): g.lathe([(.30 * s, .16), (.36 * s, .20), (.56 * s, .62 * s), (.60 * s, .82 * s), (.63 * s, .90 * s), (.55 * s, .90 * s), (.52 * s, .80 * s)], 'den', 18); g.disc(.52 * s, .80 * s, 'datchau', 16); g.lathe([(.575 * s, .60 * s), (.585 * s, .64 * s), (.575 * s, .68 * s)], 'vangtron', 18)
@@ -124,12 +175,14 @@ def bay_b(g):
     for u, v, s in ((-11.0, 183, 1.4), (10.6, 183, 1.4), (-12.2, 170, 1.35), (12.2, 170, 1.35)): chaucay(g, u, -v, G0, s, 'tron', int(v + abs(u)), 'da', .52)
 def bay_c(g):
     [suda(g, 23.2 + e * 3.9, -(273.4 - 5.4), G0, 1.15, 5 + e, 4) for e in (-1, 1)]; [suda(g, -27.1 + e * 3.9, -(273.1 - 5.4), G0, 1.1, 8 + e, 4) for e in (-1, 1)]
-    dinh(g, 0, 175.4); [chaucay(g, u, -175.4, G0, 1.25, 'hac', 4, 'da', .42) for u in (-2.7, 2.7)]; hoagieng(g)
+    dinh(g, 0, 175.4); [chaucay(g, u, -175.4, G0, 1.25, 'hac', 4, 'da', .42) for u in (-2.7, 2.7)]; thamhoa(g); lahoc(g)
     for u, a, b in BIA: s = 1 if u > 0 else -1; daydo(g, (u - .35 * s, a + .3), (u - .35 * s, b - .3)); g.box(u + s * .32, G0 + .365, -(b - .4), u + s * 1.9, G0 + .378, -(a + .4), 'thamdo', lm=5)
     for u, v, ry in ((20.9, 128, -90), (21.2, 139.6, -90), (-22.7, 116, 90), (-22.3, 138.6, 90)): giabien(g, u + (.75 if u > 0 else -.75), -v, G0 + .36, ry, .7, 'bienkem', 'satnau')
     for u, v, s in ((-11.0, 183, 1.4), (10.6, 183, 1.4), (-12.2, 170, 1.35), (12.2, 170, 1.35)): chaucay(g, u, -v, G0, s, 'tron', int(v + abs(u)), 'da', .52)
 def bay_d(g):
-    hoagieng(g)
+    hoagieng(g); lahoc(g); [dencot(g, u, v) for u, v in ((-9.6, 226.7), (10.6, 226.5), (25.8, 259.4))]      # (three lamp posts of iron at the academy: their places by the bearings of four panoramas)
+    for u in (-17.4, -15.2, -13.0, -10.9, 5.2, 7.4, 13.2, 15.4):
+        with g.uv(u, 226.4): g.ghe(0, 0, 0, 0)
     for u, a, b in BIA:
         s = 1 if u > 0 else -1; x = u - .55 * s; g.ribbon([(x, v) for v in np.linspace(a + .1, b - .1, 9)], G0 + .02, G0 + .82, 'trien'); [g.ribbon([(x, v), (u + s * .25, v)], G0 + .02, G0 + .82, 'trien') for v in (a + .1, b - .1)]
     for u, a, b in ((20.8, 130.5, 137.1), (-22.6, 131.2, 137.8)): s = 1 if u > 0 else -1; g.ribbon([(u - .55 * s, v) for v in (a, a + 1.6)], G0 + .02, G0 + .82, 'trien'); g.ribbon([(u - .55 * s, v) for v in (b - 1.6, b)], G0 + .02, G0 + .82, 'trien')
@@ -137,6 +190,7 @@ def bay_d(g):
     for u, v in ((-25.0, 160.6), (24.0, 160.4), (-14.2, 224.4), (8.8, -20.6), (30.2, 225.2)):
         with g.uv(u, v): g.box(-.24, 0, -.07, .24, 1.5, .07, 'bien', skip='y', lm=0); g.quad((-.23, .05, .072), (.23, .05, .072), (.23, 1.48, .072), (-.23, 1.48, .072), 'loira', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
     for u, v, s in ((-12.6, 183, 1.4), (12.2, 183, 1.4)): chaucay(g, u, -v, G0, s, 'tron', int(v + abs(u)), 'da', .52)
+    for u, v in ((-2.5, 82.0), (5.0, 82.2), (-2.5, 92.4), (5.0, 92.6), (-2.4, 101.6), (4.9, 101.4), (-2.7, 66.4), (5.4, 66.2), (-3.4, 27.6), (4.2, 27.8), (-3.2, 40.2), (4.6, 40.0), (-2.9, 52.4), (5.1, 52.2)): chaucay(g, u, -v, G0 + .16, 1.15, 'hoa', int(v * 3), 'den', .34); g.box(u - .17, G0 - .02, -v - .17, u + .17, G0 + .17, -v + .17, 'da', lm=0)      # (dark pots in flower on a stone each, along the middle path)
 def tuongchu(g, pts, y=G0, h=1.25, seed=1):
     """red letters hung on a line along a wall"""
     P = np.array(pts, float); q = np.random.default_rng(seed)
@@ -159,6 +213,12 @@ def tet11(g):
         if q.random() < .88: ongdo(g, 31.7 + v * .038 + 1.75 + q.uniform(-.1, .5), v, 90 + q.uniform(-14, 14), k)
     [cotco(g, u, v, 5.2, 'ngu', 1.35, q.uniform(0, 90), hang=1) for u, v in ((-8.6, -8.6), (8.0, -9), (-5.0, 5.6), (5.0, 5.6), (-3.4, 58), (6, 58), (-3.6, 70), (5.6, 70), (-4.8, 103.4), (5.4, 103.4), (-9, 160.8), (8, 160.8), (-14.6, -27.6), (13.0, -28.2), (-22, -27.2), (20, -28.4))]
     [longden(g, u, -v, G0 + h, .30) for u, v, h in ((-1.15, 62.0 - 2.2, 2.5), (3.9, 59.8, 2.5), (-2.4, 107.0, 4.0), (3.0, 107.0, 4.0), (-1.4, 156.0, 2.4), (-.2, 156.0, 2.4))]
+def vom(g, mat, u=1.1):
+    """the arch of leaves before the pavilion, by the well: two faces and a rim between them"""
+    with g.uv(u, 117.3, ry=180):
+        for z, s in ((.26, 1), (-.26, -1)): g.quad((-3.4 * s, 0, z), (3.4 * s, 0, z), (3.4 * s, 3.7, z), (-3.4 * s, 3.7, z), mat, [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
+        t = np.linspace(.29, math.pi - .29, 22)
+        for rx, ry, f in ((2.90, 3.50, 1), (1.70, 2.10, -1)): p = np.linspace(0, math.pi, 22) if f < 0 else t; P = np.stack([np.stack([np.cos(p) * rx, np.sin(p) * ry, np.full(22, z)], 1) for z in (.25, -.25)]); g.net(P if f > 0 else P[::-1], 'hangrao#5f7d45', 5, uv=np.stack([np.tile(p * 2.6, (2, 1)), np.stack([np.zeros(22), np.full(22, .5)])], -1))
 def tet13(g):
     """the sixth day of the year of the Snake, 15/2/2013, in the rain: a book of flowers, a panel of leaves, the arch NĂM 2013 at the well, red carpet (his pictures of 9:30–10:55)"""
     with g.uv(-10.6, 113.9, ry=180): pass
@@ -168,13 +228,12 @@ def tet13(g):
         [g.ribbon([(-2.2 + .02 * j, .35 + .22 * j), (2.2 - .02 * j, .35 + .22 * j)], .02, .34, 'hoavang', tilt=.05) for j in range(0)]
         for j in range(6): g.add([[-2.1, .02, .45 + .22 * j], [2.1, .02, .45 + .22 * j], [2.1, .36, .40 + .22 * j], [-2.1, .36, .40 + .22 * j]], [[0, .3, 1]] * 4, [[0, 0], [4.2, 0], [4.2, .33], [0, .33]], [[0, 1, 2], [0, 2, 3]], 'hoavang', lm=0)
     with g.uv(11.0, 153.6): g.quad((-1.7, .3, .4), (1.7, .3, .4), (1.7, 2.3, -.35), (-1.7, 2.3, -.35), 'hangrao', lm=7); g.quad((-.9, .85, .22), (.9, .85, .22), (.9, 1.75, -.10), (-.9, 1.75, -.10), 'mt#b01c2a', lm=5); [g.add([[-1.8, .02, .5 + .22 * j], [1.8, .02, .5 + .22 * j], [1.8, .36, .45 + .22 * j], [-1.8, .36, .45 + .22 * j]], [[0, .3, 1]] * 4, [[0, 0], [3.6, 0], [3.6, .33], [0, .33]], [[0, 1, 2], [0, 2, 3]], 'hoavang', lm=0) for j in range(5)]
-    with g.uv(1.1, 117.6, ry=180):
-        for z, s in ((.26, 1), (-.26, -1)): g.quad((-3.4 * s, 0, z), (3.4 * s, 0, z), (3.4 * s, 3.7, z), (-3.4 * s, 3.7, z), 'nam2013', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
+    vom(g, 'nam2013')
     for u, v in ((-24.4, 131.2), (-24.4, 137.4), (22.6, 130.8), (22.6, 136.8), (-3, 5.4), (3, 5.4)): chaucay(g, u, -v, G0, 1.1, 'hoa', int(v), 'chaudat', .36)
 def den11(g):
-    """October 2011: red lanterns strung over the way to the middle gate and along the eaves of the academy (his pictures of 14–16/10/2011)"""
+    """October 2011: red lanterns strung over the way to the middle gate and along the eaves of the academy (his pictures of 14–16/10/2011); the arch of leaves before the pavilion (the photographs show its left end and the letters NĂM: the year after them is a guess)"""
     for k in range(9): v = 8 + 5.6 * k; [longden(g, .2 + v * .02 + s * 2.6, -v, G0 + 3.6 + .25 * math.sin(k), .30) for s in (-1, 1)]; g.tube([(.2 + v * .02 - 5, G0 + 4.7, -v), (.2 + v * .02, G0 + 4.35, -v), (.2 + v * .02 + 5, G0 + 4.7, -v)], .012, 'den', 4, caps=False)
-    [longden(g, -1.5 + x, -257.0, G0 + 3.3, .30) for x in (-13, -9.6, -6.6, -3.4, 3.4, 6.6, 9.6, 13)]; [longden(g, u, -v, G0 + 2.9, .26) for u in (13.9, -16.8) for v in (232, 238, 244, 250)]; [longden(g, .3 + x, -106.6, G0 + 5.6, .42) for x in (-3.1, 3.7)]; [longden(g, .3 + x, -107.4, G0 + 4.3, .24) for x in (-1.7, -.6, .6, 1.7)]
+    [longden(g, -1.5 + x, -257.0, G0 + 3.3, .30) for x in (-13, -9.6, -6.6, -3.4, 3.4, 6.6, 9.6, 13)]; [longden(g, u, -v, G0 + 2.9, .26) for u in (13.9, -16.8) for v in (232, 238, 244, 250)]; vom(g, 'nam2011', -5.4)
 def hoichu(g):
     """the calligraphers' fair by the lake, every New Year from 2014 on: rows of thatched booths, red letters, flags"""
     q = np.random.default_rng(12); (u0, v0), (u1, v1) = (-13.5, -79.4), (29.5, -47.2)

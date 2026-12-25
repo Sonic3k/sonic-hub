@@ -5,6 +5,7 @@
 // Run from the module's folder after a build: node places/ha-noi/checks-streets.mjs
 import { launch, open as openPage } from '../../tools/lib.mjs';
 import fs from 'fs';
+import zlib from 'zlib';
 
 const here = f => new URL(f, import.meta.url), CITY = './world/city/', rd = f => JSON.parse(fs.readFileSync(here(f))), GROUND = -13.4;
 const CEIL = { calls: 340, tris: 1.15e6, kit: 8e6, all: 18e6, block: 1.2e5 }, SMALL = { calls: 230, tris: 8e5 };      // (what a frame on a street may cost, on a wide screen and on a telephone, both at the mouth of alley 34, where most is to be seen; what the kit, the whole city and one file of squares may weigh)
@@ -17,6 +18,9 @@ const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.
   ok('the squares of the whole map are there', idx.squares.length > 3800 && files.every(f => size(f) > 60), `${idx.squares.length} squares in ${files.length} files, ${(sum / 1e6).toFixed(1)} MB`);
   ok('no file of squares is too heavy to come in while he walks', Math.max(...files.map(size)) < CEIL.block, `the heaviest ${Math.round(Math.max(...files.map(size)) / 1e3)} kB`);
   const kit = fs.readdirSync(here(CITY)).filter(f => /\.(webp|bin|json)$/.test(f) && f !== 'index.json'); ok('the kit, the trees and the pictures are there', ['kit.json', 'kit.bin', 'kit.webp', 'ground.webp', 'boards.webp', 'trees.bin', 'trees.webp', 'far.bin', 'names.json', 'street.bin', 'street-kit.bin', 'traffic.bin', 'drawn.json'].every(f => size(f) > 300), `${kit.length} files, ${(kit.reduce((a, f) => a + size(f), 0) / 1e6).toFixed(1)} MB`);
+  { const t = JSON.parse(fs.readFileSync(here(CITY + 'trees.json'))), b = zlib.gunzipSync(fs.readFileSync(here(CITY + 'trees.bin'))), h = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString()).at, last = t.trees[t.trees.length - 1].at, [W, H] = t.size;      // (one after the other in the file; no picture over another's edge)
+    const kinds = [...new Set(t.trees.map(q => q.k))], drawn = Object.values(JSON.parse(fs.readFileSync(here(CITY + 'drawn.json'))).sq).flatMap(q => (q.trees || []).map(r => r[2]));
+    ok('every kind of tree has its shapes, each its picture from the side and its light; those the streets were given by hand are of these kinds', kinds.every((k, i) => k === i) && drawn.length > 500 && drawn.every(k => kinds.includes(k)) && t.trees.every((q, i) => (!i || q.k >= t.trees[i - 1].k) && q.pic[0] >= 0 && q.pic[1] >= 0 && q.pic[0] + q.pic[2] <= W && q.pic[1] + q.pic[3] <= H && q.at[1] > 200 && q.at[3] % 3 === 0 && q.at[4] <= q.at[3]) && h.pos[1] === 3 * (last[0] + last[1]) && h.vis[1] === 4 * (last[0] + last[1]) && h.idx[1] === last[2] + last[3] && h.lay[1] === 10 * t.trees[t.trees.length - 1].cards.reduce((a, b) => a + b) && t.sky.length === 4 && size('trees-side.webp') > 300 && size('trees-leaves.webp') > 300, `${kinds.length} kinds, ${t.trees.length} shapes, ${Math.max(...t.trees.map(q => q.at[3] / 3 + 2 * q.cards[1]))} triangles at most`); }
   ok('they are not too heavy', kit.reduce((a, f) => a + size(f), 0) < CEIL.kit && kit.reduce((a, f) => a + size(f), 0) + sum < CEIL.all);
   const bad = PLACES.filter(p => !p.address || !(p.spots || []).length || p.spots.some(s => !(s.foot.length === 3 || (s.foot.length === 4 && s.foot[3] > -13.4)) || !s.src)); ok('every place of the city says where it is and where one stands before it', bad.length === 0, bad.map(p => p.id).join(', ') || `${PLACES.length} places`);
 }
