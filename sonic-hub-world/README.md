@@ -1039,6 +1039,8 @@ along Lê Duẩn and what stands east of the park, and Hà Nội station, both f
 1. **The quarter** is an object (its fields: the head of `engine/city/quarter.js`) in `places/ha-noi/khu/<id>/index.js`, listed in `places/ha-noi/khu/index.js`. `file` is its ground, square by square, each state with the years it held; the Worker lays it in the city's own squares, so that it has the city's light, shade, trees and walkers. `lay(D, when)` adds what only code knows: where nobody walks, lamps, what stands in the light's way, the plots the city clears, and `noWay`: a ring where the map has a street that was not there yet (nobody drives there, it has no name).
 2. **What stands on it** is `parts`, each with where it is, from how far it is wanted and the years it stood (`from`, `to`: decimal years, 2009.46 is the middle of June). A part comes when he is near, goes when he is far or when the year is another. They are built with `stuff.js`: `S.pile()` (walls with openings, roofs, pipes, turned posts, boards with words) and `S.strew()` for what stands in many places. `khu/nha.js` has whole houses: `house()` by a row of measures, `frame()` for one going up, `hoard()` for the sheets round a site.
    **The houses across the street** stay the city's: `khu/pho.js` says house by house what its front was from which day on, in the words of `fronts.js`; a back that looks out on a quarter has its windows (`work.js: overlooks`).
+   **A street that runs along a quarter** may be shared: phố Trần Nhân Tông has its fronts, trees at the kerb, poles, lines and parked cars in `data/city/drawn/tran-nhan-tong.txt` like the other streets written down there, and its ground by years from the park's quarter (`data/khu/tran_nhan_tong.py`, which reads the kerbs out of that file; `bare` there keeps the map's own crossings away).
+   What comes for a few days (flags at the gate, banners at Tết) is a part that is always there and is shown or hidden by `setWhen(when, object)`.
 3. **Where he may stand**: `walk.floor(x, z, y)` over halls, platforms, bridges and stairs; `walk.shut` says where he is stopped although it lies in the quarter. Without a floor of its own the ground is the city's.
 4. **The years** are the atlas's `stages`, each with the day one is taken to (`at`).
 
@@ -1085,17 +1087,24 @@ state for each time** (`engine/city/plot.js`; `buildings/nguyen-ba-ngoc`, `build
 
 | years | the school and ngõ 294 | Đội Cấn | the crossing | Liễu Giai |
 |---|---|---|---|---|
-| 1996–2002 | `nbn98` | `dc98` | `x98`: a T, Văn Cao not cut through | `f198 m198 f298 m298 f398 m398` |
-| 2003–2012 | `nbn14` | `dc14` | `x10` | `f110 m110 f210 m210 f310 m310` |
-| 2013 to 9 October | `nbn14` | `dc14` | `x10` | the same, and the city's own hoarded middle south of Phan Kế Bính |
-| from 10 October 2013 (`asIn`, `eras.js`) | `nbn14` | `dc14` | `x14` | `f110 m114 f210 m210 f310 m314 fly14`: the flyover open |
+| 1996–2001 | `nbn98` | `dc98` | `x98`: a T, Văn Cao not cut through | `f198 m198 f298 m298 f398 m398` |
+| 2002 | `nbn11` | `dc98` | `x98` | the same |
+| 2003–2011 | `nbn11` | the city's own, read off pictures (`data/city/drawn/doi-can-tay.txt`) | the same (`nga-tu-lieu-giai.txt`) | the same (`lieu-giai.txt`), its middle south of Phan Kế Bính `m310` |
+| 2012 | `nbn14` | the same | the same | the same |
+| 2013 to 9 October | `nbn14` | the same | the same | the same, and the city's own hoarded middle south of Phan Kế Bính |
+| from 10 October 2013 (`asIn`, `eras.js`) | `nbn14` | the same | the same | the same, and `m314 fly14`: the flyover open |
 
 - **A set** (`world/ha-noi/b/<name>.glow`, `-<hour>.webp`, `-<hour>.glow`) is shapes and traced light as `engine/glow.js` reads them. The pictures it wears lie with the others in `world/ha-noi/`.
   Pieces are cut into squares of 60 m, and what is made of small things is not drawn from afar (`farOf`, `plot.js`).
 - **A net** (`<name>.net`) says where one walks and how high (two layers: the school's upper gallery lies over its class-rooms), and how high what stands there is, cell by cell of 2 m: the
   Worker casts the city's own light round it by that, so that the traffic and the houses behind stand in the right shade.
 - **`own`**: the city draws no ground there and none of its things on the pavement; its traffic goes on over the plot by the net it had before (`T.road`), its traffic lights stay (`dark`: they do not).
+  Where the city's ground meets a plot's own floor the ring ends a little inside that floor (`NBN03`) and the state is laid a centimetre higher (`lift`): the city's ground runs in under it, and no gap shows.
   `shut`: rings where nobody goes, for a street not cut through yet. `cut`: what is left of the city's houses that a plot's edge runs through.
+- **The school's ground is the village's**: đình làng Kim Mã Thượng (the hall with its two high posts, turned nine degrees out of the school's square), the shrine of the Mothers by the gate and the
+  keeper's house with the drum stand in the same yard. Hall, gallery, terrace and class-rooms are open; the yard lies 13 cm lower than the lane.
+- **The eye in a plot's rooms**: where the head of a set's hour names rooms (`eye`, `box`; a box may be turned about its middle), the eye opens in them as it says, elsewhere as in the city (`plot.js`: `seer`;
+  `data/nbn/make/eyes.py`). The communal house, the class-rooms and every stretch of ngõ 294 have theirs: without it a hall under a deep eave is black.
 - **`buildings/plots.js`** (the rings and the cut houses) is written by the makers, not by hand.
 - **The Lotte's ground** at the street's end changes with the years too, in stages, by hand: a field, a building site, the glass front (`buildings/lotte/lot.js`).
 - **Made by** `data/nbn/`: how, and in which order, is in its own README.

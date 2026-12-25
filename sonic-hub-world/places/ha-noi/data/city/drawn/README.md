@@ -1,11 +1,11 @@
-# Nine streets, front by front, from 2000 to 2017
+# Ten streets, front by front, from 2000 to 2017
 
 Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu, and round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from Vạn Bảo to ngõ 294), Liễu Giai and Kim Mã are not guessed by kind as the rest of the city is: every house and wall along
 them that a picture shows is written down here, one file a street, with the years it stood. `make/drawn.py` lays them into the city's
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
 
-The first four are fronts only: the ground, the kerbs and what stands on the walks are the city's own there. In the five round his home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the
+The first four are fronts only: the ground, the kerbs and what stands on the walks are the city's own there. Trần Nhân Tông along Thống Nhất park came later and has a paragraph of its own at the end. In the five round his home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the
 middle, trees, poles, lamps, signs, where motorbikes and cars stand. They are the pattern for the next streets: see *A street from its pictures* below.
 
 ## What the first four were read from
@@ -59,7 +59,7 @@ A front is read from its own street, by the metre. At a corner that is not enoug
 |---|---|---|
 | `van-bao.txt` | Phố Vạn Bảo from Vạn Phúc (Kim Mã's side) north to Đội Cấn | Google's all-round pictures of 4/2017; his own of 2009 to 2014 |
 | `van-phuc.txt` | Phố Vạn Phúc from Liễu Giai to Kim Mã | 4/2017 |
-| `doi-can.txt`, `doi-can-tay.txt` | Đội Cấn from Vạn Bảo to Liễu Giai, and on to the school's lane | 4/2017 |
+| `doi-can.txt`, `doi-can-tay.txt` | Đội Cấn from Vạn Bảo to Liễu Giai, and on to the school's lane | 4/2017; the mouth of the lane and the open ground beside it: also 10/2014, and from the air 2010 to 2014 |
 | `lieu-giai.txt` | Liễu Giai from Đội Cấn to its bend before Kim Mã | 4/2017; what stood there before 2015: 10/2014 (../../nbn) |
 | `nga-tu-lieu-giai.txt`, `nga-tu-kim-ma.txt` | its two crossings, each in a frame of its own, corner by corner | 4/2017, and from the air 13/6/2013 |
 | `kim-ma.txt` | Kim Mã from Nguyễn Thái Học's end to Cầu Giấy | 1 and 4/2017; 10/2018 west of 1935 |
@@ -115,5 +115,14 @@ royal palms with white feet and what was planted round them, the beds of dark re
 | `cars 32-42 34.6 0 step=5.4 p=.7`, `bikes …` | rows of what is parked: from-to, distance, which way it looks, how close, how full |
 | `thing <shape> [years] s:v:heading …`, `names s:v Phố_X@90 …` | signs, boxes, barriers of the street's own kit; a post with the streets' names |
 | `quiet s:v …` | within this the city puts no railings between roadways |
+| `bare s:v …` | the same, and none of the crossings the map has there: only what is written here |
+| `zebra 210.3-213.5 -4:7` | a crossing of white bars: from-to along the street, from edge to edge of the roadway |
 
 For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower); `stay` a wall that is meant to stand in a roadway; `foot=.42` one that begins so high (a railing on a stone); `r=blue`, `r=green` roofs of sheet.
+
+## Trần Nhân Tông
+
+`tran-nhan-tong.txt`: from Lê Duẩn to Quang Trung and Nguyễn Đình Chiểu, read as the five were (26/9/2014, January and February 2017, October 2018, 2019; from the air on twenty-one days from 30/3/2000 to 28/7/2017). Its fronts, verge trees, poles, lamps, lines, shelters and parked cars are here; its ground, the
+forecourt of the park's main gate, the garden strip and the walk by Thiền Quang lake lie in the park's own quarter, which knows more surfaces and every year from 1998 to 2018: `../../khu/tran_nhan_tong.py` reads the kerbs out of this file, so that they are written down once. How sure: `../../khu/EVIDENCE.md`.
+
+`python3 make/drawn.py --only=tran-nhan-tong` lays this one street anew and leaves the squares of all others as they are in `drawn.json`.

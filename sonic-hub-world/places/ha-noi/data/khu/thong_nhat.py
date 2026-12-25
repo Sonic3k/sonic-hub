@@ -5,6 +5,7 @@ air between 30/3/2000 and 28/7/2017, his own pictures of 2007 to 2014, other peo
 19/6/2012 by eye and by threshold: pale.json, crowns.json."""
 import sys, zlib
 from lay import *
+import tran_nhan_tong as TNT, trong_vuon as TV
 U, TQ_, PK = pickle.load(open(SRC + 'blocks.pkl', 'rb'))
 rnd = lambda *a: zlib.crc32(repr(a).encode()) % 10000 / 10000
 A_ = np.array([.366, .9306]); G_ = np.array([.9306, -.366]); FOUNT = np.array([3460.7, 577.2]); GATE = FOUNT - A_ * 161      # the park's axis from its main gate to the lake, across it, the fountain
@@ -60,7 +61,7 @@ def homes(*ks):
 CUT, OPEN = 2017.328, 2018.0; HOMES = homes('19_4', '19_5', '19_6', '20_5', '20_6')
 NEWBIG = ring(3838, 975.4, 3853.4, 972.4, 3857.5, 985, 3861.5, 1000, 3864.5, 1015, 3869.5, 1030, 3874.5, 1045, 3877, 1052, 3899.5, 1052, 3902, 1060, 3905, 1074, 3915, 1080, 3931, 1097, 3945, 1113.5, 3952, 1122, 3960, 1131, 3968, 1141, 3977, 1150, 3985, 1163, 3993, 1177, 3999, 1188, 4006, 1195, 4011.6, 1203.2, 3997.3, 1211.7, 3984, 1213, 3960, 1180, 3900, 1110, 3860, 1070, 3840, 1010)
 own_new = solid(NEWBIG.difference(own_park.buffer(-.02)).difference(HOMES), 6); there = lambda ty: unary_union([g.buffer(.01) for k in ('19_4', '19_5', '19_6', '20_5', '20_6') for q, _, g in city(k) if q == ty]); ALL_ = own_new.buffer(.05); NRD = solid(there(0).intersection(ALL_)); NRW = solid(unary_union([there(1).intersection(ALL_), *[q.buffer(.03) for q in parts(own_new.difference(NRD), 4) if q.distance(own_park) < .3]]).difference(NRD))      # (on the park's side the walk goes up to the fence)
-own = solid(unary_union([own_park, own_tq, own_kl, own_ray, own_strip, own_new.buffer(.02)]), 20)
+STREET = TNT.PHO.difference(TNT.box_(262, 13, 343, 45)); own = solid(unary_union([own_park, own_tq, own_kl, own_ray, own_strip, own_new.buffer(.02), TNT.PHO, TNT.SQUARE, TNT.GARDEN]).buffer(.02), 20)      # (STREET: Trần Nhân Tông, whose ground is laid here too, though the city's own lamps, trees and cars stand on it)
 G = Ground()
 for q in STRIPS: G.add(q.buffer(.04, join_style=2), 1, max(WALKS, key=lambda w: q.buffer(.4).intersection(w[1]).area)[0], 13, net=2)
 G.add(unary_union([own_park, own_tq, own_new.buffer(.02)]), 5, 17, 10)                                                                                                            # under the trees: earth, leaves, thin grass
@@ -73,33 +74,37 @@ G.add(own_kl, 5, 17, 14, net=0, frm=2009.45).add(SHUT.intersection(own_kl), 6, 8
 ids = sorted(i for i, (ns, t) in W.items() if t.get('highway') in ('footway', 'path', 'service', 'pedestrian', 'steps', 'living_street') and len(ns) > 1 and (lambda l: l.intersection(park.buffer(3)).length > .5 * l.length)(LineString(way(i))))
 P = lambda *n: [ids[q] for q in n]
 pale = [q for p in json.load(open(HERE + 'pale.json')) for q in getattr(Polygon(p).buffer(0).buffer(-1.1).buffer(2.4).buffer(-1.3).simplify(.25), 'geoms', [Polygon(p).buffer(0).buffer(-1.1).buffer(2.4).buffer(-1.3).simplify(.25)]) if q.area > 42]      # (rounded: the picture gives steps)
-hall = ring(3509, 380, 3533, 371, 3553, 405, 3527, 417); red = poly(1130552889); plaza = ring(3492.5, 688.7, 3521, 679.5, 3533, 713.5, 3504, 724.5); yard = poly(1334256301); field = poly(1333448208); FR = Point(*FOUNT)
+hall = TNT.box_(434, 38, 462, 78); red = unary_union([TNT.box_(451.4, 85, 479.4, 98.4), TNT.box_(431.4, 89.4, 451.4, 98)]); plaza = ring(3492.5, 688.7, 3521, 679.5, 3533, 713.5, 3504, 724.5); yard = poly(1334256301); field = poly(1333448208); FR = Point(*FOUNT)
 hotel = ring(3229, 628, 3288, 600, 3334, 693, 3332, 698, 3272, 727); circus = Point(3235, 543).buffer(26, quad_segs=12)
 lawns = [ring(3290, 505, 3318, 498, 3340, 556, 3300, 592, 3288, 560), ring(3305, 600, 3322, 596, 3316, 640, 3300, 640), ring(3560, 430, 3600, 415, 3640, 440, 3625, 462, 3590, 470, 3572, 455), ring(3612, 418, 3655, 430, 3650, 452, 3622, 452), ring(3625, 590, 3655, 585, 3660, 640, 3632, 645), ring(3650, 660, 3690, 650, 3712, 700, 3690, 745, 3662, 720), ring(3530, 335, 3575, 325, 3590, 372, 3552, 372),
          ring(3665, 560, 3690, 560, 3700, 610, 3672, 640), ring(3690, 300, 3718, 300, 3726, 340, 3690, 335), ring(3300, 745, 3355, 722, 3362, 735, 3308, 760)]
 # (a lawn runs out into the earth under the trees: no straight line between them)
 wild = lambda g, by=.75, step=1.9: unary_union([Polygon([(x + by * math.sin(z * 1.31 + 2.1 * math.sin(x * .43)), z + by * math.sin(x * 1.17 + 2.3 * math.sin(z * .39))) for x, z in shapely.segmentize(q.simplify(.4), step).exterior.coords]).buffer(0) for q in parts(g)])
-for g in lawns: G.add(wild(g).intersection(own_park), 5, 16, 10)
+TV.early(G, own_park, own_new, lake, wild)
+for g in lawns: G.add(wild(g).intersection(own_park), 5, 16, 10, to=TV.WORKS)
 G.add(hotel, 5, 16, 5, to=2008.4).add(hotel, 5, 26, -350, net=0, frm=2008.4, to=2010.4).add(hotel, 5, 17, -350, net=0, frm=2010.4)      # (grass on the piles of 1995; the pit of 2008; what grew in it)
 G.add(unary_union([ring(3229, 628, 3236, 625, 3279, 716, 3334, 693, 3342, 704, 3274, 729), ring(3282, 602, 3290, 599, 3340, 690, 3332, 698)]).difference(hotel), 6, 8, 2, frm=2009.4)
 G.add(WEST.intersection(PK).difference(park).difference(hotel.buffer(9)).difference(ring(3262, 484, 3316, 470, 3345, 560, 3300, 600, 3284, 560)), 6, 8, 3)                      # (the circus's yard)
-G.add(ring(3264, 490, 3300, 476, 3311, 510, 3272, 523), 6, 27, 6); G.add(ring(3266.5, 492.5, 3298.5, 480, 3307.5, 508, 3274.5, 519.6), 6, 27, 6.01)
-G.add(BEFORE.intersection(PK), 0, 0, 0)                                                                                          # the ground before the main gate, where the buses stand
+G.add(TNT.box_(154.6, 47.2, 190.8, 82), 6, 27, 6); G.add(TNT.box_(155, 84, 190, 128), 5, 16, 6, frm=2016.5).add(TNT.box_(155, 84, 190, 128), 6, 26, 4, frm=2015.5, to=2016.5)      # (the club's courts; behind them a pitch for football: bare earth on 12/2/2016, green on 8/12/2016)
 # the old roads of the park: asphalt, a kerb of stone to the grass
 A5 = path(P(5, 21, 12, 64), 5.2); A4 = path(P(15, 16, 17, 18, 20, 24, 77, 87, 63, 118, 23, 22, 37, 115, 116, 132, 19), 4.4); LANES = MultiLineString([[ax(a, q), ax(b, q)] for q in (-7.1, 7.1) for a, b in ((-136, -20), (20, 107))]); AX = path(LANES, 5.0, smooth=.4)
 old = unary_union([A5, A4, AX, path(P(89, 90, 88), 4.6), path(P(0, 3), 9), path(P(10), 6), FR.buffer(25, quad_segs=16), ring(*ax(-160, -21), *ax(-160, 21), *ax(-148, 13), *ax(-134, 9.6), *ax(-134, -9.6), *ax(-148, -13)), ring(*ax(-70, -8), *ax(-70, 8), *ax(-64, 8), *ax(-64, -8)), ring(*ax(66, -8), *ax(66, 8), *ax(72, 8), *ax(72, -8)), ring(*ax(-9, -30), *ax(-9, 30), *ax(9, 30), *ax(9, -30)).intersection(FR.buffer(28))]).buffer(1.2).buffer(-1.2)
-G.add(old.intersection(own_park).difference(lake), 0, 20, 0)
+G.add(old.intersection(own_park).difference(lake), 0, 20, 0); KEPT = unary_union([AX.intersection(ring(*ax(-165, -30), *ax(-165, 30), *ax(0, 30), *ax(0, -30))), FR.buffer(26, quad_segs=16), ring(*ax(-161, -22), *ax(-161, 22), *ax(-130, 13), *ax(-130, -13)), ring(3588, 440, 3760, 440, 3760, 500, 3620, 545, 3588, 545)])      # (what stayed asphalt: the axis from the gate to the fountain, the road to the gate of Nguyễn Đình Chiểu: his picture of 1/7/2012)
+NEWROAD = solid(old.intersection(own_park).difference(lake).difference(KEPT), 4); G.add(NEWROAD, 0, 36, 0, frm=TV.WORKS)      # concrete: his pictures of 22/4/2012
 G.add(FR.buffer(23.5, quad_segs=16), 0, 20, 0, to=2008.5).add(FR.buffer(24.5, quad_segs=16), 6, 28, 0, net=2, frm=2008.5)
 G.add(FR.buffer(12.6, quad_segs=16).difference(FR.buffer(9.0)), 6, 6, 1, net=2)
 bed = lambda s0, s1, h: ring(*ax(s0, -h), *ax(s0, h), *ax(s1, h), *ax(s1, -h))
 BEDS = [bed(-134, -70, 4.6), bed(-64, -27, 4.6), bed(27, 66, 4.6), bed(72, 105, 4.6)]                                                  # (in the photograph of 3/7/2005: a wall of pink stone, lawn on it, a carpet of flowers down the middle, clipped cones along both sides)
 for g in BEDS: G.add(g, 5, 16, 30, net=0); G.add(g.buffer(-2.7, join_style=2), 5, 25, 44, net=0)
 G.add(plaza, 6, 21, 3, to=2008.3).add(plaza, 6, 6, 3, frm=2008.3)
-G.add(yard, 6, 8, 2); G.add(field.intersection(ring(3595, 372, 3672, 360, 3676, 420, 3640, 428, 3603, 416)), 5, 26, 4, to=2008.5).add(field, 6, 21, 4, frm=2008.5)
-G.add(hall.buffer(1), 6, 8, 12); G.add(red.buffer(.8), 6, 2, 14, frm=2001)
+G.add(yard, 6, 8, 2)
+G.add(hall.buffer(1), 6, 8, 12); G.add(red.buffer(.8), 6, 2, 14, frm=2001); G.add(unary_union([TNT.box_(444, 33, 452, 38), TNT.box_(450, 98, 482, 104.4)]).buffer(.4), 6, 8, 12, frm=2001)
+# a playground between winding kerbs west of the hall, there from the winter of 2010 on (from the air: 9/2/2010, 19/6/2012, 3/11/2013)
+PLAYG = unary_union([TNT.sq((419.6, 45.6), (425.6, 42.6), (431.4, 46), (431.4, 60.4), (424, 61.6), (419.2, 57)), *[LineString([TNT.at(*c) for c in l]).buffer(1.15) for l in ([(386, 49.6), (394, 45), (403.6, 42.4), (411, 45.6), (419.8, 50.6)], [(398, 48.4), (404.6, 46.6), (411, 50.4), (413.4, 55), (408, 60.4), (399.4, 61.4), (394.6, 57)], [(413.4, 55), (419.6, 55.4)], [(408, 60.4), (409.6, 66.4), (414.6, 69.6), (420, 66.6), (421, 60.4)], [(408.6, 63.8), (400, 64.8), (394.4, 68.4), (392, 74.6)])]]).buffer(.5).buffer(-.5)
+G.add(solid(PLAYG, 3), 6, 18, 6, frm=2010.3)
 # what was laid in 2010 to 2012: pale paving in winding walks and little squares, a brick yard by the pergola
 new = unary_union([path(P(8, 95, 96, 97, 98, 102, 104, 105, 106, 107, 91, 92, 93, 94), 2.4), path(P(9, 81, 82, 83, 84, 85, 86, 78, 114, 120, 121, 125, 112, 123, 124, 113, 34, 35, 36, 33, 31, 57, 58, 59, 60, 61, 55, 56, 38, 41, 43, 44, 46, 65, 66, 67, 68, 72, 73, 74, 75, 76, 131, 48, 49, 50, 51), 2.0), *[q for q in pale if not q.intersects(FR.buffer(30)) and not q.intersects(hall.buffer(3)) and q.intersection(red.buffer(2)).area < .3 * q.area]])
-G.add(solid(new.intersection(own_park).difference(old.buffer(-.2)).difference(field).difference(yard).difference(plaza).difference(lake.buffer(3)).difference(hall.buffer(1)).difference(red.buffer(1)), 3), 6, 18, 6, frm=2010.8)
+new = solid(new.intersection(own_park).difference(old.buffer(-.2)).difference(field).difference(yard).difference(plaza).difference(lake.buffer(3)).difference(hall.buffer(1)).difference(red.buffer(1)), 3); G.add(TV.rest(new), 6, 18, 6, frm=2010.8)
 pool = Point(3500, 471); G.add(pool.buffer(17), 6, 19, 6); G.add(pool.buffer(8.6), 9, 6, 6, net=0)
 G.add(path(P(28, 122, 29), 5).intersection(own_park), 6, 19, 6)
 # the strip toward the houses: lawn between the trees, pale walks since 2011, the walks of the two streets carried on across its ends; from the spring of 2017 bare earth, from 2018 the street
@@ -110,29 +115,31 @@ near_ = lambda x, z: max((w for k in ('19_4', '19_5', '19_6', '20_5', '20_6') fo
 G.add(ring(3838, 972, 3853.4, 969, 3854.4, 973.6, 3839, 977.4).intersection(own_new), 1, near_(3852, 965), 13, to=OPEN); G.add(ring(3984, 1208.2, 4007, 1196.2, 4013, 1203.5, 3997.3, 1212.6, 3984, 1213.6).intersection(own_new), 1, near_(3985, 1213), 13, to=OPEN)
 G.add(unary_union([NRD, NRW]).buffer(.4).intersection(own_new).difference(unary_union([ring(3838, 972, 3853.4, 969, 3854.4, 973.6, 3839, 977.4), ring(3984, 1208.2, 4007, 1196.2, 4013, 1203.5, 3997.3, 1212.6, 3984, 1213.6)])), 6, 26, 2, net=0, frm=CUT, to=OPEN)
 G.add(NRD, 0, 0, 0, net=1, frm=OPEN); G.add(NRW, 1, 22, 13, net=2, frm=OPEN)
+TV.lay(G, own_park, own_new.difference(unary_union([NRD, NRW])), old, lake, new)
 # islands
-G.add(path(P(71, 72), 3), 6, 12, 5); G.add(Point(3511, 1083).buffer(9), 6, 12, 5); G.add(Point(3511, 1083).buffer(3.4), 5, 25, 30, net=0)
+TV.island(G, path(P(71, 72), 3), solid(ring(3513, 1092, 3527, 1087, 3543, 1115, 3527, 1119).buffer(3.5).buffer(-1.5).difference(Point(3511, 1083).buffer(9)))); G.add(Point(3511, 1083).buffer(9), 6, 12, 5); G.add(Point(3511, 1083).buffer(3.4), 5, 25, 30, net=0)
 G.add(ring(3409, 866, 3436, 865, 3441, 884, 3428, 892, 3414, 889), 6, 28, 5); G.add(path(P(39, 40, 42), 2.4), 6, 12, 5)
-# the little railway: its bed of stones all round the lake, bricks beside it on the eastern shore
+# the little railway: its bed of stones all round the lake, bricks beside it before the gate of Đại Cồ Việt
 rail = [LineString(way(i)) for i in (1080880669, 1080880680)]; R_ = MultiLineString(rail)
-east = ring(3640, 640, 3990, 1130, 3990, 1420, 3820, 1420, 3700, 900, 3600, 700); G.add(R_.buffer(3.6).difference(R_.buffer(1.1)).intersection(east).intersection(own_park).difference(lake.buffer(1.5)), 6, 19, 5)
+east = ring(3640, 640, 3990, 1130, 3990, 1420, 3820, 1420, 3700, 900, 3600, 700); G.add(R_.buffer(3.6).difference(R_.buffer(1.1)).intersection(ring(3860, 1200, 3990, 1130, 3990, 1420, 3820, 1420)).intersection(own_park).difference(lake.buffer(1.5)), 6, 19, 5)
 G.add(ring(3893, 1240, 3925, 1236, 3934, 1262, 3912, 1290, 3890, 1296, 3880, 1270).intersection(own_park).difference(lake.buffer(1.5)), 6, 19, 5)      # (the yard by the boats)
 G.add(R_.buffer(1.15).intersection(own_park).difference(lake), 7, 7, 6)
 # the lake and its edge: until 2009 rough stone, a strip of red bricks here and there; the winter of 2009 and 2010 the lake lay dry; from 2010 a broad pale walk all round it
 shore = lambda w: solid(lake.buffer(w, quad_segs=3).difference(lake).intersection(own_park), 1); NORTH = ring(3380, 690, 3560, 660, 3680, 660, 3700, 760, 3560, 720, 3480, 760, 3390, 770)
 G.add(shore(2.6).intersection(unary_union([NORTH, east])), 6, 19, 8, to=2009.8); G.add(shore(1.0), 6, 6, 10, to=2009.8)
-G.add(shore(4.6), 6, 22, 8, frm=2009.8)
-lk = solid(lake.intersection(own_park)); G.add(lk, 4, 4, -75, to=2009.8).add(lk, 5, 26, -260, net=0, frm=2009.8, to=2010.5).add(lk, 4, 4, -75, frm=2010.5)
+G.add(shore(4.6), 6, 37, 8, frm=2009.8)
+lk = solid(lake.intersection(own_park)); G.add(lk, 4, 4, -75, to=2009.8).add(lk, 5, 26, -260, net=0, frm=2009.8, to=2010.5).add(lk, 4, 4, -75, edge=0, frm=2010.5)
 # ── Thiền Quang ──
 tshore = lambda w: solid(tq_lake.buffer(w, quad_segs=3).difference(tq_lake).intersection(own_tq), 1); ISLET = Polygon(tq_lake.interiors[0])
 G.add(own_tq, 5, 17, 13)
 G.add(tshore(3.2).difference(ISLET.buffer(1)), 6, 14, 13, to=2010.9); G.add(tshore(4.2).difference(ISLET.buffer(1)), 6, 22, 13, frm=2010.9); G.add(ISLET, 6, 28, 13); G.add(ISLET.difference(ISLET.buffer(-2)), 5, 16, 13)
 G.add(tq_lake.intersection(own_tq.buffer(2)), 4, 4, -75)
-MOMENTS = [(1998, 1998.5), (2003, 2004.4), (2006.5, 2007.4), (2008.4, 2008.46), (2008.5, 2008.8), (2009.4, 2009.44), (2009.45, 2009.6), (2009.8, 2010.1), (2010.5, 2010.6), (2010.9, 2011.5), (2013, 2013.45), (CUT, CUT + .1), (OPEN, OPEN + .1)]
+TNT.lay(G, own_park, own_tq, tq_lake, tshore)
+MOMENTS = [(1998, 1998.5), (TNT.RENEWED, 2002.5), (2003, 2004.4), (2006.5, 2007.4), (2008.4, 2008.46), (2008.5, 2008.8), (2009.4, 2009.44), (2009.45, 2009.6), (2009.8, 2010.1), (2010.5, 2010.6), (2010.9, 2011.5), (2013, 2013.45), (CUT, CUT + .1), (OPEN, OPEN + .1)]
 def stone(h, l):
     """the stone at a step: a broad coping and a wall down into a lake, a kerb along a road, a low wall of pink stone round the beds of the axis"""
     if l[2] <= -700: return None
-    if l[0] == 4 or l[2] <= -200: return (30, 6, 42, 29) if h[1] != 22 else (22, 4, 50, 31)
+    if l[0] == 4 or l[2] <= -200: return (29, 0, 60, 31) if h[1] == 37 else (22, 4, 50, 31) if h[1] == 22 else (30, 6, 42, 29)
     if h[2] >= 30: return (28, 3, 24, 28) if h[1] == 16 else None
     return (9, 1, 14, 9) if h[2] - l[2] >= 7 else None
 # the street of 2018: its middle, and points along it so far to the right of the way as one goes down it (left: less than nothing), each with the way it runs
@@ -146,7 +153,7 @@ KW, KE = kerb(1), -kerb(-1); STREET_TREES = [(x, z) for x, z, d in along_(KE - 1
 # ── what grows there ──
 def trees():
     """rows [x, z, sort, height, throw, from, to]: the crowns of June 2012, their trunks off the paths; the sorts by how broad a crown is and where it stands (stands.py: KIND)"""
-    S, _ = G.at(2013.45); green = unary_union([g for g, ty, lay, y, e, n in S if ty == 5 and lay in (16, 17) and 0 < y < 30]).buffer(-.7).difference(R_.buffer(1.8)); shut = unary_union([hall.buffer(3), red.buffer(2.5), circus.buffer(3), poly(1081656865).buffer(2), hotel, Point(3511, 1083).buffer(12)]); from shapely.prepared import prep; ok = prep(green); near = lake.buffer(9); tnear = tq_lake.buffer(8); gone_ = unary_union([NRD, NRW]).buffer(.9)
+    S, _ = G.at(2013.45); green = unary_union([g for g, ty, lay, y, e, n in S if ty == 5 and lay in (16, 17) and 0 < y < 30]).buffer(-.7).difference(R_.buffer(1.8)); shut = unary_union([TNT.box_(571, 14, 588.5, 28.6), hall.buffer(2), red.buffer(2.5), PLAYG.buffer(.6), circus.buffer(3), poly(1081656865).buffer(2), hotel, Point(3511, 1083).buffer(12), STREET, TV.STAGED.buffer(3), *[TNT.oval(s, q, a + .8, b + .8) for s, q, a, b in TNT.OVALS]]); from shapely.prepared import prep; ok = prep(green); near = lake.buffer(9); tnear = tq_lake.buffer(8); gone_ = unary_union([NRD, NRW]).buffer(.9)
     out, grid = [], {}
     def add(x, z, kind, h, frm=0, to=9999, gap=3.4):
         c = (int(x // 6), int(z // 6))
@@ -155,7 +162,9 @@ def trees():
     # the rows along the axis: tall dark trees on both sides, hedged walks between
     for s0, s1 in ((-128, -32), (32, 108)):
         for q in (-12.6, 12.6, -19.6, 19.6):
-            for s in np.arange(s0, s1, 8.4): x, z = ax(s + rnd(s, q) * 1.2, q + rnd(q, s) * .8); ok.contains(Point(x, z)) and add(x, z, 0 if abs(q) < 15 else 1, (17 if abs(q) < 15 else 14) + 3 * rnd(x), gap=4)
+            for s in np.arange(s0, s1, 8.4): x, z = ax(s + rnd(s, q) * 1.2, q + rnd(q, s) * .8); ok.contains(Point(x, z)) and add(x, z, 0 if abs(q) < 15 else 1, (20 if abs(q) < 15 else 16) + 4 * rnd(x), gap=4)
+    for a, b, k, h in ((296.6, 50.6, 0, 20), (297.8, 58.4, 0, 22), (298.2, 66.8, 0, 21), (290.2, 47.4, 1, 15), (288.6, 56.6, 1, 17), (324.4, 50.8, 0, 20), (323.2, 58.6, 0, 22), (331, 53.6, 1, 16), (330.2, 61.2, 1, 17), (336.8, 46.8, 1, 15)): add(*TNT.at(a, b), k, h)      # (either side of the funnel behind the main gate)
+    TV.trees(add)
     for x, z, r in sorted(json.load(open(HERE + 'crowns.json')), key=lambda c: -c[2]):
         p = Point(x, z)
         if not own.contains(p) or shut.contains(p): continue
@@ -168,6 +177,9 @@ def trees():
         if wet and u > .55: kind = 4 if u < .72 else 7 if u < .86 else 8
         if tq: kind = [1, 5, 4, 7, 2][int(u * 5)] if not wet else [7, 4, 8, 7, 1][int(u * 5)]
         lo, hi = {0: (15, 20), 1: (11, 16), 2: (7, 11), 3: (5, 7.5), 4: (7, 10), 5: (10, 14), 7: (6, 9), 8: (6, 9), 9: (9, 13), 10: (7, 11), 11: (13, 18)}[kind]; add(x, z, kind, lo + (hi - lo) * min(1, max(0, (r - 3) / 4.2)) * .7 + (hi - lo) * .3 * rnd(z, x), to=CUT if gone_.contains(Point(x, z)) else 9999)
+    # before the main gate: crowns over the bus stand, their trunks before the wall; the broad tree at the garden's corner
+    for a, b, k, h in ((247.4, 38.6, 1, 13), (252.8, 38.8, 10, 11), (259.4, 38.9, 1, 12), (266.4, 36.4, 1, 12.5), (274.8, 38.0, 1, 13.5), (283.2, 39.2, 0, 16), (346.6, 23.6, 1, 14.5), (344.6, 35.9, 1, 13), (352.6, 25.4, 5, 12), (363.4, 26.4, 1, 13)): add(*TNT.at(a, b), k, h, gap=2.2)
+    for a, b, k, h in TNT.SHORE + TNT.ISLET: add(*TNT.at(a, b), k, h, gap=1.5)
     # the pagodas' ground and the ministry's corner across from the islet: crowns over the roofs, royal palms behind the fence
     for x, z in [(3286, 181), (3296, 180), (3306, 190), (3319, 200), (3328, 212), (3334, 226), (3336, 243), (3332, 254), (3324, 272), (3312, 275), (3300, 280), (3289, 279), (3284, 215), (3301, 215), (3287, 233), (3290, 268), (3283, 199)]: u = rnd(x, z); add(x, z, [1, 5, 10, 0][int(u * 4)], 9 + 6 * u)
     for x, z, k, h in [(3288, 358, 9, 13), (3290.5, 366, 9, 14), (3292.5, 380, 9, 13), (3293, 389, 2, 9), (3281, 351, 1, 14), (3283, 330, 1, 15), (3281, 316, 1, 16), (3279, 303, 5, 14), (3277, 408, 1, 13), (3267, 412, 9, 12)]: add(x, z, k, h)
@@ -181,7 +193,7 @@ def trees():
     for x, z in [(3500, 1067), (3522, 1069), (3527, 1089), (3520, 1103), (3500, 1100), (3492, 1084), (3540, 1118), (3532, 1128), (3489, 1096), (3486, 695), (3489, 712), (3541, 690), (3545, 706), (3486, 727)]: add(x, z, 9, 10 + 3 * rnd(x), gap=2.4)
     return out
 # ── what stands there in rows ──
-GATE0 = FOUNT - A_ * 161 - G_ * 4.65; DCV = np.array([3976.2, 1217.8]); face = lambda dx, dz: round(float(math.atan2(-dx, dz)), 3)
+GATE0 = FOUNT - A_ * 160 - G_ * 1.3; DCV = np.array([3976.2, 1217.8]); face = lambda dx, dz: round(float(math.atan2(-dx, dz)), 3)
 def rows():
     """[thing, x, over the street, z, angle, size, tone, from, to]: lamps, benches, bins, clipped cones: khu/thong-nhat/vat.js says what each is"""
     out = []; S, _ = G.at(2013.45); hard = unary_union([g for g, ty, lay, y, e, n in S if ty in (0, 6) and own_park.intersects(g)]); lawn = unary_union([g for g, ty, lay, y, e, n in S if ty == 5 and y < 20]); taken = []
@@ -202,17 +214,23 @@ def rows():
             while s < l.length - 3:
                 p, q = l.interpolate(s), l.interpolate(min(l.length, s + .5)); d = np.array([q.x - p.x, q.y - p.y]); d /= np.linalg.norm(d) + 1e-9; n = np.array([-d[1], d[0]]) * side; f(np.array([p.x, p.y]) + n * off, -n, s); s += step; side = -side
     roads = linemerge(lines(P(5, 21, 12, 64, 15, 16, 17, 18, 20, 24, 77, 87, 63, 118, 23, 22, 37, 116, 132, 19, 90)))
-    along(roads, 24, 3.3, lambda p, n, s: lawn.contains(Point(p)) and put('den', *p, 0, .1)); along(roads, 31, 3.6, lambda p, n, s: lawn.buffer(-.3).contains(Point(p)) and put('ghe', *p, face(*n), .1), 15); along(roads, 88, 3.4, lambda p, n, s: lawn.contains(Point(p)) and put('thung', *p, face(*n), .1), 40)
+    along(roads, 24, 3.3, lambda p, n, s: lawn.contains(Point(p)) and put('den5' if p[0] > 3640 and p[1] > 560 else 'den', *p, 0, .1)); along(roads, 31, 3.6, lambda p, n, s: lawn.buffer(-.3).contains(Point(p)) and put('ghe', *p, face(*n), .1), 15); along(roads, 88, 3.4, lambda p, n, s: lawn.contains(Point(p)) and put('thung', *p, face(*n), .1), 40)
     # benches that look at the lake; lamps by the water since 2010
     for g, dw in ((lake, 2.1),):
         for r in [g.exterior, *g.interiors] if g.geom_type == 'Polygon' else [q for k in g.geoms for q in [k.exterior, *k.interiors]]:
             l = LineString(r.coords); s = 7.
             while s < l.length:
                 p, q = l.interpolate(s), l.interpolate((s + .5) % l.length); d = np.array([q.x - p.x, q.y - p.y]); d /= np.linalg.norm(d) + 1e-9; n = np.array([-d[1], d[0]]); n = n if not g.contains(Point(p.x + n[0] * .5, p.y + n[1] * .5)) else -n; u = np.array([p.x, p.y]) + n * 3.7
-                if own_park.contains(Point(u)) and not hard.buffer(-.1).contains(Point(np.array([p.x, p.y]) + n * 7.5)): put('ghe', *u, face(*-n), .08); v = np.array([p.x, p.y]) + d * 6 + n * 4.2; own_park.contains(Point(v)) and not lake.contains(Point(v)) and put('den', *v, 0, .08, frm=2010.5)
+                if own_park.contains(Point(u)) and not hard.buffer(-.1).contains(Point(np.array([p.x, p.y]) + n * 7.5)): (put('ghe', *u, face(*-n), .08, to=2009.8), put('gheden', p.x + n[0] * 1.02, p.y + n[1] * 1.02, face(*-n), .08, frm=2010.5)); v = np.array([p.x, p.y]) + d * 6 + n * 4.2; own_park.contains(Point(v)) and not lake.contains(Point(v)) and put('den', *v, 0, .08, frm=2010.5)
                 s += 17.5
     # the garden of 2011: white benches, low lamps
     along(linemerge(lines(P(8, 95, 96, 97, 98, 105, 106, 91, 92, 93, 94, 9, 82, 83, 84, 85, 78, 120, 113, 34, 57, 58, 59, 60))), 15, 1.9, lambda p, n, s: lawn.contains(Point(p)) and put('coc', *p, 0, .1, frm=2011)); along(linemerge(lines(P(8, 97, 105, 92, 94, 9, 83, 113, 34, 59))), 26, 2.2, lambda p, n, s: lawn.contains(Point(p)) and put('ghetrang', *p, face(*n), .1, frm=2011), 9)
+    TV.rows(put, face)
+    # along Trần Nhân Tông before the fence: lamps with five globes, benches without a back, bins; the bush by the ticket house
+    for a, b in ((362.5, 20.45), (392, 20.45), (421.4, 20.45), (450.4, 19.4), (477.5, 20.45), (502.9, 19.2), (533.4, 20.45), (563, 20.45), (604, 20.45), (640, 20.45)): put('den5', *TNT.at(a, b), 0, .13, frm=TNT.RENEWED)
+    for a in (355.5, 368, 383.4, 405, 414.6, 430, 441, 459, 470.6, 489, 511, 521.4, 537, 595, 622): put('bang', *TNT.at(a, 22.95), face(*-A_), .13, frm=TNT.RENEWED)
+    for a, b in ((396, 13.6), (451.4, 13.5), (503.6, 18.5), (547.2, 13.6)): put('thung', *TNT.at(a, b), face(*-A_), .13, frm=TNT.RENEWED)
+    put('bui', *TNT.at(327.6, 39.4), 0, 0, 2.7); put('bui', *TNT.at(330.4, 38.9), 1., 0, 2.2)
     # round the fountain
     for k in range(12): a = k * math.pi / 6 + .26; x, z = FOUNT + np.array([math.cos(a), math.sin(a)]) * 20.5; put('ghe', x, z, face(-math.cos(a), -math.sin(a)), 0) if k % 3 else put('den', x, z, 0, 0)
     # the street of 2018: posts with chains between them on both kerbs, tall lamps on the park's side, props about the young trees
@@ -241,30 +259,35 @@ def folk(RW):
             for j in range(m):
                 p = np.array(o) - u * (i * 1.9) + v * (j * 1.7 + .5 * (i % 2)); add(['t_arms', 't_hip', 't_arms', 't_call'][int(rnd(p[0]) * 4)], round(float(p[0]), 2), round(float(p[1]), 2), me(*(u + v * (rnd(p[1]) - .5) * .15)), .04, w=1)
     # tea under a parasol: at the gates, by the boats, at the corner of the two lakes
-    for x, z, dx, dz in ((3427.5, 412.5, -.5, -.85), (3372, 443, .3, -.95), (3738, 459, .9, .2), (3899, 1236, -.8, -.6), (3560, 604, -.2, -.98), (3473.2, 1131, .4, .9), (3627, 657, -.9, .4)):
+    for x, z, dx, dz in ((*TNT.at(329.6, 31.8), -.5, -.85), (*TNT.at(562, 23.4), -.3, -.95), (*TNT.at(565.4, 23.9), .1, -1), (*TNT.at(478.6, 23.6), -.2, -1), (*TNT.at(372.6, 24.2), -.3, -.95), (3738, 459, .9, .2), (3899, 1236, -.8, -.6), (3560, 604, -.2, -.98), (3473.2, 1131, .4, .9), (3627, 657, -.9, .4)):
         d = np.array([dx, dz]) / math.hypot(dx, dz); u = np.array([d[1], -d[0]]); p = lambda a, b: [round(float(v), 2) for v in np.array([x, z]) + u * a + d * b]; add('tea', *p(0, 0), me(*d), .02, w=3); add('parasol', *p(.1, -.35), 0, .02, w=3); add('s_seller', *p(0, -.62), me(*d), .02, w=3); add('stool', *p(0, -.62), 0, .02, w=3)
         for a, b in ((-.8, .7), (0.05, .95), (.85, .65)): q = p(a, b); add('stool', *q, 0, .02, w=3); rnd(q[0]) < .75 and add(who[int(rnd(q[1]) * 5)], *q, me(-a, -b), .02, w=3)
+    TV.folk(add, me)
     # with a rod at the water, two by two; a bicycle with balloons and sweets at each gate
     l = LineString(max(parts(lake), key=lambda g: g.area).exterior.coords)
     for s in (60, 64, 300, 540, 545, 900, 1180, 1186, 1500, 1820, 1825, 2100):
         p, q = l.interpolate(s % l.length), l.interpolate((s + .5) % l.length); d = np.array([q.x - p.x, q.y - p.y]); d /= np.linalg.norm(d) + 1e-9; n = np.array([-d[1], d[0]]); n = n if lake.contains(Point(p.x + n[0], p.y + n[1])) else -n; e = np.array([p.x, p.y]) - n * .75; own_park.contains(Point(e)) and (add('s_back', round(float(e[0]), 2), round(float(e[1]), 2), me(*n), .1, w=3), add('stool', round(float(e[0]), 2), round(float(e[1]), 2), 0, .1, w=3))
-    for x, z, a in ((3390, 440, .4), (3414, 431, 2.2), (3936, 1287, .8), (3459, 1129, 1.2), (3745, 465, .2)): add('bike', x, z, a, 0, w=3); add('t_wait', round(x + .9 * math.cos(a), 2), round(z + .9 * math.sin(a), 2), round(a + 2, 2), 0, w=3)
+    for x, z, a in ((3936, 1287, .8), (3459, 1129, 1.2), (3745, 465, .2)): add('bike', x, z, a, 0, w=3); add('t_wait', round(x + .9 * math.cos(a), 2), round(z + .9 * math.sin(a), 2), round(a + 2, 2), 0, w=3)
     return out
 def before():
-    """who stands about before the main gate, a bicycle with balloons, a stall of drinks → folk; the motorbikes drawn up along the pierced wall to either side: [car or not, x, z, the way it looks, when, from, to]"""
-    F, S = [], []; g0 = np.array(GATE0); me = lambda dx, dz: round(float(math.atan2(dx, -dz)), 3); stand = ['t_wait', 't_call', 't_hip', 't_wait', 't_wait']; at = lambda q, d: g0 + G_ * q - A_ * d
-    for k in range(20):
-        q, d = -15 + 30 * rnd(k, 71), 3.5 + 13 * rnd(k, 72); p = at(q, d); v = A_ if rnd(k, 73) < .5 else G_ * (1 if rnd(k, 74) < .5 else -1) - A_ * .3; F.append([stand[int(rnd(k, 75) * 5)], *np.round(p, 2).tolist(), me(*v), 0, [7, 3, 2, 6, 7, 1][int(rnd(k, 76) * 6)], 0, 9999])
-        if rnd(k, 77) < .4: p = p + G_ * .7; F.append([stand[int(rnd(k, 78) * 5)], *np.round(p, 2).tolist(), me(*(-G_ + A_ * .2)), 0, 7, 0, 9999])
-    for q, d, a in ((-17.5, 6, .6), (16.5, 7.5, -.4), (11, 15.5, 1.3)): p = at(q, d); F += [['bike', *np.round(p, 2).tolist(), a, 0, 3, 0, 9999], ['t_wait', *np.round(p + G_ * .9, 2).tolist(), round(a + 2, 2), 0, 3, 0, 9999]]
-    for (x0, z0, x1, z1), s0, s1, share in (((3313.3, 463.4, 3380.2, 431.8), 27, 66, .82), ((3420.4, 412.6, 3448.4, 381.9), 3, 24, .7)):
-        a, b = np.array([x0, z0]), np.array([x1, z1]); u = (b - a) / np.linalg.norm(b - a); n = np.array([u[1], -u[0]]); n = n if n @ -A_ > 0 else -n
-        for s in np.arange(s0, s1, .74): p = a + u * s + n * (1.5 + .12 * rnd(s, 5)); rnd(s, 79) < share and S.append([0, *np.round(p, 2).tolist(), round(float(math.atan2(-n[1], -n[0]) + .14 * (rnd(s, 80) - .5)), 3), 7, 0, 9999])
+    """who and what is before the main gate → folk: sellers under their sunshades and who stops by them, small groups that wait or talk; and the rows [car or not, x, z, the way it looks, when, from, to]: motorbikes nose
+    to the wall, cars along it and with their backs to the garden's edge (street pictures of 26/9/2014, 1/2017, 10/2018, 6/2019; how many there were earlier: guessed after the city's traffic of the year)"""
+    F, S = [], []; put = lambda what, a, b, way, y=0, w=7, frm=0, to=9999: F.append([what, *[round(v, 2) for v in TNT.at(a, b)], round(way, 3), y, w, frm, to]); look = lambda da, db: math.atan2(*[float(v) for v in (G_ * da + A_ * db) * np.array([1, -1])]); stand = ['t_wait', 't_call', 't_hip', 't_wait', 't_arms']
+    for a, b, t, k in ((300.8, 36.9, 3.0, 1), (305.6, 38.6, 3.3, 2), (313.6, 38.4, 2.95, 3), (317.9, 37.2, 3.25, 4), (322.6, 35.6, 2.7, 5)):      # (khu/thong-nhat/truoc-cong.js: VENDORS)
+        c, d = math.cos(t), math.sin(t); P = lambda u, v: (a + u * c - v * d, b + u * d + v * c); frm = 0 if k % 2 else 2002.3; put('s_seller', *P(-.7, -1.0), look(-d, c), 0, 3, frm); put('stool', *P(-.7, -1.0), 0, 0, 3, frm); put(stand[k % 5], *P(-.25, 1.15), look(d, -c), 0, 3, frm)
+        if k != 3: put(stand[(k + 2) % 5], *P(.45, 1.25), look(d - .3, -c), 0, 3, frm)
+    for i, (a, b, n) in enumerate(((295.5, 33.6, 2), (308.6, 33.4, 3), (314.4, 30.4, 2), (321.6, 30.6, 3), (289.4, 36.4, 2), (302.6, 29.4, 2), (327.4, 33.2, 2), (338.2, 27.4, 3), (344.6, 17.2, 2), (310.8, 44.6, 2), (305.6, 49.6, 3))):
+        for j in range(n): t = j / n * 6.283 + 6 * rnd(i, 81); r = .48 + .1 * n; put(stand[int(rnd(i, j, 82) * 5)], a + r * math.cos(t), b + r * math.sin(t), look(-math.cos(t) + .5 * (rnd(i, j) - .5), -math.sin(t)), 0, [7, 3, 6, 7, 2][i % 5])
+    for a, b, t in ((292.6, 31.4, .5), (326.4, 27.2, 2.4)): put('bike', a, b, look(math.cos(t), math.sin(t)), 0, 3); put('t_wait', a + .9, b + .3, look(-1, .2), 0, 3)
+    row = lambda a0, b0, a1, b1, step, way, share, car, k, frm=0, to=9999: [S.append([car, *[round(v, 2) for v in TNT.at(a0 + (a1 - a0) * u, b0 + (b1 - b0) * u + .16 * (rnd(u, k) - .5))], round(float(math.atan2(*[float(v) for v in (G_ * way[0] + A_ * way[1])[::-1]]) + (.05 if car else .14) * (rnd(k, u) - .5)), 3), 7, frm, to]) for u in np.arange(.5 * step, math.hypot(a1 - a0, b1 - b0), step) / math.hypot(a1 - a0, b1 - b0) if rnd(u, k, 9) < share]
+    row(269.4, 39.6, 296, 41.0, .76, (0, 1), .8, 0, 1, 0, 2016); row(323.4, 40.8, 326, 40.6, .76, (0, 1), .8, 0, 2); row(235, 38.6, 241.8, 38.6, .8, (0, 1), .8, 0, 3); row(336, 12.4, 341.2, 11.2, .95, (-.3, -1), .7, 0, 4)
+    row(271, 38.2, 285, 38.9, 2.75, (0, -1), .5, 1, 5, 2008, 2016); row(271, 38.2, 297, 39.4, 2.62, (0, -1), .92, 1, 6, 2016); row(338.6, 15.4, 331.8, 33.6, 2.9, (-.95, -.32), .3, 1, 7, 2004, 2011); row(338.6, 15.4, 331.8, 33.6, 2.8, (-.95, -.32), .85, 1, 8, 2011)
+    row(549.4, 16.4, 562.6, 16.9, .74, (0, -1), .85, 0, 9, 2004); row(353, 21.2, 357, 21.2, 1.3, (.9, .3), .6, 0, 10, 2004); row(469, 21.2, 474, 21.2, 1.5, (.9, .3), .6, 0, 11, 2004)
     return F, S
 def walks():
     """the lines people stroll along: either side of the park's roads, the walk round Thiền Quang"""
     out = []
-    road = linemerge(lines(P(5, 21, 12, 64, 15, 16, 17, 18, 24, 77, 87, 63, 118, 23, 37, 116, 90))); L = [shapely.offset_curve(q, s) for q in (road.geoms if hasattr(road, 'geoms') else [road]) for s in (1.3, -1.3)] + [LineString([ax(a, q), ax(b, q)]) for q in (-7.6, 7.6) for a, b in ((-140, -24), (24, 104))] + [LineString(tq_lake.buffer(2.3).exterior.coords)]
+    road = linemerge(lines(P(5, 21, 12, 64, 15, 16, 17, 18, 24, 77, 87, 63, 118, 23, 37, 116, 90))); L = [shapely.offset_curve(q, s) for q in (road.geoms if hasattr(road, 'geoms') else [road]) for s in (1.3, -1.3)] + [LineString([ax(a, q), ax(b, q)]) for q in (-7.6, 7.6) for a, b in ((-140, -24), (24, 104))] + [LineString(tq_lake.buffer(2.3).exterior.coords)] + [LineString([TNT.at(*c) for c in l]) for l in ([(346, 11.8), (440, 11.6), (549, 11.8), (640, 13.2)], [(640, 21.4), (560, 21.3), (352, 21.3)], [(343.6, 11.4), (341.4, 20), (335, 31.4), (320, 36.2), (313.1, 40.2), (313.1, 46), (316.4, 58), (318.6, 78)], [(303.6, 80), (304.6, 58), (306.9, 46), (306.9, 40.2), (297.6, 35.4), (271, 34.2), (243, 33.6)], [(309, 47), (309, 39.6), (309.6, 30)], [(448.6, 6), (448.6, 34), (449.2, 44)], [(262, -13.4), (300, -12), (430, -12.6), (548, -14.6)])] + [LineString([TV.SAN.at(*c) for c in l]) for l in ([(-60, 8), (-14, 8.6), (13, 9.6), (51, 12.4)], [(-13, 16), (6, 12), (13, 8)])] + [LineString([TV.GIAN.at(*c) for c in l]) for l in ([(-8.5, -8), (-8.5, 6), (-4, 13), (12, 13)],)] + [LineString([(3627, 384), (3612, 367)]), LineString([(3646, 366), (3650, 400)]), LineString([(3628, 398), (3601, 390), (3589, 377)])]
     for g in L:
         for l in ln(g): out.append([round(v, 1) for v in np.array(LineString(np.array(l).reshape(-1, 2)).simplify(.25).coords).ravel().tolist()])
     return out
@@ -273,15 +296,34 @@ NHA = {'cungtn': 865855240, 'bca': 1230813927, 'ttbca': 849263204, 'bca8': 84926
 nha = lambda: {k: [round(float(v), 2) for c in np.array(poly(i).simplify(.25).exterior.coords)[:-1] for v in c] for k, i in NHA.items() if i in W}
 lots = lambda: {k: [round(float(v), 1) for c in np.array(poly(i).buffer(5, join_style=2).simplify(1.5).exterior.coords)[:-1] for v in c] for k, i in NHA.items() if i in W}
 ln = lambda g: [[round(float(v), 2) for c in np.array(q.coords) for v in c] for q in (g.geoms if hasattr(g, 'geoms') else [g]) if q.geom_type == 'LineString' and q.length > 1.2]
+def apron(w=1.9):
+    """the slope of cement round the lake and its islands: along every edge pairs of corners, the one on the walk's stone, the other so far out in the water"""
+    out = []
+    for g in parts(lake.intersection(own_park.buffer(1)), 50):
+        for r in (g.exterior, *g.interiors):
+            c = np.array(LineString(r.coords).simplify(.35).coords)[:-1]
+            if len(c) < 4: continue
+            d = np.roll(c, -1, 0) - c; d /= np.linalg.norm(d, axis=1)[:, None]; e = np.roll(d, 1, 0); n0, n1 = (np.stack([-q[:, 1], q[:, 0]], 1) for q in (e, d)); s = 1 if g.contains(Point(c[0] + (n1[0] + n0[0]) * .05 / max(.3, np.linalg.norm(n1[0] + n0[0])))) else -1; m = n0 + n1; m /= np.maximum(np.linalg.norm(m, axis=1), .2)[:, None]; k = 1 / np.maximum((m * n1).sum(1), .5); o = c + m * (s * w * k)[:, None]; out.append([s, *[round(float(v), 2) for a, b in zip(c, o) for v in (*a, *b)]])
+    return out
+def seams(step=4.6):
+    """the joints across the park's roads of concrete"""
+    out = []
+    for ids_, w in ((P(5, 21, 12, 64), 5.2), (P(15, 16, 17, 18, 20, 24, 77, 87, 63, 118, 23, 22, 37, 115, 116, 132, 19), 4.4), (P(89, 90, 88), 4.6)):
+        l_ = linemerge(lines(ids_))
+        for l in getattr(l_, 'geoms', [l_]):
+            for s in np.arange(step / 2, l.length, step):
+                p, q = (np.array(l.interpolate(v).coords[0]) for v in (max(0, s - .4), min(l.length, s + .4))); d = (q - p) / np.linalg.norm(q - p); n = np.array([-d[1], d[0]]) * (w / 2 - .06); c = (p + q) / 2
+                if NEWROAD.contains(LineString([c - n, c + n])): out += [round(float(v), 2) for v in (*(c - n), *(c + n))]
+    return out
 def drawn():
     """the lines that things are built along (khu/thong-nhat/*.js)"""
-    gates = unary_union([Point(GATE0).buffer(17.5), LineString([(3300, 471), (3402, 428)]).buffer(.1), Point(way(ids[88])[0]).buffer(8), Point(DCV).buffer(8.6), Point(3440.2, 1142.9).buffer(8.6), Point(3312, 900.8).buffer(3.7), Point(3594, 1423.5).buffer(2.8), Point(3738.5, 463.1).buffer(2.3), Point(way(ids[0])[0]).buffer(13), Point(way(ids[6])[0]).buffer(4), Point(way(ids[10])[-1]).buffer(6)]); out = park.exterior.simplify(.5)
-    far = out.difference(gates); front = ring(3310, 380, 3440, 340, 3460, 440, 3310, 480); by_new = own_new.buffer(2.2)
+    gates = unary_union([Point(GATE0).buffer(17.5), LineString([(3300, 471), (3406, 428)]).buffer(.1), Point(way(ids[88])[0]).buffer(8), Point(DCV).buffer(8.6), Point(3440.2, 1142.9).buffer(8.6), Point(3312, 900.8).buffer(3.7), Point(3594, 1423.5).buffer(2.8), Point(3738.5, 463.1).buffer(2.3), Point(way(ids[0])[0]).buffer(13), Point(way(ids[6])[0]).buffer(4), Point(way(ids[10])[-1]).buffer(6)]); out = park.difference(TNT.CUT).exterior.simplify(.1); north_ = [TNT.at(*c) for c in TNT.FENCE]; pier = [[(262, 40.8), (270, 40.9), (297.6, 42.4)], [(322.4, 42.4), (331.4, 41.4), (334.2, 39.6)]]; edge_ = LineString(north_).buffer(.6)
+    far = out.difference(gates).difference(edge_); front = TNT.box_(205, 20, 345, 62); by_new = own_new.buffer(2.2)
     # where the park met the houses to 2017: a wall in the gaps between them; at both ends of the later street the fence went across; since 2018 sheets of green tin before what was cut
     gap = LineString(np.array(NEWBIG.exterior.coords)[1:22]).difference(HOMES.buffer(.4)); across = [[(3842.4, 976.5), (3854.2, 973.8)], [(3984.6, 1208.4), (4006.8, 1196.4)]]; side_e = unary_union([q for q in parts(NRW, .5) if q.distance(LineString(MIDDLE.parallel_offset(KW + 1, 'left' if KW > 0 else 'right').coords)) > 1.2]); tin = shapely.simplify(side_e, .15).boundary.difference(NRD.buffer(.6)).intersection(box(3860, 1051.5, 4000, 1187)); tin = linemerge(tin) if hasattr(tin, 'geoms') else tin; tin = [q for q in getattr(tin, 'geoms', [tin]) if q.length > 4]
-    return {'rao': ln(far.difference(front).difference(by_new)), 'raomoi': ln(far.intersection(by_new)), 'raocu': ln(MultiLineString(across)), 'tuongnha': ln(gap), 'ton': ln(MultiLineString(tin)), 'truc': [round(float(v), 2) for c in MIDDLE.simplify(.05).coords for v in c], 'dat': [round(float(v), 1) for c in NEWBIG.exterior.coords[:-1] for v in c], 'raogach': ln(far.intersection(front)), 'ray': ln(MultiLineString([q.simplify(.12) for q in rail])), 'bo': ln(LineString(max(parts(lake.intersection(own_park)), key=lambda g: g.area).exterior.simplify(.3).coords)), 'ham': HAM, 'mieng': [[round(float(v), 2) for v in l.interpolate(s).coords[0]] for l, k in ((LN, 'n'), (LS, 's')) for s in PORT[k]], 'raokl': ln(unary_union([g.exterior for g in parts(own_kl, 200)])), 'go': ln(max((shapely.offset_curve(RAY, s) for s in (2.5, -2.5)), key=lambda l: -l.distance(Point(3400, 1060))).difference(gaps).intersection(ring(3080, 612, 3700, 612, 3700, 1428, 3300, 1428)).simplify(.05)), 'sat': [round(float(v), 2) for c in RAY.simplify(.04).coords for v in c], 'chan': [[round(float(v), 2) for v in RAY.interpolate(RAY.project(Point(x, z))).coords[0]] + [r] for x, z, r in CROSS], 'gate': [round(float(v), 2) for v in GATE0], 'fount': [float(v) for v in FOUNT]}
+    return {'rao': ln(far.difference(front).difference(by_new)), 'raomoi': ln(far.intersection(by_new)), 'raocu': ln(MultiLineString(across)), 'tuongnha': ln(gap), 'ton': ln(MultiLineString(tin)), 'truc': [round(float(v), 2) for c in MIDDLE.simplify(.05).coords for v in c], 'dat': [round(float(v), 1) for c in NEWBIG.exterior.coords[:-1] for v in c], 'raogach': ln(MultiLineString([[TNT.at(*c) for c in l] for l in pier])), 'raotay': ln(LineString([TNT.at(*c) for c in ((214.5, 57), (216, 44.4), (222, 40.6), (262, 40.8))])), 'raobac': ln(LineString([TNT.at(*c) for c in TNT.FENCE[2:]]).difference(Point(TNT.at(449, 33.2)).buffer(2.6))), 'tuongbac': ln(LineString([TNT.at(*c) for c in TNT.WALL])), 'ray': ln(MultiLineString([q.simplify(.12) for q in rail])), 'bo': ln(LineString(max(parts(lake.intersection(own_park)), key=lambda g: g.area).exterior.simplify(.3).coords)), 'ham': HAM, **TV.rings(), 'ke': apron(), 'khe': seams(), 'mieng': [[round(float(v), 2) for v in l.interpolate(s).coords[0]] for l, k in ((LN, 'n'), (LS, 's')) for s in PORT[k]], 'raokl': ln(unary_union([g.exterior for g in parts(own_kl, 200)])), 'go': ln(max((shapely.offset_curve(RAY, s) for s in (2.5, -2.5)), key=lambda l: -l.distance(Point(3400, 1060))).difference(gaps).intersection(ring(3080, 612, 3700, 612, 3700, 1428, 3300, 1428)).simplify(.05)), 'sat': [round(float(v), 2) for c in RAY.simplify(.04).coords for v in c], 'chan': [[round(float(v), 2) for v in RAY.interpolate(RAY.project(Point(x, z))).coords[0]] + [r] for x, z, r in CROSS], 'gate': [round(float(v), 2) for v in GATE0], 'fount': [float(v) for v in FOUNT]}
 if __name__ == '__main__':
     import time; t0 = time.time(); T = [m for _, m in MOMENTS]; SQS = squares(own, G, T, stone); pickle.dump(SQS, open(SRC + 'tn_squares.pkl', 'wb')); TR = trees(); RW = rows(); BF = before()
     ring_ = lambda g: [round(float(v), 1) for c in np.array(g.simplify(.4).exterior.coords)[:-1] for v in c]
-    D = {'rings': [ring_(g) for g in parts(own, 200)], 'squares': {k: [[a, b, packed(L)] for a, b, L in spans(MOMENTS, r)] for k, r in SQS.items()}, 'trees': [v for r in TR for v in r], 'rows': RW, 'folk': folk(RW) + BF[0], 'stalls': BF[1], 'walks': walks(), 'nha': nha(), 'lot': lots(), 'lines': drawn()}
+    D = {'rings': [ring_(g) for g in parts(own.difference(STREET.buffer(.06, join_style=2)).buffer(-.3, join_style=2).buffer(.3, join_style=2), 60)], 'squares': {k: [[a, b, packed(L)] for a, b, L in spans(MOMENTS, r)] for k, r in SQS.items()}, 'trees': [v for r in TR for v in r], 'rows': RW, 'folk': folk(RW) + BF[0], 'stalls': BF[1], 'walks': walks(), 'nha': nha(), 'lot': lots(), 'lines': drawn()}
     os.makedirs('../../world/khu', exist_ok=True); f = '../../world/khu/thong-nhat.json'; json.dump(D, open(f, 'w'), separators=(',', ':')); import gzip; from collections import Counter; print(len(SQS), 'squares', len(TR), 'trees', dict(Counter(r[0] for r in RW)), os.path.getsize(f) // 1000, 'kB', len(gzip.compress(open(f, 'rb').read())) // 1000, 'kB packed', round(time.time() - t0), 's'); print({k: len(v) for k, v in D['lines'].items()})
