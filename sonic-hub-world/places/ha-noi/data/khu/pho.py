@@ -2,6 +2,7 @@
 Read off panoramas from the street laid flat on each front (only looked at, none kept): September and October 2014 (Nguyễn Du, Trần Bình Trọng, Lê Duẩn's east side, Trần Hưng Đạo), January and February 2017, October 2018 and June 2019
 (all of them; the houses of Lê Duẩn's west side over the railway). What changed between two of them changes here in the middle. What a front was before 2014 no picture at hand shows house by house: there a house of three upper floors and
 more stands a floor or two lower until some year from 2003 to 2008, a glazed shop is one of folding leaves until then, both thrown by dice: a guess. Where trees or a bus hid a front it is not listed: the city's own dice have it.
+The houses of Trần Nhân Tông itself and of its corner with Quang Trung are not here: that street is written down whole (data/city/drawn/tran-nhan-tong.txt).
 A house is named by the city's own numbers (squares.json): the square's two and its place in it. No name of a shop is kept."""
 import json, os, random, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.environ.get('KHU_SRC', os.path.join(HERE, 'osm'))
@@ -27,9 +28,6 @@ T = {
  '16.0.155': [('', '4 #d8a645 i_state i_state t_parapet - 4 bureau')], '16.0.12': [('', '2 #b9b5aa u_bare g_cafe t_tin cafe')], '16.0.11': [('', '2 #a9b0b2 u_bare g_cafe t_parapet cafe')], '16.0.10': [('', '1 #a99b86 u_cage2 g_gate t_tin - 0 old')],
  '16.0.9': [('', '2 #c9bb96 u_alu g_glass t_parapet glass 2 office')],                                                                                                                              # a clinic
  '18.1.31': [('', '3 #d9d4c8 u_balus g_glass t_rail glass')], '18.1.30': [('', '3 #d5d0c4 u_balus g_glass t_rail glass')], '18.1.29': [('', '3 #e6e2d8 u_arch g_shop,g_shop,g_tin t_balus work')],      # arches and balustrades over wickerwork
- '18.1.28': [('', '2 #cfc7b4 u_win g_glass t_tin glass'), (D, '3 #45454a u_glass/u_glass/u_board g_glass t_parapet glass')], '18.1.27': [('', '2 #cfc7b4 u_win g_glass t_tin glass'), (D, '3 #45454a u_glass/u_glass/u_board g_glass t_parapet glass')],
- '15.2.48': [('', '2 #cfc7b4 u_win g_pho t_tin pho')], '15.2.47': [('', '5 #c9cdcc u_glass g_glass t_parapet glass')], '15.2.46': [('', '4 #ece8de u_balus g_glass t_tile glass')], '15.2.45': [('', '3 #ded8c8 u_inox/u_balus g_glass t_tin glass')],
- '15.2.44': [('', '5 #d8cbbd u_alu/u_win g_glass t_parapet glass')], '16.2.4': [('', '5 #d8cbbd u_alu/u_win g_glass t_parapet glass')], '16.2.3': [('', '4 #d8cbbd u_alu/u_win g_glass t_parapet glass')], '16.2.2': [('', '3 #cfdcd6 u_tin/u_win/u_bare g_cafe t_tin cafe')],
  # ── Phố Nguyễn Đình Chiểu, across from the park, north to south ──
  '18.2.74': [('', '1 #d6d2c8 u_win g_roller t_parapet work')], '18.2.72': [('', '2 #cfd5d2 u_alu/u_blue g_shop t_parapet shop')], '18.2.71': [('', '2 #a9c9d0 u_blue g_glass t_rail glass')], '18.2.70': [('', '1 #d8c39a u_cage g_shop t_tin shop')],
  '18.2.69': [('', '1 #b9b1a0 u_tin g_pho t_tin work')], '18.2.68': [('', '2 #b39a90 u_win g_roller t_parapet work')], '18.2.67': [('', '2 #c9d4b4 u_win g_shop t_tin shop')], '18.2.79': [('', '3 #c4d3b0 u_board/u_alu g_shop t_parapet work')],
