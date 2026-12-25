@@ -7,7 +7,7 @@ def ground(k, new=False):
     def P(x0, z0, x1, z1, mat, lm=8, y=0.): k.panel((x0, y, z1), (1, 0, 0), (0, 0, -1), x1 - x0, z1 - z0, mat, lm=lm, uv0=(x0, -z1))
     P(-.4, 0, X1_, CZ0, 'slabs', 10); P(CX1, CZ0, X1_, Z1_, 'slabs', 10); P(-.4, CZ0, CX0, Z1_, 'slabs', 9); P(CX0, CZ1, CX1, Z1_, 'slabs', 9); P(CX0, CZ0, CX1, CZ1, 'court', 9)
     P(-7.4, -14.6, -.4, 43.4, 'drive', 5); P(-7.4, 43.4, -.4, 58, 'drive', 7)
-    P(-.4, -14.6, 95, 0, 'drive', 3, y=-.02); P(X1_, 0, 95, 60, 'drive', 2, y=-.02)
+    P(*((-.4, -14.6, 95, 0) if hasattr(k, 'least') else (-.5, -14.6, 94.9, 0)), 'drive', 3, y=-.02 if hasattr(k, 'least') else -.004); P(X1_, 0, 95, 60, 'drive', 2, y=-.02)
     # the lines of the court, 28 by 15 metres: middle, circles of 3.6, the lanes that widen to the end lines, the arcs of 6.25 (10/9/2006)
     w = .05; y = .006; cx, cz = COURTC
     def line(p, q, t=w): p, q = np.array(p, float), np.array(q, float); e = nrm(q - p); n = np.array([-e[1], e[0]]) * t / 2; V = [p + n, p - n, q - n, q + n]; k.quad(*[(v[0], y, v[1]) for v in V], 'courtl', lm=8) if np.cross(np.r_[V[1] - V[0], 0], np.r_[V[3] - V[0], 0])[2] < 0 else k.quad(*[(v[0], y, v[1]) for v in V[::-1]], 'courtl', lm=8)
@@ -35,7 +35,7 @@ def stage(k, posters='07'):
     for i in range(3):
         g = .36 * i; a, b, z = W + g, W + g, D + g; r = R + g * .6; th = np.radians(np.linspace(0, 90, 9)); O = [(xc - a, .0), (xc + a, .0)] + [(xc + a - r + r * math.cos(t), z - r + r * math.sin(t)) for t in th] + [(xc - a + r - r * math.sin(t), z - r + r * math.cos(t)) for t in th]
         y1 = .39 - i * h; k.extrude(O, y1 - h, y1, 'stagefl' if i == 0 else 'terrapink#d8b8ae', lm=10, top=True, side='stept'); E = np.array(O[2:]); k.tube([(p[0], y1 - .012, p[1]) for p in np.r_[[O[1]], E, [O[0]]]], .014, 'mt#8a4f42', n=5, caps=False)
-    with k.at(xc, 0, 0): k.box(-1.57, 0, -.5, 1.57, .39, .02, 'stagefl', skip='yz', lm=8); pic(k, -.62, 3.40, .62, 4.33, 'crest', .17, 40); k.box(-.44, 3.52, .09, .44, 4.16, .16, 'mt#20317f', lm=0); poly(k, [(-1.57, 3.44), (1.57, 3.44)] + arcpts(-1.57, 1.57, 3.60, 4.20, 14)[::-1], [], 'yel#b98a4c', -.10, lm=8)
+    with k.at(xc, 0, 0): e = 0 if hasattr(k, 'least') else .002; k.box(-1.57, e, -.5, 1.57, .39 + e, .02, 'stagefl', skip='yz', lm=8); pic(k, -.62, 3.40, .62, 4.33, 'crest', .17, 40); k.box(-.44, 3.52, .09, .44, 4.16, .16, 'mt#20317f', lm=0); poly(k, [(-1.57, 3.44), (1.57, 3.44)] + arcpts(-1.57, 1.57, 3.60, 4.20, 14)[::-1], [], 'yel#b98a4c', -.10, lm=8)
     for s, m in ((-1, 'posterA'), (1, 'posterB')):
         with k.at(xc + s * BAY, 0, 0): pic(k, -1.54, 1.05, 1.54, 3.63, m, .055, 26); k.box(-1.56, 1.03, .0, 1.56, 3.65, .053, 'mt#b8b4a8', skip='Z', lm=0)
 def garden(k):
@@ -103,7 +103,7 @@ def tree(k, t, i, dens=1., lime=False):
     if kind == 'k': fl = max(4.3, hf - 1.7); P[:, 1] = np.maximum(P[:, 1], fl + .62 + .5 * r.random(len(P))); C = [(a, max(b, fl + .56 * s_ + .4 * r.random()), c, s_) for a, b, c, s_ in C]   # nothing hangs lower than a man could reach with a broom (photographs of 2005 to 2008)
     z_ = (1.55 if rc > 3 or kind != 'f' else .95) if dens > .5 else min(2.4, rc * .34); f = r.random(len(P)) < .30; q = dict(k='broad', m='broad', s='long', f='fine')[kind]; plants.cards(k, P[~f], N[~f], z_, q, r, TINT[kind]); plants.cards(k, P[f], N[f], z_ * .86, 'fine' if kind != 's' else 'long', r, TINT[kind])
     if kind in 'km': mass(k, C, r, TINT[kind])
-    if rt > .12: k.solid((x - rt, 0, z - rt), (x + rt, 3, z + rt))
+    if rt > .12: q = curve(min(1, 1.5 / hf)); k.solid((min(x, q[0]) - rt, 0, min(z, q[2]) - rt), (max(x, q[0]) + rt, 3, max(z, q[2]) + rt))      # (as far as it leans at the height of his eyes)
 def clear(k, first):
     """nothing of a tree goes through a house's front: a spray that would is moved out before it whole, a twig is bent"""
     for (lo, hi), axis, at, s in (((-1., 75.), 2, .08, 1), ((27., 57.3), 0, 68.2, -1)):      # the main building's front and the east house's: how far it runs, across which axis it lies, where, which way is out

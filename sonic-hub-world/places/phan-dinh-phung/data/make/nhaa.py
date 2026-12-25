@@ -298,7 +298,7 @@ def gleaf(k, w, h, mat, t=.045, low=0., y0=0., edge='mt#2a1b19'):
     leaf(k, w, h, mat, t, y0, edge); pane(k, .06 * (1 if w > 0 else -1), y0 + h * low, w - .06 * (1 if w > 0 else -1), y0 + h - .06)
 def hall9(k, z0, C):
     """behind the entrance: the foot of the third staircase, a bench, the steel gate folded back at either hand"""
-    xc = ctr(9); x0, x1 = xc - 1.98, xc + 1.98; k.panel((x0, L1, z0), (1, 0, 0), (0, 0, -1), x1 - x0, z0 - ZB, 'whitefl', lm=6); k.panel((x0, C, ZB), (1, 0, 0), (0, 0, 1), x1 - x0, z0 - ZB, 'ceilw', lm=5)
+    xc = ctr(9); x0, x1 = xc - 1.98, xc + 1.98; k.panel((x0, L1 + (0 if hasattr(k, 'least') else .002), z0), (1, 0, 0), (0, 0, -1), x1 - x0, z0 - ZB, 'whitefl', lm=6); k.panel((x0, C, ZB), (1, 0, 0), (0, 0, 1), x1 - x0, z0 - ZB, 'ceilw', lm=5)
     k.panel((x0, L1, z0 - PT), (0, 0, -1), (0, 1, 0), z0 - PT - ZB, C - L1, 'ochre2', lm=5); k.panel((x1, L1, ZB), (0, 0, 1), (0, 1, 0), z0 - PT - ZB, C - L1, 'ochre2', lm=5); k.panel((x0, L1, ZB), (1, 0, 0), (0, 1, 0), x1 - x0, C - L1, 'ochre2', lm=5)
     n, t, a, b = 14, .30, xc + .02, x1 - .02; h = (L2 - L1) / (2 * n); zs = -5.6
     for i in range(n): z = zs - i * t; y = L1 + i * h; k.box(a, L1 if i > 9 else y, z - t - .02, b, y + h, z, 'stepb', skip='yz', lm=10)
@@ -313,6 +313,9 @@ def hall9(k, z0, C):
                 else: pic(k, -1.42, .02, 0, 2.08, 'ringgate', 0, 0, True)
             k.solid((min(s * 1.51, s * 1.05), 0, -1.45), (max(s * 1.51, s * 1.05), 2.4, .05))
     k.solid((x0 - .3, 0, ZB - .2), (x1 + .3, 3, ZB + .15)); k.solid((x0 - .3, 0, ZB), (x0, 3, z0)); k.solid((x1, 0, ZB), (x1 + .3, 3, z0))
+def hallface(k):
+    """the wall round the entrance's arch as one sees it from the hall behind it. Laid down with what stands about the yard (sets.py: xua, moi): the main building's own shapes have its face to the arcade only"""
+    xc = ctr(9); poly(k, rect(xc - 1.98, L1 - .05, xc + 1.98, L2 - .38), [arch(xc - 1.35, xc + 1.35, L1, 2.9, 3.3)], 'ochre2', ZP - PT, True, lm=7)
 def console(k, x, z, s, C, w=.11):
     """the small white bracket where a beam meets a wall (s: which way the beam runs from it)"""
     with k.at(x, 0, z, ry=0 if s > 0 else 180): prism(k, [(0, C - .72), (.05, C - .70), (.07, C - .56), (.13, C - .42), (.26, C - .345), (.30, C - .30), (0, C - .30)], -w, w, 'ceilw')

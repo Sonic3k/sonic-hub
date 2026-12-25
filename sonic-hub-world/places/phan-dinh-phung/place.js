@@ -28,18 +28,30 @@ import { SKY, SUN_AT, skyFor } from '../ha-noi/sky.js';
 export const sunDir = id => { const [az, alt] = SUN_AT[id], a = (az - P.NORTH) * Math.PI / 180, e = alt * Math.PI / 180; return [-Math.sin(a) * Math.cos(e), -Math.sin(e), Math.cos(a) * Math.cos(e)]; };
 /* Nothing here is lit by the engine's own lamps: this is the sky outside, and how open the eye is to begin with. */
 /* The morning's yard lies in the trees' shade: he sees it a little brighter than the light alone would say, as in the photographs taken there. */
-const LIFT = { sang: { yard: 1.18, gate: 1.1, room14: 1.14 } };
+const LIFT = { sang: { yard: 1.18, gate: 1.1, room14: 1.14, old: 1.4 } };
 /* What the camera makes of the light's colour, part by part, read off his photographs of those mornings beside the same spots here: under the trees all light comes from the blue of the sky, yet his
    ground is a warm grey; through the leaves it comes green into the corridor and the stairs' hall, yet their tiles are white; room 14, with the sun on the yellow house across and its tubes burning, is a cool
    greenish cream. This goes most of the way. */
 const SHADE = { sang: {
-  yard: [1.16, 1, 0.9], court: [1.2, 1, 0.87], gate: [1.14, 1, 0.9], south: [1.1, 1, 0.94], sanxe: [1.1, 1, 0.94], loi: [1.1, 1, 0.94], arcade: [1.06, 1, 0.96],
+  yard: [1.16, 1, 0.9], court: [1.2, 1, 0.87], gate: [1.14, 1, 0.9], south: [1.1, 1, 0.94], sanxe: [1.1, 1, 0.94], loi: [1.1, 1, 0.94], arcade: [1.06, 1, 0.96], arce: [1.06, 1, 0.96],
+  old: [1.16, 1, 0.9], wing: [1.16, 1, 0.9], east: [1.16, 1, 0.9], under: [1.16, 1, 0.9], corner: [1.14, 1, 0.9], alley: [1.14, 1, 0.9], behind: [1.14, 1, 0.9], wc: [1.1, 1, 0.94], open: [1.1, 1, 0.94],
   corrw: [1.13, 1, 1.02], corrm: [1.13, 1, 1.02], corre: [1.13, 1, 1.02], stairup: [1.16, 1, 0.95], stairdown: [1.22, 1, 0.88], room14: [0.85, 1, 1.18],
 } }, PLAIN = [1, 1, 1];
+/* At a window of the corridor upstairs, or under an arch of the arcade, the yard fills the view, and it is many times brighter than where he stands: how far the eye goes from the one (0) toward the other (1), by how
+   near he stands, how straight he looks out and whether it is an opening he looks at, not the wall between two. x, z: which way he looks, level */
+const upTo1 = v => Math.max(0, Math.min(1, v)), outward = (p, x, z) => {
+  if (!(p.x > P.X0 && p.x < 73 && p.y > P.L1 && p.y < P.L2 + 3 && p.z > -3.4 && p.z < 0.4 && z > 0.6)) return 0;
+  const at = (p.x + x / z * Math.max(0, -0.2 - p.z) - P.X0) / P.BAY, off = Math.abs(at - Math.floor(at) - 0.5) * P.BAY; return 0.6 * upTo1((p.z + 2.1) / 0.8) * upTo1((z - 0.6) / 0.35) * upTo1(((p.y > P.L2 ? 1.25 : 1.9) - off) / 0.6);
+};
 const none = { hemi: ['#ffffff', '#b8b0a0', 0.9], room: ['#f4efe6', '#e6d9c8', '#bba894', '#ffffff'], env: 0.4, exposure: 0.6, lamps: {} };
+/* how strongly the sky, and the ground under it, show in what shines a little (plastic, iron, leaves). At night the yard has a hundredth of the day's light and that picture did not: crates and leaves came out with a pale veil
+   over them, and the steel under the stall's glass case shone like a lamp */
+const ENV = { toi: { env: 0.1, room: ['#14161e', '#14161e', '#0c0b10', '#14161e'] } };
+/* The yard at night wants the eye wide open, and the sky over the roofs and the lit windows of the houses round about came out burnt white by it: how bright they are to be seen, however far it opens */
+const NIGHT = { sky: 0.9, panes: 1.5 };
 const light = {
   sun: sunDir('sang'), outdoor: true, shadow: { center: [40, 1, 20], left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 4 }, lamps: {},
-  hours: Object.fromEntries(Object.entries(SKY).map(([id, h]) => [id, { ...none, dir: sunDir(id), ...h }])),
+  hours: Object.fromEntries(Object.entries(SKY).map(([id, h]) => [id, { ...none, dir: sunDir(id), ...h, ...ENV[id] }])),
 };
 
 /* In at the gate, across the court to where the bicycles are left, back to the yard and the stage, up the stairs, down the corridor, into the room.
@@ -81,10 +93,10 @@ export default {
     const sets = names.map(n => ({ n, g: glow(base, n, { hour, quiet: true, cells: n === 'trong' ? 0 : SPARE ? 22 : 30 }) })), inner = sets.find(s => s.n === 'trong'), bikes = sets.find(s => s.n === 'xe'); for (const s of sets) { s.g.group.visible = false; scene.add(s.g.group); }
     /* what differs only by a picture: the two posters by the stage, what is chalked on the board */
     const dress = () => { const L = new THREE.TextureLoader(), load = (f, m) => L.load(base + f + '.webp', t => { if (gone) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }); for (const s of sets) for (const m of s.g.mats) { const q = m.userData.glow.id; if (POSTERS[id][q]) load(POSTERS[id][q], m); if (q === 'board' && BOARD[id] !== 'board') { m.map = null; m.color.set('#234b41'); m.needsUpdate = true; } } };
-    const fans = [];
+    const fans = [], panes = [];
     function show() {
       seen = Promise.all(sets.map(s => s.g.built.then(() => s.g.setHour(hour)))).then(() => {
-        if (gone) return; if (!up) { up = true; dress(); for (const g of inner.g.nodes) if (g.userData.node.kind === 'fan') fans.push(g); }
+        if (gone) return; if (!up) { up = true; dress(); for (const s of sets) panes.push(...s.g.mats.filter(m => m.userData.lampGlow === 'panes')); for (const g of inner.g.nodes) if (g.userData.node.kind === 'fan') fans.push(g); }
         for (const s of sets) s.g.group.visible = true; stale = true; was.set(1e6, 0, 0);
       }).catch(e => { if (!gone) console.warn('the school did not come:', e && e.message || e); });
       return seen;
@@ -92,9 +104,10 @@ export default {
     /* a camera carried from the bright yard into the room takes a moment to see: how open it is in each part, toward each wind, comes with the light */
     const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), part = (p) => { for (const s of [...sets].reverse()) { const h = s.g.eyes; if (!h) continue; for (const [n, b] of Object.entries(P.PARTS)) if (h[n] && p.x >= b[0] && p.x < b[3] && p.y >= b[1] && p.y < b[4] && p.z >= b[2] && p.z < b[5]) return [h[n], n]; } return null; };
     function open_(dt, cam) {
-      const at = part(cam.position); if (!at) return; const e = at[0]; cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0)) * ((LIFT[hour] || {})[at[1]] || 1);
+      const at = part(cam.position); if (!at) return; const e = at[0]; cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0)) * ((LIFT[hour] || {})[at[1]] || 1) * (() => { const t = outward(cam.position, x, z), y = t && part({ x: cam.position.x, y: E, z: 24 }); return y ? Math.pow(y[0][2] / e[2], t) : 1; })();
       const jump = was.distanceToSquared(cam.position) > 0.6, f = 1 - Math.exp(-dt * 2.0), b = (SHADE[hour] || {})[at[1]] || PLAIN; eye = jump ? k : eye * Math.pow(k / eye, f); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, f); was.copy(cam.position); renderer.toneMappingExposure = eye;
-      let top = scene; while (top.parent) top = top.parent; if (top.userData.openSky) top.userData.openSky(skyFor(hour, eye));
+      let top = scene; while (top.parent) top = top.parent; if (top.userData.openSky) top.userData.openSky(hour === 'toi' ? Math.min(1, NIGHT.sky / eye) : skyFor(hour, eye));
+      if (hour === 'toi') for (const m of panes) m.emissiveIntensity = Math.min(1.1, NIGHT.panes / eye);
     }
     show();
     return {

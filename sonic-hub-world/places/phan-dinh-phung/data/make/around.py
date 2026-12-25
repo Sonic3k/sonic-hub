@@ -34,10 +34,10 @@ def houses(k):
     for x in np.arange(-60, -26, 5.): house(k, x, -34, 0, 5, 13.4, 9, int(r.integers(FN)))
 def street(k):
     """Cửa Bắc itself, a strip of it: pavement, kerb, asphalt"""
-    k.panel((-10.0, -.14, 128), (1, 0, 0), (0, 0, -1), 2.9, 170, 'pave', lm=3) if False else k.panel((-12.0, .0, 128), (1, 0, 0), (0, 0, -1), 4.8, 170, 'pave', lm=4); k.box(-12.15, -.14, -42, -12.0, .0, 128, 'kerb', skip='yzZ', lm=3); k.panel((-19.0, -.14, 128), (1, 0, 0), (0, 0, -1), 6.9, 170, 'asph', lm=3); k.box(-19.15, -.14, -42, -19.0, 0, 128, 'kerb', skip='yzZ', lm=2); k.panel((-21.6, 0, 128), (1, 0, 0), (0, 0, -1), 2.5, 170, 'pave', lm=3)
+    k.panel((-10.0, -.14, 128), (1, 0, 0), (0, 0, -1), 2.9, 170, 'pave', lm=3) if False else k.panel((-12.0, -.004, 128), (1, 0, 0), (0, 0, -1), 4.8, 170, 'pave', lm=4); k.box(-12.15, -.14, -42, -12.0, .0, 128, 'kerb', skip='yzZ', lm=3); k.panel((-19.0, -.14, 128), (1, 0, 0), (0, 0, -1), 6.9, 170, 'asph', lm=3); k.box(-19.15, -.14, -42, -19.0, 0, 128, 'kerb', skip='yzZ', lm=2); k.panel((-21.6, 0, 128), (1, 0, 0), (0, 0, -1), 2.5, 170, 'pave', lm=3)
 def south(k):
     """toward Phan Đình Phùng: bare ground, the road beyond the wall, on its far side the citadel's yellow wall with rails on it and a bank of old trees behind"""
-    import yard, plants; k.panel((-7.2, -.02, 112.), (1, 0, 0), (0, 0, -1), 102, 48, 'earth', lm=3); r = np.random.default_rng(12); P, N, C = [], [], []
+    import yard, plants; k.panel((-7.2, -.03, 112.), (1, 0, 0), (0, 0, -1), 102, 48, 'earth', lm=3); r = np.random.default_rng(12); P, N, C = [], [], []
     k.panel((-60, -.02, 115.6), (1, 0, 0), (0, 0, -1), 190, 5.0, 'pave', lm=1.5); k.panel((-60, -.14, 126.4), (1, 0, 0), (0, 0, -1), 190, 10.8, 'asph', lm=1.2); k.panel((-60, -.02, 131.6), (1, 0, 0), (0, 0, -1), 190, 5.2, 'pave', lm=1.2); [k.box(-60, -.14, z, 130, -.01, z + .16, 'kerb', skip='yxX', lm=1) for z in (115.5, 126.3)]
     k.box(-60, 0, 131.6, 130, 1.5, 131.8, 'oldyel', skip='yxXZ', lm=2); k.box(-60, 1.5, 131.55, 130, 1.6, 131.85, 'grey', skip='xXZ', lm=0)
     for x in np.arange(-58, 128, 3.2): k.box(x - .16, 0, 131.5, x + .16, 2.7, 131.9, 'oldyel', skip='yZ', lm=1); [k.box(x + .42 + j * .60, 1.6, 131.68, x + .455 + j * .60, 2.5, 131.70, 'mt#3a3d3c', skip='yYZ', lm=0) for j in range(5)] if -20 < x < 96 else None; k.box(x + .16, 2.36, 131.67, x + 3.04, 2.40, 131.71, 'mt#3a3d3c', skip='xXZ', lm=0)

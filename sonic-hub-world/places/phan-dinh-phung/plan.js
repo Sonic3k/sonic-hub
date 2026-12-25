@@ -77,15 +77,19 @@ export function floorAt(x, z, y = 0, south = 'cu') { let best = null; const s = 
 /** the parts a camera's eye settles in, [x0, y0, z0, x1, y1, z1] (data/make/bake.py: BOX): the first that holds him, with an opening in one of the sets on show */
 export const PARTS = {
   loi: [30.9, -1, 51.6, 32.4, 3.6, 59.4],
+  // corners far brighter or darker than what they open off: the lavatory, the walk before the old classrooms, those under the east house's arches, under the new house, the alleys behind the row and the main building and the corner between them, the open ground of the last years
+  wc: [40.02, 0, 63.9, 44.3, 3.2, 70.3], old: [32.3, 0.2, 54.6, 59.6, 3.4, 56.3], wing: [73.2, -1, 3.8, 75.7, 4.4, 25.3], east: [68.2, -1, 27, 70.6, 4.4, 57.2], under: [29.4, -1, 50.5, 68.3, 4.2, 65.7], corner: [-7.4, -1, -14.8, 0.75, 20, 3.4], alley: [-7.4, -1, 3.4, -2.7, 20, 41.4], behind: [-2.7, -1, -14.8, 95, 20, -10.9], open: [48, -1, 65.7, 90, 20, 130],
   room14: [22.2, L2 - 0.3, -10.9, 30.95, L2 + 4.1, -3.6], stairup: [0.7, L2 - 2.2, -11.2, 5.0, L2 + 4.1, -0.4], stairdown: [0.7, 0, -11.2, 5.0, L2 - 2.2, -0.4], corrw: [5.0, L2 - 0.3, -3.6, 36, L2 + 4.1, -0.4], corrm: [36, L2 - 0.3, -3.6, 60, L2 + 4.1, -0.4], corre: [60, L2 - 0.3, -3.6, 83, L2 + 4.1, -0.4],
-  arcade: [5.0, 0, -11, 83, 4.8, -0.3], court: [6, -1, 12, 30, 20, 52], sanxe: [28.4, -1, 55.6, 44.3, 12, 78.6], south: [-0.4, -1, 56, 90, 20, 130], yard: [-0.4, -1, -0.3, 74, 20, 56], gate: [-30, -1, -40, -0.4, 20, 130], sky: [-400, -10, -400, 400, 400, 400],
+  arce: [66, 0, -3.8, 83, 4.8, -0.3], arcade: [5.0, 0, -11, 83, 4.8, -0.3], court: [6, -1, 12, 30, 20, 52], sanxe: [28.4, -1, 55.6, 44.3, 12, 78.6], south: [-0.4, -1, 56, 90, 20, 130], yard: [-0.4, -1, -0.3, 74, 20, 56], gate: [-30, -1, -40, -0.4, 20, 130], sky: [-400, -10, -400, 400, 400, 400],
 };
 /** where the dot on the south side hangs: before the old classrooms, on the hoarding, under the new house's arches */
 export const SOUTHDOT = { cu: [45.9, 1.75, 53.8], dang: [46.0, 1.5, 45.1], moi: [46.6, 1.9, 54.8] };
 /** what else closes the yard: the far sides of rooms, corners no house fills, the street beyond the gate */
-const all = [[ROOM.x0 - 0.2, L2, -11.2, ROOM.x0, L2 + 3, -3.7], [ROOM.x1, L2, -11.2, ROOM.x1 + 0.2, L2 + 3, -3.7], [ROOM.x0, L2, -11.2, ROOM.x1, L2 + 3, ROOM.z0 + 0.02], [82.0, 0, -3.5, 82.5, 9, 0], [73.3, 0, 0, 76, 3, 0.4], [68.3, 0, 25.0, 73.6, 3, 27.1],
+const all = [[ROOM.x0 - 0.2, L2, -11.2, ROOM.x0, L2 + 3, -3.7], [ROOM.x1, L2, -11.2, ROOM.x1 + 0.2, L2 + 3, -3.7], [ROOM.x0, L2, -11.2, ROOM.x1, L2 + 3, ROOM.z0 + 0.02], [82.0, 0, -3.5, 82.5, 9, 0], [73.3, 0, 0, 76, 3, 3.95], [68.3, 0, 25.0, 73.6, 3, 27.1],
   [-7.6, 0, -14.4, -6.95, 3, 58.2],                                                                                             // the whole side on Cửa Bắc as far as the lodge, the gate in it too: that one is walked at, not through
-  [68.2, 0, 57.0, 76.2, 3, 57.4]];                                                                                                 // the south end of the walk under the east house's arches
+  [68.2, 0, 57.0, 76.2, 3, 57.4],                                                                                                  // the south end of the walk under the east house's arches
+  [73.3, 0, 25.0, 76.4, 3, 27.3],                                                                                                  // and of the one under its other wing
+  [5.0, 0, -11.4, 82.6, 4, -10.7]];                                                                                                 // the back of the main building, whose rooms downstairs have nothing in them
 const corner = [-0.8, 0, 53.0, -0.55, 3, 58.2];                                                                                      // the side of the low house by the gate
 export const WALLS = {
   cu: [...all, corner, [64.9, 0, 55.6, 68.6, 3, 57.2], [70.35, 0, 27, 70.6, 3, 57.2]],

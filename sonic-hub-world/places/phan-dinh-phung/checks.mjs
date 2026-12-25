@@ -15,8 +15,9 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
 
 /* ── the files ── */
 const size = f => { try { return fs.statSync(new URL('./world/' + f, import.meta.url)).size; } catch { return 0; } };
+const least = f => (/^xe-.*webp$/.test(f) ? 100 : 1000);                                // (the bicycles have their light on their corners: the sheet beside it holds ten small plates)
 const need = [...new Set(Object.values(TIMES).flat())].flatMap(n => [`${n}.glow`, ...meta.hours.flatMap(h => [`${n}-${h.id}.glow`, `${n}-${h.id}.webp`])]), pics = Object.values(POSTERS).flatMap(p => Object.values(p)).map(p => p + '.webp');
-ok('every time has its shapes, and its light for every hour', meta.phases.every(p => TIMES[p.id] && POSTERS[p.id] && BOARD[p.id] !== undefined) && need.every(f => size(f) > 1000) && pics.every(f => size(f) > 1000), [...need, ...pics].filter(f => size(f) <= 1000).join(', ') || `${need.length} files`);
+ok('every time has its shapes, and its light for every hour', meta.phases.every(p => TIMES[p.id] && POSTERS[p.id] && BOARD[p.id] !== undefined) && need.every(f => size(f) > least(f)) && pics.every(f => size(f) > 1000), [...need, ...pics].filter(f => size(f) <= least(f)).join(', ') || `${need.length} files`);
 const own = fs.readdirSync(new URL('./world/', import.meta.url)), all = own.reduce((a, f) => a + size(f), 0), once = t => TIMES[t].reduce((a, n) => a + size(`${n}.glow`) + size(`${n}-sang.glow`) + size(`${n}-sang.webp`), 0) + own.filter(f => f.endsWith('.webp') && !/-(sang|chieu|toi)\.webp$/.test(f)).reduce((a, f) => a + size(f), 0);
 ok('one time at one hour is fetched in 10 MB or less', Object.keys(TIMES).every(t => once(t) < 10e6), Object.keys(TIMES).map(t => `${t} ${(once(t) / 1e6).toFixed(1)} MB`).join(' · ') + ` (all of it ${(all / 1e6).toFixed(1)} MB)`);
 
@@ -38,6 +39,9 @@ for (const p of meta.phases) { const can = flood(p.id), miss = Object.entries(P.
 { const old = flood('k07'), now = flood('k10'); ok('the new house is open below, the old one stood shut', now(48, 60, 0.12) && !old(48, 60, 0.48)); ok('behind the new house there is a yard; before it was built none', now(40, 80, 0) && !old(40, 80, 0));
   const site = flood('k08'); ok('until the works were done the way beside the yellow wall leads to the bicycles, and to the lavatory by them', [old, site].every(f => f(31.75, 58, 0) && f(34.7, 72, 0) && f(40.6, 65.9, 0.15)) && !old(29.6, 55, 0) && !old(34, 57, 0));
   ok('from there nobody gets out toward Phan Đình Phùng, which was another school\'s; after 2009 the ground is open as far as the gate there', [old, site].every(f => ![[34.7, 80], [20, 74], [48, 78], [52.6, 108]].some(([x, z]) => f(x, z, 0))) && now(52.6, 108, 0)); }
+
+{ const at = meta.phases.map(p => [p.label, flood(p.id)]), rooms = { 'the classrooms under the arcade': [[22.2, -9.3], [62.7, -9.0]], 'the east house': [[74.0, 45.9], [73.0, 33]], 'its stair': [[74.3, 1.8], [74.3, 26.2]] };
+  for (const [n, l] of Object.entries(rooms)) { const into = at.filter(([, f]) => l.some(([x, z]) => f(x, z, 0) || f(x, z, 0.39))).map(([p]) => p); ok(`nobody walks through a wall into ${n}`, !into.length, into.join(', ')); } }
 
 /* ── the page ── */
 try {

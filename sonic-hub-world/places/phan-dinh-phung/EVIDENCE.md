@@ -104,6 +104,7 @@ college's plate; the board with this school's name hangs there from the last str
 - After 2009, that the ground was paved like the yard as far as the hall and the new house, and bare earth behind them.
 - How one got to the bicycles once the hoardings stood: here an opening between the green sheets and the yellow wall, and from it a lane between two rows of grey ones.
 - The wall under the roof's end beyond the last arch, and the low one between it and the east house.
+- What shuts the walks under the east house's arches at their ends (plain walls, a door in the one by the main building), and the short bit of front between that house's two parts.
 - Since when the traffic rules hung: they are in the photograph of 12/5/2008 and not in that of 10/9/2006, so they hang in the third stretch only.
 - How the walls round the bicycles ran, the iron door in the south one, the grey houses to its east; the walls and windows of the college's houses, whose roofs are in the pictures from the air.
 - That the walls on the streets stood in all those years as they did in January 2017. The gate on Phan Đình Phùng is drawn shut; how it looked in the college's time no picture shows, nor in which month it became the school's.
