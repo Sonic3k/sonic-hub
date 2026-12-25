@@ -949,9 +949,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 # has them apart at the crossing already (as far apart there as VEE out), there is no V.
                 qa_, qb_ = along(A, VEE)[0], along(B, VEE)[0]
                 others = [m for m in legs if m is not A and m is not B and m not in mids and not (m['r']['oneway'] and m['r']['name'] == A['r']['name'])]   # (a street that crosses: a divided road that merely becomes one road keeps its V)
-                if len(others) >= 2 and math.hypot(A['P'][0] - B['P'][0], A['P'][1] - B['P'][1]) >= 0.6 * math.hypot(qa_[0] - qb_[0], qa_[1] - qb_[1]): A['vee'] = B['vee'] = 0.0; break
-                A['vee'] = B['vee'] = VEE
                 fa, fb = along(A, 35.0)[1], along(B, 35.0)[1]; ax = unit(fa[0] + fb[0], fa[1] + fb[1])
+                apart = lambda p_, q_: abs((q_[0] - p_[0]) * ax[1] - (q_[1] - p_[1]) * ax[0])     # (B4: how far apart ACROSS the road: at W Redondo Beach Blvd × Illinois Ct the one roadway comes to the crossing 20 m further along than the other, and they are 5 m apart there, 11 where they run on)
+                if len(others) >= 2 and apart(A['P'], B['P']) >= 0.6 * apart(qa_, qb_): A['vee'] = B['vee'] = 0.0; break
+                if len(others) >= 2 and math.hypot(A['P'][0] - B['P'][0], A['P'][1] - B['P'][1]) >= 0.6 * math.hypot(qa_[0] - qb_[0], qa_[1] - qb_[1]): audit['divided roads whose roadways come to the crossing one after the other'] += 1; print(' the V kept where the roadways come one after the other: (%.0f, %.0f)' % (cx, cz), A['r']['name'], 'across %.1f of %.1f' % (apart(A['P'], B['P']), apart(qa_, qb_)), flush=True)
+                A['vee'] = B['vee'] = VEE
                 for l in (A, B): q = along(l, VEE)[0]; l['cd'] = ax; l['cP'] = (q[0] - ax[0] * VEE, q[1] - ax[1] * VEE)
                 break
         legs_all, legs = legs, [l for l in legs if not l.get('inside')]; n = len(legs)

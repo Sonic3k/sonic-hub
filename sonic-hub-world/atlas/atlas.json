@@ -586,6 +586,7 @@
       -118.29723
      ],
      "street": "West Artesia Boulevard",
+     "reach": 160,
      "routes": "homes",
      "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
      "times": [
@@ -621,7 +622,10 @@
       33.89105,
       -118.30035
      ],
-     "street": "West Redondo Beach Boulevard",
+     "street": [
+      "West Redondo Beach Boulevard",
+      "South Normandie Avenue"
+     ],
      "routes": "homes",
      "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
      "times": [
@@ -751,7 +755,10 @@
       33.83168,
       -118.34551
      ],
-     "street": "West Carson Street",
+     "street": [
+      "Madrona Avenue",
+      "West Carson Street"
+     ],
      "routes": "homes",
      "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
      "times": [

@@ -2134,14 +2134,18 @@ def plan(W, roads, service, a, b, via=None, on=(None, None)):
         # Avenue: two left turns in 12 m, a wheel over the walk). The way across is taken out for this route and the search made
         # again: it goes round by the next streets.
         name_ = {r['id']: r.get('name') for r in roads if r['oneway']}
+        nose = None
         for _ in range(12):
-            legs = staged(g, W, roads, service, snap, a, b, via, on); back = None
+            try: legs = staged(g, W, roads, service, snap, a, b, via, on); back = None
+            except SystemExit:                                                       # (B4: the way on past the nose was the same piece of road: from the kerb of W Redondo Beach Blvd west to the next street. The turn itself is barred then: the first piece of the OTHER roadway, from that point)
+                if not nose: raise
+                (n1_, e1_), (n2_, m2_, w2_) = nose; g[n1_].append(e1_); g[n2_] = [e_ for e_ in g[n2_] if not (e_[0] == m2_ and e_[2] == w2_)]; nose = None; continue
             E_ = [(way, n_, m_) for way, nd_ in legs for n_, m_ in zip(nd_, nd_[1:])]; h_ = lambda e_: unit(W.xz[e_[2]][0] - W.xz[e_[1]][0], W.xz[e_[2]][1] - W.xz[e_[1]][1])
             for i in range(len(E_) - 1):
                 nm_ = name_.get(E_[i][0][1]) if E_[i][0][0] == 'r' else None; far_ = 0.0
                 if not nm_: continue
                 q_ = E_[i + 1]                                                       # (B3: … nor round the median's nose, where the two roadways meet in one point: Crenshaw Boulevard north, to the kerb of its southbound side at Triple-T)
-                if q_[0][0] == 'r' and name_.get(q_[0][1]) == nm_ and h_(E_[i])[0] * h_(q_)[0] + h_(E_[i])[1] * h_(q_)[1] < 0.2: back = E_[i]; break   # (0.2: the two come to the point at a slant)
+                if q_[0][0] == 'r' and name_.get(q_[0][1]) == nm_ and h_(E_[i])[0] * h_(q_)[0] + h_(E_[i])[1] * h_(q_)[1] < 0.2: back = E_[i]; nose = ((back[1], next(e_ for e_ in g[back[1]] if e_[0] == back[2] and e_[2] == back[0])), (q_[1], q_[2], q_[0])); break   # (0.2: the two come to the point at a slant)
                 for j in range(i + 1, len(E_) - 1):
                     if E_[j][0][0] == 'r' and name_.get(E_[j][0][1]) == nm_: break         # (still on the roadway, not across it)
                     far_ += math.hypot(W.xz[E_[j][2]][0] - W.xz[E_[j][1]][0], W.xz[E_[j][2]][1] - W.xz[E_[j][1]][1])
