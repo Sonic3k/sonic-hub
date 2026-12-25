@@ -121,7 +121,8 @@
     {
       "id": "seven-leaves-torrance", "region": "south-bay", "name": "7 Leaves Cafe · Torrance", "short": "7 Leaves Cafe", "address": "18547 S Western Ave, Torrance",
       "kind": "quán trà", "level": 3, "site": null,
-      "src": "name: his cups and a small board in his pictures; address: the town's own list of restaurants (discovertorrance.com, read 22/12/2026); both confirmed by him 24/12/2026",
+      "at": [33.862131, -118.309823], "street": "South Western Avenue", "routes": "homes",
+      "src": "name: his cups and a small board in his pictures; address: the town's own list of restaurants (discovertorrance.com, read 22/12/2026); both confirmed by him 24/12/2026. at: OpenStreetMap node 12773173491, the cafe itself with this number",
       "times": [
         { "from": "2020-07-12", "to": "2020-07-12", "what": "ghé quán, ghế úp trên bàn" },
         { "from": "2020-07-25", "to": "2020-07-25", "what": "ghé quán buổi tối" },
@@ -130,7 +131,7 @@
       "spots": [],
       "inside": [
         { "scene": "seven-leaves-torrance", "name": "Phòng ngồi", "from": "2020-07-12", "to": "2021-05-09", "door": null, "out": null,
-          "guess": "không ảnh nào chụp cửa quán: chưa có cửa vào từ ngoài phố" }
+          "guess": "không ảnh nào chụp cửa quán: chấm sáng ở mặt nhà phía bãi xe là đoán" }
       ]
     },
     {
@@ -178,36 +179,39 @@
     {
       "id": "manhattan-village", "region": "south-bay", "name": "Manhattan Village", "short": "Manhattan Village", "address": "3200 N Sepulveda Blvd, Manhattan Beach",
       "kind": "trung tâm mua sắm", "level": 3, "site": null,
+      "at": [33.8992, -118.3936], "street": "North Sepulveda Boulevard", "reach": 260, "routes": "homes",
       "times": [
         { "from": "2022-09-18", "to": "2022-09-18", "what": "đi trong trung tâm mua sắm" }
       ],
-      "src": "times: the clock of his seven pictures IMG_9190-9196 (18/9/2022 15:36-15:38). name: on the mall's own hoarding in IMG_9190. address: shopmanhattanvillage.com/information and manhattanbeach.gov (read 23/12/2026)",
+      "src": "times: the clock of his seven pictures IMG_9190-9196 (18/9/2022 15:36-15:38). name: on the mall's own hoarding in IMG_9190. address: shopmanhattanvillage.com/information and manhattanbeach.gov (read 23/12/2026). at: the hall inside the mall (OpenStreetMap: its corridors), 220 m from the avenue: hence `reach`",
       "spots": [],
       "inside": [
         { "scene": "manhattan-village", "name": "Lối đi trong nhà", "from": "2022-09-18", "to": "2022-09-18", "door": null, "out": null,
-          "guess": "không ảnh nào chụp cửa ra vào: chưa có cửa vào từ ngoài phố" }
+          "guess": "không ảnh nào chụp cửa ra vào: chấm sáng bên vỉa hè Sepulveda là đoán" }
       ]
     },
     {
       "id": "sushi-sumo-gardena", "region": "south-bay", "name": "Sushi Sumo · Gardena", "short": "Sushi Sumo", "address": "1831 W Redondo Beach Blvd, Gardena",
       "kind": "quán ăn", "level": 3, "site": null,
-      "src": "name: the staff's shirts in his pictures; address: a listing (frankiapp.com, read 22/12/2026), the town and post code as on a paper sleeve at the counter; both confirmed by him 24/12/2026",
+      "at": [33.888534, -118.310365], "street": "West Redondo Beach Boulevard", "routes": "homes",
+      "src": "name: the staff's shirts in his pictures; address: a listing (frankiapp.com, read 22/12/2026), the town and post code as on a paper sleeve at the counter; both confirmed by him 24/12/2026. at: the car park that the one row of shops on the odd side of the street just west of Western Avenue looks onto (OpenStreetMap ways 1421062654 and 442241858, ten units); which of the ten is a guess",
       "times": [ { "from": "2022-04-16", "to": "2022-04-16", "what": "ăn sushi băng chuyền" } ],
       "spots": [],
       "inside": [
         { "scene": "sushi-sumo-gardena", "name": "Chỗ ngồi ở quầy", "from": "2022-04-16", "to": "2022-04-16", "door": null, "out": null,
-          "guess": "không ảnh nào chụp cửa quán: chưa có cửa vào từ ngoài phố" }
+          "guess": "không ảnh nào chụp cửa quán: gian nào trong dãy và chấm sáng ở mặt nhà là đoán" }
       ]
     },
     {
       "id": "triple-t-gardena", "region": "south-bay", "name": "Triple-T · Gardena", "short": "Triple-T", "address": "15703 Crenshaw Blvd, Gardena",
       "kind": "quán ăn", "level": 3, "site": null,
+      "at": [33.888425, -118.327166], "street": "Crenshaw Boulevard", "routes": "homes",
       "times": [ { "from": "2022-01-14", "to": "2022-01-14", "what": "ghé quán buổi chiều" } ],
-      "src": "times: the clock of his three pictures IMG_8804-8806 (14/1/2022 15:16-15:19). name: read on its front in IMG_8804. address: a listing (frankiapp.com, read 22/12/2026), confirmed by him 24/12/2026",
+      "src": "times: the clock of his three pictures IMG_8804-8806 (14/1/2022 15:16-15:19). name: read on its front in IMG_8804. address: a listing (frankiapp.com, read 22/12/2026), confirmed by him 24/12/2026. at: the building: his three pictures ask for one 19 m deep with its front on a car park and the number 15701 at the right end of that front; of the four on that corner of the map (OpenStreetMap) one is deep enough, way 442246702, its front to the east; the shop lies 8 m along it from that end",
       "spots": [],
       "inside": [
         { "scene": "triple-t-gardena", "name": "Chỗ ngồi trong quán", "from": "2022-01-14", "to": "2022-01-14", "door": null, "out": null,
-          "guess": "cửa quán có trong ảnh mặt tiền, nhưng quanh quán chưa có phố: chưa có cửa vào từ ngoài phố" }
+          "guess": "cửa đặt ở mặt nhà, theo ảnh mặt tiền; nhà nào trên bản đồ thì suy từ bề sâu của quán và số 15701 ở góc nhà" }
       ]
     },
     {
@@ -662,14 +666,20 @@
         { "from": "2003-03", "to": "2008-05", "at": "2003-06-15", "what": "mang lại tên Công viên Thống Nhất" },
         { "from": "2008-06", "to": "2009-10", "at": "2008-07-15", "what": "lô đất 295 Lê Duẩn đào hố móng khách sạn rồi bỏ không" },
         { "from": "2009-11", "to": "2010-06", "at": "2010-01-15", "what": "hồ Bảy Mẫu tháo cạn để kè lại bờ" },
-        { "from": "2010-07", "to": "2012-12", "at": "2011-06-15", "what": "đường quanh hồ lát đá sáng, thêm lối dạo và ghế trắng" },
+        { "from": "2010-07", "to": "2012-12", "at": "2011-06-15", "what": "quanh hồ là đường dạo gạch lục giác; thêm thảm cỏ, lối gạch hoa, ghế trắng" },
         { "from": "2013-01", "to": "2017-04", "say": "2013–4/2017", "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
         { "from": "2017-05", "to": "2017-12", "at": "2017-07-28", "what": "rìa đông công viên quây tôn làm nốt phố Nguyễn Đình Chiểu" },
         { "from": "2018", "to": "2018", "at": "2018-06-15", "what": "phố Nguyễn Đình Chiểu chạy suốt ra Đại Cồ Việt, ngoài phố ô tô đông hơn hẳn" }
       ],
       "spots": [
-        { "id": "cong-tran-nhan-tong", "name": "cổng chính, Trần Nhân Tông", "foot": [3387.6, 404.4, 158], "car": null, "src": "the ground before the main gate, 26 m from it, looking at it (khu/thong-nhat/cong.js: GATE)" },
+        { "id": "cong-tran-nhan-tong", "name": "cổng chính, Trần Nhân Tông", "foot": [3390.5, 404.4, 157], "car": null, "src": "the ground before the main gate, 27 m from it, looking at it (khu/thong-nhat/cong.js: GATE)" },
+        { "id": "ben-xe-buyt", "name": "bến xe buýt trước cổng, Trần Nhân Tông", "foot": [3365.8, 418.8, 232], "car": null, "src": "the forecourt, before the places where the buses stand (khu/thong-nhat/truoc-cong.js: SLOTS)" },
+        { "id": "vuon-hoa-tran-nhan-tong", "name": "vườn hoa dọc Trần Nhân Tông", "foot": [3428.5, 385.7, 71], "car": null, "src": "the walk of six-sided blocks along the kerb, the beds of flowers to the right (data/khu/tran_nhan_tong.py)" },
         { "id": "dai-phun-nuoc", "name": "đài phun nước, đường trục chính", "foot": [3451.6, 554.1, 158], "car": null, "src": "on the axis, 25 m before the fountain" },
+        { "id": "goc-dong-bac", "name": "sân gạch và sân khấu góc đông bắc", "foot": [3626.5, 380.5, 135], "car": null, "src": "the edge of the big square, the stage across it; his pictures of 1/7/2012 (data/khu/trong_vuon.py)" },
+        { "id": "gian-sat-xanh", "name": "giàn sắt xanh bên đường tàu hỏa nhỏ", "foot": [3703.2, 745.4, 231], "car": null, "src": "the terrace inland of the little railway; his pictures of 2009, 2011, 2012 (data/khu/trong_vuon.py)" },
+        { "id": "duong-dao-bo-dong", "name": "đường dạo bờ đông hồ Bảy Mẫu", "foot": [3667.6, 766.4, 138], "car": null, "src": "the walk round the lake; his pictures of 9/5/2013" },
+        { "id": "san-gach-duong-tau", "name": "sân gạch cạnh đường tàu, gần cổng Đại Cồ Việt", "foot": [3916.5, 1132.5, 337], "car": null, "src": "the tiled square by the little railway; his pictures of 2009 to 2013 (data/khu/trong_vuon.py)" },
         { "id": "cau-thong-nhat", "name": "cầu sang đảo Thống Nhất", "foot": [3466, 1127.8, 68], "car": null, "src": "at the end of the path to the bridge (OpenStreetMap)" },
         { "id": "cong-dai-co-viet", "name": "cổng Đại Cồ Việt", "foot": [3983.4, 1227.2, 322], "car": null, "src": "the walk of Đại Cồ Việt, 12 m before the gate (khu/thong-nhat/cong-phu.js: DCV)" },
         { "id": "thap-truyen-hinh", "name": "bờ hồ Bảy Mẫu, nhìn sang tháp truyền hình", "foot": [3482.5, 730.4, 118], "car": null, "src": "the walk along the northern shore, the tower 440 m off (khu/thong-nhat/phia-dong.js: TOWER)" },
@@ -683,12 +693,12 @@
       "stages": [
         { "from": "1998", "to": "2010-11", "say": "1998–11/2010", "at": "1998-06-15", "what": "đường dạo cũ quanh hồ; khách sạn Nikko mở cửa năm 1998" },
         { "from": "2010-12", "to": "2012-12", "at": "2011-06-15", "what": "đường dạo quanh hồ lát lại bằng đá sáng" },
-        { "from": "2013-01", "to": "2013-07", "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
-        { "from": "2013-08", "to": "2018", "say": "8/2013–2018", "at": "2018-06-15", "what": "khách sạn Nikko đã đổi tên thành Du Parc" }
+        { "from": "2013-01", "to": "2018", "say": "2013–2018", "at": "2013-06-09", "what": "như hồi tháng 6/2013" }
       ],
       "spots": [
         { "id": "bo-nguyen-du", "name": "bờ hồ phía Nguyễn Du", "foot": [3440.3, 128.7, 180], "car": null, "src": "on the walk round the lake" },
-        { "id": "cung-thanh-nien", "name": "trước Cung Thanh niên", "foot": [3326.6, 382.6, 21], "car": null, "src": "before the causeway to the islet" },
+        { "id": "cung-thanh-nien", "name": "trước Cung Thanh niên", "foot": [3326.6, 382.6, 21], "car": null, "src": "before the bridge to the islet" },
+        { "id": "bo-tran-nhan-tong", "name": "bờ hồ phía Trần Nhân Tông", "foot": [3392.0, 373.4, 278], "car": null, "src": "the walk of the street along the lake, the islet and its bridge ahead (data/khu/tran_nhan_tong.py)" },
         { "id": "chua-quang-hoa", "name": "trước chùa Quang Hoa, phố Trần Bình Trọng", "foot": [3284.5, 239.5, 100], "car": null, "src": "the walk of Trần Bình Trọng before the gates" }
       ],
       "src": "OpenStreetMap; built: places/ha-noi/khu/thong-nhat/thien-quang.js (data/khu/EVIDENCE.md)"
