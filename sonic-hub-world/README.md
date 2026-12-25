@@ -310,7 +310,13 @@ load, and what a frame may cost is checked.
   no three.js, so the checks run it off the page; `engine/world/fleet.js` draws them; `engine/world/cars.js` is the one set of
   shapes for moving and parked cars. Where his own car stands parked at a kerb and juts into a lane they lean past it within the lane
   (`lean`); where it fills the lane, the lane is shut for as long as it is there and the lanes before the crossing lead into the one
-  beside it (`shutLanes`). How many there are (`PER_KM`, `HOUR`) is a guess. When the tiles change, `walkzone.py` after
+  beside it (`shutLanes`). Who goes first: at a line, by who has the way and who came first (`mayGo`); where two of a freeway's
+  lanes become one, by the order they come to it, settled while both are far, the hinder one making its room on the way there
+  (`fall`, OPENS); where a car comes from behind in the lane another goes over into, it lets that one in if it can slow at its ease,
+  else goes by (`letsIn`) — he and they ask the same question, so that they never wait for one another. His own car minds everyone
+  in its way as far as it needs to stop (`sightOf`, `aheadOf`: the one that holds him down most first, the others in `more`). On a
+  freeway cars come in at the rim of what is held (`comesIn`), and a lane that ends, or ends at a light, is filled by what can get out
+  of it (`parts`). How many there are (`PER_KM`, `HOUR`) is a guess. When the tiles change, `walkzone.py` after
   them: the zones carry the tiles' fingerprint.
   `node places/south-bay/traffic-checks.mjs [off|page]` measures them by themselves (a big job: through the shop's queue);
   `tools/traffic-bench.mjs route <id> | stand <x,z> | lines` is one measure at a time.

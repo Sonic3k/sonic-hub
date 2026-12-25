@@ -150,6 +150,8 @@ from shapely.ops import nearest_points as shapely_near
 ROAD_CLASS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'road_class.json')))['rows']   # (B0c) roads the map calls a freeway's ramp (or a freeway) that are streets: by way id, each with its source
 CLASS_AUDIT = {'held': [], 'out of date': [], 'not in the map': []}                 # (index.json `road_class`)
 
+JOINED = [('1453831255', '758006799', 'I-405 north before its exit to Hawthorne Blvd: the map cuts off 8.8 m where the exit begins, five lanes and the same arrows on both. Alone, the lanes\' move over by the exit\'s taper was all made within those 8.8 m: a deck 25 m wide lay across the road at 10 degrees, a wedge open at each of its ends in the middle of the lanes, a rail at each')]
+
 class World:
     def __init__(self, files):
         self.nodes, self.ntag, self.ways, self.rels = {}, {}, {}, {}
@@ -171,8 +173,16 @@ class World:
             if tg.get('highway') == q['map']: self.ways[q['way']] = (dict(tg, highway=q['class']), nd); CLASS_AUDIT['held'].append(q['way'])
             elif tg: CLASS_AUDIT['out of date'].append([q['way'], q['map'], tg.get('highway')]); print(' road_class.json: way %s is `%s` in the map now, not `%s`: its row is out of date, not used' % (q['way'], tg.get('highway'), q['map']), flush=True)
             else: CLASS_AUDIT['not in the map'].append(q['way'])
+        self.join()
         self.xz = {i: ((lo - LON0) * KX, -(la - LAT0) * KZ) for i, (la, lo) in self.nodes.items()}
         self.eased = self.curve()
+    def join(self):
+        """(A3e) two ways the map cuts one road into, laid as one: JOINED (a row each, with its reason)"""
+        for a, b, _ in JOINED:
+            if a not in self.ways or b not in self.ways: continue
+            (ta, na), (tb, nb) = self.ways[a], self.ways[b]
+            if ta.get('highway') != tb.get('highway') or ta.get('lanes') != tb.get('lanes') or na[0] != nb[-1] and nb[0] != na[-1]: print(' JOINED: %s and %s are not one road in the map now: the row is not used' % (a, b), flush=True); continue
+            self.ways[b] = (tb, nb + na[1:] if nb[-1] == na[0] else na + nb[1:]); del self.ways[a]
     def pts(self, nd): return [self.xz[n] for n in nd if n in self.xz]
     def curve(self, sigma=9.0, step=2.0, most=1.0):
         """The map draws a bend in a road as a few straight strokes with a kink at each of its points; a road bends.
