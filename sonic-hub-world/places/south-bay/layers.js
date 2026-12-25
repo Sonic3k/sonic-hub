@@ -11,6 +11,13 @@ export const LAYERS = [
     guess: 'the letters\' height (3.6 m) and where along the face they stand; plain letters, not the company\'s own',
     add: { sk: [{ kind: 14, at: [993.5, -857.45], facing: 270, h: 50.2, w: 3.6, text: 'DIRECTV', colour: 3 }] } },
 
+  { id: 'mariposa-north-site', ...Y2015,
+    src: 'seen 7/2015 (M0): on Mariposa\'s north side, across from the hotel, west of the three pines, a building site behind chain link with green screening, a dirt mound in it; shops there in later pictures',
+    guess: 'that it was still so in 8–9/2015; how large it was and where in the centre\'s car park: drawn between the burger place and the drive, 12 by 16 m; how high the mound',
+    add: { a: [{ kind: 3, at: [[-19.6, -111], [-7.4, -111], [-7.4, -94.9], [-19.6, -94.9]] }],
+           bl: [{ kind: 11, colour: 12, h: 1.9, at: [[-19.6, -94.9], [-16.5, -94.9], [-13.5, -94.9], [-10.4, -94.9], [-7.4, -94.9], [-7.4, -98.1], [-7.4, -101.3], [-7.4, -104.5], [-7.4, -107.8], [-7.4, -111], [-10.4, -111], [-13.5, -111], [-16.5, -111], [-19.6, -111], [-19.6, -107.8], [-19.6, -104.5], [-19.6, -101.3], [-19.6, -98.1], [-19.6, -94.9]] }],
+           sk: [{ kind: 24, at: [-13.6, -104.6], facing: 0, h: 2.6, w: 9 }] } },
+
   { id: 'nash-east-field', ...Y2015,
     src: 'seen 7/2015 (NS1, MN): along Nash\'s east walk a lawn with a large broadleaf tree and a clipped hedge, a playing field with tall light masts behind it; no building between the station and the five-storey hotel at Maple. On today\'s map a car park structure (way 1083068147) and an office of five storeys (1083068148) stand there',
     guess: 'that the second one, further back, was not there either: it would have stood in that view',
@@ -43,6 +50,14 @@ export const LAYERS = [
     off: { box: [[770, -866, 815, -822, 'p']] },
     add: { sk: [[786, 4], [792.5, 11], [799, 3]].map(([x, c]) => ({ kind: 22, at: [x, -861], facing: 20, h: 13, w: 2.6, colour: c })),
            p: [[778, -856, 26], [806, -856, 25], [778, -844, 24], [806, -844, 27], [778, -832, 26], [806, -832, 24]].map(([x, z, s]) => ({ kind: 0, at: [x, z], a: 1, s })) } },
+
+  { id: 'imperial-plaza-site', from: '2019-08', to: '2020-02',
+    src: 'seen 10/2019 from the I-105 (I2): the same plaza a building site: bare earth, a low frame behind blue screening, no flagpoles',
+    guess: 'from when to when it was one (only that month was seen: half a year is drawn), and how much of the plaza the fence took in',
+    off: { box: [[770, -866, 815, -822, 'p']] },
+    add: { a: [{ kind: 3, at: [[772, -861], [813, -861], [813, -824], [772, -824]] }],
+           bl: [{ kind: 11, colour: 14, h: 2.4, at: [...line([772, -861], [813, -861], 3), ...line([813, -861], [813, -824], 3).slice(1), ...line([813, -824], [772, -824], 3).slice(1), ...line([772, -824], [772, -861], 3).slice(1)] }],
+           sk: [{ kind: 24, at: [800, -838], facing: 0, h: 1.9, w: 10 }] } },
 ];
 
 /** a fence's line cut in panels of about m metres (a chain-link panel, a post at each end) */
