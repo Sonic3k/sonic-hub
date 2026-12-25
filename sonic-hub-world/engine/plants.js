@@ -136,13 +136,18 @@ export function plantMaterial() {
   material.onBeforeCompile = s => {
     s.uniforms.uPlantTime = plantTime;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float sway;\nuniform float uPlantTime;')
+      // (a far tree is one shape for every kind, tinted by its leaves (TREE_FAR): its trunk — sway −1 — takes how light that tint is, not its hue: a gum's stood violet)
+      .replace('#include <color_vertex>', `#include <color_vertex>
+	#if defined( USE_COLOR ) && defined( USE_INSTANCING_COLOR )
+		if ( sway < -0.5 ) vColor.xyz = color.xyz * clamp( dot( instanceColor.xyz, vec3( 0.3333 ) ), 0.5, 2.2 );
+	#endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 	#ifdef USE_INSTANCING
 		float plantPhase = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.17 + position.y * 0.9;
 	#else
 		float plantPhase = position.x * 0.31 + position.z * 0.17 + position.y * 0.5;
 	#endif
-	transformed.xz += sway * ( vec2( sin( uPlantTime * 1.1 + plantPhase ), cos( uPlantTime * 0.83 + plantPhase * 1.3 ) ) * 0.035 + sin( uPlantTime * 2.7 + plantPhase * 2.1 + position.x * 3.0 ) * 0.012 );`);
+	transformed.xz += max( sway, 0.0 ) * ( vec2( sin( uPlantTime * 1.1 + plantPhase ), cos( uPlantTime * 0.83 + plantPhase * 1.3 ) ) * 0.035 + sin( uPlantTime * 2.7 + plantPhase * 2.1 + position.x * 3.0 ) * 0.012 );`);
     s.fragmentShader = s.fragmentShader
       // both sides of a card are lit by the crown's dome. And the leaves on the crown's far side — the dome there turns
       // away from the eye — are seen through the crown: what comes through is less, and yellower (with no lump inside to
@@ -408,7 +413,7 @@ const UNIT = {
 export function treeFarUnit(cards = 26, seed = 5) {
   const A = Acc(), R = rng(seed), C = [0, 1.42, 0], rv = 0.72, half = cards > 20 ? 0.5 : 0.64, shade = p => 0.5 + 0.5 * clamp(0.3 + 0.7 * (p[1] - 0.8) / 1.3);
   const normal = p => unit([p[0], (p[1] - C[1]) / rv + 0.45, p[2]]);
-  A.tube([0, 0, 0], [0, 1.05, 0], 0.105, 0.075, 4, 'bark', mul(BARK.fig, 0.7), mul(BARK.fig, 0.7), 0, 0);
+  A.tube([0, 0, 0], [0, 1.05, 0], 0.105, 0.075, 4, 'bark', mul(BARK.fig, 0.7), mul(BARK.fig, 0.7), -1, -1);
   for (let i = 0; i < cards; i++) {
     const y = 1 - (i + 0.5) / cards * 1.3, rr = Math.sqrt(Math.max(0, 1 - y * y)), ph = i * 2.39996 + R() * 0.4, dir = [Math.cos(ph) * rr, y, Math.sin(ph) * rr], deep = 0.62 + R() * 0.2;
     const c = [dir[0] * deep, C[1] + dir[1] * rv * deep, dir[2] * deep], n = unit(add(dir, mul([R() - 0.5, R() - 0.5, R() - 0.5], 0.7))), ex = unit(cross(Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], n));

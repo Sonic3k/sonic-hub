@@ -32,7 +32,7 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
 const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json', import.meta.url)));
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
-  const routes = await page.evaluate(async () => { await window.__world.loadAll(); return window.__world.routes(); });
+  const routes = await page.evaluate(async () => { window.__world.leaveBy(() => {}); await window.__world.loadAll(); return window.__world.routes(); });   // (leaveBy: a drive out of the ground ends in another page — here it stays on this one)
   const home = routes.filter(r => /^att-anza-[12][abc]$/.test(r.id)), out = routes.filter(r => /^(att-amie|att-hueoi|anza-hueoi)$/.test(r.id)), hotel = routes.filter(r => /^(esa-att|att-esa)$/.test(r.id));   // (routes: the eleven made before round 5, by their ids; the routes from place to place are counted below)
   ok('the routes: to AT&T and back to the hotel; home to Anza by Inglewood Ave or Hawthorne Blvd, to three places to park; to Amie Ave; to Phở Huế Ơi from AT&T and from home', routes.length >= 11 && hotel.length === 2 && hotel.every(r => r.length > 1500 && r.length < 2200) && home.length === 6 && home.every(r => r.length > 12000 && r.length < 15000) && out.length === 3 && out.every(r => r.length > 5000 && r.length < 15000),
     routes.filter(r => [...hotel, ...home, ...out].includes(r)).map(r => `${r.id} ${Math.round(r.length)} m, ${r.ctl.length} signals and signs, ${r.turns.length} turns`).join(' · '));
@@ -44,7 +44,9 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   const rdj = f => JSON.parse((AT_FS).readFileSync(new URL(f, import.meta.url))), DRV = rdj('./data/driving.json');
   const KEYS = Object.fromEntries(ATL.places.filter(p => p.region === 'south-bay' && p.level >= 1).map(p => [p.id, (DRV.places[p.id] || {}).key || p.id]));
   const listed = JSON.parse((await import('fs')).readFileSync(new URL('./world/routes.json', import.meta.url))), PLACES = Object.keys(KEYS);
-  const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && r.fromSpot && r.toSpot && r.via && r.park && Number.isFinite(r.park.x) && Number.isFinite(r.park.a) && r.park.eye && r.start && Number.isFinite(r.start.x);
+  // (B3) a route to a place outside the ground (atlas `far`) is `edge` 'out': no spot and no stall at its end, the road goes on; one from there is 'in': no spot and no stall at its beginning, he is on the road already
+  const isFar = id => !!(ATL.places.find(p => p.id === id) || {}).far, ends = r => r.edge === 'out' ? isFar(r.toPlace) && !r.toSpot && !r.park : !isFar(r.toPlace) && r.toSpot && r.park && Number.isFinite(r.park.x) && Number.isFinite(r.park.a) && r.park.eye;
+  const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && (r.edge === 'in' ? isFar(r.fromPlace) && !r.fromSpot : !isFar(r.fromPlace) && r.fromSpot) && r.via && ends(r) && (r.edge === 'in' ? !r.start : r.start && Number.isFinite(r.start.x));
   const named = r => [...hotel, ...home, ...out].some(q => q.id === r.id) || new RegExp(`^${KEYS[r.fromPlace]}-${KEYS[r.toPlace]}(-[a-z]+)?(-${r.toSpot})?$`).test(r.id);
   // held (data/world.py audit): built but not offered — none of them in routes.json or routes/, each with why
   const held = JSON.parse((await import('fs')).readFileSync(new URL('./world/index.json', import.meta.url))).held || [];
@@ -74,8 +76,8 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       // by no more than 0.6° within 20 m either way): what the car does there is what is held to account
       const onStraight = s => strOn.some(([a, b]) => s >= a && s <= b);
       const deg = 180 / Math.PI, feel = { straightM: R.straight.reduce((a, [p, q]) => a + q - p, 0), wheelOnStraight: 0, rollOnStraight: 0, sideOnStraight: 0, yawOnStraight: 0, swings: 0, moving: 0, pedal: 0, jerk: 0, wheelRate: 0, wheelRateFast: 0, sideJerk: 0, sideJerkAt: '' };
-      let pSide = 0;
-      let wLast = 0, wDir = 0, wBase = 0, aSide = 0, pAcc = 0, pWheel = 0, pHead = st.heading;
+      let pSide = st.v * st.v * Math.tan(st.wheel / 14.6) / 2.775;                  // (nought where it stands; a drive that begins on the move has it already)
+      let wLast = 0, wDir = 0, wBase = 0, aSide = 0, pAcc = 0, pWheel = st.wheel * deg, pHead = st.heading;
       for (const c of R.ctl) if (c.kind === 1) out.stopsMin[c.at] = 99;
       let prev = st.s, red = false, nextCost = 0;
       // the parking structure: the gate (a full stop; the arm down when the car draws up, up when its bumper passes, down again
@@ -216,8 +218,8 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   ok(`${id}: the wheels keep off the kerbs and the islands`, kerb.bad.length === 0, kerb.bad.length ? kerb.bad.slice(0, 6).join(' · ') + (kerb.bad.length > 6 ? ` … ${kerb.bad.length} in all` : '') : `${kerb.n} points looked at`);
   // (asked of a route that leaves the ground — through the parking structure, over the freeways — as its baked path says
   // by carrying heights; one that keeps to the streets, as from home to the centre on Inglewood Ave, has no deck to be on)
-  const leaves = !!JSON.parse((await import('fs')).readFileSync(new URL(`./world/routes/${id}.json`, import.meta.url))).y;
-  if (leaves) ok(`${id}: ${/^att-anza-/.test(id) ? 'in the parking structure and on the freeways\' bridges' : 'in the parking structure'} the wheels are on its decks`, kerb.decks > 900 && kerb.air.length === 0, kerb.air.length ? kerb.air.slice(0, 6).join(' · ') + (kerb.air.length > 6 ? ` … ${kerb.air.length} in all` : '') : `${kerb.decks} points above the ground, a deck within 9 cm under each`);
+  const ys = JSON.parse((await import('fs')).readFileSync(new URL(`./world/routes/${id}.json`, import.meta.url))).y, leaves = !!ys, up = leaves ? ys.filter(v => v > 300).length / ys.length * kerb.n : 0;   // (up: of the points looked at, how many that path has above the ground — all of them must have been asked for a deck: 900 was the least of the drives there were when this was written, and a drive that climbs a ramp to where the ground ends has 835)
+  if (leaves) ok(`${id}: ${/^att-anza-/.test(id) ? 'in the parking structure and on the freeways\' bridges' : 'in the parking structure'} the wheels are on its decks`, up > 100 && kerb.decks > 0.98 * up && kerb.air.length === 0, kerb.air.length ? kerb.air.slice(0, 6).join(' · ') + (kerb.air.length > 6 ? ` … ${kerb.air.length} in all` : '') : `${kerb.decks} points above the ground (${Math.round(up)} by its path), a deck within 9 cm under each`);
   else ok(`${id}: the route keeps to the ground, and so does the car`, kerb.decks === 0, `${kerb.decks} points above the ground`);
   }
 
@@ -373,10 +375,14 @@ if (process.env.PART === 'routes' || ARRIVALS) {
   const cars = PL.filter(p => p.spots.some(s => s.car)), pairs = [];
   // (B2) a place whose row says `routes: homes` is joined only with the home he lived in at the time (world.py paired): the same rule, asked of the atlas here
   const day = (d, end) => d.length === 4 ? d + (end ? '-12-31' : '-01-01') : d.length === 7 ? d + (end ? '-31' : '-01') : d, then = (a, b) => a.times.some(p => b.times.some(q => day(p.from) <= day(q.to, 1) && day(q.from) <= day(p.to, 1)));
-  const joined = (a, b) => { if (a.routes !== 'homes' && b.routes !== 'homes') return true; const home = a.routes === 'homes' ? b : a; return ['nhà', 'chỗ ở tạm', 'khách sạn'].includes(home.kind) && home.routes !== 'homes' && then(a, b); };
+  // (B3) a place outside the ground is joined with the homes its row names, on days a car was his (world.py paired)
+  const drove = { times: ATL.ways.filter(w => w.kind === 'car').flatMap(w => w.times).filter(t => !t.regions || t.regions.includes('south-bay')) };
+  const farPair = (a, b) => { const p = a.far ? a : b, home = a.far ? b : a; return !home.far && [].concat(p.far.from).includes(home.id) && p.times.some(t => then({ times: [t] }, home) && then({ times: [t] }, drove)); };
+  const joined = (a, b) => { if (a.far || b.far) return farPair(a, b); if (a.routes !== 'homes' && b.routes !== 'homes') return true; const home = a.routes === 'homes' ? b : a; return ['nhà', 'chỗ ở tạm', 'khách sạn'].includes(home.kind) && home.routes !== 'homes' && then(a, b); };
   for (const f of cars) for (const t of cars) if (f !== t && joined(f, t)) for (const sp of t.spots.filter(s => s.car)) pairs.push([f.id, t.id, sp.id]);
+  for (const p of PL.filter(p => p.far)) for (const h of cars) if (joined(p, h)) pairs.push([h.id, p.id, null], [p.id, h.id, h.spots.find(s => s.car).id]);   // (there: a drive that goes on past its end; back: to the home's first spot)
   ok('places · a place he went to from home is joined with the home he lived in then, and with no other', RJ.every(r => joined(ATL.places.find(p => p.id === r.fromPlace), ATL.places.find(p => p.id === r.toPlace))), `${PL.filter(p => p.routes === 'homes').length} such places, ${RJ.filter(r => [r.fromPlace, r.toPlace].some(i => ATL.places.find(p => p.id === i).routes === 'homes')).length} routes`);
-  const has = ([f, t, sp]) => RJ.some(r => r.fromPlace === f && r.toPlace === t && r.toSpot === sp) || (IX.held || []).some(h => h.fromPlace === f && h.toPlace === t && h.toSpot === sp && h.why && h.why.length);
+  const has = ([f, t, sp]) => RJ.some(r => r.fromPlace === f && r.toPlace === t && (r.toSpot || null) === sp) || (IX.held || []).some(h => h.fromPlace === f && h.toPlace === t && h.toSpot === sp && h.why && h.why.length);
   const miss = pairs.filter(q => !has(q));
   ok('places · every ordered pair of car spots has a route or is held with why', miss.length === 0, `${pairs.length} pairs, ${RJ.length} routes offered, ${(IX.held || []).length} held${miss.length ? '; MISSING: ' + miss.map(q => q.join('→')).join(', ') : ''}`);
   for (const p of PL.filter(p => (BK.places[p.id] || {}).spots)) {
@@ -469,6 +475,12 @@ const footHelpers = () => {
         const p0 = alongZ ? [a[0] + wx * f, a[1] + t] : [a[0] + t, a[1] + wz * f], p1 = alongZ ? [p0[0], p0[1] + len] : [p0[0] + len, p0[1]];
         if (hard.every(s => T.segGap(p0, p1, s) > 0.45)) return { p0, p1, heading: alongZ ? 180 : 90 };
       }
+    }
+    // (a walk askew to the axes is a row of small rectangles, none of them that long: a stretch over several of them, inside them all the way)
+    for (const a of area) for (let h = 0; h < 360; h += 3) {
+      const p0 = [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2], d = [Math.sin(h * Math.PI / 180), -Math.cos(h * Math.PI / 180)], p1 = [p0[0] + d[0] * len, p0[1] + d[1] * len]; let inside = true;
+      for (let t = 0; t <= len + 0.5 && inside; t += 0.1) inside = T.inArea(area, p0[0] + d[0] * t, p0[1] + d[1] * t, 0);
+      if (inside && hard.every(s => T.segGap(p0, p1, s) > 0.45)) return { p0, p1, heading: h };
     }
     return null;
   };
@@ -1595,7 +1607,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   // pieces of a joint: two ends at one point (a piece's end and the next one's start), or — the freeway's cross-section
   // rule on (world.py flush: each end reaches 0.3 m past the joint, so the two never share a point) — an end and a start
   // within 0.8 m of each other with no third end within 1.5 m; their edges are then compared across the end's own line
-  // (conductor, 10/12 06:53: on main's tiles this pairs the same 79 joints, 0 steps)
+  // (conductor, 10/12 06:53: on main's tiles this pairs the same 79 joints, 0 steps; a decimetre is what the tiles are written in: 3.1 − 3.0 is no step, though in binary it is a hair over 0.1)
   { const ends = new Map(), key = (x, z) => `${Math.round(x * 10)}:${Math.round(z * 10)}`, joints = [], steps = [], all = [];
     for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
       for (const e of t.f || []) { const n = (e.length - 6) >> 2; if (n < 2) continue;
@@ -1603,7 +1615,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         for (const [i, end, j] of [[0, 'start', 1], [n - 1, 'end', n - 2]]) { const p = pt(i), q = pt(j), L = Math.hypot(p.x - q.x, p.z - q.z) || 1, s = end === 'end' ? 1 : -1, k = key(p.x, p.z);
           const E = { ...p, end, ux: s * (p.x - q.x) / L, uz: s * (p.z - q.z) / L }; all.push(E); (ends.get(k) || ends.set(k, []).get(k)).push(E); } } }
     const join = (a, b, o) => { if (a.w === b.w || Math.abs(a.y - b.y) > 0.15) return; joints.push(a);   // (o: b's point across a's line, + right; 0 where the two share a point)
-      const d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o))); if (d > 0.1) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
+      const d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o))); if (d > 0.1001) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
     const cell = new Map(), ck = (x, z) => `${Math.floor(x / 5)}:${Math.floor(z / 5)}`; for (const p of all) (cell.get(ck(p.x, p.z)) || cell.set(ck(p.x, p.z), []).get(ck(p.x, p.z))).push(p);
     const around = p => { const out = []; for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) for (const q of cell.get(`${Math.floor(p.x / 5) + gx}:${Math.floor(p.z / 5) + gz}`) || []) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 1.5) out.push(q); return out; };
     for (const list of ends.values()) { if (list.length === 1) { const a = list[0]; if (a.end !== 'end') continue; const nb = around(a); if (nb.length !== 1) continue; const b = nb[0];
@@ -1856,7 +1868,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     return out;
   }, INNER0);
   const ids = A.rows.map(r => r.id), INNER = INNER0.map(q => q.id);
-  ok('atlas · a place that is only its inside has one button, "Tới đó", to its inside\'s own page on the visit nearest to the moment', INNER.length === A.inner.length && INNER.includes('seven-leaves-torrance') && A.inner.every(q => q.buttons.join() === 'Tới đó' && q.links.length === 2 && q.links.every(h => h.startsWith(`/places/${q.scene}?at=`)) && q.links.every((h, i) => h.includes(`?at=${q.visits[i].slice(0, 7)}`))), JSON.stringify(A.inner));
+  ok('atlas · a place that is only its inside has one button, "Tới đó", to its inside\'s own page on the visit nearest to the moment', INNER.length === A.inner.length && INNER.includes('long-beach') && A.inner.every(q => q.buttons.join() === 'Tới đó' && q.links.length === 2 && q.links.every(h => h.startsWith(`/places/${q.scene}?at=`)) && q.links.every((h, i) => h.includes(`?at=${q.visits[i].slice(0, 7)}`))), JSON.stringify(A.inner));
   ok('atlas · the panel: four tabs in their order, one row a place (each built place once), the words fixed', A.tabs.join('|') === 'Quanh đây|Lúc khác|Vùng khác|Ký ức' && new Set(ids).size === ids.length && A.built.every(id => ids.includes(id)) && ids.length === A.built.length && A.rows.every(r => r.buttons.every(w => (INNER.includes(r.id) ? w === 'Tới đó' : WORDS.test(w)))),
     `${A.tabs.join(' · ')}; rows: ${A.rows.map(r => `${r.name}${r.badge ? ' [' + r.badge + ']' : ''} (${r.buttons.join(', ') || '—'})`).join(' · ')}`);
   ok('atlas · never shut in: from the cabin, on foot, inside each scene and on foot in 2015 the one button opens the panel and it offers a way on', A.ways.length === 6 && A.ways.every(w => w.button && w.open && w.ways > 0 && w.years >= 2),

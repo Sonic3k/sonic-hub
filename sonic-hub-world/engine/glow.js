@@ -13,6 +13,7 @@
    once an hour) as far as light reaches them. The animated look stands in for them as for any other (engine/look.js:
    a stand-in runs a material's own changes too). Nothing is made when this file is read. */
 import * as THREE from 'three';
+import * as GROUND from './ground.js';
 
 export const RANGE = 16;
 /** how the camera balances its white: what all light read here is multiplied by (a place sets it with the hour and the room it is seen from; 1, 1, 1: as it is) */
@@ -60,6 +61,12 @@ export function tips(N, step, one, P, I) {
   for (const [i, w] of at) { const l = Math.hypot(...w); for (let k = 0; k < 3; k++) N[i * step + k] = l > 1e-12 ? w[k] / l * one : k === 1 ? one : 0; }
 }
 
+/** is p in the box [x0, y0, z0, x1, y1, z1, turn] (turn: by so many degrees about its own middle, if it is said) */
+export function holds([x0, y0, z0, x1, y1, z1, turn], p) {
+  let { x, z } = p; if (p.y < y0 || p.y >= y1) return false;
+  if (turn) { const a = turn * Math.PI / 180, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, u = x - mx, v = z - mz; x = mx + u * Math.cos(a) - v * Math.sin(a); z = mz + u * Math.sin(a) + v * Math.cos(a); }
+  return x >= x0 && x < x1 && z >= z0 && z < z1;
+}
 /** the net one walks on where a building brings its own ground (city.js: walk.lay): { x, z, s, w, h, low, up } */
 export async function unpackNet(url) {
   const buf = await open(url), d = new DataView(buf); if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'NETS') throw new Error('not a net'); const n = d.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), c = h.w * h.h;
@@ -99,9 +106,16 @@ vec3 glowHere() {
 `;
 const F_BODY = `
 {
+#ifdef DAPPLED
+  vec3 gl = glowHere(); if (vWp.y < uFloor || DAPPLED > 1) gl = dappled(gl, vWp, inverseTransformDirection(normalize(vNormal), viewMatrix)); gl = min(gl * uWhite, vec3(uCap));
+#else
   vec3 gl = min(glowHere() * uWhite, vec3(uCap));
+#endif
 #ifdef TOON
   { float l = max(max(gl.r, gl.g), max(gl.b, 1e-4)), e = log2(l) * 1.4, f = floor(e), s = (f + smoothstep(0.35, 0.65, e - f)) / 1.4; gl *= mix(1.0, exp2(s) / l, 0.75); }
+#endif
+#ifdef LIES_TURF
+  if (dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)) < 0.8 || vWp.y > uFloor) gl = max(gl, vec3(0.75, 1.0, 0.85) * uGlowRef * 0.10);      // (between the leaves of a hedge it is never quite dark)
 #endif
   irradiance = gl * PI; reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0);
 #if defined( RE_IndirectSpecular )
@@ -139,13 +153,15 @@ export function picture(url, { srgb = true, repeat = true, aniso = 8, flip = tru
 export function filesOf(id) { return /\/places\//.test(location.pathname) || /\/places$/.test(location.pathname) ? new URL(`../world/${id}/`, location.href).href : new URL(`world/${id}/`, location.href).href; }
 
 /** Opens <base><name>.glow. Gives { group, head, nodes, setHour(id), settled(), tick(dt, clock), mirror(renderer, scene), dispose() };
-    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres (or for each mesh, by what its head says: q => metres): cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks, rooms: (x, z, y) → the number of the part of the place that lies there (-1: drawn always), for `rooms()`, whole: how many corners a mesh may have and still not be cut into them (48000 unless said); what hangs on a node of its own is in none, pics: a Map several sets share, so that a picture they all wear is fetched and kept once (whoever made it gives them back), pages: the same for the pages their light lies on, when one is the page of two (head.page: the set whose page it is), flat: without the pictures of how rough a thing is to the touch (a telephone) } */
+    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres (or for each mesh, by what its head says: q => metres): cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks, rooms: (x, z, y) → the number of the part of the place that lies there (-1: drawn always), for `rooms()`, whole: how many corners a mesh may have and still not be cut into them (48000 unless said); what hangs on a node of its own is in none, pics: a Map several sets share, so that a picture they all wear is fetched and kept once (whoever made it gives them back), pages: the same for the pages their light lies on, when one is the page of two (head.page: the set whose page it is), flat: without the pictures of how rough a thing is to the touch (a telephone), soil: what time and weather did to its ground and its roofs (ground.js); with `sun`, the city's own uniforms, the sun under its trees falls in flecks } */
 export function glow(base, name, o = {}) {
   const group = new THREE.Group(); group.name = 'glow ' + name; group.visible = false; group.matrixAutoUpdate = false;
   const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], roomed = [], nodes = [], pics = o.pics || new Map(), lights = new Map(), geos = [];
-  let head = null, hour = o.hour || null, dead = false, shown = null, eyes = null, boxes = null, whites = null;
+  let near_ = null, head = null, hour = o.hour || null, dead = false, shown = null, eyes = null, boxes = null, whites = null;
   const zoneOf = id => { if (!zones.has(id)) zones.set(id, { uMirror: { value: 1 }, uGlowRef: { value: 0.35 }, uEye0: { value: new THREE.Vector3() }, uBox0: { value: new THREE.Vector3(1, 1, 1) }, uBox1: { value: new THREE.Vector3(0, 0, 0) }, env: null, mats: [] }); return zones.get(id); };
   const pic = (f, opt) => { const k = f + JSON.stringify(opt); if (!pics.has(k)) pics.set(k, picture((o.pictures || base) + f + '.webp', { aniso: o.aniso || 8, ...opt })); return pics.get(k); };
+
+  const S = o.soil, soil = S && { tPlan: { value: null }, tSoil: { value: null }, tMass: { value: null }, uPlan: { value: new THREE.Vector4(S.at[0], S.at[1], 1 / (S.at[2] - S.at[0]), 1 / (S.at[3] - S.at[1])) }, uFloor: { value: S.floor }, ...(S.sun || {}) }, liesAs = d => (S && GROUND.LIES.includes(S.mats[d.id]) ? S.mats[d.id] : null);
 
   function material(d, zone) {
     const m = new THREE.MeshStandardMaterial({ roughness: d.rough ?? 0.6, metalness: d.metal ?? 0, side: d.two ? THREE.DoubleSide : THREE.FrontSide }), z = zoneOf(zone);
@@ -155,12 +171,13 @@ export function glow(base, name, o = {}) {
     if (d.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -d.offset; m.polygonOffsetUnits = -d.offset; }
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U, { uWhite: WHITE, uCap: CAP, uMirror: z.uMirror, uGlowRef: z.uGlowRef, uEye0: z.uEye0, uBox0: z.uBox0, uBox1: z.uBox1 }); if (d.sway) sh.uniforms.uSway = { value: new THREE.Vector4(...d.sway) };
+      const lies = liesAs(d); if (lies) { Object.assign(sh.uniforms, soil); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + GROUND.BODY); }
       const def = d.sway ? '#define GLOW_SWAY\n' : '';
       sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>' + V_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>' + V_BODY);
-      sh.fragmentShader = (d.even ? '#define GLOW_EVEN\n' : '') + sh.fragmentShader.replace('#include <common>', '#include <common>' + F_HEAD).replace('#include <lights_fragment_end>', F_BODY)
+      sh.fragmentShader = (d.even ? '#define GLOW_EVEN\n' : '') + (lies ? `#define LIES_${lies.toUpperCase()}\n` + (S.sun && lies !== 'stone' ? `#define DAPPLED ${lies === 'roof' ? 2 : 1}\n` : '') : '') + sh.fragmentShader.replace('#include <common>', '#include <common>' + F_HEAD + (lies ? GROUND.HEAD : '')).replace('#include <lights_fragment_end>', F_BODY)
         .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= vColor * vColor;\n#endif');              // a tint is written down as its root, so that dark ones keep their steps
     };
-    m.customProgramCacheKey = () => 'glow' + (d.sway ? 's' : '') + (d.even ? 'e' : ''); mats.push(m); z.mats.push(m); return m;
+    m.customProgramCacheKey = () => 'glow' + (d.sway ? 's' : '') + (d.even ? 'e' : '') + (liesAs(d) ? liesAs(d) + (S.sun ? 'd' : '') : ''); mats.push(m); z.mats.push(m); return m;
   }
   /** a mesh that spreads wide, cut into squares of so many metres that wear the same numbers: what lies behind one's back is not drawn; and before that into the rooms the place names (o.rooms), so that what lies round a corner is not drawn either */
   function parts(m, size, whole) {
@@ -188,6 +205,7 @@ export function glow(base, name, o = {}) {
       (q.node >= 0 ? nodes[q.node] : group).add(m); meshes.push(m); const size = typeof o.cells === 'function' ? o.cells(q) : o.cells, wide = size && q.ni > (o.least || 60000); if ((wide || o.rooms) && m.renderOrder === 0) parts(m, wide ? size : 0, !wide && q.ni < (o.whole ?? 48000));      // (a small mesh is not cut: it is drawn where any of its rooms shows)
     }
     for (const z of h.zones || []) { const q = zoneOf(z.id); q.uEye0.value.set(...z.eye); q.uBox0.value.set(...z.lo); q.uBox1.value.set(...z.hi); }
+    if (S && h.mats.some(liesAs)) await Promise.all([['tPlan', S.map, { srgb: false, repeat: false, flip: false }], ['tSoil', S.soil, {}], ['tMass', S.leaf, {}]].map(([k, f, opt]) => pic(f, opt).then(t => { soil[k].value = t; }).catch(e => console.warn('glow', e.message))));
     await Promise.all(mats.map(async m => {
       const d = m.userData.glow, t = d.tile || [1, 1], w = [];
       const set = (slot, f, srgb) => { if (f) w.push(pic(f, { srgb, repeat: !d.clamp }).then(x => { let y = x; if (t[0] !== 1 || t[1] !== 1) { y = x.clone(); y.repeat.set(1 / t[0], 1 / t[1]); y.needsUpdate = true; geos.push(y); } m[slot] = y; }).catch(e => console.warn('glow', e.message))); };
@@ -225,6 +243,8 @@ export function glow(base, name, o = {}) {
     tick(dt) { U.uTime.value += dt; },
     /** which of its rooms are drawn: [true, false, …] by the numbers o.rooms gives */
     rooms(on) { for (const m of roomed) m.visible = m.userData.rooms.some(r => r < 0 || on[r]); },
+    /** nothing of it is drawn that lies farther than so many metres from there (it is looked at again when he has gone a metre or two) */
+    upto(x, z, far) { if (near_ && Math.hypot(near_[0] - x, near_[1] - z) < 1.5) return; if (!meshes.length) return; near_ = [x, z]; group.traverse(m => { const b = m.isMesh && m.geometry.boundingBox; if (b) m.visible = Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.z - z, 0, z - b.max.z)) < far; }); },
     /** how much of its own light it shows (1: all of it) */
     dim(k) { share = k; U.uGlow.value = scale * share; },
     /** each zone's surroundings: the room as it is now, drawn from its middle (after an hour's light has come). hide: what should not be in the picture.

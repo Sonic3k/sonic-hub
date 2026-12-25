@@ -21,7 +21,7 @@ def strips(wide=10.5):
             if p.area > 3 and p.distance(W) < .6: out.append((p.simplify(.05), name))
     return out, W
 def he(g):
-    """each strip wears the tiles of the pavement it carries on: checks on Quốc Tử Giám, grey squares on Văn Miếu, red on Tôn Đức Thắng, pale ones on Nguyễn Thái Học"""
+    """each strip wears the tiles of the pavement it carries on: red-brown bricks on Quốc Tử Giám, grey squares on Văn Miếu, red on Tôn Đức Thắng, pale ones on Nguyễn Thái Học"""
     import mapbox_earcut as ec; S, W = strips()
     for p, name in S:
         for q in [p.intersection(box(a, b, a + 12, b + 12)) for a in np.arange(p.bounds[0], p.bounds[2], 12) for b in np.arange(p.bounds[1], p.bounds[3], 12)]:

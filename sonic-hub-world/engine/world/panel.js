@@ -5,6 +5,8 @@
        day), last the ones not built yet; the verb of a route's kind ("Lái tới": a baked route from here, when a way of
        that kind is his then), "Tới ngay" (straight there — never depends on a way); in a region whose streets are all there
        (`findStreet`) a field over them looks a street up by its name, tones or none, and "Tới ngay" puts him down in it;
+       A place outside the ground (atlas `far`) has both: "Lái tới", a drive that ends in a change of scene, and "Tới đó", its
+       scene at once; an inside with a page of its own is entered there by the same "Vào …" as a door;
      · Lúc khác — the times of the place he is at, a row each ("Tới lúc đó": that time's first day), the region's years
        as chips (the coarse way), one line per way that is his then;
      · Vùng khác — the other regions and their places, opened at this moment;
@@ -12,7 +14,7 @@
        "Tới đó": there, on that day, at that hour; and "Ngẫu nhiên": one of those, at random.
    Everything it says is read from the atlas (engine/atlas.js); what it does is asked of the page through `o`. It is
    HTML over the canvas: it draws nothing in the scene. */
-import { ATLAS, region as regionOf, place as placeOf, placesOf, stagesOf, dayOf, standsOf, openAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearOf, yearsOf, yearsHere, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
+import { ATLAS, region as regionOf, place as placeOf, placesOf, stagesOf, dayOf, standsOf, openAt, holds, insideOpen, pageInside, timesOf, nearestTime, firstDay, yearOf, yearsOf, yearsHere, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
 import { memoriesOf, memoryDay } from '../memories.js';
 import { API, HUB } from '../hub.js';
 
@@ -41,8 +43,11 @@ export function setupPanel(o) {
 
   function head() {
     const d = o.driving(), h = placeOf(o.here());
-    $('.go-where').innerHTML = d ? `Đang lái tới <b>${esc(d.to)}</b> · còn ${km(d.left)}` : `<b>${esc(h ? h.short : REG.short)}</b> · ${sayWhen(when().slice(0, 7))}`;
+    $('.go-where').innerHTML = d ? `Đang lái tới <b>${esc(d.to)}</b>${d.left != null ? ` · còn ${km(d.left)}` : ''}` : `<b>${esc(h ? h.short : REG.short)}</b> · ${sayWhen(when().slice(0, 7))}`;
   }
+
+  /** the buttons of the baked routes there from where he is: one a kind of way ("Lái tới") */
+  const drives = (routes, p) => [...new Set(routes.map(r => r.kind))].map(k => `<button type="button" class="go-btn main" data-do="drive" data-kind="${k}" data-place="${p.id}">${VERB[k] || 'Đi tới'}</button>`).join('');
 
   /* ── Quanh đây ── one place a row: its name and the line under it on the left, its buttons on the right of the same row */
   function row(p, kind) {
@@ -54,15 +59,18 @@ export function setupPanel(o) {
     let acts = '', page = null;
     if (going) acts = `<button type="button" class="go-btn main" data-do="skip">Tới nơi</button><button type="button" class="go-btn" data-do="marks">Mốc</button>`;
     else if (here) {                                                           // he is there: what the place itself has — its door, its other spots
-      const inn = o.inside(), door = (p.inside || []).find(i => i.door && insideOpen(i, w));
+      const inn = o.inside(), door = (p.inside || []).find(i => i.door && insideOpen(i, w) && (!i.page || o.pagesOK));
       if (inn && inn.of === p.id) acts = `<button type="button" class="go-btn main" data-do="out">Ra ngoài</button>`;
-      else if (door) acts = `<button type="button" class="go-btn main" data-do="in" data-scene="${door.scene}">Vào ${esc(door.name)}</button>`;
+      else if (door) acts = `<button type="button" class="go-btn main" data-do="in" data-scene="${door.scene}">Vào ${esc(door.page ? p.short || p.name : door.name)}</button>`;
       const at = o.spot(); for (const sp of p.spots) if (sp.id !== at && !(inn && inn.of === p.id)) acts += `<button type="button" class="go-btn small" data-do="spot-go" data-place="${p.id}" data-spot="${sp.id}">Sang ${esc(sp.name)}</button>`;
     }
-    else if (insideOnly(p)) { page = linkTo(REG, p, w); if (page && o.pagesOK) acts = `<a class="go-btn main" href="${page}">Tới đó</a>`; }   // (nowhere to stand in the world yet: its inside's own page, as for a region with no outdoors)
+    else if (insideOnly(p)) {
+      page = linkTo(REG, p, w); const go = kind === 'now' && page && o.pagesOK ? drives(routes, p) : '';
+      if (page && o.pagesOK) acts = `${go}<a class="go-btn${go ? '' : ' main'}" href="${page}">Tới đó</a>`;
+    }   // (nowhere to stand in the world yet: its inside's own page, as for a region with no outdoors)
     else if (kind === 'other') { const t = nearestTime(p, w), f = t && firstDay(t.from); if (f) acts = `<button type="button" class="go-btn" data-do="when-go" data-place="${p.id}" data-when="${f}">Sang ${sayWhen(f.slice(0, 7))} ở đó</button>`; }
     else {
-      for (const k of [...new Set(routes.map(r => r.kind))]) acts += `<button type="button" class="go-btn main" data-do="drive" data-kind="${k}" data-place="${p.id}">${VERB[k] || 'Đi tới'}</button>`;
+      acts += drives(routes, p);
       if (standable(p)) acts += `<button type="button" class="go-btn${routes.length ? '' : ' main'}" data-do="now" data-place="${p.id}">Tới ngay</button>`;
     }
     // (the small text belongs only to a row seen while he stands at a place from which no baked route leaves for it)
@@ -139,13 +147,18 @@ export function setupPanel(o) {
     if (r.page && standable(p)) return `/places/${r.page}?at=${at}&to=${p.id}${lk}`;
     const i = (p.inside || [])[0]; return i ? `/places/${i.scene}?at=${at}${lk}` : null;
   }
+  /** an inside's own page at this moment (its own first day where it is not of this one) */
+  function insideLink(scene, w) {
+    const i = ATLAS.places.flatMap(p => p.inside || []).find(x => x.scene === scene); if (!i) return null;
+    return `/places/${scene}?at=${encodeURIComponent(o.moment(i.from && !holds(i, w) ? firstDay(i.from) : w))}${o.look && o.look() ? '&look=' + encodeURIComponent(o.look()) : ''}`;
+  }
 
   /* ── Ký ức ── */
   /** where a tied memory leads: to its place in this world (null: a button), or the page of a place that is elsewhere or only an inside */
   function memoryLink(m) {
-    const p = placeOf(m.place); if (p.region === REG.id && standable(p)) return null;
-    const lk = o.look && o.look() ? '&look=' + encodeURIComponent(o.look()) : '', at = encodeURIComponent(m.at), r = regionOf(p.region), i = (p.inside || [])[0];
-    return r.page && standable(p) ? `/places/${r.page}?at=${at}&to=${p.id}${lk}` : `/places/${i.scene}?at=${at}${lk}`;
+    const p = placeOf(m.place), own = pageInside(p); if (p.region === REG.id && standable(p) && !own) return null;   // (own: he was in there, not at the kerb before it)
+    const lk = o.look && o.look() ? '&look=' + encodeURIComponent(o.look()) : '', at = encodeURIComponent(m.at), r = regionOf(p.region), i = own || (p.inside || [])[0];
+    return r.page && standable(p) && !own ? `/places/${r.page}?at=${at}&to=${p.id}${lk}` : `/places/${i.scene}?at=${at}${lk}`;
   }
   function memories() {
     const y = String(year()), tied = memoriesOf(), day = d => d.split('-').reverse().join('/');
@@ -230,6 +243,8 @@ export function setupPanel(o) {
       if (o.onOpen) o.onOpen(S.open);
     },
     refresh() { if (S.open) render(); else head(); },
+    /** the pages other than this one: of a place (a far one's scene), of an inside with a page of its own */
+    pageOf: id => { const p = placeOf(id); return p ? linkTo(regionOf(p.region), p, when()) : null; }, insidePage: scene => insideLink(scene, when()),
     /** what the rows say, for the checks: [{ id, name, here, dim, buttons: [words] }] */
     rows: () => [...body.querySelectorAll('.go-row')].map(li => ({ id: li.dataset.place || null, name: li.querySelector('.go-name b, .go-mem b').textContent, here: (li.querySelector('.go-badge') || {}).textContent === 'đang ở đây', dim: li.classList.contains('dim'), buttons: [...li.querySelectorAll('.go-acts .go-btn')].map(x => x.textContent), badge: (li.querySelector('.go-badge') || {}).textContent || '', note: (li.querySelector('.go-note') || {}).textContent || '' })),
   };

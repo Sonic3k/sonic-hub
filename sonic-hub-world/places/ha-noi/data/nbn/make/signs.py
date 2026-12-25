@@ -2,7 +2,7 @@
 import numpy as np, cv2, os
 from PIL import Image, ImageDraw, ImageFont
 G = '/usr/share/fonts/truetype/google-fonts/'; L = '/usr/share/fonts/truetype/liberation/'
-F = dict(anton=(G + 'ofl/anton/Anton-Regular.ttf', None), black=(G + 'ofl/montserrat/Montserrat[wght].ttf', 'Black'), mont=(G + 'ofl/montserrat/Montserrat[wght].ttf', 'Bold'), sans=(L + 'LiberationSans-Bold.ttf', None), thin=(L + 'LiberationSans-Regular.ttf', None), serif=(L + 'LiberationSerif-Bold.ttf', None), ital=(L + 'LiberationSerif-BoldItalic.ttf', None))
+F = dict(han=('/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc', None), anton=(G + 'ofl/anton/Anton-Regular.ttf', None), black=(G + 'ofl/montserrat/Montserrat[wght].ttf', 'Black'), mont=(G + 'ofl/montserrat/Montserrat[wght].ttf', 'Bold'), sans=(L + 'LiberationSans-Bold.ttf', None), thin=(L + 'LiberationSans-Regular.ttf', None), serif=(L + 'LiberationSerif-Bold.ttf', None), ital=(L + 'LiberationSerif-BoldItalic.ttf', None))
 _c = {}
 def font(n, s):
     s = max(4, int(s))

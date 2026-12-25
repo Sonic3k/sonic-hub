@@ -29,20 +29,27 @@ ok('the ground of the Lotte tower is what it was that day', lots.length === 4 &&
 ok('a frame there costs what it may', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris, `${worst.calls} calls (${worst.at}), ${Math.round(worst.tris / 1000)}k triangles (${worst.on})`);
 
 /* on foot into the school */
-for (const y of [1998, 2014]) {
+for (const y of [1998, 2010, 2014]) {
   await stand(y, null, -537.3, -147.6, 177); const w = await page.evaluate(async ([G0]) => {
-    const W = window.__world, k = W.walker(), F = W.site('pho').city.walk, D = 0.2, from = [-537.3, -147.6, G0], key = (x, z, h) => `${Math.round(x / D)},${Math.round(z / D)},${Math.round(h * 2)}`;
-    const Q = [from], was = new Map([[key(...from), null]]); let end = null; const goal = (x, z, h) => Math.hypot(x + 567.95, z + 75.1) < 0.6 && h > G0 + 3;            // (the upper gallery)
-    for (let i = 0; i < Q.length && i < 4e5; i++) { const [x, z, h] = Q[i]; if (goal(x, z, h)) { end = Q[i]; break; } for (const [a, b] of [[D, 0], [-D, 0], [0, D], [0, -D]]) { const u = x + a, v = z + b; if (u < -592 || u > -522 || v < -152 || v > -40 || !F.free(u, v, h)) continue; const g = F.floor(u, v, h), q = key(u, v, g); if (Math.abs(g - h) > 0.45 || was.has(q) || ![[0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]].every(([c, d]) => F.free(u + c, v + d, g))) continue; was.set(q, Q[i]); Q.push([u, v, g]); } }
-    if (!end) return { found: false, cells: Q.length }; const way = []; for (let q = end; q; q = was.get(key(...q))) way.unshift(q); const press = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true })); let far = 0, step = 0, last = k.feet, high = -99;
-    for (let i = 4; i < way.length; i += 4) { const [x, z] = way[Math.min(i, way.length - 1)]; let d = 9; for (let n = 0; n < 260; n++) { const q = k.at(); d = Math.hypot(x - q[0], z - q[2]); if (d < 0.3) break; press('keyup'); k.setPose(q[0], q[1], q[2], Math.atan2(x - q[0], -(z - q[2])) * 180 / Math.PI, 0); press('keydown'); W.step(0.03); step = Math.max(step, Math.abs(k.feet - last)); last = k.feet; high = Math.max(high, last); } press('keyup'); far = Math.max(far, d); if (d > 1.2) return { found: true, stuck: [x, z], at: k.at().map(v => +v.toFixed(2)), of: way.length, i }; if (i % 40 === 0) await new Promise(r => setTimeout(r, 0)); }
-    return { found: true, metres: Math.round(way.length * D), far: +far.toFixed(2), step: +step.toFixed(2), feet: +(k.feet - G0).toFixed(2) };
+    const W = window.__world, k = W.walker(), F = W.site('pho').city.walk, D = 0.15, from = [-537.3, -147.6, G0], key = (x, z, h) => `${Math.round(x / D)},${Math.round(z / D)},${Math.round(h * 2)}`;
+    const Q = [[from]], was = new Map([[key(...from), null]]); let end = null, cells = 0; const goal = (x, z, h) => Math.hypot(x + 567.95, z + 75.1) < 0.6 && h > G0 + 3;            // (the upper gallery)
+    const rooms = [[-568.47, -96.39, 0.05, 0.6], [-565.03, -55.6, 3.3, 4], [-552.86, -60.51, 0.05, 0.6]], been = [0, 0, 0];                                         // (the inside of the communal house, before its altar; the terrace behind the stair's head; a class-room of the southern row)
+    /* the shortest way that keeps clear of the walls where it can: a step with no elbow-room (a door, the narrow stair) counts as four */
+    for (let c = 0; c < Q.length && !(end && been.every(Boolean)); c++) for (const p of Q[c] || []) {
+      const [x, z, h] = p; cells++; if (!end && goal(x, z, h)) end = p; rooms.forEach(([u, v, lo, hi], j) => { if (Math.hypot(x - u, z - v) < 0.8 && h - G0 > lo && h - G0 < hi) been[j] = 1; });
+      for (const [a, b] of [[D, 0], [-D, 0], [0, D], [0, -D]]) { const u = x + a, v = z + b; if (u < -592 || u > -522 || v < -152 || v > -40 || !F.free(u, v, h)) continue; const g = F.floor(u, v, h), q = key(u, v, g); if (Math.abs(g - h) > 0.45 || was.has(q)) continue; was.set(q, p); const n = c + ([[0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]].every(([a, b]) => F.free(u + a, v + b, g)) ? 1 : 4); (Q[n] ||= []).push([u, v, g]); }
+    }
+    if (!end) return { found: false, cells, open: been.join('') }; const way = [], open = been.join(''); for (let q = end; q; q = was.get(key(...q))) way.unshift(q); const press = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true })); let far = 0, step = 0, last = k.feet, high = -99;
+    /* (caught at a corner of what stands there, he takes a step to one side, then to the other, as anyone would) */
+    for (let i = 4; i < way.length; i += 4) { const [x, z] = way[Math.min(i, way.length - 1)]; let d = 9; for (let n = 0; n < 260; n++) { const q = k.at(); d = Math.hypot(x - q[0], z - q[2]); if (d < 0.3) break; press('keyup'); k.setPose(q[0], q[1], q[2], Math.atan2(x - q[0], -(z - q[2])) * 180 / Math.PI + (n % 60 > 47 ? (n % 120 > 60 ? 70 : -70) : 0), 0); press('keydown'); W.step(0.03); step = Math.max(step, Math.abs(k.feet - last)); last = k.feet; high = Math.max(high, last); } press('keyup'); far = Math.max(far, d); if (d > 1.2) return { found: true, stuck: [x, z], at: k.at().map(v => +v.toFixed(2)), of: way.length, i }; if (i % 40 === 0) await new Promise(r => setTimeout(r, 0)); }
+    return { found: true, metres: Math.round(way.length * D), far: +far.toFixed(2), step: +step.toFixed(2), feet: +(k.feet - G0).toFixed(2), open };
   }, [G0]);
   ok(`${y}: on foot from Đội Cấn down the lane, through the gate, over the yard and up the stairs`, w.found && !w.stuck && w.feet > 3 && w.step < 0.4, JSON.stringify(w));
+  ok(`${y}: the communal house in the yard is open to him, the terrace behind the stair's head, a class-room under tin`, w.open === '111', w.open);
 }
 await page.close();
 /* by an address that says when, where and which spot: there he stands once the ground has come, on a floor over the street too */
-for (const [day, id] of [['1998-05-20', 'san-truong'], ['2014-03-01', 'tang-2']]) {
+for (const [day, id] of [['1998-05-20', 'san-truong'], ['2014-03-01', 'tang-2'], ['2014-03-01', 'dau-ngo-294']]) {
   const { foot } = JSON.parse(fs.readFileSync('atlas/atlas.json')).places.find(p => p.id === 'truong-nguyen-ba-ngoc').spots.find(s => s.id === id), { page: p2 } = await openPage(browser, { width: 1280, height: 720, mobile: false, place: 'ha-noi', query: `?at=${day}T09:00&to=truong-nguyen-ba-ngoc&spot=${id}` });
   const r = await p2.evaluate(async () => { const W = window.__world, S = W.site('truong-nguyen-ba-ngoc'); for (let n = 0; n < 3000 && !(S.state === 'here' && W.foot() && W.foot().zone); n++) { W.step(0.04); await new Promise(q => setTimeout(q, 15)); } for (let i = 0; i < 20; i++) { W.step(0.04); await new Promise(q => setTimeout(q, 15)); } const f = W.foot() || {}; return { when: W.when(), zone: !!f.zone, x: f.x, z: f.z, feet: +(W.walker().feet + 13.4).toFixed(2) }; });
   const off = Math.hypot(r.x - foot[0], r.z - foot[1]); ok(`${day}: an address puts him at its spot, ${id}`, r.when === day && r.zone && off < 0.3 && Math.abs(r.feet - (foot.length > 3 ? foot[3] + 13.4 : 0.1)) < 0.4, `${off.toFixed(2)} m off, feet ${r.feet} m over the street`); await p2.close();
