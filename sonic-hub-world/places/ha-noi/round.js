@@ -58,6 +58,8 @@ function ridesOf(group) {
   return o;
 }
 
+/** the foot of the block's own front, under the roofs of its yard (doorsteps, plinth, the joints of the floor): from the flat's windows and its balcony, five floors up in that same wall, nobody sees it, and it is left out for whoever is inside */
+const under = m => { const I = m.geometry.index, P = m.geometry.attributes.position; if (!I || I.count > 1250) return false; for (let i = 0; i < I.count; i++) { const v = I.getX(i); if (P.getY(v) > -9.6 || P.getX(v) < 10.4 || P.getX(v) > 15) return false; } return true; };
 /** { hour, names }: the sets asked for, each shown when its shapes and its light are there */
 export function around({ hour, names = [], own = false }) {
   if (held && !own) return borrowed(held, names);
@@ -67,7 +69,7 @@ export function around({ hour, names = [], own = false }) {
   function want(name) {
     let s = sets.get(name); if (s) return s;
     const g = glow(base, name, { hour: at.hour, pics, pages, ...(ROOMS[name] ? (own ? { rooms: ROOMS[name].of } : { cells: 50 }) : {}), onHour: (id, head) => { if (head.eye) eyes = { by: head.eye, box: head.box }; g.dim(part(name, id)); } });
-    s = { name, g, ready: g.built.then(() => { grow(g.group, at.year, at.tower); g.group.traverse(o => { if (o.name === 'ring') o.position.y = -0.012; }); if (name === 'xe') rides = ridesOf(g.group); }).then(() => g.settled()) }; sets.set(name, s); g.group.name = 'round ' + name; s.hold = new THREE.Group(); s.hold.matrixAutoUpdate = false; s.hold.add(g.group); root.add(s.hold); s.ready.catch(e => console.warn('round:', name, e && e.message || e)); return s;
+    s = { name, g, ready: g.built.then(() => { grow(g.group, at.year, at.tower); g.group.traverse(o => { if (o.name === 'ring') o.position.y = -0.012; if (!own && o.isMesh && under(o)) o.visible = false; }); if (name === 'xe') rides = ridesOf(g.group); }).then(() => g.settled()) }; sets.set(name, s); g.group.name = 'round ' + name; s.hold = new THREE.Group(); s.hold.matrixAutoUpdate = false; s.hold.add(g.group); root.add(s.hold); s.ready.catch(e => console.warn('round:', name, e && e.message || e)); return s;
   }
   let eyes = null, shade = null; const part = (name, id) => ((shade || {})[id] || {})[name] ?? 1;
   const me = {
@@ -101,7 +103,7 @@ export function around({ hour, names = [], own = false }) {
 /** the same shapes in another scene: copies that wear the very same numbers and pictures */
 function borrowed(from, names) {
   const root = new THREE.Group(); root.name = 'round (borrowed)'; root.matrixAutoUpdate = false; let gone = false, rides = []; const got = new Set();
-  const take = n => from.want(n).ready.then(() => { if (gone || got.has(n)) return; got.add(n); const s = from.sets.get(n); if (s) { const c = s.g.group.clone(); c.visible = true; c.traverse(o => { if (o.name === 'ring' || o.userData.rooms) o.visible = true; }); grow(c, from.year); root.add(c); if (n === 'xe') rides = ridesOf(c); } });
+  const take = n => from.want(n).ready.then(() => { if (gone || got.has(n)) return; got.add(n); const s = from.sets.get(n); if (s) { const c = s.g.group.clone(); c.visible = true; c.traverse(o => { if (o.name === 'ring' || o.userData.rooms) o.visible = true; if (o.isMesh && under(o)) o.visible = false; }); grow(c, from.year); root.add(c); if (n === 'xe') rides = ridesOf(c); } });
   const all = names.map(take);
   return { root, sets: from.sets, get eyes() { return from.eyes; }, ready: () => Promise.all(all), more: take, get waiting() { return got.size < names.length; }, ahead: id => from.ahead(id), setHour: id => from.setHour(id), setYear(y) { from.setYear(y); grow(root, y); }, dim: t => from.dim(t), tick(dt) { from.tick(dt); drive(rides, from.clock, dt, null, from.dark); }, dispose() { gone = true; root.removeFromParent(); root.clear(); } };
 }

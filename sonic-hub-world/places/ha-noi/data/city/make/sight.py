@@ -6,7 +6,7 @@ each set falls into are gathered into a few rooms, two at a time, always the two
 import sys, os, json, time, subprocess, numpy as np; H_ = '/home/claude/hn/'; sys.path[:0] = [H_ + 'repo/sonic-hub-world/places/van-bao-507/data/make']
 import refit as RF; sys.path.insert(0, H_ + 'make'); import pack
 from embreex import rtcore_scene as rtcs; from embreex.mesh_construction import TriangleMesh
-G = -13.4; EYE = G + 1.52; SQ = 10.; STEP = 3.; BOX = (-150., -96., 60., 114.); ROOMS, MANY = dict(far=9, pho=8, ngo=9, home=1), 16000                    # (squares, steps, the ground looked over; the sets that fall into rooms and how many rooms each at the most, no more than twelve; meshes of fewer triangles are not cut)
+G = -13.4; EYE = G + 1.52; SQ = 10.; STEP = 3.; BOX = (-150., -96., 60., 114.); ROOMS, MANY = dict(far=6, pho=5, ngo=9, home=1), 16000                    # (squares, steps, the ground looked over; the sets that fall into rooms and how many rooms each at the most, no more than twelve; meshes of fewer triangles are not cut)
 PLAIN = ('ring', 'beyond', 'lotte')
 def load(w):
     P, S, L, M = [], [], [], []
