@@ -16,6 +16,7 @@
    HOUR: GUESSED — nobody counted his streets). */
 import { signalState, untilStop } from './signals.js';
 import { CAR_SHAPES, kindOf } from './carsizes.js';
+import { behind } from './drive.js';
 
 const GAP = 2.0, HEADWAY = 1.35, PULL = 1.6, BRAKE = 2.2, HARD = 5.0, LINE = 0.7, SIDE = 2.0;      // m, s, m/s² …: standing gap, time gap, pulling away, easy braking, the most, short of the line, sideways in a bend
 /** two pieces lie on one another where their lines are nearer than that (m², some 2.6 m: a car's width and what its corners swing out in a bend) */
@@ -30,6 +31,11 @@ export const HOUR = { sang: 1, chieu: 1.1, toi: 0.55 };                         
 export const MOST = 230;
 /** how far ahead on his way his own car looks for others, m: at 105 km/h it needs some 170 to stop at its ease for a queue it is about to come into (it looked 120, saw one standing in the lane it was going over to at 85, and touched it) */
 export const sightOf = v => Math.min(240, 24 + v * 3 + v * v / 3);
+
+/** (A3e) two lanes side by side, and one comes from behind, `closing` m/s the faster, `back` m free between them, in the lane the other means to go over into: can it slow down at its
+    ease to the other's speed? Then it lets the other in; else it goes by and the other waits for it. Both ask this, so that they never wait for one another: he had stood forty seconds
+    in the middle of I-405, letting by one after another */
+export const letsIn = (back, closing) => closing <= 0.5 || back >= closing * 0.6 + closing * closing / 5.2;
 
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
 function line(P, Y) { const n = P.length >> 1, cum = new Float32Array(n); for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(P[2 * i] - P[2 * i - 2], P[2 * i + 1] - P[2 * i - 1]); return { P, Y, n, cum, len: cum[n - 1] }; }
@@ -219,6 +225,8 @@ export function makeTraffic(o = {}) {
      hinder would stand behind the fore were both to brake. What comes before this (the lines, who goes first, room made at a join) is there so that it
      is seldom needed. */
   const STOP = 5.2, ROOM = 0.35;
+  /** two lanes into one at speed: how much of the room it will want behind the other a car may still lack, for each metre before the join */
+  const OPENS = 0.22;
   /** the pieces a claim lies on: each(piece, the car's middle along it, how far the claim's front reaches along it) */
   function reaches(c, s, v, each) {
     const run = v * v / (2 * STOP), tail = s - c.half - ROOM; let off = s; if (tail < 0 && c.k) { const w = c.way[c.k - 1]; if (each(w, s + w.len, s + w.len + run + c.half + ROOM) === false) return false; if (tail + w.len < 0 && c.k > 1) { const u = c.way[c.k - 2]; if (each(u, s + w.len + u.len, s + w.len + u.len + run + c.half + ROOM) === false) return false; } }
@@ -303,39 +311,40 @@ export function makeTraffic(o = {}) {
     const most = Math.min(90, c.v * c.v / 4 + c.v * 2.5 + 12), far = most + 6 + (him.ahead && him.ahead.length ? Math.hypot(him.ahead[him.ahead.length - 1][0] - him.x, him.ahead[him.ahead.length - 1][1] - him.z) : 0); if ((him.x - c.x) ** 2 + (him.z - c.z) ** 2 > far * far || Math.abs((him.y || 0) - c.y) > 3) return null;
     const C = circles(him), still = him.v < 0.3 && !him.foot; let k = c.k, s = c.s, d = 0, best = null;
     const along0 = (him.x - c.x) * Math.cos(c.a) + (him.z - c.z) * Math.sin(c.a), with_ = Math.cos(him.a - c.a) > 0.85 && !him.foot;   // (side by side, the one way: who is in front has the way, the other falls in behind — he the same, aheadOf)
-    const far_ = with_ && along0 > 0 ? Math.max(most, 140) : most;
+    const far_ = with_ && along0 > 0 ? Math.max(most, 140) : most; let by = false;
     const bb = him.bb || (him.bb = box(him.ahead || [], box(C)));
     for (; d < far_; d += 1, s += 1) {
       while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) return best; } at(c.way[k], s, p2); const away = off_(bb, p2.x, p2.z); if (away > 5) { const j = Math.floor(away) - 4; d += j; s += j; continue; }   // (nowhere near him: on by so much at once)
       const ax = Math.cos(p2.a), az = Math.sin(p2.a), side = c.wide / 2 + (him.foot ? 0.55 : still ? 0.12 : 0.3);
       for (const [x, z, r] of C) { const along = (x - p2.x) * ax + (z - p2.z) * az, l = -(x - p2.x) * az + (z - p2.z) * ax, off = Math.abs(l); if (Math.abs(along) < 0.8 && off < side + r) { if (him.parked && Math.abs(Math.cos(him.a - p2.a)) >= 0.9 && asideOf(him, side, r, l) <= LEAN) continue; if (d < c.half - 1 && along < 0) continue; const u = him.v * Math.max(0, Math.cos(him.a - p2.a)); return { g: d + along - r - c.half, u }; } }
-      if (d > c.half && !(with_ && along0 < 0)) for (const [x, z, t] of (him.v < 0.3 && (c.stood > 2 || c.first > time) ? (c.first = Math.max(c.first || 0, time + 3), null) : him.ahead) || []) {                      // where he will be: whoever is there first goes
-        if ((x - p2.x) ** 2 + (z - p2.z) ** 2 > (side + him.wide / 2) ** 2) continue; const mine = (d - c.half) / Math.max(1.5, c.v); if (with_) return { g: Math.max(2.5, along0 - c.half - him.half), u: him.v, soft: t < 2.5 ? 5 : 3 };   // (he will come into its lane: it falls back behind him now)
+      if (d > c.half && !by && !(with_ && along0 < 0)) for (const [x, z, t] of (him.v < 0.3 && (c.stood > 2 || c.first > time) ? (c.first = Math.max(c.first || 0, time + 3), null) : him.ahead) || []) {                      // where he will be: whoever is there first goes
+        if ((x - p2.x) ** 2 + (z - p2.z) ** 2 > (side + him.wide / 2) ** 2) continue; const mine = (d - c.half) / Math.max(1.5, c.v); if (with_) { const back = along0 - c.half - him.half, cl = c.v - him.v; if (!letsIn(back, cl) && back / cl < t + 1) { by = true; break; } return { g: Math.max(2.5, back), u: him.v, soft: t < 2.5 ? 5 : 3 }; }   // (he will come into its lane: it falls back behind him now, if it can at its ease; else it goes by, and he waits)
         if (t <= mine + 0.6 && t > mine - 3.2) { if (!best) { const u = him.v * Math.max(0, Math.cos(him.a - p2.a)); best = { g: d - 2.4 - c.half - him.half, u }; } break; }
       }
       if (best) return best;
     }
     return null;
   }
-  /** for his own car: along the points of its path [[x, z, a, metres from its middle], …] the first car in its way → { g: metres free before his bumper, v: its speed along his way, id } or null */
+  /** for his own car: along the points of its path [[x, z, a, metres from its middle], …] who is in its way → { g: metres free before his bumper, v: its speed along his way, id, cross: their ways only meet, most: the speed at which he lets it by, more: [the others] }, first the one
+      that holds him down most, or null. (The nearest alone was not enough: one at his side in the lane he was going over to, 25 m on at his own speed, hid the queue's end 70 m before him.) */
   function aheadOf(path, v, half, wide, y = 0) {
-    let best = null; if (!path.length) return null; const [x0, z0] = path[0], last = path[path.length - 1], reach = last[3] + 12, bb = box(path);
+    const all = []; if (!path.length) return null; const [x0, z0] = path[0], last = path[path.length - 1], reach = last[3] + 12, bb = box(path);
     for (const c of cars) {
       if ((c.x - x0) ** 2 + (c.z - z0) ** 2 > (reach + 60) ** 2 || Math.abs(c.y - y) > 3) continue;
       const ca = Math.cos(c.a), sa = Math.sin(c.a), away = off_(bb, c.x, c.z);
       if (away < 6) for (const [x, z, a, d] of path) {
-        if (best && d - half >= best.g + 3) break; const ax = Math.cos(a), az = Math.sin(a); let hit = null;
+        const ax = Math.cos(a), az = Math.sin(a); let hit = null;
         for (const e of [-c.half + 0.9, 0, c.half - 0.9]) { const px = c.x + ca * e, pz = c.z + sa * e, along = (px - x) * ax + (pz - z) * az, off = Math.abs(-(px - x) * az + (pz - z) * ax); if (Math.abs(along) < 0.8 && off < (wide + c.wide) / 2 + 0.25) hit = Math.min(hit ?? 1e9, along - 0.9); }
-        if (hit !== null) { if (d < half - 1 && hit < 0) continue; const g = d + hit - half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }; break; }
+        if (hit !== null) { if (d < half - 1 && hit < 0) continue; all.push({ g: d + hit - half, v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }); break; }
       }
       // its way crosses his further on: whoever is there first goes
       if (c.v > 0.4) { let k = c.k, s = c.s, q = 0; const go = Math.min(Math.cos(c.a - path[0][2]) > 0.85 ? 140 : 70, c.v * 5); for (let d = 0; d < go; d += 1.5, s += 1.5) { while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) { q = 1; break; } } if (q) break; if (!c.way[k].lane || k > c.k) { const w = c.way[k]; if (w.lane === false && w.from.kind && c.go !== w && c.way[c.k] !== w) break; } at(c.way[k], s, p2); if (d < c.half) continue; const w_ = off_(bb, p2.x, p2.z); if (w_ > 5) { const j = Math.floor(w_) - 4; d += j; s += j; continue; } let met = false;
-        for (const [x, z, a, e] of path) { if (e < half || (x - p2.x) ** 2 + (z - p2.z) ** 2 > ((wide + c.wide) / 2 + 0.3) ** 2) continue; met = true; const mine = (e - half) / Math.max(1.5, v), its = (d - c.half) / c.v, side = Math.cos(c.a - path[0][2]) > 0.85, front = (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) >= 0; if (side ? front && its < mine + 1.5 && its > mine - 3.2 : its < mine - 0.6 && its > mine - 3.2) { const g = side ? Math.max(1.5, (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) - half - c.half) : e - 1.2 - half - c.half; if (!best || g < best.g) best = { g, v: Math.max(0, c.v * Math.cos(p2.a - a)), id: c.id, cross: true }; }
-          else if (side && !front && c.v > v + 4) { const back = -((c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2])) - half - c.half, g = Math.max(1.2, e - half - c.half - 1); if (back / (c.v - v) < mine + 1 && (!best || g < best.g)) best = { g, v: 0, id: c.id, cross: true }; }   // (one comes fast from behind in the lane he means to go into: he lets it by first)
+        for (const [x, z, a, e] of path) { if (e < half || (x - p2.x) ** 2 + (z - p2.z) ** 2 > ((wide + c.wide) / 2 + 0.3) ** 2) continue; met = true; const mine = (e - half) / Math.max(1.5, v), its = (d - c.half) / c.v, side = Math.cos(c.a - path[0][2]) > 0.85, front = (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) >= 0; if (side ? front && its < mine + 1.5 && its > mine - 3.2 : its < mine - 0.6 && its > mine - 3.2) { const g = side ? Math.max(1.5, (c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2]) - half - c.half) : e - 1.2 - half - c.half; all.push({ g, v: Math.max(0, c.v * Math.cos(p2.a - a)), id: c.id, cross: true }); }
+          else if (side && !front) { const back = -((c.x - x0) * Math.cos(path[0][2]) + (c.z - z0) * Math.sin(path[0][2])) - half - c.half, cl = c.v - v; if (!letsIn(back, cl) && back / cl < mine + 1) all.push({ g: Math.max(0.5, e - half - c.half - 1), v: c.v, id: c.id, cross: true, most: Math.max(0, e - half - 0.5) * cl / (back + 2 * c.half + 2 * half + 1.5) }); }   // (one comes from behind in the lane he means to go into, too near and too fast to slow for him: he goes no faster than has him there when it is by)
           break; }
         if (met) break; } }
     }
-    return best;
+    if (!all.length) return null; all.sort((a, b) => behind(a, v) - behind(b, v) || a.id - b.id); const top = all[0]; if (all.length > 1) top.more = all.slice(1); return top;
   }
 
   /* ── coming and going ── */
@@ -407,6 +416,9 @@ export function makeTraffic(o = {}) {
    // (another coming into the same lane beside it: the one nearer goes first, the other falls in behind)
           function fall(mine, its, h, there) { if (its < -h.half - 2) return false;
              if (zip && c.v < 5 && h.v < 5) { const he = its < mine - 0.3 || (its <= mine + 0.3 && h.id < c.id); if (!he) { c.lets.delete(h.id); h.lets.add(c.id); return true; } h.lets.delete(c.id); c.lets.add(h.id); }   // (two of a freeway's lanes into one, creeping: the nearer first, always — what was settled between two of them at speed held a third behind the one and before the other, and a ring of them stood with the road clear before them)
+             if (zip && (c.v >= 5 || h.v >= 5)) {   // (A3e: … and at speed: in the order they come to it, settled while both are far, and the one behind leaves room for the one before it little by little on the way there. Looked at only once side by side, each braked to a stand at the join with the next car a hundred metres off)
+               let he = c.lets.has(h.id) ? true : h.lets.has(c.id) ? false : null; if (he === null) { const p = mine / Math.max(c.v, 4), u = its / Math.max(h.v, 4); he = Math.abs(mine - its) > 10 && Math.abs(c.v - h.v) < 0.25 * Math.max(c.v, h.v) ? its < mine : u < p || (u === p && h.id < c.id); if (Math.min(mine, its) < 240) (he ? c : h).lets.add((he ? h : c).id); }
+               if (!he) return true; const D = Math.max(0, there - c.half), g = mine - its - h.half - c.half + OPENS * D; if (g > 2) { const e = Math.max(-BRAKE, idm(c.v, g, h.v) + PULL * (1 - (c.v / Math.max(0.5, q.v)) ** 4)); if (e < a) { a = e; c.why = 'merge'; c.whom = h; } return false; } }
              if (c.v < 1.5 && h.v < 1.5 && Math.abs(mine - its) < 14 && Math.abs(c.slow - h.slow) > 10 && !((c.slow > h.slow) === (mine > its) && (tailed(mine > its ? h : c, Math.abs(mine - its)) || led(mine > its ? c : h, Math.abs(mine - its) + 2))) && !gives(c, h) && !gives(h, c) && !(c.body && c.body.h === h) && !(h.body && h.body.h === c)) { if (c.slow > h.slow) { c.lets.delete(h.id); h.lets.add(c.id); return true; } h.lets.delete(c.id); c.lets.add(h.id); }   // (in a queue: one of these, one of those — who has crept there longest)
              if (c.v < 0.6 && h.v < 0.6 && h.body && h.body.h === c && h.body.g < GAP + 1 && !(c.body && c.body.h === h) && !gives(c, h)) { c.lets.delete(h.id); h.lets.add(c.id); return true; }   // (that one stands right behind him, whatever was settled between them)
              if (gives(h, c)) { c.lets.delete(h.id); h.lets.add(c.id); return true; } if (h.lets.has(c.id) && !gives(c, h)) return true; if (c.stood > 2 && h.stood > 2) { const he = gives(c, h) ? true : c.body && c.body.h === h ? true : h.body && h.body.h === c ? false : its < mine || (its === mine && h.id < c.id); if (!he) { c.lets.delete(h.id); h.lets.add(c.id); return true; } h.lets.delete(c.id); c.lets.add(h.id); }   // (both stand: the nearer goes, so that no ring of cars waits for itself)

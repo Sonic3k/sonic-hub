@@ -1180,11 +1180,16 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     def crossable(l): return side_of(l['r'], 1)[0] or side_of(l['r'], -1)[0]
     for j in junctions:
         if not j['signal'] or j['mapped']: continue
-        for l in j['legs']:                                                        # a signal the map has no crosswalks for: one on every arm
+        there = []
+        for l in sorted(j['legs'], key=lambda l: l['pairR'] is not None):          # a signal the map has no crosswalks for: one on every arm (a single street's first)
             if l['pairL'] is not None or l.get('inside') or not crossable(l): continue
-            other = l['pairR'] or l; x = max(l['cut'], other['cut']) + XW / 2 + 0.3
-            xings.append(([bedge(l, -1, x, -GUT), bedge(other, 1, x, -GUT)], 'lines')); audit['crosswalks by the rule'] += 1
+            other = l['pairR'] or l; x = max(l['cut'], other['cut']) + XW / 2 + 0.3; a, b = bedge(l, -1, x, -GUT), bedge(other, 1, x, -GUT)
             l['synth'] = other['synth'] = x
+            # (A3e: where no street crosses — a ramp comes in at a signal, a kerb on neither side of its mouth — both arms begin at the crossing's own point and their crosswalks
+            # lay on one another, askew: Imperial Highway at the ramp from I-105, (2641, -890). One there, then: which of the two is not known)
+            if any(math.hypot(a[0] + (b[0] - a[0]) * t - c[0] - (d[0] - c[0]) * u, a[1] + (b[1] - a[1]) * t - c[1] - (d[1] - c[1]) * u) < XW + 0.5 for c, d in there for t in (0.1, 0.5, 0.9) for u in [min(1.0, max(0.0, ((a[0] + (b[0] - a[0]) * t - c[0]) * (d[0] - c[0]) + (a[1] + (b[1] - a[1]) * t - c[1]) * (d[1] - c[1])) / max(1e-9, (d[0] - c[0]) ** 2 + (d[1] - c[1]) ** 2)))]):
+                audit['crosswalks by the rule: a second one over the first, left out'] += 1; gave_up('a second crosswalk over the first', ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)); continue
+            there.append((a, b)); xings.append(([a, b], 'lines')); audit['crosswalks by the rule'] += 1
     for j in junctions:
         for l in j['legs']:
             m = l['cut']; ctl = 'signal' if j['signal'] else 'stop' if l['stop'] is not None else None

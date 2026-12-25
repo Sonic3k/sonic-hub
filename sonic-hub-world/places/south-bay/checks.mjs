@@ -93,7 +93,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
          under what the road and the next line would let him do, and no more than he does —, and in stop-and-go one for each standstill in it.
          A stretch is over when no car has held him for 2 s; half a second of it is none */
       const ahead = { n: 0, on: 0, off: 9, stands: 0, moved: false, open: false }, holds = () => {
-        const L = W.lead(); if (!L) return false; const v = st.v, room = L.g - 2.1, may = room <= 0.02 ? Math.max(0, Math.min(L.v, v) - 0.6 - (room < 0 ? 0.6 : 0)) : Math.min(Math.sqrt(L.v * L.v + 2 * 1.7 * 0.9 * room), Math.max(0, L.v + (room - 1.4 * L.v) / 1.6 + (L.v < 1 ? 0.25 : 0)));
+        const L = W.lead(); if (!L) return false; const v = st.v, room = L.g - 2.1, may = L.most !== undefined ? L.most : room <= 0.02 ? Math.max(0, Math.min(L.v, v) - 0.6 - (room < 0 ? 0.6 : 0)) : Math.min(Math.sqrt(L.v * L.v + 2 * 1.7 * 0.9 * room), Math.max(0, L.v + (room - 1.4 * L.v) / 1.6 + (L.v < 1 ? 0.25 : 0)));
         return may < Math.min(D.speedAt(st.s), st.room < 160 ? Math.sqrt(2 * 1.7 * 0.92 * Math.max(0, st.room - 0.35)) : 1e9) && may < v + 0.3; };
       for (let k = 0; k < 60000 && !out.arrived; k++) {
         W.step(0.05); out.t += 0.05;
