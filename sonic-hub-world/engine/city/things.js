@@ -2,7 +2,7 @@
    off), the concrete poles with their wires, the tall lamps. Each thing is told of a square when it stands and when it goes. */
 import * as THREE from 'three';
 
-const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, GROUND = -13.4, TREE_NEAR = TOUCH ? 28 : 46, TREE_SUM = TOUCH ? 2e5 : 3.8e5;
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, GROUND = -13.4, TREE_NEAR = TOUCH ? 28 : 46, TREE_SUM = TOUCH ? 2e5 : 3.4e5;
 /* (nearer than TREE_NEAR a tree is a shape of some ten thousand triangles, beyond it a picture; a telephone's screen is small enough for less. Where many stand close, as round Hồ Gươm, only as many of the nearest are shapes as come to TREE_SUM triangles) */
 async function unzip(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const buf = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at = 8 + n;
   // (packed: every column by itself, each number as its step from the one before, the low bytes first, then the high ones: make/trees.py, pack)
