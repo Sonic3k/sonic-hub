@@ -585,10 +585,13 @@
       33.87202,
       -118.29723
      ],
-     "street": "West Artesia Boulevard",
-     "reach": 160,
+     "street": "South Normandie Avenue",
+     "kerb_at": [
+      33.87153,
+      -118.29865
+     ],
      "routes": "homes",
-     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: on the centre's other street, S Normandie Ave (from W Artesia Blvd the way home turns round in the median), by the rule for every place on a street, guessed",
      "times": [
       {
        "from": "2021-09-06",

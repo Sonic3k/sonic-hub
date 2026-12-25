@@ -130,6 +130,15 @@
    "now": 157,
    "cause": "Torrance Blvd opens into two roadways right at Village Lane: the lane lines ran in along the map's two slants, across the crosswalk; they run straight now and begin where that crossing lets lines begin",
    "source": "rule: streets.py, B3, VL at a crossing"
+  },
+  {
+   "grain": "street",
+   "at": "15_6 · South Western Avenue",
+   "kind": "centre lines, m",
+   "was": 1324,
+   "now": 972,
+   "cause": "nothing is gone: the street is worked out over its whole length, which the blocks for Mo-Mo-Paradise made longer: an edge line and room for parking on both sides now, two lanes each way and a middle lane of 3.4 m, where one side had none and the middle was 6.8 m between two pairs of lines; before a light the middle lane is the pocket of who comes there, with one pair, not two",
+   "source": "rule: streets.py, stretch_widths and the pockets before a signal"
   }
  ]
 }
