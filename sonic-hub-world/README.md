@@ -983,10 +983,12 @@ says which photograph gave what, how sure each measure is and what is guessed; n
 A building may also be **a whole ground that he walks into without a door**, made beforehand like the estate: `places/ha-noi/buildings/van-mieu/` (the temple with its garden and its lake) is that pattern. Its fields: the head of `building.js`.
 
 - `glow`: its sets under `world/ha-noi/b/` (`dir`: another folder) (`engine/glow.js`), shapes and traced light; `{ set, from, to }` for what was there only some of the years. The atlas's `stages` say the same to him in words (panel, *Lúc khác*).
+  In such an entry `near: [x, z, metres]`: what one sees from close by only (the altars and statues in a hall, the steles) is fetched when he is that near and given back when he has gone; `cells`: a set cut into squares of its own.
 - `near`: whether it shows from where he stands at all: `buildings/ngo-34/` is fetched and drawn only from the street.
+- `gleam: true`: the rooms its sets speak of (`zones` in a head: `PHONG` in the temple's `bake.py`) are drawn once from their middle when he comes near, for the lacquer, gold and bronze in them to return (`mirror(…, id)` and `wear` in `engine/glow.js`).
 - `ground: true`: the city cuts its own ground away inside `ring`, closes its walk net there and leaves out the walls the map has along it.
 - `net`: where he may walk, storey over storey, read off the shapes (`walknet.js`; its layers bear the sets' names, so a year's ground comes and goes with its set). `box` holds it.
-- `plants`, `guests`: trees and people on its ground, drawn as the city's own are. `mirror`: the sets whose water returns what stands round it (`water.js`): sky, trees and the set itself, with `houses: true` the city's houses as well. `tints`: a roof laid anew. `dots`, `card`: what its bright dots say on that date.
+- `plants`, `guests`: trees and people on its ground, drawn as the city's own are; whoever stands within doors has at the end of his row how much of the sky's light reaches him there (`city.js`: `invite`). `mirror`: the sets whose water returns what stands round it (`water.js`): sky, trees and the set itself, with `houses: true` the city's houses as well. `tints`: a roof laid anew. `dots`, `card`: what its bright dots say on that date.
 - The light's head says how far an eye opens in each part (`eye`, `box` in `vm-<hour>.glow`; `eyesAt`); outside all of them the city's own rule holds.
 - To change a shape: `places/ha-noi/buildings/van-mieu/data/make/README.md`. What rests on what: `EVIDENCE.md` beside it.
 
