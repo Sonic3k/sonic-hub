@@ -304,8 +304,8 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     const held = HELD[i] > 0 && k < 3, dare = Math.max(0.5, 2.2 - 0.3 * STOOD[i]); let why = 0;
     if (look) {
       LOOK[i] = 0.3 + 0.2 * rnd(); const a = O[i];
-      // he who walks stands there: any place across the street will do, for all on two wheels the other half too if nobody comes
-      if (held) { l0 = k > 1 ? lo : inBend ? BW[i] : e.one ? lo : -hi; for (let o = Math.max(l0, a - 3.6), h = Math.min(hi, a + 3.6); n < 28; o += 0.3) { shift[n] = Math.min(o, h) - a; cap[n++] = want; if (o >= h) break; } }
+      // he who walks stands there: any place across the street will do, for all on two wheels the other half too if nobody comes; for a car as well, once it has waited a while
+      if (held) { l0 = k > 1 && !(k === CAR && STOOD[i] > 5) ? lo : inBend ? BW[i] : e.one ? lo : -hi; for (let o = Math.max(l0, a - 3.6), h = Math.min(hi, a + 3.6); n < 28; o += 0.3) { shift[n] = Math.min(o, h) - a; cap[n++] = want; if (o >= h) break; } }
       else { if (!e.one && k < 2 && e.k < 3 && !inBend && v > 2 && e.L - S[i] > 25) l0 = lo - 1.3; const step = k < 2 ? 0.75 : 1.4; for (let q = 1; q < (k === BUS ? 1 : 3); q++) for (let s = -1; s < 2; s += 2) { const o = a + s * q * step; if (o >= l0 && o <= hi) { shift[n] = s * q * step; cap[n++] = want; } } }
       shift[n] = (inBend ? 0 : aim(i, e, hint[i])) - a; cap[n++] = want;
     }
@@ -359,6 +359,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     // held up by one beside him: he gives way to the side, a hand's breadth at a time; where that is no help one of the two draws back a little and lets the other go
     V[i] = 0; STOOD[i] += dt; LEAN[i] *= Math.max(0, 1 - 4 * dt); const wx = by === i ? ex : X[by], wz = by === i ? ez : Z[by];
     if (STOOD[i] > 0.3 && k < 2) { const w = (wz - Z[i]) * HX[i] - (wx - X[i]) * HZ[i] > 0 ? -0.4 * dt : 0.4 * dt; if (M[i]) { lo = BL[i] - 0.3; hi = BH[i] + 0.3; } else room(e, W, hint[i]); lo = Math.min(by !== i ? lo - (M[i] || e.one ? 0 : 0.8) : M[i] ? BW[i] : e.one ? lo : -hi, O[i]); stand(i, M[i], S[i], U[i], O[i] + w); if (O[i] + w >= lo && O[i] + w <= hi && hit(i, nn) < 0) { take(i); O[i] += w; OT[i] = O[i]; LOOK[i] = Math.max(LOOK[i], 0.8); return; } }
+    if (by === i && k < 3 && STOOD[i] > 3 && BACK[i] <= 0) BACK[i] = 2.2;                  // (come up too close to him who stands there to turn out: a step back first)
     if (by !== i && STOOD[i] > 2 && STOOD[by] > 1.5 && BACK[by] <= 0 && (yields(i, by) || STOOD[i] > 8)) BACK[i] = 3;
   }
   const BACK = f32(), yields = (i, j) => (sort[i] !== sort[j] ? sort[i] < sort[j] : (M[i] ? U[i] : -1) < (M[j] ? U[j] : -1) || (M[i] === M[j] && U[i] === U[j] && i > j));
