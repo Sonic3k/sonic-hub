@@ -89,7 +89,7 @@ class Place:
         for k in range(3): np.add.at(c, tv[:, k], tc); np.add.at(cnt, tv[:, k], 1)
         c = c / np.maximum(cnt, 1)[:, None]; X = X + (c[i] - X) * .06 + N * 6e-4                        # a little in from the corner, so that it is not caught in what it stands on
         L, b = s.sc.points(X, N, vspp, depth, seed=seed); V = np.zeros((len(s.m['P']), 3), np.float32); V[i] = L; bv = np.zeros(len(V)); bv[i] = b; V = smooth(s.m, V, bv, ~s.on); bk = np.isin(mv_ := np.array([n.split('#')[0] == 'bark' for n in s.m['mats']])[s.m['M']], [True]); vb = np.unique(s.m['T'][bk]) if bk.any() else np.zeros(0, int); vb = vb[~s.on[vb]]; V[vb] = np.maximum(V[vb], np.percentile(V[vb], 60, axis=0) * .4) if len(vb) else V[vb]
-        lv = np.isin(np.array([n.split('#')[0] == 'leaves' for n in s.m['mats']])[s.m['M']], [True]); q = np.unique(s.m['T'][lv]) if lv.any() else np.zeros(0, int)
+        lv = np.isin(np.array([n.split('#')[0] in ('leaves', 'bangla') for n in s.m['mats']])[s.m['M']], [True]); q = np.unique(s.m['T'][lv]) if lv.any() else np.zeros(0, int)
         if len(q) and len(q) % 4 == 0: V[q] = np.repeat(V[q].reshape(-1, 4, 3).mean(1), 4, 0)          # a spray of leaves is one leaf's thickness of light: evened over its four corners, half the noise and half the file
         print(f'  page {t1 - t:.0f} s, cleaned {t2 - t1:.0f} s, corners {time.time() - t2:.0f} s', flush=True); return im, V
     def again(s, im, V, spp=128, vspp=96, depth=5, seed=2):

@@ -17,6 +17,7 @@ sonic-hub-world/
     eras.js  hub.js      the hub's eras (paper and ink by year) · the hub's address and how it names a moment
     sound.js
     rooms.js  glow.js    a place made beforehand room by room, in phases (nha-ba-ngoai, cung-thieu-nhi, kem-trang-tien) · the reader of such shapes and their light
+    ground.js            what time and weather did to the ground, the roofs and the old stone of such a place
     room.js  dates.js    a room of his shown by date: the kinds of his things, lamps, blinds, keys (anza-20606, gardena-2112) · which rows a date has
     cell.js  relief.js   a room whose walls stop light, with soft shadows and an air of its own · small relief as slopes: a rolled wall, a sheet's creases, a board's grain (the same two rooms)
   places/
@@ -51,6 +52,7 @@ sonic-hub-world/
 | `/` | the list: the atlas's regions and, under each, its places (one card a place: its times, what it was, how far it is built, *Tới đó*, *Vào thẳng* — both at a full moment: the place's usual date, its inside's first day or else the first day of its longest time) |
 | `/places/<id>` | a place. `?at=2007-06-15T18:05` opens it on that year and hour (the hub's own way of naming a moment, as on `/pc?at=`); `#<room>` opens it in that room; `?look=hoat-hinh` opens it drawn that way (see Looks). Its *Ra vùng* carries a full moment: that year at the place's first day in it |
 | `/places/<region>?at=<moment>&to=<place>[&spot=<spot>][&by=foot\|car]` | a region (a world) at that moment, standing at that place of the atlas (beside the car when a car is his on that date and `by` is not `foot`). `?at=` alone is the region's start route at that date (on foot at the first place of that date when the route's place is not of it or no car is his then); nothing is the region's `start` date |
+| `/places/<region>?at=<moment>&from=<place>` | from a place outside the region's ground (atlas `far`): at the wheel and on the move where the ground begins, on the way to the home of that date (without a car that date: as `?at=` alone) |
 | `/places.json` | the list as data (served with CORS): `sonic-hub-web`'s Portal reads it to show what is inside; `atlas.regions[].years` there is derived |
 
 `?at=` is read in full. It is Vietnam's wall-clock, as Sonic Hub writes it; the world reads it on the region's own clock
@@ -129,12 +131,14 @@ optionally last, the atlas (so `tools/atlas-test.mjs` runs them on a made-up one
 | a new place at level 1 (rough: the map's own ground) | (2112 W 157th St is such an entry: it came in by changing its `level` from 0 to 1 and nothing else — its blocks are fetched and listed `# for gardena-2112` in blocks.txt, built only while it is at level 1; with it in, the 40 routes before it and every tile but the one at the old edge its street runs on across came out byte for byte the same) one entry in `places`: `id`, `region`, names, `kind`, `times`, `level: 1`, `at: [lat, lon]` and `street` (`guess` where the point is guessed) — no spot, no code. The bake gives it a kerb spot and its routes to and from every other place; if its point lies beyond the map's data, add the 1 km blocks round it and on the way to it (`fetch.py --add I,J`, then `# for <place id>` after each in blocks.txt: a block beyond the world's box is built only for a place at level 1 or more) |
 | a named way between two places | an entry in `ways` of `places/<region>/data/driving.json`: `from`, `to` (place ids), `spot` (if the place has more than one), `via` (the words he reads), `stages` (names of `stage`, in order); it replaces the quickest streets for that pair |
 | how a hand-built place's car leaves and arrives | its entry in `places` of `driving.json`: `leave` (`a`, `begin`, `head`, `gates`, `signals`, `stages`) and per spot `arrive` (`b`, `tail`, `park` or `kerb`, the words, `stages`); numbers a site's plan computes are pointed at (`@<plan>.json#<path>`, `@<rule>#<part>`), not copied |
+| a place outside the ground (the lighthouse, Long Beach, Westminster) | in the atlas `far`: `point` [lat, lon] and `from`, the homes he set out from; in `driving.json` its `edge`: the stage by whose road the drive leaves the ground. The rest is by rule (`world.py`: `edge_point`): where that road crosses the ground's edge nearest the point; the drive there ends 800 m short of it, still moving, and the page changes to the scene; the drive back begins 120 m inside it, on the move, so past any light's crossing it would begin in or could not stop before (`EDGE_STOP`). Only for homes he lived in, with a car, on a day he was there |
 
 - **Adding a place**: one entry in `places` with its times and a spot (the spot's numbers from what is built — a route's
   end, a site's plan — never by eye); or, at level 1, its point (`at`) and `street` and no spot: the bake finds its kerb.
   Level 0 is allowed with no spot: it is listed under *Chưa dựng*. A place built **only inside**, of which it is not yet said where it stands, has neither spot nor
-  `at` (level 3, its `inside` with `door: null`, `out: null`; `far` keeps the point of a place that lies outside the baked region, for the cut that will lead there): the panel's row and the list lead to the inside's own page (*Tới đó*, *Vào thẳng*). Once it has a point the
-  bake gives it a kerb, and it is a place like the others.
+  `at` (level 3, its `inside` with `door: null`, `out: null`; `far`: a place outside the baked ground, see the table): the panel's row and the list lead to the inside's own page (*Tới đó*, *Vào thẳng*). Once it has a point the
+  bake gives it a kerb, and it is a place like the others; while its inside still has no `door`, the bake hangs the door's bright dot on the front of the building the point lies in, over against that
+  kerb, over the parked cars' roofs where a car park lies between (`world/places.json` `door`: a guess, and the inside's `guess` says so), and the dot and *Vào …* open the inside's own page.
 - **Adding a time**: one entry in its `times`. The panel's *Lúc khác* shows it as a row, the list page shows it.
 - **Adding an inside**: build the scene as an ordinary place that keeps the contract of a place entered from a world
   (`views.cua`, a dot `ra-ngoai`, the world's three hours), list it in the region's `SCENES` (its `place.js`: which
@@ -161,7 +165,7 @@ reached by a door); **map markers and fast travel** (the panel's places, *Tới 
 - `of`: the same place and day are already told by that other row (an event before an episode, an episode before an album); the page shows each occasion once. `outside`: its day is not in the place's times.
 - **Ids and dates only.** What a memory is called stays in the hub: the page asks for the events' titles when the tab *Ký ức* is opened; an episode or an album stands there under the place's name.
 
-On the panel's tab *Ký ức* a tied memory has *Tới đó*: he stands at that place on that day, in that part of the day (`goAt`; in another region, or at a place that is only its inside, that page opens at the
+On the panel's tab *Ký ức* a tied memory has *Tới đó*: he stands at that place on that day, in that part of the day (`goAt`; in another region, or at a place whose inside is a page of its own, that page opens at the
 moment). *Ngẫu nhiên* takes one of the region's tied memories; a region without any, one of its places and times.
 
 ## What a place is
@@ -229,8 +233,8 @@ Nothing else changes: the list, `places.json` and the door on the hub's Portal p
 
 ### The way out
 
-A place's own page has the button *Đi đâu* too: its years, *Ra vùng* (its region's page at this place and this moment,
-when the atlas puts it in a region with outdoors) and *Nơi chốn* (the list). A place may also have a door that leads on:
+A place's own page has the button *Đi đâu* too: its years, *Ra vùng* (its region's page at this place and this moment — from a place outside the region's ground
+on his way in, at the wheel —, when the atlas puts it in a region with outdoors) and *Nơi chốn* (the list). A place may also have a door that leads on:
 `gate: [x0, z0, x1, z1, heading, height]`, the strip of floor before it, and `onward({ year, hour })`, the address of the page
 behind it. Walked at for a moment, faced, it opens (`engine/app.js`; van-bao-507 → the gallery in `ha-noi`).
 
@@ -268,7 +272,19 @@ load, and what a frame may cost is checked.
   back by what is missing; a raised median on its left nearer than MEDIAN_ROOM likewise (`route_lines.off_the_median`: the
   drift into a turn bay begins before the median gives way to it). On a ramp, a lane still opening is driven where it is drawn (`xsec.usable`).
   No drive turns round on a divided road, out of one roadway and back along the other: it goes round by the next streets
-  (`route_lines.no_turning_round`).
+  (`route_lines.no_turning_round`). (B3) A drive from or to a kerb of a divided road begins and ends on that kerb's own roadway
+  (`kerb.way`). A piece of a street shorter than SHORT_LEG has no lane plan of its own; the easing of small kinks takes a line
+  no more than EASE_MOST off its lane (a ramp that turns through 105° in 20 m was cut off its deck); a ramp whose first segment
+  alone lies across the street's lanes, and which then runs beside the street, is gone over onto, not turned into.
+  A drive the audits would hold for a wheel on a kerb, or off a deck, or for a sawn wheel has its line mended there — moved over by what is
+  missing, or rounded — and is driven and audited again (`mends_for`, `mended`; `route_lines.mended`: where, by how much);
+  what is still over a limit is held as before.
+- **Where a street opens into two roadways** (`streets.py`, B3). The outer kerb runs straight from the single street's to where the map's V
+  has opened (`VEE_FAR`, `DENTS`), with no dent between; where it does on both sides every painted line keeps its place from the middle between the two and goes over
+  to the street's own line at the point (`VL`) — or, where the V lies at a crossing and the street has no room for lines of its own, runs straight up to
+  where that crossing lets lines come: the lanes' lines ran across the lanes there, each roadway's yellow edge across the other.
+  A drive goes over from the street into the roadway in one leg however steep the map's V is (`past_slant`), and never over more than one lane at a
+  joint where it can change lanes further on (`JOINT_MOST`). A corner of a crossing that lies on another street's roadway is not laid.
   A turn bay the map cuts into several ways is one bay: the car takes it from where it begins. A middle
   lane both directions turn from is no bay, and a bay ends at its own crossing. No two routes run against each other in one lane
   (`checks.mjs`: 2 m between the cars' middles or more).
@@ -413,7 +429,7 @@ load, and what a frame may cost is checked.
   ground with a barrier on it, and under cover the two walls, a ceiling 5 m over the road (darker inside: no lamps)
   and a portal face at each mouth; the bake audits it over the whole map (`index.json` `cuts`, each 0). The light
   rail's tracks are ways of the same system (their own grade and curve, ordered by `layer`), drawn at their heights;
-  the bake counts every crossing of two layers whose order is wrong (`heights: audit: order wrong …`, 0). A ramp that meets a street at grade lies on it across its pavement and is held there, not cut; its
+  the bake counts every crossing of two layers whose order is wrong (`heights: audit: order wrong …`, 0). A ramp that meets a street at grade lies on it across its pavement — and as far as a crosswalk the map draws over its mouth (`heights_sys.py` `_foot`) — and is held there, not cut; its
   walk drops to an apron across its mouth, and a walk stops half a metre short of a deck on fill as the tiles draw
   it, its ends squared to the joints it shares. How a bridge meets what is under it, by rule in `world.py`
   (`PIER_*`, `bent_at`, `place_piers`): a pier's columns stand only on ground nothing else uses — never on a street's
@@ -442,7 +458,9 @@ load, and what a frame may cost is checked.
   `ref`, then the least turn) — both ends are written squared to the joint they share (one more point each, along the
   same vector), and two ways of one deck in one tile are written as one piece; a ramp's deck where it overlaps its
   freeway's, and two ramps that share a node where their decks overlap, are one surface (equal heights in the
-  heights' system); and no parapet stands
+  heights' system) — but not where the ramp, climbing from its street at its class's steepest, cannot be up there yet: there each keeps
+  its own height (`heights_sys.NOTYET`); a ramp that joins a freeway the map gives no lane more runs on beyond the point as a lane to join
+  on, 130 m (GUESSED) and its 50:1 taper (`accel_lanes`); and no parapet stands
   inside another deck that stands over it by less than a deck's depth. `data/decks.py` rebuilds the decks as the page
   draws them, and the bake audits every deck of the map with it (`index.json` `decks`, each with where it is): decks
   that meet with a gap, decks that fold over themselves, decks of ways that join lying over one another more than 3 cm
@@ -462,7 +480,7 @@ load, and what a frame may cost is checked.
   the boards): a pitched roof is cut into rectangles over an outline square in itself (an L is two roofs), one point
   over any other; within `DETAIL_M` (60 m) of a route offered or a place of the atlas the fine parts too — doors,
   garage doors and drives, balconies, sign bands and parapets, a strip mall's covered walk, a big store's entrance —
-  and beyond only walls and roof. Names in plain letters (a 5 × 7 font of plain capitals, one plain colour a board, no
+  and beyond only walls and roof. Names in plain letters (plain capitals drawn in strokes, `tilework.js` STROKE, one plain colour a board, no
   logo): on the sign band where the map names a shop (each at its point along the front), and listed on a pylon sign
   at the way into a named centre's car park (or a car park seen with one). Beside the streets: `power=tower` and
   `power=pole` (one reading, `poles_of`, which `poles` hangs lights on), the lines' wires hung as curves (a pole with no
@@ -719,9 +737,16 @@ where a way lies open within 1.1 m (`engine/nav.js`: goRound). `tools/walksweep.
 drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says what of it he cannot get to;
 `tools/walkroute.mjs <zone> <x,z> <x,z> [foot|ride]` finds a way along the drawn sidewalks and crossings and walks it.
 
+**The years' layers** (`engine/world/layers.js`, a world's rows in `places/<world>/layers.js`): the tiles are today's map, one for
+all dates; what stood somewhere on some dates only — a field before the offices on it, a building site before its building, a
+tower's old name — is a row of data beside them: from when to when, what of the tiles is not there then (`off`), what is
+(`add`, in the tiles' own words), what was seen and when (`src`) and what in it is a guess (`guess`). A tile a row touches is
+altered as it is read, before it is built, so what is drawn, what stops a walker and what a frame costs all follow; when the
+moment moves over a row's edge the tiles it touches are built anew, and on a date no row holds nothing is read or changed.
+South Bay has eight rows, seven of them on or beside his walk of 8–9/2015. `node places/south-bay/layer-checks.mjs` checks them.
+
 Not there yet: other cars on the road (the hotel's
-own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
-years. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
+own page has a few, see Sites), more routes and sites, more of the years' layers. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
 floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
 jacarandas yet; the lawns are flat colour.
@@ -784,6 +809,8 @@ The tools need Playwright and Chrome (`PLAYWRIGHT`, `CHROME`, see tools/lib.mjs)
 `node_modules` in place of the CDN (a world's page is served from `dist/` under a made-up address, since it fetches
 its data as it goes). They also answer the pages' own two Google addresses with the same type from npm (`@fontsource/*`), and stop
 if it is not in: the face a browser falls back to is narrower, and what is measured in it is not what a telephone shows.
+`node places/south-bay/cut-checks.mjs` follows the changes of scene from page to page as a telephone does: a drive out of the ground and back in, the doors that lead to a page of their own.
+
 `node tools/phone-checks.mjs [place …]` lays every state of every page out on telephones, 320 to 430 px wide and on their side:
 no button outside the page, nothing over anything by half, no words cut, every button 40 px high. An opened sheet or card
 stands under the top of the page (`--top`, `--head`, `--bar`: measured by the page) and scrolls inside. `tools/shot.mjs` photographs a place from its views or from given poses;
@@ -856,7 +883,8 @@ further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs 
   balconies from outside), `lower` (floors 4 to 1) and last `xe`. The flat's page does without `home` and `lower`. In the world the
   flat borrows what is there (`around()`). A seventh, `ngo`, is the way to the block behind (below); it is fetched only from the street.
 - **Only what shows from where he stands is drawn.** Down on the ground a corner hides most of what lies round it. Rays sent out beforehand from every three metres of the ground he can walk on say what is seen
-  from there (`data/city/make/sight.py` → `sight-table.js`, read by `sight.js`); `far`, `pho`, `ngo` and `home` are cut into a few rooms by it, and of those only the ones that show are drawn. What the table does
+  from there (`data/city/make/sight.py` → `sight-table.js`, read by `sight.js`); `far`, `pho`, `ngo` and `home` are cut into a few rooms by it, and of those only the ones that show are drawn; how
+  they are cut is weighed by what a frame costs, so that the heaviest views (the mouth of the lane, the street before the house) gain most. What the table does
   not know is drawn. The same table says from where the pieces of the city made anew for other years show (Liễu Giai lies 200 m off, behind the houses: *A street in other years*, below), so that they are not drawn
   for nothing either. No picture changes by it. **Whenever one of those sets is made anew, or such a piece near here, the table is too**: it is the last step (`sight.py`, three minutes).
 - **What goes by**: `xe` holds motorbikes with their riders and a bicycle, each a part of kind `ride` with its pace and its lane;
@@ -904,7 +932,7 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
 |---|---|
 | `engine/city/city.js` | the city: squares of 200 m round whoever walks there (`reach` 620 m), one material for all houses from afar, the parts of the kit as they are built within `nearReach` (34 m) of the eye, in cells of 20 m that come and go through a sieve of dots, the ground and the water, the eye's rule (`eyeAt`). It knows no town: the region hands in its rules and hours |
 | `engine/city/work.js` | in a Worker: a square's numbers → houses, ground, light, where one may walk |
-| `engine/city/things.js`, `belt.js` | trees, poles and wires; the city beyond the squares (blocks of 50 m, towers) and the tower cranes over what was going up |
+| `engine/city/trees.js`, `shade.js`, `things.js`, `belt.js` | the trees: near by each in its own shape, from 46 m on a picture of it from the side, both with the light its crown lets through to each of its points; the shade they throw on streets and walls; poles and wires; the city beyond the squares (blocks of 50 m, towers) and the tower cranes over what was going up |
 | `engine/city/street.js` | what stands and is painted on the streets: names on their plates, house numbers, crossings, traffic lights, bus stops, hedges and railings, tea stalls, pots, bins, people who sit, stand and walk. Five draw calls in all. `ahead(x, z, heading)`: the light before whoever drives there |
 | `engine/city/traffic.js` | what goes by: motorbikes above all, bicycles, cars, buses, each choosing its way at every junction, keeping clear of the others and of him, stopping at the lights; and the motorbikes parked before the shops. Up to 420, two draw calls |
 | `engine/city/building.js`, `walknet.js`, `water.js`, `shapes.js` | a building of its own on its plot, the net he walks on in it, its still water (below); shapes written beforehand and lit by the city |
@@ -924,6 +952,10 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
   (`zones.find`, `names.json`: no tones needed) and lists the region's places at every date (`stands` in the atlas): when he was there is said beside each.
 - **By night** the shops of trades that shut early are shut (`rules.js: shutters`, a part's `late`): the squares are laid again when the evening comes or goes. The lamps of the streets
   shine into the estate's ground too, and the estate's three lamps onto the houses beside it (`data/city/make/seam.py`, `LAMPS` in `streets.js`).
+- **Trees** (`data/city/make/trees/`): nineteen kinds, two or three of each: a trunk that parts into boughs, some fifteen lumps of leaves, each a dark mass under sprays drawn leaf by leaf at their true size. Every point carries how much of the sky it sees and, in four
+  numbers, how much gets through to it from any side (`vis`); so the crown is bright toward the sun of the hour and dark within, whatever way that tree was turned. Leaves cover as much of a dot as there is of them in it (alpha to coverage), and near by and far off run into one another.
+  Of those round him as many are shapes, the nearest first, as a frame can bear (`SUM`), on a telephone fewer; the rest are pictures. Some streets lime their trunks to a metre up, every third with a red line over it: that is in the bark, near and far. Their shade on streets and walls, with the sun's flecks in it, is `shade.js`'s, which asks them where the crowns are (`crowns`).
+- **Air**: an hour's `fog` that begins below nought (`places/ha-noi/sky.js`) is a haze that thickens evenly from the eye on, with the light of the sky's rim (`engine/light.js`).
 - **What a frame may cost**: some 600,000 triangles and 130 draw calls on a street, up to 1.1 million and some 330 where the estate stands before him, at the mouth
   of alley 34, or among the streets made anew for other years (`checks-streets.mjs`, `checks.mjs`, `checks-years.mjs`, `buildings/ngo-34/checks.mjs`). What
   stands on the roofs, thin poles and wires are left out from where they cannot be made out; a telephone gets a shorter `reach` and `nearReach` (`SPARE`).
@@ -986,12 +1018,16 @@ says which photograph gave what, how sure each measure is and what is guessed; n
 A building may also be **a whole ground that he walks into without a door**, made beforehand like the estate: `places/ha-noi/buildings/van-mieu/` (the temple with its garden and its lake) is that pattern. Its fields: the head of `building.js`.
 
 - `glow`: its sets under `world/ha-noi/b/` (`dir`: another folder) (`engine/glow.js`), shapes and traced light; `{ set, from, to }` for what was there only some of the years. The atlas's `stages` say the same to him in words (panel, *Lúc khác*).
-  In such an entry `near: [x, z, metres]`: what one sees from close by only (the altars and statues in a hall, the steles) is fetched when he is that near and given back when he has gone; `cells`: a set cut into squares of its own.
+  In such an entry `near: [x, z, metres]`: what one sees from close by only (the altars and statues in a hall, the steles) is fetched when he is that near and given back when he has gone; `cells`: a set cut into squares of its own; `upto`: metres, beyond which none of those squares is drawn (small plants).
+- `soil` (`engine/ground.js`): what time and weather did to its ground, its roofs and its old stone, reckoned from where a point lies, without new light: grass lush here and dry there, worn to the earth round the trunks, fallen leaves, moss between the bricks,
+  lichen and rain on the tiles. A small map of the place says where (`vm_nen`: red worn, or how old a roof looks; green leaves; blue damp).
+  The sun under its trees, which the traced light keeps as a dim even patch, falls there in flecks, as on the city's streets: how much of the light read is the sun shows in its colour (`dappled`).
+- `open`: which of the rooms its light knows lie under trees, half in the sun: the eye opens less toward the sun there, more in the shade (`openness` in `places/ha-noi/round.js`). In the shade of a morning the picture's white is balanced too (`SHADE` in `place.js`).
 - `near`: whether it shows from where he stands at all: `buildings/ngo-34/` is fetched and drawn only from the street.
 - `gleam: true`: the rooms its sets speak of (`zones` in a head: `PHONG` in the temple's `bake.py`) are drawn once from their middle when he comes near, for the lacquer, gold and bronze in them to return (`mirror(…, id)` and `wear` in `engine/glow.js`).
 - `ground: true`: the city cuts its own ground away inside `ring`, closes its walk net there and leaves out the walls the map has along it.
 - `net`: where he may walk, storey over storey, read off the shapes (`walknet.js`; its layers bear the sets' names, so a year's ground comes and goes with its set). `box` holds it.
-- `plants`, `guests`: trees and people on its ground, drawn as the city's own are; whoever stands within doors has at the end of his row how much of the sky's light reaches him there (`city.js`: `invite`). `mirror`: the sets whose water returns what stands round it (`water.js`): sky, trees and the set itself, with `houses: true` the city's houses as well. `tints`: a roof laid anew. `dots`, `card`: what its bright dots say on that date.
+- `plants`, `guests`: trees and people on its ground, drawn as the city's own are; whoever stands within doors has at the end of his row how much of the sky's light reaches him there (`city.js`: `invite`). `mirror`: the sets whose water returns what stands round it (`water.js`; of several ponds the nearest in sight): sky, trees (their pictures) and the set itself, with `houses: true` the city's houses as well. `tints`: a roof laid anew. `dots`, `card`: what its bright dots say on that date.
 - The light's head says how far an eye opens in each part (`eye`, `box` in `vm-<hour>.glow`; `eyesAt`); outside all of them the city's own rule holds.
 - To change a shape: `places/ha-noi/buildings/van-mieu/data/make/README.md`. What rests on what: `EVIDENCE.md` beside it.
 
@@ -1007,6 +1043,8 @@ along Lê Duẩn and what stands east of the park, and Hà Nội station, both f
 1. **The quarter** is an object (its fields: the head of `engine/city/quarter.js`) in `places/ha-noi/khu/<id>/index.js`, listed in `places/ha-noi/khu/index.js`. `file` is its ground, square by square, each state with the years it held; the Worker lays it in the city's own squares, so that it has the city's light, shade, trees and walkers. `lay(D, when)` adds what only code knows: where nobody walks, lamps, what stands in the light's way, the plots the city clears, and `noWay`: a ring where the map has a street that was not there yet (nobody drives there, it has no name).
 2. **What stands on it** is `parts`, each with where it is, from how far it is wanted and the years it stood (`from`, `to`: decimal years, 2009.46 is the middle of June). A part comes when he is near, goes when he is far or when the year is another. They are built with `stuff.js`: `S.pile()` (walls with openings, roofs, pipes, turned posts, boards with words) and `S.strew()` for what stands in many places. `khu/nha.js` has whole houses: `house()` by a row of measures, `frame()` for one going up, `hoard()` for the sheets round a site.
    **The houses across the street** stay the city's: `khu/pho.js` says house by house what its front was from which day on, in the words of `fronts.js`; a back that looks out on a quarter has its windows (`work.js: overlooks`).
+   **A street that runs along a quarter** may be shared: phố Trần Nhân Tông has its fronts, trees at the kerb, poles, lines and parked cars in `data/city/drawn/tran-nhan-tong.txt` like the other streets written down there, and its ground by years from the park's quarter (`data/khu/tran_nhan_tong.py`, which reads the kerbs out of that file; `bare` there keeps the map's own crossings away).
+   What comes for a few days (flags at the gate, banners at Tết) is a part that is always there and is shown or hidden by `setWhen(when, object)`.
 3. **Where he may stand**: `walk.floor(x, z, y)` over halls, platforms, bridges and stairs; `walk.shut` says where he is stopped although it lies in the quarter. Without a floor of its own the ground is the city's.
 4. **The years** are the atlas's `stages`, each with the day one is taken to (`at`).
 
@@ -1053,17 +1091,24 @@ state for each time** (`engine/city/plot.js`; `buildings/nguyen-ba-ngoc`, `build
 
 | years | the school and ngõ 294 | Đội Cấn | the crossing | Liễu Giai |
 |---|---|---|---|---|
-| 1996–2002 | `nbn98` | `dc98` | `x98`: a T, Văn Cao not cut through | `f198 m198 f298 m298 f398 m398` |
-| 2003–2012 | `nbn14` | `dc14` | `x10` | `f110 m110 f210 m210 f310 m310` |
-| 2013 to 9 October | `nbn14` | `dc14` | `x10` | the same, and the city's own hoarded middle south of Phan Kế Bính |
-| from 10 October 2013 (`asIn`, `eras.js`) | `nbn14` | `dc14` | `x14` | `f110 m114 f210 m210 f310 m314 fly14`: the flyover open |
+| 1996–2001 | `nbn98` | `dc98` | `x98`: a T, Văn Cao not cut through | `f198 m198 f298 m298 f398 m398` |
+| 2002 | `nbn11` | `dc98` | `x98` | the same |
+| 2003–2011 | `nbn11` | the city's own, read off pictures (`data/city/drawn/doi-can-tay.txt`) | the same (`nga-tu-lieu-giai.txt`) | the same (`lieu-giai.txt`), its middle south of Phan Kế Bính `m310` |
+| 2012 | `nbn14` | the same | the same | the same |
+| 2013 to 9 October | `nbn14` | the same | the same | the same, and the city's own hoarded middle south of Phan Kế Bính |
+| from 10 October 2013 (`asIn`, `eras.js`) | `nbn14` | the same | the same | the same, and `m314 fly14`: the flyover open |
 
 - **A set** (`world/ha-noi/b/<name>.glow`, `-<hour>.webp`, `-<hour>.glow`) is shapes and traced light as `engine/glow.js` reads them. The pictures it wears lie with the others in `world/ha-noi/`.
   Pieces are cut into squares of 60 m, and what is made of small things is not drawn from afar (`farOf`, `plot.js`).
 - **A net** (`<name>.net`) says where one walks and how high (two layers: the school's upper gallery lies over its class-rooms), and how high what stands there is, cell by cell of 2 m: the
   Worker casts the city's own light round it by that, so that the traffic and the houses behind stand in the right shade.
 - **`own`**: the city draws no ground there and none of its things on the pavement; its traffic goes on over the plot by the net it had before (`T.road`), its traffic lights stay (`dark`: they do not).
+  Where the city's ground meets a plot's own floor the ring ends a little inside that floor (`NBN03`) and the state is laid a centimetre higher (`lift`): the city's ground runs in under it, and no gap shows.
   `shut`: rings where nobody goes, for a street not cut through yet. `cut`: what is left of the city's houses that a plot's edge runs through.
+- **The school's ground is the village's**: đình làng Kim Mã Thượng (the hall with its two high posts, turned nine degrees out of the school's square), the shrine of the Mothers by the gate and the
+  keeper's house with the drum stand in the same yard. Hall, gallery, terrace and class-rooms are open; the yard lies 13 cm lower than the lane.
+- **The eye in a plot's rooms**: where the head of a set's hour names rooms (`eye`, `box`; a box may be turned about its middle), the eye opens in them as it says, elsewhere as in the city (`plot.js`: `seer`;
+  `data/nbn/make/eyes.py`). The communal house, the class-rooms and every stretch of ngõ 294 have theirs: without it a hall under a deep eave is black.
 - **`buildings/plots.js`** (the rings and the cut houses) is written by the makers, not by hand.
 - **The Lotte's ground** at the street's end changes with the years too, in stages, by hand: a field, a building site, the glass front (`buildings/lotte/lot.js`).
 - **Made by** `data/nbn/`: how, and in which order, is in its own README.

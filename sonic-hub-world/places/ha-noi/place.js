@@ -43,7 +43,8 @@ const HERE = new THREE.Vector3(), nameAt = () => (HERE.x > 18.6 && HERE.y < GROU
 /* how the camera balances its white on the galleries and the stair, where the evening's sun comes in, as the film's own did, taken over its views (3110): a little colder than the light on the fifth
    floor (1-3 s, 24-44 s), more so from the landing down (98-107 s, 139-143 s, 166-206 s). Down in the shade of yard and street it has nothing to balance */
 const BALANCE = { chieu: { up: [0.97, 1, 1.08], down: [0.9, 1, 1.16] } }, PLAIN = [1, 1, 1];
-const white = (hour, y) => { const b = y > -9.6 && BALANCE[hour]; if (!b) return PLAIN; const t = Math.max(0, Math.min(1, (y - 0.1) / 1.3)); return b.down.map((v, i) => v + (b.up[i] - v) * t); };
+const SHADE = { sang: [1.07, 1, 0.87], chieu: [1.03, 1, 0.94] };                                         // (… but in the shade of a morning only the blue of the sky is left: there it takes some of that out, the more the wider it had to open, k; in a hall, where it opens wider still, nothing)
+const white = (hour, y, k = 0) => { const b = y > -9.6 && BALANCE[hour], q = y <= -9.6 && SHADE[hour]; if (q) { const s = Math.max(0, Math.min(1, (k - 0.07) / 0.14, (0.60 - k) / 0.25)); return q.map(v => 1 + (v - 1) * s); } if (!b) return PLAIN; const t = Math.max(0, Math.min(1, (y - 0.1) / 1.3)); return b.down.map((v, i) => v + (b.up[i] - v) * t); };
 
 /* the years the estate is known in; the lake's moments go further both ways (atlas.json: "stands") */
 const ESTATE = flat.meta.years;
@@ -86,7 +87,7 @@ function build({ scene, shared, ctx, renderer }) {
       const up = Math.hypot(p.x - LIFT[0], p.z - LIFT[1]) < 9 && p.y > GROUND + 2; if (up && !lift) { lift = true; nangHuong.ahead({ hour, when: date }); } else if (!up) lift = false;
       cam.getWorldDirection(d); const own = eyesAt(p), k = ownEye(p, d) || (own && openness(own, p, d)) || STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;                // (own: a building he stands in, whose light says how far an eye opens there)
       const jump = was.distanceToSquared(p) > 0.6 || R.eyes !== seenBy; seenBy = R.eyes;                              // (put down elsewhere, or another hour's light: seen as it is at once)
-      const w = 1 - Math.exp(-dt * 2.0), b = white(hour, p.y); eye = jump ? k : eye * Math.pow(k / eye, w); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w); was.copy(p); renderer.toneMappingExposure = eye;
+      const w = 1 - Math.exp(-dt * 2.0), b = white(hour, p.y, k); eye = jump ? k : eye * Math.pow(k / eye, w); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w); was.copy(p); renderer.toneMappingExposure = eye;
       const top = root(); if (top.userData.openSky) top.userData.openSky(skyFor(hour, eye));
     },
   };

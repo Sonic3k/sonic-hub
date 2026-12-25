@@ -5,11 +5,12 @@
 export const NORTH = 28, SUN_AT = { sang: [75.5, 32], chieu: [292.5, 5.6], toi: [228, 50] };
 /** the way light travels, in the flat's axes */
 export const sunDir = id => { const [az, alt] = SUN_AT[id], a = (az - NORTH) * Math.PI / 180, e = alt * Math.PI / 180; return [-Math.sin(a) * Math.cos(e), -Math.sin(e), Math.cos(a) * Math.cos(e)]; };
-/** the light of these pages is written down in a scale of its own (engine/glow.js); a sky's `gain` puts its colours in it —
+/** (a haze lies over the city on most days: `fog` that begins below nought thickens evenly from the eye on, engine/light.js)
+    the light of these pages is written down in a scale of its own (engine/glow.js); a sky's `gain` puts its colours in it —
     a little under what the light was followed with, as an eye would have it: a camera sees that sky burnt out */
 export const SKY = {
-  sang: { sky: { top: '#5b90d2', mid: '#a5c4e4', horizon: '#e9ebe6', ground: '#8f8a7c', sun: '#fff6e0', glow: '#ffeccc', stars: 0, clouds: [0.46, '#fbfaf6', '#aab2bb'], gain: 10 }, sun: ['#fff1dc', 0], fog: ['#cdd9e4', 60, 3200], lit: false },
-  chieu: { sky: { top: '#5c8fd0', mid: '#a4c2e4', horizon: '#ede9df', ground: '#8f8a82', sun: '#fff6dc', glow: '#d8b07a', stars: 0, clouds: [0.40, '#fffaf0', '#b9bcc6'], gain: 11 }, sun: ['#ffd9a8', 0], fog: ['#d3d6da', 60, 3000], lit: false },
+  sang: { sky: { top: '#6d9acf', mid: '#b0c8e0', horizon: '#e9ebe7', ground: '#8f8a7c', sun: '#fff6e0', glow: '#ffeccc', stars: 0, clouds: [0.52, '#fbfaf6', '#aeb6bf'], gain: 10 }, sun: ['#fff1dc', 0], fog: ['#dbe2e6', -0.0011, 3200], lit: false },
+  chieu: { sky: { top: '#5c8fd0', mid: '#a4c2e4', horizon: '#ede9df', ground: '#8f8a82', sun: '#fff6dc', glow: '#d8b07a', stars: 0, clouds: [0.40, '#fffaf0', '#b9bcc6'], gain: 11 }, sun: ['#ffd9a8', 0], fog: ['#e2dfd8', -0.0010, 3000], lit: false },
   toi: { sky: { top: '#0b1124', mid: '#1a2036', horizon: '#54424a', ground: '#0c0b10', sun: '#000000', glow: '#000000', stars: 0, clouds: [0.28, '#3a3444', '#14141e'], gain: 4.5 }, sun: ['#8fa6ff', 0], fog: ['#33303c', 80, 2600], lit: true },
 };
 /** the same hours under a closed sky (bo-ho/days.js: weather): white from rim to rim, no sun in it, the far side of the lake paler for the haze
