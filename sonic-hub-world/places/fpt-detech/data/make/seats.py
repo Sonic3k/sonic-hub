@@ -136,8 +136,8 @@ def backpack(k, c='e2622a', d='26282c', seed=1):
     with k.at(0, .03, .085): pad_ = lambda w, h, t, mat: k.box(-w / 2, 0, 0, w / 2, h, t, mat, r=t * .42, lm=0); pad_(.22, .22, .055, 'cl#' + c); 
     with k.at(0, .27, .07): k.box(-.1, 0, 0, .1, .1, .04, 'cl#' + c, r=.017, lm=0)
     [bar(k, soft([(s * .06, .42, -.09), (s * .08, .36, -.13), (s * .10, .08, -.12), (s * .11, .03, -.08)]), .012, 'cl#' + d, n=5) for s in (1, -1)]
-def laptop(k, on=True, c='1c1e22'):
+def laptop(k, on=True, c='1c1e22', pic='lap'):
     k.box(-.17, 0, -.12, .17, .022, .12, 'pl#' + c, r=.004, lm=0); k.box(-.15, .0225, -.10, .15, .0235, .02, 'pl#2c2f34', lm=0)
-    with k.at(0, .02, -.12, rx=-18): k.box(-.17, 0, -.008, .17, .23, 0, 'pl#' + c, r=.003, lm=0); k.quad((-.155, .012, .0005), (.155, .012, .0005), (.155, .215, .0005), (-.155, .215, .0005), 'lap' if on else 'monitor', uv=[[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
+    with k.at(0, .02, -.12, rx=-18): k.box(-.17, 0, -.008, .17, .23, 0, 'pl#' + c, r=.003, lm=0); k.quad((-.155, .012, .0005), (.155, .012, .0005), (.155, .215, .0005), (-.155, .215, .0005), pic if on else 'monitor', uv=[[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
 def book(k, w=.19, h=.26, t=.012, c='c8402c'): k.box(-w / 2, 0, -h / 2, w / 2, t, h / 2, 'pa#' + c, r=.001, lm=0)
 def openbook(k): [k.net(np.array([[[s * (.005 + .17 * u), .012 + .012 * math.sin(math.pi * min(1, u * 1.3)) * (1 - u * .6), z] for u in (np.linspace(0, 1, 6) if s > 0 else np.linspace(1, 0, 6))] for z in (.125, -.125)]), 'pa#f2f0e6', lm=0) for s in (1, -1)]

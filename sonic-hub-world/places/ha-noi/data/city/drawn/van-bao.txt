@@ -1,0 +1,274 @@
+# Phố Vạn Bảo, front by front, from Kim Mã north to Đội Cấn. s: metres along the street's line, distances from that line, both as the pictures of 4/2017 have them
+# (between s 361-367 and 473 the street stands in shapes of its own, traced: places/ha-noi/world, the set `pho`; towards both its ends the numbers here lean to where its kerbs and fronts are)
+
+# the ground
+lay walk 24:-9.94:9.8 32:-8.68:9.16 40:-8.44:9.39 56:-7.4:9.54 76:-7.21:9.61 80:-6.77:10.61 100:-6.59:10.23 122:-6.21:10.05 136:-6.73:10.2 150:-6.2:10.18 160:-6.22:10.16 173:-6.35:11.71 194:-6.03:12.14 200:-5.92:11.35 218:-6.13:11.37 238:-6.09:11.4 241:-8.9:11.4 256:-10.32:11.1
+lay road 22:-3.66:5.76 30:-3.37:6.22 130:-3.02:6.52 150:-2.33:6.87 245:-2.35:6.79 264:-2.48:6.67 282:-5.88:12.06 291:-6.66:8.93 297:-6.36:7.55 303:-6.32:4.44 310:-5.91:3.18 318:-5.42:2.54 325:-4.29:2.55 333:-3.74:2.55 341:-2.72:2.55 352:-2.76:2.46 358:-3.04:2.23 364.6:-3.75:2 368:-3.75:2
+lay walk 283:-12.64:14.84 290:-12.13:13.89 297:-10.17:10.91 306:-10.1:6.5 311:-10.61:4.31 317:-6.54:4 325:-6.42:4.12 340:-5.57:4.08 350:-5.16:4.48 358:-4.95:4.36 364.6:-4.7:3 368:-4.7:3
+lay road 470:1.7:6.6 478:1:5.2 485:-0.89:4.27 490:-1.92:3.8 497:-2.6:2.9 505:-2.63:2.53 513:-2.5:2.66 519:-2.44:3.61 526:-2.27:3.89 542:-1.85:3.87
+lay walk 473:-5.6:8.2 478:-5.5:6.4 485:-4.93:5.61 492:-5.36:5.63 500:-4.7:3.82 511:-4.4:5.7 518:-6.25:5.19 530:-5.67:4.43 542:-5.44:4.88
+mouth left 61.2-65.4 to=7 r=1 alley
+mouth left 97.4-101.7 to=6.5 r=1.2 alley
+mouth left 122-126.6 to=6.5 r=1.2 alley
+mouth left 157-163 157.5-164 to=14 r=5
+mouth left 220-229 221.5-230 to=13 r=4.5
+mouth left 312.2-316 to=12 r=1.6
+mouth left 334.2-341 to=9 r=1 alley
+mouth right 161.8-167 to=11 r=2
+mouth right 299.6-303 to=12 r=.8 alley
+mouth right 332.9-338.8 to=9 r=1 alley
+round 272 1.18 8
+line dash .13 32:0.8 60:1.28 100:1.6 130:1.58 150:2.27 246:2.24
+line solid .12 37:-2.88 61:-2.64
+line solid .12 72:-2.6 97:-2.6
+line solid .12 128:-2.62 148:-1.93
+line solid .12 170:-1.86 218:-1.86
+line solid .12 231:-1.89 254:-2.2
+line solid .12 34:5.87 130:6.12 150:6.48 158:6.46
+line solid .12 170:6.44 248:6.35
+lamps arm 34.1:6.94 65.6:7.5 104.5:7.49 126.1:7.87 156.2:7.7 183.2:7.99 210.5:7.88 239.4:7.82
+lamps arm 290.6:11.4
+lamps arm 311.3:-6.68 339:-3.43
+lamps arm 505.3:-3.53
+lamps arm 232.2:-15.29
+poles 31:7.24
+poles 64.8:8.62
+poles 97.4:8.67
+poles 110.2:-5.42
+poles 154.3:-5.87 190.5:-5.36 219.8:-5
+poles heavy 337.6:-6.79 333.1:3.11 364:2.4
+poles 332.2:3.45 312.1:-8.47
+poles heavy 471.8:0.4 487.4:-3.65 489.6:-3.38 499:-3.93 504.4:-3.76 542:-2.63
+
+side left 5.19
+front 27:9.49 31:8.46 45:7.91 56:7.17 76:7.1 80:6.44 95:6.35 122:5.99 127:6.48 137:6.4 150:5.97 166:6.45 180:6.02 218:5.79 238:5.76 241:8.78 256:10.1 289:11.88 296:9.73 306:9.88 312:10.49 316:6.21 322:6.2 324:4.52 333:3.96 338:4.55 341.3:4.51 352:4.38 357:4.11 359.5:4.39 474:5.5 482:4.54 490:4.95 500:4.7 503:4.11 512:4.18 514:5.42 519:6.03 528:5.99 530:5.22 540:5.22
+# a school of several houses behind a low railing between bright pillars; its blocks stand deep in the yard
+wall 27-41.5  w_iron #c65348 h=2.19
+wall 41.5-55  w_iron #d8a23a h=2.19
+wall 55-61.2  w_iron #2f66ac h=2.19
+gate 61.2-65.4 w_gate #2a62b0
+wall 65.4-76  w_iron #b5553f h=2.19
+gate 76-81.4  w_gate #2a62b0
+wall 81.4-97.4 w_tiled #d9764e h=2.24
+gate 97.4-101.7 w_slide #c9594a
+wall 101.7-112.6 w_iron #cf6a4c h=2.24
+wall 112.6-122 w_wall #d9c2a0 h=2.13
+gate 122-126.6 w_slide #a7acb0
+126.6-128.4  0/3.8  #dccdb0 g_booth                 -           t_flat   @6.49-9.79 around
+wall 128.4-132 w_wall #d6bfae h=3.59
+# (the orange school at the corner stands on Kim Mã: kim-ma.txt)
+46-78        4/17.9   #dcb4b4 i_win+i_gal+i_gal+i_win i_gal       t_flat   @19.64-36.14 around
+81-94        0/4.9  #c9b59a i_win+i_door+i_win      -           t_flat   @16.88-27.88 around r=flat
+84-111       5/23.6   #cb6a55 i_win+i_win+o_lobby+i_win+i_win o_band t_flat @34.84-51.84 around
+108-121      1/6.7    #d3ba9a i_win+i_win             i_win       t_flat   @14.34-25.84 around
+# embassies and their villas: black iron and sheet between cream pillars with small red caps
+wall 132-137.3 w_villa #d8c9ae
+137.3-140    0/2.6 #c9ccca g_booth                 -           t_villa  @3.93-5.93 around r=steep
+wall 140-148.3 w_villa #d8c9ae
+wall 149.6-156.5 w_tiled #dccdb0
+143-150.5    2/10.8  #e6d7ac v_hall+v_hall           v_win+v_balc,v_eave+v_win t_villa  @17.52-27.02 around r=steep
+149.5-155.5  1/7.1  #e6d7ac v_hall+v_hall           v_win       t_villa  @13.04-20.54 around r=steep
+wall 156.4-170.4 w_tiled #dccdb0 @6.11 turn=90 h=2.8
+# side street 157-163
+wall 164-173  w_wall #cdbcae h=2.8
+173.2-176.2  0/2.7  #e6e8e6 g_booth                 -           t_villa  @4.22-6.02 around r=steep
+wall 173-179.6 w_wall #cdbcae h=2.69
+gate 179.6-180.9 w_door #cdbcae
+wall 180.9-184.2 w_villa #d3c3ae
+wall 184.2-190.6 w_tiled #d3c0ac
+wall 190.6-195.6 w_villa #d9c8a8
+179-186.5    2/10.8  #e4d6bb v_hall+v_hall           v_balc+v_win,v_win+v_eave t_villa  @15.9-25.9 around r=steep
+185-191      1/7.2  #e4d6bb v_hall+v_hall           v_win+v_eave t_villa @12.31-19.51 around r=steep
+wall 164-179 w_wall #cdbcae @23.17 turn=-90 h=2.8
+wall 195.6-217.4 w_villa #d9c8a8
+197-205.5    2/10.5  #e6d9b8 v_hall+v_hall           v_eave+v_balc,v_win t_villa  @15.34-25.84 around r=steep
+203.8-208.8  1/7  #e6d9b8 v_hall                  v_eave      t_villa  @11.97-19.47 around r=steep
+196-199.6    0/3.7  #e6d9b8 v_hall                  -           t_villa  @11.42-15.92 around r=steep
+210.4-216.6  2/11.2   #e8dcc0 v_hall+v_hall           v_win,v_eave+v_win t_villa  @17.01-27.01 around r=steep
+214.6-219.8  1/7.4  #e8dcc0 v_hall                  v_win+v_eave t_villa  @12.52-20.52 around r=steep
+209.4-213    0/3.6  #e8dcc0 v_hall                  -           t_villa  @11.18-16.38 around r=steep
+wall 217.4-220.2 w_tiled #d9c8a8
+wall 220.2-236.2 w_tiled #d9c8a8 @5.99 turn=90
+# side street 220-229
+wall 230-236  w_tiled #c9b89c @9.12
+wall 229.8-242.8 w_tiled #c9b89c @23.7 turn=-90
+235.4-238.6  0/2.8  #b9c2c4 g_booth                 -           t_villa  @3.85-5.85 around r=steep
+wall 238-250  w_villa #dccba6
+gate 250-251.6 w_door #cfc09a
+wall 251.6-257.5 w_villa #d5c69c
+243.4-256.6  3/14.1 #ead7a2 v_hall+v_hall+v_hall+v_hall v_win+v_win+v_balc+v_win,v_eave+v_win+v_win+v_eave,v_win t_villa @13.72-26.72 around r=steep
+240.4-245    1/7.4  #ead7a2 v_hall                  v_balc      t_villa  @11.03-18.33 around r=steep
+wall 257.5-261 w_sheet #2f5a4c @11.66
+wall 261-277 w_sheet #2f5a4c @11.29 turn=90
+# the way west into Vạn Phúc: # 262-284
+# a tall corner building went up here in 2014 (from the air: low roofs under trees on 3/11/2013 and 24/9/2014, the new house on 13/4/2015)
+289-311.6    5/21.3   #d9cfbf o_lobby+g_glass+g_glass+g_glass+g_glass+o_lobby u_alu+u_iron+u_alu+u_alu+u_iron+u_alu t_flat @9.93-26.63 b=glass around 2015-
+wall 289.5-299.8 w_wall #cdbf9a h=2.47 -2014
+290-299      0/4.7  #cdbf9a v_hall+v_hall           -           t_hip    @14.67-22.67 r=clay around -2014
+299.8-311.4  1/7.4  #cfc3a0 g_shop+g_folding+g_shop u_win+u_iron+u_win t_tin @10-19.1 b=shop -2014
+# side street 312-316
+wall 316-320.4 w_hedge #ddd6c4
+gate 320.4-321.9 w_door #2c4c48
+316.6-327    3/13.5   #e9e5d9 v_hall+v_hall+v_hall    v_win+v_balc+v_win t_tin @11.7-23.2 around
+322-326.6    0/3.7  #cfc4b0 g_folding+g_roller      -           t_hip    r=clay
+327-329.8    0/3.4    #c9bda9 g_roller                -           t_hip    r=tin
+gate 329.8-332.6 w_gate2 #2c5a78
+wall 332.6-333.6 w_hedge #d9d0bc
+326-333.8    3/14.1 #d8c48c v_hall+v_hall           v_balc+v_win,v_win+v_balc,v_balc t_balus @13.94-25.44 around
+# (the white shops with a cornice right and left of the two alleys, 341-352 left and 339-349 right, were made over at the end of 2015; before that: a guess)
+341.3-352.2  0/4.1  #eceae4 g_glass+g_glass+g_glass -           t_parapet b=shop @4.48-9.88 2015-
+341.3-352.2  0/3.8  #b9b09c g_shop+g_roller+g_shop  -           t_hip    r=tin b=shop @4.48-9.88 -2014
+343.6-358.4  3/15.5 #96877a k_door+k_shop+k_kiosk   k_cage+k_tin+k_cage2,k_cage2+k_open+k_cage,k_tin+k_cage+k_open t_tin @10.32-15.52 around
+352.2-353.2  0/3.8  #dedbd2 g_roller                -           t_flat
+353.2-357.5  0/3.6  #8d9088 g_shop                  -           t_hip    r=tin b=shop @4.16-9.46
+gate 357.5-359.4 w_door #7a2c28
+474-478      1/7.6  #cfc7b0 g_glass                 u_balus     t_tin    b=glass
+wall 478-482 w_wall #c9b99c h=1.7
+482-484.5    0/2.9  #3a66a8 g_roller                -           t_hip    r=tin
+484.5-490    1/7.9    #c4b7a0 g_house+g_roller        u_bare      t_parapet
+490-493.6    0/5.5  #cdb79a g_sheet                 -           t_flat
+493.6-496.4  4/16.3 #c96a54 g_silk                  u_balus,u_cage t_balus b=silk
+496.4-499.2  3/14.6   #7fae98 g_lattice               u_tin,u_cage2 t_tin  b=silk
+499.2-502.7  3/13.9 #d9cba6 g_silk                  u_balus,u_iron t_tin b=silk
+502.7-505    2/11.7 #b9b0a2 g_silk                  u_iron      t_tin    b=silk
+wall 505-509 w_wall #dcdad2 h=2.13
+gate 509-511.2 w_gate #23302e
+505-512.6    1/8.3  #ddd0a4 v_hall+g_house          u_arch      t_balus  @9.45-19.95
+512.6-517.8  4/17.9   #aeb2b2 g_silk                  u_alu       t_rail   b=silk
+517.8-521.3  2/11.9 #dcc288 g_silk                  u_balus     t_ped    b=silk
+521.3-525.4  2/11.7 #d9bf7e g_roller                u_balus     t_ped    b=glass
+525.4-528.7  2/12.3   #c9955a g_lattice               u_iron      t_tin    b=work
+528.7-532.4  3/16.4 #8f8b84 g_lattice               u_balus     t_rail
+gate 532.4-534.7 w_door #5f7a80
+534.7-540    4/19.6 #a3bfcc g_house+g_lattice       u_french    t_parapet
+tree 37.5 sau 10 @5.57
+tree 48.6 phuong 12 @5.28
+tree 53.7 phuong 9 @5.26
+tree 59.8 phuong 11 @5.28
+tree 71 phuong 12 @5.63
+tree 104 phuong 13 @5.07
+tree 106.5 cau-vua 12 @10.27
+tree 110 cau-vua 9 @9.23
+tree 113.5 phuong 11 @5.03
+tree 118 cau-vua 6 @10.37
+tree 129.8 phuong 11 @4.81
+tree 137 phuong 10 @4.83
+tree 141.5 phuong 11 @4.61
+tree 146 phuong 13 @4.73
+tree 168 sau 8 @9.7
+tree 185 phuong 13 @4.12
+tree 190.6 phuong 12 @4.24
+tree 197 phuong 13.5 @4.13
+tree 203.6 phuong 13 @4.12
+tree 214.6 phuong 14 @4.22
+tree 233.4 phuong 9 @5.31
+tree 240 muong 9 @5.19
+tree 244.7 phuong 14 @5.09
+tree 263.8 sau 11.5 @12.41
+tree 285.9 phuong 12 @10.52
+tree 317 cau-vua 6 @8.67
+tree 318.2 bang-lang 13.5 @5.87
+tree 329.7 sau 9.5 @3.84
+tree 475.2 sau 8.5 @1.7
+tree 480 sau 9.5 @1.7
+tree 490.8 phuong 7 @3.59
+
+side right 7.71
+front 28:8.23 42:9.31 74:9.5 78:10.5 95:10.36 96:10.02 158:9.94 167:10.15 174:11.48 193:12.14 194:10.68 199.5:10.68 200:11.24 236:11.29 244:11.29 290:13.66 297:10.69 302:6.34 307:6.28 308:4.05 318:3.78 326:4.12 333:4.34 339:3.52 345:3.65 349:3.47 350:4.03 354:3.47 358:3.69 361:3 474:7.4 478:6.2 486:5.52 498:5.49 500:3.6 505:3.65 508:5.58 515:5.56 516:5.1 523:4.7 527:4.22 540:4.76
+# an institute's grey block of rough cement behind a wall of the same
+wall 28-41.4  w_wall #97918c h=3.7
+gate 41.4-43  w_door #5a6a5c
+wall 43-73.6  w_wall #97918c h=3.7
+38-54        3/15.7   #8f8d84 i_win+i_win+i_win+i_win i_win       t_flat   @17.9-33.9 around
+54-70        3/15.7   #95928a i_win+i_win+i_win+i_win i_win       t_flat   @19.06-35.06 around
+gate 73.6-75.8 w_gate2 #2a5fa8
+75.8-92.4    0/4.9  #e2c26c i_win+i_win+i_win+i_win -           t_hip    r=tin
+gate 92.4-95.4 w_gate2 #2a62ac
+# a sports ground: green sheet behind black railings between yellow pillars, nets beyond
+wall 95.4-158 w_screen #c9b98a
+wall 97-156  w_court #24493a @14.49
+gate 158-161.6 w_iron #8a97a4 h=2.24
+wall 161.8-176 w_iron #8a97a4 @10.15 turn=90 h=2.24
+wall 167-181 w_iron #8a97a4 @26.18 turn=-90 h=2.24
+# the way in: # 162-167
+wall 167-168.6 w_wall #d3c79e h=2.47
+168.6-193.2  0/4.1  #dfd5b4 g_roller+g_cafe+g_glass+g_cafe+g_roller+g_cafe - t_hip r=tin b=cafe
+wall 193.2-200.4 w_screen #c4b288
+wall 200.4-236 w_court #1f5340
+236-244      0/4.5    #a9ada4 g_shop+g_shop           -           t_hip    r=tin b=kiosk around
+# the open corner by the courts, paved, cars stand on it
+clear 244-272 @1.78-11.78
+# the way east into Vạn Phúc: # 246-288
+290-297.4    4/17.9   #c9ccc8 g_glass+g_glass         u_balus     t_tin    b=glass
+297.4-299.6  4/17.9   #cdcfca g_glass                 u_balus     t_tin    b=glass
+# a way in under the flats: # 299.6-303
+303-306.8    1/7  #b9bcb8 g_roller                u_board     t_parapet b=shop
+301-314      4/16.8   #b59f6c k_kiosk+k_shop+k_door   k_cage2+k_tin+k_cage,k_open+k_cage+k_tin,k_tin+k_cage2+k_cage t_flat @10.67-22.17 around
+314-328      4/16.8   #a8956a k_shop+k_kiosk+k_shop   k_cage+k_open+k_cage2,k_tin+k_cage+k_cage t_flat @10.73-22.23 around
+wall 307-311 w_wall #cfa79c h=2.02
+gate 311-313.6 w_gate2 #98a2a4
+wall 313.6-317.5 w_wall #cfa79c h=2.02
+317.5-321    0/3.3  #8a5a4a g_lattice               -           t_hip    r=clay
+321-326.8    0/3.5  #c98a7a g_shop+g_shop           -           t_hip    r=clay b=shop
+gate 326.8-330.2 w_gate #8f979b
+330.2-332.8  0/3.1  #8f989a g_roller                -           t_tin
+339-349.2    0/4.4  #eceae4 g_glass+g_glass+g_glass -           t_parapet b=cafe @3.49-13.39 2015-
+339-349.2    0/4  #cfc6ae g_shop+g_house+g_roller -           t_flat   b=shop @3.49-13.39 -2014
+340-347.6    3/13.7 #e6dfc8 g_house+g_house         u_shut      t_hip    r=tin @4.95-14.55 around
+349.2-354.4  0/3.5  #a39d92 g_glass                 -           t_hip    r=tin b=glass
+wall 354.4-355.8 w_wall #2b2b2d h=3.25
+gate 355.8-360.4 w_gate #dfe2e2
+353.6-360.4  3/15 #d6bd88 v_hall+v_hall           v_balc+v_win,v_win+v_balc t_ped @9.52-20.02 around
+tree 353 sau 8.5 @4.7
+tree 483.2 phuong 8.5 @5.69
+tree 498.5 phuong 15 @3.81
+tree 309.3 cau-vua 6.5 @5.64
+tree 316.8 cau-vua 5.5 @4.78
+474-476.8    4/15   #b8b2a4 g_house                 u_win       t_parapet
+476.8-485.6  3/16.4 #e2dcc0 v_hall+v_hall+v_hall    u_shut      t_parapet @9.36-19.76
+wall 476.8-485 w_iron #8a9a94 @5.99 h=2.24
+485.6-489.2  3/14.6   #dcc490 g_shop                  u_french,u_win t_balus b=shop
+489.2-494.2  1/8.1  #8f958c g_tin+g_silk            u_cage      t_tin    b=shop
+494.2-497.5  2/11.2   #9a7a5a g_gate                  u_iron      t_tin
+wall 497.5-500.1 w_wall #cdb79a h=3.03
+gate 500.1-503 w_gate2 #cfae52
+wall 503-504.3 w_wall #cdb79a h=3.03
+504.3-508.4  0/4.3  #b9b3a8 g_folding               -           t_tin    b=work
+508.4-512    0/4.7  #d9b84a g_folding               -           t_tin    b=work
+512-516.4    1/7.6  #8fa2b0 g_roller+g_shop         u_board     t_parapet b=work
+516.4-518    2/11.2   #a8a698 g_house                 u_iron      t_tin
+518-522.6    4/18.4 #c9b896 g_glass                 u_inox,u_balus t_tin b=glass
+522.6-527.4  4/19.1   #d6c49c g_lattice               u_balus,u_french t_balus
+527.4-529.6  3/14.6   #a5a49c g_folding               u_win       t_parapet b=work
+529.6-534.2  4/18.4 #d0a98c g_roller                u_balus,u_iron t_balus
+534.2-540    4/19.1   #9ea4a6 g_glass+g_glass         u_win       t_parapet b=glass
+tree 34.5 xa-cu 14 @10.53
+tree 47.8 phuong 13 @7.83
+tree 59.4 sau 12 @7.96
+tree 70.6 phuong 13 @7.94
+tree 78 bang-lang 6 @7.81
+tree 86.5 phuong 13.5 @8.24
+tree 100.2 phuong 13.5 @8.32
+tree 105 muong 9 @7.93
+tree 111 phuong 14 @8.02
+tree 116.3 phuong 11 @7.99
+tree 131.8 phuong 12 @7.97
+tree 141.5 phuong 11 @8.4
+tree 147.3 sau 12 @8.5
+tree 158.5 cau-vua 12 @16.67
+tree 175 phuong 9 @8.34
+tree 180.3 phuong 11 @8.33
+tree 186 phuong 12 @8.44
+tree 191 muong 8 @8.44
+tree 197.3 sau 9 @14.38
+tree 202.6 phuong 12 @8.33
+tree 209 phuong 11 @8.33
+tree 213.6 muong 11 @8.45
+tree 219 phuong 12.5 @8.46
+tree 225 phuong 12 @8.47
+tree 231 phuong 14 @8.59
+tree 240.6 sau 10 @8.82
+tree 245.5 phuong 11 @9.93
+tree 292.8 hoa-sua 16 @9.57
+tree 296.1 hoa-sua 15 @7.32
+tree 299.7 hoa-sua 10.5 @7.56

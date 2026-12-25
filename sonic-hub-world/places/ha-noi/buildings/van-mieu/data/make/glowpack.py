@@ -2,6 +2,7 @@
 import sys, os, json, gzip, struct, time, numpy as np, cv2
 sys.path.insert(0, '/home/claude/vm/rt'); from glow import *
 from kit import lay
+from vien import sach
 RANGE = 16.                      # stops from the brightest light a page holds down to its foot: code = log2(1 + light / top * (2^RANGE - 1)) / RANGE
 def code(a, top): return np.log2(1 + np.clip(a / top, 0, 1) * (2 ** RANGE - 1)) / RANGE
 def lin(c):
@@ -91,7 +92,7 @@ class Place:
         for k in range(3): np.add.at(c, tv[:, k], tc); np.add.at(cnt, tv[:, k], 1)
         c = c / np.maximum(cnt, 1)[:, None]; X = X + (c[i] - X) * .06 + N * 6e-4                        # a little in from the corner, so that it is not caught in what it stands on
         L, b = s.sc.points(X, N, vspp, depth, seed=seed); V = np.zeros((len(s.m['P']), 3), np.float32); V[i] = L; bv = np.zeros(len(V)); bv[i] = b; V = smooth(s.m, V, bv, ~s.on); bk = np.isin(mv_ := np.array([n.split('#')[0] == 'bark' for n in s.m['mats']])[s.m['M']], [True]); vb = np.unique(s.m['T'][bk]) if bk.any() else np.zeros(0, int); vb = vb[~s.on[vb]]; V[vb] = np.maximum(V[vb], np.percentile(V[vb], 60, axis=0) * .4) if len(vb) else V[vb]
-        lv = np.isin(np.array([n.split('#')[0] == 'leaves' for n in s.m['mats']])[s.m['M']], [True]); q = np.unique(s.m['T'][lv]) if lv.any() else np.zeros(0, int)
+        lv = np.isin(np.array([n.split('#')[0] in ('leaves', 'lanho', 'g_vm_lanho_c') for n in s.m['mats']])[s.m['M']], [True]); q = np.unique(s.m['T'][lv]) if lv.any() else np.zeros(0, int)
         if len(q) and len(q) % 4 == 0: V[q] = np.repeat(V[q].reshape(-1, 4, 3).mean(1), 4, 0)          # a spray of leaves is one leaf's thickness of light: evened over its four corners, half the noise and half the file
         nan = ~np.isfinite(V).all(1)                                   # (a corner whose ray went wrong: what its triangle's other corners have, else the middle of all)
         if nan.any(): a = np.zeros((len(V), 3)); k = np.zeros(len(V)); W_ = np.where(nan[:, None], 0, V); [(np.add.at(a, tv[:, i], W_[tv[:, j]]), np.add.at(k, tv[:, i], (~nan)[tv[:, j]])) for i in range(3) for j in range(3) if i != j]; V = np.where(nan[:, None], np.where(k[:, None] > 0, a / np.maximum(k, 1)[:, None], np.median(V[~nan & ~s.on], 0)), V).astype(np.float32); print('  not a number:', int(nan.sum()), 'corners')
@@ -108,8 +109,12 @@ class Place:
         ok, w1, w2 = best; w1, w2 = w1.clip(0, 1), w2.clip(0, 1); P = s.m['P'][T]; return (r, c), P[:, 0] + (P[:, 1] - P[:, 0]) * w1[:, None] + (P[:, 2] - P[:, 0]) * w2[:, None], s.m['N'][T[:, 0]], s.m['M'][t], ok
     def write(s, base, hour, im, V, scale=None, lamps=None, q=95, ref=None, extra=None):
         from PIL import Image
-        top = scale or float(np.percentile(im[s.tri >= 0].max(1), 99.7)) * 1.6; a = np.round(code(im, top) * 255).clip(0, 255).astype(np.uint8); Image.fromarray(a).save(f'{base}-{hour}.webp', lossless=q >= 100, quality=100 if q >= 100 else q, method=4 if q >= 100 else 6)
-        v = np.round(code(V[s.vsrc], top) * 255).astype(np.uint8); lum = im[s.tri >= 0] @ [.3, .59, .11]; zt = s.z[s.tri[s.tri >= 0]]; refs = {n: round(float(np.percentile(lum[zt == i], 45)), 4) for i, n in enumerate(s.zoneNames) if (zt == i).any()}; b = put(f'{base}-{hour}.glow', dict(scale=round(top, 4), ref=round(float(ref or np.percentile(lum, 60)), 4), lamps=lamps or {}, refs=refs, **(extra or {}), steps=1), [steps(np.stack([v[:, 0] - v[:, 1], v[:, 1], v[:, 2] - v[:, 1]], 1))])
+        top = scale or float(np.percentile(im[s.tri >= 0].max(1), 99.7)) * 1.6; a, n = sach(code(im, top).astype(np.float32), s.tri, getattr(s, 'inner', None)) if (s.tri >= 0).any() else (code(im, top), 0); a = np.round(a * 255).clip(0, 255).astype(np.uint8); Image.fromarray(a).save(f'{base}-{hour}.webp', lossless=q >= 100, quality=100 if q >= 100 else q, method=4 if q >= 100 else 6)
+        v = np.round(code(V[s.vsrc], top) * 255).astype(np.uint8); lum = im[s.tri >= 0] @ [.3, .59, .11]; zt = s.z[s.tri[s.tri >= 0]]; refs = {n: round(float(np.percentile(lum[zt == i], 45)), 4) for i, n in enumerate(s.zoneNames) if (zt == i).any()}
+        for i, n in enumerate(s.zoneNames):                        # a room of small things has its light on their corners
+            q = [V[vs] @ [.3, .59, .11] for mi, nd, z, vs, T, v0 in s.groups if z == i]
+            if n and q and sum(map(len, q)) > 200: refs[n] = round(float(np.percentile(np.concatenate(q), 60)), 4)
+        b = put(f'{base}-{hour}.glow', dict(scale=round(top, 4), ref=round(float(ref or np.percentile(lum, 60)), 4), lamps=lamps or {}, refs=refs, **(extra or {}), steps=1), [steps(np.stack([v[:, 0] - v[:, 1], v[:, 1], v[:, 2] - v[:, 1]], 1))])
         print(f"  {hour}: scale {top:.2f}, page {os.path.getsize(f'{base}-{hour}.webp') / 1e3:.0f} kB, corners {b / 1e3:.0f} kB", flush=True)
 def fill(im, ok, n=14):
     """what is not lit (under a cupboard, between charts) takes the light beside it, so that nothing dark creeps in at the edges"""

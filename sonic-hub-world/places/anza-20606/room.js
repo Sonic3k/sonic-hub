@@ -2,20 +2,23 @@
    lights are set. What stands where, on which dates and on what evidence is things.js; how each kind of thing is drawn, and what a room shown by date
    does, is engine/room.js (shared with the room at Gardena). */
 import * as THREE from 'three';
-import { M, rng } from '../../engine/tex.js';
+import { M, canvasTex, rng } from '../../engine/tex.js';
 import { part } from '../../engine/kit.js';
+import { roomCell } from '../../engine/cell.js';
 import { KINDS, nc, dark, noise, softBox, sheet, heap, corners, datedRoom } from '../../engine/room.js';
 import { mats } from './shell.js';
 import * as P from './plan.js';
 import { THINGS, LIVING, NIGHTS, PIANO } from './things.js';
+import { FIRST, garment, hanger, closetMay19, closetJuly20 } from './first.js';
 
 const { UP, D } = P, R = P.ROOM, k = dark, FRAME = { UP, H: P.H, x0: R.x0, x1: R.x1, z0: R.z0, z1: D };
 
 /* ── the kinds only this flat has ── */
 const OWN = {
-  /** the closet's two sliding doors: shut, meeting at `join`, or the west one drawn east so that the west end stands open */
+  ...FIRST,                                                                    // the things of his first year (first.js)
+  /** the closet's two sliding doors: shut, meeting at `join`, or the west one drawn east so that the west end stands open (as on 12/7/2021, or `gap` metres of it) */
   closetDoors(b, t) {
-    const C = R.closet, m = M.plain('#e9e6dc', 0.55), z = R.z0 - 0.05 - t.at[1], X = v => v - t.at[0], w = C.x1 - C.join, a = t.open ? C.open[1] : C.x0, e = t.open ? a + (C.join - C.x0) : C.join + 0.03;
+    const C = R.closet, m = M.plain('#e9e6dc', 0.55), z = R.z0 - 0.05 - t.at[1], X = v => v - t.at[0], w = C.x1 - C.join, a = t.gap ? C.x0 + t.gap : t.open ? C.open[1] : C.x0, e = t.open ? a + (C.join - C.x0) : C.join + 0.03;
     b.box(m, X(a), 0.015, z + 0.004, X(e), C.y1 - 0.01, z + 0.024, { solid: true }); b.box(m, X(C.x1 - w - 0.02), 0.015, z - 0.026, X(C.x1), C.y1 - 0.01, z - 0.006, { solid: true });
     const s = M.plain('#c9c5b8', 0.5); for (const [x, q] of [[a, z + 0.024], [e - 0.016, z + 0.024], [C.x1 - 0.016, z - 0.006]]) b.box(s, X(x), 0.015, q, X(x + 0.016), C.y1 - 0.01, q + 0.003, nc);
   },
@@ -32,19 +35,18 @@ const OWN = {
   blackDrawers(b, t) { const [w, h, d] = t.size, f = k(), cl = M.plain('#8f969b', 0.35), n = 3, s = (h - 0.03) / n; b.box(f, -w / 2, 0, -d / 2, w / 2, h, d / 2 - 0.012, {}); for (let i = 0; i < n; i++) { b.box(cl, -w / 2 + 0.03, 0.03 + i * s, d / 2 - 0.012, w / 2 - 0.03, 0.03 + i * s + s - 0.04, d / 2, nc); b.box(f, -0.07, i * s + s - 0.02, d / 2 - 0.002, 0.07, i * s + s, d / 2 + 0.008, nc); } },
   stripedMat(b, t) { const [w, h, d] = t.size, n = 14; for (let i = 0; i < n; i++) b.box(M.plain(i % 3 === 1 ? '#6d665b' : i % 3 ? '#3f3d3b' : '#524d46', 0.98), -w / 2 + i * w / n, 0, -d / 2, -w / 2 + (i + 1) * w / n, h, d / 2, nc); },
   /** what the open part of the closet shows: a shelf of folded clothes, a rail of blue hangers, two suitcases below. Its frame is the closet's middle */
-  closetInside(b) {
-    const C = R.closet, m = mats(), x0 = C.x0 - (C.x0 + C.x1) / 2, x1 = -x0, zb = C.z0 - 6.0 + 0.01, zf = R.z0 - P.PART - 6.0, G = rng(15);
-    b.box(m.white, x0, 1.70, zb, x1, 1.72, zb + 0.42, nc); b.bar(M.plain('#e9e8e4', 0.4), x0, 1.605, zb + 0.28, x1, 1.605, zb + 0.28, 0.03, { round: true });
-    // hangers and clothes: blue quilted jacket, navy shirt, a dark one, a bright blue jacket, a dark red one (12/7/2021)
-    const cl = [['#1d4c8e', 0.80, 0.05], ['#1c3258', 0.86, 0.03], ['#22344f', 0.86, 0.03], ['#24262c', 0.98, 0.03], ['#2a59a8', 0.90, 0.045], ['#5e1c24', 0.92, 0.04]];
-    for (let i = 0; i < 16; i++) { const x = x0 + 0.07 + i * 0.05 + G() * 0.012, z = zb + 0.28; b.bar(M.plain('#1d3f9e', 0.5), x, 1.60, z, x, 1.545, z, 0.005, { round: true, seg: 5, cast: false }); for (const s of [-1, 1]) b.bar(M.plain('#1d3f9e', 0.5), x, 1.545, z, x + 0.01, 1.49, z + s * 0.19, 0.008, { round: true, seg: 5, cast: false }); }
-    cl.forEach(([c, y, t], i) => { const x = x0 + 0.10 + i * 0.105, z = zb + 0.28, q = M.plain(c, 0.85), n = 9, pos = [], idx = [], bk = []; for (let j = 0; j <= 6; j++) for (let a = 0; a <= n * 2; a++) { const p = a / (n * 2) * Math.PI * 2, v = j / 6, w = (0.13 + 0.09 * Math.min(1, v * 2.4)) * (1 + 0.05 * Math.sin(p * 4 + i)), yy = 1.53 - v * (1.53 - y); pos.push(x + Math.cos(p) * t * (0.55 + 0.45 * v) + 0.008 * Math.sin(p * 3 + v * 4), yy, z + Math.sin(p) * w); } for (let j = 0; j < 6; j++) for (let a = 0; a < n * 2; a++) { const u = j * (n * 2 + 1) + a, w = u + n * 2 + 1; idx.push(u, u + 1, w, u + 1, w + 1, w); bk.push(u, w, u + 1, u + 1, w, w + 1); } sheet(b, q, pos, idx); sheet(b, q, pos.slice(), bk, nc); });
-    // the shelf: folded clothes, a yellow bag
-    for (const [x, c, w, h] of [[x0 + 0.13, '#1f3e7a', 0.22, 0.07], [x0 + 0.13, '#27303f', 0.24, 0.12], [x0 + 0.68, '#e3e0d8', 0.26, 0.06], [x0 + 0.66, '#6d1f28', 0.24, 0.11], [x0 + 0.72, '#1b2130', 0.25, 0.17]]) { b.push(x, 1.72 + (h - 0.055), zb + 0.24, 4); softBox(b, M.plain(c, 0.95), w, 0.06, 0.3, { r: 0.028, nx: 8, nz: 8, bump: noise(3) }); b.pop(); }
-    b.push(x0 + 0.36, 1.70, zb + 0.30, 0); heap(b, M.plain('#d9cf2f', 0.5), 0.34, 0.15, 0.26, 9, { folds: 0.7 }); b.pop(); b.rbox(M.plain('#d9cf2f', 0.5), x0 + 0.33, 1.66, zb + 0.43, 0.24, 0.13, 0.02, 0, nc);
-    // the big black suitcase lying behind the opening, a soft one on it, a dark red one on end at the left
-    b.box(M.plain('#17191e', 0.8), x0 + 0.17, 0.02, zb + 0.03, x0 + 0.95, 0.31, zb + 0.51, { solid: true }); b.box(M.plain('#0f1115', 0.7), x0 + 0.17, 0.155, zb + 0.51, x0 + 0.95, 0.165, zb + 0.515, nc); b.box(M.plain('#b9aa90', 0.95), x0 + 0.2, 0.31, zb + 0.06, x0 + 0.9, 0.33, zb + 0.5, nc); b.push(x0 + 0.55, 0.33, zb + 0.28); softBox(b, M.plain('#1b1e26', 0.85), 0.72, 0.13, 0.42, { r: 0.05, nx: 10, nz: 8 }); b.pop();
-    b.box(M.plain('#4a1019', 0.6), x0 + 0.02, 0.02, zb + 0.10, x0 + 0.14, 0.76, zb + 0.55, {}); for (let i = 0; i < 4; i++) b.box(M.plain('#340a11', 0.6), x0 + 0.14, 0.08, zb + 0.15 + i * 0.1, x0 + 0.144, 0.72, zb + 0.17 + i * 0.1, nc); void zf;
+  closetInside(b, t, x) {
+    const C = R.closet, m = mats(), x0 = C.x0 - (C.x0 + C.x1) / 2, x1 = -x0, zb = C.z0 - 6.0 + 0.01, rail = zb + 0.28; if (t.look) return (t.look === 'may19' ? closetMay19 : closetJuly20)(b, { x0, x1, zb, white: m.white }, x.once);
+    b.box(m.white, x0, 1.70, zb, x1, 1.72, zb + 0.42, nc); b.bar(M.plain('#e9e8e4', 0.4), x0, 1.605, rail, x1, 1.605, rail, 0.03, { round: true });
+    // 12/7/2021 (IMG_7353, 7354): a long dark coat in the corner, a blue down jacket and a navy shirt turned to the room, a thin dark jacket, a bright blue one with dark cuffs, a dark red one; empty hangers between them
+    const hung = [[0.035, '#15161a', 0.62, 0.025, 0, {}], [0.265, '#1b5a9e', 0.80, 0.055, 42, { quilt: 'worm', w: 0.19 }], [0.365, '#21426c', 0.85, 0.034, 40, { sleeve: 0.35, w: 0.18 }], [0.435, '#1c304e', 0.87, 0.03, 20, { sleeve: 0.35, w: 0.18 }], [0.515, '#262e31', 0.74, 0.04, 34, { w: 0.19 }], [0.575, '#17181c', 0.78, 0.035, 12, {}], [0.665, '#2154b8', 0.80, 0.05, 32, { cuff: '#14161b' }], [0.735, '#671b23', 0.77, 0.04, 14, {}]];
+    hung.forEach(([v, c, y, t, deg, o], i) => { garment(b, x0 + v, rail, { c, y, t, deg, seed: 21 + i * 2, ...o }, x.once); hanger(b, i ? '#1b2f86' : '#17181b', x0 + v, 1.605, rail, deg); }); for (const [v, deg] of [[0.205, 30], [0.315, 24], [0.405, -10], [0.460, 16], [0.485, -8], [0.545, 10], [0.605, -14], [0.630, 6], [0.700, 18]]) hanger(b, '#1b2f86', x0 + v, 1.605, rail, deg);
+    // the shelf: clothes thrown on it, a yellow bag hanging over its edge, a dark red cloth, something white, a black one
+    for (const [v, h, z, c, w, k, d, seed, deg] of [[0.13, 1.72, 0.24, '#1f3a72', 0.25, 0.12, 0.34, 7, 0], [0.33, 1.72, 0.17, '#24476a', 0.34, 0.19, 0.24, 5, 12], [0.64, 1.72, 0.26, '#6d1720', 0.30, 0.11, 0.30, 9, 0], [0.76, 1.79, 0.22, '#17181c', 0.28, 0.17, 0.28, 12, 20], [0.95, 1.72, 0.22, '#3a3d46', 0.30, 0.16, 0.30, 4, 0]]) { b.push(x0 + v, h, zb + z, deg); heap(b, M.plain(c, 0.95), w, k, d, seed, { folds: 0.8, n: 48, m: 16, crease: 0.3 }); b.pop(); }
+    b.push(x0 + 0.53, 1.72, zb + 0.30, 0); heap(b, M.glass('#ecebe8', 0.8), 0.22, 0.14, 0.24, 15, { folds: 0.9, n: 44, m: 14, crease: 0.35 }); b.pop(); b.push(x0 + 0.25, 1.585, zb + 0.43, 0); heap(b, M.glass('#d8d02e', 0.86), 0.34, 0.21, 0.15, 9, { folds: 0.6, n: 52, m: 18, crease: 0.35 }); b.pop(); b.push(x0 + 0.33, 1.70, zb + 0.34, 10); heap(b, M.glass('#d8d02e', 0.86), 0.32, 0.12, 0.24, 6, { folds: 0.6, n: 48, m: 16, crease: 0.35 }); b.pop();
+    // below: a big black suitcase lying behind the opening, a soft one on it, a dark red one on end at the left with a cloth thrown over
+    const lay = (c, r, v, y, z, w, h, d, o) => { b.push(x0 + v, y, zb + z); softBox(b, M.plain(c, r), w, h, d, { nx: 14, nz: 10, ...o }); b.pop(); }; b.box(M.plain('#17191e', 0.75), x0 + 0.17, 0.02, zb + 0.03, x0 + 0.95, 0.31, zb + 0.51, { solid: true }); b.box(M.plain('#0b0c0f', 0.6), x0 + 0.17, 0.155, zb + 0.51, x0 + 0.95, 0.163, zb + 0.514, nc); lay('#23272f', 0.9, 0.55, 0.31, 0.27, 0.74, 0.085, 0.44, { r: 0.035, nx: 44, nz: 28, bump: (u, v) => 0.012 * noise(6)(u, v) });
+    b.box(M.plain('#4a1019', 0.5), x0 + 0.022, 0.02, zb + 0.095, x0 + 0.146, 0.76, zb + 0.545, {}); for (let i = 0; i < 5; i++) b.box(M.plain('#350a12', 0.55), x0 + 0.146, 0.07, zb + 0.14 + i * 0.082, x0 + 0.150, 0.70, zb + 0.156 + i * 0.082, nc); b.push(x0 + 0.09, 0.75, zb + 0.34, 8); heap(b, M.plain('#3f4c5a', 0.95), 0.17, 0.13, 0.32, 8, { folds: 0.8, n: 44, m: 14, crease: 0.3 }); b.pop();
   },
 };
 
@@ -55,7 +57,8 @@ function closetTracks(b) { const C = R.closet, m = mats(), z = R.z0 - 0.05; b.bo
 /** seventeen slats hung in the recess, a mesh of instances so that they can turn with the hour and stir */
 function slats() {
   const W = R.window, n = 21, w = 0.089, h = W.y1 - W.y0 - 0.05, g = new THREE.PlaneGeometry(w, h, 3, 1); { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.007 * Math.cos(p.getX(i) / w * Math.PI)); g.translate(0, -h / 2, 0); g.computeVertexNormals(); }
-  const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#e6e5e1', roughness: 0.75, side: THREE.DoubleSide }), n); m.name = 'blinds'; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
+  const tone = canvasTex(32, 4, (g, w, h) => { const q = g.createLinearGradient(0, 0, w, 0); for (const [k, v] of [[0, 214], [0.07, 238], [0.35, 228], [0.75, 196], [0.95, 168], [1, 146]]) q.addColorStop(k, `rgb(${v},${v},${v})`); g.fillStyle = q; g.fillRect(0, 0, w, h); }, { repeat: false });   // (each darkens towards the edge the next one lies over: IMG_6682)
+  const m = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: '#e6e5e1', map: tone, roughness: 0.75, side: THREE.DoubleSide }), n); m.name = 'blinds'; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false;
   const O = new THREE.Object3D(), span = W.x1 - W.x0;
   /** turn: degrees each slat stands from shut · part: the share at the west end that stands open (42°) whatever the rest does (IMG_6682) · open: the share of the width left bare at the west end (they are drawn to the east: IMG_8697, 9884) · t: the clock */
   m.set = (turn, open, part = 0, t = 0) => { for (let i = 0; i < n; i++) { const x = W.x1 - 0.045 - (i / (n - 1)) * (span * (1 - open) - 0.09), s = 1.0 * Math.sin(t * 0.55 + i * 0.5) + 0.5 * Math.sin(t * 1.3 + i * 1.1); O.position.set(x, UP + W.y1 - 0.035, D + 0.045); O.rotation.set(0.0035 * Math.sin(t * 0.6 + i * 0.45), Math.PI + ((part && i / (n - 1) > 1 - part ? 42 : turn) + s + ((i * 7) % 5 - 2) * 2.2) * Math.PI / 180, 0); O.updateMatrix(); m.setMatrixAt(i, O.matrix); } m.instanceMatrix.needsUpdate = true; };
@@ -65,28 +68,26 @@ const OUT = { sang: '#ffffff', chieu: '#dbe6f2', toi: '#0d0f14' };           // 
 const BLIND = { sang: [48, 0.18], chieu: [66, 0.18], toi: [50, 0.18] };       // the afternoon's: IMG_8697 (edge on, the wall across the yard shows between them); the night's: IMG_9884; the morning's is a guess between them
 
 /* ── the room, built ── */
-/* its lights, in his room's own frame. The floor lamp has two bulbs: the bowl's looks up and is spread by the ceiling; the small
-   shade's is bare to the room, and it is this one that throws the hard shadows of his pictures (IMG_6682, 8697, the clip IMG_7921).
-   The place's one shadow map is the sun's by day; while the small shade burns it is that bulb's (the sun is given no light in the hours
-   it burns: place.js). `fill`: what the walls give back at night, the window's light by day. */
-const LIGHT = {
-  bowl: { chieu: 1.5, toi: 2.1, colour: '#ffeccf' }, shade: { chieu: 5.0, toi: 5.4, colour: '#ffe9c6' }, glow: { chieu: 0.5, toi: 0.75, colour: '#ffdfae' },
-  fill: { sang: ['#eef2f8', 2.7, [1.28, 1.62, 9.35]], chieu: ['#dbe2f0', 0.3, [1.28, 1.62, 9.35]], toi: ['#ffeedb', 1.15, [0.75, 1.35, 8.7]] },
-};
+/* its lights, in his room's own frame. The floor lamp and what its two bulbs do in a closed room is the same for every room it stood in
+   (engine/room.js: LAMP); the small shade's bulb is bare to the room and throws the hard shadows of his pictures (IMG_6682, 8697, the clip
+   IMG_7921), the ceiling over the bowl the soft ones. `fill`: the window's light by day, spread by the walls. The room is a cell of the flat
+   (engine/cell.js): its walls stop the light of the flat's other lamps, which until 12/2026 came through them and through the floor. */
+const LIGHT = { pane: { sang: ['#f7f5f0', 14, 1, 0.6], chieu: ['#f3f1ec', 15, 0.5, 0.6] }, seen: { sang: [0.34, [2.6, 2.75, 3.0]], chieu: [0.10, [0.95, 1.1, 1.35]], toi: [0, [0.004, 0.005, 0.009]] }, fill: { sang: ['#eef2f8', 2.7, [1.28, 1.62, 9.35]], chieu: ['#dbe2f0', 0.3, [1.28, 1.62, 9.35]], toi: ['#ffeedb', 1.15, [0.75, 1.35, 8.7]] } };
 const BURN = { sang: [0, 0], chieu: [0, 1], toi: [1, 1] };                      // where no photograph of the date says (things.js: NIGHTS)
 
 export function buildRoom(b, ctx, scene, shared, renderer) {
+  const wall = P.LANDING.x0 - R.x1, cell = roomCell({ lo: [R.x0, UP, R.z0], hi: [R.x1, UP + P.H, D], wall, back: R.z0 - R.closet.z0, window: { x0: R.window.x0, x1: R.window.x1, y0: UP + R.window.y0, y1: UP + R.window.y1 }, door: { x: R.x1 + wall / 2, z0: R.door.z0, z1: R.door.z1, y1: UP + R.door.y1 } });
   /* his door: open, as a room one walks into needs it; shut only for the pictures that show it shut (tools) */
   const door = shut => part(scene, shared, q => { const d = R.door, m = mats(), w = d.z1 - d.z0 - 0.03; q.push(R.x1, UP, d.z0, shut ? 0 : 0); if (shut) { q.box(m.white, 0.03, 0.01, 0.015, 0.07, 2.02, w, {}); q.cyl(m.steel, 0.03, 0.92, w - 0.07, 0.012, 0.045, { rz: 90, seg: 8, cast: false }); q.sphere(m.steel, -0.022, 0.92, w - 0.07, 0.028, { seg: 12, cast: false }); } else { q.box(m.white, -0.74, 0.01, -0.006, -0.01, 2.02, 0.03, {}); q.cyl(m.steel, -0.68, 0.92, 0.03, 0.012, 0.05, { rx: 90, seg: 8, cast: false }); q.sphere(m.steel, -0.68, 0.92, 0.085, 0.028, { seg: 12, cast: false }); } q.pop(); }, shut ? 'door shut' : 'door open');
-  const doorOpen = door(false), doorShut = door(true); doorShut.visible = false;
+  const doorOpen = door(false), doorShut = door(true); doorShut.visible = false; cell.open(1);
   ctx.hot.push({ id: 'desk', pos: [2.60, UP + 1.12, 9.42], r: 0.35 }, { id: 'piano', pos: [PIANO.x0 + 0.12, UP + 0.95, (PIANO.z0 + PIANO.z1) / 2], r: 0.35 });
   const room = datedRoom({
-    b, ctx, scene, shared, renderer, frame: FRAME, things: THINGS, more: [[LIVING, 0, 'living']], kinds: OWN, nights: NIGHTS, light: LIGHT, burn: BURN, hang: BLIND, blinds: slats(),
+    b, ctx, scene, shared, renderer, frame: FRAME, things: THINGS, more: [[LIVING, 0, 'living']], kinds: OWN, nights: NIGHTS, light: LIGHT, burn: BURN, hang: BLIND, blinds: slats(), cell,
     lamp: [2.8, 8.6], dusk: [1.28, UP + 1.6, D - 0.28], start: '2021-12-31', inside: cam => cam.position.y >= UP + 0.2 && cam.position.z >= 5.6 && cam.position.x <= 3.4,
     fixed(b, x) { b.push(0, UP, 0, 0, true); closetTracks(b); corners(b, x, FRAME); { const W = R.window, m = mats(); b.box(m.white, W.x0 + 0.004, W.y1 - 0.034, D + 0.022, W.x1 - 0.004, W.y1 - 0.002, D + 0.07, nc); } b.pop(); },
     outside(c, hour) { for (const q of mats().across) q.color.copy(q.userData.day).multiply(new THREE.Color(c ?? OUT[hour] ?? OUT.chieu)); },
   });
-  return { ...room,
-    door(shut) { doorOpen.visible = !shut; doorShut.visible = !!shut; if (renderer) renderer.shadowMap.needsUpdate = true; },
+  return { ...room, close: () => cell.close(scene),
+    door(shut) { doorOpen.visible = !shut; doorShut.visible = !!shut; cell.open(shut ? 0 : 1); if (renderer) renderer.shadowMap.needsUpdate = true; },
   };
 }

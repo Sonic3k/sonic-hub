@@ -48,9 +48,9 @@ class Scene:
         k, H, W = s.k, *page.shape[:2]; c = k['c2'] = {}; c['page'] = _f(page); c['pts'] = _f(points); col = np.zeros((H, W, 3), np.float32); fc = np.zeros((nt, 3), np.float32); tr = np.ascontiguousarray(tri, np.int32); lib.glow_colour(W, H, _p(tr, I32), _p(col, F), nt, _p(fc, F))
         T, P, LM, fl = k['T'][:nt], k['P'], k['LM'], k['mflag'][k['M'][:nt]]; a, b, d = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; cr = np.cross(b - a, d - a); A3 = np.linalg.norm(cr, axis=1) / 2; Nf = cr / np.maximum(A3 * 2, 1e-12)[:, None]; L = LM[T]; on = (L[..., 0] >= 0).all(1); A2 = abs((L[:, 1, 0] - L[:, 0, 0]) * (L[:, 2, 1] - L[:, 0, 1]) - (L[:, 1, 1] - L[:, 0, 1]) * (L[:, 2, 0] - L[:, 0, 0])) / 2; per = A3 / np.maximum(A2, 1e-9)
         lum = lambda q: q @ np.array([.3, .59, .11], np.float32); good = (fl & (THIN | SKIP | BLIND)) == 0; i = np.flatnonzero(tr.ravel() >= 0); f = tr.ravel()[i]; g = col.reshape(-1, 3)[i] * c['page'].reshape(-1, 3)[i]; ar = np.minimum(per[f], np.percentile(per[on], 99)); l = lum(g); o = np.argsort(l); cs = np.cumsum(ar[o]); mid = l[o][np.searchsorted(cs, cs[-1] / 2)]
-        gv = np.where(~on[:, None], fc * c['pts'][T].mean(1), 0); lv = lum(gv); thr = mid * above
+        gv = np.where(~on[:, None], fc * c['pts'][T].mean(1), 0); lv = lum(gv); thr = max(mid * above, 1e-9)      # (a page with next to nothing on it has no middling light)
         while True:
-            q = (l > thr) & good[f]; qv = (lv > thr) & good & ~on & (A3 > 1e-6)
+            q = (l > thr) & good[f] & (A3[f] > 1e-9) & (A2[f] > 1e-9); qv = (lv > thr) & good & ~on & (A3 > 1e-6)
             if q.sum() + qv.sum() <= most: break
             thr *= 1.25
         face = np.concatenate([f[q], np.flatnonzero(qv)]).astype(np.int32); tex = np.concatenate([i[q], np.full(qv.sum(), -1)]).astype(np.int32); give = np.concatenate([g[q], gv[qv]]); area = np.concatenate([ar[q], A3[qv]]); lm = np.concatenate([l[q], lv[qv]]); two = (fl[face] & TWO) > 0
