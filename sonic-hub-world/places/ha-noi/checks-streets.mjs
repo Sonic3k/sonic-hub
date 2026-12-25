@@ -8,7 +8,7 @@ import fs from 'fs';
 import zlib from 'zlib';
 
 const here = f => new URL(f, import.meta.url), CITY = './world/city/', rd = f => JSON.parse(fs.readFileSync(here(f))), GROUND = -13.4;
-const CEIL = { calls: 340, tris: 1.15e6, kit: 8e6, all: 18e6, block: 1.2e5 }, SMALL = { calls: 230, tris: 8e5 };      // (what a frame on a street may cost, on a wide screen and on a telephone, both at the mouth of alley 34, where most is to be seen; what the kit, the whole city and one file of squares may weigh)
+const CEIL = { calls: 340, tris: 1.15e6, kit: 8.4e6, all: 18e6, block: 1.2e5 }, SMALL = { calls: 230, tris: 8e5 };      // (what a frame on a street may cost, on a wide screen and on a telephone, both at the mouth of alley 34, where most is to be seen; what the kit, the whole city and one file of squares may weigh: the kit has in it what is written down of the streets read off pictures, some thirty kilobytes a long street)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.region === 'ha-noi' && p.id !== 'van-bao-507');
 
