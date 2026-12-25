@@ -22,14 +22,15 @@ export function daylight(SKY, at, north) {
       room(x, y, z) → which room a spot is in, by the names in the light's files · solids: { all: boxes, <phase>: boxes }, each [x0, y0, z0, x1, y1, z1]
       dots(phase, ctx) → { id: [x, y, z, r] } · way: the dot that lets him out when he came in through a door of a world (its name in dots: 'cua')
       more({ scene, shared, ctx, renderer, phase, set }) → { setHour, tick(dt, clock, cam), ready, dispose, touch } : what the place adds itself
+      parts(x, z, y) → the number of the part of the house a spot belongs to, seen(room) → the numbers of the parts that can be seen from that room: the rest is not drawn while one is there (a house of several floors); sight(x, y, z) → a name for `seen` where the room's own says too little, half way up a stair
       speed: how fast the eye gets used to another room · dim(room, hour, phase) → how much of the light it takes there after all (1: as the light's files say) */
 export function rooms(o) {
-  const setOf = o.set || (p => p), base = filesOf(o.id), box = ([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }); let kept = null;      // (kept: a set fetched ahead of a visit)
+  const setOf = o.set || (p => p), base = filesOf(o.id), box = ([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }), cut = o.parts ? { rooms: o.parts, whole: o.whole } : {}, all = Array(64).fill(true); let kept = null;      // (kept: a set fetched ahead of a visit)
   return {
-    ahead({ hour, phase }) { const id = setOf(phase || o.first); if (kept && (kept.id !== id || kept.hour !== hour)) { kept.g.dispose(); kept = null; } if (!kept) kept = { id, hour, g: glow(base, id, { hour, quiet: true }) }; },
+    ahead({ hour, phase }) { const id = setOf(phase || o.first); if (kept && (kept.id !== id || kept.hour !== hour)) { kept.g.dispose(); kept = null; } if (!kept) kept = { id, hour, g: glow(base, id, { hour, quiet: true, ...cut }) }; },
     build({ scene, shared, ctx, renderer, phase }) {
-      const ph = phase || o.first, id = setOf(ph); let hour = ctx.hour, gone = false, stands = false, stale = false, eye = 1, seenBy = null;
-      const g = kept && kept.id === id ? kept.g : glow(base, id, { hour, quiet: true }); if (kept && kept.g === g) kept = null; g.group.visible = false; scene.add(g.group); film(renderer, true);
+      const ph = phase || o.first, id = setOf(ph); let hour = ctx.hour, gone = false, stands = false, stale = false, eye = 1, seenBy = null, at = null;
+      const g = kept && kept.id === id ? kept.g : glow(base, id, { hour, quiet: true, ...cut }); if (kept && kept.g === g) kept = null; g.group.visible = false; scene.add(g.group); film(renderer, true);
       shared.solids.push(...(o.solids.all || []).map(box), ...(o.solids[id] || []).map(box));
       for (const [k, [x, y, z, r]] of Object.entries(o.dots(ph, ctx))) ctx.hot.push({ id: k === (o.way || 'cua') && ctx.entered ? 'ra-ngoai' : k, pos: [x, y, z], r });
       const own = o.more ? o.more({ scene, shared, ctx, renderer, phase: ph, set: g }) || {} : {};
@@ -48,7 +49,8 @@ export function rooms(o) {
         touch: (k, x) => (own.touch ? own.touch(k, x) : undefined),
         animate(dt, clock, cam) {
           film(renderer, !scene.userData.look); if (!stands) return; g.tick(dt); if (own.tick) own.tick(dt, clock, cam);
-          if (stale && cam) { stale = false; g.mirror(renderer, scene, scene.children.filter(c => c.isSprite || (c.isMesh && c.renderOrder >= 19))); }
+          if (stale && cam) { stale = false; if (o.parts) { g.rooms(all); at = null; } g.mirror(renderer, scene, scene.children.filter(c => c.isSprite || (c.isMesh && c.renderOrder >= 19))); }
+          if (cam && o.parts) { const r = (o.sight || o.room)(cam.position.x, cam.position.y, cam.position.z); if (r !== at) { at = r; const on = []; for (const n of o.seen(r)) on[n] = true; g.rooms(on); } }
           if (cam) open(dt, cam);
         },
         dispose() { gone = true; WHITE.value.set(1, 1, 1); if (!ctx.entered) film(renderer, false); if (own.dispose) own.dispose(); g.dispose(); },
