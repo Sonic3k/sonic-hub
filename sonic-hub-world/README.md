@@ -734,8 +734,7 @@ drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says wh
 `tools/walkroute.mjs <zone> <x,z> <x,z> [foot|ride]` finds a way along the drawn sidewalks and crossings and walks it.
 
 Not there yet: other cars on the road (the hotel's
-own page has a few, see Sites), more routes and sites, scenes far away (Point Vicente, Orange County), the layers of
-years. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
+own page has a few, see Sites), more routes and sites, the layers of years. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
 floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
 jacarandas yet; the lawns are flat colour.

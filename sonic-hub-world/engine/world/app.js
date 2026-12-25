@@ -262,7 +262,9 @@ async function start(world) {
   function cutTo(href, back) {
     if (cutting || !href || !pagesOK) return Promise.resolve(false);
     cutting = true; told = true; closeMarks(); $('fade').classList.add('on');
-    return new Promise(done => setTimeout(() => {
+    const t0 = performance.now(), down = () => +getComputedStyle($('fade')).opacity > 0.98;      // (where frames are slow the black is not down at its hour, and the page changed with the road in full view: it waits for the black, no longer than 3 s)
+    return new Promise(done => setTimeout(function go() {
+      if (!down() && performance.now() - t0 < 3000) { setTimeout(go, 50); return; }
       try { const u = new URL(location.href); u.searchParams.delete('from'); if (back) u.searchParams.set('to', back); history.replaceState(null, '', u); } catch { /* the address stays as it was */ }
       if (leaveBy) { cutting = false; $('fade').classList.remove('on'); leaveBy(href); } else location.assign(href);
       done(true);
