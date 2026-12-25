@@ -19,6 +19,14 @@ function queue(T, c, w, time) {
   }
   return false;
 }
+/** does one who waits at a light's red stand across the way w? (before that light there is a lane too short to stand on, a frontage road runs across just behind it: his tail is over it) */
+const ONE = { x: 0, z: 0, a: 0, half: 0.6, wide: 2.9 };                             // (a car and half a metre either side of it)
+function barred(T, c, w, time) {
+  if (w.lane) return false; const { P } = w;
+  return T.cars.some(h => {
+    if (h === c || h.v > 0.5 || Math.hypot(h.x - c.x, h.z - c.z) > 40) return false; const q = h.way[h.k], l = q.lane ? q : q.to; if (l.kind !== 1 || l.len >= 9 || signalState(l.sig, l.group, time) === 2) return false;
+    for (let i = 2; i < P.length; i += 2) { const dx = P[i] - P[i - 2], dz = P[i + 1] - P[i - 1], L = Math.hypot(dx, dz); ONE.a = Math.atan2(dz, dx); for (let s = 0; s < L; s++) { ONE.x = P[i - 2] + dx * s / L; ONE.z = P[i - 1] + dz * s / L; if (into(ONE, h) > 0) return true; } } return false; });
+}
 export function measure() {
   const m = { t: 0, carS: 0, over: [], him: [], reds: [], stopGap: [], lineGap: [], lineBack: 0, lineOff: [], gapOff: [], headway: [], brake: [], hard: 0, slow: 0, most: 0, appear: [], stuck: [], starved: [], firstMax: [0, 0], behind: [0, 0], standing: 0, moving: 0 }, first = new Map(), was = new Map(), eyeWas = [];
   const body = c => ({ x: c.x, z: c.z, a: c.a, half: c.half - 0.05, wide: c.wide - 0.1 });
@@ -41,8 +49,8 @@ export function measure() {
       }
       /* first at a line: from when it came to it, nobody before it, to when it left the lane */
       { const D = q.lane && q.kind ? q.len - c.s - c.half - (q.hold || 0) : 99, f = D < 6 && !q.cars.some(h => h.s > c.s); let e = first.get(c.id); if (!f && !(e && e.q === q)) { if (e) first.delete(c.id); } else { if (!e || e.q !== q) first.set(c.id, e = { q, t: 0, full: 0, told: false }); if (!(D < -1.5 && c.v >= 0.3)) e.t += dt;   // (its line may lie well back from the lane's end: gone over it and moving, it stands at it no more)
-        if (q.kind !== 1 && c.k + 1 < c.way.length && queue(T, c, c.way[c.k + 1], time)) e.full += dt;
-        /* (A3e, the conductor's ruling of 24/12) at a sign: 60 s — but for the time the road beyond its line was seen to be full of cars standing for a light: that is the light's, two rounds of it at the most in all, and counted apart */
+        if (q.kind !== 1 && c.k + 1 < c.way.length && (queue(T, c, c.way[c.k + 1], time) || barred(T, c, c.way[c.k + 1], time))) e.full += dt;
+        /* (A3e, the conductor's ruling of 24/12) at a sign: 60 s — but for the time the road beyond its line was seen to be full of cars standing for a light, or one that stands for a light stands across its way: that is the light's, two rounds of it at the most in all, and counted apart */
         const own = q.kind === 1 ? e.t : e.t - e.full, lim = q.kind === 1 ? 128 : 60; if (own > (m.firstMax[q.kind === 1 ? 0 : 1])) m.firstMax[q.kind === 1 ? 0 : 1] = own; if (q.kind !== 1 && e.t > 60 && own <= 60) { if (!e.behind) { e.behind = true; m.behind[0]++; } m.behind[1] = Math.max(m.behind[1], e.t); }
         if ((own > lim || e.t > 128) && !e.told) { e.told = true; m.starved.push([+time.toFixed(0), +c.x.toFixed(1), +c.z.toFixed(1), q.kind, c.id, q.id, c.no || c.why]); } } }
       if (c.stood > 100 && !m.stuck.some(s => s[0] === c.id)) m.stuck.push([c.id, +c.x.toFixed(1), +c.z.toFixed(1), q.kind, q.lane ? 'lane' : 'way', !!c.forHim]);
