@@ -10,7 +10,7 @@ import * as THREE from 'three';
 
 const GROUND = -13.4, SIZE = 512, SPAN = 256, PX = SIZE / SPAN, STEP = 24;
 /* how close a crown is (what it takes of the light that goes through it), and from which share of the height it begins, by kind (data/city/make/trees.py) */
-const CLOSE = [0.84, 0.90, 0.82, 0.74, 0.60, 0.82, 0.78, 0.58, 0.80, 0.36, 0.62, 0.92, 0.45], BARE = [0.36, 0.34, 0.34, 0.34, 0.50, 0.28, 0.45, 0.25, 0.30, 0.72, 0.50, 0.28, 0.42];
+const CLOSE = [0.84, 0.90, 0.82, 0.74, 0.60, 0.82, 0.78, 0.58, 0.80, 0.36, 0.62, 0.92, 0.45, 0.66], BARE = [0.36, 0.34, 0.34, 0.34, 0.50, 0.28, 0.45, 0.25, 0.30, 0.72, 0.50, 0.28, 0.42, 0.52];
 
 export const SHADE = /* glsl */`
 uniform sampler2D tShade, tGaps; uniform vec4 uShadeAt; uniform vec2 uWayA, uWayB; vec3 leaf = vec3(1.0), under = vec3(0.0);

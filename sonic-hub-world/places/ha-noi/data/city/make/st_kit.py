@@ -213,6 +213,32 @@ def shrubs(seed, C):
             if q: a = g.uniform(0, 6.283, 16); e = g.uniform(.5, 1.2, 16); D = np.stack([np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e)], 1); plants.cards(k, np.array([m, 0, z]) + D * [w * .95, h * 1.02, d * .95], nrm(D + [0, .5, 0]), .15, 'fine', g, '#dfe58c' if c == 'g' else '#a8584c')
     f.__doc__ = shrubs.__doc__; return f
 SHAPES['shrub1'] = (shrubs(41, 'gggr'), 18., 170.); SHAPES['shrub2'] = (shrubs(47, 'gggg'), 18., 170.); SHAPES['shrub3'] = (shrubs(53, 'rrg'), 18., 170.)
+SHAPES['bed'] = (shrubs(61, 'rrrr'), 18., 170.)                                                    # (a bed of red leaves: Liễu Giai's middle)
+@shape('kerb2', 24, 260)
+def kerb2(k, q):
+    """two metres of a divider's kerbstones painted red and white, metre by metre"""
+    q and k.box(-1, 0, -.128, 1, .245, .128, 'concrete#9c978c', lm=0, skip='yYxX')
+    for x, c in ((-1, 'mt#a63c33'), (0, 'mt#d8d4c8')): k.box(x + (.010 if q else 0), 0, -.14, x + 1 - (.010 if q else 0), .26, .14, c, r=.018 if q else 0, lm=0, skip='y')
+@shape('trans', 34, 260)
+def trans(k, q):
+    """a transformer hung between two poles over the pavement, as in every quarter: its steel floor and rail three metres up, the grey tank with its ribs, the bars with their insulators above, a box for the meters on one pole; the poles 2.6 m apart along x"""
+    P, G, S = 'concrete#a9a49a', 'mt#8d9690', 'me#8c8f8d'; w = 1.3; n = 9 if q else 5
+    for s in (-1, 1): k.cyl((s * w, 0, 0), (s * w, 10.2, 0), .17, P, r1=.10, n=n, caps=False)
+    for z in (-.62, .62): k.box(-w - .30, 2.98, z - .05, w + .30, 3.10, z + .05, S, lm=0)
+    k.box(-w - .1, 3.10, -.60, w + .1, 3.13, .60, 'mt#6f7672', lm=0); k.box(-.62, 3.13, -.34, .62, 4.12, .34, G, r=.03 if q else 0, lm=0); k.box(-.66, 4.12, -.38, .66, 4.17, .38, G, lm=0)
+    if q:
+        for s in (-1, 1): [k.box(x - .016, 3.26, s * .34, x + .016, 4.02, s * .50, G, lm=0) for x in np.arange(-.52, .53, .13)]
+        k.cyl((-.52, 4.42, -.18), (.30, 4.42, -.18), .12, G, n=9); [k.cyl((x, 4.17, -.18), (x, 4.34, -.18), .03, G, n=5, caps=False) for x in (-.4, .2)]
+        for x in (-.42, 0, .42): k.lathe([(.055, 4.17), (.075, 4.22), (.04, 4.27), (.07, 4.33), (.035, 4.38), (.012, 4.52)], 'pl#6a3f30', 7) if 0 else [k.cyl((x, 4.17 + j * .09, .14), (x, 4.23 + j * .09, .14), .062 - j * .008, 'pl#6a3f30', n=7) for j in range(4)]
+        for z in (-.60, .60):
+            for y in (3.55, 3.98): k.box(-w, y, z - .012, w, y + .026, z + .012, S, lm=0, skip='xX')
+            for x in np.arange(-w + .1, w, .24): k.box(x - .009, 3.12, z - .009, x + .009, 3.98, z + .009, S, lm=0, skip='yY')
+    for y, L in ((6.3, 1.75), (8.1, 1.75), (9.5, 1.75)):
+        for z in ((-.13, .13) if q else (0,)): k.box(-L, y - .045, z - .035, L, y + .045, z + .035, S, lm=0)
+        for x in (-1.55, -.02, 1.55): [k.cyl((x, y + .05 + j * .10, 0), (x, y + .12 + j * .10, 0), .075, 'pl#7a4a38', n=7 if q else 4) for j in range(3 if q else 1)]
+    for x, X in ((-.9, -.42), (0, 0), (.9, .42)):
+        q and bar(k, (x, 6.34, .10), (x + .02, 5.62, .34), .045, 'pl#8c5140', 6); bar(k, (x, 8.2, 0), (x, 6.3, .12), .012, 'pl#1c1c1e', 3); bar(k, (x + .02, 5.62, .34), (X, 4.5, .14), .012, 'pl#1c1c1e', 3)
+    k.box(w - .30, 1.15, -.50, w + .30, 2.10, -.16, 'pl#a9aeac', lm=0); q and k.box(w - .33, 2.10, -.54, w + .33, 2.15, -.12, 'pl#8f9593', lm=0); bar(k, (w + .1, 2.1, -.2), (.45, 3.5, -.30), .035, 'pl#1c1c1e', 5 if q else 3)
 def turned(f):
     def g(k, q):
         with k.at(ry=90): f(k, q)

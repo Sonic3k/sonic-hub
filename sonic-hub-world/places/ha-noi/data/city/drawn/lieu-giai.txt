@@ -1,0 +1,541 @@
+# Phố Liễu Giai from the crossing with Đội Cấn south to Kim Mã, front by front. s: metres along the middle of the street (its line keeps a little to the west of the green), distances from that line, right = west; read off pictures of 4 and 6/2017
+# What stood there before 2015, where it was another house, is what the school's session read off pictures of 10/2014 (data/nbn/make/lieugiai.py): kinds and floors known, their places to a metre or two. June 2013 is taken to be as 2014.
+# HOW FAR OUT: true distances, the eye of the car 2.86 m over the road. Before s 36 lies the crossing with Đội Cấn (buildings/lieu-giai: nga-tu-doi-can).
+
+# the ground: two roadways, between them a green as wide as a house is deep, round it a path of small pink tiles; since 2014 the green narrower toward its ends, its kerb red and white there
+lay road 34:-21.9:15.6 36.5:-21.9:15.5 60:-21.8:15.4 80:-21.8:15.3 100:-21.8:15.6 125:-21.6:15.9 140:-21.4:16 152:-21.1:16.1 170:-21:16.3 174:-20.4:16.3 176:-18:16.2 178:-17.3:16.2 186:-17.4:16.2 195:-18:16.4 205:-18.6:16.4 215:-19.1:16.5 222:-19.8:16.6 235:-20.4:17 246:-20.6:17 255:-20.6:16.7 270:-20.5:16.9 280:-20.3:16.9 300:-20.2:16.9 312:-20.4:17.1 322:-20.4:17.3 330:-20:17.4 336:-19.7:17.6 340:-20.2:17.7 343:-21.2:17.9 346:-23.3:18 349:-26.5:18.6 351:-29.5:19.6 353:-34:21.3 355:-34:24 357:-34:28 358:-34:32 367:-34:32 367.6:-34:25.3 368.3:-34:22 370:-34:19.5 373:-34:18.6 381:-34:18.4 385:-31:18.3 390:-26.2:18.2 395:-22:18 400:-19.9:17.9 405:-19.7:17.9 415:-19.8:17.8 436:-20:17.7 448:-20:17.8 466:-20:18.5 480:-19.6:18.4 500:-19.4:18.4 520:-19.2:18.3 530:-19.2:18.3 543:-19.2:18.8 546:-19.2:19.2 560:-19:19.2 575:-18.9:19.3 600:-18.4:19.6 612:-17.9:19.8 617:-17.4:20 618:-17.5:20.6 621:-18.1:24 622:-18.4:25.4 624:-19.2:28 626:-20:33 627:-20.5:33 631:-25:33 634:-31:33 636:-34:33 652:-34:33
+lay stars 36.5:-4.2:5.2 62:-4.5:5.2 75:-4.7:5.2 80:-5.3:5.2 85:-6.6:5.2 90:-8.2:5.2 95:-9.7:5.2 100:-11:5.2 103:-11.5:5.2 112:-11.6:5.3 125:-11.4:5.4 140:-11:5.7 146:-10.9:5.6 148.5:-10:4.7 150.3:-7.5:2.3 151.3:-4.5:-.7 151.6:-2.6:-2.4
+lay belt 36.5:-3.9:3.7 62:-4.2:3.7 75:-4.4:3.7 80:-4.6:3.7 85:-5.1:3.7 90:-6.6:3.7 95:-8.1:3.7 100:-9.4:3.7 103:-9.9:3.7 112:-10:3.8 125:-9.8:3.9 140:-9.4:4.2 145:-9.3:4.1 147.4:-8.4:3.2 149:-6.2:1 149.9:-3.6:-1.6
+lay stars 159.4:-2.5:-2.4 159.8:-4.8:-.4 160.8:-7.6:2.2 162.3:-9.6:4.2 165:-10.7:5.6 168:-10.7:5.9 180:-10.6:5.8 205:-10.3:6 230:-10.3:6.2 253:-10.4:6.2 260:-10:6.2 275:-9.9:6.6 278:-9.7:6.5
+lay belt 161:-3.6:-1.4 161.8:-6:.8 163.2:-8.1:2.8 166:-9.1:4.1 180:-9:4.2 205:-8.7:4.4 230:-8.7:4.6 253:-8.8:4.6
+lay belt 255:-8.7:4.6 260:-8.4:4.6 275:-8.3:5 278:-8.2:5
+lay belt 278:-9.5:6.3 280:-9.4:6.2 285:-8.6:5.7 290:-7.8:4.8 295:-6.8:4 300:-5.8:3.1 306:-4.9:2.5 320:-4.8:2.5 335:-4.7:2.8 339:-4.3:2.2 341.5:-3.2:1 343:-1.4:-1.2
+# from Phan Kế Bính on, as it was in June 2013: the green as far as Đào Tấn, then the site of the flyover behind its hoardings (picture from the air of 13/6/2013). In the years before and after it the street's middle stands in shapes of its own (buildings/lieu-giai: lieu-giai-nam)
+lay stars 376:-2.5:-2.3 376.6:-5.6:.8 378:-8.4:3.7 381:-10.3:5.6 386:-10.5:5.8 471:-10.4:5.9
+lay belt 377.8:-3.6:-1.2 379:-6.6:1.8 382:-8.7:4 386:-9:4.3 471:-8.9:4.4
+lay site 471:-8.5:3.5 652:-8.5:3.5
+lay walk front 34 652
+mouth right 154-161.4 to=60 r=4
+mouth right 222-227.4 to=60 r=1.2
+mouth right 260.9-263.9 to=60 r=.5 alley
+mouth right 307.8-312 to=60 r=1.2 alley
+mouth right 528-532.4 to=40 r=1.5
+mouth right 536-543 to=70 r=3
+mouth right 577.4-584.4 to=60 r=3
+mouth right 589-595 to=60 r=2.5
+mouth left 171.6-175.8 to=60 r=1 alley
+mouth left 196.6-200.8 to=50 r=.5 alley
+mouth left 214.7-218.9 to=60 r=.5 alley
+mouth left 260-265 to=60 r=1 alley
+mouth left 303.6-307.2 to=45 r=.4 alley
+way 34:5.4:15.4 151:5.8:16.1 160:5.9:16.1 278:6.6:16.9 306:2.8:17 343:1:17.9 376:5.9:18.4 471:6:18.5 652:3.8:19
+way 34:-21.6:-4.4 75:-21.6:-4.9 100:-21.6:-11.2 151:-21:-10.6 172:-20.6:-10.7 180:-17.2:-10.6 215:-19:-10.3 246:-20.4:-10.4 278:-20.2:-9.8 306:-20.2:-5.1 343:-21:-3 376:-24:-10.4 471:-19.6:-10.4 652:-18:-8.8
+line dash .12 34:12 151:12.7
+line dash .12 34:8.6 151:9.2
+line dash .12 160:12.6 343:13
+line dash .12 160:9.4 278:10 343:8.6
+line dash .12 34:-17.9 100:-18.2 151:-17.6
+line dash .12 34:-14.1 100:-15
+line dash .12 34:-10.4 80:-10.6
+line dash .12 160:-15.6 343:-14
+line dash .12 376:14.2 640:14.6
+line dash .12 376:10 640:9.4
+line dash .12 376:-15.6 640:-14.2
+crosses 37:25.2 57:25 72:24.9 84.8:25.1 103:25.2 110:25.6 117.5:25.9 124.8:25.2 132.3:25.4 147:24.9 155.8:25.4 163.6:25.2 243:24.8 250.4:24.9 311:24.4 403:23.2 410.6:23.6 425.2:24 445:24 455.4:24 469.6:23.4 477.4:23.2 484.8:22.8 491.6:22.4 499:22.3 512.8:22.4 527.2:22.9 534.6:23 549.4:22.7 556.6:22.9 563.4:22.4 570.6:22 585.6:22.4 593:22 600.2:22.2 615:22.4
+crosses 41:-19.8 49:-19.6 65:-19.2 84.6:-20 104.4:-19.4 131.4:-19 142.6:-19.6 168.4:-19.4 203.4:-20.2 210.6:-20.6 234:-21 268.8:-20.4 291:-20.6 320.4:-20.8 336.6:-21 395.8:-21.6 404.4:-21.4 411.6:-21.6 418.4:-21.6 425.6:-21.8 434.6:-21.8 441.8:-21.8 476:-21.8 483.2:-22 499.4:-22 507:-22 514.4:-22 521.6:-22
+# the green's own: a hedge no higher than a foot round it, beds of red and of yellow leaves, bushes clipped to rounds, lamps of five globes
+rim 36.5:3.5 100:3.5 125:3.7 140:4 145:3.9 147.2:3 148.8:.8 149.6:-1.8 149.6:-3.4 148.8:-6 147.2:-8.2 145:-9.1 125:-9.6 112:-9.8 103:-9.7 100:-9.2 95:-7.9 90:-6.4 85:-4.9 80:-4.4 62:-4 36.5:-3.7
+rim 161.3:-2.5 162:-5.8 163.4:-7.9 166:-8.9 180:-8.8 205:-8.5 230:-8.5 252.8:-8.6 252.8:4.4 230:4.4 205:4.2 180:4 166:3.9 163.4:2.6 162:.6 161.3:-2.5
+rim 255.2:4.4 275:4.8 280:5.9 285:5.4 290:4.5 295:3.7 300:2.8 306:2.2 320:2.2 335:2.5 339:1.9 341.3:.8 342.6:-1.3 341.3:-3 339:-4 335:-4.4 306:-4.6 300:-5.5 295:-6.5 290:-7.5 285:-8.3 280:-9.1 275:-8.1 255.2:-8.5 255.2:4.4
+kerb 278:6.4 285:5.8 290:4.9 295:4.1 300:3.2 306:2.6 320:2.6 335:2.9 339:2.3 341.5:1.1 343:-1.2 2014-
+kerb 278:-9.6 285:-8.7 290:-7.9 295:-6.9 300:-5.9 306:-5 320:-4.9 335:-4.8 339:-4.4 341.5:-3.3 343:-1.4 2014-
+rim 36.5:.4 57:.4 58:-1.6
+bed 36.5:-.6 57:-.6
+bed 36.5:-1.5 56.6:-1.5
+bed 36.5:-2.4 56:-2.4
+bed 36.5:-3.2 55:-3.2
+bed 58.6:-2 60:-.4 62.5:.6 65:-.6 66:-2.4
+bed 60:-2.6 62.4:-1.2 64.6:-2.8
+shrubs 73:-.8 98:-.8
+shrubs 73.4:-1.8 98.4:-1.8
+shrubs 74:-2.8 98.8:-2.8
+shrubs 76:-3.7 96:-3.8
+bed 110.4:-1.4 117.2:-1.4
+bed 109.4:-2.4 118.2:-2.4
+bed 109:-3.4 118.4:-3.4
+bed 109.4:-4.4 118.2:-4.4
+bed 110.6:-5.3 117:-5.3
+rim 109:-1.6 113.7:-.4 118.4:-1.6 119:-3.4 118.4:-5.2 113.7:-6.3 109:-5.2 108.4:-3.4 109:-1.6
+rim 202.2:-2.6 203.4:-4.4 205.4:-5.4 208.4:-5.4 210.4:-4.2 211.4:-2.4 210.4:-.6 208.4:.5 205.4:.5 203.4:-.7 202.2:-2.6
+rim 211.6:-3 213:-4.8 215.4:-5.7 217.8:-4.8 219.2:-3 217.8:-1 215.4:0 213:-1 211.6:-3
+rim 219.6:-2.8 221.2:-4.6 223.6:-5.4 226:-4.6 227.4:-2.8 226:-.9 223.6:.1 221.2:-.9 219.6:-2.8
+shrubs 204.4:-2.4 209.6:-2.4
+shrubs 205:-3.6 209:-3.6
+shrubs 205:-1.2 209:-1.2
+shrubs 213:-2.8 218:-2.8
+shrubs 221:-2.7 226:-2.7
+rim 297:-1.2 298.6:-3 301:-3.8 303.6:-3 305:-1.2 303.6:.4 301:1.3 298.6:.4 297:-1.2
+rim 306:-1.2 307.8:-3 310.2:-3.8 312.6:-3 314.2:-1.2 312.6:.6 310.2:1.4 307.8:.6 306:-1.2
+rim 315:-1.2 316.8:-3 319.2:-3.8 321.6:-3 323.2:-1.2 321.6:.6 319.2:1.4 316.8:.6 315:-1.2
+shrubs 298.6:-1.2 303.6:-1.2
+shrubs 307.6:-1.2 312.8:-1.2
+shrubs 316.6:-1.2 321.8:-1.2
+shrubs 390:-5.4 400:-5.4 2013-2013
+shrubs 390:.8 400:.8 2013-2013
+shrubs 412:-2.3 424:-2.3 2013-2013
+shrubs 436:-5.4 446:-5.4 2013-2013
+shrubs 436:.8 446:.8 2013-2013
+lamps globe 50:-1.8 85:-1 140:-2.6 178.6:-2.4 203:-6.6 228:-2.2 253:-6.8 278:-1.6 303:-4.4 330:-1
+felled 34-345 -12:6.8
+felled 374-652 -12:7.4
+lamps arm 70.2:17 107.2:17.1 149.6:17.4 189.8:17.4 228.6:17.8 265.2:17.8 302.2:17.9 337.2:18.8 392:20.2 435.7:19.2 469.8:19.2 507.8:19.7 545.4:20.4 577:21 613:21.2
+lamps arm 69.3:-23.2 108.2:-23.2 149.4:-22.8 187.6:-18.4 227:-21 268.3:-21.7 306.5:-21.3 343:-24.4 405.6:-20.7 440.5:-21.4 474.6:-20.6 508.2:-20.4 548.6:-20.5 587.3:-20 617.2:-20
+lamps mast 350.4:24.6
+poles 190.6:-19 215.3:-21.6 236:-23.4 257.6:-23.2 266.2:-22.6 285:-22.8
+trans 185:-20.8 187.6:-20.9
+cars 57-64 16.7 0 step=5.2 p=.8
+cars 86-98 16.6 0 step=5.4 p=.75
+cars 110-124 16.8 0 step=5.6 p=.6
+cars 296-306 27.6 90 step=2.9 p=.8
+cars 222.6-236 31 90 step=2.8 p=.55
+cars 466-500 33.2 0 step=5.4 p=.8
+cars 91-100 -23.8 60 step=4.4 p=.6
+cars 100-141 -34.4 90 step=2.7 p=.85
+cars 156-169 -31.4 90 step=3 p=.95
+cars 172-176 -33 0 step=5 p=.8
+cars 288-300 -23.6 35 step=5.4 p=.7
+cars 328-336 -31.6 80 step=3.4 p=.7
+bikes 41-56 22 88 step=.72 p=.7
+bikes 59-66 21.6 92 step=.72 p=.8
+bikes 91.6-95 21.8 88
+bikes 101.6-107.8 21.6 92 step=.74 p=.75
+bikes 113-117 21.6 90
+bikes 124-133 22.4 88 step=.8 p=.6
+bikes 137-152 22.4 92 step=.8 p=.65
+bikes 163.6-168.6 22.8 90 step=.75 p=.8
+bikes 238-245 22 85 step=1 p=.5
+bikes 247-256.6 22 90 step=.75 p=.7
+bikes 267-275 21.8 88 step=.72 p=.75
+bikes 277-299 21.8 91 step=.74 p=.7
+bikes 323-333 23 90 step=.9 p=.4
+bikes 334-346 22 88 step=.72 p=.8
+bikes 246-253 -26 270 step=.75 p=.8
+bikes 254-259 -26.2 268 step=.75 p=.6
+bikes 266-287 -25 272 step=.74 p=.7
+bikes 293-303 -24.8 270 step=.76 p=.7
+bikes 308-313.6 -25.2 268 step=.8 p=.6
+
+side right 24.4
+front 34:24.3 43:24.3 43.2:29.2 57:29.2 57.2:24.5 66:24.3 80:24.2 100:24.2 108:24.4 123:24.5 123.2:27.5 136.4:27.5 136.6:24.6 154:24.4 162:25.2 183:24.9 221:24.9 228.4:24.9 231:24.5 245:24.4 257:24.3 262:24.6 286:24.4 292:24.6 300:25 312:26.2 321.8:26.2 322:25 345:25.2 353:27 357:33 367:33 368:27 372:26 390:26.1 414:26.2 424:26 447:26 463.5:26 528:25.9 536:26 543:27 545:27.4 565:27.2 575:27.4 577:33 596:33 598:28.2 617:28.2 625:32 652:34
+# the glass house on the corner, s 22-38, belongs to the crossing
+40.6-43.5   3/15   #b9b3a6 g_house         u_balus,u_balus,u_alu   t_flat  @29.6-41 b=silk
+43.5-47.1   3/15.4 #cfcabd g_silk          u_win,u_balus,u_bare    t_rail  b=silk
+47.1-56.6   2/11.6 #d8c9ba g_glass+g_glass u_board,u_alu           t_rail  b=glass
+57.2-61.4   3/14.6 #d9cca8 g_shop          u_win,u_balus,u_tin     t_tin   b=work
+61.4-66.4   5/19.5 #dbd4c4 g_roller        u_win,u_iron,u_win      t_flat
+66.4-80     4/19   #c6c7c2 g_glass+g_shop+g_glass u_alu             t_flat  -2015 b=glass
+66.4-80     4/19   #5f8aa6 b_frame         b_net                   b_top   2016-
+80-91.4     6/25   #dcd4c4 o_lobby         o_band                  t_flat
+91.4-94.8   3/14.4 #b3ab98 g_cafe          u_alu,u_balus,u_tin     t_tin   b=cafe
+94.8-101.4  4/17.4 #e4cc8c g_pho+g_pho     u_win,u_balus,u_balus   t_neo   b=pho
+101.4-104.8 2/12.8 #d2d6d2 g_house         u_iron                  t_flat
+104.8-108   2/12.8 #d2d6d2 g_roller        u_iron                  t_flat
+108.6-112   2/10.4 #a9c49c g_cafe          u_balus,u_win           t_tin   @29.5-40 b=cafe
+112.2-117.3 4/16.8 #dcdcd6 g_glass         u_alu,u_alu,u_iron,u_win t_flat b=cafe
+117.4-123   2/11.4 #b6cba8 g_pho           u_alu,u_cage            t_tin   b=pho
+123.2-127   1/7.6  #b9bdb6 g_lattice       u_alu                   t_flat  @27.6-38
+127-133     2/10.8 #c6c3b8 g_pho+g_house   k_win,k_cage            t_tin   @28.6-40 b=pho
+133-136.4   1/7.4  #b5b3a8 g_house         u_win                   t_hip   @27.6-37
+136.6-141   1/7    #bcae98 g_pho           u_alu                   t_tin   b=pho
+141-145.2   1/6.8  #a9b0a4 g_shop          u_balus                 t_tin   b=shop
+145.2-149.6 1/7    #c3b08a g_pho           u_tin                   t_tin   b=pho
+149.6-153.4 1/6.6  #b7aa94 g_shop          u_cage                  t_tin   b=shop
+# lane 154-161.4
+wall 163.4-184 w_old #dedcd6 @24.9 h=1.7
+172-182.6   1/6    #dcdedb i_win           i_win                   t_villa @32.6-44 around r=clay
+163.6-171   0/3.8  #c9c9c2 i_win           -                       t_hip   @34-44 around r=tin
+# till 2015 five houses and a wall, then the grey sheets of a lot laid bare
+184.2-190.6 1/6.8  #c9b99e g_cafe+g_cafe   u_win                   t_tile  -2015 b=cafe
+190.6-197   1/6.8  #d0c6b0 g_shop          u_iron                  t_hip   -2015 b=shop
+197-201.4   3/13.4 #c8beb0 g_shop          u_cage,u_win            t_tin   -2015 b=shop
+201.4-205.8 2/10.4 #d8c8c0 g_glass         u_balus,u_win           t_tin   -2015 b=glass
+205.8-210.6 3/13.4 #cfc4ae g_silk          u_win                   t_tin   -2015 b=silk
+wall 210.6-220.6 w_wall #cfc7b2 @24.9 h=2.4 -2015
+wall 184-185.4 w_sheet #1f4f3c @24.9 2016-
+gate 185.4-189.4 w_gate2 #1f4f3c @24.9 2016-
+wall 189.4-193.2 w_sheet #1f4f3c @24.9 2016-
+wall 193.2-220.6 w_sheet #8f999e @24.9 2016-
+220.7-222.9 0/2.9  #2f8a5c k_kiosk         -                       t_flat  @24.9-27.2 b=glass
+gate 223-228 w_slide #a9423a @24.9
+228.4-231   0/2.7  #d3cfc4 k_kiosk         -                       t_flat  @24.7-27.4
+wall 231-242.6 w_iron #c9ab7c @24.4
+242.7-244.1 0/2.9  #a92a2c k_kiosk         -                       t_flat  @24.4-26.4 b=glass
+244.1-245.7 0/2.9  #cf6236 k_kiosk         -                       t_flat  @24.4-26.4 b=glass
+233-245     2/10   #a4aaab i_win           o_band                  t_flat  @37-52 around
+245-262     2/9.2  #d6d6d0 i_win           o_band                  t_flat  @38-52 around
+245.8-257   0/3.2  #e4e1da i_win           -                       t_tin   @24.3-31 b=pho
+wall 257-260.6 w_old #b6ab9d @24.4 h=2.2
+wall 264.2-266.4 w_wall #d8d6ce @24.8 h=2.4
+266.8-276.2 2/10.8 #dcd8cc g_pho+g_pho     u_win,u_iron            t_flat  -2014 b=pho
+266.8-272.8 5/17   #4d817c g_glass         u_glass                 t_flat  2015- b=glass
+272.8-276.2 1/6.6  #dcb63c g_glass         u_board                 t_flat  2015- b=glass
+276.2-285.9 7/27   #7ea6ac o_lobby         u_glass                 t_flat
+286-291.6   3/10.8 #67574d g_cafe          u_alu,u_win,u_iron      t_ped   b=cafe
+291.8-300.2 1/4.8  #2f8a56 g_glass+g_glass -                       t_flat  @24.6-30.5 b=glass
+292-300     2/9.6  #d9d0ba i_win           u_balus                 t_villa @31.4-43 around r=clay
+300.4-304   0/5    #2f7a4c h_gate          -                       t_tin   @25-38 b=work
+304-307.6   0/5    #cfc8ba h_gate          -                       t_tin   @25-38 b=work
+# lane 307.8-312
+312.2-317   3/13.6 #b3aea2 g_sheet         u_bare,b_frame,b_frame  b_top   @26.2-37
+317-321.8   2/10   #a8a69c g_house         u_glass,b_frame         b_top   @26.2-37
+322-333.6   0/4.4  #7c3a30 g_tin+g_tin+g_tin -                     t_tin   @25-33 b=tin
+333.8-339   0/4.6  #5a4a3c g_pho           -                       t_tin   @25-34 b=pho
+339-345.6   0/4.3  #a8382f g_pho+g_pho     -                       t_tin   @25.2-34 b=pho
+345.6-350   0/4    #6a5a4a g_cafe          -                       t_tin   @26.4-34 b=cafe
+350-354     0/3.8  #4a4440 g_cafe          -                       t_tin   @28.6-35 b=cafe
+# Phan Kế Bính 354-367
+wall 371-390 w_old #b8b2a2 @26 h=1.2 -2014
+wall 371.4-377.4 w_old #2e2f33 @26.1 h=.9 2015-
+wall 382-389.6 w_old #2e2f33 @26.1 h=.9 2015-
+371-392     1/6    #3c3b39 o_lobby         u_glass                 t_flat  @46-60 around 2015-
+371-392     1/6.4  #cfc6ae i_win           i_win                   t_hip   @46-58 around r=tin -2014
+wall 391.6-413.4 w_state #d6c66e @26.2
+wall 423.8-446.8 w_state #d6c66e @26
+413.6-423.6 0/3.9  #d6c25c i_door          -                       t_neo   @26-30.5 r=tin
+394-437     5/20.5 #dcd2ac i_win           i_win                   t_flat  @33.5-47 around
+446.9-449.7 0/3    #cfc8b4 k_kiosk         -                       t_hip   @26-29.5
+gate 450-463.4 w_slide #4a86b4 @26
+wall 463.6-527.8 w_iron #c0a69c @26
+497-520     3/14   #d8caa4 i_win           i_gal                   t_flat  @36-62 around
+462-478     1/7.2  #d9ceaa i_win           i_win                   t_hip   @46-58 around r=clay
+tree 55.8 sau 8.4 @17.8
+tree 61.8 bang-lang 6.4 @18.4
+tree 99 bang-lang 7.4 @18.4
+tree 112.6 bang-lang 10 @18.1
+tree 117.8 bang-lang 9.4 @18.1
+tree 123.8 sao-den 11 @18.2
+tree 128.4 bang-lang 7.4 @17.9
+tree 134.8 sau 7.2 @18.4
+tree 139.3 muong 8 @18.2
+tree 148.3 sau 14 @18.4
+tree 152.6 bang-lang 7 @19
+tree 169.6 sao-den 17 @26.8
+tree 180.2 sau 7.6 @18.6
+tree 184.6 bang-lang 11.4 @28
+tree 201.8 sao-den 9 @18.7
+tree 207.4 phuong 12.6 @19
+tree 213.6 muong 10 @18.8
+tree 223.4 sao-den 12.4 @18.8
+tree 230 sao-den 8.4 @18.9
+tree 237.4 sau 10 @19
+tree 246.6 sao-den 12.4 @18.8
+tree 253.4 sau 14 @19.1
+tree 259.6 sau 13.4 @19.2
+tree 274 phuong 13.8 @19.4
+tree 281.7 bang-lang 10.4 @19.5
+tree 287 muong 8.2 @19.6
+tree 294.6 muong 9 @19.6
+tree 303.4 bang-lang 9 @19
+tree 318.4 sau 9.6 @19.8
+tree 323.6 sau 10.2 @19.7
+tree 333.4 sao-den 11 @19.8
+tree 347 sau 12.4 @20.2
+tree 326 sau 10 @36
+tree 331 muong 9 @37
+tree 388.4 sau 15 @20.3
+tree 394.8 da 13 @28.4
+tree 400.8 sau 11 @20.5
+tree 408.3 sau 14 @20.4
+tree 414.4 sau 15 @20.4
+tree 421.6 sao-den 9 @20.2
+tree 430.4 sau 14.4 @20.3
+tree 438.2 sao-den 13 @20.4
+tree 457 sao-den 11 @36
+tree 460.4 sao-den 12 @37.4
+tree 472.6 bang-lang 12 @21
+tree 479.6 sau 10.4 @20.9
+tree 486.8 sau 9 @21
+tree 495.8 sau 8.4 @21
+tree 503.4 sau 9.6 @20.9
+tree 511 sau 13.4 @21
+tree 518.8 sao-den 6 @20.7
+tree 526 sau 13 @20.8
+tree 533.8 bang-lang 11 @21
+tree 467.6 cau-vua 11.4 @30.2
+tree 474.8 cau-vua 11 @30.2
+tree 482.1 cau-vua 11.6 @30.2
+tree 489.4 cau-vua 11 @30.2
+tree 496.7 cau-vua 11.8 @30.2
+tree 504 cau-vua 11.2 @30.2
+tree 511.3 cau-vua 11.6 @30.2
+tree 518.6 cau-vua 11 @30.2
+tree 525.6 cau-vua 11.4 @30.2
+tree 547.6 bang-lang 7 @21.1 2014-
+tree 554.8 bang-lang 8.2 @21.1 2014-
+tree 562 bang-lang 7.4 @21.1 2014-
+tree 568.8 sau 8.8 @21.1 2014-
+tree 604 sau 9.6 @22.2 2014-
+tree 612.2 cau-vua 9.6 @22.3 2014-
+# the middle, west of the line: fan palms; since 2016 young trees on stakes
+tree 169.4 co 6.8 @1.4
+tree 174 co 7.2 @0.4
+tree 180 co 6.4 @1.8
+tree 186.6 co 7 @0.6
+tree 192 co 6 @1.6
+tree 241 co 5.6 @0.6
+tree 250.4 co 4.6 @1
+tree 268 co 6 @0.8
+tree 279.6 co 5 @1.4
+tree 116 co 5.2 @0.9
+tree 45.6 bang-non 7 @2 2016-
+tree 51.2 bang-non 7.4 @1.9 2016-
+tree 57.8 bang-non 6.8 @2 2016-
+tree 64.4 bang-non 7.6 @2 2016-
+tree 71.6 bang-non 7 @1.8 2016-
+tree 78.4 bang-non 7.2 @1.8 2016-
+tree 85 bang-non 7.6 @1.7 2016-
+tree 92 bang-non 6.8 @1.8 2016-
+tree 99.2 bang-non 7.4 @1.7 2016-
+tree 106 bang-non 7 @1.7 2016-
+tree 120.4 bang-non 7.6 @1.7 2016-
+tree 127.6 bang-non 7 @1.7 2016-
+tree 135 bang-non 7.4 @1.7 2016-
+tree 141.6 bang-non 6.8 @2 2016-
+tree 205.4 bang-non 7.4 @3 2016-
+tree 212 bang-non 7 @2.9 2016-
+tree 219 bang-non 7.6 @2.9 2016-
+tree 226.4 bang-non 6.8 @3 2016-
+tree 234 bang-non 7.2 @3 2016-
+tree 241.2 bang-non 7.4 @2.9 2016-
+tree 248.4 bang-non 7 @3 2016-
+tree 257.4 bang-non 7.6 @3 2016-
+tree 265.4 bang-non 6.8 @3.2 2016-
+tree 270.6 bang-non 7.2 @3.3 2016-
+tree 278 bang-non 7 @3.4 2016-
+tree 284.4 bang-non 7.4 @3.4 2016-
+tree 291.6 bang-non 6.8 @2.6 2016-
+tree 326 bang-non 7.2 @.6 2016-
+tree 333 bang-non 7 @.6 2016-
+
+side left 28
+front 34:29.8 36.5:29.7 62:29.2 100:29.2 142:29.3 143.4:28.5 152.4:28.4 152.6:37.3 171.4:37.3 171.6:28 176:27 176.6:19.9 183.5:19.6 195.6:19.6 196:27.5 201:27.5 201.6:20.4 214.4:20.6 214.6:27.6 219.4:27.4 235.8:27.4 245:28 259:28 265.6:27.6 303:27.6 307.4:27.4 320:27.1 344:27.1 350:32 353:34 381:34 386:33.4 391:30.4 396.5:27.4 420:27.4 437:27.7 441:31 466:31 468:27 486:26.6 560:26 610:25.3 622:24.6 630:28 640:33 652:34
+# the Academy behind its garden wall, its towers the city's own
+wall 36.6-75.2 w_iron #dcbd88 @29.4
+wall 75.2-78 w_old #7c3c36 @29.1 h=2.9
+gate 78.1-80 w_door #dcbd88 @29.2
+gate 80-85.8 w_gate #dcbd88 @29.2
+wall 86-111.4 w_wall #dcbd88 @29.2 h=1.5
+wall 111.4-143.6 w_iron #dcbd88 @29.2
+# its towers, twelve floors of cream and a slanting wall of sea-green glass between them, and the glass one to their south
+71-92.4     12/49  #dccdb0 o_lobby+o_lobby+o_lobby+o_lobby+o_lobby i_win t_flat @42-66 around
+64-71       12/47  #6fa39a o_lobby         u_glass                 t_flat  @47-62 around
+46-64       12/49  #dccdb0 o_lobby         i_win                   t_flat  @61-88 around
+113.6-145.6 11/44.8 #6d8f96 o_lobby        u_glass                 t_flat  @44-86 around
+88.8-94.4   0/3.2  #dcbd88 i_win           -                       t_hip   @32-36 r=clay
+145.4-152.4 0/3.6  #e2c48e i_win           -                       t_flat  @28.5-33
+wall 143.6-145.4 w_wall #e2c48e @28.6 h=2
+153.4-171.2 2/11.8 #8c5a4e i_win+o_lobby+o_lobby+i_win i_win        t_flat  @37.4-42 b=glass
+153.8-170.6 8/30.6 #e6e2d8 i_win           i_win                   t_flat  @42.2-72 around
+wall 171.2-171.6 w_wall #8c5a4e @36 h=3
+wall 176.6-183.4 w_iron #bca98a @19.9
+177.4-183.2 1/6.8  #6f7276 g_folding       u_alu                   t_flat  @28-40 b=work
+183.6-196.2 6/22.6 #5aa2cc g_glass+g_glass+g_glass u_blue          t_flat  @27.4-41 b=glass
+wall 183.6-190.2 w_sheet #3f86b8 @19.6 h=3.6
+wall 190.2-195.8 w_iron #3f86b8 @19.6
+201.2-209.2 6/24.4 #c2454a g_glass+g_glass o_band                  t_flat  @27.4-41 b=glass
+wall 201.8-209.2 w_iron #9f3438 @20.3
+209.3-214.4 6/23.4 #dcd7c7 g_sheet         u_win                   t_flat  @27.6-41
+gate 209.4-212.2 w_gate #d8d6ce @20.5
+wall 212.2-214.4 w_iron #d8d6ce @20.5
+# lane 214.7-218.9
+wall 219.6-235.6 w_sheet #5a8a72 @27 h=2.4 -2015
+221-228.4   3/13.4 #dcc04c v_hall          v_win,v_balc            t_villa @40-50 around r=steep -2015
+229-236.2   3/13.4 #dcc04c v_hall          v_win,v_balc            t_villa @40-50 around r=steep -2015
+wall 220-235.4 w_sheet #5f807a @21.8 h=2.6 2016-
+219.6-235.8 8/31   #e7e4dc o_lobby         u_iron                  t_balus @27.2-44 2016-
+236-245.2   3/17   #8b8089 g_cafe+g_glass+g_cafe u_alu,u_alu,u_board t_neo  b=pho
+245.3-250.2 4/17   #e4e1d7 g_glass         u_board,u_balus,u_balus t_tin   b=glass
+250.2-254   4/17   #dedacf g_roller        u_glass,u_tile          t_flat
+254-259.4   3/15.4 #d3c7a9 g_shop          u_balus                 t_tin   b=glass
+# lane 260-265
+266-303.4   4/15.4 #c89f58 g_shop          k_cage,k_tin,k_cage2,k_cage t_flat @31-43 r=old
+265.8-272.6 0/3.5  #3a6ab0 g_pho+g_pho     -                       t_tin   @27.6-31 b=pho
+272.6-275.8 0/3.5  #c9b46a g_shop          -                       t_tin   @27.6-31 b=work
+275.8-279   0/3.5  #c23a34 g_silk          -                       t_tin   @27.6-31 b=silk
+279-282     0/3.4  #b9b2a4 g_roller        -                       t_tin   @27.6-31
+282-287.2   0/3.4  #cfc3a8 g_glass         -                       t_tin   @27.6-31 b=glass
+287.2-292.4 0/3.4  #5a7a6a g_pho           -                       t_tin   @27.6-31 b=pho
+292.4-298.4 0/3.4  #8a4a34 g_cafe+g_lattice -                      t_tin   @27.6-31 b=pho
+298.4-303.2 0/3.7  #dccba0 g_cafe          -                       t_flat  @27.6-31 b=cafe
+307.6-314.4 0/3.5  #cfcabc g_shop+g_house  -                       t_tin   @27.3-32 b=pho
+314.5-320.3 0/3.9  #dcc9a8 g_glass+i_win   -                       t_hip   @27.1-31.6 r=clay b=glass
+gate 320.6-322.8 w_gate #2c2e30 @27.1
+wall 322.8-326.6 w_iron #cfcfc8 @27.1
+gate 326.6-331.6 w_gate #2c2e30 @27.1
+wall 331.6-344 w_iron #cfcfc8 @27.1
+# (the district's office itself is written down with Vạn Phúc, on which its long side stands)
+# Vạn Phúc 351-381; on its south side the wall of an embassy that comes round the corner
+wall 396.6-432.6 w_slats #cbc7bf @27.4
+wall 380.4-384.6 w_slats #cbc7bf @44.3-36.4
+wall 384.6-390 w_slats #cbc7bf @36.4-30.4
+wall 390-396.6 w_slats #cbc7bf @30.4-27.4
+432.8-436.2 0/2.8  #b7bdbf k_kiosk         -                       t_flat  @25.2-27.6
+wall 436.4-441.2 w_slats #cbc7bf @28.4
+gate 441.4-447 w_gate #d9dcdc @30.8
+447.2-456.4 0/3.6  #cbc7bf i_win           -                       t_flat  @30.2-36
+gate 456.6-460.8 w_gate #d9dcdc @30.8
+wall 460.8-466.6 w_slats #cbc7bf @30.2
+wall 466.6-487 w_slats #cbc7bf @26.9
+# a long garden wall, trees behind it; since 2016 the hoarding of the towers that went up there
+wall 487-621 w_wall #dcdacf @26.2 h=2.6 -2015
+wall 487-560 w_hoard #7c2a32 @26.2 2016-
+wall 560-621 w_hoard #7c2a32 @25.6 2016-
+520-548     8/30   #a7a297 b_frame         b_frame,b_net           b_top   @88-118 around 2016-
+566-596     7/26   #a7a297 b_frame         b_net                   b_top   @84-112 around 2016-
+tree 40.8 bang-lang 8.4 @24.3
+tree 45.8 sao-den 11.4 @24.3
+tree 53.4 bang-lang 7 @24.2
+tree 63.4 bang-lang 6.4 @24.2
+tree 76.2 sao-den 9.4 @24.5
+tree 91.6 sao-den 9.4 @24.7
+tree 98.4 sao-den 9 @24.5
+tree 106.5 sau 7.4 @24.4
+tree 114.8 sau 13.4 @24.4
+tree 120.6 sao-den 12 @24.2
+tree 128.4 sao-den 10 @24.2
+tree 137 sau 12 @24.2
+tree 143.8 sao-den 8 @23.7
+tree 149.9 sao-den 12.4 @23.6
+tree 37.4 sau 8 @33.6
+tree 43 phuong 7 @33
+tree 49.8 cau-vua 11.4 @33.2
+tree 55.6 cau-vua 11 @33.6
+tree 58.9 cau-vua 9.4 @35.4
+tree 53 cau-vua 10.4 @37
+tree 66 sau 6 @33
+tree 71 muong 6 @33.4
+tree 88 muong 6 @33.2
+tree 94.6 da 10.4 @34.4
+tree 98 sau 9 @36.4
+tree 154.9 cau-vua 10.8 @31.4
+tree 169.2 cau-vua 11.2 @31.4
+tree 181 da 15 @23.4
+tree 207 muong 10.4 @23
+tree 212.6 muong 9.4 @24
+tree 239.8 sau 8 @23.9
+tree 246.8 sau 9.4 @24
+tree 255.8 phuong 13.8 @24
+tree 268 muong 11 @23.6
+tree 272.4 phuong 14 @23.7
+tree 281 muong 13.4 @23.3
+tree 290.8 bang 13 @23.2
+tree 296.4 bang 12.4 @23.4
+tree 300.4 bang-lang 8.4 @23.2
+tree 311.8 sau 13 @22.8
+tree 318.6 sau 11 @22.9
+tree 334.6 bang-lang 12.6 @22.8
+tree 323.4 cau-vua 5.4 @29.8
+tree 328 cau-vua 5.8 @29.8
+tree 330.8 cau-vua 5 @30.2
+tree 392 muong 8 @26.4
+tree 400 sau 15.4 @22.1
+tree 407.2 sao-den 5 @21.9
+tree 414.8 bang-lang 14 @22.2
+tree 421.6 muong 10 @23
+tree 428.9 sau 14 @22.5
+tree 437 sau 15 @22.8
+tree 452 sau 11.4 @22.8
+tree 467.4 bang-lang 11.4 @22.6
+tree 473.4 bang-lang 14 @22.3
+tree 480.6 sao-den 7 @22
+tree 488.4 sau 10.4 @21.6
+tree 495.4 sao-den 5.4 @21.5
+tree 502.4 sao-den 11.4 @21.4
+tree 509 sao-den 11.4 @21.7
+tree 517 sao-den 7 @22
+tree 523.8 sau 7.4 @21.8
+tree 532 bang-lang 12 @21.7
+tree 538.6 sao-den 7.4 @21.7
+tree 545.4 sao-den 8 @21.7
+tree 553.8 sau 13.4 @21.8
+tree 560.2 sao-den 6.4 @21.7
+tree 567.6 sau 12.4 @21.3
+tree 575 bang-non 6.8 @21 2016-
+tree 582.4 sao-den 6.4 @21.3
+tree 589.4 sao-den 8.4 @21.3
+tree 596.7 bang-lang 7.4 @21.2
+tree 603.6 sao-den 9 @21
+tree 612 bang-non 6.4 @20.8 2016-
+tree 621.6 bang-lang 10 @20.4
+tree 402 sau 8 @33
+tree 411 sau 7 @35
+tree 420 bang-lang 7 @33.4
+tree 430 sau 8 @34.6
+# behind the garden wall, as long as it stood: from the air
+tree 491 sau 9 @31 -2015
+tree 496 xa-cu 13 @39 -2015
+tree 501 sau 10 @33 -2015
+tree 507 muong 9 @44 -2015
+tree 511 xa-cu 14 @35 -2015
+tree 518 sau 10 @31 -2015
+tree 522 xa-cu 13 @42 -2015
+tree 528 sau 11 @34 -2015
+tree 534 muong 10 @47 -2015
+tree 537 xa-cu 14 @32 -2015
+tree 543 sau 9 @39 -2015
+tree 549 xa-cu 13 @35 -2015
+tree 554 sau 10 @46 -2015
+tree 558 sau 11 @31 -2015
+tree 564 xa-cu 14 @40 -2015
+tree 570 muong 9 @33 -2015
+tree 575 xa-cu 13 @44 -2015
+tree 580 sau 10 @31 -2015
+tree 586 sau 11 @38 -2015
+tree 591 xa-cu 14 @33 -2015
+tree 597 muong 9 @42 -2015
+tree 602 sau 10 @31 -2015
+tree 608 xa-cu 13 @37 -2015
+tree 614 sau 9 @31 -2015
+# the middle, east of the line
+tree 167.6 co 6.4 @2.6
+tree 171 co 7.4 @5
+tree 175.6 co 6.6 @3
+tree 178.4 co 7.2 @6
+tree 182.4 co 6.8 @2.2
+tree 184.8 co 7.4 @5.2
+tree 189.6 co 6.4 @3.6
+tree 194.6 co 7 @4.8
+tree 198.6 co 5.4 @1.6
+tree 236 co 5.8 @4.6
+tree 246 co 6.4 @4.8
+tree 262 co 5.4 @4.6
+tree 274 co 6 @4.7
+tree 103.6 co 5.4 @5
+tree 122 co 5 @4.4
+tree 106 bang-non 7.4 @7.8 2016-
+tree 113.6 bang-non 7 @7.9 2016-
+tree 120.2 bang-non 7.6 @7.8 2016-
+tree 128 bang-non 6.8 @7.6 2016-
+tree 135.8 bang-non 7.2 @7 2016-
+tree 140.6 bang-non 7 @7 2016-
+tree 205 bang-non 7.2 @6.8 2016-
+tree 213 bang-non 7.6 @6.8 2016-
+tree 220.4 bang-non 6.8 @6.6 2016-
+tree 227.4 bang-non 7.4 @6.2 2016-
+tree 234.6 bang-non 7 @5.8 2016-
+tree 241.6 bang-non 7.6 @5.9 2016-
+tree 249 bang-non 7 @6 2016-
+tree 257 bang-non 7.4 @6 2016-
+tree 264 bang-non 6.8 @6.2 2016-
+tree 271.4 bang-non 7.2 @6 2016-
+tree 278.4 bang-non 7.4 @6 2016-
+tree 285 bang-non 7 @6 2016-
+tree 292.4 bang-non 7.6 @5 2016-
+tree 392 loc-vung 4 @5.4 2013-2013
+tree 420 loc-vung 4.4 @2.4 2013-2013
+tree 452 loc-vung 4 @5.4 2013-2013
+# the site of the flyover in June 2013: sheets on both its sides, a crane's yard between
+wall 471.4-652 w_sheet #3f7fb2 @-3.5 h=2.4 2013-2013
+
+side right 24.4
+wall 471.4-652 w_sheet #3f7fb2 @-8.5 h=2.4 2013-2013
