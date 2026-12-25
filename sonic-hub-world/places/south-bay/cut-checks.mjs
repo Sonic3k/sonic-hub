@@ -36,7 +36,7 @@ for (const p of PL.filter(p => p.far)) {
     const row = await rowOf(page, p.id);
     ok(`${r.id}: on ${t.from}, at home, "Đi đâu" has the drive there and the way straight there`, row && row.buttons.join('|') === 'Lái tới|Tới đó', row ? row.buttons.join(' · ') : 'no row');
     await press(page, p.id, 'Lái tới'); await page.waitForFunction(() => window.__world.car().phase === 'driving' && !document.getElementById('fade').classList.contains('on'), null, { timeout: 60000 }).catch(() => {});
-    await wait(1500);
+    await page.waitForFunction(() => window.__world.car().s > 0.5, null, { timeout: 60000 }).catch(() => {});
     const d0 = await page.evaluate(() => { const W = window.__world, c = W.car(); W.panel(true, 'near'); const w = document.querySelector('.go-where').textContent, S = W.panelState(); W.panel(false); return { route: W.drive().route.id, s: c.s, v: c.v, say: document.getElementById('say').textContent, w, going: (S.rows.find(q => /Tới nơi/.test(q.buttons.join())) || {}).id }; });
     ok(`${r.id}: "Lái tới" and he drives there; no distance is said that the map here does not know`, d0.route === r.id && d0.s > 0.2 && !/còn/.test(d0.say) && !/còn/.test(d0.w) && d0.going === p.id, `"${d0.say}"; "${d0.w}"`);
     // the last stretch, the page's own frames running: what the car and the black do is written down frame by frame, and read on the page he comes to
@@ -78,10 +78,13 @@ for (const p of PL.filter(p => BK[p.id] && BK[p.id].door)) {
   const see = () => page.evaluate(async ([scene, d]) => {
     const W = window.__world, f = W.foot(), h = Math.atan2(d[0] - f.x, f.z - d[2]) * 180 / Math.PI; W.footTo(f.x, f.z, h, 0); for (let k = 0; k < 10; k++) await new Promise(q => requestAnimationFrame(q));
     const q = W.walker().hot().find(x => x.id === 'door:' + scene) || null, s = W.walker().project(...d); W.panel(true, 'near'); const r = W.panelState().rows.find(x => x.here); W.panel(false);
-    return { dot: q && { pos: q.pos, shown: q.shown }, s, w: innerWidth, h: innerHeight, dist: Math.hypot(d[0] - f.x, d[2] - f.z), row: r ? r.buttons : null, id: r && r.id, car: W.myCar().visible };
+    /* (what stands between his eye and the dot: a parked car's roof, a trunk; leaves and glass let it through) */
+    const T3 = W.stage().THREE, e = new T3.Vector3(...W.eye()), to = new T3.Vector3(...d).sub(e), far = to.length(), ray = new T3.Raycaster(e, to.normalize(), 0.3, far - 0.4), solid = [];
+    W.scene().traverseVisible(o => { if (o.isMesh && ![].concat(o.material).some(m => m.alphaTest > 0 || m.transparent)) solid.push(o); }); const before = ray.intersectObjects(solid, false)[0];
+    return { hides: before ? `${before.object.name || before.object.parent.name || before.object.type}, ${before.distance.toFixed(1)} m off` : null, dot: q && { pos: q.pos, shown: q.shown }, s, w: innerWidth, h: innerHeight, dist: Math.hypot(d[0] - f.x, d[2] - f.z), row: r ? r.buttons : null, id: r && r.id, car: W.myCar().visible };
   }, [i.scene, door]);
   const a = await see(), into = `Vào ${p.short}`;
-  ok(`${p.id}: on ${t.from}, by his car at the kerb, the bright dot of its inside is there to touch, and "${into}" stands in "Đi đâu"`, a.dot && a.dot.shown && a.car && a.dist < 60 && a.s[2] < 1 && a.s[0] > 8 && a.s[0] < a.w - 8 && a.s[1] > 8 && a.s[1] < a.h - 8 && a.id === p.id && a.row.includes(into), `${a.dist.toFixed(0)} m off, at ${a.s.slice(0, 2).map(Math.round).join(', ')} of ${a.w} × ${a.h}; ${(a.row || []).join(' · ')}`);
+  ok(`${p.id}: on ${t.from}, by his car at the kerb, the bright dot of its inside is there to touch, and "${into}" stands in "Đi đâu"`, a.dot && a.dot.shown && !a.hides && a.car && a.dist < 60 && a.s[2] < 1 && a.s[0] > 8 && a.s[0] < a.w - 8 && a.s[1] > 8 && a.s[1] < a.h - 8 && a.id === p.id && a.row.includes(into), `${a.dist.toFixed(0)} m off, at ${a.s.slice(0, 2).map(Math.round).join(', ')} of ${a.w} × ${a.h}; ${(a.row || []).join(' · ')}${a.hides ? '; HIDDEN by ' + a.hides : ''}`);
   await page.mouse.click(a.s[0], a.s[1]); const inn = await arrive(page, `/places/${i.scene}`), day = inn ? await page.evaluate(() => new URL(location.href).searchParams.get('at')) : null;
   ok(`${p.id}: a touch on the dot opens the inside's own page, of that day`, inn && whenOf(day, TZ).when === t.from, day || 'NOT there');
   if (inn) {

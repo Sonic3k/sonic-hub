@@ -3877,11 +3877,13 @@ def kerb_spot(place, roads, S, tiles):
                 src='the bake (world.py kerb_spot): the kerb of %s on the place\'s side, nearest its point, clear of crossings by %.0f m' % (r['name'], KERB_CLEAR)), None
           # (the places the atlas gives spots; main() adds those the bake finds a kerb for)
 DOOR_FAR, DOOR_OUT, DOOR_EDGE = 50.0, 0.25, 3.0
+DOOR_OVER = (12.0, 3.0)                                # a dot farther than this from where he stands hangs this high
 def front_door(W, place, spot):
     """(B3) where the bright dot of a place's inside hangs when no picture shows its door (atlas: `door` null): on the front of the building
     its point lies in (else the nearest within 30 m) — of the walls that face him as he stands by his car, the spot nearest the
     place's point — a guess, said so in the atlas; too far off to be touched from the kerb (DOOR_FAR), it hangs over the walk's
-    back edge beside him instead, on the place's side → [x, 1.5, z]"""
+    back edge beside him instead, on the place's side → [x, y, z]: y a man's eye's height, or, on a front that lies behind a car park,
+    over the roofs of what is parked before it (DOOR_OVER: hidden by them, it could not be found)"""
     P = xz_of(place['at']); F = spot['foot'][:2]; best = None
     for tg, nd in W.ways.values():
         if tg.get('building') in (None, 'no', 'roof'): continue
@@ -3900,7 +3902,7 @@ def front_door(W, place, spot):
             if (F[0] - q[0]) * n[0] + (F[1] - q[1]) * n[1] <= 0 or SLine([q, F]).crosses(g): continue
             d = math.hypot(q[0] - P[0], q[1] - P[1])
             if hit is None or d < hit[0]: hit = (d, q)
-        if hit and math.hypot(hit[1][0] - F[0], hit[1][1] - F[1]) <= DOOR_FAR: return [round(hit[1][0], 2), 1.5, round(hit[1][1], 2)]
+        if hit and math.hypot(hit[1][0] - F[0], hit[1][1] - F[1]) <= DOOR_FAR: return [round(hit[1][0], 2), DOOR_OVER[1] if math.hypot(hit[1][0] - F[0], hit[1][1] - F[1]) > DOOR_OVER[0] else 1.5, round(hit[1][1], 2)]
     w = spot['walk']; back = w[len(w) // 2:]; m = min(back, key=lambda q: math.hypot(q[0] - F[0] - (P[0] - F[0]) * 0.02, q[1] - F[1] - (P[1] - F[1]) * 0.02))
     u = unit(P[0] - F[0], P[1] - F[1]); return [round(m[0] + u[0] * 0.3, 2), 1.5, round(m[1] + u[1] * 0.3, 2)]
 # ── bridges: how a bridge meets what is under it ──

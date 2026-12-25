@@ -44,9 +44,9 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   const rdj = f => JSON.parse((AT_FS).readFileSync(new URL(f, import.meta.url))), DRV = rdj('./data/driving.json');
   const KEYS = Object.fromEntries(ATL.places.filter(p => p.region === 'south-bay' && p.level >= 1).map(p => [p.id, (DRV.places[p.id] || {}).key || p.id]));
   const listed = JSON.parse((await import('fs')).readFileSync(new URL('./world/routes.json', import.meta.url))), PLACES = Object.keys(KEYS);
-  // (B3) a route to a place outside the ground (atlas `far`) is `edge` 'out': no spot and no stall at its end, the road goes on; one from there is 'in': no spot at its beginning
+  // (B3) a route to a place outside the ground (atlas `far`) is `edge` 'out': no spot and no stall at its end, the road goes on; one from there is 'in': no spot and no stall at its beginning, he is on the road already
   const isFar = id => !!(ATL.places.find(p => p.id === id) || {}).far, ends = r => r.edge === 'out' ? isFar(r.toPlace) && !r.toSpot && !r.park : !isFar(r.toPlace) && r.toSpot && r.park && Number.isFinite(r.park.x) && Number.isFinite(r.park.a) && r.park.eye;
-  const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && (r.edge === 'in' ? isFar(r.fromPlace) && !r.fromSpot : !isFar(r.fromPlace) && r.fromSpot) && r.via && ends(r) && r.start && Number.isFinite(r.start.x);
+  const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && (r.edge === 'in' ? isFar(r.fromPlace) && !r.fromSpot : !isFar(r.fromPlace) && r.fromSpot) && r.via && ends(r) && (r.edge === 'in' ? !r.start : r.start && Number.isFinite(r.start.x));
   const named = r => [...hotel, ...home, ...out].some(q => q.id === r.id) || new RegExp(`^${KEYS[r.fromPlace]}-${KEYS[r.toPlace]}(-[a-z]+)?(-${r.toSpot})?$`).test(r.id);
   // held (data/world.py audit): built but not offered — none of them in routes.json or routes/, each with why
   const held = JSON.parse((await import('fs')).readFileSync(new URL('./world/index.json', import.meta.url))).held || [];
