@@ -10,7 +10,7 @@ import fs from 'fs';
 import zlib from 'zlib';
 
 const here = f => new URL(f, import.meta.url), size = f => { try { return fs.statSync(here('./world/b/' + f)).size; } catch { return 0; } }, HOURS = ['sang', 'chieu', 'toi'];
-const CEIL = { calls: 420, tris: 1.0e6 };                                         // (what a frame may cost in its courts and before its gate, the city round it)
+const CEIL = { calls: 420, tris: 1.05e6 };                                         // (what a frame may cost in its courts and before its gate, the city round it)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const head = f => { const b = zlib.gunzipSync(fs.readFileSync(here('./world/b/' + f))); return JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString()); };
 const inTime = (q, d) => (!q.from || q.from <= d) && (!q.to || d <= q.to + '~'), setsOn = (B, d) => [...new Set(B.glow.map(q => (typeof q === 'string' ? { set: q } : q)).filter(q => inTime(q, d) && !q.near).map(q => q.set))], NEAR = vanMieu.glow.filter(q => q.near);      // (near: what one sees from close by only)

@@ -1,0 +1,2061 @@
+# Phố Kim Mã, front by front, from Nguyễn Thái Học's end west to Cầu Giấy. s: metres along the street's line, distances from that line, both as the pictures of 1 and 4/2017 have them (west of 1890: 10/2018)
+# (between s 1580 and 1662 the crossing with Liễu Giai stands in shapes of its own: buildings/lieu-giai)
+# the ground, written by the readers of each stretch (roadways, belts and lawns, the lower street, the mouths of side streets, lines, poles, lamps, what stands parked)
+
+#
+# DISTANCES. The fronts' distances here come from crossing the rays of two pictures of one drive (the strips join at every tick on these planes); top.py agrees with them within 1 m.
+# Kerbs and belts lie lower than that: the car's camera stood 2.86 m over the roadway, not 2.55, so top.py shows them some 12 % too near the car that took the picture (the same kerb
+# seen from both drives gives this; so does the width: each roadway is three lanes, 10.3-10.5 m, top.py shows 9.3). In the sections below the first figure is put right, [in brackets] what top.py shows.
+# Minus = left (south) of the line, plus = right (north). s 0 is the east end; right of the line s runs from right to left as one looks at the houses.
+#
+# crossing 157-198: the belt ends at 163.5 (red tiles from 157 on, two masts); blue and white plastic barriers across the opening at +2.2 to +3.2 from 164 to 190; the belt begins again at 198
+#   south mouth (a street 11 m wide): its kerbs leave this street's at 163 and 191 and run in at 176-187 where they are 18 m from the line; a zebra crossing over it at -12 to -15
+#   north mouth: the east kerb turns away at 146 (+13.6) and is at 155, +24; the west kerb comes from 178.5, +25 to 194, +13.6; between them a small island 157.5-164, +13.8 to +16.5, kerb painted red and white
+#   zebra crossings: over the north roadway at 158-162, over the north mouth at +14 to +19 from 163 to 176
+# opening 298.5-329: no belt, both roadways one surface (cars turn back here); a zebra crossing over both at 300-303
+# (640-720: the two drives put belt and strip 1.2 m apart sideways; the middle is given, good to 0.6 m)
+# (480-640 no picture; both ends see the same: two roadways, the belt between them with the row of old trees, tiles in the east, lawn in the west)
+# crossing 720-760, all one surface: south mouth 718.5 to 738 where the fronts end (its road 720 to 736, a zebra crossing over it at -20.5 to -25); north mouth between kerbs 744 and 757, its zebra crossing at +25 to +27.5
+#   zebra crossing over the second street at 716-720; a lawn 724-745, +26 to +36 on the north side with the wall round it; a square of grey six-sided tiles 757-768, +24 to +36
+#               a narrow walk of pink tiles to +16.2, second street, kerb +24.2 [+23.8], pavement, garden strip from +28, fence +30.2
+#
+# booth 133.2 left 15.2
+# booth 675 right 30
+# booth 763 right 7.2
+# booth 842 right 28.5
+# parked: motorbikes in one row nose to the shops on both pavements wherever there are shops (south 19-126, 278-318, 322-343, 350-496, 640-712; north 0-47, 82-155, 186-216, 238-292, 300-345, 350-516), about 1.5 a metre;
+#   cars half on the north pavement at 137-142, 253, 299, 420-436, along the kerb of the second street 664-682 (a lorry, cars), a yard full of cars behind the fence 776-805
+# a white line is painted along the pavements 1.5-2 m before the shops, the limit for the motorbikes
+# THE GROUND. True distances, as in the sections (kerbs 0.6-1 m farther out than top.py shows them at a camera height of 2.55; with h=2.86 it shows these). What stands between the roadways and is not
+# given as belt or green is paved like the walks, with small six-sided blocks of a dull red: the belt's noses at 9-16 and 157-163.5, the belt from 347 to 480, the strip 652-721.
+# 480-614 is not on any picture: the straight between both ends (# guess).
+lay walk 0:-15.2:22.4 12:-14.2:22.4 14:-13.1:22.4 16.5:-13.1:22.4 16.7:-13.1:20.8 24:-13.1:20.8 27:-14.2:20.8 35:-13.7:20.8 37:-13.7:21.6 48:-14.1:21.4 53:-13.7:20.6 58:-13.7:20.2 68:-13.7:20.4 71:-13.6:19.4 88:-13.6:19.0 93:-14.6:18.9 98:-13.7:18.7 109:-13.6:17.8 116.4:-12.5:17.8 130.3:-15.0:17.9 130.5:-33.4:17.9 138.9:-33.4:18.2 145:-33.4:20.7 147.3:-33.4:22.1 155.5:-33.4:28.1 155.7:-33.4:33.4 178.5:-33.4:33.4 178.6:-33.4:32.9 182:-33.4:26.9 188.6:-33.4:22.3 192:-33.4:20.7 197.2:-33.4:20.2 197.4:-17.4:20.2 204.7:-16.8:18.7 226:-15.2:20.0 237:-14.1:19.4 246:-13.1:19.5 253.2:-13.1:19.5 253.4:-13.7:19.5 261.9:-13.6:19.6 262.1:-12.3:19.6 268:-12.3:19.0 271:-12.3:18.2 273:-12.3:18.1 278:-13.2:18.0 284:-13.6:19.0 306:-13.4:19.7 312:-14.0:19.6 326:-14.0:19.7 333:-14.1:18.2 340:-14.1:18.2 344:-13.7:18.3 361:-13.7:18.6 364:-12.8:18.7 396:-13.5:19.5 402:-12.8:19.6 414:-13.5:19.7 419:-13.3:19.7 424:-12.4:19.7 446:-13.2:20.7 459:-12.6:21.7 466:-12.2:22.6 475:-11.8:23.0 475.5:-11.8:21.1 490:-11.2:22.1 493:-11.5:22.7 497:-11.8:22.4 503:-12.2:20.4 624:-16.2:17.4 631.8:-16.5:18.9 638.2:-16.8:22.7 653:-18.7:28.8 665.3:-20.5:32.4 676:-21.2:32.5 703:-21.3:32.7 709.2:-25.2:32.7 713.8:-27.5:32.8 715.4:-31.7:32.8 715.6:-33.4:32.8 734.5:-33.4:32.9 734.7:-33.4:46.4 738.8:-33.4:46.4 739:-28.9:46.4 744.5:-27.2:46.4 760:-28.1:46.4 775.9:-28.3:46.4 776.1:-28.3:30.6 779.6:-28.4:30.6 779.8:-37.4:30.6 850:-37.4:30.6
+# south roadway (one way, eastward)
+lay road 0:-9.3:2.3 9.2:-9.1:2.3 11:-9:1.4 16:-8.7:1.1 30:-8.6:1.1 45:-8.4:1.2 60:-8.3:1.3 75:-8.2:1.2 90:-8:1.2 110:-7.9:1.2 130:-7.8:1.2 145:-7.6:1.3 157:-7.6:1.4 163.4:-7.7:1.5 163.6:-7.7:2.5 191:-8.9:2.5 198:-9:2.5 198.2:-9:1.7 205:-8.9:1.6 230:-9.1:1.6 245:-8.8:1.5 260:-8.7:1.3 280:-8.4:1.3 298.2:-8.5:1.4 298.4:-8.5:2.3 315:-8.8:2.3 328.9:-8.8:2.6 331:-8.7:2.3 338:-8.7:2.2 343:-9:.9 349:-9.8:.9 360:-10:.9 370:-10:.7 380:-9.8:.4 390:-9.5:.4 400:-9.1:.6 420:-9:.9 440:-8.9:1.2 455:-8.9:1.3 475:-8.7:1.5 480:-8.7:1.5
+lay road 480:-8.7:1.5 500:-8.9:1.3 560:-10.4:.9 598:-11.8:.3 615:-12.7:-.9 630:-13.6:-1.9 640:-14.3:-4.2   # guess
+lay road 640:-14.3:-4.2 645:-15.4:-5.5 650:-16.7:-6.7 655:-17.5:-7.5 660:-17.9:-7.8 670:-18:-7.9 700:-18:-7.9 710:-18.1:-7.9 717:-19:-7.8 720.6:-19.6:-7.1 721:-19.8:-6.5 745:-24:-6.5 757.8:-23.9:-6.4 758:-23.9:-6.6 764:-23.8:-7.2 770:-23.7:-9.9 776:-23.5:-10.1 785.4:-23:-10.2 786.6:-21.3:-10.1 800:-21:-10.2 850:-20.7:-10.1
+# north roadway (westward)
+lay road 0:2.3:13.9 9.2:2.3:14 11:3.6:13.8 16:3.4:13.7 30:3.3:13.7 60:3.5:13.8 90:3.5:13.8 120:3.5:13.7 145:3.6:13.7 157:3.6:13.8 163.4:3.6:13.9 163.6:2.5:13.9 191:2.5:13.7 198:2.5:13.6 198.2:3.3:13.6 205:3.2:13.3 230:3.3:13.5 245:3.2:13.6 260:3.2:13.7 280:3.2:13.8 298.2:3:13.9 298.4:2.3:13.9 315:2.3:13.8 328.9:2.6:13.6 331:3.5:13.5 338:3.5:13.3 345:3.1:13.2 360:3.6:13.7 370:3.8:14 380:4.1:14.4 400:4.1:14.6 420:4.6:14.8 440:4.7:15 455:4.8:15.1 475:5.1:15.4 480:5.1:15.4
+lay road 480:5.1:15.4 500:4.7:15.2 560:4.3:14.6 598:3.7:14 614:2.5:13.9 624:1.9:13.8 630:1.6:14.5 636:.6:16.8 639.9:-.3:18.2   # guess
+lay road 640:-.4:8 645:-1.4:8 650:-2.8:8 652:-3.1:9.8 654:-3.4:7.9 657:-3.7:7.3 660:-3.9:7.1 670:-4.1:6.9 680:-4.1:6.8 690:-4.5:6.6 700:-5.5:6.4 712:-6.1:6.3 719.5:-6.3:6.4 721:-6.5:7.5 757.5:-6.3:7.5 759:-6.1:6.4 761:-6:4.6 764:-5.9:3.6 768:-6.2:3.3 776:-6.4:3.4 800:-6.4:3.5 850:-6.4:3.6
+# the second street north of it, a little lower (from 760 on about 1.1 m)
+lay road 640:8:18.2 645:8:19 646.3:8:19.4 652:9.9:23.6 656:9.8:23.9 660:9:24.1 670:8.5:24.4 690:8.2:25 712:7.9:25.3 720:7.9:25.6 721:7.5:25.7 737:7.5:26.2 744:7.5:26 756:7.5:24.6 757.8:8:24.3 759:10:24.2 760.5:12.5:24.2 763:15:24.2 767:16.3:24.2 772:16.3:24.2 850:16.1:24.1
+# belts: bare earth under clipped hedges and young trees; west of the crossing worn grey cement tiles
+lay belt 16:1.1:3.4 30:1.1:3.3 60:1.3:3.5 90:1.2:3.5 120:1.2:3.5 145:1.3:3.6 157:1.4:3.6
+lay belt 198.2:1.7:3.3 205:1.6:3.2 230:1.6:3.3 260:1.3:3.2 280:1.3:3.2 298.2:1.4:3
+lay tiles 758:-6.6:-6.4 764:-7.2:-5.9 770:-9.9:-6.2 776:-10.1:-6.4 800:-10.2:-6.4 850:-10.1:-6.4
+# a little island in the north side street's mouth, its kerb painted red and white
+lay road 157:13.8:19 164.6:13.8:19
+lay belt 157.6:14.1:14.7 159:14.1:16.8 162:14.1:18.7 163.8:14.1:15.6
+# lawns: the belt again (329-347; west of about 540 with clipped bushes round the old trees' feet), the corner before the long red wall, the slope between the rubble wall and the second street
+lay green 329.2:2.5:2.9 331:2.3:3.5 338:2.2:3.5 343:.9:3.2 347:.9:3.2
+lay green 540:1:4.4 560:.9:4.3 598:.3:3.7 615:-.9:2.5 630:-1.9:1.6 640:-4.2:-.4   # guess
+lay green 640:-4.2:-.4 645:-5.5:-1.4 650:-6.7:-2.8 655:-7.5:-3.5 660:-7.8:-3.9 670:-7.9:-4.1 680:-7.9:-4.1 690:-7.9:-4.5 700:-7.9:-5.5 709:-7.9:-6
+lay green 726:28.5:32.3 728:26.9:32.3 734.4:27:32.3 734.6:27:44 737.5:28.2:44 741:31:44 744.5:35.5:44 748:43.5:44
+lay green 759.8:8.7:9.5 761:8.7:12 763.5:8.7:13.6 767:8.7:14.2 850:8.7:14.1
+# the garden strip before the north fence: bushes and fan palms, from 812 on bare earth and leaves
+lay green 776.2:28:29.9 805.5:28:29.9
+lay green 811.5:28:29.9 831:28:29.9
+lay green 842:28:29.9 850:28:29.9
+# side streets
+mouth left 48-52.7 to=15 r=1 alley
+mouth left 174.3-188.6 176.8-187.3 to=30 r=8
+mouth left 343.6-346.4 to=16 r=1 alley
+mouth left 719.3-744 719.5-736 to=32 r=3
+mouth left 780-785.4 to=37 r=2
+mouth right 47.3-50.9 to=24 r=1 alley
+mouth right 150-190 159-175.5 to=32 r=5
+mouth right 198.3-204.5 to=28 r=1 alley   # the way in to the car park of the glass tower
+mouth right 646.3-652.1 to=40 r=2 alley
+mouth right 742-755.6 751-757.5 to=44 r=4
+mouth right 832-841 to=29.6 r=2
+# painted lines: broken ones between the lanes, one unbroken along either side of the belts
+line dash .13 18:-5.5 160:-5.3
+line dash .13 18:-2.4 160:-2.1
+line dash .13 200:-3.3 297:-3.3
+line dash .15 345:-4.8 360:-4.7 380:-4.5 440:-4.1 480:-4
+line dash .13 642:-10.1 650:-11.3 657:-12.3 665:-12.9 716:-13
+line dash .13 765:-14.8 790:-15.6 850:-15.6
+line dash .13 17:9.35 157:9.2
+line dash .13 165:9.2 185:9.1
+line dash .13 200:8.6 298:8.5
+line dash .13 332:8.8 360:9.7 380:10.3 480:10.5
+line dash .13 641:7.2 648:5 660:4 684:3.4 716:3.2
+line dash .13 684:.1 716:0
+line dash .13 786:-1 850:-1
+line dash .13 703:10.5 717:10.5
+line dash .13 703:14.5 717:14.5
+line dash .13 703:18.2 717:18.2
+line dash .13 768:20.1 850:20.1
+line solid .15 17:.75 30:.75 60:.95 90:.85 120:.85 145:.95 157:1.05
+line solid .15 200:1.35 230:1.25 260:1 297:1.05
+line solid .15 350:.5 365:.4 380:.05 395:.2 440:.85
+line solid .18 17:3.75 30:3.65 60:3.85 120:3.85 157:3.95
+line solid .18 200:3.6 230:3.65 260:3.55 297:3.4
+line solid .18 331:3.85 345:3.45 360:3.95 380:4.45 400:4.45 420:4.95 455:5.15 480:5.45
+line solid .15 640:0 645:-1.1 650:-2.4 660:-3.5 680:-3.7 690:-4.1 700:-5.1 718:-5.8
+line solid .15 655:7.1 660:6.75 690:6.25 719:6
+line solid .15 786:-10.4 850:-10.4
+line solid .15 786:-6.05 850:-6.05
+line solid .15 770:3.05 850:3.25
+# hedges on the belt, 0.7-1 m high: light green, dark red between 121-126, 216-219 and 240-259
+shrubs 23.5:2.2 41:2.3
+shrubs 53:2.4 78.5:2.4
+shrubs 93.5:2.3 118:2.3
+shrubs 121:2.4 126:2.4
+shrubs 130:2.4 157:2.5
+shrubs 197.5:2.5 201:2.4
+shrubs 216:2.5 277:2.3
+shrubs 279:2.3 287.5:2.2
+shrubs 291:2.1 296:2.1
+# movable barriers of blue and white plastic, 1 m high, close the crossing at 164-190
+rail 164.2:2.2 177.5:2.5
+rail 178.5:3.7 190.5:3.2
+# grey concrete poles with black cables: along the north pavement; two bundles cross the street, at 195 and (falling slantwise) 346-368; two double poles on the lawn
+poles 10.1:15.6 54:15.5 75.4:15.6 97.8:15.4
+poles 195:15 196.5:-10.8
+poles 346:-10.8 368:3.5
+poles 781.1:-24 781.3:-7.5
+poles 779.2:13 809.9:12.8
+# street lamps: a green steel post 8-10 m high, one long slanting arm over the roadway, a small white globe at 4 m over the pavement
+lamps arm 31:15.4 57.8:15.3 88.3:15.5 133.4:15.9 194.4:15.2 216.3:14.7 250.8:15.4 282.9:15.2 324.8:14.7 351.7:15.4 383.3:15.7 412.4:16.1 450.6:16.4 478.2:16.6
+lamps arm 29.2:-10.5 130.8:-9.7 161:-9.8 195.2:-10.6 220.8:-9.8 251.7:-9.7 285.2:-10.2 323.7:-10 351.6:-10.8 414.2:-10 450.2:-10
+lamps arm 645:20 698.9:7.7 680:31 716.6:31 759.4:26 798.8:25.6 831:25.6
+lamps arm 774:4.6 805.5:4.6 837.1:4.6 772.3:-24.2 836.4:-23.7
+lamps globe 805.8:-23.9
+lamps two 160.2:16.2 718.6:7.9 765.5:4.7   # in truth masts 15 m high with a ring of six floodlights
+# (traffic lights and lane signs on steel masts with a long arm over the road: 12 right 2.6, 107 right 16, 161 right 1.9, 162.5 right 18.3, 186 left 10, 190.3 left 12, 699 left 5.8, 721 left 7, 765 right 5.4, 773 left 8.5, 783 left 8.5, 765.3 left 24.2)
+# cars that stand
+cars 134-147 12.4 0 step=6.2 p=1
+cars 251-257.5 13.6 0 step=6 p=1
+cars 264.5-270 -10.8 0 step=5 p=1
+cars 296.5-304.5 13.9 0 step=5.5 p=.8
+cars 419.5-437 14.2 0 step=7 p=.9
+cars 660-684 24 0 step=6.6 p=.8
+cars 777-803 33.2 90 step=2.7 p=.85   # in the yard behind the north fence
+cars 779-782 27.3 90 step=2.8 p=1
+# motorbikes, nose to the shops
+bikes 7.5-47 -12 -86 p=.5
+bikes 53.5-77 -11.9 -86 p=.6
+bikes 84-97 -12.3 -84 p=.45
+bikes 98-126 -11.6 -86 p=.55
+bikes 279-317 -11.8 -86 p=.75
+bikes 322-343 -12.3 -86 p=.7
+bikes 347-396 -11.6 -86 p=.75
+bikes 397-478 -11 -86 p=.75
+bikes 478-496 -9.9 -86 p=.5
+bikes 641-650 -16 -80 p=.8
+bikes 651-660 -17.6 -84 p=.8
+bikes 660-703 -19.3 -86 p=.85
+bikes 704-713 -23.2 -70 p=.7
+bikes 3-16 20.3 86 p=.4
+bikes 17-47 19 86 p=.55
+bikes 58.5-70 18.5 86 p=.5
+bikes 83-121 16.8 86 p=.55
+bikes 126-139 16.4 86 p=.5
+bikes 146-150 20.7 52 p=.6
+bikes 150-155 23.7 52 p=.6
+bikes 187-197 19.2 100 p=.5
+bikes 205-216 17.2 86 p=.5
+bikes 234-247 17.8 86 p=.6
+bikes 249-268 17.8 86 p=.8
+bikes 283-300 17.4 86 p=.5
+bikes 304-319 18 86 p=.45
+bikes 322-349 16.8 86 p=.7
+bikes 350-388 17 86 p=.75
+bikes 390-424 17.9 86 p=.75
+bikes 437-452 18.9 86 p=.75
+bikes 452-462 19.9 86 p=.75
+bikes 462-475 21 86 p=.75
+bikes 476-516 19.2 86 p=.85
+bikes 653-664 28.4 82 p=.7
+
+side right 19
+front 0:22 16.5:22 16.7:20.4 35:20.4 37:21.2 47:21.2 51:20.3 58:19.8 68:20 71:19 82:18.7 94:18.5 103:18 109:17.4 126:17.4 138.9:17.8 145:20.3 147.3:21.7 155.5:27.7 178.6:32.5 182:26.5 188.6:21.9 192:20.3 198:19.7 204.7:18.3 209:18.7 216:19.2 226:19.6 234:19 262:19.2 268:18.6 271:17.8 278:17.6 284:18.6 292:18.8 298:19.3 303:19.4 310:19.2 326:19.3 333:17.8 350:17.9 360:18.2 372:18.6 384:18.7 392:19 400:19.2 424:19.3 437:19.7 444:20.2 452:20.7 459:21.3 465:22.1 475:22.6 475.5:20.7 482:21 489:21.5 493:22.3 497:22 503:20 510.6:19.6 516.5:19.6 614:17.4 624:17 631.8:18.5 638.2:22.3 642.6:24.2 652.8:28.3 665.3:32 734.5:32.5 757:30.2 850:30.2
+0-2.9        1/5.8  #93826f g_lattice             u_win         t_hip    r=clay b=pho
+2.9-4.9      1/7.3  #a0978b g_house               u_win         t_flat
+4.9-9.6      1/7.6  #cbbfa6 g_lattice+g_pho       u_balus       t_neo    b=pho # a stamp cutter's and a bright yellow bread kiosk under one curved balcony
+9.6-11.9     2/7.9  #cdb086 g_silk                u_balus       t_tin    b=silk # a big sheet roof slants high over its terrace
+11.9-15      1/6.9  #a19a90 g_roller              u_tin         t_rail   b=silk
+15-16.6      0/3    #6f625a g_shop                -             t_hip    r=tin b=pho
+16.6-19.3    3/15.7 #a5b9d6 g_glass               u_board,u_iron t_parapet b=glass
+# alley 19.3-21.1
+21.1-26      5/23.8 #64859a g_cafe                u_alu,u_alu,u_alu,u_win,k_open t_flat b=cafe
+26-30.5      1/7.2  #d2d1cd g_roller+g_glass      u_inox        t_flat
+30.5-35.1    5/22.6 #c9baab g_glass               u_blue,u_blue,u_win,u_iron t_ped b=glass
+36-47.2      3/13.3 #cfcecb g_glass+g_glass+g_glass u_glass,u_board t_flat b=glass # a white cube, only the two lower floors of glass
+# alley 47.2-51
+51-53.6      0/5    #8d9096 g_shop                -             t_flat   b=silk
+54-58        3/11.2 #cdaba3 g_roller              u_board,u_balus t_neo  b=glass
+58.2-68.7    0/5.8  #bfb0a0 g_glass+g_glass+g_glass -           t_flat   b=glass # sports shoes; purple posters on both sides of the glass
+68.7-71.4    1/8    #98938b g_roller              u_bare        t_flat   b=shop
+71.4-74.8    1/8    #98938b g_folding             u_bare        t_flat   b=pho # ice cream, green board
+74.8-79.4    0/4.9  #6f6b67 g_lattice+g_lattice   -             t_hip    r=clay b=work
+79.4-82.5    3/13.2 #d4bf92 g_silk                u_shut,u_iron t_neo    b=silk
+82.5-85.9    4/17.2 #a1a9b2 g_roller              u_board,u_glass,u_alu t_rail
+85.9-89.4    3/14   #d2b778 g_glass               u_glass,u_shut t_tin   b=glass
+89.4-91.2    4/13.7 #d4ccb5 g_silk                u_board,u_win t_flat   b=silk # a red board on its roof to 17.5 m
+91.2-94.6    2/12   #2f9f70 g_glass               u_win         t_ped    b=glass
+# alley 94.7-97 (a blue board hangs over its mouth)
+97.1-100.5   3/11.6 #aaa8a1 g_roller              u_board,u_alu t_tin    b=tin
+100.5-103.7  3/11.6 #a5a19a g_folding             u_board,u_alu t_tin    b=work
+103.7-107.3  3/12   #67635f g_glass               u_board,u_win,u_cage t_tin b=work
+107.3-110.7  3/13.9 #d5a189 g_tin                 u_win,u_win,u_alu t_tin b=tin # rubbish bins for sale
+110.7-113.7  3/12.2 #b3b3ae g_shop                u_alu         t_tin    b=shop
+113.7-116.5  3/11.4 #aeaba7 g_glass               u_board       t_tin    b=glass
+116.5-120.3  4/17   #d8c199 g_roller              u_win         t_tin    b=work
+# a house going up behind black netting, green sheet at its foot (what stood there before is a guess)
+120.3-127.7  2/8    #b9ab92 g_shop+g_glass        u_win         t_flat   -2013
+120.3-127.7  7/25   #43484b g_sheet+g_roller      b_net         b_top    2014-
+127.7-133.5  3/14   #bfc5cb g_shop                u_arch        t_rail   b=shop # tea; a steel and glass shed on its terrace
+133.5-138.9  4/17   #bdab96 g_glass               u_glass,u_board t_tin  b=glass # phones; two great boards, a red one from 8 to 12.8 m and a white one over it
+138.9-144.9  4/16.8 #d9ce97 g_house+g_glass       u_alu,u_alu,u_win,u_board t_flat b=glass # turns round the corner; an advertisement from 10 to 17 m
+144.9-147.3  2/9.5  #bfb8a8 g_roller              u_win,u_balus t_flat   b=work
+147.3-155.5  4/17   #cfbaaa g_folding+g_shop      u_iron,u_balus,u_board t_flat b=work # its roof edge is at 10.2 m, above it an advertisement to 17 m
+# alley 155.5-178.6 no lane but a side street with two roadways, 18 m wide between the houses; at the kerb its mouth is 146-194
+# (the corner beyond it: three fronts stand aslant, facing the crossing)
+178.6-182    7/25   #cbc1a8 g_glass               u_iron        t_tin    b=glass
+182-186      4/14.1 #cb4a86 g_glass               u_board       t_flat   b=glass # a hat shop, all magenta
+186-188.6    5/17.4 #cb4a86 g_glass               u_glass       t_neo    b=glass
+188.6-191.7  3/12.5 #b5b3a6 g_tin                 u_board,u_board,k_open t_tin b=tin # rubbish bins; green and white boards over two floors
+191.7-197.9  1/7.7  #c08f7b g_silk+g_silk         u_tin         t_flat   @20-25.5 b=silk # its upper floor of ribbed sheet, an orange board on it
+191.7-197.9  3/12.3 #d2d2cd g_house+g_house       u_alu         t_tin    @25.5-34
+# the way in to a glass tower that stands behind the front row
+195.4-214    10/37  #7fa7b0 o_lobby+o_lobby+o_lobby+o_lobby u_blue t_flat @29-48 around b=pho
+# alley 198-204.7
+204.7-208.7  3/14   #cfcfcc g_silk                u_glass,u_glass,u_alu t_tin @18.3-28.5 b=silk
+208.7-213.3  5/20.3 #b0b1b2 g_silk                u_board,u_alu t_neo @18.8-28.5 b=silk
+213.3-215.6  2/9.2  #c2c2bb g_shop                u_alu         t_balus @19-28.5 b=shop
+215.6-233.3  3/14   #645a54 o_lobby+g_hotel+o_lobby+o_lobby o_flat  t_flat   b=hotel # brown stone, stairs and two round pillars in the middle, ways down for cars left and right
+215.6-231.5  11/39.5 #dedad1 o_lobby+o_lobby+o_lobby+o_lobby o_flat t_flat  @21.5-42 b=hotel # the hotel's tower over it: cream with small windows, brown edges, a strip of blue glass at the west end
+233.3-237.8  4/15.4 #bdc1c2 g_shop                u_board,u_balus t_ped  b=work
+238-243      1/8.6  #92877a g_silk+g_silk         k_open        t_tin    b=silk
+243-248.1    2/9.3  #d5d1c4 g_silk+g_silk         u_win         t_flat   b=silk
+248.1-266.8  2/10   #dd9a35 g_glass+g_glass+g_glass+g_glass u_board t_flat b=glass # phones; a long black board in a yellow frame
+266.8-269.8  0/4    #a3a898 g_lattice             -             t_flat   b=shop
+269.8-273    0/4.6  #ad9da0 g_silk                -             t_flat   b=silk
+273-277.6    4/16.9 #46949c g_silk                u_tin,u_blue  t_rail   b=silk
+# a narrow tower going up behind black netting (what stood there before is a guess)
+277.6-282.9  1/6.5  #b7ad99 g_shop                u_win         t_flat   -2013
+277.6-282.9  8/27   #4d4e45 g_sheet               b_net         b_top    2014-
+282.9-287.6  0/6.4  #ad3a40 g_silk                -             t_flat   b=silk
+287.6-292    1/6.6  #7f7f82 g_glass               u_board       t_flat   b=glass
+292-298.9    1/8.1  #dfddd9 g_glass+g_glass       u_board       t_rail   b=glass # plants under a trellis on its roof
+298.9-303    2/10.8 #94979a g_glass               u_board,u_alu t_flat   b=glass
+303-307.2    5/20   #5b5660 g_shop                u_board,u_win,u_board t_rail b=work
+307.2-310.3  5/21   #757d86 g_glass               u_glass       t_flat   b=glass # a tall empty metal frame, black panes in it
+310.3-316    4/16.9 #afbecc g_glass+g_glass       u_glass,u_inox t_tin   b=glass
+316-319.6    3/13   #bcc8d6 g_silk                u_glass,u_glass,u_win t_neo b=silk
+# alley 319.6-320.8
+320.8-325    3/13.7 #989583 g_glass               u_shut,u_shut,u_tin t_neo b=glass
+325-329.2    2/11.4 #d6d7d4 g_cafe                k_open        t_tin    b=cafe # open terraces in a white steel frame, a round sign 3 m wide on top
+329.2-334.6  1/7.5  #857c71 g_glass+g_glass       u_alu         t_tin    b=glass
+334.6-337.4  0/5    #c0914f g_shop                -             t_hip    r=tin b=shop
+337.4-341    4/17.3 #c1c2c0 g_silk                u_alu         t_rail   b=silk
+341-350.5    1/9    #dcdae0 g_glass+g_glass+g_glass u_board     t_flat   b=glass # over the sign two white frames filled with hanging green
+350.5-359.5  1/7.7  #cbc9c3 g_glass+g_glass+g_glass u_win       t_rail   b=glass # before its upper floor an empty steel frame 10.6 m high (in January it carried a front of black and white pattern)
+359.5-363.8  4/17.3 #3a3c42 g_glass               u_glass,u_glass,u_board t_flat b=glass
+363.8-367.4  2/11.5 #d7d7d5 g_shop                u_board       t_flat   b=shop
+367.4-370.8  3/12   #dccdb8 g_glass               u_board,u_board,u_iron t_neo b=glass
+370.8-375    3/11.9 #aca498 g_shop                u_board,u_board,k_tin t_tin b=shop
+375-379.6    2/10   #cccdca g_glass               u_glass,k_open t_hip   r=tin b=glass
+379.6-383.8  3/15.8 #dadbdc g_glass               u_glass,u_glass,u_board t_flat b=glass # wedding pictures
+383.8-388.2  3/13.8 #d3bd8a g_silk                u_shut        t_hip    r=tin b=silk # wide eaves, green shutters
+# alley 388.2-390
+390-396.2    2/11.3 #bcc2c4 g_silk+g_silk         u_glass,u_alu t_flat   b=silk
+396.2-400    3/13.8 #cdcbc6 g_glass               u_board,u_alu t_ped    b=glass # watches
+400-408      4/17.6 #dedad2 g_silk+g_silk         u_glass,u_glass,u_alu t_villa r=steep b=silk
+408-410.4    3/13   #b0aca2 g_shop                u_cage        t_tin    b=glass
+410.4-413    3/14.2 #958d7f g_roller              u_win,u_arch,u_tin t_flat
+413-415      3/12.2 #40414a g_roller              u_board       t_flat   b=glass
+415-419.2    4/16.4 #c83d40 g_shop                u_board,o_flat t_rail  b=shop # red panels with one upright strip of glass
+419.2-423.7  0/5.2  #bdc4c8 g_shop                -             t_flat   b=shop # signs of two telephone companies
+423.7-436.5  7/26.5 #ddd4bf g_glass+o_lobby+g_glass u_glass     t_balus  b=glass # a clinic of cream stone: tall panes with curtains, a frieze of flowers in relief at 12 m, wide steps
+436.5-440.6  3/14   #d6d3c7 g_glass               u_board,u_win t_tin    b=glass
+440.6-443.8  3/13.7 #d0cecb g_glass               u_board,u_iron t_rail  b=glass # plants and a trellis on its roof
+443.8-447    3/15   #aed2a9 g_glass               u_board,u_win t_tin    b=glass
+447-450.7    4/16.7 #d8bb85 g_glass               u_iron        t_flat   b=shop
+450.7-454.3  3/14.4 #d4cacb g_glass               u_board,u_balus t_ped  b=glass # red doors behind round balconies
+454.3-458.5  5/19.8 #4d5154 o_lobby               u_board,u_blue t_tin   b=glass # green glass in a dark frame
+458.5-461.4  3/13.9 #cfcfcb g_glass               u_glass,u_alu,u_cage t_flat b=glass
+461.4-465.6  3/15.8 #d5c8a2 g_glass               u_win,u_balus t_tin    b=glass
+465.6-469.4  4/15.9 #dbd8d3 g_silk                u_glass,u_glass,u_board t_neo b=silk
+469.4-472    4/16   #b9ada3 g_shop                u_balus       t_neo    b=shop
+472-475.4    4/15.6 #44685a g_cafe                u_iron        t_hip    r=old b=cafe # dark green wood, a little Chinese roof
+# (475-516 read aslant from the last pictures at s 466: edges to 1 m)
+475.4-482.4  2/11   #c5b08b g_glass+g_shop        u_win         t_tin    b=glass # telephones, signs and stalls before it
+482.4-489.3  2/10.8 #d1c4a6 g_shop+g_lattice      u_win,u_balus t_neo    b=shop
+489.3-493    4/14.3 #d5d9da g_glass               u_glass       t_rail   b=tin # shelves of household wares behind glass on every floor
+493-497      0/5    #cfcaca g_shop                -             t_flat   b=shop
+497-503      3/14.2 #e09ab0 g_glass+g_glass       u_win,u_win,k_open t_neo b=glass # pink and white
+503-510.6    3/14.8 #d5525e g_glass+g_glass       u_win,u_alu,k_open t_neo b=glass # red below, pink above
+510.6-516.5  3/13.6 #d6dadd g_glass               u_alu,u_alu,k_open t_tin
+keep 516.5-614
+# (614-642 read aslant from the first pictures after the gap, at s 661 and 673)
+614-623.6    4/16.4 #c9ccca g_glass+g_glass       o_flat        t_flat   b=glass
+623.6-631.8  3/13.6 #c6c3b8 g_roller+g_shop       u_alu         t_tin    b=shop # toys
+631.8-638.2  3/13.2 #d3dae4 g_glass+g_shop        u_glass,u_board t_flat @20.3-28.5 b=glass # pianos; white boards on blue
+638.2-642.6  0/4.4  #cda858 g_lattice+g_shop      -             t_hip    @23.3-28 r=tin b=pho
+631.6-646.1  4/16.2 #ddd5c1 g_pho+g_pho+g_pho     u_shut,u_shut,u_shut,k_open t_flat @29-43 around b=pho # the corner of a lane, rounded, green shutters, plants on every balcony (the line bends here: in truth 9 m wide)
+# alley 646.1-652.4
+652.8-665.3  3/15.9 #b8343c g_glass+g_glass+g_glass u_glass,u_board t_flat b=glass # phones; red, a black board from 9 to 15.5 m, stairs up to the door
+# a long wall of brick-red plaster with pillars, a spiked iron railing on it to 4 m, low red-tiled roofs behind; it ends at the side street in a lawn with three royal palms
+wall 665.3-734.5 w_wall  #bd705c h=3 @32.5
+# the wall goes round the corner and up along the side street, the lawn before it
+wall 734.5-779.5 w_wall #bd705c h=3 @32.5 turn=65
+672.8-676.3  0/2.4  #8fa3a0 g_booth               -             t_hip    @29.4-31.6 around r=tin # pale green sheet
+762-764.4    0/2.9  #d9c49a g_booth               -             t_hip    @6-8.4 around r=clay # a cream kiosk with louvres all round
+# the north side street's mouth, 744-757 at the kerb (a zebra crossing over it), then a square paved with grey six-sided tiles, 757-776
+# from here a garden strip of bushes and fan palms, behind it a low cream wall with an iron railing between cream pillars, cars parked in the yard behind
+wall 776-804.2   w_iron  #cfc3ab h=2.3
+wall 776-791     w_iron  #cfc3ab h=2.3 @30.2 turn=97 # the same fence going north along the square
+wall 804.2-807.4 w_wall  #a8a298 h=2.7
+gate 807.4-808.6 w_door  #4a4c4e
+wall 808.6-811.5 w_wall  #a8a298 h=2.7
+# an embassy: black sheet between cream pillars (one every 6.2 m: 811.5, 817.3, 823.5, 829.5, 835.5, 838.7), a railing over it to 3.4 m; the guard's box has a dark red roof; two glass cases with red posters by the gate
+wall 811.5-835.5 w_villa #d3c5a6 h=2.2
+gate 835.5-838.7 w_gate  #34383b
+wall 838.7-850   w_villa #d3c5a6 h=2.2
+841.1-842.9  0/2.4  #dfe1e0 g_booth               -             t_hip    @27.6-29.4 around r=tin
+776-812      5/17.5 #e1e4e6 i_win+i_win+i_win+i_door+i_win+i_win+i_win+i_win+i_win i_win t_flat @46-60 around # white blocks behind the trees of the yard
+828-850      2/12.4 #e2e4e1 i_win+i_win+i_door+i_win+i_win i_win,i_gal t_flat @44-57 around # the embassy itself, white; one house with what stands from 850 on
+# the trees of the north pavement; they stand far in, 3-4 m behind the kerb, their feet painted white (many bare in April)
+tree 3.4 bang-lang 9.5 @18
+tree 12.4 bang-lang 7.5 @18.5
+tree 17.1 sau 7 @18.5
+tree 21.2 sau 7.5 @16.5
+tree 26.3 sau 7.8 @17.3
+tree 30 bang-lang 6 @17
+tree 57.8 bang-lang 9.5 @17
+tree 69.5 bang-lang 6.5 @17
+tree 75 bang-lang 4.5 @15.5
+tree 82.4 sau 6.5 @16.5
+tree 89 bang-lang 6 @16.5
+tree 100.6 bang-lang 13 @16.5
+tree 111.3 bang-lang 8 @16.5
+tree 117.1 bang-lang 8 @16.5
+tree 128.9 sau 7 @16.5
+tree 151.7 sau 6 @21.5
+tree 186 bang-lang 6.5 @22.5
+tree 193.3 bang-lang 9.5 @15
+tree 197.7 bang-lang 9.5 @16
+tree 205 bang-lang 8 @14.6
+tree 216.1 bang-lang 6.5 @16.5
+tree 229.2 bang-lang 11 @16.6
+tree 235.6 sau 6 @15.5
+tree 243 bang-lang 11 @16.5
+tree 255 sau 8.5 @16.5
+tree 266 sau 8.5 @17.3
+tree 291.3 bang-lang 5.5 @16
+tree 298.4 bang-lang 8 @16.5
+tree 303.1 sau 13 @16.5
+tree 310.6 bang-lang 6.5 @16.5
+tree 328.8 bang-lang 6.5 @16.5
+tree 337.2 sau 7 @16.5
+tree 350.5 bang-lang 10.5 @16.5
+tree 356 sau 9 @16.5
+tree 359.3 sau 6 @16
+tree 367.5 bang-lang 9 @16.5
+tree 376 bang-lang 8.5 @16.5
+tree 396.5 bang-lang 12 @17
+tree 410.2 bang-lang 7 @16.5
+tree 420.6 bang-lang 9 @17
+tree 428.2 sau 6.5 @16.8
+tree 432.5 sau 6.5 @17
+tree 445.5 bang-lang 8 @17
+tree 461 bang-lang 7 @17.5
+tree 471.9 bang-lang 9 @18
+tree 476 bang-lang 10 @18
+tree 481 bang-lang 9 @17.7
+tree 494.6 sau 9 @17.8
+# on the belt in the middle: young small-leaved bang trees of about 8 m, slender, their boughs in tiers, trunks held by three wooden poles, one every 7 m over the hedges
+tree 13.7 bang-non 7.6 @2.5 2016-
+tree 20.2 bang-non 7.6 @2.5 2016-
+tree 26.3 bang-non 8 @2.5 2016-
+tree 33.9 bang-non 8 @2.5 2016-
+tree 41.7 bang-non 8 @2.5 2016-
+tree 47.7 bang-non 8 @2.5 2016-
+tree 55.2 bang-non 7.6 @2.5 2016-
+tree 61.3 bang-non 7.8 @2.5 2016-
+tree 69.4 bang-non 8.2 @2.5 2016-
+tree 75.3 bang-non 7.5 @2.5 2016-
+tree 82.9 bang-non 8 @2.5 2016-
+tree 89 bang-non 8.4 @2.5 2016-
+tree 97.1 bang-non 7.8 @2.5 2016-
+tree 103.2 bang-non 8.2 @2.5 2016-
+tree 110.8 bang-non 8.6 @2.5 2016-
+tree 118 bang-non 8 @2.5 2016-
+tree 124.6 bang-non 7.6 @2.5 2016-
+tree 131.9 bang-non 7.8 @2.5 2016-
+tree 138.7 bang-non 8.4 @2.5 2016-
+tree 145.8 bang-non 8.4 @2.5 2016-
+tree 152.4 bang-non 8.6 @2.5 2016-
+tree 197.8 bang-non 7.4 @2.6 2016-
+tree 205 bang-non 8.4 @2.6 2016-
+tree 211.5 bang-non 8.2 @2.6 2016-
+tree 218.9 bang-non 8.6 @2.6 2016-
+tree 225.7 bang-non 8.2 @2.6 2016-
+tree 232.9 bang-non 7.9 @2.6 2016-
+tree 239.7 bang-non 7.6 @2.6 2016-
+tree 246.3 bang-non 7.8 @2.6 2016-
+tree 253.9 bang-non 9 @2.6 2016-
+tree 261.2 bang-non 7.5 @2.6 2016-
+tree 267.8 bang-non 8.1 @2.6 2016-
+tree 274.6 bang-non 8.1 @2.6 2016-
+tree 281.5 bang-non 8.6 @2.6 2016-
+tree 289.1 bang-non 7.2 @2.6 2016-
+tree 296.5 bang-non 8 @2.6 2016-
+# from 329 on the belt is first grass, then (from 347 on) a pavement of small red tiles 3.5-4 m wide with old trees on it, their feet painted white
+tree 331.9 bang 6.5 @2.6
+tree 338.5 bang 6.5 @2.4
+tree 345.6 bang 6 @2.5
+tree 354.2 xa-cu 14 @2.1
+tree 365.4 xa-cu 13 @2.2
+tree 378.2 xa-cu 12 @2.6
+tree 388.6 xa-cu 13 @2.8
+tree 396.5 xa-cu 12 @3
+tree 408.9 xa-cu 12 @3
+tree 416.8 bang 10 @3.2
+tree 421.3 bang 14 @3.7
+tree 433.3 xa-cu 17 @2.3
+tree 457.3 xa-cu 25 @4
+tree 481.7 xa-cu 24.5 @2
+# (the next three reckoned from the last picture before the gap; the row goes on like this, one tree every 12 m)
+tree 495 xa-cu 22 @2.5
+tree 507 xa-cu 22 @2.5
+tree 519 xa-cu 22 @2.5
+# boxes of the electricity works on the belt, grey sheet or cement on a foot of red bricks: 369.3-372.6 h 2.4, 404.4-407.6 h 2.2, 435.6-440 h 2.7, all right 1.6-3.4, scrawled over; a concrete pole 368 right 3.5
+# (between 520 and 625 nothing seen near; at its west end the belt is a lawn again, big old trees with white feet and clipped bushes round them, young ones on three poles between)
+tree 598 xa-cu 22 @2
+tree 615 xa-cu 22 @0.8
+tree 630 xa-cu 22 @0
+# the upper street ends on the right in a wall of rubble stone 1 m high with a railing on it; below it a lawn with old trees, then a lower street
+wall 761-850 w_rubble #8f8c84 @8.6 h=1.9 # a rubble wall that carries the pavement, 1.1 m high on the lawn's side, an iron railing on it
+# west of the crossing, on the north pavement of the upper street (brown tiles, a round pit every 5.8 m)
+tree 773.5 sau 8 @6.1
+tree 779 sau 8 @6.1
+tree 785.2 sau 7.5 @6.1
+tree 791.4 sau 4.6 @6.1
+tree 797.3 sau 10.5 @6.1
+tree 803.1 sau 5 @6.1
+tree 808.9 sau 6.3 @6.1
+tree 814.8 bang 6.5 @6.1
+tree 820.6 sau 10.4 @6.1
+tree 826.4 sau 9 @6.1
+tree 837.9 sau 8 @6.1
+tree 843.8 sau 9.5 @6.1
+# old trees on the lawn between the rubble wall and the lower street, their feet not painted
+tree 761.7 xa-cu 15 @12
+tree 773.4 xa-cu 17.5 @12.6
+tree 786.3 xa-cu 20 @13.2
+tree 794.3 xa-cu 18 @13.2
+tree 798.9 xa-cu 20 @13.2
+tree 808.8 xa-cu 17 @13.2
+tree 815 xa-cu 20 @13.2
+tree 820.2 xa-cu 20 @13.2
+tree 828.4 xa-cu 16 @13.2
+tree 832.5 xa-cu 19 @13.2
+tree 844.6 xa-cu 17 @13.2
+tree 848.4 xa-cu 18 @13.2
+# the pavement before the long brick-red wall and beyond the side street
+tree 667 bang-lang 7.5 @29
+tree 674 bang-lang 5 @28.6
+tree 683.2 sau 7.6 @27.3
+tree 691.2 bang-lang 5.3 @28
+tree 697.8 sau 7.8 @27.7
+tree 704.8 bang-lang 9.5 @28
+tree 714 sau 10 @27.6
+tree 720.5 bang-lang 7.6 @27.6
+# three royal palms on a lawn where the wall turns into the side street
+tree 734.4 cau-vua 16.5 @29.5
+tree 736.7 cau-vua 16.5 @30.5
+tree 737.7 cau-vua 16 @31
+tree 768.5 sau 11 @38 # a big round tree on the square
+# fan palms (cau-vua stands for them) and trees in the garden strip before the fence, 773-803, then slim trees with hanging leaves (lieu stands for them) and dark mangoes
+tree 778.8 cau-vua 7 @28.9
+tree 784.7 cau-vua 7 @28.9
+tree 786.1 da 9 @28.9
+tree 794.7 cau-vua 7 @28.9
+tree 796.8 cau-vua 7 @28.9
+tree 799.1 cau-vua 8 @28.9
+tree 802 cau-vua 7 @28.9
+tree 809.5 bang-lang 9 @32.5
+tree 812.5 lieu 7 @28.4
+tree 817.3 lieu 9 @28.4
+tree 823 sau 12 @28.6
+tree 829.7 lieu 9 @28.8
+tree 848 lieu 11 @28.6
+
+side left 13
+front 0:14.8 5.9:14.5 7.1:14.2 12:13.8 14:12.7 24:12.7 27:13.8 33:13.3 42:13.4 48:13.7 53:13.3 88:13.2 93:14.2 98:13.3 108:13.4 112.4:12.5 116.4:12.1 120:12.7 126.7:13.9 130.2:14.6 197.5:17 207:16.2 216:15.6 226:14.8 237:13.7 246:12.7 253.2:12.7 253.4:13.3 261.9:13.2 262.1:11.9 273:11.9 278:12.8 284:13.2 300:12.8 306:13 312:13.6 340:13.7 344:13.3 361:13.3 364:12.4 370:12.4 378:12.7 386:12.7 396:13.1 402:12.4 408:12.9 414:13.1 419:12.9 424:12 434:12.3 446:12.8 456:12.3 466:11.8 480:11.2 490:10.8 502:11.8 636:16.2 640:16.5 646:17.3 653:18.3 662:19.7 670:20.6 676:20.8 703:20.9 709.2:24.8 713.8:27.1 715.4:31.3 739:28.5 744.5:26.8 752:27.3 760:27.7 779.7:28
+0-5.9        3/13.8 #d2a052 g_shop                u_win,u_win,u_cage t_tin b=shop # its top floor white, all in a cage
+# alley 5.9-7.1
+7.1-14       0/4.8  #2a9e6b g_folding+g_folding   -             t_flat   b=work # bicycles, all green boards
+14-18.4      3/11.4 #8b7f74 g_folding             u_win,u_win,u_balus t_tin b=work
+18.5-22      2/10.9 #c8ab6e g_glass               u_alu         t_tin    b=glass
+22-26.4      2/11.9 #a9a9a1 g_herb                u_alu         t_tin    b=herb # flowers
+26.4-29.5    4/17.2 #988769 g_roller              u_board       t_tin # upright wooden slats before all its floors
+29.5-32.2    3/14.7 #8ec4b8 g_shop                u_win         t_tin    b=shop
+32.2-35.6    2/11.1 #c9cac6 g_shop                u_shut,k_open t_tin    b=work
+35.6-40.7    3/13.7 #d6cfba g_glass               u_alu,u_alu,u_arch t_tin b=glass
+40.7-43.6    3/13.8 #d6cfba g_shop                u_arch        t_flat   b=shop
+43.6-47.9    1/5.9  #d8ca98 g_roller              u_win         t_hip    r=tin # green roof, overgrown with vines
+# alley 47.9-52.8
+52.9-56.5    4/17.4 #b8b6ae g_roller              u_glass       t_flat
+56.5-59.2    3/13.9 #58b8a2 g_silk                u_win         t_tin    b=silk
+59.2-63.3    4/20   #38383a g_glass               u_glass,u_glass,u_board t_flat b=glass
+63.3-68.2    1/7.7  #cbae72 g_lattice+g_lattice   u_win         t_balus
+68.4-71.7    3/11.6 #c2c1bb g_silk                u_win         t_tin    b=silk
+71.7-74.9    3/13.9 #cdccc6 g_silk                u_win,u_cage  t_tin    b=silk
+74.9-77.7    2/11.4 #c1c4c4 g_silk                u_win,u_tin   t_tin    b=silk
+# alley 77.7-79.4
+79.4-83.8    4/19   #d4d0c7 g_glass               u_alu         t_rail   b=glass
+83.9-86.6    3/13.2 #cfa65c g_shop                u_board,u_iron t_tin   b=shop
+86.6-91.9    3/14.6 #b5806a g_hotel               u_win,u_arch,u_alu t_flat b=hotel # brick red, blue-grey round the windows, white statues by the door
+91.9-97.4    8/29.6 #4f86ab g_glass+o_lobby       u_board,u_board,u_blue t_flat b=glass # a bank below, dark red up to 9 m
+98.1-101.1   0/3.7  #b7b1a4 g_shop                -             t_rail   b=work
+101.1-105.1  4/18.3 #dcd6c8 g_glass               u_shut,u_iron t_neo    b=glass
+105.1-108.7  3/14.4 #9ba2a0 g_glass               u_win         t_flat   b=glass
+108.7-112.3  2/13   #cfa389 g_silk                u_glass,u_shut t_parapet b=silk
+112.3-116.5  3/15   #c9a594 g_silk                u_glass,k_open,u_board t_tin b=silk
+116.5-120    3/14.9 #cbcac4 g_glass               u_board,u_inox t_rail  b=glass
+120-126.6    3/15.8 #2f6db2 g_hotel+g_glass       u_win         t_flat   b=hotel # white bands between blue piers; behind it a narrow blue tower of the same house, 24 m
+126.6-130.2  3/13.5 #cfb7a2 g_roller              u_win,u_win,k_open t_tin b=glass
+# the yard of a theatre: a paved forecourt behind two long flower beds; at its east corner a grey sheet box on the pavement and a small gatehouse with a tiled hipped roof
+130.2-132.4  0/2.2  #a39f94 g_gate                -             t_flat   @24-26
+132.3-134.2  0/2.4  #aeb2b2 g_booth               -             t_flat   @14-16.4 around
+131.5-136    0/3.1  #ddd2b0 g_house               -             t_hip    @25.5-31 around r=old
+wall 138.7-150.4 w_hedge #66774d h=0.9 @17.6
+wall 155-172     w_hedge #66774d h=0.9 @17.6
+# the theatre: dark red pillars and wooden lattice between them two storeys high, under a flat roof whose cream edge is 2.8 m deep and stands far out; its door in a cream frame at 153-158; the first 13 m a plain cream wing with balconies
+135-168      2/11.8 #8f4a42 i_win+i_win+i_win+o_lobby+o_lobby+i_door+o_lobby+o_lobby o_pier t_flat @32-66 around turn=-12 r=flat
+# alley 170.5-197.5 no lane but a side street, its roadway 176-188, 11 m wide
+# the wall of a pagoda: grey cement between pillars, in each field a small vent of green and yellow glazed tiles; flags on thin poles over it; big gardens behind
+wall 197.5-253.3 w_old   #8b8780 h=2.2
+gate 253.3-262   w_gate2 #7d7c78 h=5.2 # the pagoda's gate of grey stone: a round-headed way in the middle, two pillars 7.3 m high with beasts on them, a lower wing on either side
+wall 262-273.4   w_old   #8b8780 h=2.1
+273.4-276.5  0/3.5  #8d8a83 g_silk                -             t_hip    r=tin b=silk
+wall 276.5-278.4 w_sheet #4c7466 h=2.9
+278.4-285.8  3/15   #cfcfcb g_glass+g_glass       u_glass,u_board,u_bare t_flat b=glass
+285.8-289.1  2/12.8 #cbc8c0 g_silk                u_alu         t_tin    b=silk
+289.1-292.8  4/16.2 #d6c299 g_glass               u_win         t_tin
+292.8-296.3  3/15.8 #cfae78 g_glass               u_iron        t_neo    b=glass
+296.3-299.4  3/15.4 #d3b98a g_glass               u_win,u_balus t_neo    b=glass
+299.4-303.2  4/18.4 #c3c1ba g_glass               u_balus       t_neo    b=glass
+303.2-306.8  4/18.3 #c6c8ca g_glass               u_glass,u_glass,u_board t_flat b=glass
+306.8-309.9  3/14.3 #a08a62 g_glass               u_board,u_board,u_balus t_neo b=glass
+309.9-313.4  4/18.6 #dfdfdc g_glass               u_iron        t_flat   b=glass
+313.4-317.2  2/12.2 #b3aa99 g_roller              u_iron        t_rail
+# alley 317.2-319.5
+319.5-323.4  2/11.4 #3f93c2 g_glass               u_board       t_flat   b=glass
+323.4-328.3  3/16.7 #a9b6be g_pho+g_glass         u_alu,u_alu,u_tin t_flat b=glass
+328.3-335.4  2/13   #cfae74 g_roller2+g_roller    u_alu,k_open  t_flat   b=work
+335.4-339.8  4/17.5 #d2bd9a g_glass               u_glass,u_board,u_iron,k_open t_neo b=glass
+339.8-343.8  4/17.5 #d2bd9a g_shop                u_shut        t_neo    b=shop
+# alley 343.5-346.5
+346.5-349.9  3/15   #a9adab g_roller              u_win         t_neo    b=glass
+349.9-353.7  3/14.9 #d6c9a9 g_glass               u_shut        t_tin    b=glass
+353.7-357.4  5/19.6 #6f8494 g_shop                u_blue        t_tin
+357.4-360.9  3/14.8 #aeb2b5 g_glass               u_alu         t_tin    b=glass
+360.9-364.1  1/6.3  #a03038 g_roller              u_board       t_flat   b=work
+364.1-368.6  3/15   #b0a99f g_folding             u_alu,u_board,u_alu t_balus b=work
+# (in January this house stood behind a big white board in a black frame, in April it shows its peeling pink face again)
+368.7-379    3/15.6 #c9636c g_glass+g_glass       u_board,u_balus,u_balus t_balus b=glass
+379-380.6    3/13.3 #85796a g_shop                u_cage        t_tin    b=shop
+380.6-383.6  2/11.9 #9aa09f g_glass               u_glass,u_board t_tin  b=glass
+383.6-387.4  3/13.3 #c4954f g_glass               u_shut        t_tin    b=glass
+387.4-391.4  2/11   #8b8d8f g_glass               u_board       t_flat   b=glass
+391.4-395.9  1/6.6  #d4437c g_glass               u_board       t_rail   b=glass
+# alley 395.9-397
+397-400.7    2/13.2 #d8cc9f g_glass               u_alu         t_tin    b=glass
+400.7-406.6  3/18.6 #2b2d31 g_glass               u_glass,u_board t_flat b=glass
+406.8-414.4  7/28   #d3d2cc g_glass+g_glass       u_glass,u_glass,u_glass,o_band t_flat b=glass # an office block over a dress shop; its flat roof stands out
+# a wide passage into a yard, red posts, over it a white board as high as two floors
+414.4-419.1  1/8.6  #c6c8c8 g_gate                u_board       t_flat   b=work
+419.1-423    1/7.2  #b5955a g_silk                u_win         t_flat   b=silk
+423-425.8    3/13.4 #b3b1a9 g_silk                u_alu,u_board t_tin    b=silk
+425.8-429.2  3/13   #4f4a45 g_glass               u_glass,u_iron t_rail  b=glass
+429.2-433    0/4.3  #a79c90 g_silk+g_silk         -             t_hip    r=tin b=silk
+433-437.1    5/21.6 #bfc2c3 g_glass               u_board,u_glass,u_inox t_flat b=glass
+# alley 437.1-439.2
+439.2-442.4  3/15.5 #c4b799 g_glass               u_glass,u_win t_tin    b=glass
+442.4-449.9  4/18.6 #dcb466 g_glass+g_glass       u_iron        t_neo    b=glass # one house of two bays, a small gable over each
+449.9-453.3  1/6.8  #cf979c g_glass               u_glass       t_flat   b=glass
+453.3-456.6  4/17.3 #cbc8bc g_glass               u_glass,u_cage t_neo   b=glass
+456.6-458.5  1/5.9  #b9ae9d g_glass               u_cage        t_hip    r=clay b=glass
+458.5-461.9  1/5.3  #b19b82 g_silk                u_cage        t_hip    r=clay b=silk
+461.9-466.7  4/17.7 #c39669 g_glass               u_board,u_balus,u_balus,u_alu t_neo b=glass
+466.7-469    2/11.9 #c0b190 g_glass               u_shut,u_alu  t_tin    b=glass
+469-471.3    3/15.5 #bba988 g_shop                u_win,u_iron  t_neo    b=shop
+471.3-475.8  4/15.5 #c1beb7 g_glass               u_glass,u_balus t_neo  b=glass
+475.8-478.6  2/11   #aaa59b g_folding             u_cage,u_balus t_tin   b=work
+478.6-482.3  4/16.2 #4e697e g_glass               u_blue        t_flat   b=glass
+# from here on only the last two pictures (s 465) reach, aslant
+482.3-487    0/3.6  #b8a78c g_glass+g_glass       -             t_hip    r=tin b=glass # low shops under a terrace full of plants
+487-490.4    0/4.8  #b5476a g_silk                -             t_hip    r=tin b=silk
+490.4-494.8  0/4.6  #6f6654 g_glass               -             t_hip    r=tin b=glass
+494.8-502    4/16   #cfcdc2 g_glass+g_shop        u_win,k_tin   t_tin    b=glass # its bare east flank stands free over the low shops
+keep 502-636
+636-640.1    2/11   #bba57c g_silk                u_iron        t_tin    b=silk
+640.1-644.1  3/13.2 #989c9d g_glass               u_glass,u_alu,u_win t_flat b=glass
+644.1-647.9  2/11   #c0b390 g_silk                u_alu         t_tin    b=silk
+647.9-658.7  2/13   #808085 g_glass+g_glass+g_glass u_glass     t_flat   b=glass
+658.7-663.8  3/13.4 #cdd3d3 g_glass               u_glass       t_flat   b=glass
+663.8-667.4  3/11.7 #a59e90 g_glass               u_board,u_iron t_rail  b=glass
+# alley 667.4-668.4
+668.4-673.3  2/10.4 #b1a38b g_lattice             u_alu         t_rail   b=work
+673.3-676.8  2/10.3 #77695a g_shop                u_win         t_tin    b=glass
+676.8-687.2  4/21.3 #404044 g_cafe+g_glass+g_cafe u_glass,k_open,u_alu t_tin b=cafe
+# alley 687.2-689.6
+689.6-695.9  2/11.2 #bd8f54 g_roller+g_roller     u_alu         t_tin    b=glass
+695.9-699.3  4/15   #b7c0ca g_roller              u_glass,u_inox t_tin   b=glass
+699.3-703.4  4/17.6 #ae9364 g_glass               u_board,u_cage t_tin   b=glass
+703.4-709.2  4/18   #c9cbc8 g_glass+g_silk        u_board,u_win,u_board t_flat b=glass # an old two-storey house behind boards, above its roof edge a huge advertisement from 9.5 to 18 m
+# the corner house, faces the crossing aslant and runs on along the side street
+709.2-715.4  2/11.8 #b53c44 g_glass+g_glass       u_glass,u_board t_flat   b=pho
+# alley 715.4-739 no lane but a side street, its roadway 719.5-736 (a zebra crossing over it at -20.5 to -25)
+# the west corner: a building site behind grey corrugated sheet that comes round out of the side street
+gate 739-744.5 w_gate  #4a8f77
+wall 744.5-766.6 w_sheet #a3a9ae h=3.5
+gate 766.6-771 w_gate  #4f9f86 h=3 # a steel frame over it, 5.7 m high
+wall 771-779.7 w_sheet #8f959a h=3.7
+# alley 779.7-783
+# the pavement ends in a railing of rings, 0.9 m high; behind it, about 1 m lower than the street, the forecourt of a row of low eating houses built before an old block of flats
+wall 786-850 w_iron #8e9496 h=0.9 @24.7
+783-797      0/3.6  #8a2f33 g_pho+g_pho+g_pho     -             t_flat   @35.3-39.5 b=pho
+797-800.4    0/3.2  #cdb95f g_pho                 -             t_flat   @35.3-39.5 b=pho
+800.4-805.4  0/3.6  #b9c4c0 g_roller              -             t_flat   @35.3-39.5 b=pho
+805.4-810    0/3.6  #cdb04a g_pho                 -             t_flat   @35.3-39.5 b=pho
+810-819.7    0/3.4  #a9b4c4 g_pho+g_pho           -             t_hip    @35.3-39.5 r=tin b=pho # awnings striped blue and white
+819.7-824.8  0/3    #a8c0c2 g_roller              -             t_rail   @35.3-39.5
+824.8-830    0/3.6  #3fa05a g_pho                 -             t_flat   @34.9-39.5 b=pho
+830-840      0/3.6  #d3d0cc g_pho+g_pho           -             t_flat   @34.2-39.5 b=pho # a blue awning
+841.7-846.8  0/3.5  #7d3438 g_shop+g_shop         -             t_hip    @33.3-38 r=tin b=shop # aquarium fish
+846.8-850    0/3.3  #5f9f8f g_pho                 -             t_hip    @31.8-38 r=tin b=pho # goes on beyond 850
+788.5-850     4/13.7 #cfac6e k_shop+k_door+k_shop+k_shop+k_door+k_shop+k_shop+k_door+k_shop+k_shop+k_door+k_shop+k_shop+k_door+k_shop k_cage2+k_cage+k_open+k_cage t_flat @40-50.5 around # the old block, ochre plaster, water tanks on its roof
+# the trees of the south pavement
+tree 17.9 bang-lang 8.5 @10.6
+tree 25.8 muong 7 @10
+tree 37 bang-lang 5 @10.4
+tree 44 sau 6.5 @10.5
+tree 50.7 sau 11 @13.4
+tree 59.3 sau 8 @10.7
+tree 68.2 bang-lang 9 @11
+tree 76.1 bang-lang 5.5 @10.4
+tree 91.7 bang-lang 9.5 @11
+tree 98.1 sau 6.3 @10.6
+tree 130.7 phuong 6 @11.5
+# before the theatre and the pagoda bright green light trees, white feet, one every 6 m; between them clipped round bushes 1.6 m high in square boxes of red brick (201, 206.6, 212.2, 219.6, 225, 231, 236.8, 243.3, 0.9 m behind the kerb)
+tree 138.2 muong 8.5 @11
+tree 157.2 muong 8 @10
+tree 164.6 muong 8.5 @10.8
+tree 190 sau 6 @14
+tree 192 da 14.5 @24
+tree 204.5 muong 6.5 @11.3
+tree 210 muong 7.5 @11.3
+tree 215.9 muong 8.5 @11.3
+tree 222.3 muong 5.5 @11.3
+tree 227.9 muong 7.3 @11.3
+tree 233.9 muong 5.2 @11.3
+tree 239.9 muong 4.5 @11.3
+# in the pagoda's garden: slender areca palms (cau-vua stands for them) and dark round trees behind the wall
+tree 198.5 cau-vua 10 @22
+tree 200.5 cau-vua 11 @23
+tree 203 cau-vua 10.5 @21
+tree 205.3 cau-vua 10 @23
+tree 207.4 cau-vua 10 @22
+tree 209.3 cau-vua 10.5 @24
+tree 211.6 cau-vua 9 @21
+tree 218 sau 9.5 @21
+tree 221.5 sau 7.5 @21
+tree 247 sau 6 @17
+tree 251 sau 6.5 @18
+tree 255.5 sau 6 @17
+tree 262.5 sau 11.5 @20
+tree 267.5 sau 12 @20
+tree 265.3 cau-vua 10.5 @18
+tree 276.4 sau 7.6 @9.8
+tree 292.4 bang-lang 7.5 @10.4
+tree 313.5 phuong 4.5 @10
+tree 420.6 sau 9 @10.5
+# the lawn between the two roadways, 640-720 (its nose at 720), 4 m wide at 660 and 2 m at 712: old trees with white feet in clipped bushes, then young ones on three poles; at 653 an advertisement on a foot, 2.4 m high
+tree 644.3 xa-cu 22 @2.6
+tree 651.5 xa-cu 21 @4.8
+tree 659 xa-cu 22 @5.4
+tree 666.4 xa-cu 22 @6.2
+tree 673.3 bang-non 8 @5.6 2016-
+tree 680.8 xa-cu 23 @6.3
+tree 688.7 bang-non 7.5 @6 2016-
+tree 694.4 bang-non 7.5 @6 2016-
+tree 699.7 sau 6.3 @6
+tree 703.8 bang-non 7 @6.3 2016-
+tree 708.8 bang-non 7 @6.4 2016-
+tree 714.1 bang-non 6 @6.6 2016-
+# the south pavement at the corner
+tree 704 sau 12 @19.2
+tree 711.8 sau 8.5 @21.5
+tree 716.6 phuong 8.5 @23.5
+# west of the crossing the belt is a pavement of grey cement tiles 4.3 m wide with old trees near its south kerb
+tree 773.5 xa-cu 23 @9.8
+tree 786.3 xa-cu 23 @9.3
+tree 800.2 xa-cu 22 @9.6
+tree 807.2 xa-cu 22 @9.6
+tree 822.3 xa-cu 22 @9.5
+tree 835.6 xa-cu 23 @9.4
+# the south pavement west of the building site, before the low eating houses
+tree 786.8 bang-lang 10.5 @23.9
+tree 795.9 bang-lang 7.5 @23.9
+tree 802.6 muong 8 @23.9
+tree 804.8 muong 6.5 @23.9
+tree 811.5 sau 11.5 @23.9
+tree 817.4 bang-lang 11 @23.9
+tree 824.5 phuong 10 @23.9
+tree 828.8 bang-lang 5.5 @23.9
+tree 834.3 sau 12 @23.9
+tree 839.5 sau 10 @23.9
+tree 846 sau 9 @23.9
+# HOW FAR OUT: distances here are true ones already, not top.py's: do not convert them again. The eye of the car stands about 2.84 m over the road, not 2.55:
+#  5042 points of asphalt matched between neighbouring pictures give 1.115 x 2.55 (median; quartiles 1.06 and 1.17), the five tracks one by one 2.79 to 2.93 m. So top.py shows the road 10 % and raised pavements
+#  about 5 % too near to the car's own track: 0.3-0.8 m at the kerbs, 0.4-1 m at the fronts. The kerbs here were read with 2.75 to 2.93 according to the track;
+#  drawn over top.py at h=2.86 they lie on the picture (looked at 900-1030, 1130-1260, 1480-1583).
+
+# the ground (as it was in 1-7/2017; no hoarding stands in the road on this stretch, only on the north pavement from 1410 on)
+# (AT THE BEND the line's left-hand normals cross, s 1309-1330, and the lower street's kerbs fold a little at 1346-1352: drawn by s, the southern kerb runs back on itself there; join 1307 and 1331 straight)
+lay walk 850:-31.2:30.2 941:-31.2:30.2 958:-33:30.2 1000:-33:30.2 1035:-33:29.7 1078:-33:29.6 1080:-24.2:29.5 1103.7:-24.2:29.4 1103.8:-31:29.4 1119:-31:29.3 1119.2:-24.8:29.3 1168:-25.2:29.3 1180:-26.6:29.3 1190:-28:29.3 1197:-29.8:30 1209.4:-29.8:30.2 1216:-28.4:30.2 1227:-24.6:30 1245:-24.2:29.6 1264:-24.2:29.4 1289:-24.6:29.4 1302:-25.9:31 1312:-25.7:32.3 1320.5:-24:32.4 1322.4:-23.5:34.9 1323.2:-23.5:39.3 1326.7:-23.7:47.1 1329.5:-24:48 1337:-19:49.5 1344:-14:49.5 1351:-10:47 1362:-9.1:45 1373:-9.2:44.5 1381:-10.6:31.5 1400:-10.6:31.5 1400.1:-21.5:31.5 1413:-21.5:27 1428.4:-21.5:27 1428.5:-5.2:27 1443:-4.8:27.1 1466:-4.6:27.2 1486:-4.4:28.1 1507:-4.3:28 1518:-4.4:27.6 1531:-5:27.3 1546:-4.9:26 1557:-5:25 1570:-5:24.3 1583.4:-5.3:23.5 1590:-5.4:23.2 1602:-5.5:23.3
+# the main road's southern roadway (towards the east), its northern one (towards the west), and the lower street
+lay road 850:-20.4:-10 905:-20.5:-10 941:-20.5:-10 958:-20.2:-10 975:-20.1:-9.85 1030:-20:-9.8 1083:-20:-9.8 1092:-19.9:-9.7 1111:-19.7:-9.6 1120:-19.9:-9.7 1126:-20:-10.1 1135:-20.2:-10.1 1160:-20.1:-9.9 1182:-20.3:-10.1 1186:-20.3:-9.2 1205:-20.1:-9.2 1222:-19.7:-9 1227:-19.3:-8.9 1265:-19.2:-8.9 1290:-19.2:-8.9 1300:-20:-8.8 1305.6:-20.4:-8.4 1309:-20.3:-8.4 1314.8:-20.2:-8.7 1321.7:-19.5:-7.7 1328.9:-17.5:-3.6 1333.3:-15:-.8 1336.4:-12.7:.5 1339.6:-10.5:2.3 1343.9:-8:4.6 1350:-5.9:6.7 1354.5:-5.1:7.1 1362.6:-4.6:7.15 1370.8:-4.25:7.3 1377.5:-3.9:7.9 1388:-3.3:8.2 1399:-2.5:8.3 1402:-2.3:8.5 1410:-1.5:9 1423:-.4:9.95 1431:.2:10.7 1440:.8:11.2 1450:1.4:11.85 1466:1.5:11.9 1490:1.4:11.85 1505:1.1:11.55 1518:.7:11.1 1530:.4:10.7 1540:-.2:10.4 1558:-.25:9.9 1577:-.3:9.6 1585:-.35:9.4 1602:-.3:9 1616.4:-.3:8.6
+lay road 850:-6.4:3.75 970:-6.4:3.75 985:-6.05:4.2 1092:-6:4.2 1100:-6:4.6 1126:-5.9:4.7 1133.5:-5.9:7.6 1148:-5.9:7.4 1158:-5.9:4.6 1162:-5.9:4.2 1183:-6:4.2 1190:-6.2:4.9 1193:-6.25:6 1195.8:-6.3:8 1196.5:-6.3:10 1196.6:-6.3:14.3 1211.2:-6.5:14.3 1211.3:-6.5:9.3 1212:-6.5:7.3 1213.5:-6.5:5.5 1216.5:-6.6:4.3 1220:-6.6:3.75 1262:-6.7:3.75 1275:-6.7:4 1284:-6.8:5.2 1289:-6.9:6.4 1293.5:-6.8:8 1294.8:-6.8:10 1311:-6.4:10 1311.1:-6.4:6.8 1311.6:-6.4:5 1312.7:-6.45:3.5 1314.8:-6.5:3.1 1317.9:-6.6:3.9 1321.1:-6.1:4.7 1323.3:-5.1:6.5 1324.5:-4.6:7.9 1327.5:-2.9:9.6 1330.7:-.9:11.4 1334.5:1.7:13.3 1338:4.4:15.2 1342:6.3:17.4 1346:8.3:18.5 1350:8.9:19 1360:9.2:19.4 1368:9.6:19.6 1377.5:9.8:19.8 1390:10:20 1399:10.3:20.4 1402:10.6:20.7 1407:11:21.2 1413:11.4:22 1423:12:22.3 1435:13:22.4 1444:13.4:22.9 1450:13.6:23.2 1461:13.6:23.5 1484:13.6:23.1 1507:13.3:23.1 1512:13.2:22.5 1523:12.9:22.6 1530:12.7:22.5 1535:12.5:22 1545:12.2:21.4 1558:11.9:20.8 1570:11.7:20.3 1582:11.4:19.7 1585:11.3:19.6 1592:11.1:18.7 1597:10.9:18.5 1602:10.8:19
+lay road 850:15.7:24.2 870:15.6:24.1 890:15.55:23.8 900:15.4:23.65 925:15.2:23.6 950:15.05:23.6 985:15.15:23.7 1000:15.15:23.7 1090:15.1:23.7 1110:14.95:23.6 1132:14.7:23.6 1150:14.65:23.5 1162:14.55:23.2 1178:14.35:23 1190:14.15:23 1212:14.1:22.6 1224:14.1:22.4 1265:14.1:22.4 1285:14:22.3 1290:13.7:22.2 1292:13.2:22.2 1293.6:12.3:22.2 1294.8:10.2:22.2 1295:10:22.2 1303:10:23 1311.6:10.2:23.4 1312.6:11:23.5 1313.9:12.4:24.1 1315.1:12.6:24.9 1317.6:13.5:25.9 1318.4:13.8:26.3 1320.5:14.5:27.2 1322.4:16.6:29.3 1323.2:19:32.5 1324:22.2:37 1326:23.7:38.9 1330:25.8:40.9 1334:27.1:41.4 1338:29.1:44.1 1344:31.7:47.3 1348:33.1:49.3 1351.5:31:43 1356:31.1:43.2 1362:31.3:44.7 1368:31.4:46 1372:31.5:46.7
+# (from 1322 on the lower street leaves the line, which bends away from it: it goes straight on west, 8.5 m wide, widening at 1350 towards a way that opens on its right behind the second gateway; in the region's metres
+#  its north kerb runs x,z 85.3,416.7 78,420.3 70,423.4 62.5,426.5 47.5,430.8, its south kerb 94.7,425.7 81.7,430.2 72.2,435.2 66.5,438 58.9,442.1 54,444.5; west of that it is hidden)
+# slip lane before the glass office block; the belt's two gaps for turning
+lay road 856:-25.6:-22.1 942:-25.6:-22.1
+lay road 1092:-9.8:-5.9 1111.3:-9.8:-5.9
+lay road 1378.2:7.8:10 1399.2:8.2:10.5
+lay tiles 850:-10:-6.4 970:-10:-6.4 985:-9.85:-6.05 1083:-9.8:-6 1088:-8.4:-6 1092:-7.2:-6.2
+lay tiles 1111.3:-9.5:-6.5 1120:-9.7:-6.2 1126:-10.1:-5.9 1160:-9.9:-5.9 1165:-9.95:-5.9
+lay green 1165:-9.95:-5.9 1182:-10.1:-6 1186:-9.2:-6.2 1205:-9.2:-6.4 1222:-9:-6.6 1262:-8.9:-6.7 1290:-8.9:-6.9 1302:-8.8:-6.4 1305.6:-8.4:-6.3 1309:-8.4:-6.4 1314.8:-8.7:-6.5 1317:-8.5:-6.6 1321.7:-7.7:-6 1325.5:-5.6:-4.2 1328.9:-3.6:-2 1333.3:-.8:.9 1336.4:.5:3.2 1339.6:2.3:5.2 1343.9:4.6:7.3 1350:6.7:8.9 1354.5:7.1:9 1362.6:7.15:9.3 1370.8:7.3:9.7 1376.5:7.8:9.8 1378.2:8.4:9.3
+lay green 1399.2:8.9:10 1402:8.5:10.6 1410:9:11.2 1423:9.95:12 1431:10.7:12.7 1440:11.2:13.2 1450:11.85:13.6 1466:11.9:13.6 1490:11.85:13.6 1505:11.55:13.35 1518:11.1:13.05 1530:10.7:12.7 1540:10.4:12.35 1558:9.9:11.9 1577:9.6:11.5 1585:9.4:11.3 1602:9:10.8 1615:8.7:10.6 1618.6:9.2:10.1
+# the lawn; between its pieces a path of red brick (1114.4-1117), steps and a heap of rubble, a pale path (1124-1126), a cement place with a public toilet under a green roof (1153-1157.5, 10 to 13 out), a slab (1223.4-1225.6)
+lay green 850:8.8:13.8 890:8.8:13.75 915:8.8:13.45 950:8.8:13.1 980:8.8:13.1 1000:8.8:13.35 1090:8.8:13.35 1114.4:8.8:13.15
+lay green 1126.2:8.8:12.9 1147:8.8:12.8
+lay green 1164.5:9:12.5 1178:9:12.3 1190.5:9.2:12
+lay green 1213:9:12 1216:8.4:11.8 1223.4:8.4:11.8
+lay green 1225.6:8.4:11.8 1265:8.4:11.8 1285:8.6:11.9 1291.5:9.2:12 1294:9.8:11
+lay green 1312.3:8.6:11 1316.5:8.6:13
+lay green 1322:9.5:16 1324:9.5:21 1330:12.5:22 1335:14.8:20
+# beds between the pavement and the north fence, from drive to drive: earth with dry leaves (belt) or climbers and grass (green), a low cement edge; the one at 1104-1115 and that at 1127-1134 have an edge of red brick
+lay green 850:27.5:30.1 858.8:27.5:30.1
+lay green 871.5:27.7:30.1 886.5:27.7:30.1
+lay green 899.5:27.3:30.1 925:27.2:30.1 934.5:26.8:30.1
+lay green 946.5:26.8:30.1 962.5:26.8:30.1
+lay green 973.5:27:30.1 984:27:30.1
+lay green 984:27:30.1 990.5:27:30.1
+lay green 1001:27.2:30.1 1016:27.1:29.8
+lay green 1016:27.1:29.8 1036.8:27:29.6
+lay green 1049.6:27:29.6 1064.8:27:29.6
+lay green 1077.5:27.5:29.4 1091.5:27.5:29.3
+lay green 1077.5:27:27.8 1091.5:27:27.8
+lay green 1105.5:26.9:29.3 1115.2:26.9:29.2
+lay green 1130:27.1:29.2 1136.4:27:29.3
+mouth left 855-859.4 deep=8 r=1.5 alley
+mouth left 944-956 deep=60 r=3
+mouth left 1198.3-1208.5 deep=60 r=8
+mouth left 1295.2-1302.7 deep=30 r=1 alley
+mouth left 1372.9-1375.5 deep=30 r=1 alley
+mouth left 1459.5-1461.8 deep=20 r=.8 alley
+mouth left 1474.3-1477 deep=20 r=.8 alley
+mouth left 1514.1-1517.9 deep=20 r=1 alley
+mouth left 1560.3-1562.3 deep=20 r=.8 alley
+mouth left 1567-1568.4 deep=20 r=.8 alley
+# drives through the north pavement to the gates (dropped kerb, round corners), then Van Bao, the school, the bank
+mouth right 861.9-867 deep=6.5 r=2.2
+mouth right 889.8-894.8 deep=6.5 r=2.2
+mouth right 937.7-942.6 deep=6.5 r=2.2
+mouth right 964.8-969.4 deep=6.5 r=2.2
+mouth right 992.2-997 deep=6.5 r=2.2
+mouth right 1040-1044.4 deep=6.5 r=2.2
+mouth right 1067.2-1071.9 deep=6.5 r=2.2
+mouth right 1095-1100.4 deep=6.5 r=2.2
+mouth right 1118.4-1124 deep=60 r=2.2
+mouth right 1136.2-1139 deep=6.5 r=.8
+mouth right 1145.6-1149 deep=7 r=1
+mouth right 1174.5-1183 deep=7 r=1.4
+mouth right 1196-1205 deep=60 r=9
+mouth right 1226-1230.8 deep=7 r=1.5
+mouth right 1245.5-1249 deep=7 r=1
+mouth right 1274.2-1278.5 deep=40 r=1.5
+# (a street that opened here on the right was shut by the hoarding in 2017)
+mouth right 1465.5-1481 deep=6 r=4   # guess
+line dash .13 850:-.7 920:-.9 950:-1.2 976:-.6 1000:-.5 1030:-.3 1055:-.25 1085:-.5
+line dash .13 1112:0 1135:.3 1170:.3 1205:-.1 1215:-.45 1262:-.4 1300:-.6 1310:-1 1322:-.4
+line dash .13 850:-15.4 915:-15.4 1028:-14.9 1088:-14.9
+line dash .13 1100:-15 1135:-15.1 1160:-14.8 1185:-14.2 1220:-14.6 1240:-14.7 1262:-14.9 1280:-15.2 1311:-15.2
+line dash .13 1408:3.4 1423:4.4 1446:6.2 1462:6.2 1492:5.4 1513:5.2 1532:4.65 1561:4 1583:3.2
+line dash .13 1346:14.5 1355:16.4 1370:17.4 1377:17.4
+line dash .13 1399:17.3 1438:18.4 1455:19.15 1466:19.6 1486:19.55 1503:19.3 1515:18.5 1527:18.5 1542:18 1559:17.4 1571:16.9 1583:16.3
+line dash .13 850:20.1 875:20 905:19.7 925:19.5 970:19.35 1090:19.2 1130:19 1160:18.6 1184:18.4
+line dash .13 1216:18.4 1290:18.2
+line solid .15 850:-6.15 970:-6.15 980:-5.7 1084:-5.65
+line solid .15 1112:-5.9 1126:-5.55 1160:-5.55 1186:-5.9 1215:-6.25 1262:-6.3 1300:-6.6
+line solid .15 850:3.35 970:3.35 985:3.9 1092:3.9 1100:4.2 1126:4.35 1134:7 1148:6.9 1158:4.1 1162:3.8 1183:3.8 1190:4.5
+line solid .15 1218:3.35 1262:3.35 1276:3.7 1284:4.8 1290:6.1
+line solid .15 850:-10.3 970:-10.25 1060:-10 1083:-10
+line solid .15 1112:-9.9 1126:-10.4 1160:-10.2 1182:-10.4 1190:-9.4 1215:-9.25 1300:-9.1
+line solid .15 1351:6.4 1366:6.9 1377:7.4
+line solid .15 1402:8.2 1423:9.6 1440:10.9 1450:11.5 1466:11.55 1490:11.5 1515:10.85 1536:10.1 1557:9.5 1583:8.85
+line solid .15 1450:13.95 1466:14 1490:13.95 1520:13.4 1535:12.9 1560:12.25 1583:11.7
+line solid .15 850:16.2 890:16.15 915:15.9 945:15.6 975:15.65 1000:15.8 1090:15.75 1110:15.6 1132:15.2 1150:15.2 1178:15
+line solid .15 1214:14.7 1265:14.7 1285:14.6
+line solid .15 897:23.2 935:23.1 1090:23.2 1155:22.95 1180:22.45
+line solid .15 1218:22.05 1298:21.8
+line solid .15 1451:2.05 1490:2.05 1505:1.8 1520:1.15 1535:.4 1560:.15 1583:0
+line solid .15 1435:21.9 1450:22.6 1461:22.9
+line solid .15 1484:22.7 1507:22.6 1523:22.2 1536:21.8 1546:21.3 1559:20.5 1570:20.1 1583:19.4
+# (a white line along the southern pavement parts the footway from the parked motorbikes)
+line solid .1 1083:-22.9 1103:-23.1 1125:-23.2 1170:-23.4 1190:-24.6
+line solid .1 1216:-24.5 1224:-22.3 1232:-21.5 1266:-21.4 1290:-22.4
+line solid .1 1448:-.7 1480:-.7 1505:-1.2 1512:-1.5
+line solid .1 1519:-2.6 1545:-3.3 1583:-3.3
+# zebra crossings (no word for them): the main road's both roadways 934.3-938.7, 1091.2-1094.2, 1376.2-1381.7; the lower street 1110-1113.5, 1185.8-1189, 1212.7-1215.8, 1290-1292.5, 1314.2-1318.5; the side street on the left at 26 out
+shrubs 1187:-7.7 1210:-7.7
+shrubs 1214:-7.8 1300:-7.9 1310:-7.4 1320:-7.2 1326:-4.9 1332:-1 1338:3 1344:6 1350:7.9 1366:8.4
+shrubs 1400:9.4 1412:10.2 1431:11.7 1450:12.7
+shrubs 1466:12.7 1483:12.7
+shrubs 1490:12.7 1508:12.4 1523:11.9 1541:11.3
+shrubs 1542.5:11.2 1585:10.3 1602:9.9 1616.4:9.7
+# (the slip lane before the office block: full of cars in 1/2017, two in 4/2017, empty in 7/2017)
+# steel lamp posts, green, one long bent arm over the road, a white globe half way up: the southern pavement, then the pavement between main road and lawn
+lamps arm 871:-21.8 903.5:-21.8 935.7:-21.8 966.6:-21.8 997.6:-21.8 1028.2:-21.6 1059:-21.6 1091.9:-21.3 1127.9:-21.3 1159:-21.3 1191.5:-22.3
+lamps arm 1226.9:-20.5 1257.6:-20.5 1291:-20.5
+lamps arm 1397.1:-3.1 1448.7:-.1 1513.4:-1 1542.5:-1 1573:-1.1
+lamps arm 869.8:5.1 904:4.9 934.7:4.7 967.7:4.9 996.2:5 1028.5:5.2 1060.7:5.4 1092:5.8 1128.5:6.6 1158.9:5.2 1188.9:5.4
+lamps arm 1227.6:4.6 1256.7:4.5 1290.3:6.8 1320.4:5
+lamps arm 1358.2:19.9 1395.3:20.8 1429.6:22.9 1458:24.3 1515.2:22.8 1543:21.7 1573.8:20.5
+# grey concrete lamp posts, 9 m, tapering, a short bent arm and one thin cable from post to post: the lower street's north pavement
+lamps arm 870.5:24.9 908.9:25 947.2:24.7 977.9:24.9 1012.9:24.9 1047.7:24.3 1081:24.4 1114.5:24.4 1150:23.8 1178.5:23.6 1221.4:24.4 1258.5:23.9 1294:23.8
+# cable poles only before the old flats, at the edge of their shops, with thin cables 5 to 7 m up; elsewhere no bundles of black cable hang over this stretch
+poles 998.3:-31.4 1022.2:-31.4 1039.2:-31.4
+cars 864-940 -24.6 0 step=7.5 p=.5
+cars 1104-1118 -27 88 step=11.5 p=1
+cars 1093-1098 28 82 step=2.6 p=.9
+cars 1288.5-1303 28 75 step=4 p=.9
+cars 1401-1411 -17 90 step=3 p=.6
+cars 1350-1369 27.5 84 step=4.6 p=.75
+# motorbikes stand before nearly every shop, front wheel to the shop
+bikes 962-1077 -30.3 -82 step=1.1 p=.4
+bikes 1081-1103 -23.2 -78 p=.4
+bikes 1120-1190 -23.7 -78 p=.45
+bikes 1211-1234 -25.2 -78 p=.45
+bikes 1249-1294 -22.9 -78 p=.45
+bikes 1351-1372 -8 -75 p=.45
+bikes 1382-1399 -7.2 -75 p=.2
+bikes 1437-1473 -3.4 -78 p=.45
+bikes 1478-1514 -2.6 -78 p=.45
+bikes 1519-1603 -3.5 -78 p=.4
+area walk 1601:-.3 1616.4:-.3 1619.3:-2.5 1624.3:-5.9 1630.4:-9.8 1634.3:-12 1641.5:-15.3 1648:-17.8 1652:-19.5 1655.4:-22.5 1658.2:-25.6 1656:-31 1648:-30 1645:-25.6 1638.2:-21.4 1634.3:-19.6 1625:-14.8 1621.3:-11.6 1617.5:-9.6 1607.5:-10.2 1604.4:-6 1601:-5.6
+kerb 1606:10.6 1615:10.4 1617.8:10 1618.2:9.4 1617.8:8.9 1615:8.8 1606:8.8
+mouth left 1604.4-1607.4 deep=60 r=.6 alley
+trans 1608.4:-6 1611:-6.2
+thing noentry 1617:9.6:0
+thing bin 1605.6:-2.4:180
+thing cab1 1612.6:-7.6:180
+thing cab2 1598.2:-2:180
+# booth 878.6 right 29 ; booth 857.9 left 31 ; booth 1311.4 right 29.6 ; booth 1419.8 left 8.5 (all four are written as houses below)
+# street things: bus shelter 1041.5-1048 left 23, bus shelter with a lit poster 1124-1129 right 7.5 at the bay, advertising panels in the belt 945.7 (4.5 m high, slim) and 1171.5 left 8.3
+
+side left 31
+front 850:31.2 941:31.2 958:33 1078:33 1080:24.2
+# an eating place under a green awning (its edge at 29), blue sheet roof, plastic stools before it; the rest of km-a's last row (846.8-850)
+850-854.6    0/3.4  #4f7f73 g_pho                   -           t_hip    @31.8-38 r=tin b=pho
+wall 850-853.5 w_iron #a9a59b @24.2 h=.7
+# way into a yard behind the office block
+gate 855-858.8 w_gate #cdb795 @29.7
+857-858.8    0/2.6  #dcdcd8 g_booth                 -           t_flat   @30.2-32.4 around
+# office block: two wings of pale green glass and a rounded glass bay between them, five glass storeys over a high ground floor, an open terrace with white posts on top under one wide flat white roof that juts out 1.5 m all round
+859.5-891.4  6/25.6 #a2aeb2 g_glass+i_win+g_glass+g_glass+g_glass+i_win+i_win u_glass,u_glass,u_glass,u_glass,u_glass,i_gal t_flat @31.2-50 b=glass
+891.4-901.4  6/25.6 #8f9b9d o_lobby+o_lobby         u_glass,u_glass,u_glass,u_glass,u_glass,i_gal t_flat @33-50
+901.4-933.5  6/25.6 #a2aeb2 i_win+i_win+g_glass+g_glass+g_glass+i_win+g_glass u_glass,u_glass,u_glass,u_glass,u_glass,i_gal t_flat @31.2-50 b=glass
+# (black steps, 0.9 m high, before 860-866.5, 891-902 and 925.5-933.5; between them a clipped hedge 0.7 m high, 27 to 30.5 from the line; before it a slip lane, see the ground)
+wall 866.5-891 w_hedge #4d6b3a @27.2 h=.7
+wall 902-925.5 w_hedge #4d6b3a @27.2 h=.7
+# low pavilion at the corner
+933.5-941.6  0/2.9  #b9bcbb g_lattice+g_glass       -           t_hip    @31.7-39 around r=tin b=shop
+# alley 941.6-958.5 mouth of a side street
+# corner house, white, its front rounded, a blue glass tower at the very corner; showroom below, its west part yellow
+958.5-970.4  3/12.8 #d6d8d6 g_glass+g_glass+g_house u_win       t_parapet @33-43 b=glass
+# two long old blocks of flats, five storeys, ochre, water tanks and a red-brown edge on the roof; a row of low shops of every kind is built out before them.
+# Shops and flats stand in a court about 0.5-1 m lower than the pavement; between the two runs a low iron railing (0.8 m) at 24.2 from 958 to 1077
+wall 958-1039 w_iron #8f9391 @24.2 h=.8
+wall 1054-1077 w_iron #8f9391 @24.2 h=.8
+977.3-998    4/12.6 #b8a074 k_shop+k_kiosk+k_door+k_shop+k_shop k_win+k_open+k_cage+k_open+k_cage2 t_flat @39.2-49 around
+998-1026     4/12.6 #b8a074 k_shop+k_door+k_shop+k_kiosk+k_shop+k_shop+k_door k_open+k_open+k_cage+k_cage+k_cage2+k_cage+k_tin t_flat @39.2-49 around
+1026-1059.3  4/12.6 #bba47a k_shop+k_shop+k_shop+k_door+k_door+k_shop+k_shop+k_shop k_cage2+k_cage+k_open+k_cage+k_open+k_cage+k_open+k_win t_flat @39.2-49 around
+1059.4-1084  4/12.8 #b8a074 k_shop+k_shop+k_shop+k_shop+k_kiosk+k_shop k_cage+k_open+k_cage+k_cage2+k_open+k_win t_flat @39.2-49 around
+970.6-975.2  0/3.4  #7c4430 g_pho                   -           t_hip    @32-39 r=tin b=pho
+975.2-981.3  0/3.2  #45403e g_glass+g_house         -           t_hip    @32-39 r=tin b=glass
+981.3-986    0/3.3  #c3cdd4 g_glass                 -           t_hip    @31.8-39 r=tin b=glass
+986-990.9    1/4.2  #3b3432 g_cafe                  u_tin       t_hip    @31.8-39 r=tin b=pho
+990.9-995.6  0/3.2  #d9b53a g_shop                  -           t_hip    @31.8-39 r=tin b=shop
+995.6-998.3  0/3    #bdb8ae g_shop                  -           t_hip    @32-39 r=tin b=shop
+998.3-1003.2 0/3.5  #46484c g_glass                 -           t_hip    @32.5-39 r=tin b=glass
+1003.2-1005.9 0/3   #cfd2d2 g_glass                 -           t_hip    @32.5-39 r=tin b=glass
+1005.9-1012.6 1/4.3 #3f3b3a g_pho+g_cafe            u_cage      t_hip    @32-39 r=tin b=pho
+1012.6-1015.5 0/3.2 #3f7f5f g_hotel                 -           t_hip    @32-39 r=tin b=hotel
+# (behind thick low trees, only its dark open front is seen)
+1015.5-1022.4 0/3   #6f5f4c g_pho+g_pho             -           t_hip    @32-39 r=tin b=pho
+1022.4-1026.6 0/3.6 #8d6c4e g_cafe                  -           t_hip    @32-39 r=tin b=cafe
+1026.6-1031.7 0/3.6 #33394a g_pho                   -           t_hip    @32-39 r=tin b=pho
+1031.7-1036.5 0/3.6 #74302f g_pho                   -           t_hip    @32.5-39 r=tin b=pho
+1036.5-1039.4 0/3   #4f7d5a g_shop                  -           t_hip    @32.5-39 r=tin b=shop
+1039.4-1044  0/2.9  #cdbd9f g_roller+g_house        -           t_hip    @31.5-39 r=clay
+1048.5-1053.6 0/2.9 #7d322c g_house                 -           t_hip    @34.2-39 r=tin b=herb
+1053.6-1058.8 1/4.2 #4b4e50 g_glass                 u_glass     t_flat   @34.2-39 b=glass
+1059.4-1063.9 0/3.2 #b8543f g_pho                   -           t_hip    @34-39 r=tin b=pho
+1063.9-1068.6 0/4   #bb3f2e g_pho                   -           t_hip    @33.5-39 r=tin b=pho
+1068.6-1074  0/3.6  #575351 g_cafe                  -           t_hip    @33.5-39 r=tin b=cafe
+1074-1077.6  0/3.4  #c3c8cd g_glass                 -           t_hip    @33-39 r=tin b=glass
+# from here a row of narrow houses, their shops open to a pavement of red-grey tiles, one or two steps up; motorbikes parked before every shop
+side left 24
+front 1080:24 1100:24 1119.7:24.7 1132:24.4 1150:24.9 1168:25.1 1174:25.4 1180:26.5 1188:27.6 1197.4:29.6 1209.3:29.7 1216:28.3 1219:26.8 1222.7:26.4 1227:24.4 1264:24 1280:24.4 1295:24.8 1302.8:25.8 1306.7:24.9 1307.2:24.2 1309.3:25.1 1312:25.6 1329.5:23.9 1332:22.2 1333.6:21.5 1334.6:20.5 1338:18 1339.9:16 1342.1:14.9 1345.2:13.3 1349.3:11.2 1350.8:9.9 1353.6:9.7 1355.9:9.6 1358.3:9.3 1362.6:9 1372.9:9.1 1381:9.4 1400:9.6 1428.4:5.2 1443:4.8 1466:4.5 1490:4.3 1518:4.3 1531:4.8 1557:4.8 1576:4.9 1583.4:5.2
+1080.6-1084.4 0/4.9 #c08d4c g_shop                  -           t_flat   b=shop
+1084.4-1087.5 2/10.2 #b9a071 g_folding              u_win       t_hip    r=clay b=work
+1087.5-1091.5 2/10.2 #b9a071 g_glass                u_iron      t_hip    r=clay b=glass
+1091.5-1094.7 2/10.2 #b9a071 g_glass                u_win,u_alu t_flat   b=glass
+1094.7-1097.1 2/10  #dfe4e8 g_glass                 u_blue      t_tin    b=work
+1097.1-1099.4 4/17.3 #8c8578 g_tin                  u_win,u_alu,u_alu,u_cage t_tin b=tin
+1099.4-1103.7 4/17.6 #b9b4a6 g_roller               u_alu,u_alu,u_balus,u_cage t_flat b=glass
+# a bank in the ground floor of a hotel, set back behind a yard of grey setts where cars stand; a small gable over the way in
+1103.8-1119.7 1/8.3 #a7b0ae g_glass+o_lobby+g_glass+g_glass u_alu   t_flat   @30.8-46 b=glass
+1103.8-1116.5 4/19.9 #d6c190 g_glass+o_lobby+g_glass u_alu,u_balus,u_balus,u_balus t_parapet @31.6-45 b=hotel
+wall 1118.8-1119.3 w_wall #cfcbbd @24.6 h=3.2
+gate 1119.3-1120.4 w_door #5b534b @24.8
+1120.4-1123.9 3/16.2 #c6b492 g_glass                u_win,u_cage,u_cage t_rail b=work
+# (front boarded up in blue from the second floor to the top)
+1123.9-1127.7 3/12  #2f69a6 g_glass                 u_board     t_flat   b=hotel
+1127.7-1132.6 1/6.6 #dcdedd g_glass                 u_board     t_flat   b=glass
+1132.6-1137.4 5/19.7 #c8cdd2 o_lobby                u_glass,u_board,u_board,u_board,u_board t_flat b=glass
+1137.4-1142.8 5/22.4 #a9bccc g_glass                u_alu       t_tin    b=glass
+1142.8-1145.6 3/14.8 #c9b47a g_glass                u_iron,u_win t_ped   b=glass
+1145.6-1150  2/11.1 #8f8c82 g_glass                 u_win,u_alu t_neo    r=tin b=glass
+1150-1153.2  3/15.3 #dfe1e2 g_glass                 u_glass,u_alu,u_alu t_tin b=glass
+1153.2-1157.7 2/11  #a9aba8 g_glass                 u_glass,u_alu t_neo  r=tin b=glass
+1157.7-1161.3 1/8.2 #c3c3bd g_glass                 u_alu       t_tin    b=glass
+1161.3-1165  3/14.7 #5e86b4 g_glass                 u_alu       t_tin    b=glass
+1165-1168    3/14.2 #bdb6a6 g_glass                 u_iron      t_tin    b=glass
+1168-1172.4  2/11.5 #dcdedd g_glass                 u_win,u_alu t_flat   b=glass
+1172.4-1176.1 1/7.4 #c48a6c g_silk                  u_win       t_hip    r=tin b=silk
+1176.1-1180.1 4/18.2 #c9c8c1 g_glass                u_alu,u_iron,u_iron,u_cage t_tin b=glass
+1180.1-1183.9 3/16.8 #d9d9d3 g_glass                u_balus,u_balus,u_cage t_flat b=glass
+1183.9-1187.3 3/16.9 #d9bd78 g_glass                u_shut,u_shut,u_cage t_flat b=shop
+1187.3-1190.2 3/14.5 #d8be86 g_shop                 u_win       t_tin    b=pho
+# the row draws back towards the corner: 25.4 at 1174, 26.5 at 1180, 27.6 at 1188, 29.6 at 1197
+# corner house, cream, two storeys with round-headed windows, a green advertisement two storeys high over them (4/2017); from 7/2017 a black tea-house with dark glass stands there
+1190.2-1197.4 3/14  #cdc1a2 g_lattice+g_lattice     u_arch,u_board,u_board t_flat -2017
+1190.2-1197.4 3/14  #3a3d40 g_cafe+g_cafe           u_glass     t_flat   2018- b=cafe
+# alley 1197.4-1209.3 mouth of a side street with a zebra crossing, roadway 1198.3-1208.5
+1209.3-1216  4/18.8 #b0524f g_glass+g_glass         u_glass     t_parapet b=glass
+1216-1219.2  2/14   #dadcdc g_glass                 u_board     t_flat   b=glass
+1219.2-1222.7 2/13.4 #cdb98f g_glass                u_board,u_arch t_ped b=glass
+1222.7-1226.9 2/12.3 #c9ccca g_glass                u_glass,u_tin t_tin b=glass
+1226.9-1230.3 3/15.3 #d4d6d5 g_glass                u_alu       t_tin    b=glass
+1230.3-1234.8 4/20.5 #8e6f66 g_shop                 u_glass,u_glass,u_glass,u_cage t_flat b=glass
+# narrow tower, eight storeys of sash windows between brown ribs, a tall cap of brown louvres on top; below only a wide shutter (way in for cars)
+1234.8-1240.1 9/36.4 #b0a596 h_gate                 u_blue,u_blue,u_blue,u_blue,u_blue,u_blue,u_blue,u_blue,u_tin t_flat b=work
+# chemist's house: broad red steps, the storey above the shop behind its boards, green glass, a terrace with green and three glass gables on top (to 27)
+1240.1-1248.7 5/23  #b7c3bf g_glass+g_glass         u_board,u_glass t_tin b=glass
+1248.7-1253.9 3/14.6 #c9bba2 g_glass                u_glass,u_shut,u_iron t_ped b=glass
+1253.9-1257.1 4/18 #b39d74 g_glass                  u_win,u_balus,u_balus,u_balus t_ped b=glass
+1257.1-1260.4 4/18.8 #cbc9c4 g_glass                u_glass,u_board,u_board,u_bare t_flat b=glass
+1260.4-1263.5 4/16 #cdb58a g_shop                   u_win,u_balus,u_balus,u_win t_flat b=glass
+1263.5-1266.8 3/15.6 #d9d3c2 g_glass                u_french    t_tin    b=glass
+1266.8-1270.7 4/18.2 #9dbba6 g_glass                u_glass,u_iron,u_iron,u_iron t_tin b=glass
+1270.7-1275.1 4/19.2 #c4806c g_glass                u_glass,u_cage,u_win,u_balus t_parapet b=glass
+1275.1-1280.3 4/19.8 #c9a35c g_glass                u_board,u_board,u_balus,u_balus t_ped b=shop
+1280.3-1284.3 2/12.3 #b9bcba g_glass                u_glass,u_alu t_tin  b=glass
+1284.3-1288  3/12.9 #3b3e41 g_glass                 u_glass,u_board,u_board t_flat b=glass
+1288-1291.4  2/11.2 #d3d6d0 g_glass                 u_shut      t_tin    b=glass
+1291.4-1295.2 2/11.2 #d3d6d0 g_glass                u_board,u_shut t_balus b=tin
+# mouth of a lane with tea stalls, low blue stools, a red banner across it
+# alley 1295.2-1302.7
+# THE BEND. Between 1300 and 1360 the line crosses over from one roadway to the other and its left-hand normals meet, while the row of houses itself runs on straight,
+# from x 134.1 z 448.1 to x 84.6 z 474.2 in the region's metres (56 m). 1312 and 1329.5 are the same point of that front: between them nothing is missing, build nothing there.
+# True widths, from 1302.8 on: 7.2 4.4 3 | 3.1 2.7 2.2 4.3 3.1 2.6 3.7 5.1 4.3 | 4 2.3 2.3 4.3 2.6 7.9 (then the lane)
+1302.8-1307.2 4/17  #d09a35 g_glass+g_glass        u_board,u_iron,u_iron,u_iron t_ped b=glass
+1307.2-1309.3 2/10  #93928b g_glass                u_win,u_alu t_tin    b=glass
+1309.3-1312  3/12.3 #a9aaa5 g_silk                 u_alu,u_tin,u_cage t_tin b=silk
+1329.5-1331.9 1/6.1 #d4d3cf g_folding              u_bare      t_flat   b=work
+1331.9-1333.5 2/9   #667062 g_shop                 u_win,u_balus t_rail b=work
+1333.5-1335.1 3/12.4 #aeb0ac g_silk                u_arch,u_alu,u_balus t_tin b=silk
+1335.1-1338  2/9.5  #d3b86a g_glass                u_balus,u_alu t_balus b=work
+1338-1339.9  3/11.7 #d8bf96 g_roller               u_win       t_tin    b=work
+1339.9-1342.1 3/13.6 #c5b48c g_glass               u_glass,u_glass,u_cage t_parapet b=glass
+1342.1-1345.2 2/10.3 #6f6c66 g_folding             u_win,u_alu t_ped    b=glass
+1345.2-1349.2 2/10.3 #dcdedd g_glass               u_alu       t_neo    b=glass
+1349.2-1350.9 2/11.3 #d9d9d4 g_shop                u_board,u_alu t_flat b=work
+1350.9-1353.6 4/15.5 #d3dbe2 g_shop                u_win       t_tin    b=glass
+1353.6-1355.9 3/12.5 #cbc8c0 g_glass               u_win,u_arch,u_balus t_tin b=glass
+1355.9-1358.3 1/6.2 #9fc0ae g_glass                u_win       t_flat   b=glass
+1358.3-1362.6 4/17.3 #dcd6cf o_lobby               u_board,u_glass,u_board,u_board t_flat b=glass
+1362.6-1365.2 3/15.9 #5cb59c g_folding             u_alu       t_rail   b=work
+# white and brown panels between red walls, four storeys; on top two storeys' height of black louvres in a red frame; five black steps before the door
+1365.2-1372.9 6/25  #cfcfcb g_cafe+g_cafe          u_glass,u_glass,u_glass,u_bare,u_tin,u_tin t_flat b=pho
+# alley 1372.9-1375.5
+# behind a drying tree a low passage with a tea stall under it, then a lattice gate
+wall 1375.5-1380 w_iron #b58d7b @10.4 h=2.2
+gate 1380-1381.5 w_gate #d8d2c2 @10.4
+# office block of the seventies, white, thin upright ribs between the windows; black shop fronts built out before its ground floor
+1381.6-1399.9 0/5.2 #2c2c2e g_glass+g_glass+g_glass+g_glass+g_glass - t_flat @8.3-10.5 b=glass
+1380.2-1400  3/18.3 #d9dad7 i_win                  o_pier      t_flat   @10.6-28 around
+# two buildings behind one deep yard with cars and yellow parasols: green glass on posts, cars standing under it; then a bank
+wall 1400-1404.8 w_iron #b9bab5 @6.4 h=1.1
+wall 1404.8-1405.5 w_wall #e2e2dd @6.4 h=1.5
+gate 1405.5-1408.6 w_slide #a5a8a6 @6.6
+wall 1408.6-1409.8 w_wall #e4e5e2 @6.4 h=1.6
+gate 1409.8-1414.6 w_slide #c9c9c4 @6.4
+wall 1414.6-1415.4 w_wall #8f918f @6.2 h=1.7
+wall 1415.4-1428.3 w_iron #e6e6e2 @6 h=1.3
+1418.6-1421    0/2.7 #dfa82b g_booth                -           t_flat   @7.4-9.6 around
+1400.6-1411.4 4/17.2 #4f8c74 g_folding+g_folding+g_folding u_glass t_flat @21.3-38 around b=work
+1411.4-1430  4/19   #a9b6ba o_lobby+o_lobby+g_folding+g_folding u_glass t_flat @21.3-40 around b=glass
+# blind side wall of cream plaster and bare cement towards the yard, a white advertisement 6 m high on top of it
+1428.4-1433.8 2/9.4 #d8c18c g_glass+g_glass        u_win,u_alu t_hip    @5-18 r=clay b=glass
+1433.8-1436.4 2/9   #d2b992 g_roller               u_win       t_flat   @4.8-18 b=work
+# (4/2017 wrapped in blue and striped tarpaulins from top to foot, being rebuilt; what stood there before and what came after is guessed)
+1436.4-1443.3 2/10.5 #cdbb96 g_roller+g_roller     u_iron      t_tin    @4.7-18 -2016 b=glass
+1436.4-1443.3 3/14.2 #4a66a6 g_sheet+g_sheet       b_net       b_top    @4.7-18 2017-2017
+1436.4-1443.3 4/15.5 #d5d5d0 g_glass+g_glass       u_alu       t_parapet @4.7-18 2018- b=glass
+1443.3-1447.9 3/14.5 #c9cec9 g_glass               u_board,u_alu,u_alu t_balus @4.6-18 b=shop
+# (its lower half behind tarpaulins too, a bare frame with one shuttered window above)
+1447.9-1451.4 3/12.8 #b3b8ba g_sheet               u_bare,u_bare,u_win t_flat @4.6-18
+1451.4-1454.2 3/15.2 #d9cfc4 g_silk                u_alu       t_rail   @4.6-18 b=silk
+1454.2-1459.5 3/14.8 #d9cfc4 g_lattice+g_lattice   u_alu,u_alu,u_balus t_tin @4.6-18 b=glass
+# alley 1459.5-1461.8
+1461.8-1463.7 2/9.5 #d8cfb2 g_tin                  u_win       t_tin    @4.4-18 b=tin
+1463.7-1467.6 3/15.3 #e0d9c6 g_house               u_balus     t_tin    @4.4-18 b=work
+1467.6-1470.7 1/6.3 #d9d2c0 g_silk                 u_win       t_tin    @4.4-14 b=silk
+1470.7-1474.3 0/3.4 #d3bd48 g_shop                 -           t_hip    @4.4-12 r=old b=work
+# alley 1474.3-1477
+1477-1486.7  4/16.4 #d3d6d9 g_glass+g_glass        u_glass,u_board,u_bare,u_bare t_flat @2.8-20 b=glass
+1486.7-1491.3 4/16.2 #d9d7d3 g_glass               u_glass,u_alu,u_alu,u_alu t_tin @2.9-20 b=glass
+1491.3-1495.2 4/16.2 #cfcdca g_silk                u_glass,u_alu,u_alu,u_alu t_tin @4.3-20 b=silk
+1495.2-1497.2 3/15  #b9b5ad g_silk                 u_win,u_alu,u_tin t_tin @4.3-20 b=silk
+1497.2-1500.4 3/13.7 #a9acad g_lattice             u_win,u_alu,u_bare t_tin @4.3-18 b=silk
+1500.4-1503.4 4/17.6 #d4cec2 g_silk                u_win       t_tin    @4.2-18 b=silk
+1503.4-1506.9 3/16.3 #6fb3ad g_silk                u_alu       t_rail   @4.2-18 b=silk
+1506.9-1510.3 3/16.3 #6fb3ad g_glass               u_alu       t_rail   @4.2-18 b=glass
+1510.3-1514.1 4/16.8 #b3b1a8 g_glass               u_alu,u_alu,u_cage,u_cage t_tin @4.2-18 b=glass
+# alley 1514.1-1517.9
+1517.9-1521.6 2/11  #d3d2d0 g_glass                u_board,u_iron t_tin @4.3-18 b=work
+1521.6-1526.3 2/9.8 #d9d7d4 g_roller               u_iron      t_tin    @4.6-18 b=glass
+# (a building site in 2017: seven or eight storeys behind green and black net, brick sides bare, sheet iron at its foot; what stood there before is guessed)
+1526.3-1535.8 3/12  #cdbf9c g_roller+g_folding     u_balus     t_tin    @4.8-18 -2015 b=glass
+1526.3-1535.8 7/25.5 #5f8f74 g_sheet+g_sheet       b_net       b_top    @3.4-20 2016-2017
+1526.3-1535.8 7/25.5 #cfd2d2 g_glass+g_glass       u_alu       t_flat   @4.8-20 2018- b=glass
+1535.8-1538.9 3/15.4 #d2ad5a g_glass               u_balus     t_flat   @4.8-18 b=glass
+1538.9-1541.9 3/14.6 #b9c2b6 g_glass               u_tin,u_alu,u_cage t_tin @4.8-18 b=tin
+1541.9-1547.2 3/12.7 #cfd4d8 g_roller+g_roller     u_board     t_tin    @4.6-18 b=glass
+1547.2-1550.5 3/16.6 #5b5f63 g_glass               u_glass     t_flat   @4.6-18 b=glass
+1550.5-1553.7 3/14.2 #cdb583 g_glass               u_board,u_alu,u_win t_tin @4.8-18 b=herb
+1553.7-1557.5 3/15.6 #2f9a8c g_glass               u_alu,u_balus,u_cage t_ped @4.8-18 b=glass
+1557.5-1560.3 1/8.3 #8f979b g_silk                 u_cage2     t_hip    @4.8-12 r=clay b=silk
+# alley 1560.3-1562.3
+1562.3-1567  4/19.3 #d4bd97 g_shop                 u_alu       t_parapet @4.8-20 b=shop
+# alley 1567-1568.4
+1568.4-1572.6 3/14.4 #c7cbcb g_roller              u_glass,u_glass,u_cage t_neo @4.8-18 b=glass
+1572.6-1576  5/19   #93a69d g_glass                u_french    t_ped    @4.8-18 b=glass
+1576-1579.3  3/13   #e3d7b5 g_flower                u_win       t_neo    @5-18 b=flower
+1579.3-1583.4 3/13  #9cbf9a g_flower                u_alu       t_tin    @5.2-18 b=flower
+1583.4-1587.4 5/18.8 #d9cba6 g_flower            u_iron,u_cage,u_alu,u_balus,u_cage t_flat @5.1-18 b=flower
+1587.4-1590.6 2/8.6 #d3d5d3 g_glass              u_shut,u_board_w t_tin @5-16 b=glass
+1590.6-1595.8 4/17  #d3c19a g_glass              u_board_w,u_board_w,u_board_w,u_balus t_neo @5.1-20 b=work
+1595.8-1598.3 3/15.4 #8f8579 g_flower            u_board,u_cage,u_cage t_tin @5.2-18 b=flower
+1598.3-1600.9 3/14.2 #d6c8a4 g_flower            u_win,u_alu,u_iron t_tin @5.4-18 b=flower
+1600.9-1604.3 3/13.4 #d3b77c g_flower            u_alu,u_alu,u_cage t_tin @5.6-18 r=tin b=flower around
+# the lane 1604.4-1607.4, then the wall of an institute round the corner into Nguyễn Chí Thanh: pictures between white pillars on a foot of brown tiles, two gates of grey sheet; behind trees its long white house of five storeys under a steep green roof
+wall 1607.6-1617.5 w_board #4f8f7a @10-9.4 h=2.4
+wall 1617.5-1621.3 w_board #3f78b8 @9.4-11.5 h=2.4
+gate 1621.4-1624.9 w_slide #8f979b @11.6-14.6 h=2.3
+wall 1625-1629.6 w_board #2f4a8a @14.7-17.1 h=2.4
+wall 1629.6-1634.3 w_board #5a8fc0 @17.1-19.5 h=2.4
+gate 1634.4-1638.1 w_slide #8f979b @19.6-21.2 h=2.3
+wall 1638.2-1645 w_board #3f86b0 @21.3-25.4 h=2.4
+1607.3-1641.3 4/18.6 #e6e0ce i_door+i_win+i_win+i_door+i_win+i_win+i_win+i_door+i_win+i_win u_win t_hip @26.1-42 around r=green turn=10.3
+1609.4-1616 5/20.6 #cf8a3a g_house+g_house    u_alu,u_alu,u_glass t_flat @46-60 around r=flat
+tree 1612.8 da 12 @13.4
+tree 1618.6 muong 9 @15.8
+tree 1624 sau 9.6 @20.6
+tree 1628.6 xa-cu 11 @23.6
+tree 1633.4 sau 9 @25
+tree 1639 muong 9.4 @27.4
+tree 1643.4 sau 8.6 @29
+tree 1630.5 sau 6.6 @12.7
+tree 1636 sau 7 @15.2
+tree 1640.7 sau 6.8 @18
+tree 1651 sau 7.4 @21.6
+tree 1654.6 sau 7 @24.8
+# --- trees on the left. The belt between the two southern roadways: old khayas, trunks 0.6 to 1.1 m thick, their feet whitewashed, in a strip of worn grey setts
+tree 850.8 xa-cu 22 @9.2
+tree 858 xa-cu 20 @9
+tree 865.2 xa-cu 24 @9
+tree 871.7 xa-cu 20 @9.4
+tree 878.3 xa-cu 24 @9
+tree 885.3 xa-cu 24 @8.9
+tree 891.7 xa-cu 20 @9.2
+tree 898.8 xa-cu 24 @9.3
+tree 919.7 xa-cu 24 @9.3
+tree 939.5 phuong 13 @9.3
+tree 955 xa-cu 18 @9.5
+tree 962.3 xa-cu 20 @9.3
+tree 975.6 xa-cu 24 @9.5
+tree 982.1 xa-cu 24 @9.5
+tree 989.5 xa-cu 20 @9.5
+tree 996.5 xa-cu 20 @9.1
+tree 1002.5 xa-cu 20 @9.5
+tree 1009.2 xa-cu 20 @9.3
+tree 1016.2 xa-cu 20 @9.4
+tree 1023 xa-cu 22 @9.3
+tree 1029.9 xa-cu 20 @9
+tree 1036 xa-cu 16 @9
+tree 1043 xa-cu 22 @9.3
+tree 1050.2 xa-cu 20 @9.4
+tree 1056.4 xa-cu 18 @9.3
+tree 1063.6 xa-cu 16 @9.2
+tree 1070.1 xa-cu 20 @9
+tree 1078.1 xa-cu 22 @9.1
+tree 1113 xa-cu 20 @9.2
+tree 1119.8 xa-cu 22 @9.2
+tree 1133.6 xa-cu 22 @8.9
+tree 1140.6 xa-cu 20 @8.9
+tree 1147.5 xa-cu 22 @8.9
+tree 1154 xa-cu 20 @8.8
+# (from here on young trees with thick straight stems wrapped in rope, held by stakes, in grass with low clipped shrubs)
+tree 1163.8 sao-den 9 @8 2016-
+tree 1180.3 sao-den 9.5 @8 2016-
+tree 1188 sao-den 9.3 @8 2016-
+tree 1195.6 sao-den 10 @8 2016-
+tree 1213 sao-den 11 @8 2016-
+tree 1220.8 sao-den 10 @7.9 2016-
+tree 1227.7 sao-den 10.5 @7.9 2016-
+tree 1234.6 sao-den 9.5 @7.9 2016-
+tree 1243.6 sao-den 10 @8 2016-
+tree 1250.4 sao-den 10.5 @8 2016-
+tree 1257.4 sao-den 8.5 @8 2016-
+tree 1266.1 sao-den 10 @8 2016-
+tree 1274 sao-den 10.5 @8 2016-
+tree 1281.8 sao-den 7.5 @7.9 2016-
+tree 1289.3 sao-den 7.5 @7.9 2016-
+tree 1297.5 sao-den 7 @7.9 2016-
+tree 1305.8 sao-den 7.5 @7.7 2016-
+tree 1310.2 sao-den 7 @7.6 2016-
+tree 1324.9 sao-den 7 @7 2016-
+# the south pavement: small trees, a few with wooden stakes, square pits
+tree 850 phuong 7 @27
+tree 937.2 sau 6 @29.3
+tree 942.7 sau 6 @25
+tree 952.3 sau 6 @24
+tree 958.4 bang-lang 5.5 @22.3
+tree 963.7 sau 8.5 @22.4
+tree 969.2 bang-lang 8.5 @22.3
+tree 974.6 bang-lang 7 @22.3
+tree 980 bang-lang 8 @22.3
+tree 985.4 sau 5.5 @22.4
+tree 991 bang-lang 8.5 @22.3
+tree 995.8 bang-lang 7.5 @22.3
+tree 1003.7 sau 6.5 @22.3
+tree 1008.3 muong 8.5 @22.3
+tree 1014.2 sau 8 @22.3
+tree 1020 sau 6.5 @22.3
+tree 1030.8 muong 5.5 @21.9
+tree 1035.6 muong 7 @21.8
+tree 1040.9 bang-lang 8 @22
+tree 1045 sau 6.5 @22.3
+tree 1051.6 sau 6.5 @22
+tree 1057.5 sau 6.5 @22
+tree 1063.6 bang-lang 6 @22
+tree 1069 sau 8 @22
+tree 1073 sau 4.8 @22
+tree 1077.9 bang-lang 5.5 @22
+tree 1088 sau 7.5 @21
+tree 1122.4 bang 8 @21
+tree 1132.7 bang-lang 5.5 @21
+tree 1137.1 sau 5.7 @20.4
+tree 1141.7 muong 8.5 @21
+tree 1148.6 bang-lang 6.5 @21
+tree 1156.6 muong 5 @21
+tree 1170.4 bang 8.5 @21
+tree 1176.9 muong 5.5 @21.3
+tree 1183 sau 7.3 @22
+tree 1192.3 sau 5.5 @24
+tree 1195.3 sau 5 @26
+tree 1269.4 sau 8.5 @21
+tree 1281 sau 8.5 @21
+tree 1288.8 bang-lang 8 @21
+tree 1309.6 sau 8 @21.6
+tree 1345.4 bang-lang 5.5 @8.5
+tree 1352.5 muong 8.5 @4.5
+tree 1366 muong 4 @4.5
+tree 1378.6 sau 12.5 @5.6
+tree 1388 bang-lang 7 @4.5
+tree 1395.6 sau 7 @4.4
+tree 1401.6 bang-lang 11.5 @4
+tree 1424.5 bang-lang 5.5 @3
+tree 1427.3 bang-lang 5.5 @2.8
+tree 1430.7 sau 9 @1.6
+tree 1434.3 sau 9 @1.6
+tree 1440.3 sau 8 @1.8
+tree 1450.4 muong 8.5 @.6
+tree 1459 sau 9.5 @1.4
+tree 1463.8 bang-lang 11 @1
+tree 1474.2 phuong 8 @1.4
+tree 1482.4 hoa-sua 11 @.4
+tree 1491.5 hoa-sua 16 @.8
+tree 1499.3 sau 7 @1.4
+tree 1504.2 bang-lang 10 @1.4
+tree 1509.4 bang-lang 14 @1.4
+tree 1522.3 bang-lang 10.5 @1.2
+tree 1526.6 sau 8 @1
+tree 1535.9 bang-lang 11 @1.3
+tree 1551.6 bang-lang 14.5 @1.3
+tree 1579.8 muong 9 @1.4
+
+# RIGHT (north) SIDE. The lawn belt, a lower street and its pavement lie between; the front is the fence of the Van Phuc diplomatic quarter:
+# a cream plinth of 0.5 m, cream pillars every 5.5 m, black iron bars up to 1.9 m; before it a strip of earth 4 m wide with climbers, bamboo and old trees
+side right 30
+front 850:30.2 1000:30.2 1012:29.9 1035:29.7 1060:29.7 1090:29.4 1145:29.3 1190:29.3 1212:30.2 1225:30.2 1236:30 1245:29.5 1250:29.3 1288:29.3 1300:31 1321.5:32.3 1323.2:39 1326.7:47 1336:25 1368:25.5 1402:26 1413:27 1466:27.2 1486:28.1 1507:28 1531:27.3 1546:26 1557:25 1570:24.3 1583.4:23.5
+# (dark green sheet behind the bars here)
+wall 850-862.7 w_screen #cdb48a h=2
+gate 862.9-865.7 w_gate #2e3c36
+wall 865.9-877 w_screen #cdb48a h=2
+877.4-879.9  0/2.9  #d8bb88 g_booth                 -           t_flat   @28-30 around
+wall 877-890.4 w_iron #cdb48a h=2
+gate 890.9-893.5 w_gate #4a4f50
+wall 893.8-938.3 w_iron #d0c0a0 h=1.9
+gate 938.8-941.3 w_gate #3a3d3c
+wall 941.6-965 w_iron #d0c0a0 h=1.9
+gate 965.5-968.3 w_gate #8a8f90
+wall 968.6-992.5 w_iron #d0c0a0 h=1.9
+gate 992.9-995.6 w_gate #6d6f6c
+# (coloured posters, 1.7 x 1.3 m, hung on the bars from 986 to 1012)
+wall 996-1040.4 w_iron #d0c0a0 h=1.9
+gate 1040.8-1043.8 w_gate #33383a
+wall 1044.2-1067.9 w_iron #d0c0a0 h=1.9
+gate 1068.3-1071.2 w_gate #4a4f50
+wall 1071.6-1095.4 w_iron #d0c0a0 h=1.9
+# (way in to a clinic: painted car tyres stacked as flower tubs on both sides, white and red board)
+wall 1095.4-1098.2 w_wall #e8e6e2 h=2.1
+gate 1098.6-1101.8 w_gate #5a5f5e
+wall 1102.2-1116.9 w_iron #d0c0a0 h=1.9
+# main way in to the diplomatic quarter: tall square pillars of black and grey stone with lamps, black slatted leaves standing open, a yellow and black hump across the drive
+gate 1117.2-1125 w_gate #2b2f2e
+# name wall of black stone before the pink building, a brick flower bed at its foot
+wall 1125.8-1129.1 w_wall #3b3a38 @29 h=2.3
+wall 1129.2-1135.8 w_iron #d8b4a2 @29.4 h=2.4
+gate 1136-1139.1 w_gate #5d4a3f
+# an unfinished, forsaken embassy: grey concrete walls 3 m high with spikes and graffiti, rusty gates, railings on a high plinth between
+wall 1139.1-1150.8 w_wall #a3a199 h=3
+gate 1150.8-1153.8 w_gate #6e4c3a @31
+wall 1154.9-1156.4 w_wall #a3a199 h=3
+wall 1156.4-1161.7 w_iron #a3a199 h=2.7
+wall 1161.7-1163.4 w_wall #a3a199 h=3
+gate 1163.4-1164.7 w_door #5a5148
+wall 1164.7-1166.4 w_wall #a3a199 h=3
+wall 1166.4-1171.9 w_iron #a3a199 h=2.7
+wall 1171.9-1174 w_wall #a3a199 h=3
+gate 1174-1177.2 w_gate #5a5148
+wall 1177.2-1186 w_wall #a3a199 h=2.9
+# (the first white block goes on east into km-a, as far as 834)
+# behind the fence, in yards with parked cars, bicycle sheds under green sheet and palms: long office blocks of the seventies, white or cream, bands of windows, square loggias, each with bays that stand 3.5 m forward at its ways in
+850-906.5    2/12.4 #e2e4e1 i_win                   i_win       t_flat   @44-57 around
+860.2-869.8  2/13   #e6e8e5 g_glass+o_lobby         i_gal       t_flat   @40-44 around b=glass
+887.8-897.4  2/13   #e6e8e5 o_lobby+g_glass         i_gal       t_flat   @40-44 around b=glass
+925.5-1008.3 4/18   #dccfab i_win                   o_band      t_flat   @42.5-55 around
+936-943.6    5/20   #dccfab o_lobby+g_glass         i_win       t_flat   @39-42.5 around b=glass
+963-971.4    5/20   #dccfab g_glass+g_glass         i_win       t_flat   @39-42.5 around b=glass
+990-999.4    5/20   #dccfab o_lobby+o_lobby         i_win       t_flat   @39-42.5 around b=work
+1030-1112    4/18   #dfd2b0 i_win                   o_band      t_flat   @42-55 around
+1039-1047.4  5/19.5 #dfd2b0 o_lobby+g_glass         i_win       t_flat   @39-42 around b=work
+1066.8-1075.4 5/19.5 #dfd2b0 g_glass+g_glass        i_win       t_flat   @39-42 around b=work
+1093.8-1103.4 5/19.5 #dfd2b0 g_glass+o_lobby        i_win       t_flat   @39-42 around b=glass
+# pink building with the lodge of the quarter: thin round columns, glass all round upstairs, a deep eave with a pink fascia 1.2 m high
+1124.6-1135.8 1/9.7 #dcb7a5 i_win+i_win+i_door      u_alu       t_flat   @29.6-50 around
+# the forsaken embassy: two high storeys of blind grey concrete slabs, a portico on four thin posts between its two halves
+1143-1157.5  2/11.6 #b3b2ab u_bare                  u_bare      t_flat   @40-60 around
+1157.5-1169.5 0/9.8 #b3b2ab i_door+i_door+i_door    -           t_flat   @41-60 around
+1169.5-1184  2/11.6 #b3b2ab u_bare                  u_bare      t_flat   @38.5-58 around
+# alley 1186-1212.9 mouth of Pho Van Bao: the grey wall bends round into it at 1186-1192, roadway 1196-1205; from ~1212 on the school on its other corner
+wall 1212.9-1224.8 w_iron #a9adb0 @30.2 h=1.8
+# (grey bars on a red brick plinth of 0.4 m, painted pillars: pink 1219.7, blue 1216.3, yellow 1214.5, blue 1212.9)
+gate 1226-1230.6 w_gate #2b5ba6 @30
+# (a tea stall under a big tree before a brick wall, low blue and red stools)
+wall 1230.6-1237.1 w_wall #8a5a45 @30 h=1.6
+wall 1237.1-1242.1 w_iron #8f918c @30 h=1.8
+wall 1242.1-1245.6 w_wall #cfd1d4 @29.8 h=3.7
+gate 1245.6-1248.9 w_slide #9a9c9c @29.4
+wall 1249.2-1262 w_iron #cfcfce h=2.2
+wall 1262-1265.7 w_wall #cdcdcb h=2
+wall 1265.7-1272.9 w_iron #b9bbbb h=2
+gate 1273.6-1278.5 w_gate #8d9090
+1278.5-1282.5 0/3.3 #8d8f90 g_booth                -           t_flat   @29.3-32 around
+1282.5-1288.3 0/5   #e4e2e4 g_glass+g_glass        -           t_flat   @29.6-34 around b=glass
+wall 1288.3-1300.3 w_iron #a9acad h=1.9
+wall 1300.3-1302.3 w_wall #e4e6e6 @31 h=2.2
+# behind this fence (seen from here; vb-all has the orange one too, but its row 0-20 @32-50 lands on Kim Ma's lower street, 1233-1252 and 5 to 27 out): a school in orange bands and grey glass, its nearer front with cut corners, cafe with dark red parasols under it;
+# then a white block whose windows stick out in red and yellow frames
+1248.2-1258.2 4/20.3 #dd7136 g_cafe+g_cafe+g_cafe  i_win       t_flat   @39.6-60 around b=cafe
+1235.6-1248.2 4/21.5 #d27a4c i_win+i_win+o_lobby   i_win       t_flat   @49-66 around
+1266-1291    4/19.8 #e6e7e5 i_win+g_glass+g_glass+o_lobby+i_win+i_win i_win t_flat @49-68 around b=glass
+# grey smooth concrete wall of an international house, 3.3 m high, a ramp with a steel rail before its small door, two gateways under red-tiled roofs (5 m to the ridge) on white and red brick pillars, tall posters between them.
+# At the line's bend these few metres of s are long in truth: the wall runs from x 100.8 z 400.8 to x 81.5 z 413.5 (first gateway, 4.4 m wide), then to x 58 z 422.4 (second gateway, 4.4 m) in the region's metres
+wall 1302.3-1321.5 w_wall #8f8f8b h=3.3
+1310.6-1312.2 0/2.4 #eceeee g_booth                -           t_flat   @28.8-30.4 around
+gate 1321.5-1322.3 w_gate2 #8a8d92
+wall 1322.3-1326.7 w_wall #8f8f8b h=3.2
+gate 1326.7-1328.6 w_gate2 #8a8d92
+# rubble-stone wall 1.1 m high under a low iron railing: it carries the main road's pavement; the lawn and the lower street lie that much deeper (nearly level again at the crossings)
+wall 850-1117 w_rubble #8b8780 @8.6 h=1.9
+wall 1124-1191 w_rubble #8b8780 @8.6 h=1.7
+wall 1211.5-1293 w_rubble #8b8780 @8.2 h=1.2
+# --- trees on the right. The pavement by the main road: round pits with whitewashed feet every 5.7 m; brown-leaved or bare crape myrtles and dark green round crowns in turn
+tree 850.2 sau 10 @6.2
+tree 856.1 bang-lang 8.5 @6.2
+tree 867 phuong 4.5 @6.2
+tree 873.7 sau 8.5 @6.2
+tree 879.1 sau 10 @6.2
+tree 884.6 sau 7.5 @6.2
+tree 890.6 bang-lang 12.5 @6.2
+tree 896.3 sau 8 @6.2
+tree 902.7 bang-lang 9.5 @6.2
+tree 908 sau 8 @6.2
+tree 914 sau 7 @6
+tree 919.2 sau 6 @6
+tree 925.8 bang-lang 7 @6
+tree 931.3 sau 8 @6
+tree 936.7 bang-lang 8 @6
+tree 943 sau 11 @6
+tree 948.4 sau 6.5 @6
+tree 954.7 bang-lang 7 @6
+tree 960.2 phuong 4.3 @6
+tree 965.8 bang-lang 9 @6
+tree 983.4 bang-lang 9 @6.3
+tree 989.1 bang-lang 7 @6.3
+tree 994.8 sau 12 @6.3
+tree 1000.5 bang-lang 10 @6.3
+tree 1006.6 sau 8.7 @6.3
+tree 1012.2 sau 9.5 @6.3
+tree 1017.8 muong 6.5 @6.3
+tree 1023.2 sau 8 @6.3
+tree 1029.2 muong 6.5 @6.3
+tree 1035.2 bang-lang 7.5 @6.4
+tree 1040.6 bang-lang 7.8 @6.4
+tree 1047 bang-lang 12.5 @6.4
+tree 1052.5 bang-lang 11 @6.4
+tree 1058 bang-lang 7.5 @6.4
+tree 1064 sau 13 @6.4
+tree 1069.5 sau 9 @6.4
+tree 1074.6 sau 9 @6.4
+tree 1081.6 sau 9 @6.4
+tree 1087.2 bang-lang 5.5 @6.4
+tree 1092.6 sau 9 @6.5
+tree 1099.2 bang-lang 6 @6.5
+tree 1104.6 bang-lang 13.5 @6.6
+tree 1110.2 bang-lang 9.5 @6.6
+tree 1116 bang-lang 5 @6.9
+tree 1122 bang-lang 8 @6.6
+tree 1164.5 bang-lang 13 @6
+tree 1170.4 sau 8 @6
+tree 1175.5 sau 9 @6
+tree 1180.5 bang-lang 8 @6
+tree 1186.9 bang-lang 4 @6.1
+tree 1190.7 bang-lang 10 @6.9
+tree 1215.2 bang-lang 10.5 @7.7
+tree 1220 bang-lang 11 @6
+tree 1225.5 bang-lang 13 @6
+tree 1230.2 bang-lang 7 @6
+tree 1235.7 bang-lang 13.5 @5.8
+tree 1242.8 bang-lang 13 @6
+tree 1248.9 sao-den 8 @6 2016-
+tree 1253.7 bang-lang 13 @6
+tree 1259.2 bang-lang 10.5 @6
+tree 1263.9 sau 12 @6
+tree 1273.3 sau 10.5 @6.2
+tree 1278.9 bang-lang 6 @6.4
+# the lawn below it: old khayas cut back hard, leaf in clumps along upright boughs, dark straight trunks, some of them forked
+tree 852.9 xa-cu 24 @13
+tree 866 xa-cu 26 @12.8
+tree 870 xa-cu 16 @12.8
+tree 877.5 xa-cu 30 @13
+tree 882.1 xa-cu 16 @13
+tree 886.5 xa-cu 10 @12.8
+tree 890.2 xa-cu 28 @13
+tree 898.6 xa-cu 13 @12.8
+tree 902.6 xa-cu 14 @13
+tree 906.3 xa-cu 29 @13
+tree 911 xa-cu 17 @12.5
+tree 915.1 xa-cu 20 @12.5
+tree 919.2 xa-cu 14 @12.5
+tree 927.6 xa-cu 22 @12.4
+tree 931.9 xa-cu 15 @12.5
+tree 936 xa-cu 18 @12.5
+tree 940.4 xa-cu 24 @12.4
+tree 948.5 xa-cu 12 @12.3
+tree 952.2 xa-cu 14 @12.3
+tree 960.4 xa-cu 14 @12.3
+tree 964.4 xa-cu 24 @12.2
+tree 970.3 xa-cu 17 @12
+tree 974.7 xa-cu 16 @12
+tree 982.3 xa-cu 16 @12
+tree 986.5 xa-cu 13 @12
+tree 990.3 xa-cu 19 @12
+tree 994.9 xa-cu 16 @12
+tree 1003.1 xa-cu 13 @12
+tree 1007.3 xa-cu 17 @12
+tree 1011 xa-cu 22 @12
+tree 1015.1 xa-cu 18 @12
+tree 1018.8 xa-cu 20 @12.2
+tree 1024.9 muong 8.5 @11.8
+tree 1030.6 xa-cu 16 @12
+tree 1034.6 xa-cu 16 @12
+tree 1038.8 xa-cu 27 @11.9
+tree 1048.3 xa-cu 17 @11.9
+tree 1052.1 xa-cu 24 @12
+tree 1056.5 xa-cu 19 @11.9
+tree 1064.6 xa-cu 19 @12
+tree 1068.4 xa-cu 14 @12
+tree 1073.8 xa-cu 26 @11.8
+tree 1081.3 xa-cu 9 @11.8
+tree 1086 xa-cu 26 @11.9
+tree 1090.1 xa-cu 10 @11.5
+tree 1093.4 xa-cu 28 @11.8
+tree 1099 xa-cu 19 @12
+tree 1103.7 xa-cu 13 @11.9
+tree 1107 xa-cu 18 @11.8
+# (a low broad light green tree over a heap of rubble by the steps)
+tree 1116.9 bang-lang 8.5 @11.6
+tree 1127 xa-cu 11 @11.4
+tree 1132 xa-cu 24 @11.3
+tree 1137.2 xa-cu 18 @11.3
+tree 1142.4 xa-cu 14 @11.3
+tree 1149.1 xa-cu 13 @11.2
+tree 1154 xa-cu 11 @12
+tree 1159.3 xa-cu 17 @11.2
+tree 1174 xa-cu 27 @11.5
+tree 1178.2 xa-cu 28 @11.5
+tree 1182 xa-cu 26 @11.5
+# (thin young ones west of the crossing)
+tree 1213.7 muong 7 @10
+tree 1217.4 muong 6 @10
+tree 1233.8 muong 6 @10
+tree 1238.6 muong 6.5 @10
+tree 1246.8 muong 9 @10
+tree 1252.6 sao-den 7.5 @10 2016-
+tree 1259 muong 6.5 @10
+tree 1266.8 muong 7 @10
+tree 1275 muong 8.5 @10
+tree 1287.3 sao-den 8.5 @10 2016-
+tree 1291.4 sao-den 8.5 @10 2016-
+# the island beyond the junction
+tree 1313 bang-lang 11.5 @10.5
+tree 1316.7 sau 15 @5.2
+tree 1320.2 sau 15 @12
+tree 1322.5 bang-lang 6 @6.5
+# in the strip of earth before the north fence, and (from 31 on) behind it: big old trees, clumps of bamboo (lieu here), casuarinas (muong here), mangoes
+tree 852.5 sau 9.5 @32.5
+tree 857.5 sau 9.5 @32.5
+tree 869 sau 11 @32.5
+tree 874.7 xa-cu 20 @28.6
+tree 881 lieu 14 @31.8 # bamboo
+tree 888.5 sau 13 @32
+tree 896 lieu 11 @32 # bamboo
+tree 900.8 lieu 13 @32 # bamboo
+tree 904.4 bang 9.5 @28.6
+tree 913.7 xa-cu 20 @28.4
+tree 924.3 sau 18 @28.4
+tree 934.8 phuong 19 @28.6
+tree 945.5 cau-vua 8 @32
+tree 949.6 xa-cu 19 @28.4
+tree 955 sau 11 @32
+tree 960.8 phuong 18 @28.7
+tree 977.6 xa-cu 19 @28.6
+tree 984 cau-vua 8 @32
+tree 989.5 bang 9.5 @28.4
+tree 998.5 muong 15 @50
+tree 1004 muong 11 @31.5
+tree 1012.3 muong 19 @33
+tree 1018.3 muong 19 @33
+tree 1020 lieu 9 @31.5 # bamboo
+tree 1027.8 phuong 19 @28.4
+tree 1032.8 sau 15 @28.6
+tree 1049.8 phuong 19 @28.4
+tree 1055.5 lieu 10 @31.3 # bamboo
+tree 1058.5 lieu 10 @31.3 # bamboo
+tree 1060.7 phuong 19 @28.4
+tree 1077.7 phuong 19 @28.4
+tree 1083.2 phuong 19 @28.4
+tree 1090.4 phuong 18 @28.3
+tree 1105.3 phuong 18 @28
+tree 1110 phuong 18 @28
+tree 1111.8 cau-vua 11 @31
+tree 1115 sau 17 @31
+tree 1132.3 phuong 19 @27.8
+tree 1161.5 sau 7 @33
+tree 1179 bang 4.5 @30.5 # banana
+tree 1185 bang 9 @27.8
+tree 1189 da 18 @35
+# beyond the junction the north side of the main road has a pavement of its own, trees in round pits, then
+# a low white railing with cars parked behind it on the strip between main road and lower street
+wall 1336-1368.5 w_iron #c9cbc8 @25 h=.8
+wall 1368.5-1374 w_wall #b39a72 @25.5 h=2.4
+# café and ticket stall under tin roofs, parasols, pot plants round its terrace
+1374-1384.6  0/3.7  #7d5a48 g_pho+g_cafe+g_cafe     -           t_hip    @25.6-31 r=tin b=cafe
+wall 1384.6-1395.5 w_hedge #5d6b4a @26 h=1.2
+wall 1395.5-1402.7 w_iron #c9cbc8 @26 h=.7
+1402.7-1412.9 0/3   #d9dad6 i_win+i_door+i_win      -           t_flat   @27.5-33 around
+# In 2017 a hoarding closes the rest: dark green sheet 2 m high 1410-1434.8, then cream corrugated sheet 2.5 m high as far as 1612, 27 from the line at 1440-1480, 28 at 1486-1507, 26 at 1546, 24.3 at 1570, 23.5 at 1583, hung with boards of the metro;
+# between 1465.5 and 1481.5 the pavement is cut, there the street that branched off here is shut by it. Behind it only a dense green of trees 7 to 9 m high can be seen, an old garden: that stood there before
+keep 1412.9-1583.4
+wall 1583.4-1603 w_sheet #d6ccb2 @23.5-23.3 h=2.6 2016-
+wall 1583.4-1603 w_wall #d8cfb6 @23.5-23.3 h=2.4 -2015
+# trees in the pits of that pavement
+tree 1340.7 bang-lang 13 @19.5
+tree 1356.8 muong 8.5 @20.3
+tree 1362.6 bang-lang 12 @20.5
+tree 1368.6 bang-lang 12 @20.7
+tree 1376.4 sau 11 @21.3
+tree 1381.8 bang-lang 6.5 @21.5
+tree 1387 bang-lang 11.5 @21.8
+tree 1392.3 bang-lang 14 @21.9
+tree 1397.7 bang-lang 11 @22.2
+tree 1403.3 bang-lang 11.5 @21.8
+tree 1408.5 da 13 @28
+tree 1413 da 12 @29
+tree 1422.3 bang-lang 9.5 @23
+tree 1429.8 bang-lang 11 @23
+tree 1436.6 bang-lang 12.5 @24.1
+tree 1441.2 sau 13.5 @24.5
+tree 1459.5 sau 11 @24.9
+tree 1487.9 bang-lang 13 @25
+tree 1493.6 bang-lang 12.3 @24.7
+tree 1499 bang-lang 10.5 @24.9
+tree 1503.9 sau 12.5 @25.1
+tree 1509.4 sau 9 @23.8
+tree 1514.3 bang-lang 8.5 @23.8
+tree 1519.7 bang-lang 12 @24.2
+tree 1524.5 bang-lang 8.5 @24.3
+tree 1529.6 bang-lang 12 @24.3
+tree 1535.5 bang-lang 11.5 @23.6
+tree 1540.1 bang-lang 8.5 @23.2
+tree 1544.5 bang-lang 9 @22.6
+tree 1550.6 sau 13 @22.8
+tree 1554.7 bang-lang 8.5 @22.1
+tree 1561.1 bang-lang 12.5 @22.2
+tree 1565.5 sau 7.5 @21.9
+tree 1571.7 sau 8 @21.5
+tree 1576.2 bang-lang 8 @21.2
+tree 1580.3 bang-lang 8 @20.9
+# behind the hoarding (crowns seen, places of the trunks guessed)
+tree 1447 sau 9 @31
+tree 1455 sau 9 @32
+tree 1462 lieu 10 @31
+tree 1469 sau 8 @32
+tree 1484 sau 8 @32
+tree 1492 sau 8 @31
+tree 1501 sau 9 @32
+tree 1511 sau 8 @31
+tree 1521 sau 8 @32
+tree 1532 sau 8 @31
+tree 1543 sau 8 @32
+tree 1553 sau 8 @31
+tree 1564 sau 7 @32
+tree 1574 sau 8 @31
+# the belt between the two roadways: grass with low clipped shrubs, yellow-green and dark red; young trees with thick straight stems held by three or four stakes, one every 7.5 m
+tree 1346.2 sao-den 10 @7 2016-
+tree 1356.9 sao-den 10 @8.2 2016-
+tree 1364.7 sao-den 9 @8.4 2016-
+tree 1374 sao-den 7.5 @8.7 2016-
+tree 1403 sao-den 6 @9.6 2016-
+tree 1409.9 sao-den 7.5 @10 2016-
+tree 1414.9 sao-den 7.5 @10.3 2016-
+tree 1450.8 sao-den 7 @12.6 2016-
+tree 1456.2 sao-den 7 @12.6 2016-
+tree 1467.1 sao-den 6 @12.6 2016-
+tree 1475 sao-den 6.5 @12.5 2016-
+tree 1482.3 sao-den 7 @12.4 2016-
+tree 1489.6 sao-den 7 @12.4 2016-
+tree 1497 sao-den 6.5 @12.3 2016-
+tree 1504.4 sao-den 7.5 @12.3 2016-
+tree 1511.7 sao-den 9 @12.3 2016-
+tree 1519 sao-den 9.5 @12 2016-
+tree 1527.4 sao-den 9.5 @11.8 2016-
+tree 1534.2 sao-den 10 @11.6 2016-
+tree 1542.5 sao-den 9 @11.3 2016-
+tree 1549.2 sao-den 10.5 @11.2 2016-
+tree 1557.5 sao-den 9 @10.9 2016-
+tree 1564.6 sao-den 9 @10.8 2016-
+tree 1571.2 sao-den 10.5 @10.6 2016-
+tree 1581 sao-den 10 @10.4 2016-
+# PICTURES. To s 1890 those of 4/2017. West of it no car went in 2017: the left side there is read off 10/2018, the right side hides behind the metro's hoarding (1935-2352): what stands here for it is a guess, drawn on from what the pictures of 4/2017 show from the crossing.
+# HOW FAR OUT: true distances, not top.py's. Fronts: out of points matched between neighbouring pictures (no camera height needed). The eye of the car of 2017 stands 3.0 m over the road (km-b found 2.86),
+#  that of the motorbike of 2018 1.6 m; with h=3.0 and h=1.6 in top.py the kerbs below lie on the pictures. The two drives of 2017 (one each way) disagree by 0.6 m across the street: belt and kerbs take their middle.
+
+# the ground, as it was before the metro
+lay road 1690:-16:2.4 1694.4:-16:1.5 1697.5:-15.8:-1.8 1701:-15.5:-2.6 1712:-15.3:-2.6 1719.3:-15.2:-2.5 1729:-15.7:-2.5 1745:-15.9:-2.5 1762:-16.2:-2.5 1778:-16.4:-2.5 1800:-16.4:-2.5 1828:-16.2:-2.5 1836:-15.7:-2.5 1847:-15.7:-2.5 1857:-15.3:-2.5 1861.2:-15.1:-2.5 1861.3:-15.1:-1.4 1867:-14.9:-1.4 1875:-15.3:-1.4 1890:-15.1:-1.4 1910.2:-15:-1.4 1910.3:-15:-4.2 1935:-15:-4.2
+lay road 1690:2.4:34 1694.4:3:34 1697.5:1.9:34 1699.5:.6:34 1699.7:.5:21.5 1700.8:.3:13.4 1702.8:.1:11.4 1706:-.1:10.1 1712:-.4:9.7 1725:-.5:9.4 1745:-.5:9.5 1790:-.5:9.7 1806:-.5:10 1824:-.5:9.9 1838:-.5:10 1853:-.5:10.2 1861.2:-.5:10.3 1861.3:-1.4:10.3 1867:-1.4:12 1875:-1.4:13.9 1882:-1.4:15.9 1886:-1.4:17.3 1893:-1.4:18 1894:-1.4:14.5 1895.5:-1.4:12 1898:-1.4:10.8 1910.2:-1.4:10.4 1910.3:-2.2:10.4 1935:-2.2:10.4
+# west of 1935: the left kerb is seen (10/2018), the other three edges are a # guess (roadways as wide as at 1912 in the pictures of 4/2017, which look along them; in 10/2018 the hoarding stood at -8, from s 2300 on a kerb of concrete at -1.5 to +.9)
+lay road 1935:-15:-4.2 2010:-15:-4.2 2028:-14.4:-4.2 2046:-14.5:-4.2 2060:-15:-4.2 2110:-15:-4.2 2125:-15.4:-4.2 2145:-14.9:-4.2 2170:-15.2:-4.2 2226:-15.1:-4.2 2250:-15:-4 2266:-14.5:-3.4 2282:-13.5:-2.4 2305:-12.2:-1.2 2320:-11.6:.2 2335:-10.5:.8 2352:-9:.9 2377:-7.6:.9 2400:-7:.9 2409:-7.1:.9 2409.1:-7.1:1.9 2437:-7.5:1.9 2448:-8:1.9 2455:-10:1.9 2461:-14:1.9     # guess: its right edge
+lay road 1935:-2.2:10.4 2226:-2.2:10.4 2266:-1.4:11 2305:.8:12.2 2335:2.8:13 2409:2.9:13.2 2409.1:1.9:13.2 2425:1.9:13.2 2440:1.9:16 2461:1.9:20     # guess
+lay belt 1694.4:1.5:3 1697.5:-1.8:1.9 1699.5:-2.4:.6 1701:-2.6:.3 1712:-2.6:-.4 1725:-2.5:-.5 1861.2:-2.5:-.5
+lay belt 1910.3:-4.2:-2.2 1935:-4.2:-2.2
+lay belt 1935:-4.2:-2.2 2226:-4.2:-2.2 2266:-3.4:-1.4 2305:-1.2:.8 2335:.8:2.8 2409:.9:2.9     # guess
+# the belt: grass a hand higher than its kerb, low clipped edges, round bushes 0.9 m high in threes every 10 m, no trees; kerb painted red and white at both ends (1694-1700, 1850-1861, 1910); worn paths across it at 1722.5-1724.3 (cement), 1799.3-1800.8 (earth), 1821-1823 (paving)
+shrubs 1700:-1 1712:-1.5 1713.2:-1.5
+shrubs 1715.6:-1.5 1722.3:-1.5
+shrubs 1724.5:-1.5 1799.2:-1.5
+shrubs 1801:-1.5 1820.8:-1.5
+shrubs 1823.3:-1.5 1860.4:-1.5
+shrubs 1911.5:-3.2 1935:-3.2
+shrubs 1935:-3.2 2226:-3.2 2266:-2.4 2305:-.2 2335:1.8 2405:1.9     # guess
+lay green 1700.5:18.6:34 1705:15.7:34 1716.5:15.5:34
+lay green 1724.4:13.6:24 1734.9:13.7:24
+lay green 1810.9:-25:-20.2 1836.6:-25:-20
+lay green 2383:-24:-15.2 2394:-24:-15.4
+lay green 2425:-17:-12.5 2436:-19:-11.5 2446:-19:-12
+lay walk 1699.6:12:21.5 1700.8:11:18.6 1705:9:15.7 1716.6:9:15.5 1719.2:9:15.5 1719.3:-19:15.5 1733:-18.8:13.7 1748:-18.9:14 1759:-19.1:14.1 1775.2:-18.9:14.2 1775.3:-37:14.2 1801.6:-37:15.3 1810.7:-37:15.4 1810.8:-20:15.4 1829:-19.9:16.5 1855:-20.5:16.1 1870:-20.6:15.7 1873.8:-20.5:16.8 1878:-20.5:21.1 1883.4:-20.5:28 1893:-20.4:28 1901:-19.5:26 1905:-19.2:22 1909:-19.2:18.5 1916:-20.1:17.8 1932.6:-20.4:17.8 1932.7:-30.4:17.8 1935:-30.4:17.8
+lay walk 1935:-30.4:17.8 1948.8:-30.4:17.8 1948.9:-19.9:17.8 1964:-19.6:17.8 1995:-20.2:17.8 2016:-20.5:17.8 2031:-19.7:17.8 2048:-20.6:17.8 2060:-22.2:17.8 2083.6:-22.3:17.8 2083.7:-24:17.8 2093.8:-24:17.8 2093.9:-20.7:17.8 2099.9:-20.8:17.8 2100:-26.9:17.8 2136:-27:17.8 2136.1:-21.2:17.8 2142.4:-21.6:17.8 2142.5:-31.8:17.8 2169:-31.8:17.8 2176.2:-25.7:17.8 2178:-22:17.8 2196.5:-19.4:17.8 2210:-17.8:17.8 2210.3:-20.4:17.8 2218:-20:17.8 2232:-18.4:17.8 2254:-18:18 2273:-16.2:18.5 2298:-14.4:19.3 2316:-12.7:20 2329:-13.2:20.4 2345:-14.8:20.8 2372:-14.2:20.9 2389.3:-15:20.9 2389.5:-15:26.3 2394.2:-15:26.3 2400.5:-15.4:26.3 2400.8:-15.4:21.2 2409:-12.6:21.4 2425:-22:22.1 2438:-22:25.5 2461:-24:26     # guess: its right edge between 1935 and 2350
+# pavement: left small red-grey tiles to s 1890, from there on six-sided grey slabs, broken, tree pits edged with bricks; right red-brown tiles in a fan pattern, kerb of light stone 0.2 m high
+mouth right 1718.3-1723.4 to=50 r=3
+mouth right 1736.6-1741 to=50 r=3
+mouth right 1810.9-1816.9 to=40 r=4
+mouth right 1883-1893 to=60 r=6
+mouth left 1745.6-1748.5 to=30 r=.5 alley
+mouth left 1837-1844.2 to=60 r=2
+mouth left 1850.3-1854.2 to=40 r=1.5
+mouth left 1891-1894 to=30 r=.5 alley
+mouth left 1932.8-1941.5 to=60 r=3
+mouth left 1973-1976.4 to=60 r=.5 alley
+mouth left 1992.5-1995.2 to=50 r=.5 alley
+mouth left 2053.6-2060 to=60 r=2.5
+mouth left 2088-2093.8 to=26 r=.5 alley
+mouth left 2100-2105 to=30 r=.5 alley
+mouth left 2130.4-2136 to=28 r=1 alley
+mouth left 2169.2-2176 to=60 r=3
+mouth left 2196.5-2199.3 to=22 r=.3 alley
+mouth left 2224-2226.7 to=22 r=.3 alley
+mouth left 2249.7-2254 to=22 r=.3 alley
+mouth left 2338.2-2339.5 to=30 r=.3 alley
+mouth left 2345-2350.4 to=60 r=2
+mouth left 2409.5-2421 to=40 r=4
+line solid .15 1727:-2.8 1861:-2.8
+line solid .15 1700.5:.7 1712:0 1722:-.2 1861:-.2
+line solid .15 1706:9.8 1712:9.4 1718:9.4
+line solid .15 1724.6:9.1 1736:9.1
+line solid .15 1742.6:9.2 1790:9.4 1807:9.7
+line solid .15 1819.5:9.6 1861:10
+line solid .15 1730:-15.4 1745:-15.6 1762:-15.9
+line dash .15 1776:-16 1800:-16.1 1830:-15.8 1888:-14.8
+line dash .13 1727:-9.9 1775:-9.9 1800:-9.7 1830:-9.6 1856:-9.5
+line dash .13 1706:5.9 1715:5.5 1723:5.3 1806:5.4
+line dash .13 1838:3.8 1860:3.8
+line dash .13 1824:7.1 1838:6.9 1860:6.9
+line dash .13 1872:-9.7 1889:-9.9 1930:-9.7     # yellow, the only one that is not white
+# zebra crossings (no word for them): 1861.8-1865.1 from kerb to kerb across both roadways; 1905-1909 the same; slantwise over the roadways at 1686-1697; over the lake street's mouth at 19 to 22 right
+# 4/2017: the right roadway west of 1911 is shut by two rows of concrete blocks painted red and white, 1909-1913 right -1.9 to 1.4 and 1911-1912 right 6 to 10.2, for the metro's site beyond: leave them out
+lamps arm 1724.5:-17 1752.3:-16.9 1774.7:-17 1800.8:-17 1833.6:-16.6 1859.9:-16.2 1885:-16 1916.6:-15.8 1954.8:-15.7 1990.4:-15.8 2016.2:-15.8 2051.4:-15.9 2080.1:-16 2109.2:-16.2 2136.4:-16.2 2160.4:-16 2188.6:-15.9 2223.2:-15.9 2253.9:-15.6 2278.2:-14.4 2316.4:-12.4 2353.4:-10.1
+lamps arm 1750.1:10.3 1775.9:10.3 1801.6:10.6 1832.2:11 1860.2:10.9
+lamps two 1726.5:10.6
+lamps arm 1916.6:11.5 1954.8:11.5 1990.4:11.5 2025:11.5 2060:11.5 2095:11.5 2130:11.5 2165:11.5 2200:11.5 2235:11.6 2270:12.2 2305:13.3 2340:14.1     # guess
+lamps globe 2383.2:-22.9 2409.6:-13.3
+poles 1799.4:-16.9 1847.3:-18
+poles 1865.6:12.8
+poles 2101.6:-20.5
+# other posts: floodlight mast 13 m high with four lamps at 1704.8 right 11.5; on the belt two thick tapered steel posts with long arms for traffic lights and signs at 1714.4 and 1727 left 1.7; a hoarding on one post, 5 m wide, 3.2 to 5.6 m up, at 1772.3 left 1.6; a steel gantry with a road sign at 1720-1726 left 17.5
+# grey steel cabinets 1.5 m high on brick feet stand at 1900.8, 1930.2, 1959, 2004.3, 2027, 2044.5, 2100, 2112.7, 2151, 2166.5 left 16.5; bundles of cable hang from lamp to lamp on the left side, thickest at 1990-1995
+bikes 1734-1757 -18 80 p=.25
+bikes 1839-1858 15.2 80 p=.5
+bikes 1902-1913 -18 80 p=.5
+bikes 1916.5-1930 -18.8 85 p=.8
+bikes 1964.5-1971 -18.8 80 p=.9
+bikes 1995.5-2003 -19 80 p=.4
+bikes 2005-2014.5 -19.3 80 p=.7
+bikes 2031-2036 -18.6 80 p=.5
+bikes 2060-2066 -20.7 85 p=.8
+bikes 2074.5-2084 -21 80 p=.9
+bikes 2218-2221 -18.8 80 p=.8
+bikes 2298-2305 -12.7 70 p=.7
+bikes 2372-2388 -17.5 90 p=.9
+cars 1745-1800 20.5 90 step=2.6 p=.7     # guess: the row's place in the hotel's car park behind the hedge
+cars 1881-1888 -18.4 0 step=6 p=.6
+cars 1942-1948.5 -23.5 60 step=3 p=.8
+cars 2146-2166 -25 70 step=5 p=.4
+cars 2412-2426 -17.5 60 step=2.9 p=.8
+# vendors: tea on low stools at 1891-1894 left 19 under a tarpaulin and a parasol, 1906-1908 left 18, 1915-1918 left 18, 1975.5-1977 left 20, 2100-2104 left 21; bread cart 2224.3-2225.5 left 19, kebab cart 2137.5 left 19; ice boxes and a deck chair 1897 right 12
+
+side right 14
+front 1700.5:18.6 1705:15.7 1709:14.9 1716.6:15.5 1724.3:13.6 1735:13.7 1742.8:13.8 1750:14 1784:14.3 1801.6:15.3 1809.7:15.4 1818.3:15.5 1829:16.5 1838:16.4 1855:16.1 1870:15.7 1873.8:16.8 1878:21.1 1883.4:28.1 1905:22 1909:18.5 1912:17.8 1935:17.8 2352:20.9 2389:20.9 2400.6:21.2 2412:21.3 2425.2:22.1 2438.5:22.6
+# alley 1690-1700.4 mouth of Liễu Giai, a flyover on columns down its middle
+wall 1700.5-1716.6 w_hedge #3f5f35 h=1.7             # behind it a thick grove of tall and low palms up to 12 m
+# alley 1716.6-1724.2 drive of the hotel
+wall 1724.3-1735 w_hedge #67824e h=1.1               # flower bed, a low black name wall @17.6 and four royal palms in it
+# alley 1735-1742.7 drive of the hotel
+wall 1742.8-1801.6 w_hedge #4a6a3c h=1.6             # a thin iron fence stands in it; car park behind, 14 flagpoles of 12 m at 1753-1768, 20 m out
+1724-1741    0/7.5   #eeece6 o_lobby+o_lobby+o_lobby+o_lobby - t_hip r=clay @52-72 around   # the covered drive before the hotel's door
+1750-1785.3  17/62   #ecebe6 h_win+h_win+h_win+h_win+h_win+h_win+h_win+h_win i_win t_flat @38.7-62 around r=flat   # the hotel, a bow bent away towards the crossing; arcade and a skirt of red tiles along its foot
+1802.2-1808.6 0/4.3  #8f9496 g_glass+g_glass        -           t_flat   b=cafe @17.3-23.5 around
+gate 1809.7-1818.2 w_gate2 #b5544a                   # two lanes under one red tile roof on white pillars
+1814.9-1816.6 0/2.9  #dfe1de g_booth                -           t_flat   @15.6-18 around
+wall 1818.3-1883.4 w_hedge #456538 h=1.6             # two posters 2.5 m wide, 4 m high behind it at 1823.5 and 1827.5
+1827.5-1854.4 0/6.6  #e9e7e0 h_win+h_win+h_win+h_win+h_win+h_win - t_hip r=clay @36-56 around   # the hotel's hall, white, blind arches
+1866.8-1869.4 0/2.9  #dfe0dc g_booth                -           t_flat   @18-20.5 around
+# alley 1883.4-1909 mouth of the street that goes north along the lake (roadway 1883-1893) and the open corner by the water
+# 4/2017, seen from the crossing: from here west there are no houses on this side but the lake: pavement 7 m wide, kerb at +10.4, two loose rows of big trees at +11.6 to +12.8, clipped shrubs, then at +17.8 a balustrade
+# of pinkish concrete balusters between square piers, 1 m high, and behind it the water with a stone bridge and swan boats; a glass bus shelter at about 1930 right 13, a big sign on two posts at 1912.9 right 19.3.
+# The trees go on in the same way as far as one can see (2000 at least), one every 5 to 9 m, 11 to 13 m high. In 10/2018 over the hoarding: water, and the trees of the far shore, from 1945 to 2130; grass and trees of the park from 2235 to 2345.
+wall 1909-1935 w_iron #b49a85 h=1 -2017
+wall 1935-2135 w_iron #b49a85 h=1 -2017     # guess: the balustrade by the water goes on (water seen over the hoarding in 10/2018 from 1945 to 2130)
+wall 2135-2352 w_iron #7d8579 h=1.8 -2017   # guess: a railing before the park's grass and trees (seen over the hoarding from 2235 to 2345)
+wall 2352-2389.4 w_old #a59c8c h=2.3                 # the temple's wall: grey plaster, stained, a pier every 3 m, under its top little openings with red-brown glazed tiles
+2389.4-2400.6 0/5    #8a5a46 m_gate+m_gate+m_gate   -           t_temple @26.3-28 around    # the temple's gate, set back 5 m: tall inscribed pillars, dark red doors, small tiled roofs; two flagpoles before it
+wall 2400.6-2425.2 w_old #a59c8c h=2.3
+wall 2425.2-2438.5 w_iron #5e6a5a h=1.9              # a garden behind it
+2438.8-2442.4 2/9.5  #3f8a55 g_glass                u_board     t_flat   @26-36 b=glass
+2442.4-2450  0/4.2   #a9a59c g_shop+g_shop          -           t_hip    @25.5-32 r=tin b=shop
+2450-2461    0/4.2   #b0aba0 g_pho+g_shop+g_shop    -           t_hip    @26-32 r=tin b=pho     # low, awnings, boards of every colour; seen aslant
+tree 1703 cau-vua 11 @19
+tree 1706 cau-vua 11 @17.5
+tree 1709.5 cau-vua 12 @18
+tree 1713 cau-vua 12 @17.5
+tree 1715.5 cau-vua 12 @20
+tree 1726.5 cau-vua 13 @19
+tree 1728.5 cau-vua 13 @23
+tree 1731.5 cau-vua 13 @21
+tree 1733.5 cau-vua 12 @26
+tree 1743.5 phuong 7 @16
+tree 1746.8 phuong 7 @17
+tree 1753.5 phuong 11 @13.6
+tree 1766.8 phuong 6.5 @16.4
+tree 1772.9 phuong 6.5 @16.6
+tree 1779.7 phuong 6.5 @16.4
+tree 1786.3 phuong 6.5 @17
+tree 1788.2 bang-lang 9 @11.2
+tree 1792.9 phuong 6.5 @16.5
+tree 1794.6 bang-lang 6 @11.2
+tree 1799 phuong 6.5 @16.8
+tree 1806.4 xa-cu 14 @11.8
+tree 1823.8 bang-lang 5 @12
+tree 1829.3 xa-cu 12 @11.7
+tree 1834.7 phuong 14 @12.2
+tree 1842.2 xa-cu 11 @11.4
+tree 1846.8 xa-cu 15 @11.8
+tree 1853 phuong 10 @12.4
+tree 1862.5 sau 7.5 @18
+tree 1868 phuong 8 @18
+tree 1894.5 muong 6 @19.3
+tree 1897.4 phuong 11 @12.8
+tree 1907.1 muong 11 @12.3
+tree 1913.1 phuong 13 @11.7
+tree 1914.4 phuong 13 @12
+tree 1918.7 muong 13 @11.6
+tree 1934.7 muong 12 @12.4
+# from here to 2350 a guess: the row goes on as before the hoarding came, its kinds and spacing as at 1897-1935; the single places are made up
+tree 1941.3 muong 12 @12.3
+tree 1949.4 phuong 12 @11.9
+tree 1955.2 muong 11 @12.6
+tree 1962.6 phuong 13 @12.0
+tree 1971.6 xa-cu 14 @12.2
+tree 1977.8 muong 13 @12.3
+tree 1985.7 phuong 11 @11.9
+tree 1991.2 muong 12 @12.6
+tree 1999.8 phuong 12 @12.0
+tree 2006.8 muong 11 @12.2
+tree 2013.4 phuong 13 @12.3
+tree 2021.5 xa-cu 14 @11.9
+tree 2027.3 muong 13 @12.6
+tree 2034.7 phuong 11 @12.0
+tree 2043.7 muong 12 @12.2
+tree 2049.9 phuong 12 @12.3
+tree 2057.8 muong 11 @11.9
+tree 2063.3 phuong 13 @12.6
+tree 2071.9 xa-cu 14 @12.0
+tree 2078.9 muong 13 @12.2
+tree 2085.5 phuong 11 @12.3
+tree 2093.6 muong 12 @11.9
+tree 2099.4 phuong 12 @12.6
+tree 2106.8 muong 11 @12.0
+tree 2115.8 phuong 13 @12.2
+tree 2122.0 xa-cu 14 @12.3
+tree 2129.9 muong 13 @11.9
+tree 2135.4 phuong 11 @12.6
+tree 2144.0 muong 12 @12.0
+tree 2151.0 phuong 12 @12.2
+tree 2157.6 muong 11 @12.3
+tree 2165.7 phuong 13 @11.9
+tree 2171.5 xa-cu 14 @12.6
+tree 2178.9 muong 13 @12.0
+tree 2187.9 phuong 11 @12.2
+tree 2194.1 muong 12 @12.3
+tree 2202.0 phuong 12 @11.9
+tree 2207.5 muong 11 @12.6
+tree 2216.1 phuong 13 @12.0
+tree 2223.1 xa-cu 14 @12.2
+tree 2229.7 muong 13 @12.4
+tree 2237.8 phuong 11 @12.1
+tree 2243.6 muong 12 @12.9
+tree 2251.0 phuong 12 @12.4
+tree 2260.0 muong 11 @12.7
+tree 2266.2 phuong 13 @12.9
+tree 2274.1 xa-cu 14 @12.7
+tree 2279.6 muong 13 @13.6
+tree 2288.2 phuong 11 @13.3
+tree 2295.2 muong 12 @13.7
+tree 2301.8 phuong 12 @14.0
+tree 2309.9 muong 11 @13.8
+tree 2315.7 phuong 13 @14.7
+tree 2323.1 xa-cu 14 @14.3
+tree 2332.1 muong 13 @14.7
+tree 2338.3 phuong 11 @14.9
+tree 2346.2 muong 12 @14.5
+# end of the guessed row
+tree 2362.3 da 12 @17
+tree 2370 da 16 @15.2                                 # a banyan 2 m thick; stalls under parasols round it
+tree 2393.9 sau 14 @15
+tree 2401.2 sau 13 @15
+tree 2407.4 xa-cu 15 @14.5
+tree 2413.5 sau 13 @15
+tree 2427.9 xa-cu 15 @15
+tree 2434.5 sau 12 @15.5
+tree 2447.2 sau 9 @25
+
+side left 19
+front 1719.6:18.9 1733:18.8 1748:18.9 1752.4:19.1 1759.3:19.1 1759.4:19 1775.3:18.9 1810.8:20 1836.7:19.8 1845:20 1850:20.5 1867:20.6 1882:20.3 1890.8:20.4 1894:19.3 1901.2:19.5 1901.3:19.2 1911.2:19.2 1911.4:19.7 1916:20.1 1931.5:20.4 1948.9:19.9 1955:19.6 1964:19.5 1964.2:20 1973:20 1976.4:19.8 1987:20.2 1995.2:20.2 2016:20.5 2025.5:20.5 2026.5:20.1 2031.7:19.7 2035:19.7 2044:20.3 2048.2:20.6 2053.4:20.9 2060:22.2 2066:22.3 2070.7:22.8 2079:22.5 2083.6:22.3 2083.7:24 2087.8:24 2093.9:20.7 2099.9:20.8 2109.2:20.5 2136:21.2 2142.5:21.6 2169.2:24.7 2176.1:25.7 2178:22 2184:21.4 2190.2:20.9 2190.3:19.5 2196.5:19.4 2199.3:18.2 2204.7:18 2210.1:17.8 2210.2:20.4 2214.4:20.6 2218:20 2224:19.4 2226.8:19.2 2232:18.4 2239:18.5 2244:18.7 2249.2:18.5 2254.2:18 2262:17.5 2269:16.2 2273.5:16.2 2278.8:15.8 2288:15.3 2298:14.4 2305.6:13.6 2316:12.7 2320.7:12.7 2326.7:13 2329.8:13.2 2336.6:15 2339.5:14.7 2350.4:14.8 2372:14.2 2394.2:15 2399.8:15.4 2409:12.5
+# alley 1690-1719.5 mouth of Nguyễn Chí Thanh (its west kerb runs from 1701.5, 34 out, to 1719.3, 15 out) and the paved corner; the flyover comes down in its middle
+1719.6-1732.9 3/18.7 #2a2b2d g_silk+g_glass+g_silk u_pierce   t_flat   b=glass            # black glass and pierced screens, ground floor 7 m high of grey stone; its other front runs slant
+1710.6-1724.1 3/18.75 #2a2b2d g_glass+g_silk+g_glass u_pierce  t_flat   @29-37 turn=-48.3 b=glass
+1732.9-1738.2 0/5.5  #b83a3a g_pho                  -           t_flat   b=pho
+1738.2-1742   0/5.6  #dcdcd8 g_roller               -           t_flat   b=pho
+1742-1745.6   0/5.7  #d8d3c2 g_pho                  -           t_flat   b=pho
+# alley 1745.6-1748.5 over its mouth an iron arch with a blue board, 3.3 to 4.5 m up
+1748.5-1752.4 0/5    #9fb8bd g_pho                  -           t_flat   b=pho
+1752.4-1759.4 0/4.7  #d9d5c6 g_shop+g_shop          -           t_flat   b=cafe             # baker
+1734.4-1738.2 3/14   #d9b56a g_house                u_balus     t_neo    @31.5-43 around    # two rows of three narrow houses behind the shops, on both sides of the alley
+1738.2-1742  3/13.4 #c6c8c8 g_house                u_balus     t_balus  @31.5-43
+1742-1745.7   3/14   #d9b56a g_house                u_balus     t_neo    @31.5-43 around
+1748-1751.8   3/14   #d9b56a g_house                u_balus     t_neo    @31.5-43 around
+1751.8-1755.5 3/14   #d9b56a g_house                u_balus     t_neo    @31.5-43
+1755.5-1759.5 3/14   #cba765 g_house                u_balus     t_neo    @31.5-43 around    # its gable of dark red sheet
+1759.4-1765.9 1/7.1  #cdbb95 g_roller+g_roller      u_iron      t_flat   b=pho              # a brown board on its roof up to 9.9 m
+1765.9-1775.3 1/9.3  #d8d8d6 g_lattice+g_roller     u_board     t_flat   b=glass            # bank: red below, white board above
+# alley 1775.3-1810.7 forecourt and drive of two office towers, no wall
+1776-1796.3  19/72   #d8c69f o_lobby+o_lobby+o_lobby+o_lobby+o_lobby o_pier+u_blue+u_blue+u_blue+o_pier t_flat @37-62 around   # dark red granite up to 14 m, a curved blue glass front above
+wall 1810.8-1836.7 w_hedge #5a7a3f h=1.1             # two clipped hedges, lawn, a black name stone between them
+1809.5-1839.5 15/56  #c4c6c4 o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby o_band t_flat @34-60 around b=glass
+# alley 1836.8-1844.2 drive with a barrier
+wall 1844.2-1847.8 w_wall #b9bdb8 h=1.9              # steel cabinets of the electricity works
+1847.8-1849.8 0/5.7  #7f8a86 g_sheet                -           t_flat                      # transformer house
+gate 1850.2-1854.2 w_gate #d9dbd8
+wall 1854.2-1867.3 w_iron #dcdcd6 h=2.5              # white rails between white pillars on a low wall
+# alley 1867.3-1879 open to the café: a low bed of bamboo, chairs and red parasols
+wall 1879-1890.8 w_iron #dcdcd6 h=2.5
+1853-1885    4/18.5  #cfd3d4 o_lobby+o_lobby+o_lobby+g_cafe+g_cafe+g_cafe+i_win+i_win o_band t_flat @26.5-46 around b=cafe   # film library and cinema, bands of blue glass between white panels
+# --- from here on pictures of 10/2018 ---
+# alley 1890.8-1894 passage with a tea stall
+1894-1901.2  3/14.1  #dccba6 i_door+g_glass         i_win       t_parapet                   # an office of the ward: iron gate, a cash machine on each side, red boards and flags, round-headed windows
+1901.2-1907.5 1/6.2  #c9d2cf g_glass+g_shop         u_board     t_flat   b=work
+1907.5-1911.3 1/6.4  #dcdcd8 g_roller               u_board     t_flat   b=glass
+1911.3-1916  3/15.3  #a39a90 g_roller               u_bare,u_bare,u_balus t_flat            # gutted, its empty openings framed in red-brown; a bare flank of 17 m beside it
+1916-1932.6  4/18    #e1e2e1 g_glass+g_glass+g_glass+g_glass u_shut,u_balus,u_win,u_win t_tin @20.2-40 b=glass   # bank: white, a purple board 4.3-6.4 m up round the corner, a wide sheet roof up to 21 m
+# side street 1932.8-1941.5
+# alley 1932.7-1948.8 the street's mouth and a paved place with cars before the granite house
+1941.7-1951  5/22    #6f6459 g_glass+o_lobby        u_alu,o_flat t_flat  @30.4-38 around b=pho          # dark granite foot of the tower behind it
+1933.4-1961.2 24/81  #d9d4c4 o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby o_flat t_flat @38.5-62 around   # flats: cream, a green strip with balconies down its middle, a flaring crown up to 92 m
+1948.9-1955  4/16.8  #4a4a4c g_cafe+g_cafe          u_board,u_win,u_win,u_win t_hip @19.8-30 r=tin b=pho # dark slats
+1955-1959.2  2/11.8  #a5a6a8 g_pho                  u_alu       t_flat   @19.6-34 b=pho     # white steel tubes down both its edges, on its roof the back of a hoarding up to 15.4
+1959.2-1964.1 4/17.2 #e0ab2c g_roller               u_board,u_shut,u_iron,u_arch t_hip @19.5-36 r=tin b=glass
+1964.1-1968.1 5/22.5 #dedad2 g_glass                u_board,u_balus,u_balus,u_balus,u_arch t_ped b=cafe    # baker; one board of dark slats over both houses
+1968.1-1973  4/18.6  #d6d6d2 g_glass                u_board,u_alu,u_alu,u_tin t_rail b=cafe
+# alley 1973-1976.4
+1976.4-1982.4 5/27.3 #4b4c52 g_roller+g_roller      o_band      t_rail   b=pho
+1982.4-1986.9 3/17.6 #a09a90 g_roller               u_bare      t_tin
+1986.9-1992.4 3/18   #5d4a45 g_pho                  u_alu,u_alu,u_tin t_neo b=pho
+# alley 1992.4-1995.2
+1995.2-2003.8 6/29   #d2dade g_glass+g_glass        u_board,u_blue t_flat b=glass           # bank
+2003.8-2016  6/31    #ddd2bf g_glass+g_glass+g_glass u_board,o_band t_flat b=glass          # bank, foot of dark granite, a blue board 5.5-8.5 m up
+2016-2025.4  5/26.2  #dcd8cc g_glass+g_glass        u_board,u_alu t_flat b=glass            # bank, red door posts; a loggia under an arched roof slab
+2026.5-2031.7 1/6.9  #d3b980 g_glass                u_win       t_tin    b=glass            # shop front of dark red wood
+2031.7-2035  1/8.8   #b4b8bb g_roller               u_alu       t_hip    r=tin b=glass
+2035-2038.2  1/7.5   #c9b78f g_tin                  u_win       t_hip    r=clay b=tin       # (its upper floor and the next one's stand behind a tree: a guess)
+2038.2-2041.5 1/7.5  #b56a52 g_shop                 u_board     t_hip    r=clay b=shop
+2041.5-2044.8 0/4    #e4dfd6 g_cafe                 -           t_flat   @20.4-23.6 b=cafe
+2044.8-2048.2 0/4.2  #58a3c4 g_lattice              -           t_flat   @20.5-23.6 b=glass
+2043.1-2047.2 4/17.7 #6f8791 g_house                u_alu       t_tin    @23.7-38 around    # a narrow tower in blue-green frames
+2047.2-2049.4 3/13.4 #c9ae72 g_house                u_win       t_flat   @24-38
+2048.4-2053.4 2/9.4  #d3b052 g_pho                  u_iron,u_win t_flat  @20.7-24 b=pho     # creepers over both balconies
+# side street 2053.6-2060
+# alley 2053.4-2060
+2060-2066    4/17.6  #b39c95 g_cafe+g_cafe          u_alu       t_tin    @22.2-46 b=cafe
+2066-2070.8  5/23.4  #4f87b0 g_roller               u_blue      t_flat   @22.7-40
+2070.8-2075.1 5/24   #b98f6c g_roller               u_alu       t_parapet @22.7-40 b=work
+2075.1-2079.3 2/10.8 #37322f g_pho                  u_board     t_flat   b=pho              # black slats with red leaves
+2079.3-2083.6 5/17   #7fa0b4 g_glass                u_board,u_blue t_tin b=glass
+2083.6-2087.8 3/15   #c79a8c g_gate                 u_cage      t_neo    @24-38             # round balconies, white bars
+# alley 2087.8-2093.8 drive with cars
+2088.7-2094.7 5/19.6 #8fb0c4 g_house+g_house        u_blue      t_flat   @26.2-44 b=glass
+2093.9-2097.2 1/5.9  #c6c9c9 g_roller               u_board     t_flat   @20.7-26 b=work
+2097.2-2099.9 1/5.8  #dcdcda g_lattice              u_alu       t_flat   @20.8-26.5 b=work
+2094.8-2099.8 4/18   #cfa992 g_house                u_balus     t_neo    @27-42 around
+# alley 2099.9-2109.2 yard with a tea stall, open to the houses 27 m out
+2105.2-2108.3 5/19.7 #8d857c g_pho                  u_cage2,u_cage t_tin @27-42 b=pho
+2108.4-2111.4 5/20.5 #b4573a g_cafe                 u_board,u_alu,u_win t_neo @27-42 b=work
+2111.4-2114.6 5/20   #c7b9a5 g_house                u_balus     t_neo    @27-42
+2114.7-2121.1 4/18.4 #dddcd8 g_roller+g_roller      u_board     t_ped    @26.9-44 b=glass    # a white plate with blind arches over the whole front, gold letters
+2121.1-2123.5 4/16.8 #a9cdbb g_house                u_shut,u_shut,u_balus t_ped @27.2-42
+2123.5-2126.7 4/18.3 #d0a05c g_house                u_shut,u_shut,u_balus,u_alu t_neo @27.3-42
+2126.7-2129.6 4/17   #8e5a4a g_house                u_balus     t_neo    @27.5-42
+2129.7-2138  7/24.6  #e4e4e1 o_lobby+g_hotel        u_alu       t_tin    @28-46 around b=hotel    # white, long black-framed windows, a maroon band at 18 m
+2109.2-2112.7 0/3.7  #4274a0 g_shop                 -           t_hip    @20.5-24 around r=tin b=shop
+# alley 2112.7-2124.2 paved yard before the white front
+2124.2-2127  0/4.8   #dad6ce g_shop                 -           t_hip    @23.8-27 r=tin b=work
+2127.1-2130.3 1/5.3  #d8d5cc g_lattice              u_win       t_hip    @21.5-26 r=tin
+# alley 2130.3-2136 drive of the hotel; a transformer on a steel cabinet at 2134-2135.8, 22.4 out
+2136-2142.5  1/6.4   #cfcdc8 g_pho+g_folding        u_board     t_flat   @21.3-27.5 b=work           # car wash and an eating place under a storey of pale sheet
+# alley 2142.5-2169 open yard under trees, a row of houses at its back
+2145.5-2151.7 3/13   #cfd8d6 g_glass+g_roller       u_alu,u_win t_tin    @31.8-44 b=glass    # (this row is seen through leaves: its houses' ends and floors are half guessed)
+2151.8-2156.5 4/16   #c9b48c g_pho                  u_alu,u_cage,u_balus t_tin @31.8-44 b=pho
+2156.5-2160.5 3/13   #b9a78c g_roller               u_win       t_tin    @31.8-44 b=pho
+2160.5-2164.5 3/13.5 #c2a98e g_roller               u_balus     t_tin    @31.8-44 b=pho
+2164.5-2168.6 2/9    #c4ad84 g_house                u_win       t_hip    @31.8-44 r=clay -2017     # a guess
+2164.5-2168.6 5/19   #6f9c88 b_foot                 b_net       b_top    @31.8-44 2018-
+# side street 2169.2-2176, over its mouth an iron arch with a blue board, 3.4 to 4.2 m up
+# alley 2169-2176.2
+wall 2176.2-2177.6 w_wall #d5d2c8 h=0.6              # a bed with bushes
+2177.6-2184  0/4.3   #2e2c2c g_pho+g_roller         -           t_flat @21.6-24 b=pho              # black, red lanterns
+2184-2187    0/3.6   #3d3a38 g_roller               -           t_flat @21.2-23.4 b=pho
+2187-2190.3  0/3.8   #d9d8d4 g_roller               -           t_flat @20.9-23.4 b=glass
+2190.3-2196.5 1/6.8  #4f6b66 g_lattice+g_lattice    u_cage      t_flat @19.5-21.8 b=glass
+# alley 2196.5-2199.3 yellow passage to the stairs of the flats
+2199.3-2204.8 1/6.7  #5a4440 g_roller               u_cage2     t_hip @18.1-21.2 r=tin b=work
+2204.8-2210.1 1/7    #b9463c g_lattice              u_win       t_hip @17.9-21.2 r=tin b=pho
+2210.2-2214.4 1/6.9  #c9c4b6 g_lattice              u_win       t_hip @20.4-22.4 r=tin b=work
+2214.4-2218.4 1/6.9  #3a3733 g_roller               u_win       t_hip @20.2-22.4 r=tin b=pho
+2218.4-2224  1/7.6   #d8c34a g_glass                u_win       t_hip @19.7-21.8 r=tin b=glass
+# alley 2224-2226.7 passage to the stairs of the flats
+2226.7-2232  1/7     #55616a g_lattice              u_cage      t_hip @18.9-21 r=tin b=shop
+2232-2239.2  1/8.8   #b8463f g_roller+g_glass       u_cage2     t_hip @18.4-20.8 r=tin b=pho        # white bars round the whole upper floor
+2239.2-2244.3 1/6.9  #b9a983 g_lattice              u_win       t_hip @18.6-22 r=tin b=pho
+2244.4-2249.3 1/6.7  #3a3b3d g_roller               u_board     t_flat @18.6-22 b=cafe
+# alley 2249.3-2254.2 passage to the stairs under a barrel roof of sheet
+2254.2-2258.3 1/6.7  #cfcac0 g_roller               u_board     t_hip @17.9-20.4 r=tin b=pho
+2258.3-2261.9 1/6.6  #5c5552 g_pho                  u_board     t_hip @17.6-20.4 r=tin b=pho
+2261.9-2269  1/7.5   #66605c g_lattice+g_lattice    u_cage      t_hip @16.9-19.6 r=tin b=work
+2269-2273.7  1/7.3   #35363a g_pho                  u_cage      t_hip @16.2-19.6 r=tin b=pho
+2273.9-2278.7 5/19.5 #d99a63 g_glass                u_board,u_iron t_tin b=glass            # green iron balconies
+# three old blocks of flats of five storeys stand slantwise behind these shops, ochre, mouldy, louvres of white concrete before the stairs, balconies caged: their east ends lie 4 m further back than their west ends (23 to 18.7, 22 to 18.6, 22.3 to 17.5 out)
+2178-2190.3  4/16.6  #c9ad6e k_door+k_door+k_door    k_open+k_win+k_cage t_flat @23.4-33.5 around
+2190.3-2210.5 4/16.6 #c9ad6e k_door+k_door+k_door+k_door+k_door k_open+k_open+k_cage+k_open+k_win t_flat @21.2-31.5 around
+2211-2224    4/16.6  #c9ad6e k_door+k_door+k_door    k_win+k_cage+k_cage2 t_flat @21.8-32 around
+2224-2239    4/16.6  #c9ad6e k_door+k_door+k_door+k_door k_open+k_cage+k_win+k_cage t_flat @20.8-31 around
+2239.4-2254  4/16.6  #c9ad6e k_door+k_door+k_door+k_door k_cage+k_open+k_cage2+k_open t_flat @22-32 around
+2254-2272    4/16.6  #c9ad6e k_door+k_door+k_door+k_door k_cage+k_cage2+k_open+k_win t_flat @19.8-30 around
+gate 2279-2281.4 w_gate #5a463c
+2281.6-2287.9 0/3.7  #b5372f g_glass+g_glass        -           t_tin @15.6-20 b=glass
+2288-2293.2  0/4     #dcdcda g_roller               -           t_flat @15.1-20 b=glass
+wall 2293.2-2298 w_wall #cfccc2 h=2.2                # tyres heaped before it
+2298-2305.6  0/3.5   #c9c5b8 g_folding+g_folding    -           t_hip @14-17.5 r=tin b=work
+2282-2297    1/7.2   #a39c8c k_door+k_door+k_door+k_door k_cage+k_tin+k_cage2+k_cage t_tin @20-30 around     # only its boxed-out upper floor is seen
+2298-2305.6  1/7.8   #958f80 k_door+k_door          k_open+k_cage t_flat @17.5-28 around
+2305.7-2309.9 2/7.8  #a89a78 g_lattice              u_cage,u_bare t_flat b=shop
+2309.9-2316  2/8.2   #cfc9ba g_lattice+g_roller     u_shut,u_tin t_flat  b=pho
+wall 2316-2319.8 w_wall #dad6ca @13.6 h=3            # the low flank of the last house, runs slantwise back from 12.7 to 14.7
+2320.6-2326.7 1/8.4  #7d8f7c g_lattice+g_lattice    u_tin+u_cage t_hip   r=tin b=herb
+2326.7-2329.8 1/8.6  #d9d8d4 g_glass                u_cage2     t_hip    r=clay b=glass
+2329.8-2336.6 0/5.2  #5b4038 g_cafe+g_cafe          -           t_hip @13.9-19 r=tin b=cafe       # dark brown boards, striped awning
+2329.8-2337  2/9     #d8b56c g_house+g_house        u_win       t_hip    @19-30 around r=tin
+2336.6-2338.2 0/3.2  #dcd9d0 g_house                -           t_flat   @17.6-22
+# alley 2338.2-2339.5
+2339.5-2345  0/3.3   #dfe0df g_house+g_glass        -           t_flat   @14.7-18.5 around b=glass     # guard house with a cash machine in its front
+# alley 2345-2350.4 drive of an office tower, a grey wall 2 m high along its left side
+wall 2350.4-2394.2 w_iron #2e3033 h=1.6              # black railing on a low grey wall, a yard behind it; at 2372-2388, 17 to 20 out, four barrel roofs on posts for motorbikes
+2353-2395    9/41    #d2d6d9 i_win+i_win+i_win+i_win+i_win+i_win+i_win+i_win+i_win+i_win o_band t_flat @30.5-50 around b=glass   # stands slantwise: 36.7 out at 2353, 26.8 out at 2393; its four top storeys are open loggias
+2396-2411    12/47   #b5bfc9 o_lobby+o_lobby+o_lobby+o_lobby o_flat t_flat @23.7-39 around   # in truth a round tower of grey-blue tiles, small square windows one over the other, a flat disk wider than itself on its top
+# from 2394.5 to 2409 broad low steps along the pavement (0.6 m up), behind them a stair up to the lobby (3.6 m up) between terraced hedges; three flagpoles of 11 m at 2409-2412, 17 out
+# alley 2394.2-2461 steps, then the tower's forecourt with parked cars and a round island with flower beds, clipped bushes and small cycads: open to the crossing at Cầu Giấy
+tree 1756 bang-lang 6.5 @16.9
+tree 1777 cau-vua 9 @21
+tree 1777.3 cau-vua 10 @25
+tree 1777.5 cau-vua 10 @29
+tree 1796 cau-vua 10 @22
+tree 1796.3 cau-vua 10 @26
+tree 1796.5 cau-vua 10 @30
+tree 1811.2 bang-lang 4.5 @18
+tree 1814 cau-vua 11 @24
+tree 1816 cau-vua 11 @24
+tree 1817.7 bang-lang 5.5 @17.6
+tree 1818 cau-vua 11 @24
+tree 1824.4 bang-lang 5.5 @17.6
+tree 1828 cau-vua 11 @24
+tree 1830 cau-vua 11 @24
+tree 1833 cau-vua 11 @24
+tree 1835 bang-lang 5.5 @17.2
+tree 1856.4 hoa-sua 9 @17.2
+tree 1861.2 hoa-sua 8.5 @17
+tree 1867.2 hoa-sua 9 @17
+tree 1870.6 sau 14 @17
+tree 1878 hoa-sua 8 @16.7
+tree 1889.7 hoa-sua 13 @19.6
+tree 1901.8 hoa-sua 15 @16.2
+tree 1906.5 hoa-sua 13 @17
+tree 1917 hoa-sua 15 @16.2
+tree 1920.7 hoa-sua 14 @16.4
+tree 1925.3 hoa-sua 14 @16.6
+tree 1930.7 hoa-sua 14 @16.4
+tree 1946.8 hoa-sua 14 @16.6
+tree 1948 sau 6.5 @20.6
+tree 1968.4 hoa-sua 14 @16.8
+tree 1982.8 hoa-sua 14 @16.4
+tree 1991.5 hoa-sua 14 @16.6
+tree 2002.6 hoa-sua 14 @16.8
+tree 2006.5 hoa-sua 15 @16.4
+tree 2022.8 hoa-sua 11 @17
+tree 2028.3 hoa-sua 13 @16.8
+tree 2038.6 hoa-sua 9 @17.3
+tree 2048.9 cau-vua 9 @21
+tree 2054.1 sau 8 @19
+tree 2060.5 sau 8.5 @19.1
+tree 2065.4 sau 8.5 @19.5
+tree 2076.3 xa-cu 14 @17.5
+tree 2087.9 hoa-sua 10 @17.9
+tree 2094.6 hoa-sua 12 @17.3
+tree 2099.8 hoa-sua 12 @17
+tree 2105.4 hoa-sua 13 @17.9
+tree 2111.8 muong 6.5 @17.5
+tree 2121 sau 13 @19
+tree 2139.9 hoa-sua 15 @17.9
+tree 2145.9 hoa-sua 15 @18.6
+tree 2151.9 hoa-sua 13 @18.4
+tree 2158.4 bang 12 @17
+tree 2162.6 hoa-sua 15 @18.9
+tree 2147 sau 9 @25
+tree 2152 sau 9 @26
+tree 2157 bang-lang 8 @26
+tree 2163 sau 9 @27
+tree 2166.5 sau 10 @28
+tree 2175.9 sau 9.5 @21.5
+tree 2177.3 bang-lang 4.5 @20.3
+tree 2184.2 da 11 @16.6
+tree 2189.5 sau 8.5 @16.6
+tree 2217.8 bang 5.5 @17.9
+tree 2242 bang 5 @17.9
+tree 2248.2 sau 12 @17
+tree 2281.5 sau 7.5 @18.5
+tree 2309.6 sau 11 @12.3
+tree 2320.4 sau 13 @11.7
+tree 2333 hoa-sua 9 @12
+tree 2355.3 hoa-sua 13 @11.3
+tree 2361.7 hoa-sua 12 @11
+tree 2367.4 hoa-sua 8 @11.1
+tree 2372.8 hoa-sua 11 @11.2
+tree 2379.8 hoa-sua 9.5 @10.8
+tree 2389.9 cau-vua 12 @17.4
+tree 2391 cau-vua 12 @17.4
+tree 2391.9 cau-vua 12 @17.4
+tree 2396.5 hoa-sua 9 @10
+tree 2403.6 bang 3.5 @8.7

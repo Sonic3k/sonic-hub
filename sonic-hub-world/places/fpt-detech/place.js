@@ -32,7 +32,7 @@ const light = {
 const BRIGHT = { sang: 1.3, chieu: 1.12, toi: 0.95 };
 /** the walls round the yard behind and its ground (view.js: BACK): plain sheets with their openings left free, a sill under each and a slab over it; the picture they wear is 0.74 bright on the whole */
 function behind(pic) {
-  const g = new THREE.Group(), sheets = { N: [], W: [], yard: [], fence: [], roof: [] }, mats = {}, geos = [], put = (k, c, uv, s) => sheets[k].push([c, uv, s]); g.name = 'behind'; g.visible = false;
+  const g = new THREE.Group(), sheets = { N: [], W: [], yard: [] }, mats = {}, geos = [], put = (k, c, uv, s) => sheets[k].push([c, uv, s]); g.name = 'behind'; g.visible = false;
   const cuts = (lo, hi, step, own) => [...new Set([lo, hi, ...own, ...Array.from({ length: Math.floor((hi - lo) / step) }, (_, i) => lo + (i + 1) * step)])].filter(v => v >= lo && v <= hi).sort((a, b) => a - b), foot = BACK.deep - 0.1, dim = v => 1 - 0.3 * Math.exp((foot - v) / 0.55);
   for (const [side, c, a0, a1, top, open] of BACK.walls) {
     const at = (u, v, w = 0) => side === 'N' ? [u, v, c - w] : [c - w, v, u], us = cuts(a0, a1, 2.4, open.flatMap(o => o.slice(0, 2))), vs = cuts(foot, top, 0.9, open.flatMap(o => o.slice(2)));
@@ -45,11 +45,10 @@ function behind(pic) {
     on = (i, j) => { const s = i / n, t = j / n, m = k => (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t; return [m(0), y, m(1)]; }, near = q => 1 - 0.3 * Math.exp((q[2] - a[1]) / 0.8) - 0.3 * Math.exp((q[0] - b[0]) / 0.8);
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = [on(i, j), on(i + 1, j), on(i + 1, j + 1), on(i, j + 1)]; put('yard', q, q.flatMap(p => [p[0] / 5, p[2] / 5]), q.map(near)); }
   const [x0, z0, x1, z1, h] = BACK.slab, block = (x0, z0, z1, y0, y1) => { put('yard', [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], [0, 0, 0.5, 0, 0.5, 0.06, 0, 0.06], [0.62, 0.62, 0.78, 0.78]); put('yard', [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], [0, 0, 0.5, 0, 0.5, 0.06, 0, 0.06], [0.7, 0.7, 0.86, 0.86]); put('yard', [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [x0 / 5, z0 / 5, x1 / 5, z0 / 5, x1 / 5, z1 / 5, x0 / 5, z1 / 5], [1.08, 0.9, 0.9, 1.08]); };
-  block(x0, z0, z1, y, h - 0.005); block(x0 - 0.32, z0 + 0.35, z1 - 0.35, y, (y + h) / 2);
-  const [e, f, up] = BACK.fence; put('fence', [[e[0], y, e[1]], [f[0], y, f[1]], [f[0], up, f[1]], [e[0], up, e[1]]], [0, 0, 2, 0, 2, 0.4, 0, 0.4], [0.8, 0.7, 1, 0.95]); for (const r of BACK.roof) put('roof', r.map(p => [p[0], up, p[1]]), r.flatMap(p => [p[0] / 4, (p[1] + 0.285 * p[0]) / 1.44]), [1, 1, 1, 1]);
+  block(x0, z0, z1, y, h - 0.005); for (let i = 1; i <= BACK.steps; i++) block(x0 - 0.3 * i, z0, z1, y, h - 0.005 - (h - y) * i / (BACK.steps + 1));
   for (const [k, list] of Object.entries(sheets)) {
     const q = new THREE.BufferGeometry(), I = list.flatMap((_, i) => [0, 1, 2, 0, 2, 3].map(j => 4 * i + j)); q.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap(s => s[0].flat()), 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(list.flatMap(s => s[1]), 2)); q.setAttribute('color', new THREE.Float32BufferAttribute(list.flatMap(s => s[2].flatMap(v => [v, v, v])), 3)); q.setIndex(I); geos.push(q);
-    mats[k] = new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, vertexColors: true, side: THREE.DoubleSide }); const m = new THREE.Mesh(q, mats[k]); m.name = 'behind ' + k; g.add(m); pic('ngoai-' + ({ N: 'vach', W: 'vach', roof: 'ton' }[k] || 'san')).then(t => { if (!t) return; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; mats[k].map = t; mats[k].needsUpdate = true; });
+    mats[k] = new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, vertexColors: true, side: THREE.DoubleSide }); const m = new THREE.Mesh(q, mats[k]); m.name = 'behind ' + k; g.add(m); pic('ngoai-' + (k === 'yard' ? 'san' : 'vach')).then(t => { if (!t) return; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; mats[k].map = t; mats[k].needsUpdate = true; });
   }
   return { g, wear(hour) { for (const [k, c] of Object.entries(BACK.paint[hour])) mats[k].color.set(c).multiplyScalar((BRIGHT[hour] || 1) / 0.74); }, dispose() { geos.forEach(q => q.dispose()); Object.values(mats).forEach(m => m.dispose()); } };
 }
@@ -57,14 +56,14 @@ function behind(pic) {
 function outside(base) {
   const g = new THREE.Group(), geos = [], some = [], loader = new THREE.TextureLoader(), pics = new Map(), floors = {}; g.name = 'outside'; let want = null;
   for (const [id, list] of Object.entries(VIEW)) {
-    const f = floors[id] = { g: new THREE.Group(), mat: new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), at: null }; f.g.name = 'outside ' + id; f.g.visible = false; g.add(f.g);
+    const f = floors[id] = { g: new THREE.Group(), mats: [false, true].map(depthWrite => new THREE.MeshBasicMaterial({ toneMapped: false, fog: false, depthWrite })), at: null }; f.g.name = 'outside ' + id; f.g.visible = false; g.add(f.g);
     const row = ROW[id], rows = Math.ceil(list.length / row), cut = (n, i, v) => (i + 0.002 + v * 0.996) / n;
     list.forEach(([x, y, z, a, far, east = 0, where, more = 0], i) => {
       const r = a * Math.PI / 180, w = 2 * far * HALF, sheet = (wide, off, u) => {
         const q = new THREE.PlaneGeometry(wide, w), uv = q.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, cut(row, i % row, u(uv.getX(k))), cut(rows, rows - 1 - Math.floor(i / row), uv.getY(k))); geos.push(q);
-        const m = new THREE.Mesh(q, f.mat); m.position.set(x + east + Math.sin(r) * far + Math.cos(r) * off, y, z - Math.cos(r) * far + Math.sin(r) * off); m.rotation.y = -r; m.renderOrder = -1; f.g.add(m); if (where) some.push([m, where]);
+        const m = new THREE.Mesh(q, f.mats[i < 3 ? 0 : 1]); m.position.set(x + east + Math.sin(r) * far + Math.cos(r) * off, y, z - Math.cos(r) * far + Math.sin(r) * off); m.rotation.y = -r; m.renderOrder = i < 3 ? -2 : -1; f.g.add(m); if (where) some.push([m, where]);
       };
-      sheet(w, 0, u => u); if (more) sheet(w * more, -w * (1 + more) / 2, u => (1 - u) * more);
+      sheet(w, 0, u => u); const [left, right] = [more].flat(); if (left) sheet(w * left, -w * (1 + left) / 2, u => (1 - u) * left); if (right) sheet(w * right, w * (1 + right) / 2, u => 1 - u * right);
     });
   }
   const pic = id => { if (!pics.has(id)) pics.set(id, new Promise(ok => loader.load(base + id + '.webp', t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; ok(t); }, undefined, () => ok(null)))); return pics.get(id); };
@@ -75,11 +74,11 @@ function outside(base) {
     show(year, hour, up) {
       back.wear(hour);
       const id = up ? 'tren' : 'duoi', f = floors[id], name = `ngoai-${year}-${hour}-${id}`; want = name; if (f.at === name) { for (const q of Object.values(floors)) q.g.visible = q === f; return Promise.resolve(); }
-      return pic(name).then(t => { if (want !== name || !t) return; f.at = name; f.mat.map = t; f.mat.color.setScalar(BRIGHT[hour] || 1); f.mat.needsUpdate = true; for (const q of Object.values(floors)) q.g.visible = q === f; });
+      return pic(name).then(t => { if (want !== name || !t) return; f.at = name; for (const m of f.mats) { m.map = t; m.color.setScalar(BRIGHT[hour] || 1); m.needsUpdate = true; } for (const q of Object.values(floors)) q.g.visible = q === f; });
     },
     /** the squares that belong to one window, while he stands where he can see it */
-    from(p) { for (const [m, [x0, z0, x1, z1]] of some) m.visible = p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1; back.g.visible = p.z < -6 && p.x < 16; },
-    dispose() { want = null; back.dispose(); geos.forEach(q => q.dispose()); for (const f of Object.values(floors)) f.mat.dispose(); for (const p of pics.values()) p.then(t => t && t.dispose()); g.removeFromParent(); },
+    from(p) { for (const [m, R] of some) { m.visible = false; for (let i = 0; i < R.length; i += 4) if (p.x > R[i] && p.x < R[i + 2] && p.z > R[i + 1] && p.z < R[i + 3]) m.visible = true; } back.g.visible = p.z < -6 && p.x < 16; },
+    dispose() { want = null; back.dispose(); geos.forEach(q => q.dispose()); for (const f of Object.values(floors)) f.mats.forEach(m => m.dispose()); for (const p of pics.values()) p.then(t => t && t.dispose()); g.removeFromParent(); },
   };
 }
 
