@@ -101,6 +101,7 @@ front 0:24 8:25 13:27.6 16.6:29.8 32.4:52.6 37:60 60.4:51 60.6:29 64:26.6 85:26.
 29.1-35.2   2/9.8  #cfa850 g_shop          u_alu                   t_hip   @47.8-58 turn=55.4 b=shop r=tin
 # Đội Cấn 37-60; the park of the market house behind its green screens, palms and a net roof within; the glass tower and the market house beyond
 wall 60.6-78.4 w_leaf #2f6a4e @46.9 turn=-90
+wall 62.8-78 w_canopy #39435a @46.6 turn=-90 2014-      # (the motorbikes' roof within)
 wall 60.8-80.6 w_leaf #2f6a4e @29-26.5
 gate 80.6-85 w_gate #1f4a38 @26.4
 wall 85-100.4 w_leaf #2f6a4e @26.4-25.2
@@ -120,6 +121,13 @@ tree 32 bang-lang 6.6 @45.8
 tree 8 bang-lang 6.4 @19.4
 tree -40 bang-non 9.4 @1.5
 tree -26 bang-non 9 @1
+tree 82.4 bang-non 6.6 @2.0 2016-
+tree 86.0 bang-non 6.9 @2.0 2016-
+tree 89.4 bang-non 7.3 @1.8 2016-
+tree 92.9 bang-non 6.2 @2.1 2016-
+tree 96.6 bang-non 6.7 @1.9 2016-
+tree 100.0 bang-non 8.0 @2.0 2016-
+tree 103.4 bang-non 7.7 @2.0 2016-
 cars 66-92 30.4 0 step=5.4 p=.6
 bikes 88-99 23 88 step=.72 p=.8
 bikes 18.4-22 33.6 -35 step=.8
@@ -174,3 +182,10 @@ tree -5 bang-non 10 @4.6
 tree 2 bang-non 9 @1.6
 tree 9 bang-non 9.6 @7
 tree 22 bang-non 8.6 @1.2
+tree 81.6 bang-non 6.6 @2.4 2016-
+tree 84.8 bang-non 6.9 @2.4 2016-
+tree 88.2 bang-non 7.3 @2.2 2016-
+tree 91.6 bang-non 6.2 @2.5 2016-
+tree 95.0 bang-non 6.7 @2.3 2016-
+tree 98.6 bang-non 8.0 @2.4 2016-
+tree 102.0 bang-non 7.7 @2.4 2016-

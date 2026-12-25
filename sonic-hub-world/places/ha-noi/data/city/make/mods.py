@@ -188,17 +188,29 @@ def wl(k, w, h):
     for j, y in enumerate((H * .36, H * .72)): face(k, 0, y - .010, w, y + .010, .003, G, 0)
     for j, (y0, y1) in enumerate(((0, H * .36), (H * .36, H * .72), (H * .72, H))): [face(k, x - .010, y0, x + .010, y1, .003, G, 0) for x in ((.85, 2.55) if j % 2 else (.02, 1.70))]
     streak(k, .5, 1.3, H, 1.1, 3); streak(k, 2.2, 3.1, H, .8, 5)
+def leafy(k, O, T, z, n, wide, box, mat):
+    """a leaf of thin iron: its middle vein from O to T, n veins to either side of it, its edge through their ends; what would reach over the panel (box) ends at its frame"""
+    O, T = np.array(O, float), np.array(T, float); L = np.hypot(*(T - O)); d = (T - O) / L; m = np.array([-d[1], d[0]]); A, B = [O], [T]; lo, hi = np.array(box[:2]), np.array(box[2:])
+    def cut(p, q): v = q - p; s = [((hi if v[i] > 0 else lo)[i] - p[i]) / v[i] for i in (0, 1) if abs(v[i]) > 1e-9]; return p + v * max(0., min([1.] + s))
+    for s in (1, -1):
+        E = [O]
+        for i in range(n): u = .10 + .80 * i / (n - 1); p = O + d * L * u; a = math.radians(42 - 14 * u); q = cut(p, p + (d * math.cos(a) + m * s * math.sin(a)) * wide * L * math.sin(math.pi * min(.98, u * .86 + .14)) ** .7); A.append(p); B.append(q); E.append(q)
+        E.append(T); A += E[:-1]; B += E[1:]
+    A, B = (np.c_[np.array(q), np.full(len(q), z)] for q in (A, B)); bars(k, A, B, np.r_[.018, np.full(len(A) - 1, .011)], mat)
 @mod('w_leaf', 'wall', w=3.4, open=1)
 def wl(k, w, h):
-    """panels of green sheet cut through in big leaves, between thin dark posts on a low wall of grey stone, a clipped hedge at their foot: round the park of a market house on Liễu Giai (2017)"""
-    y0 = .52; k.box(0, 0, -.22, w, y0, .0, 'old#6d6e70', lm=10, skip='xXyz'); k.box(0, y0, -.24, w, y0 + .06, .03, 'old#8b8c8d', lm=8, skip='xXz'); G = 'mt#2f7450'
+    """panels of pale green sheet behind leaves of black iron, three to a panel, between dark posts on a low wall of grey stone, a clipped hedge at their foot: round the park of a market house on Liễu Giai (2017)"""
+    y0 = .52; k.box(0, 0, -.22, w, y0, .0, 'old#6d6e70', lm=10, skip='xXyz'); k.box(0, y0, -.24, w, y0 + .06, .03, 'old#8b8c8d', lm=8, skip='xXz')
     k.box(0, y0 + .06, .02, w, y0 + .30, .24, 'hedge#c9dcae', lm=8, skip='xXz'); n = 26; g = np.random.default_rng(6); plants.cards(k, np.stack([g.uniform(.05, w - .05, n), y0 + .28 + g.uniform(-.05, .06, n), g.uniform(.04, .24, n)], 1), np.stack([g.normal(0, .3, n), np.ones(n), np.full(n, .5)], 1), .22, 'fine', g, '#b7d08e')
-    a, b, y1 = .07, w - .01, h - .10
-    for i in range(2):
-        x0, x1 = a + i * (b - a) / 2 + .03, a + (i + 1) * (b - a) / 2 - .03; face(k, x0, y0 + .10, x1, y1, -.110, G, 6); cx, cy = (x0 + .1, y0 + .16) if i % 2 == 0 else (x1 - .1, y1 - .06); s = 1 if i % 2 == 0 else -1
-        for q in range(7):      # (the leaves: slits that one sees the dark through, fanning out of a corner)
-            th = math.radians(8 + 12.5 * q); L = min((x1 - x0 - .2) / max(.12, math.cos(th)), (y1 - y0 - .3) / max(.12, math.sin(th))) * (.92 - .05 * (q % 2)); d = np.array([math.cos(th), math.sin(th)]) * s; m = np.array([-d[1], d[0]]); P0 = np.array([cx, cy]); pts = [P0 + d * L * u + m * .075 * L * math.sin(math.pi * u) ** .8 * e for u, e in ((.10, 0), (.32, 1), (.58, 1), (.80, .7), (1., 0), (.80, -.7), (.58, -1), (.32, -1))]; skin(k, [(p[0], p[1], -.104) for p in pts], None, (P0[0] + d[0] * L * .5, P0[1] + d[1] * L * .5, 9), 'mt#17241c', 0)
-    k.box(-.04, y0 + .06, -.16, .05, h, -.06, 'mt#26302b', lm=0, skip='y'); k.box(w / 2 - .02, y0 + .06, -.15, w / 2 + .03, h - .04, -.08, 'mt#26302b', lm=0, skip='y'); level(k, 0, w, [y1 + .01], -.11, .020, 'bar#26302b')
+    a, b, y1, I = .05, w - .04, h - .06, 'bar#17211d'; face(k, a, y0 + .06, b, y1, -.14, 'mt#41705a', 8); box = (a, y0 + .16, b, y1 - .02); O = (w / 2, y0 + .12)
+    for T, n, c in (((a + .10, y1 - .05), 8, .34), ((b - .10, y1 - .05), 8, .34), ((w / 2, y1 - .02), 5, .26)): leafy(k, O, T, -.10, n, c, box, I)
+    k.box(-.04, y0 + .06, -.17, .05, h, -.06, 'mt#1b2420', lm=0, skip='y'); level(k, 0, w, [y0 + .14, y1], -.10, .017, I); upright(k, [w / 2], y0 + .1, y1, -.09, .012, 'bar#5c7f6c')
+@mod('w_canopy', 'wall', w=3.4, h=3.3, open=1)
+def wl(k, w, h):
+    """a roof of dark canvas on black posts, its edge cut in scallops: where the motorbikes stand behind such screens"""
+    C, S, D, y = 'cl#39435a', 'bar#1b2024', .55, h - .62; awning(k, 0, w, h, D, .50, C, 'cl#2c3344', z0=-2.5); n = 8; s = w / n
+    for i in range(n): skin(k, [(i * s, y + .12, D + .004)] + [(i * s + s / 2 - s / 2 * math.cos(q), y - .02 - .13 * math.sin(q), D + .004) for q in np.linspace(0, math.pi, 7)] + [((i + 1) * s, y + .12, D + .004)], None, (i * s + s / 2, y, 9), C, 0)
+    upright(k, [.10], 0, h - .5, D - .12, .045, S); upright(k, [.10], 0, h - .06, -2.38, .045, S); level(k, 0, w, [h - .54], D - .10, .035, S); level(k, 0, w, [h - .05], -2.40, .035, S); bars(k, [(.10, h - .06, -2.4)], [(.10, h - .55, D - .1)], .03, S)
 @mod('w_sheet', 'wall', w=3.4, h=2.4, open=1)
 def wl(k, w, h):
     """corrugated sheet on a frame round a building site"""
@@ -444,6 +456,27 @@ def u(k, w, h): wall(k, w, h, [(.0, .95, w, 2.65)], .12); face(k, 0, .95, w, 2.6
 def u(k, w, h): face(k, 0, 0, w, h, -.12, 'gl#46606c', 6); [k.box(x, 0, -.12, x + .42, h, .10, P, lm=8, skip='yYz') for x in (0, 1.4, 2.8)]; k.box(0, 0, -.12, w, .5, .02, P, lm=8, skip='xXz'); [k.box(0, y, -.12, w, y + .05, -.05, 'pl#c9cdce', lm=0, skip='xXz') for y in (1.4, 2.6)]
 @mod('o_flat', 'floor', w=4.2, h=3.3, tower=1)
 def u(k, w, h): a, b = (.3, .0, 2.2, 2.7), (2.7, .8, 3.9, 2.3); wall(k, w, h, [a, b], .9); face(k, .3, 0, 2.2, 2.7, -.9, P, 6); sash(k, .5, .02, 2.05, 2.4, -.89, 3, 'pl#e6e8e6', 'gl#3a464c'); sash(k, *b, -.14, 2, 'pl#e6e8e6', 'gl#3a464c'); upright(k, np.arange(.34, 2.2, .14), .06, 1.02, -.04, .009, 'bar#d9dcd8'); level(k, .3, 2.2, [.08, 1.04], -.04, .02, 'bar#d9dcd8'); k.box(0, 0, 0, w, .14, .05, P, lm=0, skip='xXz'); clothes(k, .4, 2.1, 2.3, -.4, 3, 81); ac(k, 2.45, .05)
+@mod('o_dark', 'floor', late=.15, w=4.2, h=3.4, office=1)
+def u(k, w, h):
+    """dark green glass from slab to slab, its frames hardly lighter (the tower of 2014 where Liễu Giai meets Đội Cấn)"""
+    F = 'pl#50656a'; face(k, 0, 0, w, .95, .0, 'gl#294341', 5); face(k, 0, .95, w, h, .0, 'gl#1d3533', 6); [k.box(x - .022, 0, 0, x + .022, h, .045, F, lm=0, skip='yYz') for x in np.linspace(.022, w - .022, 5)]; [k.box(0, y, 0, w, y + .04, .04, F, lm=0, skip='xXz') for y in (.0, .95, 2.3)]
+    [face(k, x0, y0, x0 + 1.0, y1, .004, 'gl' + c, 2) for x0, y0, y1, c in ((.05, .99, 2.3, '#35524f'), (2.13, .99, 2.3, '#264340'), (3.17, 2.34, h, '#304c49'), (1.09, 2.34, h, '#182e2c'))]      # (a blind let down here and there)
+@mod('o_slat', 'floor', late=.08, w=4.2, h=3.4, office=1)
+def u(k, w, h):
+    """the side of a tower its stairs and lifts are on: grey slats from floor to floor, a grating, two small square windows"""
+    Q = [(2.15, 1.15, 2.80, 1.85), (3.25, 1.15, 3.90, 1.85)]; q = (.35, .75, 1.65, 2.45); flat(k, 0, 0, w, h, 0, 'mt#8b9497', [*Q, q], 8); face(k, *q, -.12, 'mt#3b4245', 4); upright(k, np.arange(q[0] + .06, q[2], .11), q[1], q[3], -.02, .016, 'bar#a4acae')
+    for a in Q: sash(k, *a, -.06, 1, 'pl#a9b1b3', 'gl#2f3a3f', bars=(.5,))
+    upright(k, [x for x in np.arange(.06, w, .125) if not (q[0] - .04 < x < q[2] + .04 or any(a[0] - .04 < x < a[2] + .04 for a in Q))], .06, h - .02, .012, .020, 'bar#a7afb1'); k.box(0, .0, 0, w, .07, .05, 'mt#9aa3a5', lm=0, skip='xXz')
+@mod('i_plain', 'floor', late=.08, w=4.4, h=3.6, inst=1)
+def u(k, w, h):
+    """smooth plaster, a thin ledge at every floor, a window of a fixed pane between two that are pushed open at the foot (the market house beside that tower)"""
+    q = (1.2, 1.05, 3.1, 2.25); F = 'pl#b9c0c3'; wall(k, w, h, [q], .14, P); sash(k, *q, -.12, 3, F, 'gl#36424a'); k.box(0, h - .16, 0, w, h - .08, .07, P, lm=6, skip='xXz'); s = (q[2] - q[0]) / 3
+    for x in (q[0] + .02, q[2] - s + .02):
+        a, b, c, d = (x, q[1] + .08, .30), (x + s - .04, q[1] + .08, .30), (x + s - .04, q[3] - .04, -.02), (x, q[3] - .04, -.02); k.quad(a, b, c, d, 'gl#4a5b64', lm=4); bars(k, [a, b, a], [d, c, b], .020, F)
+@mod('i_void', 'floor', late=.08, w=4.4, h=3.7, inst=1)
+def u(k, w, h):
+    """a storey left open between its pillars, bare within"""
+    q = (.28, 1.0, w - .22, 3.05); wall(k, w, h, [q], .40, P); a, b, c, d = q; k.quad((a, b, -.40), (c, b, -.40), (c, b, -5.), (a, b, -5.), 'old#8f9396', lm=4); k.quad((a, d, -5.), (c, d, -5.), (c, d, -.40), (a, d, -.40), 'limefresh#aeb3b6', lm=4); face(k, a - .28, b - .5, c + .22, d + .2, -5., 'limefresh#a7acaf', 3); pier(k, 2.1, b, 2.5, d, -2.6, 'limefresh#9fa5a8', -3.0); k.box(0, h - .16, 0, w, h - .08, .07, P, lm=6, skip='xXz')
 @mod('o_lobby', 'ground', late=.35, w=4.2, h=4.0, office=1, tower=1)
 def g(k, w, h):
     """glass from the floor to a band of polished stone, a slab of a canopy, two steps, light within"""

@@ -91,6 +91,7 @@ def parse(f):
                 elif q[:2] == 'r=': e['roof'] = q[2:]
                 elif q[:2] == 'b=': e['b'] = q[2:]
                 elif q[:5] == 'turn=': e['turn'] = math.radians(float(q[5:]))
+                elif q[:5] == 'ring=': e['corners'] = [tuple(float(v) for v in p.split(':')) for p in q[5:].split(',')]; e['v'] = [min(v for _, v in e['corners']), max(v for _, v in e['corners'])]; e['s'] = (min(s for s, _ in e['corners']), max(s for s, _ in e['corners'])); e['around'] = True      # (its own outline, corner by corner, the two ends of its front first: a round tower)
                 elif q == 'around': e['around'] = True
                 elif q in ('temples', 'walk', 'stay'): e[q] = True      # (stay: a wall that stands in a roadway, and is meant to)
                 elif years(q): e['y'] = years(q)
@@ -136,7 +137,9 @@ for f, st in S.items():
                 bent = None if e['v'] or not own else (line(a), line(b))
                 if not e['v']: e['v'] = [mean(a, b)]
                 if len(e['v']) < 2: d = [max(abs(st.of(*p)[1]) for p in H[i]['ring']) for i, v in near.items() if v < e['v'][0] + 4 and min(b, max(st.of(*p)[0] for p in H[i]['ring'])) - max(a, min(st.of(*p)[0] for p in H[i]['ring'])) > .3 * (b - a)]; e['v'].append(min(e['v'][0] + 24, max(e['v'][0] + 9, statistics.median(d) if d else 0)))
-                v0, v1 = e['v']; q = (a, b) if side < 0 else (b, a); v2 = dict(zip((a, b), bent or (v0, v0))); e['ring'] = [st.p(q[1], side * v2[q[1]]), st.p(q[0], side * v2[q[0]]), st.p(q[0], side * v1), st.p(q[1], side * v1)] if 'turn' not in e else turned(st, side, e['turn'], b - a, v1 - v0, *st.p(a, side * v0)); e['poly'] = Polygon(e['ring'])
+                v0, v1 = e['v']; q = (a, b) if side < 0 else (b, a); v2 = dict(zip((a, b), bent or (v0, v0))); e['ring'] = [st.p(q[1], side * v2[q[1]]), st.p(q[0], side * v2[q[0]]), st.p(q[0], side * v1), st.p(q[1], side * v1)] if 'turn' not in e else turned(st, side, e['turn'], b - a, v1 - v0, *st.p(a, side * v0))
+                if 'corners' in e: R = [st.p(s, side * v) for s, v in e['corners']]; way = lambda P: sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(P, P[1:] + P[:1])) > 0; e['ring'] = R if way(R) == way(e['ring']) else [R[1], R[0], *R[:1:-1]]
+                e['poly'] = Polygon(e['ring'])
             elif e['kind'] in ('wall', 'gate'):
                 v = e['v'][0] if e['v'] else usual; n = 1 if e['kind'] == 'gate' else max(1, round((b - a) / 13.6)); P = [st.p(a + (b - a) * k / n, side * (v + (e['v'][1] - v) * k / n if e['v'] and len(e['v']) > 1 else v if e['v'] or not own else line(a + (b - a) * k / n))) for k in range(n + 1)] if 'turn' not in e else [tuple(p + (q - p) * k / n for p, q in zip(*(turned(st, side, e['turn'], b - a, 1, *st.p(a, side * v))[i] for i in ((1, 0) if side < 0 else (0, 1))))) for k in range(n + 1)]; e['line'] = P[::-1] if side > 0 else P; e['v'] = [min(e['v'])] if e['v'] else [v]
             elif e['kind'] == 'tree': e['at'] = st.p(a, side * e['v'][0])
@@ -202,7 +205,7 @@ short, was, items = [], items, []
 for e in was:
     items.append(e)
     st = S[e['f']]; side = e['side']
-    if 'turn' in e or e.get('stay'): continue
+    if 'turn' in e or 'corners' in e or e.get('stay'): continue
     if e['kind'] == 'house':
         t = taken(e, e['poly'], 1.2)
         if e['poly'].intersection(t).area < .3: continue

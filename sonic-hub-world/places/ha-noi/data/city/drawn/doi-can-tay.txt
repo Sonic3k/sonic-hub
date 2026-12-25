@@ -104,15 +104,27 @@ side left 9
 front 15:12.4 19.5:12.2 44.9:12 50:11.8 64:11.7 72:9.6 80.8:9.2 91.8:8.9 99:9.2 124:9.3 150:9.2 152:10 156:14 170:14 171:11.6 176:10.6 180.4:9.6 190:9.1 196:8.7 215:8.6 252:8.8
 # the park of a market house, then the market of the ward under its tin, stalls all along
 gate 15-19.6 w_gate #2f5f45 @12.3
-19.8-24.8   0/5.4  #4a5f58 h_gate          -                       t_tin   @12.2-34 b=pho
-24.8-28.6   0/3.5  #c79c38 g_pho           -                       t_tin   @12.2-22 b=pho
-28.6-35     0/3.6  #8f8a80 g_tin+g_shop    -                       t_tin   @12.2-28 b=pho
-35-40.2     1/6.8  #8f8a80 g_pho           u_board_b                t_tin   @12.1-26 b=pho
-40.2-44.9   0/4.1  #ab2f2a g_pho           -                       t_tin   @12-26 b=pho
-44.9-50.2   0/6.4  #2f7a52 h_gate          -                       t_tin   @11.9-36 b=pho
-50.2-57.2   0/5.2  #a4965a g_pho+g_pho     -                       t_tin   b=pho
-57.2-64     0/5    #a9a79c g_shop+g_shop   -                       t_tin   b=shop
-16-54       4/13   #8d96a2 i_win           i_win                   t_flat  @38-58 around
+# (from the air, 6/2013 and 1/2014: one long shed under blue sheets; the vault and the single roofs behind it are of 2017)
+19.6-60     0/4.7  #8f959a g_pho+g_shop+g_tin+g_pho+g_lattice+g_shop+g_pho+g_silk+g_shop+g_pho - t_tin @12.1-26.4 b=pho r=blue -2015
+60-64       0/4.4  #a9a79c g_shop          -                       t_tin   @11.8-22 b=shop -2015
+19.8-24.8   0/5.4  #4a5f58 h_gate          -                       t_tin   @12.2-27 b=pho 2016-
+24.8-28.6   0/3.5  #c79c38 g_pho           -                       t_tin   @12.2-22 b=pho 2016-
+28.6-35     0/3.6  #8f8a80 g_tin+g_shop    -                       t_tin   @12.2-25.4 b=pho 2016-
+35-40.2     1/6.8  #8f8a80 g_pho           u_board_b                t_tin   @12.1-24.4 b=pho 2016-
+40.2-44.9   0/4.1  #ab2f2a g_pho           -                       t_tin   @12-23.6 b=pho 2016-
+44.9-50.2   0/6.4  #2f7a52 h_gate          -                       t_tin   @11.9-36 b=pho 2016-
+50.2-57.2   0/5.2  #a4965a g_pho+g_pho     -                       t_tin   b=pho 2016-
+57.2-64     0/5    #a9a79c g_shop+g_shop   -                       t_tin   b=shop 2016-
+# behind the market its new house, four storeys of blue-grey plaster on an open one, a face turned to the crossing at its corner, a strip of glass before the stairs (its corners out of five pictures)
+16.1-43.9   4/19.6 #7f8894 o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby i_void,i_plain t_flat @29.1-46 turn=-9.7 around
+9.7-17.9    4/20.4 #7f8894 o_lobby+o_lobby i_plain t_flat @34.3-46 turn=-39 around
+9.4-10.5    5/22.8 #7f8894 u_glass         u_glass                 t_flat  @34.6-37.4 turn=-39 around
+# the glass tower on the corner, two in one: the higher with a round end toward the crossing, the lower wrapped about its foot; the side with the stairs behind grey slats. Raw concrete till 2013
+-6.5-15.5   18/64  #46585a o_lobby+o_lobby+o_lobby+o_lobby+o_lobby o_dark t_flat ring=15.5:42.5,-1:42.5,-4.3:43.8,-6.4:47,-6.4:51,-4.3:54.2,-1:55.5,15.5:55.5 2014-
+-18.9-1     10/37  #46585a o_lobby+o_lobby o_dark t_flat ring=1:45.3,-6.5:45.6,-12:46.9,-16.2:50,-18.5:54,-18.3:57,1:57.4 2014-
+5-15.7      17/61.5 #98a1a4 o_lobby+o_lobby o_slat t_flat @42.2-50 around 2014-
+-6.5-15.5   17/61  #a39d90 b_frame b_frame b_top ring=15.5:42.5,-1:42.5,-4.3:43.8,-6.4:47,-6.4:51,-4.3:54.2,-1:55.5,15.5:55.5 -2013
+-18.9-1     10/36  #a39d90 b_frame b_frame b_top ring=1:45.3,-6.5:45.6,-12:46.9,-16.2:50,-18.5:54,-18.3:57,1:57.4 -2013
 # lane 64.6-71.4
 73-75.6     0/2.8  #d2d6d2 k_kiosk         -                       t_flat  @9.5-12
 75.6-80.9   0/4.5  #4f7b98 g_shop          -                       t_tin   b=glass
