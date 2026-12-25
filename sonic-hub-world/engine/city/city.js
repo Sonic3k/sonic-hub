@@ -26,7 +26,7 @@ float openTo(float x, float up) { return min(1.25, 0.02 + x * (1.3 - 0.25 * max(
 // two rooms in three are lit by a tube, the third by a bulb
 vec3 lampOf(float g) { return mod(floor(g * 255.0 + 0.5), 3.0) < 0.5 ? vec3(1.0, 0.72, 0.42) : vec3(0.80, 0.96, 0.98); }
 ${SHADE}
-vec3 lightOf(vec4 l, vec3 n) { return ((skyOn(n) * openTo(l.x, n.y) + (uSunA + uSunB) * 0.035 * min(1.0, l.x * 2.0)) * leaf.z + uSunA * l.y * leaf.x + uSunB * l.z * leaf.y + under * max(l.y, l.z) + uLamp * l.w) * uWhite; }
+vec3 lightOf(vec4 l, vec3 n) { return ((skyOn(n) * openTo(l.x, n.y) + (uSunA + uSunB) * 0.035 * min(1.0, l.x * 2.0)) * leafSun.z + uSunA * l.y * leafSun.x + uSunB * l.z * leafSun.y + leafGlow * max(l.y, l.z) + uLamp * l.w) * uWhite; }
 `;
 const END = /* glsl */`
   #include <tonemapping_fragment>

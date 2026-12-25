@@ -5,7 +5,7 @@
    sun does get through falls in flecks: a second picture, the same for every tree, says where (`fleck`: it lets through just as
    much as the first one says, on the average).
 
-   Shaders that know where in the world they stand call underLeaves(w, n) first; lightOf() then takes off what it found (`leaf`) and adds what comes through the leaves (`under`). */
+   Shaders that know where in the world they stand call underLeaves(w, n) first; lightOf() then takes off what it found (`leafSun`) and adds what comes through the leaves (`leafGlow`). (These names are in every shader that asks for the city's light, those of other buildings too: nothing there may be called the same.) */
 import * as THREE from 'three';
 
 const GROUND = -13.4, SIZE = 512, SPAN = 256, PX = SIZE / SPAN, STEP = 24;
@@ -13,20 +13,20 @@ const GROUND = -13.4, SIZE = 512, SPAN = 256, PX = SIZE / SPAN, STEP = 24;
 const CLOSE = [0.84, 0.90, 0.82, 0.74, 0.60, 0.82, 0.78, 0.58, 0.80, 0.36, 0.62, 0.92, 0.45, 0.66], BARE = [0.36, 0.34, 0.34, 0.34, 0.50, 0.28, 0.45, 0.25, 0.30, 0.72, 0.50, 0.28, 0.42, 0.52];
 
 export const SHADE = /* glsl */`
-uniform sampler2D tShade, tGaps; uniform vec4 uShadeAt; uniform vec2 uWayA, uWayB; vec3 leaf = vec3(1.0), under = vec3(0.0);
-vec4 shadeAt(vec2 g) { vec2 u = (g - uShadeAt.xy) * uShadeAt.z, e = smoothstep(vec2(0.0), vec2(0.05), u) * smoothstep(vec2(1.0), vec2(0.95), u); return texture(tShade, u) * (e.x * e.y); }
+uniform sampler2D tShade, tGaps; uniform vec4 uShadeAt; uniform vec2 uWayA, uWayB; vec3 leafSun = vec3(1.0), leafGlow = vec3(0.0);
+vec4 leafShare(vec2 g) { vec2 u = (g - uShadeAt.xy) * uShadeAt.z, e = smoothstep(vec2(0.0), vec2(0.05), u) * smoothstep(vec2(1.0), vec2(0.95), u); return texture(tShade, u) * (e.x * e.y); }
 /** the sun on a spot of which the leaves keep the share c: 1 in a fleck, 0 between; from afar what that comes to */
-float fleck(vec2 g, float c, float even) {
+float leafFleck(vec2 g, float c, float even) {
   vec2 q = g / 2.1 + (vec2(texture(tGaps, g / 23.0).g, texture(tGaps, g.yx / 19.0 + 0.37).g) - 0.5) * 0.34; float f = max(length(dFdx(g)), length(dFdy(g))), n = texture(tGaps, q).r;
   float open = clamp(c + (texture(tGaps, g / 11.0 + 0.71).g - 0.5) * 0.9 * c * (1.6 - c), 0.0, 1.0);                       // (a crown is not as thick everywhere: here a place in the shade, there one where much comes through)
   return mix(1.0, mix(smoothstep(open - 0.24, open + 0.26, n) * 0.92, 1.0 - open, max(even, smoothstep(0.04, 0.22, f))), smoothstep(0.0, 0.16, c));                       // (no leaves above: no flecks)
 }
 void underLeaves(vec3 w, vec3 n) {
-  if (uShadeAt.w < 0.5) return; float y = w.y - (${GROUND.toFixed(1)}), a = 1.0, b = 1.0, up = smoothstep(12.0, 5.0, y), even = (1.0 - smoothstep(0.2, 0.6, n.y)) * smoothstep(0.55, 0.30, y); vec4 s = shadeAt(w.xz + n.xz * 1.6);      // (even: on a kerb's upright face the flecks would be drawn out to slanting streaks)
+  if (uShadeAt.w < 0.5) return; float y = w.y - (${GROUND.toFixed(1)}), a = 1.0, b = 1.0, up = smoothstep(12.0, 5.0, y), even = (1.0 - smoothstep(0.2, 0.6, n.y)) * smoothstep(0.55, 0.30, y); vec4 s = leafShare(w.xz + n.xz * 1.6);      // (even: on a kerb's upright face the flecks would be drawn out to slanting streaks)
   bool wall = abs(n.y) < 0.45; vec2 along = vec2(w.x * n.z - w.z * n.x, w.y) * 0.8; if (wall) even = max(even, 0.56);         // (on a wall, a signboard, a figure the flecks are round too, laid down from above they came out as rows of dashes; and softer than on the ground, for the leaves they come through are farther off)
-  if (uSunA.r > 0.0) { vec2 g = w.xz + uWayA * y; a = fleck(wall ? along : g, shadeAt(g).r * up, even); } else if (uSunB.r > 0.0) { vec2 g = w.xz + uWayB * y; b = fleck(wall ? along : g, shadeAt(g).g * up, even); }
-  float k = s.b * smoothstep(9.0, 4.0, y); leaf = vec3(a, b, 1.0 - k * (n.y > 0.5 ? 0.52 : 0.36));
-  under = (uSunA * (1.0 - a) + uSunB * (1.0 - b)) * vec3(1.00, 0.97, 0.70) * 0.100;                             // (what the leaves let through and the sunlit ground round about throws back: shade under trees is not blue)
+  if (uSunA.r > 0.0) { vec2 g = w.xz + uWayA * y; a = leafFleck(wall ? along : g, leafShare(g).r * up, even); } else if (uSunB.r > 0.0) { vec2 g = w.xz + uWayB * y; b = leafFleck(wall ? along : g, leafShare(g).g * up, even); }
+  float k = s.b * smoothstep(9.0, 4.0, y); leafSun = vec3(a, b, 1.0 - k * (n.y > 0.5 ? 0.52 : 0.36));
+  leafGlow = (uSunA * (1.0 - a) + uSunB * (1.0 - b)) * vec3(1.00, 0.97, 0.70) * 0.100;                             // (what the leaves let through and the sunlit ground round about throws back: shade under trees is not blue)
 }
 `;
 

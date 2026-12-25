@@ -170,7 +170,7 @@ export async function street(C, base) {
         a = vKind == 0u ? bars(vP.x + 0.21, 0.42) : 1.0; float m = texture(tGround, vec3(vW / 2.3, 11.0)).r * 0.55 + texture(tGround, vec3(vW.yx / 0.61, 11.0)).r * 0.45; a *= mix(0.95, 0.30 + 0.62 * smoothstep(0.07, 0.17, m), vK); c = vec3(0.60, 0.59, 0.55) * lit(vL, vShop, up);
       } else if (vKind == 2u) { vec4 t = texture(tSheet, vCell.xy + vec2(vP.x + 0.5, 0.5 - vP.y) * vCell.zw); a = t.a * vK; c = t.rgb * lit(vL, vShop, up); }
       else {                                                                   // shade: under a thing (3), or thrown by the morning's sun: a figure's (4), a parasol's (5)
-        float r = length(vP) * 2.0, sun = dot(uSunA, vec3(0.3, 0.6, 0.1)) * vL.y * uDirA.y * leaf.x, sky = dot(uUp, vec3(0.3, 0.6, 0.1)) * openTo(vL.x, 1.0); c = vec3(0.0);
+        float r = length(vP) * 2.0, sun = dot(uSunA, vec3(0.3, 0.6, 0.1)) * vL.y * uDirA.y * leafSun.x, sky = dot(uUp, vec3(0.3, 0.6, 0.1)) * openTo(vL.x, 1.0); c = vec3(0.0);
         a = vKind == 3u ? vK * smoothstep(1.0, 0.25, r) : sun / (sun + sky) * (vKind == 4u ? texture(tSheet, vCell.xy + vec2(vP.x + 0.5, 0.5 - vP.y) * vCell.zw).a : smoothstep(1.0, 0.86, r)); if (vKind != 3u) a = 1.0 - pow(1.0 - min(a, 0.98), 0.45);      // (laid over what the screen shows, not over light)
       }
       gl_FragColor = vec4(c, 1.0); if (vKind < 3u) { ${END} }
