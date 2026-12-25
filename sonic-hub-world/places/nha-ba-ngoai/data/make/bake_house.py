@@ -13,7 +13,7 @@ class Zoner:
 heads = lambda: [dict(id=n, eye=list(e), lo=[x0, max(y0, 0.) if y0 < 1 else UP if y0 < 5 else TP, z0], hi=[x1, min(y1, H if y0 < 1 and n not in ('san', 'thang') else y1), z1]) for n, x0, y0, z0, x1, y1, z1, e in Z]
 def apertures(sc, base, hour, shut, key=.24):
     """how far a camera opens in each room toward each wind: by the middle of what it sees, and never so far that a sunlit yard goes white, nor a night one grey"""
-    out = {'sang': {'san-vuon': .66, 'loi-vao': .8, 'phong-dai': 1.6}, 'chieu': {'san-vuon': .66, 'loi-vao': .8}, 'toi': {'san': .56, 'san-vuon': .34, 'thang': 1.7 if shut else 1}}[hour]      # what looked too light or too dark in the page after all (shut: the stair behind its wall, before 2010)
+    out = {'sang': {'san-vuon': .66, 'loi-vao': .8, 'phong-dai': 1.6, 'thang': 1.6 if shut else 1}, 'chieu': {'san-vuon': .66, 'loi-vao': .8, 'thang': 1.6 if shut else 1}, 'toi': {'san': .56, 'san-vuon': .34, 'thang': 1.7 if shut else 1}}[hour]      # what looked too light or too dark in the page after all (shut: the stair behind its wall, before 2010)
     o = {}
     for n, *_, e in Z:
         q = []
