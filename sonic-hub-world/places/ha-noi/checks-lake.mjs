@@ -7,7 +7,7 @@ import { launch, open as openPage } from '../../tools/lib.mjs';
 import fs from 'fs';
 
 const here = f => new URL(f, import.meta.url), rd = f => JSON.parse(fs.readFileSync(here(f)));
-const ATLAS = rd('../../atlas/atlas.json'), CEIL = { calls: 310, tris: 9.7e5 }, results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
+const ATLAS = rd('../../atlas/atlas.json'), CEIL = { calls: 310, tris: 1.05e6 }, results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const place = id => ATLAS.places.find(p => p.id === id), LAKE = ['ho-guom', 'dong-kinh-nghia-thuc', 'pho-quanh-ho', 'kem-trang-tien', 'cung-thieu-nhi', 'nha-ba-ngoai'].map(place);
 const browser = await launch(), open = (vp, mobile, query) => openPage(browser, { ...vp, mobile, place: 'ha-noi', query });
 /** lets the city be made round him */

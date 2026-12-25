@@ -67,7 +67,7 @@ const PHASE = /* glsl */`int phase(uint p, float t, out float left) { float g = 
 function phase(p, t) { const g = p >>> 8 & 255, T = p >>> 16 & 255, q = ((t + (p >>> 24) - (p & 255)) % T + T) % T; return q < g ? 'green' : q < g + 3 ? 'yellow' : 'red'; }
 
 export async function street(C, base) {
-  const [meta, kit, all, img, treeMeta, treeKit] = await Promise.all([json(base + 'street.json'), unzip(base + 'street-kit.bin'), unzip(base + 'street.bin'), file(base + 'street.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })), json(base + 'trees.json'), unzip(base + 'trees.bin')]);
+  const [meta, kit, all, img] = await Promise.all([json(base + 'street.json'), unzip(base + 'street-kit.bin'), unzip(base + 'street.bin'), file(base + 'street.webp').then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
   const sheet = new THREE.Texture(img), [SW, SH] = meta.sheet; sheet.colorSpace = THREE.SRGBColorSpace; sheet.flipY = false; sheet.minFilter = THREE.LinearMipmapLinearFilter; sheet.anisotropy = 8; sheet.needsUpdate = true;
   const group = new THREE.Group(); group.name = 'street'; group.matrixAutoUpdate = false; C.group.add(group);
 
@@ -80,16 +80,6 @@ export async function street(C, base) {
     for (const [name, s] of Object.entries(meta.shapes)) shapes[name] = { name, near: s.near * s.near, far: s.far * s.far, sets: s.at.map(([v0, , i0, solid, cut]) => {
       const from = k => (i, a, o) => { const v = v0 + idx[k + i], c = P[col[v]]; a[o] = pair(s16(pos[3 * v]), s16(pos[3 * v + 1])); a[o + 1] = (s16(pos[3 * v + 2]) + 32768 | nor[2 * v] << 16 | nor[2 * v + 1] << 24) >>> 0; a[o + 2] = (c[0] | c[1] << 8 | c[2] << 16 | share[v] << 24) >>> 0; a[o + 3] = (kind[v] | uv[2 * v] << 8 | uv[2 * v + 1] << 20) >>> 0; };
       return [...lay(solid, from(i0)), ...lay(cut, from(i0 + solid))]; }) };
-  }
-  { // the lime on the trunks: the lowest metre of each tree's own bark (trees.bin), a finger's breadth out, cut off level
-    const g = (k, T) => { const [o, n] = treeKit.h.at[k]; return new T(treeKit.b.slice(treeKit.n + o, treeKit.n + o + n * T.BYTES_PER_ELEMENT)); }, S = { pos: g('pos', Int16Array), nor: g('nor', Int8Array), col: g('col', Uint8Array), idx: g('idx', Uint16Array) }, top = 1020, c = root('#cfccc0');
-    treeMeta.trees.forEach((t, i) => {
-      const [v0, , i0, ni] = t.at, out = []; for (let k = i0; k < i0 + ni; k += 3) {
-        const v = [v0 + S.idx[k], v0 + S.idx[k + 1], v0 + S.idx[k + 2]]; if (v.some(q => S.nor[4 * q + 3] !== 0) || v.every(q => S.pos[3 * q + 1] >= top)) continue; const R = v.map(q => [S.pos[3 * q] + S.nor[4 * q] / 11, S.pos[3 * q + 1], S.pos[3 * q + 2] + S.nor[4 * q + 2] / 11, S.nor[4 * q], S.nor[4 * q + 1], S.nor[4 * q + 2], S.col[4 * q + 3]]), cut = [];
-        for (let q = 0; q < 3; q++) { const a = R[q], b = R[(q + 1) % 3]; if (a[1] < top) cut.push(a); if ((a[1] < top) !== (b[1] < top)) { const f = (top - a[1]) / (b[1] - a[1]); cut.push(a.map((u, m) => u + (b[m] - u) * f)); } } for (let q = 1; q + 1 < cut.length; q++) out.push(cut[0], cut[q], cut[q + 1]);
-      }
-      const set = [...lay(out.length, (q, a, o) => { const [x, y, z, nx, ny, nz, s] = out[q], m = Math.abs(nx) + Math.abs(ny) + Math.abs(nz) || 1, f = y < 60 ? 0.72 : 1; a[o] = pair(Math.round(x), Math.round(y)); a[o + 1] = (Math.round(z) + 32768 | (Math.round(nx / m * 127) & 255) << 16 | (Math.round(nz / m * 127) & 255) << 24) >>> 0; a[o + 2] = (c[0] * f | c[1] * f << 8 | c[2] * f << 16 | Math.round(255 - (255 - s) * 0.6) << 24) >>> 0; a[o + 3] = 0; }), 0, 0]; shapes['lime' + i] = { name: 'lime', near: 0, far: 44 * 44, sets: [set, set] };
-    });
   }
   const paints = texel, hue = {}; { const L = Object.entries(PAINT), a = new Uint32Array(L.reduce((s, [, v]) => s + v.length, 0) * 4); let i = 0; for (const [k, v] of L) { hue[k] = i; for (const c of v) { const q = root(c); a[4 * i++] = q[0] | q[1] << 8 | q[2] << 16; } } lots.push(a); texel += i; }
   const tall = Math.ceil(texel / WIDE), bits = new Uint32Array(WIDE * tall * 4); { let o = 0; for (const a of lots) { bits.set(a, o); o += a.length; } lots.length = 0; }
@@ -120,7 +110,7 @@ export async function street(C, base) {
   const crowd = new Float32Array(MOST * 5 * 4), tWalk = new THREE.DataTexture(crowd, 5, MOST, THREE.RGBAFormat, THREE.FloatType), U = { ...C.U, tKit: { value: tKit }, tSheet: { value: sheet }, tNames: { value: tNames }, uDirA: { value: new THREE.Vector3(...C.suns[0]).normalize() }, uDirB: { value: new THREE.Vector3(...C.suns[1]).normalize() }, uBeam: { value: 1 }, tWalk: { value: tWalk }, uCold: { value: 0 } };
   const cell = k => { const [x, y, w, h] = meta.cells[k]; return `vec4(${[(x + 0.75) / SW, (y + 0.75) / SH, (w - 1.5) / SW, (h - 1.5) / SH].map(v => v.toFixed(5))})`; }, TOP = C.V_TOP + `uniform float uTime; ${FOUR} ${LAMPS}`, END = C.END;
   const solidMat = (name, defines) => new THREE.ShaderMaterial({ name, glslVersion: THREE.GLSL3, fog: true, side: THREE.DoubleSide, uniforms: U, defines, vertexShader: TOP + /* glsl */`
-    uniform highp usampler2D tKit; uniform float uCold; in float corner; in uvec4 iB; out vec3 vN, vC; out vec2 vUv; out vec4 vL; out float vShare; flat out int vWhat; flat out float vOn, vShop; ${PHASE}
+    uniform highp usampler2D tKit; uniform float uCold; in float corner; in uvec4 iB; out vec3 vN, vC, vWd; out vec2 vUv; out vec4 vL; out float vShare; flat out int vWhat; flat out float vOn, vShop; ${PHASE}
     uvec4 texelAt(uint i) { return texelFetch(tKit, ivec2(int(i & ${WIDE - 1}u), int(i >> ${Math.log2(WIDE)})), 0); }
     vec3 paintAt(uint i) { vec3 c = four(texelAt(${paints}u + i).x).rgb; return c * c; }
     #ifdef WALK
@@ -145,12 +135,12 @@ export async function street(C, base) {
       #else
       p *= iS.x; p.x *= iS.y; n.x /= iS.y; vec4 at = iA; if ((iB.w & 512u) != 0u) { float s = float(iB.w >> 16) * 0.37; p.xz += vec2(sin(uTime * 0.62 + s), 0.7 * sin(uTime * 0.47 + s * 1.7)) * 0.009 * p.y; }                       // (nobody holds as still as a post)
       #endif
-      float ch = cos(at.w), sh = sin(at.w); vN = vec3(n.x * ch - n.z * sh, n.y, n.x * sh + n.z * ch); vec4 mvPosition = modelViewMatrix * vec4(p.x * ch - p.z * sh + at.x, p.y + at.z + ${GROUND.toFixed(1)}, p.x * sh + p.z * ch + at.y, 1.0); gl_Position = projectionMatrix * mvPosition;
+      float ch = cos(at.w), sh = sin(at.w); vN = vec3(n.x * ch - n.z * sh, n.y, n.x * sh + n.z * ch); vWd = vec3(p.x * ch - p.z * sh + at.x, p.y + at.z + ${GROUND.toFixed(1)}, p.x * sh + p.z * ch + at.y); vec4 mvPosition = modelViewMatrix * vec4(vWd, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`, fragmentShader: C.F_TOP + /* glsl */`
-    uniform sampler2D tSheet; uniform float uBeam; in vec3 vN, vC; in vec2 vUv; in vec4 vL; in float vShare; flat in int vWhat; flat in float vOn, vShop; ${C.LIGHT} ${LIT}
+    uniform sampler2D tSheet; uniform float uBeam; in vec3 vN, vC, vWd; in vec2 vUv; in vec4 vL; in float vShare; flat in int vWhat; flat in float vOn, vShop; ${C.LIGHT} ${LIT}
     void main() {
-      vec3 n = normalize(vN), c = vC, e = vec3(0.0); if (!gl_FrontFacing) n = -n;
+      vec3 n = normalize(vN), c = vC, e = vec3(0.0); if (!gl_FrontFacing) n = -n; underLeaves(vWd, n);
       #ifdef WALK
       if (vOn < 0.999 && fract(sin(dot(floor(gl_FragCoord.xy), vec2(12.9898, 78.233))) * 43758.5453) > vOn) discard;                                                     // (one who comes or goes, far off)
       #endif
@@ -174,16 +164,20 @@ export async function street(C, base) {
     /** light laid over what is there: what it adds to black, as the film and the haze leave it */
     void more(vec3 c) { gl_FragColor = vec4(c, 1.0); { ${END} } c = gl_FragColor.rgb; gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); { ${END} } gl_FragColor = vec4(max(c - gl_FragColor.rgb, 0.0), 0.0); }
     void main() {
-      vec3 up = vec3(0.0, 1.0, 0.0), c; float a; if (vKind == 6u) { float r = length(vP) * 2.0; more(vL.rgb * uBeam * vK * (exp(-r * r * 26.0) * 0.8 + exp(-r * r * 5.0) * (uGlow > 0.0 ? 0.10 : 0.02)) * smoothstep(1.0, 0.7, r)); return; }
+      vec3 up = vec3(0.0, 1.0, 0.0), c; float a; underLeaves(vec3(vW.x, ${GROUND.toFixed(1)}, vW.y), up); if (vKind == 6u) { float r = length(vP) * 2.0; more(vL.rgb * uBeam * vK * (exp(-r * r * 26.0) * 0.8 + exp(-r * r * 5.0) * (uGlow > 0.0 ? 0.10 : 0.02)) * smoothstep(1.0, 0.7, r)); return; }
       if (vKind == 7u) { float r = length(vP) * 2.0; more(vec3(0.24, 0.20, 0.145) * uGlow * 0.42 * pow(1.0 / (1.0 + r * r * 4.0), 1.5) * smoothstep(1.0, 0.6, r)); return; }
       if (vKind < 2u) {                                                        // white paint, worn by wheels: thin where they run, gone here and there
         a = vKind == 0u ? bars(vP.x + 0.21, 0.42) : 1.0; float m = texture(tGround, vec3(vW / 2.3, 11.0)).r * 0.55 + texture(tGround, vec3(vW.yx / 0.61, 11.0)).r * 0.45; a *= mix(0.95, 0.30 + 0.62 * smoothstep(0.07, 0.17, m), vK); c = vec3(0.60, 0.59, 0.55) * lit(vL, vShop, up);
       } else if (vKind == 2u) { vec4 t = texture(tSheet, vCell.xy + vec2(vP.x + 0.5, 0.5 - vP.y) * vCell.zw); a = t.a * vK; c = t.rgb * lit(vL, vShop, up); }
       else {                                                                   // shade: under a thing (3), or thrown by the morning's sun: a figure's (4), a parasol's (5)
-        float r = length(vP) * 2.0, sun = dot(uSunA, vec3(0.3, 0.6, 0.1)) * vL.y * uDirA.y, sky = dot(uUp, vec3(0.3, 0.6, 0.1)) * openTo(vL.x, 1.0); c = vec3(0.0);
-        a = vKind == 3u ? vK * smoothstep(1.0, 0.25, r) : sun / (sun + sky) * (vKind == 4u ? texture(tSheet, vCell.xy + vec2(vP.x + 0.5, 0.5 - vP.y) * vCell.zw).a : smoothstep(1.0, 0.86, r));
+        float r = length(vP) * 2.0, sun = dot(uSunA, vec3(0.3, 0.6, 0.1)) * vL.y * uDirA.y * leafSun.x, sky = dot(uUp, vec3(0.3, 0.6, 0.1)) * openTo(vL.x, 1.0); c = vec3(0.0);
+        a = vKind == 3u ? vK * smoothstep(1.0, 0.25, r) : sun / (sun + sky) * (vKind == 4u ? texture(tSheet, vCell.xy + vec2(vP.x + 0.5, 0.5 - vP.y) * vCell.zw).a : smoothstep(1.0, 0.86, r)); if (vKind != 3u) a = 1.0 - pow(1.0 - min(a, 0.98), 0.45);      // (laid over what the screen shows, not over light)
       }
-      gl_FragColor = vec4(c, 1.0); if (vKind < 3u) { ${END} } else a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth); gl_FragColor *= a;
+      gl_FragColor = vec4(c, 1.0); if (vKind < 3u) { ${END} }
+#ifdef USE_FOG
+      else a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+#endif
+      gl_FragColor *= a;
     }` });
   const plateMat = new THREE.ShaderMaterial({ name: 'street plates', glslVersion: THREE.GLSL3, fog: true, side: THREE.DoubleSide, uniforms: U, vertexShader: TOP + /* glsl */`
     in vec2 corner; in vec4 iA; in vec2 iS; in uvec4 iB; out vec2 vP; out vec3 vN; out vec4 vL; flat out vec2 vS; flat out uint vKind, vCode; flat out float vShop, vRed; flat out int vCount; ${PHASE}
@@ -262,30 +256,38 @@ export async function street(C, base) {
     const grid = Array.from({ length: 100 }, () => []), about = (x, z) => grid[clamp(z / 20 | 0, 0, 9) * 10 + clamp(x / 20 | 0, 0, 9)]; for (const g of segs) for (let r = clamp(g[10] / 20 | 0, 0, 9); r <= clamp(g[12] / 20 | 0, 0, 9); r++) for (let c = clamp(g[9] / 20 | 0, 0, 9); c <= clamp(g[11] / 20 | 0, 0, 9); c++) grid[r * 10 + c].push(g);
     const side = (g, x, z) => g[2] * (z - g[1]) - g[3] * (x - g[0]) > 0 ? 1 : -1, off = (g, x, z) => { const k = clamp((x - g[0]) * g[2] + (z - g[1]) * g[3], 0, g[4]); return Math.hypot(x - g[0] - g[2] * k, z - g[1] - g[3] * k); };
 
+    /** how far the roadway goes on from x, z along dx, dz; and the nearest dry foot to a spot that lies in it (kerbs may have been measured since the map's things were set out) */
+    const shore = (x, z, dx, dz, most) => { let s = 0; while (s < most) { const X = x + dx * (s + 0.25), Z = z + dz * (s + 0.25); if (X >= 0 && Z >= 0 && X < TS && Z < TS && net(X, Z) !== 1) break; s += 0.25; } return s; };
+    const ashore = (x, z) => { if (net(x, z) !== 1) return [x, z]; for (let d = 0.5; d < 7; d += 0.5) for (let k = 0; k < 16; k++) { const X = x + Math.cos(k * TAU / 16) * d, Z = z + Math.sin(k * TAU / 16) * d; if (net(X, Z) === 2 && net(X + Math.cos(k * TAU / 16) * 0.4, Z + Math.sin(k * TAU / 16) * 0.4) !== 1) return [X, Z]; } return null; };
     /* what the map knows */
     const [oP, oA, oX, oL, oH, oB, oM, oQ, oW, oK] = rec.o, [nP, nA, nX, nL, nH, nB, nM] = rec.n, U5 = 0.05; let q = oQ;
     for (let i = oP; i < oP + nP; i++) {
-      const x = D.P[2 * i] * U5, z = D.P[2 * i + 1] * U5; put('post', x, z, 0.13, 0); lie(3, x, z, 0.142, 0, 0.4, 0.4, 0.5); shut(x, z); const had = [];
+      const at_ = ashore(D.P[2 * i] * U5, D.P[2 * i + 1] * U5); if (!at_ || (T.posts && T.posts.some(p => Math.hypot(p[0] - at_[0], p[1] - at_[1]) < 42))) { q += D.Pn[i]; continue; } const [x, z] = at_; put('post', x, z, 0.13, 0); lie(3, x, z, 0.142, 0, 0.4, 0.4, 0.5); shut(x, z); const had = [];
       for (let k = 0; k < D.Pn[i]; k++, q++) { const h = D.ph[q] * TAU / 256, dx = Math.sin(h), dz = -Math.cos(h), low = had.filter(p => dx * p[0] + dz * p[1] > 0.6).length; had.push([dx, dz]); plate(0, x + dx * 0.42, z + dz * 0.42, 2.42 - 0.43 * low, h - Math.PI / 2, 0.75, 0.40, D.pn[q]); }
     }
     for (let i = oA; i < oA + nA; i++) plate(0, D.A[2 * i] * U5, D.A[2 * i + 1] * U5, D.Ak[i] ? 2.46 : 1.84, D.Ah[i] * TAU / 256 + Math.PI, 0.60, 0.32, D.An[i]);
-    for (let i = oX; i < oX + nX; i++) { const h = D.Xh[i] * TAU / 256, l = D.Xl[i] / 10, r = D.Xr[i] / 10, m = (r - l) / 2, x = D.X[2 * i] * U5, z = D.X[2 * i + 1] * U5; lie(0, x + Math.cos(h) * m, z + Math.sin(h) * m, 0.018, h, l + r, 3.5, 0.35 + 0.6 * dice(x + ox, z + oz, 3)()); }
+    for (let i = oX; i < oX + nX; i++) { const h = D.Xh[i] * TAU / 256, x = D.X[2 * i] * U5, z = D.X[2 * i + 1] * U5; if (net(x, z) !== 1) continue; const l = shore(x, z, -Math.cos(h), -Math.sin(h), D.Xl[i] / 10 + 5) - 0.3, r = shore(x, z, Math.cos(h), Math.sin(h), D.Xr[i] / 10 + 5) - 0.3, m = (r - l) / 2; if (l + r < 2) continue; lie(0, x + Math.cos(h) * m, z + Math.sin(h) * m, 0.018, h, l + r, 3.5, 0.35 + 0.6 * dice(x + ox, z + oz, 3)()); }
     for (let i = oL; i < oL + nL; i++) {
-      const h = D.Lh[i] * TAU / 256, l = (D.Ll[i] - 20) / 10, r = D.Lr[i] / 10, x = D.L[2 * i] * U5, z = D.L[2 * i + 1] * U5, nx = Math.cos(h), nz = Math.sin(h), m = (r - l) / 2, w = l + r, lanes = Math.round(w / 3.5), t = dice(x + ox, z + oz, 4); lie(1, x + nx * m, z + nz * m, 0.019, h, w, 0.4, 0.4 + 0.5 * t());
+      const h = D.Lh[i] * TAU / 256, x = D.L[2 * i] * U5, z = D.L[2 * i + 1] * U5, nx = Math.cos(h), nz = Math.sin(h), l0 = (D.Ll[i] - 20) / 10, l = l0 > 1 ? Math.min(l0 + 3, shore(x, z, -nx, -nz, 14) - 0.3) : l0, r = Math.min(D.Lr[i] / 10 + 3, shore(x, z, nx, nz, 14) - 0.3); if (net(x + nx, z + nz) !== 1 || l + r < 1.5) continue; const m = (r - l) / 2, w = l + r, lanes = Math.round(w / 3.5), t = dice(x + ox, z + oz, 4); lie(1, x + nx * m, z + nz * m, 0.019, h, w, 0.4, 0.4 + 0.5 * t());
       if (lanes > 1) for (let k = 0; k < lanes; k++) { const a = -l + (k + 0.5) * w / lanes, X = x + nx * a - nz * -6, Z = z + nz * a + nx * -6; if (net(X, Z) === 1 && net(X + nz * 2, Z - nx * 2) === 1) lie(2, X, Z, 0.019, h, 1.35, 4.05, 0.82, k === 0 ? 4 : k === lanes - 1 ? 6 : 3); }
     }
     for (let i = oH; i < oH + nH; i++) {
-      const x = D.H[2 * i] * U5, z = D.H[2 * i + 1] * U5, h = D.Hh[i] * TAU / 256, dx = Math.sin(h), dz = -Math.cos(h), reach = D.Ha[i] / 10, code = (D.Hs[i] | D.Hg[i] << 8 | D.Ht[i] << 16 | D.Ho[i] << 24) >>> 0, counts = D.Ho[i] % 5 < 3; put(reach ? 'mast' : 'signal', x, z, 0.13, h, { tint: code }); lie(6, x - dx * 0.2, z - dz * 0.2, 3.15, h, 0.62, 0.22, 1, 0, ALL, code); if (reach) lie(6, x + dz * reach - dx * 0.16, z - dx * reach - dz * 0.16, 5.75, h, 0.86, 0.30, 1, 0, ALL, code); lie(3, x, z, 0.142, 0, 0.6, 0.6, 0.5); shut(x, z);
+      const at_ = ashore(D.H[2 * i] * U5, D.H[2 * i + 1] * U5); if (!at_) continue; const [x, z] = at_, h = D.Hh[i] * TAU / 256, dx = Math.sin(h), dz = -Math.cos(h), reach = D.Ha[i] / 10, code = (D.Hs[i] | D.Hg[i] << 8 | D.Ht[i] << 16 | D.Ho[i] << 24) >>> 0, counts = D.Ho[i] % 5 < 3; put(reach ? 'mast' : 'signal', x, z, 0.13, h, { tint: code }); lie(6, x - dx * 0.2, z - dz * 0.2, 3.15, h, 0.62, 0.22, 1, 0, ALL, code); if (reach) lie(6, x + dz * reach - dx * 0.16, z - dx * reach - dz * 0.16, 5.75, h, 0.86, 0.30, 1, 0, ALL, code); lie(3, x, z, 0.142, 0, 0.6, 0.6, 0.5); shut(x, z);
       const at = (l, y) => { const X = x + dz * l, Z = z - dx * l; if (counts) { put('count', X, Z, y, h); plate(2, X - dx * 0.08, Z - dz * 0.08, y, h, 0.38, 0.32, code); } };                                               // (left of whoever comes: out over the lanes)
       if (reach) { put('arm', x, z, 0.13, h, { along: reach, tint: code }); put('head', x + dz * reach, z - dx * reach, 0.13, h, { tint: code }); at(reach - 0.66, 5.76); } else at(0, 3.88);
     }
     for (let i = oB; i < oB + nB; i++) {
-      const x = D.B[2 * i] * U5, z = D.B[2 * i + 1] * U5, h = D.Bh[i] * TAU / 256, dx = Math.sin(h), dz = -Math.cos(h), nx = -dz, nz = dx, r = dice(x + ox, z + oz, 5), roof = D.Bk[i]; let X = x, Z = z; if (roof) { put('shelter', x, z, 0.13, h, { shop: 90 }); lie(3, x, z, 0.142, h, 2.4, 5, 0.45); X = x + dx * 3 - nx * 0.75; Z = z + dz * 3 - nz * 0.75; } if (!roof || net(X, Z) === 2) { put('busstop', X, Z, 0.13, h); lie(3, X, Z, 0.142, 0, 0.5, 0.5, 0.5); shut(X, Z); }
+      const at_ = ashore(D.B[2 * i] * U5, D.B[2 * i + 1] * U5); if (!at_) continue; const [x, z] = at_, h = D.Bh[i] * TAU / 256, dx = Math.sin(h), dz = -Math.cos(h), nx = -dz, nz = dx, r = dice(x + ox, z + oz, 5), roof = D.Bk[i]; let X = x, Z = z; if (roof) { put('shelter', x, z, 0.13, h, { shop: 90 }); lie(3, x, z, 0.142, h, 2.4, 5, 0.45); X = x + dx * 3 - nx * 0.75; Z = z + dz * 3 - nz * 0.75; } if (!roof || net(X, Z) === 2) { put('busstop', X, Z, 0.13, h); lie(3, X, Z, 0.142, 0, 0.5, 0.5, 0.5); shut(X, Z); }
       const wait = Math.floor(r() * (roof ? 4 : 3)), low = bag(['s_phone', 's_old', 's_tea'], r), up = bag(['t_wait', 't_call', 't_arms', 't_hip'], r); for (let k = 0; k < wait; k++) { const a = (k - 0.8) * 1.1 + r() * 0.5, b = roof ? 0.1 + r() * 0.4 : 0.9 + r() * 0.8, p = x + dx * a + nx * (roof ? 0.30 : b), t = z + dz * a + nz * (roof ? 0.30 : b), when = pick([DAY, MORNING, ALL, 6], r); if (roof && k < 2) person(low(), p - nx * 0.12, t - nz * 0.12, facing(-nx, -nz), r, { h: 0.18, when, shop: 90 }); else { const P = x - dx * (a + 1.4) + nx * (roof ? -0.3 : 0.6), Q = z - dz * (a + 1.4) + nz * (roof ? -0.3 : 0.6); if (fits(P, Q, 1, 0, 0.25, 0.25)) { person(up(), P, Q, facing(-nx + (r() - 0.5), -nz + (r() - 0.5)), r, { when }); shut(P, Q); } } }
       if (roof) shut(x, z, dx, dz, 2.1, 0.7);
     }
+    // (what divides the roadways of a street whose ground was measured: [0 rail, 1 hedge, 2 low shrubs, 3 kerbstones in red and white, 4 a bed of red leaves, 5 a transformer between its two poles, 6 a rim of hedge a foot high, x, z, x, z])
+    for (const [k, x0, z0, x1, z1] of T.rails || []) { const l = Math.hypot(x1 - x0, z1 - z0), h = facing(x1 - x0, z1 - z0), rep = Math.max(1, Math.round(l / 2)), x = (x0 + x1) / 2, z = (z0 + z1) / 2; if (k === 5) put('trans', x, z, 0.13, h - Math.PI / 2, { along: l / 2.6 }); else if (k === 3) put('kerb2', x, z, 0, h - Math.PI / 2, { along: l / 2 / rep, rep }); else if (k === 2 || k === 4) for (let i = 0; i < rep; i++) { const e = (i + 0.5) / rep, X = x0 + (x1 - x0) * e, Z = z0 + (z1 - z0) * e, r = dice(X + ox, Z + oz, 12); put(k === 4 ? 'bed' : 'shrub' + (1 + Math.floor(r() * 3)), X, Z, k === 4 ? 0 : 0.10, h - Math.PI / 2 + (r() < 0.5 ? Math.PI : 0), { along: l / 2 / rep * (0.96 + 0.1 * r()), size: 0.86 + 0.34 * r() }); } else { const s = k === 6 ? 0.45 : 1, n = Math.max(1, Math.round(l / 2 / s)); put(k ? 'hedge' : 'rail', x, z, k ? 0.05 : 0.02, h - Math.PI / 2, { size: s, along: l / 2 / s / n, rep: n }); } if (k !== 3 && k !== 6) shut(x, z, Math.sin(h), -Math.cos(h), l / 2, k ? 0.62 : 0.05); }
+    // (what was seen to stand at its spot: a shape of the kit and which way it looks; and a corner's post with its streets' names, where the map had others)
+    for (const [n, x, z, a] of T.things || []) { put(n, x, z, 0.13, a); shut(x, z); }
+    for (const [x, z, ...L] of T.posts || []) { put('post', x, z, 0.13, 0); lie(3, x, z, 0.142, 0, 0.4, 0.4, 0.5); shut(x, z); for (const [n, a] of L) { const h = a * Math.PI / 180; if (!names.includes(n)) names.push(n); plate(0, x + Math.sin(h) * 0.42, z - Math.cos(h) * 0.42, 2.42, h - Math.PI / 2, 0.75, 0.40, names.indexOf(n)); } }
     let next = 9;                                                                      // (along a lake: how far on to the next bench)
-    for (let i = oM; i < oM + nM; i++) { const x = D.M[2 * i] * U5, z = D.M[2 * i + 1] * U5, h = D.Mh[i] * TAU / 65536, l = D.Ml[i] / 10, k = D.Mk[i], rep = Math.max(1, Math.round(l / 2)), own = ((C.rules && C.rules.divided) || []).find(q => x + ox > q.box[0] && z + oz > q.box[1] && x + ox < q.box[2] && z + oz < q.box[3]); put(own ? own.as : k === 0 ? 'rail' : k === 1 ? 'hedge' : 'fence', x, z, k === 2 ? 0.15 : 0.16, h - Math.PI / 2, { along: l / 2 / rep, rep }); shut(x, z, Math.sin(h), -Math.cos(h), l / 2, k === 1 ? 0.62 : 0.05);                                    // (nobody comes nearer to a hedge than an arm's length)
+    for (let i = oM; i < oM + nM; i++) { const x = D.M[2 * i] * U5, z = D.M[2 * i + 1] * U5, h = D.Mh[i] * TAU / 65536, l = D.Ml[i] / 10, k = D.Mk[i], rep = Math.max(1, Math.round(l / 2)), told = T.told && k !== 2 && about(x, z).some(c => T.told.has(c[5]) && off(c, x, z) < c[7] + 8), own = ((C.rules && C.rules.divided) || []).find(q => x + ox > q.box[0] && z + oz > q.box[1] && x + ox < q.box[2] && z + oz < q.box[3]); if (told || (T.quiet && T.quiet.some(q => { let on = false; for (let a = 0, b = q.length - 2; a < q.length; b = a, a += 2) if ((q[a + 1] > z) !== (q[b + 1] > z) && x < (q[b] - q[a]) * (z - q[a + 1]) / (q[b + 1] - q[a + 1]) + q[a]) on = !on; return on; }))) continue; put(own ? own.as : k === 0 ? 'rail' : k === 1 ? 'hedge' : 'fence', x, z, k === 2 ? 0.15 : 0.16, h - Math.PI / 2, { along: l / 2 / rep, rep }); shut(x, z, Math.sin(h), -Math.cos(h), l / 2, k === 1 ? 0.62 : 0.05);                                    // (nobody comes nearer to a hedge than an arm's length)
       if (k !== 2) continue; const ux = Math.sin(h), uz = -Math.cos(h), dry = (a, b) => net(a, b) > 0, on = dry(x - uz * 2.2, z + ux * 2.2) ? 1 : -1, nx = -uz * on, nz = ux * on;
       for (; next < l; next += 26) {      // one sits facing the water, a bin beside every other bench
         const r = dice(x + ox, z + oz, 11), a = next - l / 2, at = (p, q) => [x + ux * (a + p) + nx * q, z + uz * (a + p) + nz * q], [X, Z] = at(0, 1.2), look = facing(-nx, -nz), who = bag(['s_back', 's_phone', 's_tea', 's_old'], r); next += r() * 12; if (over(...at(0, 2.45), ux, uz, 0.9, 0.7, (p, q) => !dry(p, q)) || about(X, Z).some(c => off(c, X, Z) < ((c[8] & 3) === 3 ? 1 : c[7] + 0.6)) || !clear(X, Z, 1.3)) continue;
@@ -293,13 +295,13 @@ export async function street(C, base) {
       } next -= l; }
 
     /* the trees: earth in a kerb where they stand on a walk, lime on the trunk where that street has it */
-    const t = T.items.trees;
+    const t = T.items.trees, limed = T.limed = new Uint8Array(t.length / 8);
     for (let i = 0; i < t.length; i += 8) {
-      const x = t[i], z = t[i + 1], k = t[i + 2], h = t[i + 3], e = t[i + 4], v = k * 2 + (e * 5.3 % 1 < 0.5 ? 0 : 1); if ((net(x + 1.3, z) === 2) + (net(x - 1.3, z) === 2) + (net(x, z + 1.3) === 2) + (net(x, z - 1.3) === 2) < 2) continue; let g = null, d = 9; for (const c of about(x, z)) { if (x < c[9] || z < c[10] || x > c[11] || z > c[12]) continue; const q = off(c, x, z) - c[7]; if (q < d) { d = q; g = c; } } if (!g || (g[8] & 3) === 3) continue;
-      const strip = g[8] & 4 && side(g, x, z) < 0 && segs.some(c => c[5] !== g[5] && c[8] & 4 && T.ways[c[5]][2] === T.ways[g[5]][2] && off(c, x, z) < 34 && side(c, x, z) < 0 && c[2] * g[2] + c[3] * g[3] < 0), name = T.ways[g[5]][2]; const limed = seed(name + 'v') < (k < 2 || k === 6 ? 0.55 : 0.3); if (limed && k !== 7 && k !== 9) put('lime' + v, x, z, 0, -e * TAU, { size: h / treeMeta.trees[v].h });
+      const x = t[i], z = t[i + 1], k = t[i + 2]; if ((net(x + 1.3, z) === 2) + (net(x - 1.3, z) === 2) + (net(x, z + 1.3) === 2) + (net(x, z - 1.3) === 2) < 2) continue; let g = null, d = 9; for (const c of about(x, z)) { if (x < c[9] || z < c[10] || x > c[11] || z > c[12]) continue; const q = off(c, x, z) - c[7]; if (q < d) { d = q; g = c; } } if (!g || (g[8] & 3) === 3) continue;
+      const strip = g[8] & 4 && side(g, x, z) < 0 && segs.some(c => c[5] !== g[5] && c[8] & 4 && T.ways[c[5]][2] === T.ways[g[5]][2] && off(c, x, z) < 34 && side(c, x, z) < 0 && c[2] * g[2] + c[3] * g[3] < 0), name = T.ways[g[5]][2]; if (k !== 7 && k !== 9 && k < 12 && (T.told && T.told.has(g[5]) ? dice(x + ox, z + oz, 13)() < (k === 0 ? 0.85 : 0.38) : seed(name + 'v') < (k < 2 || k === 6 ? 0.55 : 0.3))) limed[i / 8] = 1;      // (the page's trees wear it: things.js. Along a street read off pictures some have it, the old khayas nearly all)
       if (strip) continue; const want = k === 0 || k === 11 ? 1.65 : k === 1 || k === 4 || k === 6 ? 1.2 : 0.86, half = [1.65, 1.2, 0.86, 0.7].find(s => s <= want && !over(x, z, g[2], g[3], s / 2, s / 2, (p, q) => net(p, q) === 1)); if (half) put('pit', x, z, 0.13, Math.atan2(g[3], g[2]), { size: half });
     }
-    const po = T.items.poles; for (let i = 0; i < po.length; i += 8) if (po[i + 2] === 0 && dice(po[i] + ox, po[i + 1] + oz, 6)() < 0.10) put('horns', po[i], po[i + 1], 0, po[i + 3]);
+    const po = T.items.poles; for (let i = 0; i < po.length; i += 8) if ((po[i + 2] === 0 || po[i + 2] === 5) && dice(po[i] + ox, po[i + 1] + oz, 6)() < 0.10) put('horns', po[i], po[i + 1], 0, po[i + 3]);
 
     /* the ground floors as the Worker chose them, each with the way it looks on: x, z its left end as one stands before it, D the walk's depth there */
     const G = T.far.geometry, at = G.getAttribute('at').array, col = G.getAttribute('col').array, nor = G.getAttribute('nor').array, F = [];

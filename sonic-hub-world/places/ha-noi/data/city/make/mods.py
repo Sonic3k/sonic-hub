@@ -174,6 +174,43 @@ def wl(k, w, h):
     """green sheet behind black iron on a low yellow wall, pillars with a moulded foot and head: the fences of Trần Phú and Điện Biên Phủ"""
     k.box(0, 0, -.12, w, .58, .02, P, lm=10, skip='xXyz'); k.box(0, .58, -.17, w, .66, .07, 'limefresh#d9cfb2', lm=8, skip='xXz'); face(k, .4, .66, w, 1.92, -.10, 'pl#2f5a48', 8); X = np.arange(.52, w - .02, .15); upright(k, X, .66, 2.08, -.04, .010, 'bar#1f2422'); level(k, .4, w, [.80, 1.66, 1.90], -.035, .014, 'bar#1f2422'); W_ = 'limefresh#d9cfb2'
     pier(k, 0, 0, .44, h - .06, .08, P, -.15); [k.box(-.03, a, -.15, .47, b, .12, W_, lm=0, skip='z') for a, b in ((0, .50), (1.86, 1.93), (h - .06, h + .04))]; k.box(.08, .10, .12, .36, .40, .135, P, lm=0, skip='z')
+@mod('w_board', 'wall', w=3.4, open=1)
+def wl(k, w, h):
+    """round schools and institutes: a foot of brown tiles, white pillars, and in every bay a printed picture stretched where railings would be"""
+    k.box(0, 0, -.16, w, .86, .0, 'brick#8f6a58', lm=10, skip='xXyz'); k.box(0, .86, -.18, w, .92, .03, 'old#a89a8c', lm=0, skip='xXz'); W_ = 'limefresh#e9e6dc'; k.box(-.02, 0, -.20, .34, .86, .06, 'brick#7a5546', lm=0, skip='yz'); k.box(-.02, .86, -.20, .34, h, .06, W_, lm=8, skip='yz'); k.box(-.05, h, -.23, .37, h + .06, .09, W_, lm=0, skip='')
+    a, b, c, d = .42, .98, w - .10, h - .16; face(k, a, b, c, d, -.02, 'pl#ffffff', 4) if 0 else face(k, a, b, c, d, -.02, P, 6); k.quad((c, b, -.05), (a, b, -.05), (a, d, -.05), (c, d, -.05), 'mt#b9bcbc', lm=4); m = (c - a); y = lambda q: b + (d - b) * q; x = lambda q: a + m * q
+    face(k, a, y(.0), c, y(.20), -.016, 'pl#e6ebee', 0); t = np.linspace(0, 2 * np.pi, 15)[:-1]; skin(k, [(x(.24) + .30 * math.cos(s), y(.60) + .30 * math.sin(s), -.014) for s in t], None, (x(.24), y(.6), 9), 'pl#dfe9c8', 0); skin(k, [(x(.24) + .19 * math.cos(s), y(.58) + .19 * math.sin(s), -.011) for s in t], None, (x(.24), y(.58), 9), 'pl#3f8a4a', 0)
+    [face(k, x(u0), y(v0), x(u1), y(v1), -.014, 'pl' + q, 0) for u0, v0, u1, v1, q in ((.46, .70, .94, .82, '#f2f4f2'), (.46, .52, .86, .60, '#e8d25a'), (.46, .36, .92, .42, '#dfe6ea'), (.08, .06, .60, .13, '#b3303a'))]; upright(k, [a, c], b, d, -.015, .014, 'bar#c9cccc'); level(k, a, c, [b, d], -.015, .014, 'bar#c9cccc')
+@mod('w_panel', 'wall', w=3.4, h=2.6)
+def wl(k, w, h):
+    """the ramp of a flyover: a wall of cast panels, their joints like the joints of big bricks, a coping under the railing's foot"""
+    Q = 'concrete#b9c1bf'; flat(k, 0, 0, w, h - .22, 0, Q); k.box(0, h - .22, -.12, w, h, .10, 'concrete#c6cbc8', lm=8, skip='xXz'); G = 'mt#6f7674'; H = h - .22
+    for j, y in enumerate((H * .36, H * .72)): face(k, 0, y - .010, w, y + .010, .003, G, 0)
+    for j, (y0, y1) in enumerate(((0, H * .36), (H * .36, H * .72), (H * .72, H))): [face(k, x - .010, y0, x + .010, y1, .003, G, 0) for x in ((.85, 2.55) if j % 2 else (.02, 1.70))]
+    streak(k, .5, 1.3, H, 1.1, 3); streak(k, 2.2, 3.1, H, .8, 5)
+def leafy(k, O, T, z, n, wide, box, mat):
+    """a leaf of thin iron: its middle vein from O to T, n veins to either side of it, its edge through their ends; what would reach over the panel (box) ends at its frame"""
+    O, T = np.array(O, float), np.array(T, float); L = np.hypot(*(T - O)); d = (T - O) / L; m = np.array([-d[1], d[0]]); A, B = [O], [T]; lo, hi = np.array(box[:2]), np.array(box[2:])
+    def cut(p, q): v = q - p; s = [((hi if v[i] > 0 else lo)[i] - p[i]) / v[i] for i in (0, 1) if abs(v[i]) > 1e-9]; return p + v * max(0., min([1.] + s))
+    for s in (1, -1):
+        E = [O]
+        for i in range(n): u = .10 + .80 * i / (n - 1); p = O + d * L * u; a = math.radians(42 - 14 * u); q = cut(p, p + (d * math.cos(a) + m * s * math.sin(a)) * wide * L * math.sin(math.pi * min(.98, u * .86 + .14)) ** .7); A.append(p); B.append(q); E.append(q)
+        E.append(T); A += E[:-1]; B += E[1:]
+    A, B = (np.c_[np.array(q), np.full(len(q), z)] for q in (A, B)); bars(k, A, B, np.r_[.018, np.full(len(A) - 1, .011)], mat)
+@mod('w_leaf', 'wall', w=3.4, open=1)
+def wl(k, w, h):
+    """panels of pale green sheet behind leaves of black iron, three to a panel, between dark posts on a low wall of grey stone, a clipped hedge at their foot: round the park of a market house on Liễu Giai (2017)"""
+    y0 = .52; k.box(0, 0, -.22, w, y0, .0, 'old#6d6e70', lm=10, skip='xXyz'); k.box(0, y0, -.24, w, y0 + .06, .03, 'old#8b8c8d', lm=8, skip='xXz')
+    k.box(0, y0 + .06, .02, w, y0 + .30, .24, 'hedge#c9dcae', lm=8, skip='xXz'); n = 26; g = np.random.default_rng(6); plants.cards(k, np.stack([g.uniform(.05, w - .05, n), y0 + .28 + g.uniform(-.05, .06, n), g.uniform(.04, .24, n)], 1), np.stack([g.normal(0, .3, n), np.ones(n), np.full(n, .5)], 1), .22, 'fine', g, '#b7d08e')
+    a, b, y1, I = .05, w - .04, h - .06, 'bar#17211d'; face(k, a, y0 + .06, b, y1, -.14, 'mt#41705a', 8); box = (a, y0 + .16, b, y1 - .02); O = (w / 2, y0 + .12)
+    for T, n, c in (((a + .10, y1 - .05), 8, .34), ((b - .10, y1 - .05), 8, .34), ((w / 2, y1 - .02), 5, .26)): leafy(k, O, T, -.10, n, c, box, I)
+    k.box(-.04, y0 + .06, -.17, .05, h, -.06, 'mt#1b2420', lm=0, skip='y'); level(k, 0, w, [y0 + .14, y1], -.10, .017, I); upright(k, [w / 2], y0 + .1, y1, -.09, .012, 'bar#5c7f6c')
+@mod('w_canopy', 'wall', w=3.4, h=3.3, open=1)
+def wl(k, w, h):
+    """a roof of dark canvas on black posts, its edge cut in scallops: where the motorbikes stand behind such screens"""
+    C, S, D, y = 'cl#39435a', 'bar#1b2024', .55, h - .62; awning(k, 0, w, h, D, .50, C, 'cl#2c3344', z0=-2.5); n = 8; s = w / n
+    for i in range(n): skin(k, [(i * s, y + .12, D + .004)] + [(i * s + s / 2 - s / 2 * math.cos(q), y - .02 - .13 * math.sin(q), D + .004) for q in np.linspace(0, math.pi, 7)] + [((i + 1) * s, y + .12, D + .004)], None, (i * s + s / 2, y, 9), C, 0)
+    upright(k, [.10], 0, h - .5, D - .12, .045, S); upright(k, [.10], 0, h - .06, -2.38, .045, S); level(k, 0, w, [h - .54], D - .10, .035, S); level(k, 0, w, [h - .05], -2.40, .035, S); bars(k, [(.10, h - .06, -2.4)], [(.10, h - .55, D - .1)], .03, S)
 @mod('w_sheet', 'wall', w=3.4, h=2.4, open=1)
 def wl(k, w, h):
     """corrugated sheet on a frame round a building site"""
@@ -216,12 +253,81 @@ def wl(k, w, h):
     """a small iron door in a wall, a slab over it, the blue plate of its number left blank"""
     flat(k, 0, 0, w, h - .07, 0, PO, [(1.15, 0, 2.05, 1.98)]); reveal(k, 1.15, 0, 2.05, 1.98, 0, .12, P, 'pave#b8a898'); coping(k, 0, 1.0, h, .07, .04, .18); coping(k, 2.2, w, h, .07, .04, .18); k.box(.95, h - .10, -.19, 2.25, h, .46, 'old#8f897c', lm=10); ends(k, w, h - .07); z = -.10; c = '#5d7a86'
     flat(k, 1.15, .03, 2.05, 1.98, z, 'pl' + c, lm=8); [k.box(p, q, z, r, s, z + .014, 'pl' + c, lm=0, skip='z') for p, q, r, s in ((1.22, .12, 1.98, .86), (1.22, .96, 1.57, 1.88), (1.63, .96, 1.98, 1.88))]; k.box(1.18, .92, z + .01, 1.24, 1.06, z + .05, 'mt#22201e', lm=0, skip='z'); k.box(2.22, 1.62, 0, 2.40, 1.76, .012, 'pl#1f4f9c', lm=0, skip='z'); streak(k, 2.35, 3.25, 1.5, .9, 6, .003)
+def eave(k, w, y, d=.72, drop=.30): awning(k, 0, w, y, d, drop, 'ngoi#f2917a', 'pine#8a6a52'); k.box(0, y - drop - .07, d - .05, w, y - drop + .005, d + .01, 'pl#e6dfcd', lm=0, skip='xXz')
+@mod('v_win', 'floor', w=3.6, h=3.3, villa=1, inst=1)
+def u(k, w, h):
+    """a villa of the nineties, as they stand along Vạn Bảo: smooth cream paint, a window in dark wood with a grille before it, a cornice between the storeys"""
+    q = (.85, .88, 2.75, 2.38); wall(k, w, h, [q], .16, P); sash(k, *q, -.16, 4, 'pl#4a3a30', 'gl#2c373c', bars=(.74,)); grille(k, *q, -.05, '#2a2d2d', .16, .75, .008); k.box(.72, .78, 0, 2.88, .88, .10, P, lm=0, skip='z'); k.box(.74, 2.38, 0, 2.86, 2.47, .16, P, lm=0, skip='z'); k.box(0, h - .16, 0, w, h, .09, P, lm=8, skip='xXz'); streak(k, .9, 1.7, .76, .6, 1)
+@mod('v_eave', 'floor', w=3.6, h=3.3, villa=1, inst=1)
+def u(k, w, h):
+    """the same with a strip of red tiles out over the storey below"""
+    q = (1.0, 1.0, 2.6, 2.42); wall(k, w, h, [q], .16, P); sash(k, *q, -.16, 3, 'pl#4a3a30', 'gl#2c373c', bars=(.74,)); grille(k, *q, -.05, '#2a2d2d', .16, .75, .008); eave(k, w, .30); k.box(.88, .90, 0, 2.72, 1.0, .10, P, lm=0, skip='z'); k.box(0, h - .12, 0, w, h, .07, P, lm=8, skip='xXz')
+@mod('v_balc', 'floor', w=3.6, h=3.3, villa=1, inst=1)
+def u(k, w, h):
+    """a balcony behind a white rail, glazed doors in dark wood"""
+    q = (.7, .02, 2.9, 2.40); wall(k, w, h, [q], .16, P); sash(k, *q, -.16, 4, 'pl#4a3a30', 'gl#2c373c', bars=(.30, .78)); face(k, q[0] + .06, q[1] + .08, q[2] - .06, .70, -.152, 'pl#5a4738', 0); slab(k, w, 1.05, .14); rail(k, w, 1.05, .95, 'bars', '#d9d6cc'); k.box(0, h - .12, 0, w, h, .07, P, lm=8, skip='xXz')
+@mod('v_hall', 'ground', w=3.6, h=3.5, villa=1, shut=1)
+def g(k, w, h):
+    """its ground floor behind the garden wall: a broad door of dark wood and glass"""
+    q = (.6, .12, 3.0, 2.62); wall(k, w, h, [q], .2, P); sash(k, *q, -.2, 4, 'pl#4a3528', 'gl#30383a', bars=(.34, .80)); face(k, q[0] + .06, q[1] + .08, q[2] - .06, .94, -.192, 'pl#5a4030', 0); k.box(.4, 0, 0, 3.2, .12, .7, 'old#a59f92', lm=8, skip='yz'); k.box(0, 0, 0, w, .34, .04, 'old#a39c8c', lm=8, skip='xXyz'); k.box(.45, 2.62, 0, 3.15, 2.74, .5, P, lm=0, skip='z')
+# ─── walls of the quarter round Vạn Bảo, as pictures of 2017 show them: villas, embassies, sports grounds, a works site ───
+TILE = 'ngoi#f2917a'
+def hat(k, x0, x1, z0, z1, y, up, mat=TILE, over=.07):
+    """a small roof of tiles with four slopes on a pillar"""
+    a, b, c, d, m, e = x0 - over, x1 + over, z0 - over, z1 + over, (x0 + x1) / 2, (z0 + z1) / 2; p = [(a, y, d), (b, y, d), (b, y, c), (a, y, c)]
+    for i in range(4): u, v = p[i], p[(i + 1) % 4]; skin(k, [u, v, (m, y + up, e)], None, ((u[0] + v[0]) * 4 - 7 * m, y + 9, (u[2] + v[2]) * 4 - 7 * e), mat, 4)
+    k.quad(p[3], p[2], p[1], p[0], 'mt#6f4a40', lm=0)
+def tiled(k, x0, x1, y, up, f=.17, b=-.31, mat=TILE):
+    """a coping of tiles with two slopes, its ridge along the wall"""
+    m = (f + b) / 2; k.quad((x0, y, f), (x1, y, f), (x1, y + up, m), (x0, y + up, m), mat, lm=10); k.quad((x1, y, b), (x0, y, b), (x0, y + up, m), (x1, y + up, m), mat, lm=6); k.quad((x0, y - .03, 0), (x1, y - .03, 0), (x1, y, f), (x0, y, f), 'mt#7a5a4e', lm=0); level(k, x0, x1, [y + up], m, .03, 'bar#8f4638')
+@mod('w_villa', 'wall', w=3.4, h=2.72)
+def wl(k, w, h):
+    """round the villas: cream pillars under hats of red tile, between them black iron before black sheet on a foot of plaster"""
+    flat(k, .3, 0, w, .60, 0, PO); k.box(0, .60, -.17, w, .68, .05, P, lm=8, skip='xX'); face(k, .46, .68, w, 2.02, -.09, 'pl#2c3335', 10); b_ = 'bar#1d2224'; X = np.arange(.58, w - .02, .142); upright(k, X, .68, 2.22, -.03, .010, b_); level(k, .46, w, [.80, 1.62, 2.02], -.026, .015, b_); bars(k, [(x, 2.22, -.03) for x in X], [(x, 2.31, -.03) for x in X], .017, b_)
+    pier(k, 0, 0, .46, 2.30, .08, P, -.30); k.quad((.46, 0, -.30), (0, 0, -.30), (0, 2.30, -.30), (.46, 2.30, -.30), P, lm=6)
+    for a, b, e in ((0, .16, .03), (1.98, 2.04, .025), (2.30, 2.38, .05)): k.box(-e, a, -.30 - e, .46 + e, b, .08 + e, P, lm=0, skip='')
+    hat(k, 0, .46, -.30, .08, 2.38, .27); streak(k, .9, 2.4, .60, .5, 5, .003)
+@mod('w_tiled', 'wall', w=3.4, h=2.55)
+def wl(k, w, h):
+    """a garden wall of cream plaster under a coping of red tiles, short black spikes over it"""
+    flat(k, 0, .34, w, 1.78, 0, PO); k.box(0, 0, 0, w, .34, .035, 'old#97907f', lm=10, skip='yzxX'); pier(k, 0, .34, .40, 1.78, .05, PO); tiled(k, 0, w, 1.78, .26); ends(k, w, 1.78); X = np.arange(.10, w - .02, .16); upright(k, X, 1.98, 2.48, -.07, .009, 'bar#1d2224'); level(k, 0, w, [2.12, 2.40], -.066, .013, 'bar#1d2224'); streak(k, 1.5, 2.5, 1.62, .6, 6, .003)
+@mod('w_slats', 'wall', w=3.4, h=4.6)
+def wl(k, w, h):
+    """an embassy's: smooth pale panels twice a man's height and more, above the first metre a row of upright slats before a wall, a flat band along the top"""
+    k.quad((0, 0, 0), (w, 0, 0), (w, 1.15, 0), (0, 1.15, 0), P, lm=14); k.box(0, 1.15, -.16, w, 1.22, .0, P, lm=0, skip='xXz'); k.quad((0, 1.22, -.16), (w, 1.22, -.16), (w, h - .42, -.16), (0, h - .42, -.16), 'concrete#b9b6ad', lm=14); k.box(0, h - .42, -.16, w, h, .02, P, lm=10, skip='xXz'); k.quad((w, 0, -.17), (0, 0, -.17), (0, h, -.17), (w, h, -.17), P, lm=4)
+    for x in np.arange(.045, w - .05, .1705): k.quad((x, 1.22, 0), (x + .085, 1.22, 0), (x + .085, h - .42, 0), (x, h - .42, 0), P, lm=8); k.quad((x, 1.22, -.16), (x, 1.22, 0), (x, h - .42, 0), (x, h - .42, -.16), P, lm=0); k.quad((x + .085, 1.22, 0), (x + .085, 1.22, -.16), (x + .085, h - .42, -.16), (x + .085, h - .42, 0), P, lm=0)
+    k.box(-.012, 0, 0, .012, 1.15, .004, 'mt#77756d', lm=0, skip='z')
+@mod('w_court', 'wall', w=3.4, h=6.4, open=1)
+def wl(k, w, h):
+    """round tennis courts: sheet up to over one's head, above it a net on tall posts"""
+    for i, (a, b, z, s) in enumerate(((0, 1.14, 0, 0), (1.12, 2.28, .012, .02), (2.26, w, 0, 0))): k.quad((a, .05 + s, z), (b, .05, z), (b, 2.40 - s, z), (a, 2.40, z), 'painttin', lm=10); k.quad((b, .05, z - .006), (a, .05 + s, z - .006), (a, 2.40, z - .006), (b, 2.40 - s, z - .006), 'painttin', lm=6)
+    k.box(0, 0, -.10, w, .10, .02, 'old#8f897c', lm=8, skip='xXz'); level(k, 0, w, [2.40], .0, .022, 'bar#4c5a54'); k.box(.02, 0, -.09, .09, h, -.02, 'mt#5b6a64', lm=0, skip='yY'); n = 'bar#31463d'; upright(k, np.arange(.30, w, .283), 2.42, h - .05, -.055, .0045, n); level(k, 0, w, np.arange(2.70, h - .1, .30), -.055, .0045, n); level(k, 0, w, [2.55, 4.4, h - .05], -.055, .012, n)
+@mod('w_hoard', 'wall', w=3.4, h=3.1)
+def wl(k, w, h):
+    """a printed hoarding round a works site: towers to come before a pale sky, the builders' words left out, black and yellow stripes along its foot"""
+    z = .0; q = lambda x0, y0, x1, y1, c, e=0.: k.quad((x0, y0, z + e), (x1, y0, z + e), (x1, y1, z + e), (x0, y1, z + e), 'pl' + c, lm=0 if e else 12)
+    q(0, .42, w, h - .04, '#a9cbe0'); q(0, .42, w, 1.02, '#4f7f4c', .002); q(0, 1.55, w, 2.0, '#c4dcea', .002); g = np.random.default_rng(8)
+    for x0, x1, y1, c in ((.20, .62, 2.52, '#dfe6ea'), (.66, .98, 2.10, '#b9c9d4'), (1.04, 1.52, 2.72, '#e8ecee'), (1.60, 1.90, 1.86, '#c7d4dc')):
+        q(x0, .96, x1, y1, c, .004); [q(x0 + .04, y, x1 - .04, y + .035, '#7f9db4', .006) for y in np.arange(1.10, y1 - .08, .105)]
+    for x in np.arange(.06, 2.1, .23): s = g.uniform(.07, .13); q(x, .80, x + 2 * s, .90 + 1.6 * s, ('#3c6a3a', '#5d8f4f')[int(x * 10) % 2], .008)
+    q(2.16, .42, w, h - .04, '#f1f2f1', .009); q(2.30, 2.35, 2.92, 2.62, '#1f5f9f', .011); [q(2.30, y, 2.30 + l, y + .045, '#7d8b96', .011) for y, l in ((2.05, .92), (1.93, .80), (1.81, .88), (1.35, .55), (1.23, .70))]; q(2.30, 1.48, 3.22, 1.66, '#c93a35', .011)
+    q(0, 0, w, .42, '#1f2020'); n = 9; s = w / n
+    for i in range(n): k.quad((i * s, .02, .004), (i * s + s * .5, .02, .004), (min(w, i * s + s * .95), .40, .004), (i * s + s * .45, .40, .004), 'pl#e3b321', lm=0)
+    k.box(0, h - .04, -.05, w, h, .02, 'mt#8b9194', lm=0, skip='xX'); k.quad((w, 0, -.03), (0, 0, -.03), (0, h - .04, -.03), (w, h - .04, -.03), 'mt#9aa0a2', lm=4); [k.box(x, 0, -.09, x + .05, h - .04, -.03, 'mt#5a5f60', lm=0, skip='yYZ') for x in (.4, 2.1)]
+@mod('w_rubble', 'wall', w=3.4, h=1.75, open=1)
+def wl(k, w, h):
+    """a knee-high wall of rough stones with a railing on it: along a slope, round a park"""
+    y1 = .72; k.quad((0, 0, 0), (w, 0, 0), (w, y1, 0), (0, y1, 0), 'old#8b867b', lm=10); k.quad((w, 0, -.32), (0, 0, -.32), (0, y1, -.32), (w, y1, -.32), 'old#8b867b', lm=6); k.box(0, y1, -.36, w, y1 + .09, .04, 'old#a7a195', lm=8, skip='xX'); g = np.random.default_rng(12); nx, ny = 8, 3; X = np.array([[(i + .35 * (j % 2) * (0 < i < nx)) * w / nx + (g.normal(0, .06) if 0 < i < nx else 0) for i in range(nx + 1)] for j in range(ny + 1)]); Y = np.array([[j * y1 / ny + (g.normal(0, .040) if 0 < j < ny else 0) for i in range(nx + 1)] for j in range(ny + 1)])
+    for j in range(ny):
+        for i in range(nx):
+            c = np.array([[X[j, i], Y[j, i]], [X[j, i + 1], Y[j, i + 1]], [X[j + 1, i + 1], Y[j + 1, i + 1]], [X[j + 1, i], Y[j + 1, i]]]); m = c.mean(0); c = m + (c - m) * .86; k.quad(*[(x, max(.01, y), .018) for x, y in c], ('concrete#c2bdb0', 'concrete#aaa69b', 'concrete#d6d0c2', 'concrete#bfb2a2')[int(g.integers(4))], lm=0)
+    b_ = 'bar#3f6a58'; upright(k, np.arange(.10, w - .02, .15), y1 + .09, h - .10, -.16, .009, b_); level(k, 0, w, [y1 + .22, h - .10], -.156, .016, b_); k.box(.0, y1 + .09, -.19, .05, h, -.13, 'mt#3f6a58', lm=0, skip='y')
 # ─── a building going up ───
 # The city of 2013 stood full of them: a raw frame of concrete, floor over floor, wrapped in green net on steel scaffolding from the third floor up, bricked in from below. Nothing glazed, nothing lit but a bulb.
 RAW = 'concrete#dcd8ce'; NW, NH = 4.3, 3.4
 def raw(k, w, h, deep=6.):
     """one bay of a floor: the slab over it with its beam, a column at its left, another behind, dark at the back"""
-    k.box(0, h - .16, -deep, w, h, .06, RAW, lm=8, skip='xXzY'); k.box(0, h - .52, -.34, w, h - .16, -.04, RAW, lm=8, skip='xXY'); k.box(0, 0, -.44, .42, h - .52, -.02, RAW, lm=8, skip='yY'); k.box(1.7, 0, -4.4, 2.1, h - .16, -4., RAW, lm=4, skip='yYz'); face(k, 0, 0, w, h - .16, -deep, 'mt#3a3835', 4); k.quad((0, .003, -.02), (w, .003, -.02), (w, .003, -deep), (0, .003, -deep), 'old#8a867c', lm=6)
+    k.box(0, h - .16, -deep, w, h, .06, RAW, lm=8, skip='xXzY'); k.box(0, h - .52, -.34, w, h - .16, -.04, RAW, lm=8, skip='xXY'); k.box(0, 0, -.44, .42, h - .52, -.02, RAW, lm=8, skip='yY'); k.box(1.7, 0, -4.4, 2.1, h - .16, -4., RAW, lm=4, skip='yYz'); face(k, 0, 0, w, h - .16, -deep, 'mt#c9c4b8', 4); k.quad((0, .003, -.02), (w, .003, -.02), (w, .003, -deep), (0, .003, -deep), 'old#8a867c', lm=6)
 def props(k, X, h, z): upright(k, X, 0, h, z, .028, 'bar#9a5a38'); [k.box(x - .09, h - .02, z - .4, x + .09, h + .06, z + .4, 'pine#8a6a48', lm=0) for x in X]
 @mod('b_frame', 'floor', w=NW, h=NH, site=1)
 def b(k, w, h):
@@ -243,6 +349,16 @@ def b(k, w, h):
     k.box(0, h - .52, -.3, w, h, .05, RAW, lm=8, skip='xXz'); k.box(0, 0, -.3, .42, h - .52, .03, RAW, lm=8, skip='yYz'); q = (1.35, .92, 3.15, 2.42); flat(k, .42, 0, w, h - .52, -.03, 'brick#d9b9a8', [q]); reveal(k, *q, -.03, .22, 'brick#b89a8c'); face(k, q[0], q[1], q[2], q[3], -2.4, 'mt#2b2a28', 3); k.box(1.15, 2.42, -.05, 3.35, 2.56, .0, RAW, lm=0, skip='z'); g = np.random.default_rng(6)
     for x, y, a, b in ((.75, 1.9, .28, .5), (3.75, .6, .3, .4)): t = np.linspace(0, 2 * np.pi, 9)[:-1]; skin(k, [(x + a * math.cos(s) * r, y + b * math.sin(s) * r, -.026) for s, r in zip(t, 1 + .25 * g.normal(size=8))], None, (x, y, 9), 'old#a39e93', 8)
     level(k, 1.35, 3.15, [1.45], -.10, .022, 'bar#a88a5a'); [face(k, x, y, x + .1, y + .09, -.027, 'mt#201d1b', 0) for x, y in ((.62, 1.15), (3.5, 1.15), (.62, 2.3), (3.5, 2.3))]
+def holed(k, w, h, q):
+    """walls poured with the frame: the marks of the forms, a square hole to a bay, the slab's edge a hand further out"""
+    C1 = 'concrete#d6d2c8'; flat(k, 0, 0, w, h, 0, C1, [q]); reveal(k, *q, 0, .34, C1); a, b, c, d = q; k.quad((a, b, -.34), (c, b, -.34), (c, b, -4.), (a, b, -4.), 'old#8a867c', lm=4); k.quad((a, d, -4.), (c, d, -4.), (c, d, -.34), (a, d, -.34), 'concrete#9a968c', lm=4); face(k, a - .6, b - .4, c + .6, d + .4, -4., 'mt#8f8b80', 3)
+    k.box(0, h - .10, 0, w, h, .035, C1, lm=0, skip='xXz'); [k.box(0, y, 0, w, y + .012, .006, 'old#a39e92', lm=0, skip='xXz') for y in (.62, 1.24)]; streak(k, a + .1, c - .2, b, .5, 2, .004)
+@mod('b_hole', 'floor', w=3.1, h=NH, site=1)
+def b(k, w, h): holed(k, w, h, (.52, .55, 2.58, 2.72))
+@mod('b_hall', 'ground', w=6.2, h=4.6, site=1, shut=1)
+def b(k, w, h):
+    """the storeys at the foot of such a tower: wide openings between piers"""
+    holed(k, w, h, (.6, .9, 5.6, 3.7)); k.box(0, 0, 0, .5, h, .16, 'concrete#d6d2c8', lm=8, skip='yYz')
 @mod('b_foot', 'ground', w=NW, h=4.0, site=1, shut=1)
 def b(k, w, h):
     """at the foot: steel for the next floor, form boards, sacks, a heap of sand"""
@@ -340,6 +456,27 @@ def u(k, w, h): wall(k, w, h, [(.0, .95, w, 2.65)], .12); face(k, 0, .95, w, 2.6
 def u(k, w, h): face(k, 0, 0, w, h, -.12, 'gl#46606c', 6); [k.box(x, 0, -.12, x + .42, h, .10, P, lm=8, skip='yYz') for x in (0, 1.4, 2.8)]; k.box(0, 0, -.12, w, .5, .02, P, lm=8, skip='xXz'); [k.box(0, y, -.12, w, y + .05, -.05, 'pl#c9cdce', lm=0, skip='xXz') for y in (1.4, 2.6)]
 @mod('o_flat', 'floor', w=4.2, h=3.3, tower=1)
 def u(k, w, h): a, b = (.3, .0, 2.2, 2.7), (2.7, .8, 3.9, 2.3); wall(k, w, h, [a, b], .9); face(k, .3, 0, 2.2, 2.7, -.9, P, 6); sash(k, .5, .02, 2.05, 2.4, -.89, 3, 'pl#e6e8e6', 'gl#3a464c'); sash(k, *b, -.14, 2, 'pl#e6e8e6', 'gl#3a464c'); upright(k, np.arange(.34, 2.2, .14), .06, 1.02, -.04, .009, 'bar#d9dcd8'); level(k, .3, 2.2, [.08, 1.04], -.04, .02, 'bar#d9dcd8'); k.box(0, 0, 0, w, .14, .05, P, lm=0, skip='xXz'); clothes(k, .4, 2.1, 2.3, -.4, 3, 81); ac(k, 2.45, .05)
+@mod('o_dark', 'floor', late=.15, w=4.2, h=3.4, office=1)
+def u(k, w, h):
+    """dark green glass from slab to slab, its frames hardly lighter (the tower of 2014 where Liễu Giai meets Đội Cấn)"""
+    F = 'pl#50656a'; face(k, 0, 0, w, .95, .0, 'gl#294341', 5); face(k, 0, .95, w, h, .0, 'gl#1d3533', 6); [k.box(x - .022, 0, 0, x + .022, h, .045, F, lm=0, skip='yYz') for x in np.linspace(.022, w - .022, 5)]; [k.box(0, y, 0, w, y + .04, .04, F, lm=0, skip='xXz') for y in (.0, .95, 2.3)]
+    [face(k, x0, y0, x0 + 1.0, y1, .004, 'gl' + c, 2) for x0, y0, y1, c in ((.05, .99, 2.3, '#35524f'), (2.13, .99, 2.3, '#264340'), (3.17, 2.34, h, '#304c49'), (1.09, 2.34, h, '#182e2c'))]      # (a blind let down here and there)
+@mod('o_slat', 'floor', late=.08, w=4.2, h=3.4, office=1)
+def u(k, w, h):
+    """the side of a tower its stairs and lifts are on: grey slats from floor to floor, a grating, two small square windows"""
+    Q = [(2.15, 1.15, 2.80, 1.85), (3.25, 1.15, 3.90, 1.85)]; q = (.35, .75, 1.65, 2.45); flat(k, 0, 0, w, h, 0, 'mt#8b9497', [*Q, q], 8); face(k, *q, -.12, 'mt#3b4245', 4); upright(k, np.arange(q[0] + .06, q[2], .11), q[1], q[3], -.02, .016, 'bar#a4acae')
+    for a in Q: sash(k, *a, -.06, 1, 'pl#a9b1b3', 'gl#2f3a3f', bars=(.5,))
+    upright(k, [x for x in np.arange(.06, w, .125) if not (q[0] - .04 < x < q[2] + .04 or any(a[0] - .04 < x < a[2] + .04 for a in Q))], .06, h - .02, .012, .020, 'bar#a7afb1'); k.box(0, .0, 0, w, .07, .05, 'mt#9aa3a5', lm=0, skip='xXz')
+@mod('i_plain', 'floor', late=.08, w=4.4, h=3.6, inst=1)
+def u(k, w, h):
+    """smooth plaster, a thin ledge at every floor, a window of a fixed pane between two that are pushed open at the foot (the market house beside that tower)"""
+    q = (1.2, 1.05, 3.1, 2.25); F = 'pl#b9c0c3'; wall(k, w, h, [q], .14, P); sash(k, *q, -.12, 3, F, 'gl#36424a'); k.box(0, h - .16, 0, w, h - .08, .07, P, lm=6, skip='xXz'); s = (q[2] - q[0]) / 3
+    for x in (q[0] + .02, q[2] - s + .02):
+        a, b, c, d = (x, q[1] + .08, .30), (x + s - .04, q[1] + .08, .30), (x + s - .04, q[3] - .04, -.02), (x, q[3] - .04, -.02); k.quad(a, b, c, d, 'gl#4a5b64', lm=4); bars(k, [a, b, a], [d, c, b], .020, F)
+@mod('i_void', 'floor', late=.08, w=4.4, h=3.7, inst=1)
+def u(k, w, h):
+    """a storey left open between its pillars, bare within"""
+    q = (.28, 1.0, w - .22, 3.05); wall(k, w, h, [q], .40, P); a, b, c, d = q; k.quad((a, b, -.40), (c, b, -.40), (c, b, -5.), (a, b, -5.), 'old#8f9396', lm=4); k.quad((a, d, -5.), (c, d, -5.), (c, d, -.40), (a, d, -.40), 'limefresh#aeb3b6', lm=4); face(k, a - .28, b - .5, c + .22, d + .2, -5., 'limefresh#a7acaf', 3); pier(k, 2.1, b, 2.5, d, -2.6, 'limefresh#9fa5a8', -3.0); k.box(0, h - .16, 0, w, h - .08, .07, P, lm=6, skip='xXz')
 @mod('o_lobby', 'ground', late=.35, w=4.2, h=4.0, office=1, tower=1)
 def g(k, w, h):
     """glass from the floor to a band of polished stone, a slab of a canopy, two steps, light within"""
@@ -424,6 +561,13 @@ def u(k, w, h):
 def u(k, w, h):
     """blue glass that gives back the sky, between bands of paint: the narrow fronts put up from 2005 on"""
     face(k, .22, .42, w - .22, h - .12, .10, 'gl#4d87a3', 6); X = np.linspace(.22, w - .22, 4); [k.box(x - .03, .42, .10, x + .03, h - .12, .15, 'pl#dfe3e2', lm=0, skip='yYz') for x in X]; k.box(.22, 1.98, .10, w - .22, 2.04, .14, 'pl#dfe3e2', lm=0, skip='xXz'); k.box(0, 0, 0, w, .42, .22, P, lm=8, skip='xXz'); k.box(0, h - .12, 0, w, h, .18, P, lm=8, skip='xXz'); [k.box(x, .42, 0, x + .22, h - .12, .16, P, lm=8, skip='yYz') for x in (0, w - .22)]; k.box(0, .17, .22, w, .23, .235, 'pl#c98a4a', lm=0, skip='xXz')
+@mod('u_pierce', 'floor', street=1, era='office')
+def u(k, w, h):
+    """a shop for clothes that has shut its upper floors behind screens: panes of black glass, between them white blocks with a round hole each (the corner of Kim Mã and Nguyễn Chí Thanh)"""
+    face(k, 0, 0, w, h, -.10, 'gl#17191c', 5); k.box(0, 0, -.10, 1.05, h, .05, 'mt#1b1c1f', lm=0, skip='yYz'); k.box(0, h - .10, -.10, w, h, .06, 'mt#1b1c1f', lm=0, skip='xXz'); n, m = 9, 10; dx, dy = (w - 1.05) / n, (h - .10) / m
+    for j in range(m):
+        k.box(1.05, j * dy, -.06, w, j * dy + dy * .22, .02, 'pl#d9dbd8', lm=0, skip='xXz')
+        for i in range(n): k.box(1.05 + i * dx, j * dy + dy * .22, -.06, 1.05 + i * dx + dx * .22, (j + 1) * dy, .02, 'pl#d9dbd8', lm=0, skip='yYz')
 @mod('u_glass', 'floor', street=1, era='office')
 def u(k, w, h):
     face(k, 0, 0, w, h, .0, 'gl#46606b', 6); [k.box(x - .03, 0, 0, x + .03, h, .07, 'pl#c9cdce', lm=0, skip='yYz') for x in np.linspace(.03, w - .03, 5)]; [k.box(0, y, 0, w, y + .06, .06, 'pl#c9cdce', lm=0, skip='xXz') for y in (.0, .85, h - .06)]; face(k, .06, .06, w - .06, .85, .005, 'gl#2f4048', 4)
@@ -435,10 +579,17 @@ def u(k, w, h):
 def u(k, w, h):
     """a storey put on in sheet: a frame of angle iron, sliding panes, whatever sheet there was"""
     q = (.5, 1.0, 3.5, 2.1); flat(k, 0, 0, w, h, .30, 'tin#8d9a9c', [q], 10); face(k, *q, .24, 'gl#39454a', 5); [k.box(x, 1.0, .25, x + .05, 2.1, .33, 'pl#d9dcd8', lm=0, skip='yYz') for x in (.48, 1.48, 2.48, 3.47)]; [k.box(.48, y, .25, 3.52, y + .05, .33, 'pl#d9dcd8', lm=0, skip='xXz') for y in (.97, 2.08)]; k.box(0, -.06, 0, w, .06, .34, 'mt#6a6258', lm=0, skip='xXz'); [k.quad(*(((x, 0, 0), (x, 0, .3), (x, h, .3), (x, h, 0)) if x < 1 else ((x, 0, .3), (x, 0, 0), (x, h, 0), (x, h, .3))), 'tin#8d9a9c', lm=8) for x in (0, w)]; flat(k, 2.7, .08, 3.95, .92, .306, 'tin#7a8f86', (), 10); awning(k, -.05, w + .05, h - .12, .95, .22, 'tin#8a4038', z0=.3); ac(k, 1.1, .25, .3)
-@mod('u_board', 'floor', street=1, era='new', trade='glass')
-def u(k, w, h):
-    """a whole storey behind a sign on its frame, lamps on arms over it"""
-    face(k, 0, 0, w, h, 0, PO, 10); storey(k, w, h, PO); k.box(.05, .10, .02, w - .05, h - .25, .20, 'pl#2b5fa8', lm=8, skip='z'); k.box(.05, 1.35, .20, w - .05, 2.15, .22, 'pl#e8e6e0', lm=0, skip='z'); k.board_ = (.05, 1.35, w - .05, 2.15, .22); face(k, .5, .55, 3.6, .74, .204, 'pl#f0d23c', 0); face(k, .9, 2.45, 3.3, 2.75, .204, 'pl#e8e6e0', 0); bars(k, [(x, h - .25, .15) for x in (1., 2.1, 3.2)], [(x, h - .02, .62) for x in (1., 2.1, 3.2)], .012, 'bar#3a3c3e'); [k.box(x - .09, h - .06, .56, x + .09, h + .02, .70, 'mt#2c2e30', lm=0) for x in (1., 2.1, 3.2)]
+def signed(k, w, h, c, stripes, y0=1.35, y1=2.15):
+    """a whole storey behind a sign on its frame, lamps on arms over it: what colour the sheet is, what is painted on it [(x0, y0, x1, y1, colour), …], where the lettered band hangs"""
+    face(k, 0, 0, w, h, 0, PO, 10); storey(k, w, h, PO); k.box(.05, .10, .02, w - .05, h - .25, .20, 'pl' + c, lm=8, skip='z'); k.box(.05, y0, .20, w - .05, y1, .22, 'pl#e8e6e0', lm=0, skip='z'); k.board_ = (.05, y0, w - .05, y1, .22)
+    for a, b, d, e, q in stripes: face(k, a, b, d, e, .204, 'pl' + q, 0)
+    bars(k, [(x, h - .25, .15) for x in (1., 2.1, 3.2)], [(x, h - .02, .62) for x in (1., 2.1, 3.2)], .012, 'bar#3a3c3e'); [k.box(x - .09, h - .06, .56, x + .09, h + .02, .70, 'mt#2c2e30', lm=0) for x in (1., 2.1, 3.2)]
+for n_, c_, s_, y_ in (('u_board', '#2b5fa8', ((.5, .55, 3.6, .74, '#f0d23c'), (.9, 2.45, 3.3, 2.75, '#e8e6e0')), (1.35, 2.15)),                                  # blue, red, green, white, yellow
+                       ('u_board_r', '#9d2b29', ((.35, 2.52, 2.5, 2.80, '#f0cf4a'), (.35, .42, 1.5, .98, '#ece6da'), (1.8, .60, 3.8, .72, '#f0cf4a')), (1.22, 2.24)),
+                       ('u_board_g', '#2f7348', ((.4, .46, 3.75, .60, '#e6e6d8'), (.4, .74, 2.6, .86, '#e6e6d8'), (2.7, 2.40, 3.8, 2.86, '#e9d65a')), (1.18, 2.05)),
+                       ('u_board_w', '#dedbd1', ((.4, .42, 1.45, 1.20, '#3a6aa8'), (1.7, .52, 3.8, .64, '#8f3230'), (1.7, .84, 3.3, .94, '#6d6f72'), (.05, 2.62, 4.0, 2.74, '#b5322e')), (1.48, 2.38)),
+                       ('u_board_y', '#cfa62f', ((.4, .46, 3.8, .62, '#8c2a26'), (.4, .80, 2.4, .94, '#8c2a26'), (.9, 2.42, 3.3, 2.70, '#2c4f8c')), (1.25, 2.12))):
+    mod(n_, 'floor', street=1, era='new', trade='glass')(lambda k, w, h, c=c_, s=s_, y=y_: signed(k, w, h, c, s, *y))
 @mod('u_hotel', 'floor', street=1, era='new', hotel=1, way=1)
 def u(k, w, h):
     """a floor of a narrow hotel: two rooms' windows with a rail before each, the sign that runs up the front"""
@@ -501,6 +652,26 @@ def shopfront(k, w, h, y=2.72, c=P): [k.box(x, 0, -.3, x + .12, y, .02, c, lm=8,
 def g(k, w, h):
     """a household shop: packets to the ceiling, a glazed counter, crates on the step"""
     room(k, .12, w - .12, 2.72, 3.2); shopfront(k, w, h); [rack(k, a, b, .05, 2.4, -3.18, i) for a, b, i in ((.15, 1.45, 0), (1.45, 2.75, 1), (2.75, 4.05, 0))]; rackside(k, .13, -2.9, -.5, .05, 2.4, 0, 1); rackside(k, w - .13, -2.9, -.5, .05, 2.4, 1, -1); cabinet(k, .5, 2.7, -.85, .95, -.35, 0); board(k, .04, 2.74, w - .04, h - .10, .03, '#1f55a0'); awning(k, -.05, w + .05, 2.74, 1.25, .26, 'cl#3a62a8', z0=.13, val=.16); [crate(k, x, z, .46, .38, .30, i, c, u) for x, z, i, c, u in ((.2, .12, 0, '#b8322c', 0.), (.75, .18, 0, '#3a7a4a', .5), (3.1, .14, 1, '#c9a24a', .2))]; strung(k, .3, 3.9, 1.98, 2.42, .42, 0); cables(k, w, h - .06, .22, 3, 1)
+@mod('g_flower', 'ground', trade='flower', late=0.6, street=1)
+def g(k, w, h):
+    """a florist: buckets of flowers on steps out over the pavement, sorted by colour, a stand made up for somebody's opening day beside them (Kim Mã, 2013-2017: a dozen in a row)"""
+    room(k, .12, w - .12, 2.72, 3.0, '#d9d2c2'); shopfront(k, w, h); board(k, .04, 2.74, w - .04, h - .10, .03, '#c22a5a'); q = np.random.default_rng(41); C = ('#b3202e', '#e58aa8', '#e6c22c', '#efece0', '#8a55a8', '#e27a30', '#d8386f', '#f0d9c0', '#c9364a', '#eae3a0')
+    def head(p, r, col, out):
+        a = np.linspace(0, 2 * np.pi, 6)[:-1] + q.uniform(0, 1); o = nrm(np.asarray(out, float)); u = nrm(np.cross(o, [.3, 1., .2])); v = np.cross(o, u); d = np.cos(a)[:, None] * u + np.sin(a)[:, None] * v; P_ = np.vstack([p + r * d, p + o * r * .75]); T_ = np.array([(i, (i + 1) % 5, 5) for i in range(5)]); T_ = T_ if np.cross(P_[1] - P_[0], P_[5] - P_[0]) @ (o + d[0]) > 0 else T_[:, ::-1]
+        k.add(P_, np.vstack([nrm(d + o * .8), o]), np.zeros((6, 2)), T_, 'mt' + col)
+    def bunch(x, y, z, r, col, pail, n=7):
+        k.lathe([(r * .52, 0), (r * .66, .27)], 'pl' + pail, 7) if not (x or y or z) else None
+        with k.at(x, y, z): k.lathe([(r * .52, 0), (r * .66, .27)], 'pl' + pail, 7); k.lathe([(r * .60, .26), (r * .95, .44), (r * .6, .50), (.002, .52)], 'mt#4a6a34', 6)
+        for i in range(n): t = i * 2.4; f = 0 if i == 0 else .72 if i < 6 else .95; o = np.array([math.cos(t) * f, 1. - .35 * f, math.sin(t) * f]); head(np.array([x + math.cos(t) * r * f * .95, y + .50 + .07 * (1 - f), z + math.sin(t) * r * f * .95]), r * .42, col, o)
+    for j, (y, z, m) in enumerate(((.02, .95, 7), (.22, .52, 7), (.50, .10, 6), (.80, -.34, 6), (1.12, -.78, 5))):
+        j and k.box(.16, 0 if j < 2 else y - .05, z - .20, w - .16, y, z + .20, 'mt#8f8a80', lm=0, skip='y')
+        for i in range(m):
+            x = .30 + (w - .60) * (i + .5) / m + q.uniform(-.04, .04)
+            if j < 3 and x > w - 1.05: continue
+            bunch(x, y, z + q.uniform(-.03, .03), .215, C[int((i * 3 + j * 2) % len(C))], ('#2f3f7a', '#1f2a26', '#8fa3ad', '#7a2f3a')[int(q.integers(4))])
+    c = np.array([w - .52, 1.12, .62]); [k.cyl((c[0] + a, 0, c[2] + b), (c[0] + a * .3, 1.2, c[2] + b * .2), .012, 'bar#6a4a30', n=4, caps=False) for a, b in ((-.26, .14), (.26, .14), (0, -.34))]
+    for i in range(30): t = i * 2.4; f = math.sqrt(i / 30); p = c + [math.cos(t) * f * .40, math.sin(t) * f * .58, .10 - .14 * f]; head(p, .092, ('#c22436', '#e6c22c', '#efece0')[0 if f < .5 else 1 if f < .8 else 2], (math.cos(t) * f * .8, math.sin(t) * f * .8 + .2, 1.))
+    skin(k, [(c[0] + math.cos(t) * .47, c[1] + math.sin(t) * .66, c[2] - .07) for t in np.linspace(0, 2 * np.pi, 13)[:-1]], None, tuple(c + [0, 0, 9]), 'mt#3f5f30', 0); awning(k, -.05, w + .05, 2.74, 1.1, .22, 'cl#4f8a5a', z0=.13, val=.14)
 @mod('g_pho', 'ground', trade='pho', way=1, late=0.85, street=1)
 def g(k, w, h):
     """a noodle shop: the pot and the glass box at the front, low steel tables, plastic stools out to the pavement"""
@@ -533,6 +704,10 @@ def g(k, w, h):
 def g(k, w, h):
     """no shop: four leaves of stained wood over a step, a window behind bars, a slab above"""
     a, b = (.55, .15, 2.35, 2.75), (2.85, 1.1, 3.75, 2.4); wall(k, w, h, [a, b], .16); sash(k, .55, .15, 2.35, 2.33, -.16, 4, 'pl#7a4f33', 'pl#63402a', bars=(.3, .65)); sash(k, .55, 2.35, 2.35, 2.75, -.16, 4, 'pl#7a4f33', 'gl#2a3032'); sash(k, *b, -.16, 2, 'pl#7a4f33', 'gl#333c40'); grille(k, *b, -.04, '#2a2c2e', .12, .6); k.box(.35, 0, 0, 2.55, .15, .42, 'pave#b3ada2', lm=8, skip='yz'); k.box(0, 0, 0, w, .45, .025, 'pave#8f8b84', lm=8, skip='xXyz'); hood(k, 0, w, 2.95, .75, .12); pots(k, 2.75, 3.95, 0, .35, 2, 34, .7); meters(k, 2.45, 1.75, 0, 1); cables(k, w, h - .06, .2, 2, 8)
+@mod('g_booth', 'ground', w=1.7, h=2.5, shut=1)
+def g(k, w, h):
+    """a guard's box before an embassy or a villa's gate: painted sheet to the hip, panes above, a desk behind them"""
+    wall(k, w, h, [(.10, .98, w - .10, 2.02)], .05, P); sash(k, .10, .98, w - .10, 2.02, -.05, 2, 'pl#f1f2ef', 'gl#4a5b60', .05); k.box(-.05, 2.30, -.05, w + .05, 2.42, .12, 'pl#dfe2df', lm=0, skip='z'); k.box(.0, .0, 0, w, .10, .025, 'old#8c8679', lm=0, skip='z'); k.box(.14, .30, 0, w - .14, .74, .012, 'pl#3f6f9c', lm=0, skip='z')
 @mod('g_gate', 'ground', lane=1, villa=1, shut=1)
 def g(k, w, h):
     """a house behind its yard: a wall, two leaves of pale sheet in turquoise frames, a creeper"""

@@ -35,7 +35,9 @@ house: `places/ha-noi/buildings/detech/data/EVIDENCE.md`.
 - **The canteen** on two pictures of 28/2/2012 solved together by the rows of its lamps (2.40 m apart) and its tiles: 31 m from the street's windows to the wall with the glass door,
   5.3 m wide by the windows, 6.9 m beyond; where its walls step in and out, both corridors' mouths, every picture on the walls, the sign (its words can be read), the clock, the
   fans, two lamps that were out, the counter in the far corner. The picture of 13/2/2009 fits the same plan: behind the glass door the passage north ends at a window 18 m on, which is
-  where the wing's north wall stands in the model outside, made from the map without knowing of this.
+  where the pictures from the air have the wing's north wall.
+- **How the rooms lie in the house outside**: these are measured by their tiles, that one by pictures from the air and from the street; the rooms come out 2 to 6 in a hundred larger (72 × 31 m, the house
+  70.4 × 29). `data/make/ngoai.mjs` lays the one on the other: door on door, the stair's block on the stair's block.
 - **The model of the campus**: straightened into a plan of itself; the feet and heights of its blocks from there.
 - **The cream room**: 4.6 m wide, its window 2.6 m, on the picture that looks at its far wall; its length (8.4 m) from how small that wall is.
 - **The green room, 225**: by eye, from boards, doors, desks and people of known size. 225 comes out six metres deep; between the corridor and the front there are seven: here its windows stand a metre back.
@@ -47,7 +49,7 @@ house: `places/ha-noi/buildings/detech/data/EVIDENCE.md`.
 - The two upper flights of the stair (one picture shows the first only); the floor of the hall upstairs (as downstairs); the kitchen and its hatch, put in the recess no picture looks into; the doors along both corridors upstairs.
 - That the defence of 28/8/2012 was in the green room of 4/2/2010: the same paint, band, clock, screen and speaker.
 - The west end of the corridor, the waiting bay by the windows, the office east of the way in: hardly or not in any picture.
-- The outer face of the stair block and of the wing round the yard, as the back windows show it: plaster like the model's outside, slabs over the windows. No picture was taken from there.
+- The outer face of the stair block and of the wing round the yard, as the back windows show it: plaster like the rest of the house, slabs over the windows. His two pictures of the yard look the other way.
 - How deep into the room the desk of 28/2/2012 stood (a corner of it shows in one picture); the labels on its can and bottles and the laptop's desktop are made up.
 - The numbers over the doors other than 225 (one plate is in the pictures, too small to read); what hangs on the boards; the prints and the
   painting on the wall, which are made up after the kind that hung there; the slide on the screens. The school's name stands in plain letters.

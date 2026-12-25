@@ -19,6 +19,8 @@ export const CLOSED = {
   chieu: { sky: { top: '#a3a8ae', mid: '#b9bdc2', horizon: '#cfd0cf', ground: '#85858a', sun: '#000000', glow: '#000000', stars: 0, bands: 0, clouds: [0.62, '#c3c6ca', '#a2a7ad'], gain: 10 }, fog: ['#454646', 60, 1300] },
 };
 /** An eye opened wide for the shade under the trees does not see the sky burnt out as a camera does: past the opening that
-    suits the gallery at that hour, what the sky gives is drawn back. e: the exposure; gives how much of it to let through (engine/light.js: openSky) */
-const SUITS = { sang: 0.22, chieu: 0.14, toi: 0.9 };
-export const skyFor = (id, e) => Math.min(1, Math.pow((SUITS[id] || 1) / Math.max(e, 1e-3), 0.72));
+    suits the gallery at that hour, what the sky gives is drawn back. And one half shut in a street full of sun does not see it dark: over this city the
+    day's sky is pale, brighter than the walls under it, so there more of it is let through, up to MOST of what it was written with.
+    e: the exposure; gives how much of it to let through (engine/light.js: openSky) */
+const SUITS = { sang: 0.22, chieu: 0.14, toi: 0.9 }, MOST = { sang: 2.3, chieu: 2.0, toi: 1 };
+export const skyFor = (id, e) => Math.min(MOST[id] || 1, Math.pow((SUITS[id] || 1) / Math.max(e, 1e-3), 0.72));
