@@ -1,0 +1,22 @@
+"""python3 yardlight.py <hours> <spp> <folder> : the light of the yard before the block, looked at once more, by itself and longer: one walks there now, and what was laid down for a look from the fifth floor had grain in it under the roofs.
+Takes the page of the whole view (out/light-far-<hour>.npz, bake_out.py) as what the rays find, writes the page of light in <folder> anew; shapes, corners and layout stay"""
+import sys, light, grime, os, gzip, json, struct, time, numpy as np, cv2
+from flatall import LAMPS, EXPO; from glowpack import *; import block32 as B, mats, bake_out as Q; from PIL import Image
+hs, spp, out = sys.argv[1].split(','), int(sys.argv[2]), sys.argv[3]; G = -13.4; T_ = np.array([6.51, 7., 7.21]); W_ = np.array([6.6, 5.1, 3.1])
+# by night: a tube over the kitchen's opening, a bulb over the red folding gate, one in the room behind the white one, one under the roof the motorbikes stand under (a guess: nobody took a picture there after dark; refit.py: front draws them)
+LIT = dict(toi=[((10.70, G + 3.24, 4.79), .10, T_ * .8), ((11.70, G + 3.14, -1.80), .05, W_ * 1.1), ((10.35, G + 2.72, -8.48), .06, T_ * .8), ((16.90, G + 2.44, -1.65), .05, T_ * .6)])
+t = time.time(); K_ = {n: f() for n, f in Q.SETS.items() if n not in Q.ALONE}; Ms = {n: k.done() for n, k in K_.items()}; m = Ms['far']; pl = Place(m, mats.M, '/home/claude/vb/make/tex', Q.W0['far'], 4096, Q.SC['far'], None)
+C = m['P'][m['T']].mean(1); inn = (C[:, 0] > 9.8) & (C[:, 0] < 22.6) & (C[:, 2] > -14.6) & (C[:, 2] < 13.6) & (C[:, 1] > -13.6) & (C[:, 1] < -9.0)
+for h in hs:
+    z = np.load(f'/home/claude/vb/out/light-far-{h}.npz'); im, V, tri = z['im'].astype(np.float32), z['V'], z['tri']; sub = np.where((tri >= 0) & inn[np.maximum(tri, 0)], tri, -1).astype(np.int32); print(h, (sub >= 0).sum(), 'texels', round(time.time() - t), 's', flush=True)
+    q = light.hour(h, True); L = sum((lampsof(x, LAMPS[h]) for x in Ms.values()), []) + [[0, *c, 0, 0, 0, 0, 0, 0, r_, 0, *(float(v) for v in col), 0] for c, r_, col in LIT.get(h, [])]; pl.scene(q['sun'], q['sky'], L, (), 0, others=[x for n, x in Ms.items() if n != 'far']); n, hp = pl.sc.second(np.maximum(im, 0), np.maximum(V, 0), tri, len(m['P']), len(m['T'])); print('  bright spots', n, hp, flush=True)
+    a, bad, _ = pl.sc.map(pl.W, pl.H, sub, spp, 5, seed=7, many=pl.many); print('  looked', round(time.time() - t), 's', flush=True); ok = (sub >= 0) & (bad < .35); own = np.where(sub >= 0, pl.ci[np.maximum(sub, 0)], -1)
+    a = fill(a, ok, own=own); a = calm(a, ok, own); a = fill(np.maximum(a, 0), ok, own=own); pl.tri = tri; (r, c), P_, N_, M_, k_ = pl.where(); w = sub[r, c] >= 0; f = grime.factor(P_[w], N_[w], M_[w], m['mats'], ledges=Q.LEDGES, strength=.55); a[r[w], c[w]] *= f
+    s = sub >= 0; print('  before and after, the middle: %.4f %.4f' % (np.median(im[s] @ [.3, .59, .11]), np.median(a[s] @ [.3, .59, .11]))); im[s] = a[s]
+    e = (sub < 0) & (tri < 0) & (cv2.dilate(s.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0); im[e] = a[e]                                       # (the rim round each piece, for what is read between two texels)
+    if LIT.get(h):                                                     # what has its light on its corners: the plants, the bicycles, the chairs
+        off = ~pl.on; nr = np.zeros(len(V), bool); nr[m['T'][inn].ravel()] = True; i = np.flatnonzero(off & nr); X, N = m['P'][i], m['N'][i]; tv = m['T']; c_ = np.zeros((len(m['P']), 3)); k_ = np.zeros(len(c_)); tc = m['P'][tv].mean(1); [(np.add.at(c_, tv[:, j], tc), np.add.at(k_, tv[:, j], 1)) for j in range(3)]; c_ = c_ / np.maximum(k_, 1)[:, None]; X = X + (c_[i] - X) * .06 + N * 6e-4; print('  corners', len(i), flush=True)
+        l_, b_ = pl.sc.points(X, N, 96, 5, seed=9); V = V.copy(); V[i] = l_; bv = np.zeros(len(V)); bv[i] = b_; keep = V.copy(); V = smooth(m, V, bv, off); V[~nr] = keep[~nr]
+    np.savez(f'/home/claude/vb/out/light-yard-{h}.npz', im=im.astype(np.float16), sub=sub); g = EXPO[h] * Q.wb('far', h); r_ = gzip.open(f'{out}/far-{h}.glow').read(); head = json.loads(r_[8:8 + struct.unpack('<I', r_[4:8])[0]]); top = max(head['scale'], 12.) if LIT.get(h) else head['scale']
+    if LIT.get(h): pl.write(f'{out}/far', h, im * g, V * g, scale=top, lamps=Q.GLOW[h]); print('  written with its corners', h, 'scale', top, round(time.time() - t), 's', flush=True); continue
+    Image.fromarray(np.round(code(im * g, top) * 255).clip(0, 255).astype(np.uint8)).save(f'{out}/far-{h}.webp', quality=95, method=6); print('  written', h, 'scale', top, round(time.time() - t), 's', flush=True)

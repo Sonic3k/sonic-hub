@@ -17,15 +17,15 @@ export default {
     { id: 'd2008', from: '2008-01-01', to: '2009-12-31', tick: '2008', label: '2008–2009', name: 'Bộ ghế gỗ chạm chữ Thọ', say: 'bàn kính trải tấm ren, quầy xếp mũ bảo hiểm, xe máy trước tranh' },
     { id: 'e2010', from: '2010-01-01', to: '2010-10-31', tick: '2010', label: '1–10/2010', name: 'Vừa sửa nhà', say: 'tường quét xanh vàng nhạt, cắt bậc lộ cầu thang' },
     { id: 'f2013', from: '2010-11-01', to: '2014-12-31', tick: '2013', label: '11/2010–2014', name: 'Sàn gạch trắng', say: 'cành đào rừng ngày Tết, bếp mới' },
-    { id: 'g2018', from: '2015-01-01', to: '2018-12-31', tick: '2018', label: '2015–2018', name: 'Những năm sau', say: 'góc cây ngoài sân, phòng tầng trên năm 2018' },
+    { id: 'g2018', from: '2015-01-01', to: '2018-12-31', tick: '2018', label: '2015–2018', name: 'Những năm sau', say: 'góc cây ngoài sân, phòng ngủ dài năm 2016, phòng bà ngoại năm 2018' },
   ],
   hours: [
     { id: 'chieu', from: 15, label: 'Chiều 18:05', name: 'Chiều, 18:05', say: 'trời còn sáng trên sân, trong nhà đã bật đèn', clock: [18, 5] },
     { id: 'toi', from: 19, label: 'Tối 21:00', name: 'Tối, 21:00', say: 'đèn tuýp trên tường', clock: [21, 0] },
     { id: 'sang', from: 5, label: 'Sáng 7:45', name: 'Sáng, 7:45', say: 'ánh sáng xuống từ sân trời', clock: [7, 45] },
   ],
-  intro: 'Nhà nằm sau dãy cửa hàng phố Cầu Gỗ: vào bằng lối đi hẹp, qua khoảng sân trời là tới phòng khách dài, rồi cầu thang và bếp ở trong cùng; trên gác có hai phòng và một khoảng sân thượng. Dựng theo ảnh gia đình từ những năm 1990 tới đầu 2019; bấm từng mốc để xem nhà đổi qua các năm.',
-  blurb: 'Căn nhà ống phía sau cửa hàng: lối đi hẹp, sân trời, phòng khách có bức tranh vườn hoa và chiếc gương lớn, cầu thang, bếp, hai phòng tầng trên và sân thượng đầy cây. Đồ đạc, nền nhà và tường đổi theo từng thời, từ bộ sofa vải tới bộ ghế gỗ chạm.',
+  intro: 'Nhà nằm sau dãy cửa hàng phố Cầu Gỗ: vào bằng lối đi hẹp, qua khoảng sân trời là tới phòng khách dài, rồi cầu thang và bếp ở trong cùng. Tầng 2 có phòng bà ngoại và một phòng ngủ dài, tầng 3 có sân vườn và một phòng ngủ nhỏ. Dựng theo ảnh gia đình từ những năm 1990 tới đầu 2019; bấm từng mốc để xem nhà đổi qua các năm.',
+  blurb: 'Căn nhà ống phía sau cửa hàng: lối đi hẹp, sân trời, phòng khách có bức tranh vườn hoa và chiếc gương lớn, cầu thang, bếp, phòng bà ngoại với phòng ngủ dài ở tầng 2, sân vườn ở tầng 3. Đồ đạc, nền nhà và tường đổi theo từng thời, từ bộ sofa vải tới bộ ghế gỗ chạm.',
   aria: 'Nhà bà ngoại ở phố Cầu Gỗ dựng 3D.',
   plan: Object.values(ROOMS),
 };

@@ -2,23 +2,24 @@
 import sys, time, cv2, gzip, struct, json; from house_make import *; import light; from glowpack import *; from glow import look; from look_house import LAMPS, hour as the_hour
 light.NORTH = 5.
 # rooms as the page knows them: name, x0, y0, z0, x1, y1, z1, eye
-Z = [('loi-vao', -1.95, -.2, -9.8, -.8, 3, -3.1, (-1.36, 1.45, -6.2)), ('san', -2.0, -.2, -3.1, 2.0, 9.6, -.1, (0, 1.5, -1.7)), ('truoc', -1.8, -.1, -.1, 1.8, 3.4, 3.85, (0, 1.4, 2.0)), ('sau', -1.8, -.1, 3.85, 1.8, 3.4, 8.3, (0, 1.4, 6.0)), ('thang', -1.8, -.1, 8.3, 1.8, 3.4, 10.42, (-1.1, 1.5, 9.3)), ('dau-thang', -1.8, 3.4, 8.3, 1.8, 6.6, 10.42, (-1.12, 4.95, 9.25)), ('bep', -1.8, -.1, 10.4, 1.8, 3.2, 14.4, (-.2, 1.45, 12.4)), ('gac-truoc', -1.8, 3.4, -.1, 1.8, 6.5, 4.55, (0, 4.9, 2.2)), ('gac-sau', -1.8, 3.4, 4.55, 1.8, 6.5, 8.3, (0, 4.9, 6.4)), ('san-thuong', -9.3, 2.2, .8, 9.3, 12, 20.6, (.1, 4.95, 12.0))]
+Z = [('loi-vao', -1.95, -.2, -9.8, -.8, 3, -3.1, (-1.36, 1.45, -6.2)), ('san', -2.0, -.2, -3.1, 2.0, 8.8, -.1, (0, 1.5, -1.7)), ('truoc', -1.8, -.1, -.1, 1.8, 3.4, 3.85, (0, 1.4, 2.0)), ('sau', -1.8, -.1, 3.85, 1.8, 3.4, 8.3, (0, 1.4, 6.0)), ('thang', -1.8, -.1, 8.3, 1.8, 3.4, 10.42, (-1.1, 1.5, 9.3)), ('bep', -1.8, -.1, 10.4, 1.8, 3.2, 14.4, (-.2, 1.45, 12.4)),
+ ('dau-thang', -1.8, 3.4, 8.3, 1.8, 6.36, 10.42, (-.72, 4.95, 9.3)), ('phong-dai', -1.8, 3.4, -.1, 1.8, 6.36, 8.3, (0, 4.95, 4.6)), ('phong-ba', -1.8, 3.2, 10.42, 1.8, 6.36, 15.6, (-.35, 4.95, 12.7)), ('dau-thang-3', -1.8, 6.36, 8.3, 1.8, 9.4, 10.42, (-.85, 7.97, 9.3)), ('phong-nho', -1.8, 6.36, 4.95, 1.8, 9.4, 8.3, (-.2, 7.97, 6.8)), ('san-vuon', -9.3, 2.2, .8, 9.3, 15., 22.5, (.1, 7.97, 13.0))]
 class Zoner:
     names = [''] + [z[0] for z in Z]
     def __call__(s, c, m):
         o = np.zeros(len(c), int)
         for i, (n, x0, y0, z0, x1, y1, z1, e) in enumerate(Z): o[(c[:, 0] >= x0) & (c[:, 0] < x1) & (c[:, 1] >= y0) & (c[:, 1] < y1) & (c[:, 2] >= z0) & (c[:, 2] < z1) & (o == 0)] = i + 1
-        dull = np.array([M[n].get('rough', .6) > .45 and not M[n].get('metal') for n in m['mats']]); out = np.isin(o, [i + 1 for i, z in enumerate(Z) if z[0] in ('san', 'san-thuong')]); o[dull[m['M']] & ~out] = 0; o[m['D'] >= 0] = 0; return o          # (what stands out of doors is left out of the picture as soon as one looks away from it)
-heads = lambda: [dict(id=n, eye=list(e), lo=[x0, max(y0, 0.) if y0 < 1 else UP, z0], hi=[x1, min(y1, H if y0 < 1 and n not in ('san', 'thang') else y1), z1]) for n, x0, y0, z0, x1, y1, z1, e in Z]
+        dull = np.array([M[n].get('rough', .6) > .45 and not M[n].get('metal') for n in m['mats']]); out = np.isin(o, [i + 1 for i, z in enumerate(Z) if z[0] in ('san', 'san-vuon')]); o[dull[m['M']] & ~out] = 0; o[m['D'] >= 0] = 0; return o          # (what stands out of doors is left out of the picture as soon as one looks away from it)
+heads = lambda: [dict(id=n, eye=list(e), lo=[x0, max(y0, 0.) if y0 < 1 else UP if y0 < 5 else TP, z0], hi=[x1, min(y1, H if y0 < 1 and n not in ('san', 'thang') else y1), z1]) for n, x0, y0, z0, x1, y1, z1, e in Z]
 def apertures(sc, base, hour, shut, key=.24):
     """how far a camera opens in each room toward each wind: by the middle of what it sees, and never so far that a sunlit yard goes white, nor a night one grey"""
-    out = {'sang': {'san-thuong': .66, 'loi-vao': .8, 'gac-truoc': 1.35}, 'chieu': {'san-thuong': .66, 'loi-vao': .8}, 'toi': {'san': .56, 'san-thuong': .34, 'thang': 1.7 if shut else 1}}[hour]      # what looked too light or too dark in the page after all (shut: the stair behind its wall, before 2010)
+    out = {'sang': {'san-vuon': .66, 'loi-vao': .8, 'phong-dai': 1.6, 'thang': 1.6 if shut else 1}, 'chieu': {'san-vuon': .66, 'loi-vao': .8, 'thang': 1.6 if shut else 1}, 'toi': {'san': .56, 'san-vuon': .34, 'thang': 1.7 if shut else 1}}[hour]      # what looked too light or too dark in the page after all (shut: the stair behind its wall, before 2010)
     o = {}
     for n, *_, e in Z:
         q = []
         for h in (0, 90, 180, 270):
-            a = np.radians(h); im, _, _, _ = sc.image(np.array(e), look(e, (e[0] + np.sin(a), e[1] - .12, e[2] - np.cos(a))), 60, 96, 64, None, 40, 6); l = np.maximum(im @ [.3, .59, .11], 1e-5); v = float(np.exp(np.log(l).mean() * .7 + np.log(np.percentile(l, 80)) * .3)); a1 = (key / (v * base)) ** .72; a2 = (3.4 if n == 'gac-truoc' else 1.7) / (np.percentile(l, 94) * base); q.append(min((a1 ** -3 + a2 ** -3) ** (-1 / 3), 8) * out.get(n, 1))
-        o[n] = [round(float(np.clip(v, .08, 16)), 3) for v in q]
+            a = np.radians(h); im, _, _, _ = sc.image(np.array(e), look(e, (e[0] + np.sin(a), e[1] - .12, e[2] - np.cos(a))), 60, 96, 64, None, 40, 6); l = np.maximum(im @ [.3, .59, .11], 1e-5); v = float(np.exp(np.log(l).mean() * .7 + np.log(np.percentile(l, 80)) * .3)); a1 = (key / (v * base)) ** .72; a2 = (3.4 if n in ('phong-dai', 'phong-ba', 'phong-nho') else 1.7) / (np.percentile(l, 94) * base); q.append(min((a1 ** -3 + a2 ** -3) ** (-1 / 3), 8) * out.get(n, 1))
+        md = float(np.median(q)); lo, hi = (.08, 16.) if n in ('san', 'san-vuon') else (max(.08, md * .5), md * 1.6); o[n] = [round(float(np.clip(v, lo, hi)), 3) for v in q]      # (in a room neither the window ahead nor a black wardrobe has the whole say)
     return o
 PLAIN = ('pt', 'lime', 'cast'); TILED = ('bigtile', 'whitew', 'cream40', 'yardtile', 'yardcement', 'figg', 'figb', 'stonefl', 'garden', 'mould', 'dull')
 def whites(pl, im, amount=.55):
@@ -27,6 +28,12 @@ def whites(pl, im, amount=.55):
     for n, x0, y0, z0, x1, y1, z1, e in Z:
         k = w & (X[:, 0] >= x0) & (X[:, 0] < x1) & (X[:, 1] >= y0) & (X[:, 1] < y1) & (X[:, 2] >= z0) & (X[:, 2] < z1)
         if k.sum() > 50: g = np.exp(np.log(np.maximum(G[k], 1e-7)).mean(0)); g = g / g[1]; o[n] = [round(float(np.clip(v, .6, 1.7)), 3) for v in (1 / g) ** amount]
+    return o
+def unspecked(pl, im):
+    """a grain of light that stands alone on a plain wall, half as bright again as what lies round it, takes the middle of its neighbours"""
+    tri = pl.tri; t = np.maximum(tri, 0); m = pl.m; ci = np.where(tri >= 0, m['C'][m['T'][t, 0]], -1).astype(np.float32); K = np.ones((5, 5), np.uint8); one = (cv2.dilate(ci, K) == cv2.erode(ci, K)) & (tri >= 0) & np.isin(np.array([n.split('#')[0] for n in m['mats']]), PLAIN + TILED)[m['M'][t]]
+    l = (im @ np.array([.3, .59, .11], np.float32)).astype(np.float32); hot = one & (l > 1.35 * cv2.medianBlur(l, 5)); few = cv2.boxFilter(hot.astype(np.float32), -1, (9, 9), normalize=False) <= 12; w = hot & few; o = im.astype(np.float32).copy()
+    for c in range(3): q = cv2.medianBlur(np.ascontiguousarray(o[..., c]), 5); o[..., c][w] = q[w]
     return o
 def evened(pl, im):
     """plain walls and ceilings without what grain was left in them (places/van-bao-507/data/rt/even.c); the ceilings, where nothing throws a sharp shadow, more so"""
@@ -37,6 +44,20 @@ def evened(pl, im):
     l = np.maximum(o @ np.array([.3, .59, .11], np.float32), 1e-7)[..., None]; c = np.log2(np.maximum(o, 1e-7) / l); on = (tri >= 0)
     for sg, who, near in ((3.5, on, .30), (9., mine, .22)): w = cv2.GaussianBlur(who.astype(np.float32), (0, 0), sg)[..., None]; b = cv2.GaussianBlur(np.where(who[..., None], c, 0).astype(np.float32), (0, 0), sg) / np.maximum(w, 1e-4); own = (np.abs(b - c).max(-1, keepdims=True) < near) & who[..., None]; o = np.where(own, l * 2. ** b, o)
     return o.astype(np.float32)
+def undimmed(pl, im, g):
+    """where hardly any light comes and the eye opens wide for it (the far half of the long bedroom of a morning), the grain that is left shows as blotches on every box and board: there the light is run together over a hand's breadth"""
+    import ctypes; lib = ctypes.CDLL(os.environ.get('EVEN', '/home/claude/bh/rt/libeven.so')); tri = pl.tri; t = np.maximum(tri, 0); m = pl.m; ci = np.where(tri >= 0, m['C'][m['T'][t, 0]], -1).astype(np.int32); l = im @ np.array([.3, .59, .11], np.float32) * g; w = np.clip((.16 - cv2.GaussianBlur(l.astype(np.float32), (0, 0), 3)) / .10, 0, 1) * (tri >= 0)
+    q = np.ascontiguousarray(np.log2(np.maximum(im, 1e-7)).astype(np.float32)); o = q.copy(); on = np.ascontiguousarray((w > 0).astype(np.uint8)); P = lambda a, c: a.ctypes.data_as(ctypes.POINTER(c)); F = ctypes.c_float; lib.even(tri.shape[1], tri.shape[0], P(q, F), P(ci, ctypes.c_int32), P(on, ctypes.c_uint8), 3, 5, F(4.), F(.55), 2); return (2. ** (o + (q - o) * w[..., None])).astype(np.float32)
+def through_glass(pl, im, spp=256, let=.55):
+    """figured glass shows the light that comes through it from the other side, and only a little of the room's own (the tracer lets light pass, but writes on the glass what falls on its face)"""
+    m = pl.m; t = np.maximum(pl.tri, 0); w = np.isin(np.array([n.split('#')[0] for n in m['mats']])[m['M'][t]], ['kinhhoa']) & (pl.tri >= 0)
+    if not w.any(): return im
+    (r, c), X, N, _, _ = pl.where(); k = w[r, c]; r, c, X, N = r[k], c[k], X[k], N[k]; pane = m['C'][m['T'][pl.tri[r, c], 0]]; L, bad = pl.sc.points(X - N * 2e-3, -N, spp, 5, seed=9); L = np.asarray(L, np.float32); o = im.astype(np.float32).copy()
+    for q in np.unique(pane):                              # across a pane it changes little: a plane laid through what was found
+        j = pane == q; g = j & (np.asarray(bad) < .3)
+        if g.sum() < 12: continue
+        A = np.c_[np.ones(g.sum()), X[g][:, :2]]; mid = np.median(L[g], 0); B, *_ = np.linalg.lstsq(A, np.minimum(L[g], mid * 2.5), rcond=None); o[r[j], c[j]] = im[r[j], c[j]] * (1 - let) + let * np.clip(np.c_[np.ones(j.sum()), X[j][:, :2]] @ B, mid * .5, mid * 1.8)
+    return o
 def evenly(f):
     """says in the head of the shapes that the light on pale plaster and tiles is to be read evenly (engine/glow.js: GLOW_EVEN): the steps it is written down in showed there as patches of pink and green"""
     b = gzip.open(f).read(); n = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + n])
@@ -49,4 +70,4 @@ if __name__ == '__main__':
     for p in ps:
         m = made(p); pl = Place(m, M, os.environ.get('TEX', '/home/claude/vb/make/tex'), 2048, 2048, 1, Zoner()); pl.shapes(f'{out}/{p}.glow', heads(), dict()); evenly(f'{out}/{p}.glow'); json.dump([[round(float(v), 3) for v in b] for b in m['solids']], open(f'{out}/solids-{p}.json', 'w'))
         for h in hs:
-            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); im = evened(pl, im); g = EXPO[h]; ap = apertures(pl.sc, g, h, p < 'e'); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)
+            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); g = EXPO[h]; im = through_glass(pl, undimmed(pl, evened(pl, unspecked(pl, im)), g)); ap = apertures(pl.sc, g, h, p < 'e'); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)

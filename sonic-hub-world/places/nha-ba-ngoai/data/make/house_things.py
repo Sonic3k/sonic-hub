@@ -26,7 +26,7 @@ def leaf_(k, w, h, mat='doorw', t=.042, scroll='doorscroll', g=None, lever=0, br
     for (x0, y0), (x1, y1) in zip(P[:-1], P[1:]): k.add([[x0, y0, z - .003], [x1, y1, z - .003], [x1, y1, -z + .003], [x0, y0, -z + .003]], [[0, -1, 0]] * 4, [[x0, 0], [x1, 0], [x1, t], [x0, t]], [[0, 1, 2], [0, 2, 3]], mat, lm=0)
     for x in (s, w - s): k.box(x - .006, g0, z - .004, x + .006, g1 - rise, z + .004, mat, lm=0)
     k.box(s, g0 - .002, z - .004, w - s, g0 + .010, z + .004, mat, lm=0)
-    k.quad((s, g0, 0), (w - s, g0, 0), (w - s, g1, 0), (s, g1, 0), 'glass', lm=0); pq(k, s + .004, g0 + .004, w - s - .004, g1 - .004, -.012, scroll, lm=0)
+    k.quad((s, g0, 0), (w - s, g0, 0), (w - s, g1, 0), (s, g1, 0), 'glass', lm=0); scroll and pq(k, s + .004, g0 + .004, w - s - .004, g1 - .004, -.012, scroll, lm=0)
     if brass:
         B = 'mt#7a6238'
         for q in (z, -z - .0016):

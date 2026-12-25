@@ -3,6 +3,7 @@
 import { launch, open as openPage } from '../../tools/lib.mjs';
 import fs from 'fs';
 
+const CALLS = 338;                                                                  // (330, and a rider who goes by outside: seven or eight, whether he is in the picture just then or not)
 const PLACE = 'van-bao-507';
 const browser = await launch();
 const results = []; const ok = (name, cond, extra = '') => { results.push([cond ? 'PASS' : 'FAIL', name, extra]); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
@@ -92,7 +93,7 @@ try {
       const i = await page.evaluate(v => { const W = window.__world; W.goto(v); W.step(0.05); W.renderOnce(); return W.info(); }, v); if (i.calls > worst.calls) worst = { ...worst, calls: i.calls, at: `${v}, ${h.id}` }; worst.tris = Math.max(worst.tris, i.tris);
     }
   }
-  ok('a frame costs what it may, in every room at every hour', worst.calls > 0 && worst.calls <= 330 && worst.tris <= 1.1e6, `${worst.calls} calls (${worst.at}), ${Math.round(worst.tris / 1000)}k triangles`);
+  ok('a frame costs what it may, in every room at every hour', worst.calls > 0 && worst.calls <= CALLS && worst.tris <= 1.1e6, `${worst.calls} calls (${worst.at}), ${Math.round(worst.tris / 1000)}k triangles`);
   /* the year: the set it is shown in, what is laid over it, the dots and the solids that go with it; what a frame costs there */
   await page.evaluate(async () => { const W = window.__world; W.setHour('chieu'); await W.live().settled(); });
   const rooms = {}; let dear = { calls: 0, tris: 0 };
@@ -108,7 +109,7 @@ try {
   const { DOTS_OF } = await import('./plan.js'), { SOLIDS } = await import('./solids.js'), up = y => rooms[y].up.join('+');
   ok('each year is shown in its own rooms, with what is laid over them', years.every(y => up(y) === [...(OVER[y] || []), 'flat-' + SET[y]].sort().join('+')) && years.every(y => rooms[y].fmv === null || rooms[y].fmv === y >= 2006), years.map(y => `${y}: ${up(y)}`).join(' · '));
   ok('dots and solids go with the rooms', years.every(y => ['dilac', 'fridge'].every(id => { const w = (DOTS_OF[SET[y]] || {})[id]; return JSON.stringify(rooms[y][id]) === JSON.stringify(w === null ? null : (w || DOTS[id]).slice(0, 3)); }) && rooms[y].solids === SOLIDS[SET[y]].length && rooms[y].solids > 4), JSON.stringify(Object.fromEntries(years.map(y => [y, [rooms[y].dilac, rooms[y].fridge, rooms[y].solids]]))));
-  ok('a frame costs what it may in every set of rooms', dear.calls <= 330 && dear.tris <= 1.1e6, `${dear.calls} calls, ${Math.round(dear.tris / 1000)}k triangles`);
+  ok('a frame costs what it may in every set of rooms', dear.calls <= CALLS && dear.tris <= 1.1e6, `${dear.calls} calls, ${Math.round(dear.tris / 1000)}k triangles`);
   await page.evaluate(async () => { const W = window.__world; W.setYear(2013); W.setHour('toi'); await W.live().settled(); });
   const held = await page.evaluate(() => { const W = window.__world, key = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true })), out = []; for (const [x, z, h] of [[3, 2, 0], [8, 1.5, 180], [6, 4.5, 180], [1, 4, 180], [3, 6.8, 180], [10.8, 1.2, 90], [-0.6, 1.6, 270]]) { W.setPose(x, 1.52, z, h, 0); key('keydown'); for (let i = 0; i < 80; i++) W.step(0.05); key('keyup'); const p = W.pose(); out.push([+p[0].toFixed(2), +p[2].toFixed(2)]); } return out; });
   ok('the walls, the cage and the balustrade hold him', held.every(([x, z]) => x > -1.3 && x < 11.5 && z > 0.05 && z < 7.4) && held[1][1] < 2.95 && held[2][1] < 6.3, JSON.stringify(held));

@@ -304,8 +304,8 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     const held = HELD[i] > 0 && k < 3, dare = Math.max(0.5, 2.2 - 0.3 * STOOD[i]); let why = 0;
     if (look) {
       LOOK[i] = 0.3 + 0.2 * rnd(); const a = O[i];
-      // he who walks stands there: any place across the street will do, for all on two wheels the other half too if nobody comes
-      if (held) { l0 = k > 1 ? lo : inBend ? BW[i] : e.one ? lo : -hi; for (let o = Math.max(l0, a - 3.6), h = Math.min(hi, a + 3.6); n < 28; o += 0.3) { shift[n] = Math.min(o, h) - a; cap[n++] = want; if (o >= h) break; } }
+      // he who walks stands there: any place across the street will do, for all on two wheels the other half too if nobody comes; for a car as well, once it has waited a while
+      if (held) { l0 = k > 1 && !(k === CAR && STOOD[i] > 5) ? lo : inBend ? BW[i] : e.one ? lo : -hi; for (let o = Math.max(l0, a - 3.6), h = Math.min(hi, a + 3.6); n < 28; o += 0.3) { shift[n] = Math.min(o, h) - a; cap[n++] = want; if (o >= h) break; } }
       else { if (!e.one && k < 2 && e.k < 3 && !inBend && v > 2 && e.L - S[i] > 25) l0 = lo - 1.3; const step = k < 2 ? 0.75 : 1.4; for (let q = 1; q < (k === BUS ? 1 : 3); q++) for (let s = -1; s < 2; s += 2) { const o = a + s * q * step; if (o >= l0 && o <= hi) { shift[n] = s * q * step; cap[n++] = want; } } }
       shift[n] = (inBend ? 0 : aim(i, e, hint[i])) - a; cap[n++] = want;
     }
@@ -359,6 +359,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     // held up by one beside him: he gives way to the side, a hand's breadth at a time; where that is no help one of the two draws back a little and lets the other go
     V[i] = 0; STOOD[i] += dt; LEAN[i] *= Math.max(0, 1 - 4 * dt); const wx = by === i ? ex : X[by], wz = by === i ? ez : Z[by];
     if (STOOD[i] > 0.3 && k < 2) { const w = (wz - Z[i]) * HX[i] - (wx - X[i]) * HZ[i] > 0 ? -0.4 * dt : 0.4 * dt; if (M[i]) { lo = BL[i] - 0.3; hi = BH[i] + 0.3; } else room(e, W, hint[i]); lo = Math.min(by !== i ? lo - (M[i] || e.one ? 0 : 0.8) : M[i] ? BW[i] : e.one ? lo : -hi, O[i]); stand(i, M[i], S[i], U[i], O[i] + w); if (O[i] + w >= lo && O[i] + w <= hi && hit(i, nn) < 0) { take(i); O[i] += w; OT[i] = O[i]; LOOK[i] = Math.max(LOOK[i], 0.8); return; } }
+    if (by === i && k < 3 && STOOD[i] > 3 && BACK[i] <= 0) BACK[i] = 2.2;                  // (come up too close to him who stands there to turn out: a step back first)
     if (by !== i && STOOD[i] > 2 && STOOD[by] > 1.5 && BACK[by] <= 0 && (yields(i, by) || STOOD[i] > 8)) BACK[i] = 3;
   }
   const BACK = f32(), yields = (i, j) => (sort[i] !== sort[j] ? sort[i] < sort[j] : (M[i] ? U[i] : -1) < (M[j] ? U[j] : -1) || (M[i] === M[j] && U[i] === U[j] && i > j));
@@ -499,7 +500,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
      
       if (turn > 0 && s < ${RIDE}) { vec4 x = uAxle[int(B.w)]; vec2 h = vec2(turn == 1 ? x.x : x.y, x.z), q = p.xy - h; float r = -B.x / x.z, c = cos(r), d = sin(r); p.xy = h + vec2(q.x * c - q.y * d, q.x * d + q.y * c); n.xy = vec2(n.x * c - n.y * d, n.x * d + n.y * c); }
       { float c = cos(B.y), d = sin(B.y); p.yz = vec2(p.y * c - p.z * d, p.y * d + p.z * c); n.yz = vec2(n.y * c - n.z * d, n.y * d + n.z * c); }                    // (he leans)
-      p *= B.z; vec3 w = vec3(A.x + p.x * A.z - p.z * A.w, ${GROUND.toFixed(1)} + p.y + (s >= ${RIDE} ? B.x : -dp), A.y + p.x * A.w + p.z * A.z); vN = vec3(n.x * A.z - n.z * A.w, n.y, n.x * A.w + n.z * A.z);
+      p *= B.z; vec3 w = vec3(A.x + p.x * A.z - p.z * A.w, ${GROUND.toFixed(1)} + rise(A.xy) + p.y + (s >= ${RIDE} ? B.x : -dp), A.y + p.x * A.w + p.z * A.z); vN = vec3(n.x * A.z - n.z * A.w, n.y, n.x * A.w + n.z * A.z);
       vec3 c = t.rgb; if (slot > 0) { vec4 D = texelFetch(tWho, ivec2(s, slot < 5 ? 3 : 4), 0); vec3 e = of(D[(slot - 1) & 3]); c *= e; } vC = c * c; vO = b.w / 255.0; vO *= vO; vL = texelFetch(tWho, ivec2(s, 2), 0); vW = w;
       vec4 mvPosition = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
@@ -523,9 +524,9 @@ export async function traffic(C, base, { ahead = null } = {}) {
     in vec2 corner; in vec4 iA, iB; uniform vec3 uSun; out vec2 vP; out vec4 vD; flat out int vK;
     void main() {
       vK = int(iB.x); vD = iB; vec2 f = iA.zw, r = vec2(-f.y, f.x); vec3 w;                                                      // iB: what it is, half its length, half its width, how strong
-      if (vK == 0) { vec2 h = vec2(iB.y + 0.35, iB.z + 0.35); vP = corner * h; w = vec3(iA.x + f.x * vP.x + r.x * vP.y, ${(GROUND + 0.022).toFixed(3)}, iA.y + f.y * vP.x + r.y * vP.y); if (iB.w < 0.0) w.y += 0.13; }
-      else if (vK == 1) { vP = corner; float x = iB.y + 3.6 + corner.x * 3.4, y = corner.y * (iB.z > 0.6 ? 2.6 : 1.5); w = vec3(iA.x + f.x * x + r.x * y, ${(GROUND + 0.03).toFixed(3)}, iA.y + f.y * x + r.y * y); }
-      else { vP = corner; float back = vK == 3 ? -1.0 : 1.0; vec3 c = vec3(iA.x + f.x * iB.y * back, ${GROUND.toFixed(1)} + iB.z, iA.y + f.y * iB.y * back), e = cameraPosition - c; float D = length(e), face = dot(normalize(e.xz), f) * back; vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), e)), b = normalize(cross(e, a)); float s = (vK == 3 ? 0.10 : 0.17) + D * (vK == 3 ? 0.0028 : 0.0042); vD.w *= smoothstep(-0.05, 0.6, face); w = c + (a * corner.x + b * corner.y) * s + e / D * 0.12; }
+      if (vK == 0) { vec2 h = vec2(iB.y + 0.35, iB.z + 0.35); vP = corner * h; w = vec3(iA.x + f.x * vP.x + r.x * vP.y, ${(GROUND + 0.022).toFixed(3)}, iA.y + f.y * vP.x + r.y * vP.y); w.y += rise(w.xz); if (iB.w < 0.0) w.y += 0.13; }
+      else if (vK == 1) { vP = corner; float x = iB.y + 3.6 + corner.x * 3.4, y = corner.y * (iB.z > 0.6 ? 2.6 : 1.5); w = vec3(iA.x + f.x * x + r.x * y, ${(GROUND + 0.03).toFixed(3)}, iA.y + f.y * x + r.y * y); w.y += rise(w.xz); }
+      else { vP = corner; float back = vK == 3 ? -1.0 : 1.0; vec3 c = vec3(iA.x + f.x * iB.y * back, ${GROUND.toFixed(1)} + rise(iA.xy) + iB.z, iA.y + f.y * iB.y * back), e = cameraPosition - c; float D = length(e), face = dot(normalize(e.xz), f) * back; vec3 a = normalize(cross(vec3(0.0, 1.0, 0.0), e)), b = normalize(cross(e, a)); float s = (vK == 3 ? 0.10 : 0.17) + D * (vK == 3 ? 0.0028 : 0.0042); vD.w *= smoothstep(-0.05, 0.6, face); w = c + (a * corner.x + b * corner.y) * s + e / D * 0.12; }
       vec4 mvPosition = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`, fragmentShader: C.F_TOP + /* glsl */`
