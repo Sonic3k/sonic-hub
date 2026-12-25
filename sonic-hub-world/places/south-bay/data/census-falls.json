@@ -58,6 +58,78 @@
    "now": 1220,
    "cause": "the walk by his home is 1.5 m wide behind a 1.5 m strip, where the rule laid 1.8 m at the kerb",
    "source": "seen: street 1/2022 (SEEN-G157 G0)"
+  },
+  {
+   "grain": "tile",
+   "at": "2_4",
+   "kind": "planted median, m2",
+   "was": 310,
+   "now": 215,
+   "cause": "nothing is gone: the median runs on west of x 1000 now that the map has the street there, and an outline is counted in the tile its first point lies in (1_4)",
+   "source": "read: the map, its blocks b0_2 and b-1_2, fetched 25/12/2026 for Manhattan Village"
+  },
+  {
+   "grain": "street",
+   "at": "2_4 · Rosecrans Avenue",
+   "kind": "planted median, m2",
+   "was": 310,
+   "now": 215,
+   "cause": "nothing is gone: the median runs on west of x 1000 now that the map has the street there, and an outline is counted in the tile its first point lies in (1_4)",
+   "source": "read: the map, its blocks b0_2 and b-1_2, fetched 25/12/2026 for Manhattan Village"
+  },
+  {
+   "grain": "tile",
+   "at": "4_7",
+   "kind": "paved median, m2",
+   "was": 122,
+   "now": 71,
+   "cause": "nothing is gone: 21 m of median at x 2254…2275 came out 2.6 m wide where it was 2.4 a hair short of it, and from 2.4 m on a median is planted: the street's width is worked out over its whole length, which the blocks for Manhattan Village made longer",
+   "source": "rule: streets.py, stretch_widths and the medians' 2.4 m"
+  },
+  {
+   "grain": "street",
+   "at": "4_7 · Manhattan Beach Boulevard",
+   "kind": "paved median, m2",
+   "was": 122,
+   "now": 71,
+   "cause": "nothing is gone: 21 m of median at x 2254…2275 came out 2.6 m wide where it was 2.4 a hair short of it, and from 2.4 m on a median is planted: the street's width is worked out over its whole length, which the blocks for Manhattan Village made longer",
+   "source": "rule: streets.py, stretch_widths and the medians' 2.4 m"
+  },
+  {
+   "grain": "street",
+   "at": "4_7 · Manhattan Beach Boulevard",
+   "kind": "signals",
+   "was": 6,
+   "now": 5,
+   "cause": "nothing is gone: the mast on the far corner at Vail Avenue stands 11 m nearer the crossing (2063, 3941) and is counted with Vail Avenue",
+   "source": "rule: tools/census.mjs, a thing goes to the street nearest it"
+  },
+  {
+   "grain": "cell",
+   "at": "70_164",
+   "kind": "trees",
+   "was": 2,
+   "now": 1,
+   "cause": "the street opens into two roadways here and its outer kerb runs straight on (it stood in by a metre or two before it): the tree the rule had stood by the old kerb, on what is roadway or walk now",
+   "source": "rule: streets.py, B3, MERGES"
+  },
+  {
+   "grain": "cell",
+   "at": "86_164",
+   "kind": "trees",
+   "was": 4,
+   "now": 3,
+   "cause": "the street opens into two roadways here and its outer kerb runs straight on (it stood in by a metre or two before it): the tree the rule had stood by the old kerb, on what is roadway or walk now",
+   "source": "rule: streets.py, B3, MERGES"
+  },
+  {
+   "grain": "cell",
+   "at": "72_188",
+   "kind": "white lines, m",
+   "was": 222,
+   "now": 157,
+   "cause": "Torrance Blvd opens into two roadways right at Village Lane: the lane lines ran in along the map's two slants, across the crosswalk; they run straight now and begin where that crossing lets lines begin",
+   "source": "rule: streets.py, B3, VL at a crossing"
   }
  ]
 }

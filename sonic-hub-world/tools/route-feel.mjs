@@ -35,7 +35,7 @@ export function feel(json, clock0 = 0) {
   const gate = R.ctl.find(c => c.kind === 2); m.gate = !!gate;
   const arrives = !!gate && gate.at > R.length / 2;                               // (a route that ends up the structure meets its gate near its end; one from it, near its start: the checks' own rule)
   const inGarage = () => !gate || (arrives ? st.s > gate.at - 5 : st.s < gate.at + 5);
-  let t = clock0, prev = st.s, gPrev = st.grade, pGrade = st.grade, pSide = 0, wLast = 0, wDir = 0, aSide = 0, pAcc = 0, pWheel = 0, pHead = st.heading;
+  let t = clock0, prev = st.s, gPrev = st.grade, pGrade = st.grade, pSide = st.v * st.v * Math.tan(st.wheel / 14.6) / 2.775, wLast = 0, wDir = 0, aSide = 0, pAcc = 0, pWheel = st.wheel * deg, pHead = st.heading;   // (the push and the wheel it begins with: nought where it stands; a drive that begins on the move, `edge` in, has them already)
   for (let k = 0; k < 60000 && !m.arrived; k++) {
     t += 0.05; D.update(0.05, t, {}); m.t += 0.05;
     if (st.v > 0.5) { const push = st.v * Math.abs(st.grade - gPrev) / 0.05; if (push > m.push) { m.push = push; m.pushAt = `${Math.round(st.s)} m at ${Math.round(st.v * 3.6)} km/h`; } }
