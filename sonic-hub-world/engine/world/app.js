@@ -13,6 +13,7 @@
                   name?, walk?: { area: [[x0, z0, x1, z1] or { rings, box }, …], floor? } — where he may go on foot round it (foot.js) }]
      interiors [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }] — the doors that lead into a place and back (foot.js)
      paving()  → { road, walk }: the materials the tiles' streets and sidewalks wear
+     layers    [{ id, from, to, off, add }] — what of the ground stood there on some dates only (layers.js)
      music     { api, prefer, fallback } for the head unit
      start     { route, hour } — the region's start: in the car at that route's beginning, when a car is his on the
                moment's date and the route's first place is of it; else on foot at the first place of it (README: Atlas).
@@ -30,6 +31,7 @@ import { setAniso } from '../tex.js';
 import { setupLight } from '../light.js';
 import { setupLook, LOOKS, PLAIN } from '../look.js';
 import { setupTiles, signalState, setYellows } from './tiles.js';
+import { makeLayers } from './layers.js';
 import { setupDrive, readRoute } from './drive.js';
 import { buildCarBody } from './carbody.js';
 import { setupCabin } from './camry.js';
@@ -123,7 +125,9 @@ async function start(world) {
     return { ...s, group, live, fine, shared, ctx };
   });
   const light = setupLight(renderer, scene, world.light);
-  const tiles = setupTiles(scene, { base: base + 'tiles/', index, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
+  const layers = world.layers ? makeLayers(world.layers) : null;                // (the years' layers: what stood on some dates only)
+  if (layers && zones && zones.unless) zones.unless((x, z) => layers.gone(x, z, when));
+  const tiles = setupTiles(scene, { base: base + 'tiles/', index, layers, when, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
   const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
 
   /* ── the car, its cabin, the screen ── */
@@ -280,7 +284,7 @@ async function start(world) {
     d = firstDay(d); if (d === when && !quiet) { panel.refresh(); return; }
     const hadCar = myCar.visible; when = d; document.documentElement.dataset.era = eraOf(year()).key; title();
     for (const s of sites) { if (s.live.setYear) s.live.setYear(year(), when); if (s.live.setWhen) s.live.setWhen(when); }             // (a site may show another year's face: a tower not yet built; or another day's: a feast, a street of flowers)
-    walker.afresh();
+    tiles.setWhen(when); walker.afresh();
     if (walker.mode === 'inside') {                                              // an inside whose door is not there then lets him out
       const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setWhen(when);
     } else if (!carNow()) {                                                       // no car his then: on foot where he is
