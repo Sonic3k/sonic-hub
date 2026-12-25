@@ -1,10 +1,11 @@
-"""python3 ship.py : what is baked goes to the place (world/b), and the pictures it wears that are not there yet (world)"""
+"""python3 ship.py [name …] : what is baked goes to the place (world/b), and the pictures it wears that are not there yet (world). By the first letters of its name; without one the school's three sets alone:
+of the streets' sets only some are still in use (../README.md), and out/ holds them all"""
 import os, gzip, struct, json, shutil, glob, sys
-O, W, T = '/home/claude/nbn/out', '/home/claude/sonic-hub/sonic-hub-world/places/ha-noi/world', '/home/claude/nbn/make/tex'; os.makedirs(W + '/b', exist_ok=True); pics = set(); tot = 0; sets = []
+O, W, T = '/home/claude/nbn/out', '/home/claude/sonic-hub/sonic-hub-world/places/ha-noi/world', '/home/claude/nbn/make/tex'; os.makedirs(W + '/b', exist_ok=True); pics = set(); tot = 0; sets = []; ONLY = tuple(sys.argv[1:]) or ('nbn',)
 TUNE = dict(asphalt=(2.4, 2.45, 2.55), pave=(1.12, 1.14, 1.16), bark=(1.9, 2., 2.15), palmt=(.72, .70, .72), rfrond=(.76, .84, .84)); SWAP = dict(asphalt='asph2', pave='conc2')
 for f in sorted(glob.glob(O + '/*.glow')):
     n = os.path.basename(f)[:-5]
-    if '-' in n: continue
+    if '-' in n or not n.startswith(ONLY): continue
     P = [f'{O}/{n}.glow'] + [f'{O}/{n}-{h}.{e}' for h in ('sang', 'chieu', 'toi') for e in ('glow', 'webp')]
     if not all(os.path.exists(p) for p in P): print('not whole yet:', n); continue
     b = gzip.decompress(open(f, 'rb').read()); k = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + k]); s = 0
@@ -21,7 +22,7 @@ for f in sorted(glob.glob(O + '/*.glow')):
         if not os.path.exists(q1) or open(p, 'rb').read() != open(q1, 'rb').read(): shutil.copy(p, q1)
     q = sum(m['ni'] for m in h['meshes']) // 3; d = sum(m['ni'] for m in h['meshes'] if m['zone'] == 'd') // 3; sets.append((n, round(s / 1e6, 2), q, d, len(h['meshes']))); tot += s
 for f in glob.glob(O + '/*.net'):
-    if os.path.basename(f) != 't.net': shutil.copy(f, W + '/b/'); tot += os.path.getsize(f)
+    if os.path.basename(f).startswith(ONLY): shutil.copy(f, W + '/b/'); tot += os.path.getsize(f)
 new = [p for p in sorted(pics) if not os.path.exists(f'{W}/{p}.webp')]; ps = 0
 for p in sorted(pics):
     a, b = f'{T}/{p}.webp', f'{W}/{p}.webp'
