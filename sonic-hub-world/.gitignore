@@ -17,3 +17,6 @@ places/avida-cebu-t2/data/light/build/
 
 # the built park as its light is followed (places/cebu/data/light/export.mjs, bake.py)
 places/cebu/data/light/build/
+
+# the OpenStreetMap data the quarters of Hà Nội are laid out on: fetched by places/ha-noi/data/khu/source.py
+places/ha-noi/data/khu/osm
