@@ -27,6 +27,15 @@ const carDays = ATL.ways.filter(w => w.kind === 'car').flatMap(w => w.times).fil
 for (const p of PL.filter(p => p.far)) {
   const out = RJ.filter(r => r.edge === 'out' && r.toPlace === p.id), back = RJ.filter(r => r.edge === 'in' && r.fromPlace === p.id), scene = p.inside[0].scene;
   ok(`${p.id}: a drive there and one back for each home he had with a car on a day he was there`, out.length >= 1 && out.length === back.length && out.every(r => back.some(b => b.toPlace === r.fromPlace)), `${out.map(r => r.id).join(', ')}; ${back.map(r => r.id).join(', ')}`);
+  for (const r of back) {                                                        // he comes in at the road's speed: a red he could not stop for would be driven through
+    const J = rd(`./world/routes/${r.id}.json`), x = J.pts[0] / 1000, z = J.pts[1] / 1000, h = J.hd[0] / 1e5, ux = Math.cos(h), uz = Math.sin(h), bars = [];
+    for (let i = Math.floor(x / 500) - 1; i <= Math.floor(x / 500) + 1; i++) for (let j = Math.floor(z / 500) - 1; j <= Math.floor(z / 500) + 1; j++) {
+      if (!IX.tiles.some(t => t[0] === i && t[1] === j)) continue;
+      for (const m of rd(`./world/tiles/${i}_${j}.json`).m || []) if (m[0] === 3) for (let q = 2; q + 3 < m.length; q += 2) for (let k = 0; k <= 10; k++) { const X = i * 500 + (m[q] + (m[q + 2] - m[q]) * k / 10) / 100 - x, Z = j * 500 + (m[q + 1] + (m[q + 3] - m[q + 1]) * k / 10) / 100 - z, on = X * ux + Z * uz; if (on > -3 && Math.abs(Z * ux - X * uz) < 4) bars.push(on); }
+    }
+    const first = Math.min(...bars, 1e9);
+    ok(`${r.id}: he comes in past a crossing, not into one: no crosswalk within 60 m before him, the first light 100 m off or more`, first > 60 && (!J.ctl.length || J.ctl[0][0] >= 100), `the first crosswalk ${first < 1e9 ? first.toFixed(0) + ' m on' : 'none near'}, the first line ${J.ctl.length ? J.ctl[0][0] + ' m' : 'none'}`);
+  }
   for (const r of out) {
     const J = rd(`./world/routes/${r.id}.json`), n = J.pts.length / 2, x = J.pts[2 * n - 2] / 1000, z = J.pts[2 * n - 1] / 1000, h = J.hd[n - 1] / 1e5, tiles = new Set(IX.tiles.map(t => t[0] + '_' + t[1]));
     const seen = []; for (let d = 0; d <= 700; d += 50) seen.push(tiles.has(Math.floor((x + Math.cos(h) * d) / 500) + '_' + Math.floor((z + Math.sin(h) * d) / 500)));

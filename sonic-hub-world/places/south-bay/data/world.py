@@ -3766,9 +3766,11 @@ ROUTES = make_routes(region_places())
 # The drive leaves by the road its row in driving.json names (`edge`, a stage: a guess — no picture says which way he took) where that road
 # crosses the edge of the ground nearest the place; it ends EDGE_SEE m before the edge, so that he never sees where the ground stops, still at the
 # road's speed: the page changes to the place's scene there (engine/world/app.js, `edge`). The way back begins EDGE_IN m inside.
-EDGE_SEE, EDGE_IN = 800.0, 120.0
-def edge_point(W, roads, test, point, out, inside):
-    """→ the node (its x, z) the drive ends at (out) or begins at: along the ways that pass `test`, from where they cross the edge nearest `point`"""
+EDGE_SEE, EDGE_IN, EDGE_STOP = 800.0, 120.0, 100.0
+def edge_point(W, roads, test, point, out, inside, S=None):
+    """→ the node (its x, z) the drive ends at (out) or begins at: along the ways that pass `test`, from where they cross the edge nearest
+    `point`; and where on the road it begins (else None): it begins at the road's speed, so not in a signal's crossing nor so near before
+    one that he could not stop for its red (EDGE_STOP), but past it, clear of its crosswalk (Hawthorne Boulevard's first at the edge)"""
     nxt, prv = collections.defaultdict(list), collections.defaultdict(list)
     for r in roads:
         if not via_test(test, r): continue
@@ -3778,14 +3780,30 @@ def edge_point(W, roads, test, point, out, inside):
     on = lambda n: inside(*W.xz[n]); far_ = lambda n: math.hypot(W.xz[n][0] - point[0], W.xz[n][1] - point[1])
     cross = [(far_(b), a, b) for a in nxt for b in nxt[a] if (on(a) and not on(b) if out else on(b) and not on(a))]
     if not cross: raise SystemExit('the road %s does not cross the edge of the baked ground' % (test,))
-    _, a, b = min(cross); n, was, go, left = (a, b, prv, EDGE_SEE) if out else (b, a, nxt, EDGE_IN)
+    _, a, b = min(cross); n, was, go, left = (a, b, prv, EDGE_SEE) if out else (b, a, nxt, EDGE_IN); trail = []
     while left > 0:
         cand = [m for m in go[n] if m != was]
         if not cand: raise SystemExit('the road %s ends %.0f m short of what is wanted from the edge' % (test, left))
         to = lambda q, o: unit(W.xz[q][0] - W.xz[o][0], W.xz[q][1] - W.xz[o][1]); u = to(n, was)
         m = max(cand, key=lambda q: to(q, n)[0] * u[0] + to(q, n)[1] * u[1])       # (on along the same roadway: the straightest of what follows)
-        left -= math.hypot(W.xz[m][0] - W.xz[n][0], W.xz[m][1] - W.xz[n][1]); was, n = n, m
-    return W.xz[n]
+        left -= math.hypot(W.xz[m][0] - W.xz[n][0], W.xz[m][1] - W.xz[n][1]); trail.append((n, was)); was, n = n, m
+    begin = None
+    if S is not None and not out:
+        step = lambda m, w: max((q for q in nxt[m] if q != w), key=lambda q: sum(a * b for a, b in zip(unit(W.xz[q][0] - W.xz[m][0], W.xz[q][1] - W.xz[m][1]), unit(W.xz[m][0] - W.xz[w][0], W.xz[m][1] - W.xz[w][1]))), default=None)
+        leg = lambda p, q: math.hypot(W.xz[q][0] - W.xz[p][0], W.xz[q][1] - W.xz[p][1]); d = 0.0; m, w = n, was
+        while d > -60.0 and trail: d -= leg(w, m); m, w = trail.pop()                 # (from a little before it: it may lie in a crossing whose point is behind him)
+        while d < EDGE_STOP:                                                      # (d: how far on from where he begins the node m is)
+            q, ji = step(m, w), S['jat'].get(m)
+            if q is None: break
+            if ji is not None and S['junctions'][ji]['signal']:
+                r = next(r for r in roads if m in r['nd'] and q in r['nd'] and abs(r['nd'].index(m) - r['nd'].index(q)) == 1); k = r['nd'].index(m); sgn = 1 if r['nd'].index(q) > k else -1; l = S['legat'].get((r['ri'], k, sgn))
+                past = (max(l['lineD'], l['lineA']) if l else 0.0) + 6.0
+                if d + past > 0:
+                    a, b, left = m, q, past                                       # (so far on along the road's nodes: the arm may go on in the next way)
+                    while b is not None and left > leg(a, b) - 4.0: left -= leg(a, b); a, b = b, step(b, a)
+                    u = unit(W.xz[b][0] - W.xz[a][0], W.xz[b][1] - W.xz[a][1]) if b is not None else (0.0, 0.0); left = max(0.0, left); n, d, begin = a, -past, (W.xz[a][0] + u[0] * left, W.xz[a][1] + u[1] * left)
+            d += leg(m, q); w, m = m, q
+    return W.xz[n], begin
 
 # ── a place from one line (atlas level 1: its point `at` [lat, lon], no spot): where the car stands and where he stands ──
 # The rule of the streets' own kerbside parking (streets.py: S['sides'], the kerb's stretches with a walk behind them —
@@ -5087,8 +5105,8 @@ def main():
             if spec.get('edge'):                                                    # (B3)
                 P_ = next(p for p in ATLAS['places'] if p['id'] == spec['edge_to']); out_ = spec['edge'] == 'out'
                 within_ = lambda x, z: bounds[0] < x < bounds[1] and bounds[2] < z < bounds[3] or any(a <= x <= b and c <= z <= d for a, b, c, d in MORE_BOXES)
-                e_ = edge_point(W, roads, spec['edge_road'][0], xz_of(P_['far']['point']), out_, within_); spec['b' if out_ else 'a'] = e_
-                if not out_: spec['begin'] = e_
+                e_, b_ = edge_point(W, roads, spec['edge_road'][0], xz_of(P_['far']['point']), out_, within_, S); spec['b' if out_ else 'a'] = e_
+                if not out_: spec['begin'] = b_ or e_
                 print(' route %s: %s the ground at (%.0f, %.0f)' % (spec['id'], 'leaves' if out_ else 'comes onto', *e_), flush=True)
             for k in ('a', 'b'):
                 if spec.get(k) is None: la, lo = spec[k + '_ll']; spec[k] = ((lo - LON0) * KX, -(la - LAT0) * KZ)
