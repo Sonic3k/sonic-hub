@@ -210,10 +210,11 @@ export function makeTraffic(o = {}) {
   function file() { grid.clear(); for (const c of cars) { const k = Math.floor(c.x / CELL) * 65536 + Math.floor(c.z / CELL); let g = grid.get(k); if (!g) grid.set(k, g = []); g.push(c); } }
   /** → { h, g: metres free before c's bumper, u: h's speed along c's way } or null */
   function bodily(c) {
+    if (c.stood > 5) c.thin = time + 3;                                              // (five seconds stood: it keeps less room, and goes on with that — it moved 5 cm at a time, five seconds between, while its room was measured wide again at each)
     const reach = Math.min(96, c.v * c.v / 7 + c.v * 1.2 + 9), n = Math.ceil(reach / CELL), gx = Math.floor(c.x / CELL), gz = Math.floor(c.z / CELL), ca = Math.cos(c.a), sa = Math.sin(c.a), q = c.way[c.k]; let best = null;
     for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const h of grid.get((gx + i) * 65536 + gz + j) || []) {
       if (h === c || h.way[h.k] === q || Math.abs(h.y - c.y) > 2.5) continue; const dx = h.x - c.x, dz = h.z - c.z, f = dx * ca + dz * sa, l = -dx * sa + dz * ca; if (f < -2 || f > reach + 4 || Math.abs(l) > 5 + f * 0.75) continue;
-      const ha = Math.cos(h.a), hs = Math.sin(h.a), near = (c.wide + h.wide) / 2 + (c.stood > 5 ? 0.02 : 0.12 + 0.6 * Math.abs(ha * sa - hs * ca)); let hit = null;
+      const ha = Math.cos(h.a), hs = Math.sin(h.a), near = (c.wide + h.wide) / 2 + (c.thin > time ? 0.02 : 0.12 + 0.6 * Math.abs(ha * sa - hs * ca)); let hit = null;
       for (const t of h.v > 0.6 && !h.lets.has(c.id) ? AHEAD : NOW) {                                      // where it is, and where it will be
         let X = h.x, Z = h.z, A = ha, S = hs; if (t) { let k = h.k, e = h.s + h.v * t; while (k + 1 < h.way.length && e > h.way[k].len) { e -= h.way[k].len; k++; } if (!h.way[k].lane && h.way[k].from.kind && h.go !== h.way[k] && k > h.k) break; at(h.way[k], e, p2); X = p2.x; Z = p2.z; A = Math.cos(p2.a); S = Math.sin(p2.a); }
         for (const o of BODY) { const x = X + A * o * h.half, z = Z + S * o * h.half; let d = Math.hypot(x - c.x, z - c.z), k = c.k, e = c.s + d; if (d < c.half * 0.8 && (x - c.x) * ca + (z - c.z) * sa < c.half * 0.4) continue; while (k + 1 < c.way.length && e > c.way[k].len) { e -= c.way[k].len; k++; } at(c.way[k], e, p2); const vx = x - p2.x, vz = z - p2.z, cx = Math.cos(p2.a), cz = Math.sin(p2.a); if (Math.abs(-vx * cz + vz * cx) > near || Math.abs(vx * cx + vz * cz) > 2.5) continue;
@@ -251,7 +252,9 @@ export function makeTraffic(o = {}) {
   const ghost = {};
   /** two hold each other fast, each with its nose in what the other must cross: h stands and has given way — may c pass it, at a walk, body by body? h stays where it is while c does */
   function past(c, h, s, v) {
-    if (h.v > 0 || v > 1.8 || h.stood < 3 || !(gives(h, c) || (h.why === 'line' && h.no && !gives(c, h)))) return false;   /* (it lets c go first, or stands at its line and may not go: whose nose is near the way there is no reason to stand in the crossing for as long as that one's light is red, if there is room past it) */ for (let d = 0; d <= 10; d += 0.2) if (touch(bodyAt(c, s + d, ghost), h, 0.12)) { h.give = null; c.give = [h.id, time + 10]; return false; }   // (the whole way past it, not a part; if it cannot, the other tries)
+    if (h.v > 0 || v > 1.8 || h.stood < 3 || !(gives(h, c) || (h.why === 'line' && h.no && h.gate && h.gate.k === h.k && h.gate.to < 2.5 && !gives(c, h)))) return false;   /* (it lets c go first, or stands AT its line and may not go: whose nose is near the way there is no reason to stand in the crossing for as long as that one's light is red, if there is room past it) */
+    const m = c.stood > 6 || c.tight > time ? 0.05 : 0.12; for (let d = 0; d <= 10; d += 0.2) if (touch(bodyAt(c, s + d, ghost), h, m)) { h.give = null; c.give = [h.id, time + 10]; return false; }   // (the whole way past it, not a part; if it cannot, the other tries. Two that stood six seconds side by side where two lanes become one take less room: 12 cm there were, and neither went)
+    if (m < 0.1) c.tight = time + 4;
     h.hush = c.walk = time + 0.3; return true;
   }
   /** may c be at s going at v? */
@@ -320,8 +323,11 @@ export function makeTraffic(o = {}) {
   }
   /** how far ahead on its way car c first meets him → { g: metres free, u: his speed along it } or null */
   function meetsHim(c) { let b = null; for (const h of hims) { const m = meetsOne(c, h); if (m && (!b || m.g < b.g)) b = m; } return b; }
+  /** he stands at c's side, and the room there is less than one keeps driving by: can c's body, as it turns, go on past him? (side by side at a line, he half in the lane he was going over to: c waited for him and he for c, for ever) */
+  function slips(c, him) { for (let d = 0; d < 2 * (c.half + him.half) + 5; d += 0.25) if (touch(bodyAt(c, c.s + d, ghost), him, 0.06)) return false; return true; }
   function meetsOne(c, him) {
     const most = Math.min(90, c.v * c.v / 4 + c.v * 2.5 + 12), far = most + 6 + (him.ahead && him.ahead.length ? Math.hypot(him.ahead[him.ahead.length - 1][0] - him.x, him.ahead[him.ahead.length - 1][1] - him.z) : 0); if ((him.x - c.x) ** 2 + (him.z - c.z) ** 2 > far * far || Math.abs((him.y || 0) - c.y) > 3) return null;
+    if (!him.foot && him.v < 0.3 && (c.stood > 3 || c.slip > time) && slips(c, him)) { c.slip = time + 2; return null; }
     const C = circles(him), still = him.v < 0.3 && !him.foot; let k = c.k, s = c.s, d = 0, best = null;
     const along0 = (him.x - c.x) * Math.cos(c.a) + (him.z - c.z) * Math.sin(c.a), with_ = Math.cos(him.a - c.a) > 0.85 && !him.foot;   // (side by side, the one way: who is in front has the way, the other falls in behind — he the same, aheadOf)
     const far_ = with_ && along0 > 0 ? Math.max(most, 140) : most; let by = false;
@@ -346,10 +352,16 @@ export function makeTraffic(o = {}) {
     for (const c of cars) {
       if ((c.x - x0) ** 2 + (c.z - z0) ** 2 > (reach + 60) ** 2 || Math.abs(c.y - y) > 3) continue;
       const ca = Math.cos(c.a), sa = Math.sin(c.a), away = off_(bb, c.x, c.z);
+      if (away < 6 && c.v < 1.5) {                                                    // (one that stands or creeps: his own body is laid along his way and tried against its body — a nose out in the crossing is a corner, and he turns past it: the circles below let him touch it, 8 cm at Nash St × Mariposa Ave)
+        const m = touch({ x: x0, z: z0, a: path[0][2], y: c.y, half, wide }, c, 0.2) ? 0.02 : 0.2; for (const [x, z, a, d] of path) { if (d > 40) break; if (d > 0.3 && touch({ x, z, a, y: c.y, half, wide }, c, m)) { all.push({ g: Math.max(0, d - 1.2), v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }); break; } }
+      }
       if (away < 6) for (const [n, [x, z, a, d]] of path.entries()) {
         const ax = Math.cos(a), az = Math.sin(a); let hit = null;
         for (const e of [-c.half + 0.9, 0, c.half - 0.9]) { const px = c.x + ca * e, pz = c.z + sa * e, along = (px - x) * ax + (pz - z) * az, l = -(px - x) * az + (pz - z) * ax; if (Math.abs(along) < 0.8 && Math.abs(l) < (wide + c.wide) / 2 + 0.25 + (l * sw[n] < 0 ? Math.abs(sw[n]) : 0)) hit = Math.min(hit ?? 1e9, along - 0.9); }
-        if (hit !== null) { if (d < half - 1 && hit < 0) continue; all.push({ g: d + hit - half, v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }); break; }
+        if (hit !== null) { if (d < half - 1 && hit < 0) continue;
+          const sn = Math.sin(c.a - a), l0 = -(c.x - x) * az + (c.z - z) * ax, gone = ((wide + c.wide * Math.abs(Math.cos(c.a - a))) / 2 + c.half * Math.abs(sn) + 0.4 - l0 * Math.sign(sn)) / Math.max(0.05, Math.abs(sn));      // (gone: how far it has to go to be out of his way)
+          if (c.v * Math.abs(sn) > 1.5 && (c.acc >= 0 || c.v * c.v / (-2 * c.acc) > gone + 3) && (d - half) / Math.max(1.5, v) > gone / c.v + 0.7) break;   /* (it crosses, and will be gone from his way before he is there: at Crenshaw × Redondo Beach Blvd he stood on the brake 50 m before one that turned across, which had left his lane a second and a half later) */
+          all.push({ g: d + hit - half, v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }); break; }
       }
       // its way crosses his further on: whoever is there first goes
       if (c.v > 0.4) { let k = c.k, s = c.s, q = 0; const go = Math.min(Math.cos(c.a - path[0][2]) > 0.85 ? 140 : 70, c.v * 5); for (let d = 0; d < go; d += 1.5, s += 1.5) { while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) { q = 1; break; } } if (q) break; if (!c.way[k].lane || k > c.k) { const w = c.way[k]; if (w.lane === false && w.from.kind && c.go !== w && c.way[c.k] !== w) break; } at(c.way[k], s, p2); if (d < c.half) continue; const w_ = off_(bb, p2.x, p2.z); if (w_ > 5) { const j = Math.floor(w_) - 4; d += j; s += j; continue; } let met = false;
@@ -415,8 +427,8 @@ export function makeTraffic(o = {}) {
     }
     whoseTurn();
     /* who stands because of whom, along the row of them to its head: one whose nose is out over a line in another road's way is itself what all of them wait for — it goes, whoever's turn it is */
-    for (const c of cars) c.blocks = false;
-    for (const c of cars) { c.root = null; if (c.stood < 2) continue; let h = c, by = false; for (let n = 0; n < 12; n++) { const b = h.body && h.body.g < GAP + 1 && h.body.h.v < 0.3 ? h.body.h : h.why === 'claim' && h.by && h.by.v < 0.3 && gives(h, h.by) ? h.by : null, o = b || (h.ahead && h.ahead.v < 0.3 && h.why === 'next' ? h.ahead : null); if (!o || o === c || (h.gate && h.why === 'line')) break; by = !!b; h = o; }   /* (… whose body is in its way, or whose road it lets go first) */ if (h !== c) { c.root = h; if (by && h.stood > 2 && h.gate && h.why === 'line') h.blocks = true; } }
+    for (const c of cars) c.blocks = c.freed > time;                                    // (for two seconds once it is said: said anew at each step it was so at every other one, for it had no reason left to stand at its line at the ones between — and never moved)
+    for (const c of cars) { c.root = null; if (c.stood < 2) continue; let h = c, by = false; for (let n = 0; n < 12; n++) { const b = h.body && h.body.g < GAP + 1 && h.body.h.v < 0.3 ? h.body.h : h.why === 'claim' && h.by && h.by.v < 0.3 && gives(h, h.by) ? h.by : null, o = b || (h.ahead && h.ahead.v < 0.3 && h.why === 'next' ? h.ahead : null); if (!o || o === c || (h.gate && h.why === 'line')) break; by = !!b; h = o; }   /* (… whose body is in its way, or whose road it lets go first) */ if (h !== c) { c.root = h; if (by && h.stood > 2 && h.gate && h.why === 'line') { h.blocks = true; h.freed = time + 2; } } }
     for (const c of cars) if (c.stood > 3 && (c.id + tick) % 10 === 0 && !clear(c, c.s + 0.25, 0.5) && c.by.stood > 3 && !gives(c.by, c)) c.give = [c.by.id, time + 10];   // (it stands, and could not go if it would: whoever's road it is goes past it)
     for (const c of cars) {
       const q = c.way[c.k], look = c.look, lim = Math.max(0.5, mostAt(q, c.s) * (q.lane ? c.style : 1)); let a = PULL * (1 - (c.v / lim) ** 4), d = -c.s, lead = null;
