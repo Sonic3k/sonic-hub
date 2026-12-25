@@ -108,7 +108,7 @@ royal palms with white feet and what was planted round them, the beds of dark re
 | `line dash .12 s:v …`, `crosses s:v …` | painted lines; crosses of ochre tiles in the walk |
 | `way s:v:v …`, `move s:v s:v`, `path half s:v …`, `halt 2013-2013 s:v …` | the map's ways the traffic follows: how wide its roadway is here, a knot moved, a way laid, a way nobody drove in those years |
 | `without 738-1262 4:20`, `go one 4.6 s:v …`, `go two 4 s:v …` | the map's ways that run wholly in there are none (`any`: whatever they are called); a roadway the map has not, half as wide as that, one way as it is written or both |
-| `step 761-1117 @8.72 h=.42 w=.3`, `stairs 1123.6-1119.4 @8.7-10.3` | the ground to the right lies lower (`make/relief.py`): the wall that holds the left, the stone on it; a flight along it, from its foot to its head |
+| `step 761-1117 @8.72 h=.42 w=.3`, `stairs 1123.6-1119.4 @8.7-10.3` | the ground to the right lies lower (`make/relief.py`): the wall that holds the left, the stone on it (`h=0`: no stone, the ground only breaks off there, `w` how high over it lies what is on it: at a gap, at the wall's ends); a flight along it, from its foot to its head |
 | `rail` `hedge` `shrubs` `rim` (a hedge a foot high) `kerb` (red and white) `bed` (red leaves) `bedg` (green, red flowers over it) `trans` (a transformer between two poles) | what runs along a line |
 | `poles s:v …`, `lamps two s:v …` | concrete poles with their cables, in the order they are wired; lamps: `arm` `two` `globe` `mast` |
 | `tree 45.6 bang-non 7 @2 2016-`, `felled 33-48 v:v`, `round s v r` | a tree: kind, height, distance (`lime`: its foot whitewashed, `lime=-2015`: until then); where the city's own go; a ring round a trunk |

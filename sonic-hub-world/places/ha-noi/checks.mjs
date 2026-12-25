@@ -92,7 +92,7 @@ const walkTo = (page, pts) => page.evaluate(async pts => {
   { await page.evaluate(() => window.__world.walker().setPose(23.4, -11.88, 2, 180, -6)); const r = await walkTo(page, [[23.6, 6], [24.6, 18.1], [28.6, 18.2], [31.6, 18.2]]); ok('down the street and in at the gate of lane 49', r.length === 4 && r[3].d < 0.6, JSON.stringify(r.map(q => [q.to, q.d, q.feet]))); }
   // (the estate's own drawing of it, or, once the streets stand, the one on its plot there: buildings/lotte)
   { const own = lotte.map(l => l[0]), its = lotte.map(l => l[2]); ok('no Lotte tower in 2008, a stump in 2011, higher in 2012, up in 2013', !own[0] && !its[0] && lotte.slice(1).every(l => l[0] !== !!l[2]) && lotte[1][1] < lotte[2][1] && lotte[2][1] < lotte[3][1] && lotte[3][1] === 1, JSON.stringify(lotte)); }
-  /* what goes by on the street, the city's own traffic: all of it moves, meets none of the others and goes round whoever stands there; the estate's few riders stay away */
+  /* what goes by on the street, the city's own traffic (in a minute some six to seventeen pass that spot, as the dice fall): all of it moves, meets none of the others and goes round whoever stands there; the estate's few riders stay away */
   const by = await page.evaluate(async () => {
     const W = window.__world, S = W.site('pho'), R = W.site('van-bao').round, at = [23.1, 2]; W.walker().setPose(at[0], -11.88, at[1], 0, -4); for (let n = 0; n < 1500 && !(S.city && S.city.things.some(t => t.driving)); n++) { W.step(0.03); await new Promise(r => setTimeout(r, 10)); }
     const D = S.city.things.find(t => t.driving).driving, seen = new Set(), was = new Map(); let near = 9, met = 9, still = 0; await R.more('xe');
@@ -103,7 +103,7 @@ const walkTo = (page, pts) => page.evaluate(async pts => {
     }
     return { seen: seen.size, near: +near.toFixed(2), met: +met.toFixed(2), still, riders: R.sets.get('xe').g.nodes.filter(n => n.userData.node.kind === 'ride' && n.visible).length, all: S.city.things.find(t => t.driving).stats.on };
   });
-  ok('the street is alive: they go by, clear of each other and of him, none stands still for good; the estate\'s own riders are away', by.seen >= 8 && by.near > 0.2 && by.met > -0.02 && by.still === 0 && by.riders === 0, JSON.stringify(by));
+  ok('the street is alive: they go by, clear of each other and of him, none stands still for good; the estate\'s own riders are away', by.seen >= 4 && by.near > 0.2 && by.met > -0.02 && by.still === 0 && by.riders === 0, JSON.stringify(by));
   /* a dot and its card */
   const dot = await page.evaluate(() => { const W = window.__world; W.footTo(0.9, -5.6, 330, -10); W.step(0.02); W.renderOnce(); const h = W.walker().hot().find(d => d.id === 'lan-can'); return h && { p: W.walker().project(...h.pos), shown: h.shown }; });
   ok('the dots stand on the gallery', dot && dot.shown, JSON.stringify(dot));
