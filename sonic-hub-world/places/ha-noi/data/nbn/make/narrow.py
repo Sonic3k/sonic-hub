@@ -1,6 +1,6 @@
-"""python3 narrow.py : what became of the plots of Liễu Giai when the street was read again off the pictures, front by front (data/city/drawn/lieu-giai.txt, doi-can-tay.txt): from 2003 on only the crossing with Đội Cấn, the middle south of
-Phan Kế Bính and the flyover are still theirs. The nets lose what lies outside those rings (l310 → m310, l314 → m314), and the crossing's own trees go out of its sets: the city's stand in their places (buildings/lieu-giai/index.js: TREES).
-Run once, on world/b; a second time it finds nothing to do."""
+"""python3 narrow.py : what became of the plots of Liễu Giai when the street was read again off the pictures, front by front (data/city/drawn/lieu-giai.txt, doi-can-tay.txt, nga-tu-*.txt): from 2003 on only the middle south of Phan Kế Bính and
+the flyover are still theirs. The nets lose what lies outside those rings (l310 → m310, l314 → m314); the flyover loses the ground it stood on and three piers. Run once, on world/b, with the files allnets.py and ship.py put there (l310, l314 are
+not kept in the repo)."""
 import sys, os, gzip, struct, json, re, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); W = HERE + '/../../../world/b/'; sys.path[:0] = [HERE + '/../../../../van-bao-507/data/make', HERE + '/../../city/make']
 import refit as RF, halve as HV; from matplotlib.path import Path
