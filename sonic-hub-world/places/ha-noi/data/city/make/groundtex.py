@@ -1,4 +1,4 @@
-"""python3 groundtex.py : what the city's ground wears, 16 cells of 512 (4 a row), each 3 m square and without an edge → ../kit/ground.webp
+"""python3 groundtex.py : what the city's ground wears, 16 cells of 512 (4 a row), each 3 m square and without an edge → ../kit/ground.png (groundmore.py and groundstreet.py go on from it; the last writes the page's file)
 0 roadway 1 walk 2 alley 3 median 4 – 5 green 6 square 7 rails' bed 8 yards 9 kerb 10 painted line 11 a wide unevenness (37 m)
 12 … 15 other walks, a street its own (tiles.py: PAVE): six-sided blocks of cement, interlocking zigzag blocks, grey ribbed squares, dark red clay tiles"""
 import numpy as np, cv2; from PIL import Image
@@ -41,5 +41,5 @@ wear = np.clip(1.25 - .55 * np.abs(noise(24, 120, 81, .5)) - .25 * np.clip(mid, 
 for i, k in ((1, .36), (13, .46), (15, .42)): l = (C[i] @ np.array([.3, .59, .11]))[..., None]; C[i] = C[i] * (1 - k) + l * np.array([1.05, 1., .92]) * k      # (the dust of the street over the red ones)
 sh = np.zeros((4 * S, 4 * S, 3), np.uint8)
 for i in range(16): r, c = divmod(i, 4); q = C[i] if i == 11 else enc(np.clip(C[i], 0, 1)); sh[r * S:(r + 1) * S, c * S:(c + 1) * S] = (np.clip(q, 0, 1) * 255 + .5).astype(np.uint8)
-Image.fromarray(sh).save('/home/claude/hn/kit/ground.webp', quality=80, method=6); Image.fromarray(cv2.resize(sh, None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA)).save('/tmp/ground.jpg', quality=88)
-import os; print(os.path.getsize('/home/claude/hn/kit/ground.webp'))
+Image.fromarray(sh).save('/home/claude/hn/kit/ground.png'); Image.fromarray(cv2.resize(sh, None, fx=.6, fy=.6, interpolation=cv2.INTER_AREA)).save('/tmp/ground.jpg', quality=88)
+

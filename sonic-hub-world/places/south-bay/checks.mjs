@@ -476,6 +476,12 @@ const footHelpers = () => {
         if (hard.every(s => T.segGap(p0, p1, s) > 0.45)) return { p0, p1, heading: alongZ ? 180 : 90 };
       }
     }
+    // (a walk askew to the axes is a row of small rectangles, none of them that long: a stretch over several of them, inside them all the way)
+    for (const a of area) for (let h = 0; h < 360; h += 3) {
+      const p0 = [(a[0] + a[2]) / 2, (a[1] + a[3]) / 2], d = [Math.sin(h * Math.PI / 180), -Math.cos(h * Math.PI / 180)], p1 = [p0[0] + d[0] * len, p0[1] + d[1] * len]; let inside = true;
+      for (let t = 0; t <= len + 0.5 && inside; t += 0.1) inside = T.inArea(area, p0[0] + d[0] * t, p0[1] + d[1] * t, 0);
+      if (inside && hard.every(s => T.segGap(p0, p1, s) > 0.45)) return { p0, p1, heading: h };
+    }
     return null;
   };
   /** a solid he can walk straight at from 1.5 m off, inside the area all the way: { from, heading, solid } */
@@ -1601,7 +1607,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   // pieces of a joint: two ends at one point (a piece's end and the next one's start), or — the freeway's cross-section
   // rule on (world.py flush: each end reaches 0.3 m past the joint, so the two never share a point) — an end and a start
   // within 0.8 m of each other with no third end within 1.5 m; their edges are then compared across the end's own line
-  // (conductor, 10/12 06:53: on main's tiles this pairs the same 79 joints, 0 steps)
+  // (conductor, 10/12 06:53: on main's tiles this pairs the same 79 joints, 0 steps; a decimetre is what the tiles are written in: 3.1 − 3.0 is no step, though in binary it is a hair over 0.1)
   { const ends = new Map(), key = (x, z) => `${Math.round(x * 10)}:${Math.round(z * 10)}`, joints = [], steps = [], all = [];
     for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
       for (const e of t.f || []) { const n = (e.length - 6) >> 2; if (n < 2) continue;
@@ -1609,7 +1615,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         for (const [i, end, j] of [[0, 'start', 1], [n - 1, 'end', n - 2]]) { const p = pt(i), q = pt(j), L = Math.hypot(p.x - q.x, p.z - q.z) || 1, s = end === 'end' ? 1 : -1, k = key(p.x, p.z);
           const E = { ...p, end, ux: s * (p.x - q.x) / L, uz: s * (p.z - q.z) / L }; all.push(E); (ends.get(k) || ends.set(k, []).get(k)).push(E); } } }
     const join = (a, b, o) => { if (a.w === b.w || Math.abs(a.y - b.y) > 0.15) return; joints.push(a);   // (o: b's point across a's line, + right; 0 where the two share a point)
-      const d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o))); if (d > 0.1) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
+      const d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o))); if (d > 0.1001) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
     const cell = new Map(), ck = (x, z) => `${Math.floor(x / 5)}:${Math.floor(z / 5)}`; for (const p of all) (cell.get(ck(p.x, p.z)) || cell.set(ck(p.x, p.z), []).get(ck(p.x, p.z))).push(p);
     const around = p => { const out = []; for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) for (const q of cell.get(`${Math.floor(p.x / 5) + gx}:${Math.floor(p.z / 5) + gz}`) || []) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 1.5) out.push(q); return out; };
     for (const list of ends.values()) { if (list.length === 1) { const a = list[0]; if (a.end !== 'end') continue; const nb = around(a); if (nb.length !== 1) continue; const b = nb[0];
@@ -1862,7 +1868,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     return out;
   }, INNER0);
   const ids = A.rows.map(r => r.id), INNER = INNER0.map(q => q.id);
-  ok('atlas · a place that is only its inside has one button, "Tới đó", to its inside\'s own page on the visit nearest to the moment', INNER.length === A.inner.length && INNER.includes('seven-leaves-torrance') && A.inner.every(q => q.buttons.join() === 'Tới đó' && q.links.length === 2 && q.links.every(h => h.startsWith(`/places/${q.scene}?at=`)) && q.links.every((h, i) => h.includes(`?at=${q.visits[i].slice(0, 7)}`))), JSON.stringify(A.inner));
+  ok('atlas · a place that is only its inside has one button, "Tới đó", to its inside\'s own page on the visit nearest to the moment', INNER.length === A.inner.length && INNER.includes('long-beach') && A.inner.every(q => q.buttons.join() === 'Tới đó' && q.links.length === 2 && q.links.every(h => h.startsWith(`/places/${q.scene}?at=`)) && q.links.every((h, i) => h.includes(`?at=${q.visits[i].slice(0, 7)}`))), JSON.stringify(A.inner));
   ok('atlas · the panel: four tabs in their order, one row a place (each built place once), the words fixed', A.tabs.join('|') === 'Quanh đây|Lúc khác|Vùng khác|Ký ức' && new Set(ids).size === ids.length && A.built.every(id => ids.includes(id)) && ids.length === A.built.length && A.rows.every(r => r.buttons.every(w => (INNER.includes(r.id) ? w === 'Tới đó' : WORDS.test(w)))),
     `${A.tabs.join(' · ')}; rows: ${A.rows.map(r => `${r.name}${r.badge ? ' [' + r.badge + ']' : ''} (${r.buttons.join(', ') || '—'})`).join(' · ')}`);
   ok('atlas · never shut in: from the cabin, on foot, inside each scene and on foot in 2015 the one button opens the panel and it offers a way on', A.ways.length === 6 && A.ways.every(w => w.button && w.open && w.ways > 0 && w.years >= 2),

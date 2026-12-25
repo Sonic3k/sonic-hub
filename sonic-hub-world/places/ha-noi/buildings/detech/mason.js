@@ -28,6 +28,8 @@ export class Lot {
   }
   /** a wall from [u, v] to [u, v], left to right as one stands before it; lie: how far along the wall its picture begins */
   wall(a, b, y0, y1, o) { const w = Math.hypot(b[0] - a[0], b[1] - a[1]), z = SKIN[o.k][1] * (o.z || 1), t0 = (o.lie ?? 0) / z, t1 = t0 + w / z; this.quad([[...a, y0], [...b, y0], [...b, y1], [...a, y1]], [[t0, y0 / z], [t1, y0 / z], [t1, y1 / z], [t0, y1 / z]], o); }
+  /** a wall that is seen from both sides: its two faces stand t apart, never in one plane; far: what the other one wears, if something else */
+  thick(a, b, t, y0, y1, o, far = {}) { const w = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, e = [(b[0] - a[0]) / w * t / 2, (b[1] - a[1]) / w * t / 2], at = (p, s, k) => [p[0] + e[0] * s - e[1] * k, p[1] + e[1] * s + e[0] * k]; this.wall(at(a, -1, 1), at(b, 1, 1), y0, y1, o); this.wall(at(b, 1, -1), at(a, -1, -1), y0, y1, { ...o, ...far }); }
   /** a level face over u0 … u1, v0 … v1; down: seen from below */
   flat(u0, v0, u1, v1, y, o) { const z = SKIN[o.k][1] * (o.z || 1), P = [[u0, v1, y], [u1, v1, y], [u1, v0, y], [u0, v0, y]], T = P.map(p => (o.turn ? [p[1] / z, p[0] / z] : [p[0] / z, -p[1] / z])); if (o.down) this.quad([P[3], P[2], P[1], P[0]], [T[3], T[2], T[1], T[0]], o); else this.quad(P, T, o); }
   /** a slope: its two lower corners and its two upper ones, as one sees it from before and above; its picture runs down it. under: what its other side wears (that gets what the ground throws up: as if it looked up, by its shade) */

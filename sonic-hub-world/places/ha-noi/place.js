@@ -23,6 +23,8 @@ import * as STREETS from './streets.js';
 import { asSite, standing, eyesAt, eyeAt as ownEye } from '../../engine/city/building.js';
 import { asPlot } from '../../engine/city/plot.js';
 import { BUILDINGS } from './buildings/index.js';
+import { asQuarter } from '../../engine/city/quarter.js';
+import { QUARTERS } from './khu/index.js';
 import { DOTS, card } from './cards.js';
 import flat from '../van-bao-507/place.js';
 import stair3 from '../cau-thang-3/place.js';
@@ -108,6 +110,7 @@ export default {
     { id: 'van-bao', name: 'Khu tập thể 32 Vạn Bảo', at: [0, 0], reach: 1e5, build, walk: { area: AREA, floor, speed: 1.6, tapRange: 26, nameAt } },
     { id: 'pho', name: 'Đường phố Hà Nội', at: [0, 0], reach: 1e5, build: STREETS.build },
     ...BUILDINGS.map(b => (b.states ? asPlot({ ...b, sees: sees(b.id) }, STREETS.city, filesOf('ha-noi')) : asSite(b, STREETS.city, filesOf('ha-noi')))),                  // (states: a piece of the city that stood otherwise in other years)
+    ...QUARTERS.map(q => asQuarter(q, STREETS.city, filesOf('ha-noi'))),
   ],
   zones: STREETS.zones,
   interiors: placesOf('ha-noi').flatMap(p => (p.inside || []).filter(i => i.door && SCENES[i.scene]).map(i => ({
