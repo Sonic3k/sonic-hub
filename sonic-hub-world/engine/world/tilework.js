@@ -84,7 +84,10 @@ export function makeBuilder() {
   const TOWER = hex('#9a9d9c'), WOOD = hex('#6a5442'), WIRE = hex('#2a2a2a'), BLOCK = [0.86, 0.84, 0.8], BLOCKCAP = [0.95, 0.94, 0.9], HEDGE = hex('#4f7a42'), IVY = hex('#46703a'), BOARDS = hex('#8a6f55'), CHAIN = hex('#9a9e9c'), PICKET = hex('#f1efe8');
   const PYLON = hex('#d6c29c'), SIGNW = hex('#f2f2ee'), SIGNB = hex('#2b4a7a'), BENCH = [0.7, 0.7, 0.7], SHELTER = hex('#5b6266'), GLASSP = hex('#9fb3bd');
   const BOARD = ['#1f3a2e', '#2a2f45', '#5a2424', '#2b2b2b', '#efe8d6', '#3d4f5c'].map(hex), LETTER_LIGHT = hex('#f4f2ea'), LETTER_DARK = hex('#2a2a2a');
-  const GLYPH = {}; for (const g of "A14171731171717|B30171730171730|C14171616161714|D30171717171730|E31161630161631|F31161630161616|G14171623171715|H17171731171717|I14040404040414|J07020202021812|K17182024201817|L16161616161631|M17272121171717|N17172521191717|O14171717171714|P30171730161616|Q14171717211813|R30171730201817|S15161614010130|T31040404040404|U17171717171714|V17171717171004|W17171721212110|X17171004101717|Y17171004040404|Z31010204081631|014171921251714|104120404040414|214170102040831|331020402011714|402061018310202|531163001011714|606081630171714|731010204080808|814171714171714|914171715010212|&12182008211813|'04040800000000|-00000031000000|.00000000001212".split('|')) GLYPH[g[0]] = [0, 1, 2, 3, 4, 5, 6].map(k => +g.slice(1 + 2 * k, 3 + 2 * k));
+  /* plain capitals, no one's lettering, drawn in strokes: the lines a sign painter's brush takes, on a grid 4 wide and 6 high, y up (until the years' layers they were dots on a 5 × 7
+     grid: a tower's name was made of half-metre squares); NARROW: the ones less than 4 wide */
+  const STROKE = Object.fromEntries("A:0,0 2,6 4,0;0.7,2.1 3.3,2.1|B:0,0 0,6 2.6,6 3.6,5.4 3.6,3.8 2.6,3.2 0,3.2;2.6,3.2 4,2.5 4,0.8 2.9,0 0,0|C:4,4.8 3.2,5.8 2,6 0.8,5.6 0,4.2 0,1.8 0.8,0.4 2,0 3.2,0.2 4,1.2|D:0,0 0,6 2,6 3.4,5.4 4,4.1 4,1.9 3.4,0.6 2,0 0,0|E:4,6 0,6 0,0 4,0;0,3.1 3.3,3.1|F:4,6 0,6 0,0;0,3.1 3.3,3.1|G:4,4.8 3.2,5.8 2,6 0.8,5.6 0,4.2 0,1.8 0.8,0.4 2,0 3.2,0.3 4,1.1 4,2.8 2.2,2.8|H:0,0 0,6;4,0 4,6;0,3 4,3|I:0,0 0,6|J:3.4,6 3.4,1.4 2.6,0.2 1.4,0 0.4,0.7 0.1,1.8|K:0,0 0,6;4,6 0,2.3;1.4,3.6 4,0|L:0,6 0,0 4,0|M:0,0 0,6 2,2.2 4,6 4,0|N:0,0 0,6 4,0 4,6|O:2,6 0.7,5.5 0,4.2 0,1.8 0.7,0.5 2,0 3.3,0.5 4,1.8 4,4.2 3.3,5.5 2,6|P:0,0 0,6 2.6,6 3.8,5.4 4,4.4 3.7,3.4 2.6,2.8 0,2.8|Q:2,6 0.7,5.5 0,4.2 0,1.8 0.7,0.5 2,0 3.3,0.5 4,1.8 4,4.2 3.3,5.5 2,6;2.5,1.5 4.1,-0.2|R:0,0 0,6 2.6,6 3.8,5.4 4,4.4 3.7,3.4 2.6,2.8 0,2.8;2.2,2.8 4,0|S:3.8,4.9 3,5.8 2,6 0.8,5.7 0.2,4.7 0.6,3.6 2,3.05 3.4,2.5 3.9,1.4 3.2,0.3 2,0 0.9,0.2 0.1,1.1|T:0,6 4,6;2,6 2,0|U:0,6 0,1.7 0.7,0.4 2,0 3.3,0.4 4,1.7 4,6|V:0,6 2,0 4,6|W:0,6 1.1,0 2,4 2.9,0 4,6|X:0,0 4,6;0,6 4,0|Y:0,6 2,3 4,6;2,3 2,0|Z:0,6 4,6 0,0 4,0|0:2,6 0.8,5.4 0.2,4 0.2,2 0.8,0.6 2,0 3.2,0.6 3.8,2 3.8,4 3.2,5.4 2,6|1:0.8,4.7 2.2,6 2.2,0|2:0.2,4.6 0.8,5.6 2,6 3.3,5.5 3.8,4.4 3.4,3.2 0,0 4,0|3:0.2,5.2 1.2,6 2.7,6 3.7,5.2 3.7,4 2.6,3.2 1.4,3.2;2.6,3.2 3.9,2.3 3.9,0.9 2.8,0 1.2,0 0.1,0.9|4:3,0 3,6 0,1.8 4,1.8|5:3.7,6 0.6,6 0.3,3.2 1.6,3.8 2.9,3.6 3.9,2.5 3.8,1.1 2.8,0.1 1.4,0 0.1,0.9|6:3.5,5.5 2.3,6 0.9,5.2 0.1,3.4 0.1,1.6 0.9,0.3 2.1,0 3.4,0.5 3.9,1.8 3.3,3.1 2.1,3.5 0.9,3 0.1,1.9|7:0,6 4,6 1.4,0|8:2,3.2 0.7,3.9 0.5,5 1.3,5.9 2.7,5.9 3.5,5 3.3,3.9 2,3.2 0.4,2.3 0.1,1.2 1,0.1 3,0.1 3.9,1.2 3.6,2.3 2,3.2|9:0.5,0.5 1.7,0 3.1,0.8 3.9,2.6 3.9,4.4 3.1,5.7 1.9,6 0.6,5.5 0.1,4.2 0.7,2.9 1.9,2.5 3.1,3 3.9,4.1|&:4,0 0.9,4.4 1.1,5.6 2,6 2.8,5.4 2.6,4.2 0.3,2.2 0.2,0.9 1.2,0 2.6,0.3 4,2.4|':0,6 0,4.7|-:0,3 2.2,3|.:0,0 0,0.1| :".split('|').map(g => [g[0], g.slice(2).split(';').map(l => l.split(' ').filter(Boolean).map(q => q.split(',').map(Number)))]));
+  const NARROW = { I: 0, ' ': 1.6, "'": 0, '.': 0, '-': 2.2, 1: 2.4 }, THICK = 0.95, APART = 1.15;
 
 
   /* (A1) what stands in a walker's way: every box drawn between his shin and shoulder while KIND is set is noted here with
@@ -820,20 +823,17 @@ export function makeBuilder() {
       if (a1 - a0 < 1) return null; const am = (a0 + a1) / 2, bm = (b0 + b1) / 2;
       return { cx: am * ux - bm * uz, cz: am * uz + bm * ux, l: a1 - a0, w: b1 - b0, ux, uz, vx: -uz, vz: ux };
     }
-    /** plain capitals (a 5 × 7 font, no one's lettering) centred at c on a face looking along o, ym its middle's height, ch the letters' height */
+    /** plain capitals (STROKE) centred at c on a face looking along o, ym its middle's height, ch the letters' height; maxW: the most it may be wide */
     function letters(txt, c, o, ym, ch, maxW, col) {
-      const px = ch / 7, adv = px * 6; let s = Math.min(1, maxW / Math.max(adv, txt.length * adv - px)); const q = px * s, a = adv * s;
-      const rx = o[1], rz = -o[0], wd = txt.length * a - q, x0 = c[0] - rx * wd / 2, z0 = c[1] - rz * wd / 2, y0 = ym + 3.5 * q;
-      for (let k = 0; k < txt.length; k++) {
-        const gl = GLYPH[txt[k]]; if (!gl) continue;
-        for (let row = 0; row < 7; row++) {
-          const bits = gl[row]; let col0 = -1;
-          for (let cc = 0; cc <= 5; cc++) {
-            const on = cc < 5 && (bits >> (4 - cc)) & 1;
-            if (on && col0 < 0) col0 = cc;
-            if (!on && col0 >= 0) { const s0 = k * a + col0 * q, s1 = k * a + cc * q; flatW(x0 + rx * s0, z0 + rz * s0, x0 + rx * s1, z0 + rz * s1, y0 - (row + 1) * q, y0 - row * q, col); col0 = -1; }
-          }
+      const wide = l => NARROW[l] ?? 4, T = [...txt].filter(l => STROKE[l]), all = T.reduce((a, l) => a + wide(l) + THICK + APART, -APART), u = Math.min(ch / (6 + THICK), maxW / all), rx = o[1], rz = -o[0], y0 = ym - 3 * u, h = THICK / 2; if (!T.length) return;
+      let at = (THICK - all) * u / 2; const P = [0, 0, 0, 0, 0, 0, 0, 0];
+      for (const l of T) {
+        for (const run of STROKE[l]) for (let k = 0; k + 1 < run.length; k++) {
+          const [ax, ay] = run[k], [bx, by] = run[k + 1], L = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / L * h, dy = (by - ay) / L * h, e0 = k ? 0.45 : 1, e1 = k + 2 < run.length ? 0.45 : 1;   // (a free end as square as the stroke is thick; at a bend a little over, so that no notch shows)
+          P[0] = ax - dx * e0 + dy; P[1] = ay - dy * e0 - dx; P[2] = bx + dx * e1 + dy; P[3] = by + dy * e1 - dx; P[4] = bx + dx * e1 - dy; P[5] = by + dy * e1 + dx; P[6] = ax - dx * e0 - dy; P[7] = ay - dy * e0 + dx;
+          for (const m of [0, 1, 2, 0, 2, 3]) { const w = at + P[2 * m] * u; flat.v(c[0] + rx * w, y0 + P[2 * m + 1] * u, c[1] + rz * w, o[0], 0, o[1], col); }
         }
+        at += (wide(l) + THICK + APART) * u;
       }
     }
     /* buildings — each by its KIND (world.py / frontage.py: b[1]; 0–8 as before round 7, then 9 terraced home, 10 strip

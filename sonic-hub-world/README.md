@@ -476,7 +476,7 @@ load, and what a frame may cost is checked.
   the boards): a pitched roof is cut into rectangles over an outline square in itself (an L is two roofs), one point
   over any other; within `DETAIL_M` (60 m) of a route offered or a place of the atlas the fine parts too — doors,
   garage doors and drives, balconies, sign bands and parapets, a strip mall's covered walk, a big store's entrance —
-  and beyond only walls and roof. Names in plain letters (a 5 × 7 font of plain capitals, one plain colour a board, no
+  and beyond only walls and roof. Names in plain letters (plain capitals drawn in strokes, `tilework.js` STROKE, one plain colour a board, no
   logo): on the sign band where the map names a shop (each at its point along the front), and listed on a pylon sign
   at the way into a named centre's car park (or a car park seen with one). Beside the streets: `power=tower` and
   `power=pole` (one reading, `poles_of`, which `poles` hangs lights on), the lines' wires hung as curves (a pole with no
