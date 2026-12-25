@@ -37,10 +37,11 @@ export function floor(x, z, y) {
   if (head || door || (z > 4.9 && z <= 8.3) || z >= 10.5) at.push(TOP);
   return at.reduce((b, h) => (h <= y + 0.5 && h > b ? h : b), at[0]);
 }
-/** which room a spot is in, by the names the light's files use */
+/** which room a spot is in, by the names the light's files use (on the stair a floor begins where his feet do, 60 cm short of his eyes; in the rooms, at the floor) */
 export function room(x, y, z) {
-  if (y > TOP + 0.9) return z < 8.3 ? 'phong-nho' : z < 10.42 ? 'dau-thang-3' : 'san-vuon';
-  if (y > UP + 0.9) return z < -0.1 ? 'san' : z < 8.3 ? 'phong-dai' : z < 10.42 ? 'dau-thang' : 'phong-ba';
+  const well = z >= 8.3 && z < 10.42 ? 0.9 : 0.1;
+  if (y > TOP + well) return z < 8.3 ? 'phong-nho' : z < 10.42 ? 'dau-thang-3' : 'san-vuon';
+  if (y > UP + well) return z < -0.1 ? 'san' : z < 8.3 ? 'phong-dai' : z < 10.42 ? 'dau-thang' : 'phong-ba';
   return z < -3.1 ? 'loi-vao' : z < -0.1 ? 'san' : z < 3.85 ? 'truoc' : z < 8.3 ? 'sau' : z < 10.4 ? 'thang' : 'bep';
 }
 /** on the flight to the top floor the day from its roof comes nearer with every step: how open the eye is there lies between the two landings */

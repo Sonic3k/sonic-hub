@@ -1042,6 +1042,7 @@ Round the lake what one sees is of the day: `places/ha-noi/data/bo-ho/EVIDENCE.m
 - **Where he is set down** when he comes to a place (the atlas's `spots`) and the three metres before it stay free: nobody sits or stands there, nothing is put up, no motorbike is left (`rules.keep`).
 - **Its three doors** lead into places of their own, each made room by room with its light (`engine/rooms.js`), with an `EVIDENCE.md` and checks: `nha-ba-ngoai`, `cung-thieu-nhi`, `kem-trang-tien`.
   The head of each hour's light says room by room how far the eye opens there (`eye`) and, if it is written down, what it takes for white (`white`: `nha-ba-ngoai`); without it white stays as it is.
+  A house of several floors may say in its `plan.js` which of its parts can be seen from each room (`part`, `seen`, `sight`: `nha-ba-ngoai`, three floors); the rest is not drawn, and `sights` in its checks holds that none of it is missed.
   `tools/inside.mjs` holds what every such place has to pass.
 - `node places/ha-noi/checks-lake.mjs` walks through all of it.
 

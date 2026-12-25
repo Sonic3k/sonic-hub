@@ -44,14 +44,14 @@ def canes(k, P):
 def desertrose(k):
     """a bowl of brown clay, two bare stems out of a swollen foot, a few leaves at their tips"""
     k.lathe([(.001, 0), (.11, 0), (.12, .012), (.165, .06), (.175, .115), (.190, .122), (.190, .142), (.172, .142), (.165, .115)], 'mt#7a5644', 24); k.disc(.166, .118, 'mt#4a3b2c', 20); TO.ell(k, (0, .15, 0), (.045, .055, .045), 'mt#b8b09a', 12, 8); L = []; g = rng(4)
-    for e in ((-.06, .72, .10), (-.38, .40, -.12)): e = np.array(e); Q = cr([(0, .16, 0), e * [.35, .45, .35] + [0, .08, 0], e], 4); k.tube([tuple(q) for q in Q], list(np.linspace(.022, .009, len(Q))), 'mt#b0a890', n=8); [L.append((e, nrm(np.array([math.cos(i * 1.05), .55, math.sin(i * 1.05)])), (0, 1., 0), .085 * g.uniform(.7, 1.1), .020, i)) for i in range(8)]
+    for e in ((-.06, .72, .10), (-.38, .40, -.12)): e = np.array(e); Q = cr([(0, .16, 0), e * [.35, .45, .35] + [0, .08, 0], e], 4); k.tube([tuple(q) for q in Q], list(np.linspace(.017, .007, len(Q))), 'mt#b0a890', n=8); [L.append((e, nrm(np.array([math.cos(i * 1.05), .55, math.sin(i * 1.05)])), (0, 1., 0), .085 * g.uniform(.7, 1.1), .020, i)) for i in range(8)]
     leaves_(k, L, ('5f8f4a', '78a55a'))
 def tank(k):
-    """the water tank of ribbed steel on a block, a domed lid, a plain blue band; before it a grey pipe with its mouth to the east"""
+    """the water tank of ribbed steel on a block, a domed lid, a plain blue band; before it a grey pipe with its mouth to the west"""
     k.box(-.50, 0, -.50, .50, 1.05, .50, 'cast#c9bfa8', lm=12); pr = [(.001, 1.05), (.575, 1.05)]
     for i in range(12): y = 1.09 + i * .105; pr += [(.575, y), (.588, y + .018), (.575, y + .036)]
     k.lathe(pr + [(.575, 2.40), (.590, 2.41), (.588, 2.43), (.40, 2.555), (.20, 2.60), (.19, 2.66), (.17, 2.68), (.001, 2.69)], 'steel', 34); k.lathe([(.5905, 1.74), (.5925, 1.745), (.5925, 2.02), (.5905, 2.025)], 'gl#2a4690', 34)
-    with k.at(-.36, 0, -.92): k.tube([(0, 0, 0), (0, 2.02, 0), (.03, 2.12, 0), (.10, 2.16, 0), (.26, 2.16, 0)], .056, 'pvc', n=14, caps=False); k.tube([(.245, 2.16, 0), (.265, 2.16, 0)], .064, 'pvc', n=14); k.cyl((.262, 2.16, 0), (.264, 2.16, 0), .050, 'mt#15181a', n=14)
+    with k.at(-.02, 0, -.92): k.tube([(0, 0, 0), (0, 2.12, 0)], .056, 'pvc', n=14, caps=False); k.tube([(.19, 2.16, 0), (-.15, 2.16, 0)], .062, 'pvc', n=14); k.tube([(-.14, 2.16, 0), (-.18, 2.16, 0)], .070, 'pvc', n=14); k.cyl((-.1802, 2.16, 0), (-.1815, 2.16, 0), .053, 'mt#15181a', n=14)
 def longhouse(k, z, y0, y1, u, x0=-9., x1=9.):
     """the cream building across the way: flat pillars, a ledge under and over each row of windows, brown shutters, some open on white bars"""
     c = 'pt#e2cd9c'; face(k, 'N', z, x0, x1, c, y0=y0, y1=y1, lm=10); g = rng(8)
@@ -105,11 +105,12 @@ def terrace(k, p):
     k.box(x0, u - .02, z1, x1, u + .52, z1 + .14, 'stained#e2e2dc', lm=26, r=.012); k.box(x0, u + .94, z1 - .02, x1, u + 1.07, z1 + .16, 'yardcement#f2eee4', r=.012, lm=24)
     for i in range(29): x = x0 + .06 + i * .116; k.cyl((x, u + .52, z1 + .07), (x, u + .94, z1 + .07), .0065, 'pl#e4e1d6', n=6)
     k.cyl((x0, u + .60, z1 + .07), (x1, u + .60, z1 + .07), .007, 'pl#e4e1d6', n=6); k.cyl((x0, u + .86, z1 + .07), (x1, u + .86, z1 + .07), .007, 'pl#e4e1d6', n=6); [k.tube([(x0 + .29 + i * .464 + .085 * math.cos(t), u + .73 + .085 * math.sin(t), z1 + .07) for t in np.linspace(0, 6.283, 15)], .005, 'pl#e4e1d6', n=5) for i in range(7)]
-    # the pillar and its pot, the post, wires
+    # the pillar and its pot, the post, wires; about them the ground is bare cement
+    k.quad((.34, u + .004, z1), (x1, u + .004, z1), (x1, u + .004, 12.98 + q), (.52, u + .004, 12.98 + q), 'yardcement#d6d3ca', None, 44)
     k.box(1.22, u, 12.56 + q, 1.67, u + 1.03, 13.02 + q, 'yardcement#e6e4de', r=.012, lm=26)
-    with at(1.44, u + 1.03, 12.79 + q): k.lathe([(.001, 0), (.095, 0), (.105, .02), (.085, .05), (.10, .07), (.165, .16), (.185, .205), (.215, .215), (.215, .240), (.185, .240), (.170, .20)], 'mt#c4c2b8', 8); k.disc(.17, .205, 'mt#4a3b2c', 14); D.plantin(k, 'spider', .215, rng(5))
+    with at(1.44, u + 1.03, 12.79 + q): k.lathe([(.001, 0), (.105, 0), (.118, .012), (.112, .034), (.100, .046), (.128, .085), (.168, .150), (.190, .225), (.196, .262), (.214, .270), (.216, .298), (.190, .300), (.180, .262)], 'mt#beb7a6', 8); k.disc(.180, .262, 'mt#4a3b2c', 14); D.plantin(k, 'spider', .27, rng(5))
     k.box(1.50, u, 14.02 + q, 1.565, u + 3.2, 14.085 + q, 'mt#5a2024', r=.006, lm=0); k.cyl((1.28, u + 1.07, z1 - .06), (1.28, u + 3.0, z1 - .06), .020, 'pvc', n=8); [k.cyl(a, b, .0024, 'black', n=4) for a, b in (((1.53, u + 3.05, 14.05 + q), (-1.60, u + 2.7, z0)), ((1.53, u + 2.6, 14.05 + q), (1.60, u + 2.55, z0)), ((x0 - .1, u + 2.3, z1), (1.53, u + 2.9, 14.05 + q)))]
-    with at(1.20, u, 11.92 + q, ry=40): desertrose(k)
+    with at(1.20, u, 11.92 + q, ry=220): desertrose(k)
     # the green: at the back and the west side, as thick as the picture has it
     pots = lambda x, z, r, h, c: bigpot_(k, x, u, z, r, h, c); back = lambda x, y, z: at(x, y, z + q)
     [pots(x, z + q, r, h, c) for x, z, r, h, c in ((.32, 13.52, .19, .30, '7a5644'), (-.12, 13.92, .15, .26, '8a5a40'), (-.72, 13.62, .24, .36, 'a8a49a'), (-1.22, 12.92, .20, .28, '7a4a38'), (-.40, 12.92, .16, .24, '8f8a7c'), (.10, 12.98, .14, .22, 'a0644a'), (-1.36, 13.70, .20, .32, '6a6a64'), (.72, 13.88, .15, .24, '9a6a50'), (-1.40, 12.20, .15, .24, 'a0644a'), (-.42, 13.36, .13, .22, '8f5a44'))]
@@ -126,18 +127,18 @@ def terrace(k, p):
     with back(0, u, 0): canes(k, ((.28, 13.40, 2.10, .05, .02), (-.30, 13.52, 2.45, .16, -.05), (-1.02, 13.30, 2.30, -.10, .04), (-1.30, 13.42, 2.55, -.06, .02), (-1.18, 13.95, 2.20, .05, .0), (-.55, 13.98, 1.9, -.04, .02)))
     with at(1.03, u + .005, 14.10, rz=-20): k.box(-.024, 0, -.055, 0, .56, .055, 'mt#5a2a20', r=.003, grain='y')
     # what the picture does not show, guessed: along the parapets as far as the door
-    pots(1.45, 11.10, .14, .22, '8a5a40'); pots(1.44, 12.20, .12, .20, 'a0644a'); pots(1.40, 12.72, .18, .28, '7a4a38'); pots(-1.45, 11.02, .13, .22, '6a6a64'); pots(-1.43, 11.52, .16, .26, '7a5644'); pots(-1.42, 12.02, .13, .20, '8f8a7c'); pots(-1.44, 13.06, .14, .22, '9a6a50')
+    pots(1.45, 11.10, .14, .22, '8a5a40'); pots(1.44, 12.26, .12, .20, 'a0644a'); pots(1.42, 11.70, .18, .28, '7a4a38'); pots(-1.45, 11.02, .13, .22, '6a6a64'); pots(-1.43, 11.52, .16, .26, '7a5644'); pots(-1.42, 12.02, .13, .20, '8f8a7c'); pots(-1.44, 13.06, .14, .22, '9a6a50')
     with at(1.45, u + .20, 11.10): D.plantin(k, 'mandarin', .02, rng(12))
-    with at(1.44, u, 11.66, ry=90): herbbox(k, 61)
-    with at(1.44, u + .18, 12.20): D.plantin(k, 'spider', .02, rng(14))
-    with at(1.40, u + .25, 12.72): paperflower(k, .98, .40, 51)
+    with at(1.44, u, 12.76, ry=90): herbbox(k, 61)
+    with at(1.44, u + .18, 12.26): D.plantin(k, 'spider', .02, rng(14))
+    with at(1.42, u + .25, 11.70): paperflower(k, .98, .38, 51)
     with at(-1.45, u + .20, 11.02): umbrellas(k, .40, .20, 9, 16)
     with at(-1.43, u + .24, 11.52): bush(k, .72, .32, 48, 6, 4, .075, .024, ('5f8f3a', '74a34a', '4f7f32'), 'mt#7a6a4a', .2, .009)
     with at(-1.42, u + .18, 12.02): D.plantin(k, 'ixora', .02, rng(17))
     with at(-1.43, u, 12.56, ry=90): herbbox(k, 62)
     with at(-1.44, u + .20, 13.06): D.plantin(k, 'fern', .02, rng(18))
     with at(.76, u, z0 + .20): emptypots(k)
-    for v in ((x0 - .14, u - .1, z0, x0, u + 1.0, z1 + .2), (x1, u - .1, z0, x1 + .14, u + 1.0, z1 + .2), (x0, u - .1, z1, x1, u + 1.1, z1 + .2), (1.22, u, 12.56 + q, 1.68, u + 1.3, 13.02 + q), (-1.68, u, 12.62 + q, .56, u + 1.2, z1), (.50, u, 13.62 + q, 1.68, u + 1.0, z1), (-1.68, u, 10.86, -1.20, u + .9, 12.62 + q), (1.18, u, 10.94, 1.68, u + .9, 12.96), (.60, u, z0, 1.30, u + .3, z0 + .36)): k.solid(v[:3], v[3:])
+    for v in ((x0 - .14, u - .1, z0, x0, u + 1.0, z1 + .2), (x1, u - .1, z0, x1 + .14, u + 1.0, z1 + .2), (x0, u - .1, z1, x1, u + 1.1, z1 + .2), (1.22, u, 12.56 + q, 1.68, u + 1.3, 13.02 + q), (-1.68, u, 12.62 + q, .56, u + 1.2, z1), (.50, u, 13.62 + q, 1.68, u + 1.0, z1), (-1.68, u, 10.86, -1.20, u + .9, 12.62 + q), (1.18, u, 10.94, 1.68, u + .9, 13.10), (.60, u, z0, 1.30, u + .3, z0 + .36)): k.solid(v[:3], v[3:])
 def bigpot_(k, x, y, z, r, h, c):
     with k.at(x, y, z): k.lathe([(.001, 0), (r * .66, 0), (r * .70, .008), (r * .90, h * .55), (r * 1.00, h * .86), (r * 1.08, h * .90), (r * 1.10, h * .98), (r * 1.04, h), (r * .93, h), (r * .90, h * .88)], 'mt#' + c, 17); k.disc(r * .91, h * .88, 'mt#4a3b2c', 14)
 def roofs(k, p):
