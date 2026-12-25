@@ -273,7 +273,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
     }
     if (planting.get(id) === my) planted.set(id, rows);
   }
-  /** who stands about on such a building's ground: rows [x, z, the floor's height over the street, the way he looks (radians clockwise from north), a figure of the street's kit (street.js), hours or 0 (by day), what he wears from head to foot (street.js: PAINT; left out: as the dice fall)]; null: nobody. The squares they stand in are furnished anew */
+  /** who stands about on such a building's ground: rows [x, z, the floor's height over the street, the way he looks (radians clockwise from north), a figure of the street's kit (street.js), hours or 0 (by day), what he wears from head to foot (street.js: PAINT; left out: as the dice fall), how much of the open sky's light reaches him (left out: all; under 0.2 he stands within doors and gets no sun)]; null: nobody. The squares they stand in are furnished anew */
   async function invite(id, rows, now = true) {
     const was = guests.get(id) || []; if (rows) guests.set(id, rows); else guests.delete(id); if (!now || JSON.stringify(was) === JSON.stringify(rows || [])) return;
     const k = new Set([...was, ...(rows || [])].map(q => key(Math.floor(q[0] / TS), Math.floor(q[1] / TS)))); await Promise.all([...k].map(q => tiles.get(q)).filter(T => T && T.built).map(again));

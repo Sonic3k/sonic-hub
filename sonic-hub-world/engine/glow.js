@@ -227,15 +227,18 @@ export function glow(base, name, o = {}) {
     rooms(on) { for (const m of roomed) m.visible = m.userData.rooms.some(r => r < 0 || on[r]); },
     /** how much of its own light it shows (1: all of it) */
     dim(k) { share = k; U.uGlow.value = scale * share; },
-    /** each zone's surroundings: the room as it is now, drawn from its middle (after an hour's light has come). hide: what should not be in the picture */
-    mirror(renderer, scene, hide = []) {
+    /** each zone's surroundings: the room as it is now, drawn from its middle (after an hour's light has come). hide: what should not be in the picture.
+        only: the name of one room: its picture alone is drawn and given back (a render target, the caller's to keep and to put away), for every set that has a part of that room to `wear` */
+    mirror(renderer, scene, hide = [], only = null) {
       const pm = new THREE.PMREMGenerator(renderer), was = hide.map(x => x.visible), tone = renderer.toneMapping, sh = renderer.shadowMap.autoUpdate; hide.forEach(x => { x.visible = false; }); renderer.toneMapping = THREE.NoToneMapping;
-      for (const [id, z] of zones) {
-        if (!(z.uBox1.value.x > z.uBox0.value.x)) continue; const cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.CubeCamera(0.05, 400, cube); cam.position.copy(z.uEye0.value); const k = z.uMirror.value; z.uMirror.value = 0.6; CAP.value = 30 * z.uGlowRef.value; cam.update(renderer, scene); CAP.value = 1e6; z.uMirror.value = k;
-        const rt = pm.fromCubemap(cube.texture); if (z.env) z.env.dispose(); z.env = rt; for (const m of z.mats) { m.envMap = rt.texture; m.needsUpdate = true; } cube.dispose();
+      let one = null; for (const [id, z] of zones) {
+        if (!(z.uBox1.value.x > z.uBox0.value.x) || (only && id !== only)) continue; const cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.CubeCamera(0.05, 400, cube); cam.position.copy(z.uEye0.value); const k = z.uMirror.value; z.uMirror.value = 0.6; CAP.value = 30 * z.uGlowRef.value; cam.update(renderer, scene); CAP.value = 1e6; z.uMirror.value = k;
+        const rt = pm.fromCubemap(cube.texture); cube.dispose(); if (only) { one = rt; continue; } if (z.env) z.env.dispose(); z.env = rt; for (const m of z.mats) { m.envMap = rt.texture; m.needsUpdate = true; }
       }
-      hide.forEach((x, i) => { x.visible = was[i]; }); renderer.toneMapping = tone; renderer.shadowMap.autoUpdate = sh; pm.dispose();
+      hide.forEach((x, i) => { x.visible = was[i]; }); renderer.toneMapping = tone; renderer.shadowMap.autoUpdate = sh; pm.dispose(); return one;
     },
+    /** what shines in the room `id` returns this picture of it (one that mirror(…, id) of this set or of another drew) */
+    wear(id, texture) { const z = zones.get(id); if (z) for (const m of z.mats) { if (!m.envMap !== !texture) m.needsUpdate = true; m.envMap = texture; } },
     dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); if (!o.pics) for (const p of pics.values()) p.then(t => t.dispose(), () => {}); if (!o.pages) for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); group.removeFromParent(); },
   };
 }

@@ -17,7 +17,7 @@ def core(g):
     for a, b in ((-31.9, -6.3), (6.3, 30.4)): c, d = -25.6 - (a + 32) * .033, -25.6 - (b + 32) * .033; g.wall([(a, c), (b, d)], .52, .34, 'vo', 'dacu', G0 - .02, .07, .03); g.ribbon([(a + (b - a) * k / 16, c + (d - c) * k / 16) for k in range(17)], G0 + .55, G0 + 2.15, 'rao'); [g.box(a + (b - a) * k / 5 - .16, G0, -(c + (d - c) * k / 5) - .16, a + (b - a) * k / 5 + .16, G0 + 2.3, -(c + (d - c) * k / 5) + .16, 'sat', r=.02, skip='y', lm=0) for k in range(6)]
     for q, k in ((W1[:2], 12), (E1[:2], 12)): (a, b), (c, d) = q; b += .4; d -= .4 if q is W1[:2] else 0; g.wall([(a, b), (c, d)], .52, .34, 'vo', 'dacu', G0 - .02, .07, .03); g.ribbon([(a + (c - a) * i / k, b + (d - b) * i / k) for i in range(k + 1)], G0 + .55, G0 + 2.15, 'rao')
     for u, s, h, top in ((-3.05, .86, 5.0, 'nghe'), (.95, .86, 5.0, 'nghe'), (-6.0, .68, 3.7, 'phuong'), (3.9, .68, 3.7, 'phuong')):
-        with g.uv(0, -26.6): cotvuong(g, u, 0, 0, s, h, 'xam', ('doi3' if u < 0 else 'doi4') if s > .8 else None, top, (1, -1))
+        with g.uv(0, -26.6): cotvuong(g, u, 0, 0, s, h, 'xam', ('doi3' if u < 0 else 'doi4') if s > .8 else None, top, (1, -1), quay=(55 if u < -1 else -55) if top == 'nghe' else 45)
     for u in (-25.5, 23.5):                                        # the two "dismount" steles under their little stone roofs, on the pavement
         with g.uv(u, -30.6, ry=0): g.box(-1.0, 0, -.8, 1.0, .35, .8, 'da', r=.02, skip='y'); [g.box(sx * .78 - .12, .35, sz * .58 - .12, sx * .78 + .12, 2.0, sz * .58 + .12, 'da', skip='yY', lm=0) for sx in (-1, 1) for sz in (-1, 1)]; g.box(-.42, .35, -.10, .42, 1.75, .10, 'dabia', r=.02, skip='y', lm=10); g.box(-1.0, 2.0, -.8, 1.0, 2.16, .8, 'da', r=.02, lm=5); g.roof(1.15, .95, 2.16, 2.95, r=.7, tg=.3, lift=.18, out=.06, mat='xam', under='xam', nu=10, nv=3, ridge='voicu', rw=.12, rh=.14, tip=.2, lm=6, mep='xam')
     # ── the great gate, the walls to either side ──
@@ -47,22 +47,20 @@ def core(g):
     aovuong(g, *GIENG, y=-.48, water='nuoc', cua=(('e', 12.8), ('w', 12.8)))
     for u0, u1 in ((-15.8, -12.9), (15.2, 18.1)): g.poly(quadr(u0, 116.9, u1, 130.0), 'co', G0 + .03, .05, 'dabac', 5); g.poly(quadr(u0, 132.8, u1, 146.4), 'co', G0 + .03, .05, 'dabac', 5); [g.edge(quadr(u0 + .1, a, u1 - .1, b), .2, closed=True) for a, b in ((117.0, 129.9), (132.9, 146.3))]
     g.poly(quadr(-12.6, 113.0, -2.6, 114.6), 'co', G0 + .02, .04, 'dabac', 5); g.poly(quadr(3.4, 113.0, 15.0, 114.6), 'co', G0 + .02, .04, 'dabac', 5); g.poly(quadr(-22.0, 149.8, -5.4, 157.2), 'co', G0 + .04, .06, 'dabac', 5); g.poly(quadr(3.6, 148.8, 19.2, 156.8), 'co', G0 + .04, .06, 'dabac', 5); [g.edge(q, .2, closed=True) for q in (quadr(-21.9, 149.9, -5.5, 157.0), quadr(3.7, 148.9, 19.1, 156.6))]
-    ROW = [(23.4, 121.5, 1), (29.2, 121.5, 1), (23.8, 145.9, 1), (29.6, 145.9, 1), (-25.2, 122.6, -1), (-31.0, 122.8, -1), (-24.8, 145.2, -1), (-30.4, 145.4, -1)]; k = 0
+    ROW = [(23.4, 121.5, 1), (29.2, 121.5, 1), (23.8, 145.9, 1), (29.6, 145.9, 1), (-25.2, 122.6, -1), (-31.0, 122.8, -1), (-24.8, 145.2, -1), (-30.4, 145.4, -1)]
     for u, v, s in ROW:                                            # (they face the well: forty-one on either side)
         with g.uv(u, v, ry=-90 * s):
-            nhabia(g, 16.2, 5.0); n = 10 if abs(u) < 28 else 10; r = np.random.default_rng(int(abs(u) * 10 + v) + (7 if u < 0 else 0)); xs = np.linspace(-7.25, 7.25, n)
-            for i, x in enumerate(xs): h = 1.35 + .35 * r.random(); rua(g, x, -.25, .36, 0, h, .84 + .22 * r.random(), .17 + .06 * r.random(), .92 + .12 * r.random()); k += 1
+            nhabia(g, 16.2, 5.0)                                   # (the steles: noi.py, biada)
     for u, v, s in ((24.4, 133.8, 1), (-26.1, 134.5, -1)):
-        with g.uv(u, v, ry=-90 * s): dinhbia(g); rua(g, 0, -.1, .52, 0, 2.05, 1.32, .24, 1.25); k += 1
-    g.steles = k
+        with g.uv(u, v, ry=-90 * s): dinhbia(g)
     with g.uv(AX['dthm'], 158.1): daitrung(g, 'b_dthm', 3.35, 2.15, 2.85, 4.7, .52, 'son', 'ngoi', .95, posts=(-1.25, 1.25))
     a, b = AX['dthm'] - 3.4, AX['dthm'] + 3.4; tuongtrang(g, (a, 158.0), (-24.2, 158.05)); tuongtrang(g, (-27.4, 158.1), (-39.2, 158.2)); tuongtrang(g, (b, 157.9), (23.7, 157.4)); tuongtrang(g, (26.1, 157.35), (37.2, 156.8))
     for u in (-25.8, 24.9):
         with g.uv(u, 158.05 if u < 0 else 157.38): congvom(g, 1.2, 1.18, 2.7, .55, False)
     # ── the great court ──
     g.gface([(-16.4, 160.0), (15.9, 160.0), (15.9, 189.8), (-16.4, 189.8)], [], 'san', G0 + .015, 6)
-    with g.uv(19.5, 176.6, ry=-90): vu(g, 24.2, 7.2)
-    with g.uv(-20.0, 177.0, ry=90): vu(g, 24.2, 7.2)
+    with g.uv(19.5, 176.6, ry=-90): vu(g, 24.2, 7.2, stuff=False)
+    with g.uv(-20.0, 177.0, ry=90): vu(g, 24.2, 7.2, stuff=False)
     with g.uv(AX['db'], 194.2): daibai(g)
     with g.uv(AX['db'], 208.0): thuongdien(g)
     g.slab(-14.6, 198.9, 14.4, 201.35, 'san', G0 + .545, .5, 'dabac', 6); [g.box(u - .18, 0, -201.4, u + .18, 3.1, -198.9, 'voitrang', skip='y', lm=6) for u in (-14.5, 14.2)]

@@ -13,7 +13,7 @@ const here = f => new URL(f, import.meta.url), size = f => { try { return fs.sta
 const CEIL = { calls: 420, tris: 1.0e6 };                                         // (what a frame may cost in its courts and before its gate, the city round it)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const head = f => { const b = zlib.gunzipSync(fs.readFileSync(here('./world/b/' + f))); return JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString()); };
-const inTime = (q, d) => (!q.from || q.from <= d) && (!q.to || d <= q.to + '~'), setsOn = (B, d) => [...new Set(B.glow.map(q => (typeof q === 'string' ? { set: q } : q)).filter(q => inTime(q, d)).map(q => q.set))];
+const inTime = (q, d) => (!q.from || q.from <= d) && (!q.to || d <= q.to + '~'), setsOn = (B, d) => [...new Set(B.glow.map(q => (typeof q === 'string' ? { set: q } : q)).filter(q => inTime(q, d) && !q.near).map(q => q.set))], NEAR = vanMieu.glow.filter(q => q.near);      // (near: what one sees from close by only)
 
 /* ── the data ── */
 {
@@ -49,12 +49,19 @@ const ready = page => page.evaluate(async () => { const W = window.__world, nap 
   ok('all houses of fronts.js are found among the city\'s', await page.evaluate(async F => { const C = window.__world.site('pho').city; let n = 0; for (const [x, z] of F) { const l = await C.ask({ do: 'houses', x, z, r: 14 }); if (l.some(h => { const m = h.ring.length / 2, cx = h.ring.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b) / m, cz = h.ring.filter((_, i) => i % 2).reduce((a, b) => a + b) / m; return Math.abs(cx - x) < 0.6 && Math.abs(cz - z) < 0.6; })) n++; } return n === F.length ? true : n; }, FRONTS.map(r => [r[0], r[1]])) === true, `${FRONTS.length} houses`);
 
   /* the years */
-  const years = await page.evaluate(async days => {
+  const years = await page.evaluate(async ([days, near]) => {
     const W = window.__world, nap = ms => new Promise(r => setTimeout(r, ms)), o = {}; for (const d of days) { W.setWhen(d); for (let i = 0; i < 700; i++) { W.step(0.03); await nap(12); const want = i > 90; if (want && !W.site('pho').city.stats.busy) break; }
-      const roof = W.site('pho').city.tiles.get('10_-2'); o[d] = { tm: [...W.site('van-mieu').sets.keys()].sort().join(' '), ho: [...W.site('ho-van').sets.keys()].join(' '), day: W.site('pho').city.day, tris: roof && roof.tris }; } return o;
-  }, ['2000-05-01', '2005-06-01', '2011-02-03', '2014-02-02', '2018-10-06']);
+      const roof = W.site('pho').city.tiles.get('10_-2'); o[d] = { tm: [...W.site('van-mieu').sets.keys()].filter(k => !near.includes(k)).sort().join(' '), ho: [...W.site('ho-van').sets.keys()].join(' '), day: W.site('pho').city.day, tris: roof && roof.tris }; } return o;
+  }, [['2000-05-01', '2005-06-01', '2011-02-03', '2014-02-02', '2018-10-06'], NEAR.map(q => q.set)]);
   for (const [d, q] of Object.entries(years)) ok(`on ${d} what stands is what the dates say`, q.tm === setsOn(vanMieu, d).sort().join(' ') && q.ho === setsOn(hoVan, d).join(' ') && q.day === d, `${q.tm} · ${q.ho}`);
   ok('the houses across the street are others in 2018 than in 2005', years['2005-06-01'].tris !== years['2018-10-06'].tris);
+
+  /* what stands in the halls: there when he is near, gone when he is far, dated; its lacquer and gold return the room */
+  const seen = await page.evaluate(async l => {
+    const W = window.__world, T = () => W.site('van-mieu'), nap = ms => new Promise(r => setTimeout(r, ms)), at = async (x, z, h, when) => { if (when) W.setWhen(when); W.footTo(x, z, h, -3); for (let i = 0; i < 900; i++) { W.step(0.03); await nap(12); if (i > 60 && !W.site('pho').city.stats.busy && [...T().sets.values()].every(s => s.group.visible)) break; } for (let i = 0; i < 60; i++) { W.step(0.03); await nap(12); } W.renderOnce(); return [...T().sets.keys()]; }, o = [];
+    for (const [x, z, h, when] of l) o.push(await at(x, z, h, when)); const Z = k => { const s = T().sets.get(k), z = s && s.zones.get('thuongdien'); return !!z && z.mats.length > 0 && z.mats.every(m => m.envMap); }; await at(...l[1]); return { o, shine: Z('vm-do') && Z('vm') };
+  }, [[...place(0.2, -20), 353, '2013-06-09'], [...place(-0.2, 204.6), 353], [...place(-1.9, 277.4), 353, '2002-06-01'], [...place(-1.9, 277.4), 353, '2013-06-09'], [...place(-19.4, 133.4), 262]]);
+  const has = (i, n) => seen.o[i].includes(n); ok('what stands in the halls and the steles are there when he is near and not when he is at the gate', !NEAR.some(q => has(0, q.set)) && has(1, 'vm-do') && !has(1, 'vm-hocdo') && has(3, 'vm-hocdo') && !has(3, 'vm-do') && has(4, 'vm-bia') && !has(4, 'vm-hocdo'), seen.o.map(q => q.filter(n => NEAR.some(e => e.set === n)).join('+') || '–').join(' · ')); ok('the four bronzes stand in the academy from 2003 on', !has(2, 'vm-hoctuong') && has(2, 'vm-hocdo') && has(3, 'vm-hoctuong')); ok('lacquer and gold return the hall he stands in', seen.shine);
 
   /* what a frame costs */
   await page.evaluate(() => window.__world.setWhen('2013-06-09')); await ready(page); let worst = { calls: 0, tris: 0, at: '' }; const P = JSON.parse(fs.readFileSync(here('../../atlas/atlas.json'))).places.find(p => p.id === 'van-mieu');

@@ -1,6 +1,7 @@
 """python3 vmtex.py [name …] : what the temple wears, all of it drawn here (no photograph goes in): tex/<name>.webp, <name>_n.webp the bumps"""
 import numpy as np, cv2, sys, os
 from PIL import Image, ImageDraw, ImageFont
+from hat import hat, HAT
 OUT='tex/'; WK='/home/claude/vm/fonts/wk.ttf'
 def rng(s): return np.random.default_rng(s)
 def noise(n,cells,s,oct=4,gain=.5,ar=1):
@@ -15,6 +16,7 @@ def noise(n,cells,s,oct=4,gain=.5,ar=1):
     o/=t; return np.clip((o-o.min())/(o.max()-o.min()+1e-9),0,1)
 def hexc(h): return np.array([int(h.lstrip('#')[i:i+2],16) for i in (0,2,4)],np.float32)
 def save(name,rgb,a=None,q=90):
+    if name in HAT and a is None: k=dict(HAT[name]); q=k.pop('q'); rgb=hat(rgb,**k)
     rgb=np.clip(rgb,0,255).astype(np.uint8); im=Image.fromarray(rgb if a is None else np.dstack([rgb,np.clip(a,0,255).astype(np.uint8)])); im.save(f'{OUT}{name}.webp',quality=q,method=6); print(name,im.size,os.path.getsize(f'{OUT}{name}.webp')//1000,'kB')
 def normal(name,h,k=1.,q=88):
     """h: height in texels"""
@@ -29,7 +31,7 @@ def blocks(n,rows,cols,joint,shift=.5,s=1,wob=0.,vary=0.):
         for c in range(cols): m=(q>=e[j,c])&(q<e[j,c+1]); k[m]=c; w=(e[j,c+1]-e[j,c]); fx[m]=((q-e[j,c])/w)[m]; wd[m]=w[m]
         dx=np.minimum(fx,1-fx)*wd*W
     else: k=np.floor(u).astype(int)%cols; fx=u%1; dx=np.minimum(fx,1-fx)*W
-    dy=np.minimum(fy,1-fy)*H; d=np.minimum(dx,dy); return j*cols+k,np.clip((d-joint/2)/2.2,0,1),d,j,k
+    dy=np.minimum(fy,1-fy)*H; d=np.minimum(dx,dy); e=d+(noise(n,n//7,s+77,2)-.5)*min(joint,7)*.62-np.clip((noise(n,n//18,s+78,3)-.70)*4,0,1)*6; return j*cols+k,np.clip((e-joint/2)/1.5,0,1),d,j,k      # (edges knocked off here and there)
 def pick(ids,cols,wts,s,jit=8):
     r=rng(s); m=ids.max()+1; C=np.stack([hexc(c) for c in cols]); w=np.array(wts,float); w/=w.sum(); c=C[r.choice(len(cols),m,p=w)]+r.normal(0,jit,(m,1))+r.normal(0,jit*.35,(m,3)); return c[ids]
 T={}
