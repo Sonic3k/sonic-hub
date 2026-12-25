@@ -8,10 +8,10 @@ RL = dict(right=1, left=-1); MID = json.load(open(SRC + 'middles.json'))        
 STREETS = {  # file: its name on the map, where it begins, which side is to the right of one's way along it
     'phan-dinh-phung': ('Phố Phan Đình Phùng', (1284, -1580), dict(south=1, north=-1)), 'quan-thanh': ('Phố Quán Thánh', (2521, -2026), dict(north=1, south=-1)), 'cua-bac': ('Phố Cửa Bắc', (1985, -1789), dict(east=1, west=-1)), 'hoang-dieu': ('Đường Hoàng Diệu', None, dict(west=1, east=-1)),
     'van-bao': ('Phố Vạn Bảo', None, RL), 'van-phuc': ('Phố Vạn Phúc', None, RL), 'doi-can': ('Phố Đội Cấn', None, RL), 'kim-ma': ('Phố Kim Mã', None, RL),
-    'lieu-giai': ('Phố Liễu Giai', None, RL), 'doi-can-tay': ('Phố Đội Cấn', None, RL) }        # (Đội Cấn west of Liễu Giai has a line of its own)
-LAID = dict(road=0, walk=1, alley=2, belt=3, green=5, tiles=1, stars=1, site=2)                                               # what the ground of a street may be: the numbers of its sorts (engine/city/work.js: RISE)
-TREES = dict(zip('xa-cu sau bang bang-lang phuong hoa-sua sao-den lieu loc-vung cau-vua muong da bang-non co'.split(), range(14)))      # (bang-non: the small-leaved sort, newly planted, on three stakes; co: the fan palm)
-PAVED = {'phan-dinh-phung': 6, 'quan-thanh': 6, 'cua-bac': 0, 'hoang-dieu': 3, 'van-bao': 6, 'van-phuc': 6, 'doi-can': 6, 'kim-ma': 6, 'lieu-giai': 10, 'doi-can-tay': 6}                             # their walks, as the pictures of 2014 and 2017 have them (tiles.py: PAVE; 6: six-sided blocks of a dull red, 10: small grey squares)
+    'lieu-giai': ('Phố Liễu Giai', None, RL), 'doi-can-tay': ('Phố Đội Cấn', None, RL), 'nga-tu-lieu-giai': ('Đường Văn Cao', None, RL), 'nga-tu-kim-ma': ('Đường Nguyễn Chí Thanh', None, RL) }        # (Đội Cấn west of Liễu Giai has a line of its own; so has their crossing: it runs from Văn Cao over into Liễu Giai)
+LAID = dict(road=0, walk=1, alley=2, belt=3, green=5, tiles=1, stars=1, site=2, works=3, blocks=1); OWN_ = dict(tiles=3, stars=12, site=13, works=13, blocks=6)                                               # what the ground of a street may be: the numbers of its sorts (engine/city/work.js: RISE)
+TREES = dict(zip('xa-cu sau bang bang-lang phuong hoa-sua sao-den lieu loc-vung cau-vua muong da bang-non co tung'.split(), range(15)))      # (bang-non: the small-leaved sort, newly planted, on three stakes; co: the fan palm; tung: the pine of tiers)
+PAVED = {'phan-dinh-phung': 6, 'quan-thanh': 6, 'cua-bac': 0, 'hoang-dieu': 3, 'van-bao': 6, 'van-phuc': 6, 'doi-can': 6, 'kim-ma': 6, 'lieu-giai': 10, 'doi-can-tay': 6, 'nga-tu-lieu-giai': 10, 'nga-tu-kim-ma': 10}                             # their walks, as the pictures of 2014 and 2017 have them (tiles.py: PAVE; 6: six-sided blocks of a dull red, 10: small grey squares)
 ROOF = dict(t_villa='steep', t_hip='tin', t_tile='old', t_temple='old')
 STREETS = {f: v for f, v in STREETS.items() if os.path.exists(SRC + f + '.txt')}; tmp = '/tmp/squares.json'; C = {}
 for b in BOXES:
@@ -59,8 +59,10 @@ def parse(f):
         if not w: continue
         try:
             if w[0] == 'side': side = (STREETS[f][2][w[1]], float(w[2])); continue
+            when = years(w[1]) if w[0] in ('lay', 'area') else None      # (area 2014- belt …: ground that lay there in those years only, on top of what lies there in all of them)
+            if when: w = [w[0], *w[2:]]
             if w[0] == 'lay' and w[2] == 'front': out.append(dict(kind='lay', f=f, n=n, side=0, what=w[1], at=None, span=(float(w[3]), float(w[4])))); continue
-            if w[0] == 'lay': assert w[1] in LAID, w[1]; out.append(dict(kind='lay', f=f, n=n, side=0, what=w[1], at=run(w[2:]))); continue
+            if w[0] == 'lay': assert w[1] in LAID, w[1]; out.append(dict(kind='lay', f=f, n=n, side=0, what=w[1], at=run(w[2:]), when=when)); continue
             if w[0] == 'mouth': a, b = ([float(v) for v in q.split('-')] for q in ((w[2], w[3]) if len(w) > 3 and re.fullmatch(r'[\d.]+-[\d.]+', w[3]) else (w[2], w[2]))); q = dict(z.split('=') for z in w[3:] if '=' in z); out.append(dict(kind='mouth', f=f, n=n, side=0, m=STREETS[f][2][w[1]], near=a, far=b, to=float(q.get('to', 14)), deep=float(q['deep']) if 'deep' in q else None, r=float(q.get('r', 3)), alley='alley' in w)); continue
             if w[0] == 'line': out.append(dict(kind='line', f=f, n=n, side=0, dash=w[1] == 'dash', w=float(w[2]), at=run(w[3:]))); assert w[1] in ('dash', 'solid'), w[1]; continue
             if w[0] in ('cars', 'bikes'): a, b = (float(v) for v in w[1].split('-')); q = dict(z.split('=') for z in w[4:]); out.append(dict(kind='park', f=f, n=n, side=0, s=(a, b), car=w[0] == 'cars', v=[float(v) for v in w[2].split(':')], turn=math.radians(float(w[3])), step=float(q.get('step', 2.7 if w[0] == 'cars' else .68)), p=float(q.get('p', .85)))); continue
@@ -68,12 +70,18 @@ def parse(f):
             if w[0] == 'ends': out.append(dict(kind='ends', f=f, n=n, side=0, s=float(w[1]))); continue
             if w[0] == 'way': out.append(dict(kind='way', f=f, n=n, side=0, at=run(w[1:]))); continue
             if w[0] in RAILS: y = [years(q) for q in w[1:] if years(q)]; out.append(dict(kind='rail', f=f, n=n, side=0, hedge=RAILS.index(w[0]), at=run([q for q in w[1:] if not years(q)]), y=y[0] if y else None)); continue
+            if w[0] == 'area': assert w[1] in LAID, w[1]; out.append(dict(kind='area', f=f, n=n, side=0, what=w[1], at=run(w[2:]), when=when)); continue      # (a piece of ground by its corners, s:v each)
+            if w[0] in ('path', 'move'): out.append(dict(kind=w[0], f=f, n=n, side=0, half=float(w[1]) if w[0] == 'path' else 0, at=run(w[2 if w[0] == 'path' else 1:]))); continue
+            if w[0] == 'thing': out += [dict(kind='thing', f=f, n=n, side=0, what=w[1], at=[float(v) for v in q.split(':')]) for q in w[2:]]; continue      # (a shape of the street's own kit, s:v:which way it looks, in degrees from the way the street runs)
+            if w[0] == 'names': s_, v_ = w[1].split(':'); out.append(dict(kind='names', f=f, n=n, side=0, at=[float(s_), float(v_)], names=[(q.split('@')[0].replace('_', ' '), float(q.split('@')[1])) for q in w[2:]])); continue      # (a post with the streets' names, and which way each plate points)
+            if w[0] == 'quiet': out.append(dict(kind='quiet', f=f, n=n, side=0, at=run(w[1:]))); continue      # (round this the city puts no railings and hedges of its own between roadways)
             if w[0] == 'crosses': out.append(dict(kind='crosses', f=f, n=n, side=0, at=run(w[1:]))); continue
+            if w[0] == 'halt': out.append(dict(kind='halt', f=f, n=n, side=0, y=years(w[1]), at=run(w[2:]))); continue      # (halt 2013-2013 230:-5 …: the map's way that passes nearest to each place carried nobody in those years)
             if w[0] == 'felled': a, b = (float(v) for v in w[1].split('-')); out.append(dict(kind='felled', f=f, n=n, side=0, at=[[a, *(float(v) for v in w[2].split(':'))], [b, *(float(v) for v in w[2].split(':'))]])); continue
             if w[0] == 'round': out.append(dict(kind='round', f=f, n=n, side=0, at=[float(v) for v in w[1:3]], r=float(w[3]))); continue
             if w[0] == 'front': out.append(dict(kind='front', f=f, n=n, side=side[0], front=side[1], at=run(w[1:]))); continue
             kind = w[0] if w[0] in ('wall', 'gate', 'keep', 'tree', 'clear', 'dry') else 'house'; w = w[1:] if kind != 'house' else w; e = dict(kind=kind, f=f, n=n, side=side[0], front=side[1], v=None, y=(Y0, Y1), h=None, roof=None, around=False, b=None)
-            a, b = (w[0].split('-') + [w[0]])[:2]; e['s'] = (float(a), float(b)); w = w[1:]
+            m = re.fullmatch(r'(-?[\d.]+)(?:-([\d.]+))?', w[0]); e['s'] = (float(m[1]), float(m[2] or m[1])); w = w[1:]
             if kind == 'house': fl, h = w[0].split('/'); e.update(fl=int(fl), h=float(h), c=w[1], foot=w[2].split('+'), up=[u.split('+') for u in w[3].split(',')] if w[3] != '-' else [], top=w[4]); w = w[5:]
             elif kind in ('wall', 'gate'): e.update(part=w[0], c=w[1]); w = w[2:]
             elif kind == 'tree': e.update(tree=TREES[w[0]], h=float(w[1])); w = w[2:]
@@ -84,7 +92,7 @@ def parse(f):
                 elif q[:2] == 'b=': e['b'] = q[2:]
                 elif q[:5] == 'turn=': e['turn'] = math.radians(float(q[5:]))
                 elif q == 'around': e['around'] = True
-                elif q in ('temples', 'walk'): e[q] = True
+                elif q in ('temples', 'walk', 'stay'): e[q] = True      # (stay: a wall that stands in a roadway, and is meant to)
                 elif years(q): e['y'] = years(q)
                 else: raise ValueError(q)
             out.append(e)
@@ -104,7 +112,7 @@ def turned(st, side, t, w, d, x, z):
     """the corners of a thing that stands on another street behind a corner: from its near end its front runs w metres, turned by so much away from this street"""
     _, _, dx, dz = st.at(st.of(x, z)[0]); nx, nz = -dz * side, dx * side; c, s = math.cos(t), math.sin(t); u = (dx * c + nx * s, dz * c + nz * s); v = (nx * c - dx * s, nz * c - dz * s); A, B = (x, z), (x + u[0] * w, z + u[1] * w); back = lambda p: (p[0] + v[0] * d, p[1] + v[1] * d)
     return [B, A, back(A), back(B)] if side < 0 else [A, B, back(B), back(A)]
-gone, wgone, items, walks, dry = set(), {}, [], [], []; FR = {}; ALL = {f: parse(f) for f in S}; LAYS = {f for f in S if any(e['kind'] == 'lay' for e in ALL[f])}
+gone, wgone, items, walks, dry = set(), {}, [], [], []; FR = {}; ALL = {f: parse(f) for f in S}; LAYS = {f for f in S if any(e['kind'] in ('lay', 'area') and not e.get('when') for e in ALL[f])}
 for f in LAYS:                                                                                     # (lay walk front 78 604: from the fronts of one side to those of the other)
     R = {s: sorted(q for e in ALL[f] if e['kind'] == 'front' and e['side'] == s for q in e['at']) for s in (1, -1)}
     for e in ALL[f]:
@@ -161,9 +169,10 @@ for f, st in S.items():
 # ── a street's own ground: roadway, walks, belts, the mouths of its side streets, the lines on it, as they were measured (lay, mouth, round, line) ──
 def band(st, at):
     at = sorted(at); s0, s1 = at[0][0], at[-1][0]; Q = sorted({float(q) for q in np.arange(math.ceil(s0 / 2) * 2, s1, 2)} | {q[0] for q in at}); a, b = (np.interp(Q, [q[0] for q in at], [q[i] for q in at]) for i in (1, 2)); return Polygon([st.p(s, v) for s, v in zip(Q, a)] + [st.p(s, v) for s, v in zip(Q[::-1], b[::-1])]).buffer(0)
-def lanes(f, s): return sorted([float(np.interp(s, [q[0] for q in at], [q[i] for q in at])) for i in (1, 2)] for e in ALL[f] if e['kind'] == 'lay' and e['what'] == 'road' for at in [sorted(e['at'])] if at[0][0] <= s <= at[-1][0])
+def lanes(f, s): return sorted([float(np.interp(s, [q[0] for q in at], [q[i] for q in at])) for i in (1, 2)] for e in ALL[f] if e['kind'] == 'lay' and e['what'] == 'road' and not e.get('when') for at in [sorted(e['at'])] if at[0][0] <= s <= at[-1][0])
 soft = lambda p, by: p.buffer(by, quad_segs=6).buffer(-by, quad_segs=6)
-LAID_ = {w: unary_union([band(S[f], e['at']) for f in LAYS for e in ALL[f] if e['kind'] == 'lay' and e['what'] == w]) for w in LAID}; ROADS, WALKS, ALLEYS, MOUTHS = LAID_['road'], {f: unary_union([band(S[f], e['at']) for e in ALL[f] if e['kind'] == 'lay' and e['what'] == 'walk']) for f in LAYS}, LAID_['alley'], []
+plot_ = lambda e: band(S[e['f']], e['at']) if e['kind'] == 'lay' else Polygon([S[e['f']].p(*q) for q in e['at']]).buffer(0); laid_ = lambda w, fs=None: unary_union([plot_(e) for f in (fs or LAYS) for e in ALL[f] if e['kind'] in ('lay', 'area') and e['what'] == w and not e.get('when')])
+LAID_ = {w: laid_(w) for w in LAID}; ROADS, WALKS, ALLEYS, MOUTHS = LAID_['road'], {f: laid_('walk', [f]) for f in LAYS}, LAID_['alley'], []
 for f in LAYS:
     for e in ALL[f]:
         if e['kind'] == 'mouth':
@@ -172,7 +181,7 @@ for f in LAYS:
             else: ROADS = ROADS.union(new)
         elif e['kind'] == 'round': p = Point(S[f].p(*e['at'])); ROADS = ROADS.union(soft(ROADS.intersection(p.buffer(4 * e['r'] + 12)), e['r']).intersection(p.buffer(3 * e['r'] + 8)))
 for f in LAYS:                                                                                     # (what of the map's own roadway lies beyond the walks as they were is walk too, up to the houses that stand on it)
-    st = S[f]; R = [sorted(e['at']) for e in ALL[f] if e['kind'] == 'lay' and e['what'] == 'road']; bits = []
+    st = S[f]; R = [sorted(e['at']) for e in ALL[f] if e['kind'] == 'lay' and e['what'] == 'road' and not e.get('when')]; bits = []
     for w in C['ways']:
         if w['name'] != STREETS[f][0]: continue
         l = LineString(w['line']); q = [l.interpolate(d) for d in np.arange(0, l.length + 1.9, 2.)]; sv = [st.of(p.x, p.y) for p in q]
@@ -180,20 +189,20 @@ for f in LAYS:                                                                  
             if abs(v) < 9 and any(at[0][0] + 1 < s < at[-1][0] - 1 and at[0][0] + 1 < s2 < at[-1][0] - 1 for at in R) and a.distance(b) > .1: bits.append(LineString([a, b]).buffer(w['w'] + .5))
     WALKS[f] = unary_union([WALKS[f], *bits])
 HOLD = box(-14, -62, 40, 46); ROADS, ALLEYS = ROADS.difference(HOLD), ALLEYS.difference(HOLD); WALKS = {f: w.difference(HOLD) for f, w in WALKS.items()}       # (the estate's own ground: streets.js)
-K = unary_union([*WALKS.values(), ROADS, ALLEYS, *[LAID_[w] for w in ('belt', 'green', 'tiles', 'stars', 'site')]]); GREEN, BELT, TILES, STARS, SITE = (LAID_[w].difference(ROADS.difference(unary_union([band(S[f], e['at']) for f in LAYS for e in ALL[f] if e['kind'] == 'lay' and e['what'] == 'road']))) for w in ('green', 'belt', 'tiles', 'stars', 'site')); TILES, STARS, SITE = (g.difference(GREEN).difference(BELT) for g in (TILES, STARS, SITE)); BELT = BELT.difference(GREEN); ROADS = ROADS.difference(unary_union([BELT, GREEN, TILES, STARS, SITE])); ALLEYS = ALLEYS.difference(ROADS); GREEN = GREEN.difference(ALLEYS)
+K = unary_union([*WALKS.values(), ROADS, ALLEYS, *[LAID_[w] for w in ('belt', 'green', 'tiles', 'stars', 'site', 'blocks')]]); GREEN, BELT, TILES, STARS, SITE, BLOCKS = (LAID_[w].difference(ROADS.difference(LAID_['road'])) for w in ('green', 'belt', 'tiles', 'stars', 'site', 'blocks')); BLOCKS = BLOCKS.difference(LAID_['road']); TILES, STARS, SITE, BLOCKS = (g.difference(GREEN).difference(BELT) for g in (TILES, STARS, SITE, BLOCKS)); BELT = BELT.difference(GREEN); ROADS = ROADS.difference(unary_union([BELT, GREEN, TILES, STARS, SITE, BLOCKS])); ALLEYS = ALLEYS.difference(ROADS); GREEN = GREEN.difference(ALLEYS)
 # ── at the corners ──
 # a front is read from its own street; where it would stand in another (on a roadway of the map, or before the building line of another of the four) it ends short of that
 ROAD = [q for q in (Polygon(g['rings'][0], g['rings'][1:]).buffer(0).difference(K) for g in C['ground'] if g['ty'] == 0) if not q.is_empty] + [q for q in getattr(ROADS, 'geoms', [ROADS]) if not q.is_empty]; RT = STRtree(ROAD); LINE = {}
 for f, st in S.items():
     d = {e['side']: e['front'] - .3 for e in ALL[f] if e['side']}; Q = range(-min(40, int(min([LineString(o.l).distance(Point(st.p(0, 0))) for g, o in S.items() if g != f]))) if f == 'hoang-dieu' else 0, int(st.len), 2); far = lambda s, v: st.p(s, v) if s >= 0 else tuple(p + s * q for p, q in zip(st.p(0, v), st.at(0)[2:])); LINE[f] = Polygon([far(q, d[1]) for q in Q] + [far(q, -d[-1]) for q in reversed(Q)]).buffer(0)
-OWN = {f: unary_union([band(S[f], e['at']) for e in ALL[f] if e['kind'] == 'lay' and e['what'] == 'road']).buffer(2.5) for f in LAYS}
+OWN = {f: laid_('road', [f]).buffer(2.5) for f in LAYS}
 def taken(e, shape, by):
     t = unary_union([ROAD[i].buffer(by) for i in RT.query(shape.buffer(3), 'intersects')] + [LINE[g] for g in S if g != e['f'] and LINE[g].intersects(shape)]); return t.difference(OWN[e['f']]) if e['f'] in OWN else t      # (its own roadway was measured with its front: no need to keep clear of it)
 short, was, items = [], items, []
 for e in was:
     items.append(e)
     st = S[e['f']]; side = e['side']
-    if 'turn' in e: continue
+    if 'turn' in e or e.get('stay'): continue
     if e['kind'] == 'house':
         t = taken(e, e['poly'], 1.2)
         if e['poly'].intersection(t).area < .3: continue
@@ -220,11 +229,14 @@ for e in was:
 P2 = lambda c: [round(255 * math.sqrt(v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4)) for v in (int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))]      # (a colour as the square root of the light it gives back: rules.js)
 names = dict(parts=[], colours=[], roofs=[], boards=[]); idx = lambda k, v: names[k].index(v) if v in names[k] else (names[k].append(v), len(names[k]) - 1)[1]
 kit = {m['n'] for m in json.load(open(HERE + '/../../../world/city/kit.json'))['mods']}
+SIGNS = ('u_board', 'u_board_r', 'u_board_r', 'u_board_w', 'u_board_g', 'u_board', 'u_board_y', 'u_board_r', 'u_board_w', 'u_board')      # (u_board: a big sign whose colour nobody wrote down; u_board_b, _r, _g, _w, _y: blue, red, green, white, yellow)
 def part(p, e):
+    if p == 'u_board': p = SIGNS[(e['n'] * 7 + e['f'].__len__() * 3 + int(e['s'][0])) % len(SIGNS)]
+    p = 'u_board' if p == 'u_board_b' else p
     if p not in kit: sys.exit(f"{e['f']}.txt line {e['n']}: no part {p} in the kit")
     return idx('parts', p)
 sq = {}; key = lambda x, z: f'{math.floor(x / TS)}_{math.floor(z / TS)}'
-def cell(k): return sq.setdefault(k, dict(n=C['n'][k], out=[], wout=[], tout=[], sout=[], kept=[], h=[], w=[], trees=[], pave=[], land=[], gout=[], bed=[], lines=[], ways=[], poles=[], rails=[], cars=[], drops=[]))
+def cell(k): return sq.setdefault(k, dict(n=C['n'][k], out=[], wout=[], tout=[], sout=[], kept=[], h=[], w=[], trees=[], pave=[], land=[], gout=[], bed=[], over=[], lines=[], ways=[], poles=[], rails=[], things=[], posts=[], halt=[], quiet=[], cars=[], drops=[]))
 cm = lambda P, k: [round((v - int(k.split('_')[a]) * TS) * 100) for p in P for a, v in enumerate(p)]
 for i in sorted(gone): cell(H[i]['sq'])['out'].append(H[i]['k'])
 for k, cut in sorted(wgone.items()):
@@ -265,7 +277,7 @@ for e in items:
         for a, b in zip(e['line'], e['line'][1:]): k = key((a[0] + b[0]) / 2, (a[1] + b[1]) / 2); cell(k)['w'].append([*y, round((e['h'] or 0) * 100), idx('colours', P2(e['c'])), part(e['part'], e), int(e['kind'] == 'gate'), cm([a, b], k)])
 # ── the measured ground, laid into the squares ──
 def polys_of(g): return [p for p in getattr(g, 'geoms', [g]) if p.geom_type == 'Polygon' and p.area > .04]
-def into(ty, own, shape, k='bed'):
+def into(ty, own, shape, k='bed', when=()):
     n = 0
     for p in polys_of(shape):
         p = p.simplify(.02).buffer(0); x0, z0, x1, z1 = p.bounds
@@ -273,12 +285,22 @@ def into(ty, own, shape, k='bed'):
             for j in range(math.floor(z0 / TS), math.floor(z1 / TS) + 1):
                 q_ = f'{i}_{j}'
                 if q_ not in C['n']: continue
-                for q in polys_of(p.intersection(box(i * TS, j * TS, i * TS + TS, j * TS + TS))): cell(q_)[k].append([ty | own << 4, *[cm(list(r.coords)[:-1], q_) for r in (q.exterior, *q.interiors)]]); n += 1
+                for q in polys_of(p.intersection(box(i * TS, j * TS, i * TS + TS, j * TS + TS))): cell(q_)[k].append([*when, ty | own << 4, *[cm(list(r.coords)[:-1], q_) for r in (q.exterior, *q.interiors)]]); n += 1
     return n
 swept = set()
 if LAYS:
-    into(0, 0, ROADS); into(2, 0, ALLEYS); into(3, 0, BELT); into(5, 0, GREEN); into(1, 3, TILES); into(1, 12, STARS); into(2, 13, SITE); rest = K.difference(unary_union([ROADS, ALLEYS, BELT, GREEN, TILES, STARS, SITE]))      # (tiles: a strip between roadways laid with grey squares of cement; stars: a path of small pink ones; site: the trodden earth of a building site)
+    into(0, 0, ROADS); into(2, 0, ALLEYS); into(3, 0, BELT); into(5, 0, GREEN); into(1, 3, TILES); into(1, 12, STARS); into(2, 13, SITE); into(1, 6, BLOCKS); rest = K.difference(unary_union([ROADS, ALLEYS, BELT, GREEN, TILES, STARS, SITE, BLOCKS]))      # (tiles: a strip between roadways laid with grey squares of cement; stars: a path of small pink ones; site: the trodden earth of a building site)
     for f in WALKS: into(1, PAVED[f], rest.intersection(WALKS[f])); rest = rest.difference(WALKS[f])
+    dated = collections.defaultdict(list)
+    for f in LAYS:
+        for e in ALL[f]:
+            if e.get('when'): dated[tuple(e['when'])].append((e['what'], f, plot_(e)))
+    for when, L in sorted(dated.items()):                                                          # (what lies in the middle of others: the finer ground wins, a belt over the path round it)
+        top_ = Polygon()
+        for w_ in ('belt', 'green', 'tiles', 'blocks', 'works', 'stars', 'walk', 'site', 'alley'):
+            for f in LAYS:
+                g_ = unary_union([p for q, h, p in L if q == w_ and h == f]).difference(top_); g_.is_empty or into(LAID[w_], OWN_.get(w_, PAVED[f] if w_ == 'walk' else 0), g_, 'over', when)
+            top_ = unary_union([top_, *[p for q, _, p in L if q == w_]])
     near = prep(K)
     for i, g in enumerate(C['ground']):
         if g['ty'] in (4, 8): continue
@@ -326,15 +348,17 @@ if LAYS:
     for w in C['ways']:
         f = whose(w)
         if not f: continue
-        st = S[f]; sv = [st.of(*p) for p in w['line']]; ends = [(e['at'][0][0], e['at'][-1][0]) for e in ALL[f] if e['kind'] == 'lay' and e['what'] == 'road']; far = min((abs(v) for _, v in sv), default=99)
+        st = S[f]; sv = [st.of(*p) for p in w['line']]; ends = [(e['at'][0][0], e['at'][-1][0]) for e in ALL[f] if e['kind'] == 'lay' and e['what'] == 'road' and not e.get('when')]; far = min((abs(v) for _, v in sv), default=99)
         if far > 32: continue
         if f in ENDS and min(s for s, _ in sv) > ENDS[f] - 2: cell(w['sq'])['ways'].append([w['k'], 0, *cm(w['line'], w['sq'])]); continue
         if not any(a < s < b for s, _ in sv for a, b in ends): continue
+        one = 0 if not w['kind'] & 4 or abs(sv[-1][0] - sv[0][0]) < 6 else 1 if sv[-1][0] > sv[0][0] else -1
         med = statistics.median([v for _, v in sv]); lo, hi = min(a for a, _ in ends), max(b for _, b in ends); ln = LineString(w['line']); X0, Z0 = (int(v) * TS for v in w['sq'].split('_')); out, W_ = [], []
         for d in sorted({*np.arange(0, ln.length, 8.), ln.length, *[ln.project(Point(p)) for p in w['line']]}):
             p = ln.interpolate(d); s, v = st.of(p.x, p.y); M = mids(f, s)
             if f in ENDS and s > ENDS[f]: continue
             if not M: out.append((p.x, p.y)); continue
+            if one and len(M) > 1: M = sorted(M)[1:] if one > 0 else sorted(M)[:-1]                     # (whoever goes one way only keeps to the right: with the street in the roadway on its right, against it in the one on its left)
             m, half = min(M, key=lambda q: abs(q[0] - med)); k = max(0., min(1., (min(s - lo, hi - s) + 2) / 14)); W_.append(half); q = st.p(s, v + (m - v) * k)
             for axis, o in ((0, X0), (1, Z0)):                                                     # (its end on the edge of a square stays on that edge)
                 for edge in (o, o + TS):
@@ -342,6 +366,26 @@ if LAYS:
                         dx, dz = st.at(s)[2:]; g = (dx, dz)[axis]; t_ = (edge - q[axis]) / g if abs(g) > .3 else 0; q = (q[0] + dx * t_, q[1] + dz * t_); q = (edge, q[1]) if axis == 0 else (q[0], edge)
             out.append((min(X0 + TS, max(X0, q[0])), min(Z0 + TS, max(Z0, q[1]))))
         if W_: bent += 1; cell(w['sq'])['ways'].append([w['k'], round(statistics.median(W_) * 20), *cm([p for a, p in enumerate(out) if a in (0, len(out) - 1) or math.dist(p, out[a - 1]) > .3], w['sq'])])
+    # (path 4.1 22:51 …: the map's way that begins and ends nearest to where this one does runs along it; move 20:-13 20:-16: a knot of ways moves, on the edge of a square along that edge)
+    xy_ = lambda f, q: np.array(S[f].p(*q)); laid_ways = {}
+    for f in LAYS:
+        for e in ALL[f]:
+            if e['kind'] != 'path': continue
+            P = [xy_(f, q) for q in e['at']]; far_ = lambda w: min(math.dist(w['line'][0], P[0]) + math.dist(w['line'][-1], P[-1]), math.dist(w['line'][0], P[-1]) + math.dist(w['line'][-1], P[0])); w = min(C['ways'], key=far_)
+            if far_(w) > 9: print(f"  {f} {e['n']}: no way of the map's begins and ends there ({far_(w):.0f} m off)"); continue
+            Q = P if math.dist(w['line'][0], P[0]) < math.dist(w['line'][0], P[-1]) else P[::-1]; laid_ways[(w['sq'], w['k'])] = (w, e['half'], [np.array(w['line'][0]), *Q[1:-1], np.array(w['line'][-1])])
+    for f in LAYS:
+        for e in ALL[f]:
+            if e['kind'] != 'move': continue
+            a, b = (xy_(f, q) for q in e['at']); hit = 0
+            for w in C['ways']:
+                k = (w['sq'], w['k']); line = laid_ways[k][2] if k in laid_ways else [np.array(p, float) for p in w['line']]; new = []
+                for p in line:
+                    if math.dist(p, a) < 1.6: q = b.copy(); q = np.array([p[i] if abs(p[i] / TS - round(p[i] / TS)) < 3e-4 else q[i] for i in (0, 1)]); hit += 1; new.append(q)
+                    else: new.append(p)
+                if any(p is not q for p, q in zip(line, new)): laid_ways[k] = (w, laid_ways[k][1] if k in laid_ways else w['w'], new)
+            if not hit: print(f"  {f} {e['n']}: no knot there")
+    for (sq_, k), (w, half, line) in laid_ways.items(): X0, Z0 = (int(v) * TS for v in sq_.split('_')); cell(sq_)['ways'].append([k, round(half * 20), *cm([(min(X0 + TS, max(X0, p[0])), min(Z0 + TS, max(Z0, p[1]))) for p in line], sq_)])
     # its poles and lamps stand behind the kerb as it was
     moved = 0; POSTS = {f: [e for e in ALL[f] if e['kind'] in ('poles', 'lamps')] for f in LAYS}; wide = K.buffer(4)
     for t in C['poles']:
@@ -392,8 +436,23 @@ for f, a in walks:
                 c = p.intersection(box(i * TS, j * TS, i * TS + TS, j * TS + TS)); k = f'{i}_{j}'
                 for q in getattr(c, 'geoms', [c]):
                     if q.geom_type == 'Polygon' and q.area > .5 and k in C['n']: laid += q.area; cell(k)['land'].append([PAVED[f], *[cm(list(r.coords)[:-1], k) for r in (q.exterior, *q.interiors)]])
+for f in S:      # (what was seen to stand at its spot; the corners' posts with the streets' names)
+    for e in ALL[f]:
+        if e['kind'] == 'quiet':
+            g_ = Polygon([S[f].p(*q) for q in e['at']]).buffer(0); x0, z0, x1, z1 = g_.bounds
+            for i in range(math.floor(x0 / TS), math.floor(x1 / TS) + 1):
+                for j in range(math.floor(z0 / TS), math.floor(z1 / TS) + 1):
+                    if f'{i}_{j}' in C['n']: [cell(f'{i}_{j}')['quiet'].append(cm(list(q.exterior.coords)[:-1], f'{i}_{j}')) for q in polys_of(g_.intersection(box(i * TS, j * TS, i * TS + TS, j * TS + TS)))]
+        if e['kind'] == 'halt':
+            for q in e['at']:
+                p_ = Point(S[f].p(*q)); w_ = min(C['ways'], key=lambda w: LineString(w['line']).distance(p_)); m_ = LineString(w_['line']).distance(p_); print(f"  {f} {e['n']}: {q[0]:g}:{q[1]:g} halts {w_['name']} {w_['sq']}/{w_['k']}, {m_:.1f} m off"); cell(w_['sq'])['halt'].append([*e['y'], w_['k']])
+        if e['kind'] not in ('thing', 'names'): continue
+        s_, v_ = e['at'][:2]; q = S[f].p(s_, v_); k = key(*q); d = np.array(S[f].p(s_ + .5, v_)) - S[f].p(s_ - .5, v_); run_ = math.degrees(math.atan2(d[0], -d[1]))
+        if k not in C['n']: continue
+        if e['kind'] == 'thing': cell(k)['things'].append([e['what'], *cm([q], k), round(run_ + (e['at'][2] if len(e['at']) > 2 else 0)) % 360, *(e.get('yrs') or [])])
+        else: cell(k)['posts'].append([*cm([q], k), *[[n, round(run_ + a) % 360] for n, a in e['names']]])
 for c in sq.values():
-    for k in ('gout', 'bed', 'lines', 'ways', 'poles', 'rails', 'cars', 'drops'):
+    for k in ('gout', 'bed', 'over', 'lines', 'ways', 'poles', 'rails', 'things', 'posts', 'halt', 'quiet', 'cars', 'drops'):
         if not c[k]: del c[k]
 json.dump(dict(years=[Y0, Y1], **names, sq=sq), open(OUT, 'w'), separators=(',', ':'))
 

@@ -2,7 +2,7 @@
 0 xà cừ 1 sấu 2 bàng 3 bằng lăng (purple in June) 4 phượng (red in June) 5 hoa sữa 6 sao đen 7 liễu 8 lộc vừng 9 cau vua 10 muồng, keo 11 đa, bồ đề 12 bàng lá nhỏ, newly planted 13 cọ
 Grown, not heaped: a trunk parts into limbs, a limb into boughs, a bough into twigs, and a twig's end carries four or five sprays (leafsheet.py), each a strip of four faces that bends down. So the sky shows between the boughs
 as it does over Vạn Bảo and Vạn Phúc, and one sees what the leaves hang on."""
-import sys, os, json, math, gzip, struct, time, numpy as np, cv2; import mods; from mods import M, Kit; import plants; from plants import blob, cards, stem, palm; from kit import nrm; from view import Look; from glowpack import look, Place, lin; from PIL import Image
+import sys, os, json, math, gzip, struct, time, numpy as np, cv2; import mods; from mods import M, Kit; import plants; from plants import blob, cards, stem, palm; from kit import nrm; from view import Look; from glowpack import look, Place, lin; from PIL import Image; from scipy.spatial import cKDTree
 OUT = '/home/claude/hn/kit/' if len(sys.argv) < 2 else '/tmp/trees_try/'; os.makedirs(OUT, exist_ok=True); TEX = '/home/claude/vb/make/tex'; SKY = np.ones((64, 128, 3), np.float32); SKY[32:] = .30; REF = .65; C = 384
 _l = dict(map='trees_leaf', color='#ffffff', tile=[1, 1], clamp=True, rough=.62, two=True, alpha='cut')
 M['leaf'] = dict(_l, thin=.35); M['bloom'] = dict(_l, thin=.45); M['frond'] = dict(_l, thin=.3)      # (bloom: flowers, pale in the picture, their colour laid over them; the page drops them out of season)
@@ -73,7 +73,7 @@ def heads(lv, g, n, gap):
     for i in o:
         if all(np.hypot(*(E[i] - E[j])[[0, 2]]) > gap for j in K): K.append(i)
     K = [E[i] for i in K]; g.shuffle(K); return K[:n]
-BARK = {0: '#8d8577', 1: '#7d7467', 2: '#7f7568', 3: '#a4937a', 4: '#75695b', 5: '#857d70', 6: '#6d6257', 7: '#6f6455', 8: '#7d7264', 9: '#a8a190', 10: '#74695a', 11: '#8b8274', 12: '#7d7466', 13: '#857a66'}      # (the trunks' own colours, the picture's furrows over them)
+BARK = {0: '#8d8577', 1: '#7d7467', 2: '#7f7568', 3: '#a4937a', 4: '#75695b', 5: '#857d70', 6: '#6d6257', 7: '#6f6455', 8: '#7d7264', 9: '#a8a190', 10: '#74695a', 11: '#8b8274', 12: '#7d7466', 13: '#857a66', 14: '#6a5f55'}      # (the trunks' own colours, the picture's furrows over them)
 COUNT = {0: 3, 1: 3, 3: 3, 4: 4, 13: 3}                                                 # (how many of a kind, where it is more than two: the ones that stand in rows)
 def make(kind, v):
     """→ (Kit, height it was drawn at)"""
@@ -144,7 +144,7 @@ def make(kind, v):
         o = dict(leaf='broad', size=.92, boughs=4, twigs=3, sprays=4, droop=(.1, .4), inner=.7); h = forked(7.2, 1.5, .16, 5, 2.9, o, .2, (1.1, 1.5), (2.2, .85), 1.7, .08); tint = '#b3c68f'
     elif kind == 9: h = 10.5; palm(k, 0, 0, 0, 7.6, 15, 3.1, 7 + v, (.15, .1), .17); fr = k.mat('frond'); [k.U.__setitem__(j, k.U[j] * [.25, .25] + [.75, .25]) for j in range(len(k.U)) if len(k.M[j]) and k.M[j][0] == fr]; k.cyl((0, -.06, 0), (0, 1.8, 0), .27, bk, r1=.165, n=9, caps=False)
     elif kind == 12:                                                                 # a bàng of the small-leaved sort, a year or two in the ground: a thin stem, level tiers with much air between them, three stakes tied to it
-        h = 7.6; T = np.array([g.normal(0, .10), h * .97, g.normal(0, .10)]); trunk(k, [(0, 0, 0), tuple(T * .5), tuple(T)], .062, bk, g, 8, .04, 1.3, .45); a = g.uniform(0, 6.28); o = dict(leaf='whorl', size=.40, boughs=3, twigs=2, sprays=3, lift=(.0, .35), droop=(-.05, .12), climb=(.05, .5), hang=(-.1, .25), fan=1.5, inner=.6)
+        h = 7.6; T = np.array([g.normal(0, .10), h * .97, g.normal(0, .10)]); trunk(k, [(0, 0, 0), tuple(T * .5), tuple(T)], .062, bk, g, 8, .04, 1.3, .45); a = g.uniform(0, 6.28); o = dict(leaf='whorl', size=.38, boughs=2, twigs=2, sprays=2, lift=(.0, .35), droop=(-.05, .12), climb=(.05, .5), hang=(-.1, .25), fan=1.5, inner=.6)
         for t, (y, r) in enumerate(((3.3, 1.30), (4.4, 1.20), (5.4, 1.0), (6.3, .78), (7.1, .52))):
             for i in range(4): az = a + t * .8 + i / 4 * 6.283 + g.uniform(-.25, .25); p = T * (y / h); p[1] = y; rr = r * g.uniform(.72, 1.1); y1 = y + rr * .16; grow(k, lv, g, path(p, az, rr, y1, g, 3, 1.4, .05), .018, bk, lambda x, z, y1=y1: y1 + .20, np.array([0, y - .5, 0]), o)
         for i in range(3): az = a + i * 2.094; q = np.array([math.cos(az), 0, math.sin(az)]); limb(k, [q * .95, q * .52 + np.array([0, .95, 0]), q * .09 + np.array([0, 1.9, 0])], .034, .028, 'bark#b29a74', 5, False)
@@ -160,6 +160,18 @@ def make(kind, v):
                 th = -span + 2 * span * (s + .5) / m; e = ax * math.cos(th) + sd * math.sin(th); w = math.tan(span / m) * 1.12; cr = np.cross(up, e); fold = up * (.10 if s % 2 else -.10); drop = np.array([0, -1., 0]) * R * (.30 + .22 * f) * (.75 + .25 * abs(math.sin(th))); P = []; U = []
                 for t_, wd in ((.0, .22), (.50, 1.), (1., .62)): c = p1 + e * R * t_ + drop * max(0., t_ - .42) ** 1.6 * 1.7 + fold * R * .10 * t_; hw = max(.010, R * .5 * w) * wd; P += [c - cr * hw, c + cr * hw]; U += [(.9366, .757 + .118 * t_), (.9520, .757 + .118 * t_)]
                 q0 = np.array(P); nn = nrm(up + .9 * e * (.15 + .3 * f) + fold * 4 * .5); k.add(q0, np.tile(nn, (6, 1)), np.array(U), np.array([[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]]), 'leaf#%02x%02x%02x' % tuple(int(min(255, c * tone)) for c in ((204, 216, 156) if not old else (206, 186, 128))))
+    elif kind == 14:                                                                 # the pine of tiers (bách tán) that stands in yards: a stem like a mast, five or six level boughs to a tier, each a flat feather that turns up at its end, shorter tier by tier; air between them
+        h = (11.6, 9.2)[v]; T = np.array([g.normal(0, .10), h * .985, g.normal(0, .10)]); trunk(k, [(0, 0, 0), tuple(T * .5 + [g.normal(0, .05), 0, 0]), tuple(T)], (.120, .100)[v], bk, g, 9, .05, 1.4, .12); y = (1.9, 1.5)[v]; a = g.uniform(0, 6.28); n = 0
+        while y < h * .965:
+            u = y / h; R = (2.15, 1.75)[v] * (1 - u) ** .72 * (.80 + .20 * min(1, (u - .1) / .14)) + .12; m = 6 if u < .7 else 5; p = T * u; p[1] = y
+            for i in range(m):
+                az = a + n * .5 + i / m * 6.283 + g.normal(0, .07); L = R * g.uniform(.84, 1.08); d = np.array([math.cos(az), 0, math.sin(az)]); Q = [p, p + d * L * .55 + [0, -.05 * L, 0], p + d * L * .9 + [0, .02 * L, 0], p + d * L + [0, .14 * L, 0]]; limb(k, [np.array(q, float) for q in Q], .026 * (1.2 - u), .007, bk, 4, False)
+                for t_ in np.arange(.16, 1.0, .16 if L > .8 else .27):
+                    c = along(np.array(Q, float), t_); w = L * .50 * (1 - .50 * t_) + .16; sd = np.array([-d[2], 0, d[0]])
+                    for s in (-1, 1): [lv.spray(c, nrm(d * .75 + s * sd * x + [0, z, 0]), w * g.uniform(.86, 1.14) * q, 'feather', nrm(np.array([-s * sd[0] * z, 1., -s * sd[2] * z])), .10, .74) for x, z, q in ((1., .12, 1.), (.55, .62, .84))]
+                lv.spray(along(np.array(Q, float), .80), nrm(d + [0, .34, 0]), L * .34 + .14, 'feather', np.array([0, 1., 0]), .05, .7)
+            y += (.80 - .34 * u) * g.uniform(.9, 1.1); n += 1
+        tint = '#8ea387'
     elif kind == 10: h = crooked((10., 9.4)[v], (3.6, 3.1)[v], (.125, .115)[v], (4.2, 3.8)[v], dict(size=.98, sprays=5, bare=.05), 2, .4, .22); tint = '#c2d098'
     else:
         h = forked(15., 3.6, .60, 6, 7.4, dict(leaf='broad', size=1.45, boughs=6, twigs=4, sprays=5, droop=(.15, .5), inner=.8), .4, (1.4, 1.9), (2.4, .85), 1.8, .05); tint = '#a4b78b'
@@ -172,15 +184,17 @@ def pack(A, out):
         a = A[k].astype(np.int64); mod = 65536 if two else 256; d = np.diff(a, axis=0, prepend=np.zeros((1, a.shape[1]), np.int64)) % mod; d = np.where(d >= mod // 2, d - mod, d); z = ((d << 1) ^ (d >> 63)) % mod; at[k] = [len(b), *a.shape]; b.extend(b''.join((z[:, c] >> (8 * w) & 255).astype(np.uint8).tobytes() for c in range(a.shape[1]) for w in range(1 + two)))
     j = json.dumps(dict(v=2, at=at), separators=(',', ':')).encode(); j += b' ' * (-(8 + len(j)) % 4); open(out, 'wb').write(gzip.compress(b'HNK2' + struct.pack('<I', len(j)) + j + bytes(b), 9, mtime=0)); print(out, os.path.getsize(out) // 1000, 'kB')
 def main():
-    t0 = time.time(); PER = 6; n = sum(COUNT.get(q, 2) for q in range(14)); sheet = np.zeros((-(-n // PER) * C, PER * C, 4), np.float32); info = []; i = -1; A = dict(pos=[], nor=[], uv=[], col=[], own=[], idx=[]); vb = ib = 0
-    only = [int(x) for x in sys.argv[1].split(',')] if len(sys.argv) > 1 else range(14)
-    for kd in range(14):
+    t0 = time.time(); PER = 6; n = sum(COUNT.get(q, 2) for q in range(15)); sheet = np.zeros((-(-n // PER) * C, PER * C, 4), np.float32); info = []; i = -1; A = dict(pos=[], nor=[], uv=[], col=[], own=[], idx=[]); vb = ib = 0
+    only = [int(x) for x in sys.argv[1].split(',')] if len(sys.argv) > 1 else range(15)
+    for kd in range(15):
         for v in range(COUNT.get(kd, 2)):
             i += 1
             if kd not in only or (len(sys.argv) > 2 and str(v) not in sys.argv[2]): continue
             k, h = make(kd, v); k.quad((-60, -60, -60), (-59, -60, -60), (-59, -59, -60), (-60, -59, -60), 'paint', lm=8); m = k.done(); pl = Place(m, M, TEX, 256, 64, .02, None); gr = Kit(lm=6); gr.quad((-60, 0, 60), (60, 0, 60), (60, 0, -60), (-60, 0, -60), 'pave#8a8a84', lm=6); pl.scene(None, SKY, [], (), 0, others=[gr.done()]); im, V = pl.light(16, 28, 4)
             nm = [str(x).split('#')[0] for x in m['mats']]; keep = np.array([nm[i] != 'paint' for i in m['M']]); T = m['T'][keep]; mt = m['M'][keep]; vs, inv = np.unique(T.ravel(), return_inverse=True); mv = np.zeros(len(m['P']), int); mv[T.ravel()] = np.repeat(mt, 3); mv = mv[vs]; P = m['P'][vs]; tile = np.array([M[str(x)].get('tile', (1, 1)) for x in m['mats']], float); alb = np.array([lin(M[str(x)].get('color', '#ffffff')) for x in m['mats']]); lay = np.array([dict(leaf=1, frond=1, bloom=3).get(x, 0) for x in nm]); R = float(np.percentile(np.hypot(P[:, 0], P[:, 2]), 99)); top = float(P[:, 1].max())
-            A['pos'].append(np.round(P * 1000).clip(-32767, 32767).astype(np.int16)); A['nor'].append(np.concatenate([np.round(m['N'][vs] * 127), lay[mv][:, None]], 1).astype(np.int8)); A['uv'].append(np.round(m['U'][vs] / tile[mv] * 4096).clip(-32768, 32767).astype(np.int16)); A['col'].append(np.concatenate([np.round(np.sqrt(np.clip(alb[mv] * m['K'][vs], 0, 1)) * 255), np.round(np.clip(V[vs] @ [.3, .59, .11] / REF, 0, 1) ** .5 * 255)[:, None]], 1).astype(np.uint8)); A['idx'].append(inv.astype(np.uint16)); 
+            o_ = np.clip(V[vs] @ [.3, .59, .11] / REF, 0, 1); wood = np.flatnonzero(lay[mv] == 0)                                      # (the light on the wood evened out over a span: where a leader grows out of the trunk's end no ring shows)
+            if len(wood): T_ = cKDTree(P[wood]); o_[wood] = [o_[wood[j]].mean() for j in T_.query_ball_point(P[wood], .42)]
+            A['pos'].append(np.round(P * 1000).clip(-32767, 32767).astype(np.int16)); A['nor'].append(np.concatenate([np.round(m['N'][vs] * 127), lay[mv][:, None]], 1).astype(np.int8)); A['uv'].append(np.round(m['U'][vs] / tile[mv] * 4096).clip(-32768, 32767).astype(np.int16)); A['col'].append(np.concatenate([np.round(np.sqrt(np.clip(alb[mv] * m['K'][vs], 0, 1)) * 255), np.round(o_ ** .5 * 255)[:, None]], 1).astype(np.uint8)); A['idx'].append(inv.astype(np.uint16)); 
             # from the side, twice as fine, cut out
             S = C * 2; w = 2 * max(R * 1.04, top * .5); D = 400.; f = D * S / w; hh = w; eye = np.array([0, hh / 2 - .02 * hh, D]); pl.scene(None, SKY, [], (), 0); o, a, nn, z = pl.sc.image(eye, look(tuple(eye), (0, eye[1], 0)), f, S, S, None, 24, 3); z = np.asarray(z); hit = ((z > 0) & (z < D + 25)).astype(np.float32); from glowpack import denoise; o = np.clip(o / REF, 0, 1.2) * hit[..., None]; q = np.dstack([o, hit]); q = cv2.resize(q, (C, C), interpolation=cv2.INTER_AREA); r, c = divmod(i, PER); sheet[r * C:(r + 1) * C, c * C:(c + 1) * C] = q
             info.append(dict(k=kd, h=round(top, 2), r=round(R, 2), at=[vb, len(vs), ib, int(T.size)], w=round(w, 3), y0=round(-.02 * hh, 3))); vb += len(vs); ib += T.size; print(kd, v, len(T), 'triangles', len(vs), 'corners', round(time.time() - t0), 's', flush=True)

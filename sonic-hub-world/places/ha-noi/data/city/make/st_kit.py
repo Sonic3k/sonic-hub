@@ -213,7 +213,14 @@ def shrubs(seed, C):
             if q: a = g.uniform(0, 6.283, 16); e = g.uniform(.5, 1.2, 16); D = np.stack([np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e)], 1); plants.cards(k, np.array([m, 0, z]) + D * [w * .95, h * 1.02, d * .95], nrm(D + [0, .5, 0]), .15, 'fine', g, '#dfe58c' if c == 'g' else '#a8584c')
     f.__doc__ = shrubs.__doc__; return f
 SHAPES['shrub1'] = (shrubs(41, 'gggr'), 18., 170.); SHAPES['shrub2'] = (shrubs(47, 'gggg'), 18., 170.); SHAPES['shrub3'] = (shrubs(53, 'rrg'), 18., 170.)
-SHAPES['bed'] = (shrubs(61, 'rrrr'), 18., 170.)                                                    # (a bed of red leaves: Liễu Giai's middle)
+@shape('bed', 18, 170)
+def bed(k, q):
+    """two metres of a row in a bed of dark red leaves (Liễu Giai, Văn Cao): planted so close that the rows stand into each other, clipped at the knee, never quite level"""
+    g = np.random.default_rng(61); S = np.array([(-.52, 0), (-.54, .17), (-.43, .31), (-.16, .37), (.16, .37), (.43, .31), (.54, .17), (.52, 0)] if q else [(-.52, 0), (-.46, .30), (.46, .30), (.52, 0)]); X = np.linspace(-1, 1, 11 if q else 3); m = len(S); a = 2 * np.pi * (X[:, None] * np.array([1., 2., 3.]) / 2) + np.array([.4, 2., 4.]); b = np.arange(m)[:, None] * np.array([.9, 1.7, 2.6])
+    W_ = np.array([[(np.sin(a[i] + b[c]) * [.030, .030, .022]).sum() for c in range(m)] for i in range(len(X))]) if q else np.zeros((len(X), m)); P = np.array([[(x, max(0., S[c, 1] * (1 + 1.6 * W_[i, c])), S[c, 0] * (1 + .6 * W_[i, c])) for c in range(m)] for i, x in enumerate(X)]); P[:, 0, 1] = P[:, -1, 1] = 0.
+    o = nrm(np.gradient(S, axis=0)[:, ::-1] * [-1, 1]); N = nrm(np.broadcast_to(np.stack([0 * o[:, 0], o[:, 1] + .35, o[:, 0]], 1), (len(X), m, 3))); uv = np.array([[(.5 + x * .48, .04 + .92 * c / (m - 1)) for c in range(m)] for x in X]); k.add(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), [t for i in range(len(X) - 1) for c in range(m - 1) for z in [i * m + c] for t in ((z + m, z, z + 1), (z + m, z + 1, z + m + 1))], 'pic:leafr#e6b4ae')
+    [k.add(np.c_[np.full(m, x), S[:, 1], S[:, 0]], np.tile((x, 0, 0), (m, 1)), np.c_[S[:, 0] + .5, S[:, 1] * 2].clip(.02, .98), [(0, c, c + 1) for c in range(1, m - 1)], 'pic:leafr#e6b4ae', flip=x < 0) for x in (-1, 1)]
+    if q: n = 64; z = g.uniform(-.50, .50, n); y = np.interp(abs(z), [0, .16, .43, .54], [.38, .37, .31, .18]); plants.cards(k, np.stack([g.uniform(-1, 1, n), y + g.uniform(-.02, .05, n), z], 1), np.stack([g.normal(0, .35, n), np.ones(n), z * 1.6], 1), .17, 'fine', g, '#ff8f84')
 @shape('kerb2', 24, 260)
 def kerb2(k, q):
     """two metres of a divider's kerbstones painted red and white, metre by metre"""
@@ -239,6 +246,31 @@ def trans(k, q):
     for x, X in ((-.9, -.42), (0, 0), (.9, .42)):
         q and bar(k, (x, 6.34, .10), (x + .02, 5.62, .34), .045, 'pl#8c5140', 6); bar(k, (x, 8.2, 0), (x, 6.3, .12), .012, 'pl#1c1c1e', 3); bar(k, (x + .02, 5.62, .34), (X, 4.5, .14), .012, 'pl#1c1c1e', 3)
     k.box(w - .30, 1.15, -.50, w + .30, 2.10, -.16, 'pl#a9aeac', lm=0); q and k.box(w - .33, 2.10, -.54, w + .33, 2.15, -.12, 'pl#8f9593', lm=0); bar(k, (w + .1, 2.1, -.2), (.45, 3.5, -.30), .035, 'pl#1c1c1e', 5 if q else 3)
+@shape('noentry', 40, 180)
+def noentry(k, q):
+    """at the end of a low divider: a post in red and white, the round sign that forbids to go in, and under it the blue one whose arrow says which side to pass"""
+    n = 8 if q else 4; Y = np.linspace(0, 2.9, 9); [k.cyl((0, a, 0), (0, b, 0), .042, 'pl#c4342e' if i % 2 else 'pl#e6e4de', n=n, caps=False) for i, (a, b) in enumerate(zip(Y[:-1], Y[1:]))]
+    def disc(y, r, c, z):
+        with k.at(0, y, z, rx=-90): k.disc(r, 0, c, 20 if q else 9)
+    disc(2.55, .30, 'pl#b9241f', -.055); k.box(-.21, 2.50, -.062, .21, 2.60, -.058, 'pl#efeeea', lm=0, skip='Z'); disc(1.90, .30, 'pl#1a4a9c', -.055); u = np.array([.707, -.707]); v = np.array([.707, .707]); W_ = 'pl#efeeea'
+    Q = lambda L: [k.quad(*[(-p[0], 1.90 + p[1], -.060) for p in q_], W_, lm=0) for q_ in L]; a, b = -u * .19, u * .05; Q([[a + v * .032, a - v * .032, b - v * .032, b + v * .032], [u * .20, b - v * .10, b - v * .001, b + v * .10]]); [k.cyl((0, y, -.053), (0, y, -.04), .30, 'pl#8d9296', n=12) for y in ((2.55, 1.90) if q else ())]
+@shape('barriers', 34, 170)
+def barriers(k, q):
+    """what stands round the foot of a mast in the middle of a crossing: blocks of concrete painted white, a blue board with an arrow on each, seven of them in a ring"""
+    for i in range(7):
+        a = 360 / 7 * i
+        with k.at(ry=a), k.at(0, 0, -2.25):
+            k.box(-.80, 0, -.24, .80, .16, .24, 'concrete#d9d7cf', lm=0, skip='y'); k.box(-.80, .16, -.13, .80, .52, .13, 'concrete#e2e0d8', lm=0, skip='y'); [k.box(x - .02, .52, -.02, x + .02, .72, .02, 'pl#8d9296', lm=0, skip='yY') for x in ((-.6, .6) if q else ())]; k.box(-.76, .66, -.035, .76, 1.08, .02, 'pl#1f4a94', lm=0)
+            if q: k.quad((.42, .84, -.040), (-.20, .84, -.040), (-.20, .90, -.040), (.42, .90, -.040), 'pl#eef0f0', lm=0); k.quad((-.16, .76, -.040), (-.42, .87, -.040), (-.42, .875, -.040), (-.16, .985, -.040), 'pl#eef0f0', lm=0)
+    k.cyl((0, 0, 0), (0, .30, 0), .85, 'concrete#a9a59a', n=14 if q else 7)
+@shape('bollard', 30, 110)
+def bollard(k, q):
+    """a knee-high post in white and red along a kerb"""
+    n = 8 if q else 4; [k.cyl((0, a, 0), (0, b, 0), .055, 'pl#' + c, n=n, caps=c == 'e6e4de' and a > .5) for a, b, c in ((0, .18, 'e6e4de'), (.18, .34, 'bd3a30'), (.34, .50, 'e6e4de'), (.50, .64, 'bd3a30'), (.64, .72, 'e6e4de'))]
+@shape('adbox', 40, 200)
+def adbox(k, q):
+    """a lit box with a picture on either side, on two short legs in the green"""
+    w, S = 1.0, 'pl#c9ccca'; [k.box(x - .10, 0, -.12, x + .10, .62, .12, S, lm=0, skip='y') for x in (-.62, .62)]; k.box(-w, .60, -.20, w, 2.95, .20, S, r=.03 if q else 0, lm=0); pic(k, (.90, .74, -.206), (-.90, .74, -.206), (-.90, 2.80, -.206), (.90, 2.80, -.206), 'poster'); pic(k, (-.90, .74, .206), (.90, .74, .206), (.90, 2.80, .206), (-.90, 2.80, .206), 'poster')
 def turned(f):
     def g(k, q):
         with k.at(ry=90): f(k, q)
@@ -253,7 +285,7 @@ def bake(name, q):
     sky = np.ones((64, 128, 3), np.float32); sky[32:] = .3; pl.scene(None, sky, [], (), 0, others=[gr.done()] if name not in ('arm', 'head', 'count', 'horns', 'bulb') else []); _, V = pl.light(16, 40, 4)
     T = m['T'][:n]; mt = m['M'][:n]; tg = m['tag'][:n]; vs, inv = np.unique(T.ravel(), return_inverse=True); T = inv.reshape(-1, 3); mv = np.zeros(len(m['P']), int); mv[m['T'][:n].ravel()] = np.repeat(mt, 3); mv = mv[vs]; tv = np.empty(len(m['P']), object); tv[m['T'][:n].ravel()] = np.repeat(tg, 3); tv = tv[vs]
     nm = [str(x).split('#')[0] for x in m['mats']]; P, N, U = m['P'][vs], m['N'][vs], m['U'][vs]; alb = np.array([lin(M[str(x)].get('color', '#ffffff')) if x not in OPEN and x not in BURN and not str(x).startswith('pic:') else np.ones(3) for x in m['mats']])[mv]; met = np.array([.72 if M[str(x)].get('metal', 0) > .5 else 1. for x in m['mats']])[mv]; C = np.clip(alb * m['K'][vs] * met[:, None], 0, 1); S = np.clip((V[vs] @ [.3, .59, .11]) / np.maximum(bare(N), .05), 0, 1)
-    if name.startswith('shrub'): S = np.maximum(S, np.clip(.42 + .5 * N[:, 1], 0, 1)) if not q else np.maximum(S, .30)                    # (bushes that stand into each other: a corner that lies inside its neighbour would be black)
+    if name.startswith(('shrub', 'bed')): S = np.maximum(S, np.clip(.42 + .5 * N[:, 1], 0, 1)) if not q else np.maximum(S, .30)                    # (bushes that stand into each other: a corner that lies inside its neighbour would be black)
     kind = np.array([OPEN.get(x, BURN.get(x, PIC if x.startswith('pic:') else LEAF if x == 'leaves' else 0)) for x in nm])[mv]; kind = kind | np.array([LIMB.get(t, 0) for t in tv]) << 4; uv = np.zeros((len(vs), 2)); W, H = st_pics.W, st_pics.H
     for i, x in enumerate(nm):
         on = mv == i
