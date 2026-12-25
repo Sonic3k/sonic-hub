@@ -332,6 +332,7 @@ def _below(roads, rs, fixed, lo_b, cover, audit):
     audit['ground below 0: samples that may lie below 0 (tunnels, and ramps within reach of one)'] = len(reach)
     return tun
 
+CROSSED, MOUTH_MOST, CLIMBED = 2.5, 50.0, 15.0                                       # m: past a crosswalk's middle a ramp may begin to climb; a crosswalk further in than that is no mouth's; and nearer than that to where the climb begins the ramp is not off the ground yet (0.2 m at the most, in the other 40)
 def _foot(r, e, streets, beyond=1.0):
     """how far from its end at the street a ramp's line lies on the streets' pavement (within `beyond` of a street's
     edge: world.py's held_far measures it so), stepping 0.5 m, at most half the ramp"""
@@ -347,7 +348,10 @@ def _foot(r, e, streets, beyond=1.0):
     f = 0.0
     cap = min(cl[-1] / 2, max(q['w'] for q in streets))                           # (a ramp that leaves along the street, its line within a metre of the kerb for 100 m — Inglewood Ave's entry to I-405 N —, lies on the street for no more than the street's width: GUESSED, as if it left at 30°)
     while f < cap and off(f) < beyond: f += 0.5
-    return f
+    # (B3) and on to where the map draws a crosswalk over its mouth: who walks along the street walks over the ramp there, on the ground (Crenshaw Blvd's entry to I-405 north
+    # runs on beside the street for 36 m and only then turns off: it climbed from its first metre, a metre up at the crosswalk, a deck over the street's outer lane)
+    walk = [d if e == 0 else cl[-1] - d for d in r.get('walkover', ())]; walk = [d for d in walk if d - f > CLIMBED and d <= MOUTH_MOST]
+    return min(cl[-1] / 2, max(walk) + CROSSED) if walk else f
 
 NOTYET = []                                                                         # (B3) ties left out: a ramp's samples beside its freeway that it cannot have climbed to
 def _reach(N, seeds, edges):

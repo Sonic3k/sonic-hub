@@ -362,6 +362,9 @@ def build(W, bounds):
     for r in roads:                                                                # (a freeway's and a ramp's deck as drawn — lanes and shoulders, as deck() below has it — for heights.py to see where a ramp's deck touches its freeway's)
         if r.get('xs'): tw_, l_, r_ = XS.widths(r); c_ = (r_ - l_) / 2; r['deck'] = (l_ + c_, r_ - c_)   # (freeway: about its lanes' middle — heights_sys.py adds xsec.py's shift where it compares two decks —; its shoulders by HDM Table 302.1)
         elif r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4)); r['deck'] = (tw / 2 + shl, tw / 2 + shr)
+    over_ = {n for tg, nd in W.ways.values() if tg.get('footway') == 'crossing' for n in nd}
+    for r in roads:                                                                # (B3: where the map draws a crosswalk over a ramp, metres along it: heights_sys.py _foot)
+        if r['cls'].endswith('_link'): r['walkover'] = [r['cl'][k] for k, n in enumerate(r['nd']) if n in over_]
     hprof, haudit = HT.solve(roads, rails); HAUDIT.update({'heights: ' + k: v for k, v in haudit.items()}); FEET.clear(); FEET.update(HT.FEET)
     pieces = split_by_height(W, roads, hprof)
     # A ramp that meets a street at grade lies on the street across its pavement (its foot: heights.py lays it there,
@@ -1944,6 +1947,7 @@ def meta_v(q):
     """(xsec) a leg's speed, m/s: its first way's"""
     sg = q.get('segs') or []; return sg[0]['rec'].get('v', 15.0) if sg and sg[0].get('kind') == 'r' else 10.0
 
+JOINT_MOST = 4.5                                                                   # m: over more than one lane from a piece straight to the next, on the spot (at a crossing), counts double: he goes straight on and changes lanes further on (Torrance Blvd at Village Lane: two lanes over the crossing, 7.3 m)
 def lane_plan(los, Ls, before, after, change=100.0, near_cost=None, sooner=False):
     """Which lane a car keeps on each piece of a street (the pieces differ in their lanes): [(the lane it comes into the
     piece in, the lane it leaves it in)], a lane being its metres to the right of the centre line. Of all plans the one
@@ -1960,7 +1964,7 @@ def lane_plan(los, Ls, before, after, change=100.0, near_cost=None, sooner=False
             if j == 0:
                 near = lo[-1] if before > 0 else lo[0] if before < 0 else None
                 c, pl = ((near_cost or (1.2 if before > 0 else 0.3)) * abs(e - near) if near is not None and (Ls[0] >= 60 or near_cost) else 0.0), []
-            else: c, pl = min(((c + abs(x - e) * (1.0 + (0.02 * j if sooner else 0.0)), pl) for x, (c, pl) in best.items()), key=lambda t: t[0])   # (B1, `sooner`: before a turn from a bay the map cuts up, of two plans alike the one that moves over sooner)
+            else: c, pl = min(((c + abs(x - e) * (1.0 + (0.02 * j if sooner else 0.0)) + max(0.0, abs(x - e) - JOINT_MOST), pl) for x, (c, pl) in best.items()), key=lambda t: t[0])   # (B1, `sooner`: before a turn from a bay the map cuts up, of two plans alike the one that moves over sooner; B3, JOINT_MOST)
             for x in lo:
                 if x != e and Ls[j] < change: continue
                 cc = c + (abs(x - e) + 0.5 if x != e else 0.0)
@@ -2580,12 +2584,19 @@ def route(W, roads, service, S, spec):
         r_ = q['rec']
         if not r_['oneway'] or not r_['name'] or r_['cls'].endswith('_link') or r_['cls'] == 'motorway': return False
         return any(any(not o['oneway'] and bare(o['name']) == bare(r_['name']) for o in at_end[n_]) and sum(1 for o in at_end[n_] if o['oneway'] and bare(o['name']) == bare(r_['name']) and not o['cls'].endswith('_link')) == 2 for n_ in (r_['nd'][0], r_['nd'][-1]))
+    def past_slant(q, start):                                                      # which way a piece runs at its beginning (its end): a roadway of a split past the map's slant (streets.py VEE)
+        p = q['p'] if start else q['p'][::-1]; c = lens(p); far_ = near_split(q) and c[-1] > ST.VEE + 6.0
+        a_, b_ = (at(p, c, ST.VEE)[0], at(p, c, min(c[-1], ST.VEE + 20.0))[0]) if far_ else (p[0], p[1])
+        u = unit(b_[0] - a_[0], b_[1] - a_[1]); return u if start else (-u[0], -u[1])
     for q in parts:
         if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and way_of(merged[-1]['segs'][-1]['rec']['id']) == way_of(q['rec']['id']) and merged[-1]['segs'][-1]['nd'][-1] == q['nd'][0]:
             merged[-1]['segs'].append(q); continue
         if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and q['rec']['name'] and (merged[-1]['segs'][-1]['rec']['name'] == q['rec']['name'] or bare(merged[-1]['segs'][-1]['rec']['name']) == bare(q['rec']['name']) and (near_split(merged[-1]['segs'][-1]) or near_split(q))):   # (B1: at a split the two names are one street; elsewhere West and East of a street stay two legs)
             m = merged[-1]; a = unit(m['p'][-1][0] - m['p'][-2][0], m['p'][-1][1] - m['p'][-2][1]); b = unit(q['p'][1][0] - q['p'][0][0], q['p'][1][1] - q['p'][0][1])
             if a[0] * b[0] + a[1] * b[1] > (0.7 if near_split(m['segs'][-1]) or near_split(q) else 0.9): m['segs'].append(q); continue   # (B1: near a split the map's slant is no turn — split_runs)
+            if near_split(m['segs'][-1]) or near_split(q):                              # (B3: … however steep: each roadway's way past its slant counts — Torrance Blvd at Village Lane opens at 43°, was two legs, each with its lanes planned alone, and the car went over two lanes on the crossing)
+                a, b = past_slant(m['segs'][-1], False), past_slant(q, True)
+                if a[0] * b[0] + a[1] * b[1] > 0.9: m['segs'].append(q); continue
         q['segs'] = [q]; merged.append(q)
     # (B3) A piece of a street too short to change lanes on is no leg of its own: where it runs straight on from the same street, or the
     # street from it — also where the two names differ by a side of town —, it is that leg's. (Its lanes planned alone, the car took the
