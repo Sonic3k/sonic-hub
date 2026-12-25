@@ -87,11 +87,7 @@ def eastfront(k):
     win(m7 + .1, b7 - .2, 4, 'pl#8a8478', 'gl#3a3f40', 'mt#7d7468'); win(a7 + .15, m7 - .15, 4, 'pl#8a8478', 'gl#4a4f4e', None, 'cl#b9b4a6'); win(m6 + .15, b6 - .15, 3, 'pl#e2e4e2', 'gl#55646a', 'mt#cfc9b4', 'cl#c3ccce'); k.box(XF - .02, y + .62, a6 + .35, XF + .10, y + 2.62, m6 - .1, 'tin#a5a49c', lm=12); box_ac(k, XF + .25, y + 1.2, a6 + .75); win(m5 + .2, b5 - .2, 4, 'pl#dfe2e0', 'gl#5a676a', 'mt#b9b4a4', 'cl#a9b4b8'); win(a5 + .3, m5 - .3, 3, 'pl#cfd2cf', 'gl#4a5256', 'mt#8a5a48')
     for z in (b7 - 1.2, a7 + 1.3, b6 - 1.4, a6 + 1.5, m5 + 1.2, m5 - 1.6):
         for i in range(3): k.box(XF - .0, y - .52, z + i * .2, XF + .015, y - .40, z + i * .2 + .13, DARK, lm=0)
-    # first: the front goes down behind lean-to sheds of patched sheets in the garden
-    y = YF[1]; skin(k, [(XF, G0, b7), (XF, G0, a5), (XF, YF[2] - .2, a5), (XF, YF[2] - .2, b7)], None, (60, y, 0), 'greywash#a99c84', 8)
-    for z0, z1, d, h, c, w in ((2.6, 6.1, 2.2, 2.45, 'tin#7f8c86', 'stucco#b9a67c'), (-.4, 2.5, 2.6, 2.6, 'tin#8a7a68', 'stucco#8fa3a0'), (-4.2, -.6, 2.1, 2.5, 'tin#5f7f72', 'stucco#b5aa92'), (-8.6, -4.4, 2.5, 2.55, 'tin#8f8a80', 'stucco#9aa79a'), (-12.8, -8.8, 1.9, 2.4, 'tin#76806f', 'stucco#b0a890')):
-        x1 = XF + d; awn(k, z0 - .1, z1 + .1, XF, G0 + h + .55, x1 + .35, G0 + h, c); skin(k, [(x1, G0, z1), (x1, G0, z0), (x1, G0 + h + .08, z0), (x1, G0 + h + .08, z1)], None, (60, G0, z0), w, 8); [skin(k, [(XF, G0, z), (x1, G0, z), (x1, G0 + h + .06, z), (XF, G0 + h + .5, z)], None, ((XF + x1) / 2, G0, z + s * 9), w, 6) for z, s in ((z0, -1), (z1, 1))]
-        m = (z0 + z1) / 2; k.box(x1, G0 + .02, m + .1, x1 + .03, G0 + 2.05, m + .95, 'gl#4f6a62', lm=6); k.box(x1, G0 + .95, m - 1.25, x1 + .03, G0 + 1.9, m - .3, 'gl#33393a', lm=5); [k.box(x1 + .03, G0 + .95, z, x1 + .045, G0 + 1.9, z + .02, 'mt#8a8478', lm=0) for z in np.arange(m - 1.25, m - .3, .13)]
+    # (the ground floor, open to the yard before it: frontyard.py)
     # the pipe down the south-east corner
     k.cyl((11.72, G0, 6.42), (11.72, 2.9, 6.42), .05, 'pl#9a9c98', n=10, lm=8); k.cyl((XF + .1, G0 + 3, -.11), (XF + .1, 2.8, -.11), .04, 'pl#8f8d84', n=8, lm=0)
 def southface(k):
