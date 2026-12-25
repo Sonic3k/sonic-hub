@@ -2141,6 +2141,22 @@ def plan(W, roads, service, a, b, via=None, on=(None, None)):
                 if not nose: raise
                 (n1_, e1_), (n2_, m2_, w2_) = nose; g[n1_].append(e1_); g[n2_] = [e_ for e_ in g[n2_] if not (e_[0] == m2_ and e_[2] == w2_)]; nose = None; continue
             E_ = [(way, n_, m_) for way, nd_ in legs for n_, m_ in zip(nd_, nd_[1:])]; h_ = lambda e_: unit(W.xz[e_[2]][0] - W.xz[e_[1]][0], W.xz[e_[2]][1] - W.xz[e_[1]][1])
+            # (B4) … nor by a lane the map draws round in the median itself, out of the one roadway's pocket and back beside it: W Artesia
+            # Boulevard at 99 Ranch, 7 m between the way there and the way back 15 m from where it turns
+            L_ = [(e_, unit(W.xz[e_[2]][0] - W.xz[e_[1]][0], W.xz[e_[2]][1] - W.xz[e_[1]][1])) for e_ in E_]
+            def along_(i, sg_, d_=15.0):                                          # the point d_ back along the way from edge i's end (on from its beginning)
+                j = i
+                while 0 <= j < len(E_):
+                    A_, B_ = (W.xz[E_[j][2]], W.xz[E_[j][1]]) if sg_ < 0 else (W.xz[E_[j][1]], W.xz[E_[j][2]]); l_ = math.hypot(B_[0] - A_[0], B_[1] - A_[1])
+                    if l_ >= d_: return (A_[0] + (B_[0] - A_[0]) * d_ / l_, A_[1] + (B_[1] - A_[1]) * d_ / l_)
+                    d_ -= l_; j += sg_
+                return None
+            for i in range(len(E_) - 1):
+                if not E_[i][0][0] == E_[i + 1][0][0] == 'r' or L_[i][1][0] * L_[i + 1][1][0] + L_[i][1][1] * L_[i + 1][1][1] > -0.2: continue
+                a_, b_ = along_(i, -1), along_(i + 1, 1)
+                if a_ and b_ and math.hypot(a_[0] - b_[0], a_[1] - b_[1]) < 9.0: back = E_[i + 1]; break
+            if back:
+                g[back[1]] = [e_ for e_ in g[back[1]] if not (e_[0] == back[2] and e_[2] == back[0])]; TURNED_ROUND.append(tuple(round(c) for c in W.xz[back[1]])); continue
             for i in range(len(E_) - 1):
                 nm_ = name_.get(E_[i][0][1]) if E_[i][0][0] == 'r' else None; far_ = 0.0
                 if not nm_: continue
@@ -2149,7 +2165,7 @@ def plan(W, roads, service, a, b, via=None, on=(None, None)):
                 for j in range(i + 1, len(E_) - 1):
                     if E_[j][0][0] == 'r' and name_.get(E_[j][0][1]) == nm_: break         # (still on the roadway, not across it)
                     far_ += math.hypot(W.xz[E_[j][2]][0] - W.xz[E_[j][1]][0], W.xz[E_[j][2]][1] - W.xz[E_[j][1]][1])
-                    if far_ > 25.0: break
+                    if far_ > 40.0: break                                          # (B4: 40, not 25: W Artesia Boulevard's middle at 99 Ranch is 33 m of links, the two inner lanes 12.6 m apart)
                     q_ = E_[j + 1]
                     if q_[0][0] == 'r' and name_.get(q_[0][1]) == nm_ and h_(E_[i])[0] * h_(q_)[0] + h_(E_[i])[1] * h_(q_)[1] < -0.7: back = E_[j]; break
                 if back: break
@@ -2393,6 +2409,27 @@ def fillet(A, B, r):
     sg = 1 if cross > 0 else -1; nr = right(a); t1 = A2[-1]; ox, oz = t1[0] + nr[0] * r * sg, t1[1] + nr[1] * r * sg
     f0 = math.atan2(t1[1] - oz, t1[0] - ox); n = max(3, int(r * th / 0.8)); arc = [(ox + r * math.cos(f0 + sg * th * k / n), oz + r * math.sin(f0 + sg * th * k / n)) for k in range(1, n)]
     return A2 + arc + B2
+
+def cornered(A, B, r):
+    """(B4) A turned into B by an arc (fillet) — and where a line still bends as it leaves the crossing (a divided road's V: West Carson Street
+    from Madrona Avenue), so that the arc, laid for the way its first metre points, ends beside it (2 m, a step the car went up on the corner's walk
+    by): each line cut where the two really cross, and the arc laid between them as they run there"""
+    def step(L, la):                                                               # the sharpest corner left within 40 m past where A began to turn (degrees)
+        q = resample(L, 0.5); n0 = max(1, int((la - 40.0) * 2)); h = [math.atan2(q[i + 1][1] - q[i][1], q[i + 1][0] - q[i][0]) for i in range(n0, min(len(q) - 1, n0 + 160))]
+        return max([abs((h1 - h0 + math.pi) % (2 * math.pi) - math.pi) for h0, h1 in zip(h, h[1:])] or [0.0])
+    J = fillet(A, B, r); la, lb = lens(A), lens(B); w = step(J, la[-1])
+    if w < math.radians(35): return J
+    X = SLine(sub(A, la, max(0.0, la[-1] - 40.0), la[-1])).intersection(SLine(sub(B, lb, 0.0, min(lb[-1], 40.0)))); X = [X] if X.geom_type == 'Point' else [q for q in getattr(X, 'geoms', []) if q.geom_type == 'Point']
+    def on(L, ll, q): d, k, t = min((ST.seg_dist((q.x, q.y), L[k], L[k + 1]) + (k,))[::2] + (ST.seg_dist((q.x, q.y), L[k], L[k + 1])[1],) for k in range(len(L) - 1)); return ll[k] + (ll[k + 1] - ll[k]) * t
+    best = (w, J)
+    for q in X:
+        sa, sb = on(A, la, q), on(B, lb, q)
+        if sa < 5.0 or sb > lb[-1] - 5.0: continue
+        J2 = fillet(sub(A, la, 0.0, sa), sub(B, lb, sb, lb[-1]), r); w2 = step(J2, sa)
+        if w2 < best[0] - 1e-6: best = (w2, J2)
+    if best[1] is not J: CORNERED.append((round(A[-1][0]), round(A[-1][1]), round(math.degrees(w)), round(math.degrees(best[0]))))
+    return best[1]
+CORNERED = []                                                                      # (cornered: where, how sharp the corner was, how sharp it is)
 
 TURNED = 60                                                                        # degrees: a forced S is not laid back past a bend of more than this (see straight_cuts)
 WHEELBASE = 2.775                                                                 # a 2014 Camry
@@ -3105,7 +3142,7 @@ def route(W, roads, service, S, spec):
             c_ = max(-1.0, min(1.0, ua[0] * ub[0] + ua[1] * ub[1])); r = max(r, min(meta[k - 1].get('v', 10.0) ** 2 / 1.5, 8.0 / max(1e-3, math.tan(math.acos(c_) / 2))))
         elif not slow and turns[k - 1] == 0 and ua[0] * ub[0] + ua[1] * ub[1] > math.cos(math.radians(25)):   # (straight on where the street's pieces meet a few degrees apart: an arc for the street's speed, 1.5 m/s² sideways, as far as there is room — not a corner)
             vj = max(meta[k - 1].get('v', 10.0), meta[k].get('v', 10.0)); r = max(r, vj * vj / 1.5)
-        n0 = len(line); line = fillet(line, lines_[k], r); marks.append(min(len(line) - 1, max(0, n0 - 1)))
+        n0 = len(line); line = cornered(line, lines_[k], r); marks.append(min(len(line) - 1, max(0, n0 - 1)))
     raw = resample(line, 0.5); _stage('joined', -1, raw)
     for _ in range(10):                                                            # take the kinks out; the ends stay put
         raw = [raw[0]] + [((raw[i - 1][0] + 2 * raw[i][0] + raw[i + 1][0]) / 4, (raw[i - 1][1] + 2 * raw[i][1] + raw[i + 1][1]) / 4) for i in range(1, len(raw) - 1)] + [raw[-1]]
