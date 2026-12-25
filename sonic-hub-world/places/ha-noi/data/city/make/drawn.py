@@ -1,17 +1,18 @@
-"""python3 drawn.py [out.json] : the fronts that were read off photographs (../drawn/*.txt, one file a street) → ../../../world/city/drawn.json, by square, for the page's worker (engine/city/work.js: "fronts that were read off photographs").
+"""python3 drawn.py [out.json] [--only=street] : the fronts that were read off photographs (../drawn/*.txt, one file a street) → ../../../world/city/drawn.json, by square, for the page's worker (engine/city/work.js: "fronts that were read off photographs").
 Each line there says where along the street a house or a wall stands, what it looks like and in which years. Here it gets its place on the ground; the houses, walls and trees the city had guessed on the same ground are listed, to be left out.
 Run again whenever the squares are packed anew (tiles.py, pack.py): what is left out goes by its number in its square."""
 import shapely, json, math, os, re, subprocess, sys, collections, statistics, numpy as np; from scipy.spatial import cKDTree; from shapely.geometry import Polygon, LineString, Point, box; from shapely.ops import unary_union; from shapely.prepared import prep; from shapely.strtree import STRtree
-HERE = os.path.dirname(os.path.abspath(__file__)); SRC = HERE + '/../drawn/'; OUT = sys.argv[1] if len(sys.argv) > 1 else HERE + '/../../../world/city/drawn.json'; TS = 200; Y0, Y1 = 2000, 2017
-BOXES = ((1050, -2700, 2800, -300), (-1000, -600, 1400, 1400))                                       # the squares round the four streets of the old town's west, and round the five of Vạn Bảo's quarter
+HERE = os.path.dirname(os.path.abspath(__file__)); SRC = HERE + '/../drawn/'; ONLY = [a[7:] for a in sys.argv[1:] if a.startswith('--only=')]; ARGS = [a for a in sys.argv[1:] if a[:2] != '--']; OUT = ARGS[0] if ARGS else HERE + '/../../../world/city/drawn.json'; TS = 200; Y0, Y1 = 2000, 2017
+BOXES = ((1050, -2700, 2800, -300), (-1000, -600, 1400, 1400), (2820, 40, 3980, 720))               # the squares round the four streets of the old town's west, round the five of Vạn Bảo's quarter, and round Trần Nhân Tông
 RL = dict(right=1, left=-1); MID = json.load(open(SRC + 'middles.json'))                           # (streets whose middle was measured off the pictures themselves, a point every 4 m: middles.json)
 STREETS = {  # file: its name on the map, where it begins, which side is to the right of one's way along it
     'phan-dinh-phung': ('Phố Phan Đình Phùng', (1284, -1580), dict(south=1, north=-1)), 'quan-thanh': ('Phố Quán Thánh', (2521, -2026), dict(north=1, south=-1)), 'cua-bac': ('Phố Cửa Bắc', (1985, -1789), dict(east=1, west=-1)), 'hoang-dieu': ('Đường Hoàng Diệu', None, dict(west=1, east=-1)),
     'van-bao': ('Phố Vạn Bảo', None, RL), 'van-phuc': ('Phố Vạn Phúc', None, RL), 'doi-can': ('Phố Đội Cấn', None, RL), 'kim-ma': ('Phố Kim Mã', None, RL),
-    'lieu-giai': ('Phố Liễu Giai', None, RL), 'doi-can-tay': ('Phố Đội Cấn', None, RL), 'nga-tu-lieu-giai': ('Đường Văn Cao', None, RL), 'nga-tu-kim-ma': ('Đường Nguyễn Chí Thanh', None, RL) }        # (Đội Cấn west of Liễu Giai has a line of its own; so has their crossing: it runs from Văn Cao over into Liễu Giai)
+    'lieu-giai': ('Phố Liễu Giai', None, RL), 'doi-can-tay': ('Phố Đội Cấn', None, RL), 'nga-tu-lieu-giai': ('Đường Văn Cao', None, RL), 'nga-tu-kim-ma': ('Đường Nguyễn Chí Thanh', None, RL),
+    'tran-nhan-tong': ('Phố Trần Nhân Tông', None, dict(south=1, north=-1, **RL)) }        # (Đội Cấn west of Liễu Giai has a line of its own; so has their crossing: it runs from Văn Cao over into Liễu Giai)
 LAID = dict(road=0, walk=1, alley=2, belt=3, green=5, tiles=1, stars=1, site=2, works=3, blocks=1); OWN_ = dict(tiles=3, stars=12, site=13, works=13, blocks=6)                                               # what the ground of a street may be: the numbers of its sorts (engine/city/work.js: RISE)
 TREES = dict(zip('xa-cu sau bang bang-lang phuong hoa-sua sao-den lieu loc-vung cau-vua muong da bang-non co tung'.split(), range(15)))      # (bang-non: the small-leaved sort, newly planted, on three stakes; co: the fan palm; tung: the pine of tiers)
-PAVED = {'phan-dinh-phung': 6, 'quan-thanh': 6, 'cua-bac': 0, 'hoang-dieu': 3, 'van-bao': 6, 'van-phuc': 6, 'doi-can': 6, 'kim-ma': 6, 'lieu-giai': 10, 'doi-can-tay': 6, 'nga-tu-lieu-giai': 10, 'nga-tu-kim-ma': 10}                             # their walks, as the pictures of 2014 and 2017 have them (tiles.py: PAVE; 6: six-sided blocks of a dull red, 10: small grey squares)
+PAVED = {'phan-dinh-phung': 6, 'quan-thanh': 6, 'cua-bac': 0, 'hoang-dieu': 3, 'van-bao': 6, 'van-phuc': 6, 'doi-can': 6, 'kim-ma': 6, 'lieu-giai': 10, 'doi-can-tay': 6, 'nga-tu-lieu-giai': 10, 'nga-tu-kim-ma': 10, 'tran-nhan-tong': 10}                             # their walks, as the pictures of 2014 and 2017 have them (tiles.py: PAVE; 6: six-sided blocks of a dull red, 10: small grey squares)
 ROOF = dict(t_villa='steep', t_hip='tin', t_tile='old', t_temple='old')
 STREETS = {f: v for f, v in STREETS.items() if os.path.exists(SRC + f + '.txt')}; tmp = '/tmp/squares.json'; C = {}
 for b in BOXES:
@@ -65,6 +66,7 @@ def parse(f):
             if w[0] == 'lay': assert w[1] in LAID, w[1]; out.append(dict(kind='lay', f=f, n=n, side=0, what=w[1], at=run(w[2:]), when=when)); continue
             if w[0] == 'mouth': a, b = ([float(v) for v in q.split('-')] for q in ((w[2], w[3]) if len(w) > 3 and re.fullmatch(r'[\d.]+-[\d.]+', w[3]) else (w[2], w[2]))); q = dict(z.split('=') for z in w[3:] if '=' in z); out.append(dict(kind='mouth', f=f, n=n, side=0, m=STREETS[f][2][w[1]], near=a, far=b, to=float(q.get('to', 14)), deep=float(q['deep']) if 'deep' in q else None, r=float(q.get('r', 3)), alley='alley' in w)); continue
             if w[0] == 'line': out.append(dict(kind='line', f=f, n=n, side=0, dash=w[1] == 'dash', w=float(w[2]), at=run(w[3:]))); assert w[1] in ('dash', 'solid'), w[1]; continue
+            if w[0] == 'zebra': a, b = (float(v) for v in w[1].split('-')); c, d = sorted(float(v) for v in w[2].split(':')); k = max(1, round((d - c) / 1.0)); out += [dict(kind='line', f=f, n=n, side=0, dash=False, w=.46, at=[[a, c + (d - c) * (i + .5) / k], [b, c + (d - c) * (i + .5) / k]]) for i in range(k)]; continue      # (zebra 27-30 -2:9: a crossing, its stripes along the street from 27 to 30, from two metres left of the middle to nine right)
             if w[0] in ('cars', 'bikes'): a, b = (float(v) for v in w[1].split('-')); q = dict(z.split('=') for z in w[4:]); out.append(dict(kind='park', f=f, n=n, side=0, s=(a, b), car=w[0] == 'cars', v=[float(v) for v in w[2].split(':')], turn=math.radians(float(w[3])), step=float(q.get('step', 2.7 if w[0] == 'cars' else .68)), p=float(q.get('p', .85)))); continue
             if w[0] in ('poles', 'lamps'): how = w[1] if ':' not in w[1] else ''; out.append(dict(kind=w[0], f=f, n=n, side=0, how=how, at=run(w[2 if how else 1:]))); continue
             if w[0] == 'ends': out.append(dict(kind='ends', f=f, n=n, side=0, s=float(w[1]))); continue
@@ -74,7 +76,7 @@ def parse(f):
             if w[0] in ('path', 'move'): out.append(dict(kind=w[0], f=f, n=n, side=0, half=float(w[1]) if w[0] == 'path' else 0, at=run(w[2 if w[0] == 'path' else 1:]))); continue
             if w[0] == 'thing': out += [dict(kind='thing', f=f, n=n, side=0, what=w[1], at=[float(v) for v in q.split(':')]) for q in w[2:]]; continue      # (a shape of the street's own kit, s:v:which way it looks, in degrees from the way the street runs)
             if w[0] == 'names': s_, v_ = w[1].split(':'); out.append(dict(kind='names', f=f, n=n, side=0, at=[float(s_), float(v_)], names=[(q.split('@')[0].replace('_', ' '), float(q.split('@')[1])) for q in w[2:]])); continue      # (a post with the streets' names, and which way each plate points)
-            if w[0] == 'quiet': out.append(dict(kind='quiet', f=f, n=n, side=0, at=run(w[1:]))); continue      # (round this the city puts no railings and hedges of its own between roadways)
+            if w[0] in ('quiet', 'bare'): out.append(dict(kind=w[0], f=f, n=n, side=0, at=run(w[1:]))); continue      # (quiet: round this the city puts no railings and hedges of its own between roadways; bare: no crossings of its own: those that are there are written down)
             if w[0] == 'crosses': out.append(dict(kind='crosses', f=f, n=n, side=0, at=run(w[1:]))); continue
             if w[0] == 'halt': out.append(dict(kind='halt', f=f, n=n, side=0, y=years(w[1]), at=run(w[2:]))); continue      # (halt 2013-2013 230:-5 …: the map's way that passes nearest to each place carried nobody in those years)
             if w[0] == 'felled': a, b = (float(v) for v in w[1].split('-')); out.append(dict(kind='felled', f=f, n=n, side=0, at=[[a, *(float(v) for v in w[2].split(':'))], [b, *(float(v) for v in w[2].split(':'))]])); continue
@@ -239,7 +241,7 @@ def part(p, e):
     if p not in kit: sys.exit(f"{e['f']}.txt line {e['n']}: no part {p} in the kit")
     return idx('parts', p)
 sq = {}; key = lambda x, z: f'{math.floor(x / TS)}_{math.floor(z / TS)}'
-def cell(k): return sq.setdefault(k, dict(n=C['n'][k], out=[], wout=[], tout=[], sout=[], kept=[], h=[], w=[], trees=[], pave=[], land=[], gout=[], bed=[], over=[], lines=[], ways=[], poles=[], rails=[], things=[], posts=[], halt=[], quiet=[], cars=[], drops=[]))
+def cell(k): return sq.setdefault(k, dict(n=C['n'][k], out=[], wout=[], tout=[], sout=[], kept=[], h=[], w=[], trees=[], pave=[], land=[], gout=[], bed=[], over=[], lines=[], ways=[], poles=[], rails=[], things=[], posts=[], halt=[], quiet=[], bare=[], cars=[], drops=[]))
 cm = lambda P, k: [round((v - int(k.split('_')[a]) * TS) * 100) for p in P for a, v in enumerate(p)]
 for i in sorted(gone): cell(H[i]['sq'])['out'].append(H[i]['k'])
 for k, cut in sorted(wgone.items()):
@@ -441,11 +443,11 @@ for f, a in walks:
                     if q.geom_type == 'Polygon' and q.area > .5 and k in C['n']: laid += q.area; cell(k)['land'].append([PAVED[f], *[cm(list(r.coords)[:-1], k) for r in (q.exterior, *q.interiors)]])
 for f in S:      # (what was seen to stand at its spot; the corners' posts with the streets' names)
     for e in ALL[f]:
-        if e['kind'] == 'quiet':
+        if e['kind'] in ('quiet', 'bare'):
             g_ = Polygon([S[f].p(*q) for q in e['at']]).buffer(0); x0, z0, x1, z1 = g_.bounds
             for i in range(math.floor(x0 / TS), math.floor(x1 / TS) + 1):
                 for j in range(math.floor(z0 / TS), math.floor(z1 / TS) + 1):
-                    if f'{i}_{j}' in C['n']: [cell(f'{i}_{j}')['quiet'].append(cm(list(q.exterior.coords)[:-1], f'{i}_{j}')) for q in polys_of(g_.intersection(box(i * TS, j * TS, i * TS + TS, j * TS + TS)))]
+                    if f'{i}_{j}' in C['n']: [cell(f'{i}_{j}')[e['kind']].append(cm(list(q.exterior.coords)[:-1], f'{i}_{j}')) for q in polys_of(g_.intersection(box(i * TS, j * TS, i * TS + TS, j * TS + TS)))]
         if e['kind'] == 'halt':
             for q in e['at']:
                 p_ = Point(S[f].p(*q)); w_ = min(C['ways'], key=lambda w: LineString(w['line']).distance(p_)); m_ = LineString(w_['line']).distance(p_); print(f"  {f} {e['n']}: {q[0]:g}:{q[1]:g} halts {w_['name']} {w_['sq']}/{w_['k']}, {m_:.1f} m off"); cell(w_['sq'])['halt'].append([*e['y'], w_['k']])
@@ -455,8 +457,13 @@ for f in S:      # (what was seen to stand at its spot; the corners' posts with 
         if e['kind'] == 'thing': cell(k)['things'].append([e['what'], *cm([q], k), round(run_ + (e['at'][2] if len(e['at']) > 2 else 0)) % 360, *(e.get('yrs') or [])])
         else: cell(k)['posts'].append([*cm([q], k), *[[n, round(run_ + a) % 360] for n, a in e['names']]])
 for c in sq.values():
-    for k in ('gout', 'bed', 'over', 'lines', 'ways', 'poles', 'rails', 'things', 'posts', 'halt', 'quiet', 'cars', 'drops'):
+    for k in ('gout', 'bed', 'over', 'lines', 'ways', 'poles', 'rails', 'things', 'posts', 'halt', 'quiet', 'bare', 'cars', 'drops'):
         if not c[k]: del c[k]
+if ONLY:                                                                                           # (--only=tran-nhan-tong: that street's squares are laid anew, the others stay as they lie in the file)
+    was_ = json.load(open(HERE + '/../../../world/city/drawn.json')); P_ = np.array(S[ONLY[0]].l); x0, z0, x1, z1 = *(P_.min(0) - 90), *(P_.max(0) + 90); its = lambda k: (lambda i, j: i * TS < x1 and i * TS + TS > x0 and j * TS < z1 and j * TS + TS > z0)(*map(int, k.split('_')))
+    rest = {k: v for k, v in was_['sq'].items() if not its(k)}; H_, W_ = [h for c in rest.values() for h in c['h']], [w for c in rest.values() for w in c['w']]; most = dict(colours=max([h[9] for h in H_] + [w[3] for w in W_]), roofs=max(h[10] for h in H_), boards=max(h[12] for h in H_), parts=max([q for h in H_ for q in (*h[13], *(v for u in h[14] for v in u), h[15])] + [w[4] for w in W_]))
+    for k, n in most.items(): assert names[k][:n + 1] == was_[k][:n + 1], f'{k}: the lists begin otherwise than in the file: run it for all'
+    sq = {**{k: v for k, v in was_['sq'].items() if not its(k)}, **{k: v for k, v in sq.items() if its(k)}}
 json.dump(dict(years=[Y0, Y1], **names, sq=sq), open(OUT, 'w'), separators=(',', ':'))
 
 # ── what does not agree with itself ──

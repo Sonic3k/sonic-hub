@@ -1,0 +1,285 @@
+# Phố Trần Nhân Tông, front by front, from Lê Duẩn east to Nguyễn Đình Chiểu: the street before Thống Nhất park. s: metres along the street's line from Lê Duẩn, distances from that line: right (plus) is the park's side, left (minus) the lake's
+# Read off all-round pictures of 26/9/2014, 1/2017, 10/2018, 2 and 6/2019, laid flat on the road and upright on the fronts (each run's camera has a height of its own: 1.8, 2.9, 2.1, 2.45 m), and off pictures from the air of twenty days
+# between 30/3/2000 and 8/12/2016. The pictures' frame lies 1 m west and 3.5 m north of the one the map's houses, the lake and the park stand in; the numbers here are in the latter.
+# The ground that lies here is what the page shows from afar; near by it is the quarter's (data/khu/tran_nhan_tong.py reads the lines `lay` and `area` of this file and adds what is finer: the garden strip, the forecourt, the walk along the lake, by their years).
+# Known: kerbs, medians, crossings, trunks, lamps, the houses' widths, storeys, colours and what kind of shop, 2014 to 2019, to half a metre along the street and a metre across. Guessed: how the narrow houses looked before 2010 (lower, by the
+# dice of the years given here), the poles between Lê Duẩn and the yellow blocks where cars hide their feet.
+
+# ── the ground ──
+# north roadway (westward), south roadway (eastward), the three medians between them; from the main gate on one roadway for both ways
+lay road 11:-14:9.9 20:-8.2:9.9 27.5:-3.9:9.9 33:-3.3:9.8 80:-3:9.6 100:-2.7:9 110:-2.8:8.7 130:-2.9:8.7 150:-3.3:8.6 170:-3.9:7.9 200:-4.2:7.8 209:-4.6:7.8 215:-5.5:7.8 243:-5.5:6 256:-7:6 269:-7:8.2
+lay road 11:13.8:33 13.5:13.8:28.8 17:13.8:26.8 24:13.8:25.9 58:13.6:25.6 72:13.6:25.2 77:14:26.5 85:14:31.4 92:14:32.2 108:14:32.3 120:13.6:32.8 150:13.4:32.9 200:12.4:33 212:12.1:34.5 243:11.3:36.3 269:9.6:36.6
+lay road 268.9:-7:36.6 280:-7.2:37.6 300:-7.7:40.2 312:-8:40.2 331:-8.2:40.2 334:-8.3:33 337:-8.3:23 340.5:-8.4:14.3 343.5:-8.4:10.2 346.5:-8.5:8.2 350:-8.5:7 360:-8.7:6.5 370:-8.9:6.2 380:-8.7:5.9 400:-8.4:5 440:-8.4:4.8 480:-9.1:4.7 500:-9.5:4 520:-9.8:3.6 540:-10.2:3.2 549:-11:3 555:-12.6:3.2 559:-13.8:5.5 563:-15:8.8 572:-14:10 585:-13:11 598:-12.8:11.5 603:-11.4:11.5 640:-10.6:11.8 652:-10.8:13 654:-10.9:14
+area road 71.9:9 76.6:9 76.6:14.4 71.9:14.4
+area road 114:8 126.3:8 126.3:14.3 114:14.3
+area road 157.6:7.8 168.6:7.8 168.6:13.8 157.6:13.8
+area road 212:7 242.6:5.6 242.6:12 212:13
+area road 10.5:9 28.4:9 28.4:14.4 10.5:14.4
+lay walk 17:-28:33 24:-24:32 33:-14.2:30 74:-14.2:30 90:-9:30 130:-10:31 135:-19:36 170:-19:37.6 205:-19:37.6 212:-14:37.6
+lay walk 253:-17:-6 300:-17:-7 340:-17.4:-8 380:-17.6:-8 480:-18:-8.4 540:-19:-9.6 560:-22:-12
+lay walk 343.5:9:14 380:5:13.6 480:4:13.6 540:3:13.6 560:8:14 600:10.8:14.4 652:11.6:14.4
+lay walk 597:-17:-11 640:-17:-10 655:-17:-10
+# the medians: rounded ends, grass and low leaves in a kerb
+area green 27.9:11.7 28.4:10.6 29.8:9.8 70.4:9.8 71.8:10.6 72.2:11.7 71.8:12.9 70.4:13.7 29.8:13.7 28.4:12.9
+area green 76.3:11.7 76.8:10.4 78.2:9.5 100:9 112.4:8.6 113.9:9.6 114.4:11.4 113.9:13 112.4:13.9 78.2:14 76.8:13
+area green 126:11.1 126.5:9.6 127.9:8.7 156:8.6 157.4:9.5 157.9:11 157.4:12.5 156:13.3 127.9:13.5 126.5:12.6
+area green 168.3:10.5 168.8:8.9 170.2:7.9 210.8:7.8 212:8.7 212.4:10 212:11.3 210.8:12.1 170.2:13 168.8:12.1
+area green 242.3:8.6 242.8:7.1 244.2:6 266:5.9 268.4:7.4 269.6:9 268.2:10.6 266:11.1 244.2:11.2 242.8:10.1
+area green 599.5:-.7 600.6:-1.9 602.4:-2.4 638:-2.7 640.2:-2 641:-1.1 640.2:0 638:.5 602.4:1 600.6:.5
+# kerbstones in red and white: the ends of the medians and, along the third one, all of it
+kerb 28.4:10.6 29.8:9.8 38:9.8
+kerb 28.4:12.9 29.8:13.7 40:13.7
+kerb 60:13.7 70.4:13.7 71.8:12.9
+kerb 63:9.8 70.4:9.8 71.8:10.6
+kerb 76.8:13 78.2:14 112.4:13.9 113.9:13
+kerb 126.5:12.6 127.9:13.5 156:13.3 157.4:12.5
+kerb 126.5:9.6 127.9:8.7 140:8.7
+kerb 168.8:12.1 170.2:13 181:12.8
+kerb 202:12.3 210.8:12.1 212:11.3
+kerb 202:7.8 210.8:7.8 212:8.7
+kerb 242.8:10.1 244.2:11.2 266:11.1 268.2:10.6
+kerb 636:-2.7 638:-2.7 640.2:-2
+# where the traffic keeps: before the main gate the asphalt is wider than what it drives on; the two roadways become one there
+way 11:-3.4:9.9 33:-3.3:9.8 80:-3:9.6 100:-2.7:9 130:-2.9:8.7 170:-3.9:7.9 200:-4.2:7.8 243:-5.5:6 269:-7:3.4 299:-7.7:-.2
+way 11:13.8:25.4 72:13.6:25.2 120:13.6:26.4 200:12.4:26 243:11.3:24.6 269:11.2:20 299:-.2:8.4
+way 299.1:-7.7:8 340:-8.4:7.8 360:-8.7:6.5 380:-8.7:5.9 400:-8.4:5 440:-8.4:4.8 480:-9.1:4.7 500:-9.5:4 540:-10.2:3.2 555:-11:4 589.9:-11:8
+way 590:-11:-2.6 654:-10.8:-2.7
+way 590:1:10 654:.6:11.4
+# ── what is painted on the roadway ──
+zebra 27.4-30.3 -2.4:9.2
+zebra 28.5-31.5 14.6:25.4
+zebra 210.3-213.5 -4:7
+zebra 210.3-213.5 13:33
+zebra 251.6-254.4 -6.2:5.4
+zebra 352.4-356.4 -7.6:6
+zebra 597.2-601 1.8:10.4
+zebra 647.4-651.4 -9.8:10.6
+line solid .3 208:13.4 208.1:32
+line solid .3 33.4:-2.6 33.5:9.2
+line dash .12 285:-.4 350:-1 400:-1.6 480:-2 540:-2.8 556:-3
+line solid .1 386:3.7 440:3.5 480:3.3 540:2
+line solid .1 151:31.4 204:31.6
+quiet 24:-3 24:26 268:12 268:-6
+bare 19:-16 19:36 300:44 330:40 660:14 660:-16 560:-20 300:-12 220:-14
+quiet 330:-9 330:12 660:12 660:-12
+
+# ── what stands along it ──
+# lamps: steel ones on the walk by the lake every thirty metres and across from them on the verge; concrete posts with two arms in the medians
+lamps arm 302:-8.4 331.7:-8.9 364:-9.4 397.5:-9.1 430:-9 463:-9.5 497.5:-10.1 529.5:-10.5
+lamps arm 351.5:7.6 384.8:6.3 413:5.5 444.6:5.4 481:5.3 512:4.4 544.5:3.8 576:12.6
+lamps two 34.4:11.8 64.6:11.8 92:11.8 134.6:11 151:11 187:10.3 209.4:10 244.8:8.6 601.4:-.9 630:-1
+poles heavy 90.4:-3.9 118.5:-3.8 156.5:-4.2 186:-4.9
+poles 40:26.7 71:26.2 102:33
+poles 600.4:-13 628:-12.4 654:-12.2
+poles 600.5:12.4 628:12.6
+names 214.5:-7 Phố_Trần_Nhân_Tông@90 Phố_Trần_Bình_Trọng@0
+names 254.6:-8.6 Phố_Trần_Nhân_Tông@90 Phố_Trần_Bình_Trọng@0
+names 600.6:-13.4 Phố_Trần_Nhân_Tông@90 Phố_Quang_Trung@0
+# shelters where one waits for the bus, bins, boxes with posters, tea by the walk
+thing shelter 367.9:8.3:-90 441:-10.8:90
+thing bin 350.6:-9.3:90 398.6:-9.4:90 464.4:-10.2:90 352.4:8.4:-90 530.6:-11:90 86.8:-4.2:90
+thing adbox 150.4:11:90 26.4:-7.6:135
+thing tea 88.6:-5.4:90 424:-13:90 508:-14:90
+thing parasol 88.6:-5.8:0 424:-13.4:0 508:-14.4:0
+# motorbikes nose to the shops, cars two deep before the yellow blocks, along the garden's kerb, in the bays at its eastern end
+bikes 17-71 27.6 90 step=.82 p=.62
+bikes 97-128 -5.6 90 step=.9 p=.6
+bikes 173-196 -15.6 90 step=.8 p=.5
+bikes 156-189 39.4 90 step=.78 p=.7
+bikes 599-641 -14.6 90 step=.85 p=.6
+bikes 430-486 -12.6 78 step=1.1 p=.5
+cars 42-76 -4.6 0 step=6.4 p=.55
+cars 95-126 -1.6 0 step=6.6 p=.6
+cars 131-160 -1.2 90 step=2.6 p=.8
+cars 131-161 -7.6 90 step=2.7 p=.6
+cars 175-209 -3.2 90 step=2.5 p=.9
+cars 176-207 -9.4 90 step=2.7 p=.55
+cars 150-204 34 90 step=2.65 p=.85
+cars 213-250 30.6 90 step=2.8 p=.6
+cars 383-446 3.8 0 step=6.1 p=.75
+cars 452-534 3.2 0 step=6.2 p=.7
+cars 525-538 10.6 0 step=6.2 p=.9
+cars 536.4-542 5.4 90 step=2.6 p=.95
+cars 546.2-551.6 5.6:6.4 90 step=2.6 p=.9
+cars 554-563 7.2:9.2 90 step=2.6 p=.85
+cars 563-640 9.4 90 step=2.7 p=.88
+
+# ── the park's side ──
+side south 28.6
+front 0:28.6 72:28.6 90:37.6 760:37.6
+clear 72-672 @31                                     # the walls the city had guessed along the park, the circus and the houses beside it
+16.5-23.2    2/7.6     #b59d84 g_house+g_roller      u_iron,u_win           t_tin       b=work -2003
+16.5-23.2    3/11.5    #b59d84 g_glass+g_shop        u_cage,u_cage2,u_iron  t_tin       b=glass 2004-
+23.2-25      3/11.5    #a98b74 g_shop                u_iron,u_iron,u_win    t_flat      b=work
+25-29.4      2/7.4     #b8ab92 g_folding             u_wood,u_shut          t_tin       b=silk -2007
+25-29.4      2/9.5     #4c5560 g_glass               u_board,u_alu          t_rail      b=glass 2008-
+29.4-32.6    2/9       #b9ab93 g_roller              u_alu,u_win            t_flat      b=glass
+32.6-37.6    2/7.8     #cfc7b0 g_folding+g_shop      u_shut,u_iron          t_tile      b=work -2005
+32.6-37.6    3/11.8    #dfddd4 g_glass+g_glass       u_board_w,u_win,u_win  t_tin       b=glass 2006-
+37.6-41      2/8.2     #d2c39f g_roller              u_balus,u_shut         t_tile      b=pho -2006
+37.6-41      4/14      #e2dac6 g_glass               u_board_y,u_win,u_win,u_win t_balus b=glass 2007-
+41-44.8      3/10.5    #c3b99e g_shop                u_iron,u_balus,u_win   t_rail      b=silk -2013
+41-44.8      4/14.2    #3f444c g_glass               u_board_g,u_pierce,u_pierce,u_alu t_flat b=silk 2014-
+44.8-48.5    3/11.8    #8fb9c6 g_glass               u_board,u_alu,u_alu    t_tin       b=glass
+48.5-52      3/10.6    #d9cdb2 g_shop                u_balus,u_win,u_win    t_tin       b=work -2008
+48.5-52      5/17.5    #d9cdb2 g_shop                u_board,u_win,u_win,u_iron,u_win t_tin b=work 2009-
+52-56        4/15.5    #a7a59c g_silk                u_board_w,u_cage,u_cage2,u_cage t_tin r=tin b=silk
+56-58.7      3/10.2    #4f8fb8 g_shop                u_board,u_iron,u_win   t_tin       b=silk
+58.7-63.8    3/10.8    #cdbf9f g_folding+g_shop      u_balus,u_shut,u_balus t_balus     b=work -2010
+58.7-63.8    6/20.5    #cfd3d2 g_cafe+g_glass        u_board_y,u_glass,u_glass,u_french,u_french,u_alu t_rail b=pho 2011-
+63.8-67.7    2/7.6     #cbbf9e g_roller              u_iron,u_shut          t_tin       b=silk -2006
+63.8-67.7    4/16.5    #d8d6cf g_silk                u_board_w,u_win,u_alu,u_win t_tin  b=silk 2007-
+67.7-71.3    3/11      #d7d4ca g_silk                u_board,u_win,u_win    t_parapet   b=silk
+
+# ── the lake's side ──
+side north 8.8
+front 0:14.2 90:8.8 131:8.8 135:19 214:19 594:17 660:17
+clear 0-95 @34
+clear 134-236 @24
+clear 540-597 @18
+# the hotel, as it shows from afar (near by it is the quarter's: khu/thong-nhat/khach-san.js)
+13-79        16/57     #e9e8e2 g_hotel               o_flat                 t_flat      @31-54 around
+36-73        1/9.4     #efeee9 g_hotel               o_slat                 t_flat      @14-31 around
+96.5-100     3/11      #b9ad93 g_shop                u_iron,u_balus,u_win   t_tin       b=glass -2007
+96.5-100     6/25      #b8b7ae g_glass               u_board,u_board,o_band,o_band,o_band,o_band t_flat b=glass 2008-
+100-103.2    2/8       #d5c69f g_roller              u_shut,u_balus         t_tile      b=work -2004
+100-103.2    4/17      #ded3b8 g_glass               u_board_w,u_deco,u_deco,u_deco t_tin r=tin b=glass 2005-
+103.2-107.5  3/13.5    #d9d6cc g_glass               u_board_w,u_french,u_french t_tin r=tin b=glass
+107.5-110    2/7.8     #c4b48c g_folding             u_wood,u_iron          t_tin       b=work -2006
+107.5-110    4/15      #c9c6bb g_roller              u_board_r,u_iron,u_iron,u_win t_tin b=glass 2007-
+110-114.2    2/8.4     #c8b78f g_shop                u_balus,u_shut         t_tile      b=silk -2005
+110-114.2    4/16.5    #8f9a8b g_silk                u_board_w,u_alu,u_alu,u_alu t_tin  b=silk 2006-
+114.2-116.6  4/16      #cdbb92 g_roller              u_board,u_balus,u_balus,u_win t_flat b=silk
+116.6-127.4  6/25      #cfc4ba g_hotel+g_glass+g_hotel u_tile,o_flat,o_flat,o_flat,o_flat,o_flat t_flat
+127.4-131.2  3/13.3    #b9c6b6 g_cafe                u_win,u_small,u_tin    t_tin       b=pho
+131.2-134.6  2/11      #cdb27a g_silk                u_board,u_iron         t_tin       @12-21 b=work
+135.6-164.4  2/10.6    #c4a05a g_cafe+g_folding+g_cafe+g_house+g_cafe+g_roller+g_cafe u_shut+u_win+u_shut+u_shut,u_shut+u_shut+u_win t_hip r=old @19-31 b=pho
+168.6-205    3/13      #cfab5e i_win                 i_win                  t_hip       r=clay @19-37 -2004
+168.6-205    4/17.5    #d9b465 i_win                 i_win                  t_flat      @19-37 2005-
+205-214      3/13      #cfab5e i_win                 i_win                  t_hip       r=clay ring=205:19,214:24,214:63,198:63,198:37,205:37 -2004
+205-214      4/18      #dcc28c i_door+i_win          o_band                 t_flat      ring=205:19,210.5:20.6,214.4:25.5,214.4:63,198:63,198:37,205:37 2005-
+125-166      2/9.5     #cdb98a i_win                 i_win                  t_hip       r=blue @40-50 around
+168-198      1/6       #cbb78b i_win                 i_win                  t_hip       r=blue @52-61 around
+wall 194-205 w_leaf #b9ad94 h=1.3 @15.5
+wall 205-212 w_leaf #b9ad94 h=1.3 @15.5-21
+599-604.6    4/15.5    #3f7f86 g_cafe+g_glass        u_board,u_glass,u_board,u_glass t_flat b=pho
+604.6-609.5  3/13      #dcdad0 g_roller+g_house      u_win                  t_parapet   b=work
+609.5-613.8  3/11.4    #d3d2ca g_shop                u_glass,u_alu,u_iron   t_tin       b=work
+613.8-618.6  4/15      #4d7a4f g_cafe                u_board_g,u_balus,u_balus,u_balus t_tin b=pho
+618.6-622    3/12.5    #dedbd0 g_shop                u_balus,u_deco,u_win   t_tin       b=work
+622-624.4    3/13      #cdb67a g_shop                u_win,u_alu,u_win      t_flat      b=work
+624.4-628    2/8.4     #c7c4b8 g_folding             u_board,u_win          t_tin       b=silk
+628-632      4/16      #ddd2b6 g_glass               u_board,u_deco,u_deco,u_deco t_balus b=glass
+632-636.6    3/11.6    #dfe0dc g_glass               u_board_w,u_glass,u_win t_parapet  b=glass
+637-642.6    2/10      #d6cfbf g_roller              u_arch,u_win           t_tile      b=work
+643-650      1/7       #cbb9a4 g_house               u_win                  t_tile      @21-31
+wall 643-662 w_iron #a4503f h=2.2 @17.4
+
+# ── trees, each where its trunk was seen: the walk by the lake, before the yellow blocks, the verge of the garden, the medians ──
+side north 8.8
+tree 15.5 bang 7 @18
+tree 20.5 bang 7.5 @15.6
+tree 25.4 bang 6.5 @12.6
+tree 83.6 sau 12 @13.5
+tree 87.6 sau 9 @11
+tree 91.4 da 17 @6.4
+tree 95.8 da 9 @7.6
+tree 145.6 xa-cu 16 @6.6
+tree 152.4 sau 11 @7.2
+tree 163.4 xa-cu 17 @6.8
+tree 179 xa-cu 18 @7
+tree 192.6 sau 9 @7.4
+tree 204.8 xa-cu 16 @7.2
+tree 212.6 xa-cu 17 @7.4
+tree 173.4 cau-vua 14 @16.6
+tree 184.4 cau-vua 16 @16.6
+tree 189 cau-vua 17 @16.6
+tree 196 cau-vua 15 @16.6
+tree 256.6 sau 11 @11.4
+tree 266.3 xa-cu 17 @8.8
+tree 278.6 sau 10 @9.4
+tree 289.3 xa-cu 14 @8.8
+tree 305.5 xa-cu 15 @9.2
+tree 310.6 xa-cu 14 @11.4
+tree 322.3 sau 9 @9.4
+tree 330 xa-cu 13 @9.8
+tree 338 xa-cu 16 @9.8
+tree 347 xa-cu 15 @14.6
+tree 354 xa-cu 17 @10.1
+tree 364 bang 6.4 @10.4
+tree 371.5 xa-cu 17 @10.4
+tree 379.6 sau 7.6 @10.2
+tree 387 xa-cu 16 @10
+tree 395 sau 11 @9.9
+tree 401.3 sau 13 @9.8
+tree 408 sau 10 @9.8
+tree 413.5 xa-cu 16 @9.8
+tree 421 xa-cu 15 @9.8
+tree 428.6 sau 8 @9.8
+tree 446 xa-cu 14 @9.9
+tree 454.6 sau 8 @9.9
+tree 461 da 17 @10.4
+tree 468.4 sau 8 @10.1
+tree 476.6 xa-cu 14 @10.3
+tree 485 xa-cu 12 @10.5
+tree 494.6 sau 11 @11
+tree 502.4 da 13 @10.7
+tree 509.6 sau 8 @11.1
+tree 517.6 xa-cu 15 @11.2
+tree 526.4 sau 13 @11.3
+tree 533 xa-cu 14 @11.5
+tree 537.4 xa-cu 14 @11.6
+tree 543.6 bang 7 @12
+tree 549.6 sau 13 @12.6
+tree 557 sau 13 @14.8
+tree 606.6 sau 11 @13.2
+tree 623.6 sau 11 @13
+tree 631 sau 12 @12.8
+tree 639.6 da 14 @12.6
+tree 651 xa-cu 15 @13
+side south 28.6
+tree 74.6 xa-cu 13 @28.4
+tree 78.6 sau 14 @33
+tree 84.6 sau 12 @36
+tree 146 xa-cu 14 @36
+tree 151 sau 11 @35.4
+tree 206 xa-cu 14 @37.4
+tree 363.9 xa-cu 15 @8.6
+tree 381.2 xa-cu 14 @8.4
+tree 403.4 phuong 10 @7.6
+tree 408.2 phuong 11 @7.4
+tree 412.7 sau 12 @7.6
+tree 422.3 xa-cu 14 @7.2
+tree 428.9 xa-cu 14 @7
+tree 436.5 xa-cu 14 @7.2
+tree 445.7 xa-cu 16 @7.4
+tree 452.9 sau 11 @7.2
+tree 458.5 sau 11 @7.4
+tree 469.6 xa-cu 14 @7.2
+tree 475.6 sau 9 @7.2
+tree 517.9 xa-cu 14 @6.2
+tree 525.2 xa-cu 16 @6
+tree 534.5 phuong 9 @6
+tree 543.3 xa-cu 16 @5.8
+tree 552.7 xa-cu 12 @6
+tree 605 xa-cu 15 @14.6
+tree 612 phuong 11 @15.4
+tree 636 xa-cu 16 @14.4
+# (the medians: their trees were young in 2000)
+tree 42.5 sau 10 @11.8
+tree 51 sau 10.5 @11.8
+tree 59 sau 9.5 @11.8
+tree 66.4 sau 9 @11.8
+tree 81 sau 10.5 @11.8
+tree 98 sau 10 @11.6
+tree 108.4 sau 10.5 @11.4
+tree 127.8 xa-cu 11 @11.2
+tree 139.6 sau 6.5 @11
+tree 146 xa-cu 11.5 @11
+tree 170.4 xa-cu 12 @10.6
+tree 182 sau 11 @10.4
+tree 190 xa-cu 12 @10.4
+tree 202 sau 11 @10
+tree 208.4 xa-cu 11 @10
+tree 255.6 xa-cu 13 @8.6
+tree 264 xa-cu 12 @8.6

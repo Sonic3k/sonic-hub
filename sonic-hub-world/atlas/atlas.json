@@ -666,14 +666,20 @@
         { "from": "2003-03", "to": "2008-05", "at": "2003-06-15", "what": "mang lại tên Công viên Thống Nhất" },
         { "from": "2008-06", "to": "2009-10", "at": "2008-07-15", "what": "lô đất 295 Lê Duẩn đào hố móng khách sạn rồi bỏ không" },
         { "from": "2009-11", "to": "2010-06", "at": "2010-01-15", "what": "hồ Bảy Mẫu tháo cạn để kè lại bờ" },
-        { "from": "2010-07", "to": "2012-12", "at": "2011-06-15", "what": "đường quanh hồ lát đá sáng, thêm lối dạo và ghế trắng" },
+        { "from": "2010-07", "to": "2012-12", "at": "2011-06-15", "what": "quanh hồ là đường dạo gạch lục giác; thêm thảm cỏ, lối gạch hoa, ghế trắng" },
         { "from": "2013-01", "to": "2017-04", "say": "2013–4/2017", "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
         { "from": "2017-05", "to": "2017-12", "at": "2017-07-28", "what": "rìa đông công viên quây tôn làm nốt phố Nguyễn Đình Chiểu" },
         { "from": "2018", "to": "2018", "at": "2018-06-15", "what": "phố Nguyễn Đình Chiểu chạy suốt ra Đại Cồ Việt, ngoài phố ô tô đông hơn hẳn" }
       ],
       "spots": [
-        { "id": "cong-tran-nhan-tong", "name": "cổng chính, Trần Nhân Tông", "foot": [3387.6, 404.4, 158], "car": null, "src": "the ground before the main gate, 26 m from it, looking at it (khu/thong-nhat/cong.js: GATE)" },
+        { "id": "cong-tran-nhan-tong", "name": "cổng chính, Trần Nhân Tông", "foot": [3390.5, 404.4, 157], "car": null, "src": "the ground before the main gate, 27 m from it, looking at it (khu/thong-nhat/cong.js: GATE)" },
+        { "id": "ben-xe-buyt", "name": "bến xe buýt trước cổng, Trần Nhân Tông", "foot": [3365.8, 418.8, 232], "car": null, "src": "the forecourt, before the places where the buses stand (khu/thong-nhat/truoc-cong.js: SLOTS)" },
+        { "id": "vuon-hoa-tran-nhan-tong", "name": "vườn hoa dọc Trần Nhân Tông", "foot": [3428.5, 385.7, 71], "car": null, "src": "the walk of six-sided blocks along the kerb, the beds of flowers to the right (data/khu/tran_nhan_tong.py)" },
         { "id": "dai-phun-nuoc", "name": "đài phun nước, đường trục chính", "foot": [3451.6, 554.1, 158], "car": null, "src": "on the axis, 25 m before the fountain" },
+        { "id": "goc-dong-bac", "name": "sân gạch và sân khấu góc đông bắc", "foot": [3626.5, 380.5, 135], "car": null, "src": "the edge of the big square, the stage across it; his pictures of 1/7/2012 (data/khu/trong_vuon.py)" },
+        { "id": "gian-sat-xanh", "name": "giàn sắt xanh bên đường tàu hỏa nhỏ", "foot": [3703.2, 745.4, 231], "car": null, "src": "the terrace inland of the little railway; his pictures of 2009, 2011, 2012 (data/khu/trong_vuon.py)" },
+        { "id": "duong-dao-bo-dong", "name": "đường dạo bờ đông hồ Bảy Mẫu", "foot": [3667.6, 766.4, 138], "car": null, "src": "the walk round the lake; his pictures of 9/5/2013" },
+        { "id": "san-gach-duong-tau", "name": "sân gạch cạnh đường tàu, gần cổng Đại Cồ Việt", "foot": [3916.5, 1132.5, 337], "car": null, "src": "the tiled square by the little railway; his pictures of 2009 to 2013 (data/khu/trong_vuon.py)" },
         { "id": "cau-thong-nhat", "name": "cầu sang đảo Thống Nhất", "foot": [3466, 1127.8, 68], "car": null, "src": "at the end of the path to the bridge (OpenStreetMap)" },
         { "id": "cong-dai-co-viet", "name": "cổng Đại Cồ Việt", "foot": [3983.4, 1227.2, 322], "car": null, "src": "the walk of Đại Cồ Việt, 12 m before the gate (khu/thong-nhat/cong-phu.js: DCV)" },
         { "id": "thap-truyen-hinh", "name": "bờ hồ Bảy Mẫu, nhìn sang tháp truyền hình", "foot": [3482.5, 730.4, 118], "car": null, "src": "the walk along the northern shore, the tower 440 m off (khu/thong-nhat/phia-dong.js: TOWER)" },
@@ -687,12 +693,12 @@
       "stages": [
         { "from": "1998", "to": "2010-11", "say": "1998–11/2010", "at": "1998-06-15", "what": "đường dạo cũ quanh hồ; khách sạn Nikko mở cửa năm 1998" },
         { "from": "2010-12", "to": "2012-12", "at": "2011-06-15", "what": "đường dạo quanh hồ lát lại bằng đá sáng" },
-        { "from": "2013-01", "to": "2013-07", "at": "2013-06-09", "what": "như hồi tháng 6/2013" },
-        { "from": "2013-08", "to": "2018", "say": "8/2013–2018", "at": "2018-06-15", "what": "khách sạn Nikko đã đổi tên thành Du Parc" }
+        { "from": "2013-01", "to": "2018", "say": "2013–2018", "at": "2013-06-09", "what": "như hồi tháng 6/2013" }
       ],
       "spots": [
         { "id": "bo-nguyen-du", "name": "bờ hồ phía Nguyễn Du", "foot": [3440.3, 128.7, 180], "car": null, "src": "on the walk round the lake" },
-        { "id": "cung-thanh-nien", "name": "trước Cung Thanh niên", "foot": [3326.6, 382.6, 21], "car": null, "src": "before the causeway to the islet" },
+        { "id": "cung-thanh-nien", "name": "trước Cung Thanh niên", "foot": [3326.6, 382.6, 21], "car": null, "src": "before the bridge to the islet" },
+        { "id": "bo-tran-nhan-tong", "name": "bờ hồ phía Trần Nhân Tông", "foot": [3392.0, 373.4, 278], "car": null, "src": "the walk of the street along the lake, the islet and its bridge ahead (data/khu/tran_nhan_tong.py)" },
         { "id": "chua-quang-hoa", "name": "trước chùa Quang Hoa, phố Trần Bình Trọng", "foot": [3284.5, 239.5, 100], "car": null, "src": "the walk of Trần Bình Trọng before the gates" }
       ],
       "src": "OpenStreetMap; built: places/ha-noi/khu/thong-nhat/thien-quang.js (data/khu/EVIDENCE.md)"
