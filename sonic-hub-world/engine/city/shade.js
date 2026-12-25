@@ -13,18 +13,18 @@ const GROUND = -13.4, SIZE = 512, SPAN = 256, PX = SIZE / SPAN, STEP = 24;
 const CLOSE = [0.84, 0.90, 0.82, 0.74, 0.60, 0.82, 0.78, 0.58, 0.80, 0.36, 0.62, 0.92, 0.45, 0.66], BARE = [0.36, 0.34, 0.34, 0.34, 0.50, 0.28, 0.45, 0.25, 0.30, 0.72, 0.50, 0.28, 0.42, 0.52];
 
 export const SHADE = /* glsl */`
-uniform sampler2D tShade, tGaps; uniform vec4 uShadeAt; uniform vec2 uWayA, uWayB; vec3 leafSun = vec3(1.0), leafGlow = vec3(0.0);
-vec4 leafShare(vec2 g) { vec2 u = (g - uShadeAt.xy) * uShadeAt.z, e = smoothstep(vec2(0.0), vec2(0.05), u) * smoothstep(vec2(1.0), vec2(0.95), u); return texture(tShade, u) * (e.x * e.y); }
+uniform sampler2D tLeafMap, tLeafGaps; uniform vec4 uLeafAt; uniform vec2 uLeafWayA, uLeafWayB; vec3 leafSun = vec3(1.0), leafGlow = vec3(0.0);
+vec4 leafShare(vec2 g) { vec2 u = (g - uLeafAt.xy) * uLeafAt.z, e = smoothstep(vec2(0.0), vec2(0.05), u) * smoothstep(vec2(1.0), vec2(0.95), u); return texture(tLeafMap, u) * (e.x * e.y); }
 /** the sun on a spot of which the leaves keep the share c: 1 in a fleck, 0 between; from afar what that comes to */
 float leafFleck(vec2 g, float c, float even) {
-  vec2 q = g / 2.1 + (vec2(texture(tGaps, g / 23.0).g, texture(tGaps, g.yx / 19.0 + 0.37).g) - 0.5) * 0.34; float f = max(length(dFdx(g)), length(dFdy(g))), n = texture(tGaps, q).r;
-  float open = clamp(c + (texture(tGaps, g / 11.0 + 0.71).g - 0.5) * 0.9 * c * (1.6 - c), 0.0, 1.0);                       // (a crown is not as thick everywhere: here a place in the shade, there one where much comes through)
+  vec2 q = g / 2.1 + (vec2(texture(tLeafGaps, g / 23.0).g, texture(tLeafGaps, g.yx / 19.0 + 0.37).g) - 0.5) * 0.34; float f = max(length(dFdx(g)), length(dFdy(g))), n = texture(tLeafGaps, q).r;
+  float open = clamp(c + (texture(tLeafGaps, g / 11.0 + 0.71).g - 0.5) * 0.9 * c * (1.6 - c), 0.0, 1.0);                       // (a crown is not as thick everywhere: here a place in the shade, there one where much comes through)
   return mix(1.0, mix(smoothstep(open - 0.24, open + 0.26, n) * 0.92, 1.0 - open, max(even, smoothstep(0.04, 0.22, f))), smoothstep(0.0, 0.16, c));                       // (no leaves above: no flecks)
 }
 void underLeaves(vec3 w, vec3 n) {
-  if (uShadeAt.w < 0.5) return; float y = w.y - (${GROUND.toFixed(1)}), a = 1.0, b = 1.0, up = smoothstep(12.0, 5.0, y), even = (1.0 - smoothstep(0.2, 0.6, n.y)) * smoothstep(0.55, 0.30, y); vec4 s = leafShare(w.xz + n.xz * 1.6);      // (even: on a kerb's upright face the flecks would be drawn out to slanting streaks)
+  if (uLeafAt.w < 0.5) return; float y = w.y - (${GROUND.toFixed(1)}), a = 1.0, b = 1.0, up = smoothstep(12.0, 5.0, y), even = (1.0 - smoothstep(0.2, 0.6, n.y)) * smoothstep(0.55, 0.30, y); vec4 s = leafShare(w.xz + n.xz * 1.6);      // (even: on a kerb's upright face the flecks would be drawn out to slanting streaks)
   bool wall = abs(n.y) < 0.45; vec2 along = vec2(w.x * n.z - w.z * n.x, w.y) * 0.8; if (wall) even = max(even, 0.56);         // (on a wall, a signboard, a figure the flecks are round too, laid down from above they came out as rows of dashes; and softer than on the ground, for the leaves they come through are farther off)
-  if (uSunA.r > 0.0) { vec2 g = w.xz + uWayA * y; a = leafFleck(wall ? along : g, leafShare(g).r * up, even); } else if (uSunB.r > 0.0) { vec2 g = w.xz + uWayB * y; b = leafFleck(wall ? along : g, leafShare(g).g * up, even); }
+  if (uSunA.r > 0.0) { vec2 g = w.xz + uLeafWayA * y; a = leafFleck(wall ? along : g, leafShare(g).r * up, even); } else if (uSunB.r > 0.0) { vec2 g = w.xz + uLeafWayB * y; b = leafFleck(wall ? along : g, leafShare(g).g * up, even); }
   float k = s.b * smoothstep(9.0, 4.0, y); leafSun = vec3(a, b, 1.0 - k * (n.y > 0.5 ? 0.52 : 0.36));
   leafGlow = (uSunA * (1.0 - a) + uSunB * (1.0 - b)) * vec3(1.00, 0.97, 0.70) * 0.100;                             // (what the leaves let through and the sunlit ground round about throws back: shade under trees is not blue)
 }
@@ -46,7 +46,7 @@ function gaps(SIDE = 256) {
 export function leafShade(suns, crowns) {
   const data = new Uint8Array(SIZE * SIZE * 4), tex = new THREE.DataTexture(data, SIZE, SIZE, THREE.RGBAFormat); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true;
   const way = suns.map(d => (d[1] > 0.02 ? new THREE.Vector2(-d[0] / d[1], -d[2] / d[1]) : new THREE.Vector2()));                      // (how far to the side for every metre down)
-  const U = { tShade: { value: tex }, tGaps: { value: gaps() }, uShadeAt: { value: new THREE.Vector4(0, 0, 1 / SPAN, 0) }, uWayA: { value: way[0] }, uWayB: { value: way[1] } }, left = new Float32Array(SIZE * SIZE * 3); let was = null, dirty = true, wait = 0;
+  const U = { tLeafMap: { value: tex }, tLeafGaps: { value: gaps() }, uLeafAt: { value: new THREE.Vector4(0, 0, 1 / SPAN, 0) }, uLeafWayA: { value: way[0] }, uLeafWayB: { value: way[1] } }, left = new Float32Array(SIZE * SIZE * 3); let was = null, dirty = true, wait = 0;
   /** a soft-edged oval laid on what lies there already: what is left of the light is less by the share k */
   function oval(ch, cx, cz, dx, dz, across, along, k) {
     const ex = Math.sqrt((dx * along) ** 2 + (dz * across) ** 2), ez = Math.sqrt((dz * along) ** 2 + (dx * across) ** 2), i0 = Math.max(0, Math.floor((cx - ex) * PX)), i1 = Math.min(SIZE - 1, Math.ceil((cx + ex) * PX)), j0 = Math.max(0, Math.floor((cz - ez) * PX)), j1 = Math.min(SIZE - 1, Math.ceil((cz + ez) * PX));
@@ -59,12 +59,12 @@ export function leafShade(suns, crowns) {
       oval(2, cx, cz, 1, 0, r, r, k); way.forEach((w, q) => { const l = Math.hypot(w.x, w.y); if (l > 0.01) oval(q, cx + w.x * mid, cz + w.y * mid, w.x / l, w.y / l, r, Math.hypot(r, half * l), k); });
     });
     for (let i = 0, n = SIZE * SIZE; i < n; i++) { data[4 * i] = 255 * (1 - left[3 * i]) + 0.5; data[4 * i + 1] = 255 * (1 - left[3 * i + 1]) + 0.5; data[4 * i + 2] = 255 * (1 - left[3 * i + 2]) + 0.5; }
-    tex.needsUpdate = true; U.uShadeAt.value.set(x0, z0, 1 / SPAN, 1); was = [x0, z0];
+    tex.needsUpdate = true; U.uLeafAt.value.set(x0, z0, 1 / SPAN, 1); was = [x0, z0];
   }
   return {
     U, stale() { dirty = true; },
     tick(dt, x, z) { wait -= dt; const far = !was || Math.abs(x - was[0] - SPAN / 2) > STEP || Math.abs(z - was[1] - SPAN / 2) > STEP; if (far || (dirty && wait <= 0)) { lay(x, z); dirty = false; wait = 0.7; } },
     at(x, z) { if (!was) return null; const i = Math.floor((x - was[0]) * PX), j = Math.floor((z - was[1]) * PX); if (i < 0 || j < 0 || i >= SIZE || j >= SIZE) return null; const o = 4 * (j * SIZE + i); return [data[o] / 255, data[o + 1] / 255, data[o + 2] / 255]; },
-    dispose() { tex.dispose(); U.tGaps.value.dispose(); },
+    dispose() { tex.dispose(); U.tLeafGaps.value.dispose(); },
   };
 }

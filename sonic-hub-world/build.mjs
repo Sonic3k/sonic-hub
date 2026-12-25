@@ -12,7 +12,7 @@ import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { eraOf, eraCss } from './engine/eras.js';
 import { HUB } from './engine/hub.js';
-import { ATLAS, withBaked, LEVEL, sayTimes, spansOf, sayWhen, usualWhen, yearOf, yearsOf, momentFor, dateOf } from './engine/atlas.js';
+import { ATLAS, withBaked, LEVEL, sayTimes, spansOf, sayWhen, usualWhen, yearOf, yearsOf, stagesOf, momentFor, dateOf } from './engine/atlas.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(root, ...p);
@@ -103,14 +103,14 @@ places.sort((a, b) => (a.years ? a.years.from : 9999) - (b.years ? b.years.from 
    (the scene's own page, at the same date, or the place's first day in the nearest of the scene's years) */
 const built = new Map(places.map(p => [p.id, p]));
 for (const R of ATLAS.regions) if (R.page) { const f = path.join(root, 'places', R.page, 'world', 'places.json'); if (fs.existsSync(f)) withBaked(JSON.parse(fs.readFileSync(f, 'utf8'))); }   // (the spots a region's bake found: a place at level 1 is reached there too)
-const yearsOfPlace = sayTimes;
+const span = p => { const l = stagesOf(p); return l.length ? [yearOf(l[0].from), Math.max(...l.map(t => yearOf(t.to)))] : null; }, yearsOfPlace = p => (span(p) ? span(p).join('–') : sayTimes(p));      // (a place built as it was in several years: those)
 function card(p, R) {
   const scene = (p.inside || []).map(i => built.get(i.scene)).find(Boolean), d = usualWhen(p), y = d ? yearOf(d) : null, era = eraOf(y || 2019);
   const world = R.page && built.get(R.page), tz = world ? (world.tz || 0) : 0;
   const goTo = R.page && p.level >= 1 && (p.spots || []).length && d ? `/places/${R.page}?at=${encodeURIComponent(momentFor(p, d, 9, 47, tz))}&to=${p.id}` : null;
   const sy = scene && scene.years && y != null ? Math.max(scene.years.from, Math.min(scene.years.to, y)) : y;   // (the scene's own years hold its page)
   const enter = scene && d ? `${scene.path}?at=${encodeURIComponent(momentFor(p, sy === y ? d : sy, 9, 47, tz))}` : null;
-  const what = p.what || spansOf(p).map(t => t.what).filter((v, i, a) => a.indexOf(v) === i).join('; ');
+  const what = p.what || spansOf(p).map(t => t.what).filter((v, i, a) => a.indexOf(v) === i).concat((p.times || []).length && span(p) ? 'xem được qua các năm từ ' + span(p).join(' tới ') : []).join('; ');
   return `<li class="place${p.level < 1 ? ' unbuilt' : ''}" style="--c:${era.ink};--p:${era.paper}">
       <span class="face">${planSvg(scene && scene.plan)}<span class="yrs">${esc(yearsOfPlace(p))}</span><b>${esc(p.short || p.name)}</b></span>
       <span class="body">
@@ -122,8 +122,9 @@ function card(p, R) {
       </span>
     </li>`;
 }
+const began = p => { const t = spansOf(p)[0]; return t ? dateOf(t.from).y : 9999; };
 const regions = ATLAS.regions.map(R => {
-  const ps = ATLAS.places.filter(p => p.region === R.id && (!R.stands || p.level > 1)).sort((a, b) => b.level - a.level || dateOf(spansOf(a)[0].from).y - dateOf(spansOf(b)[0].from).y), more = R.stands ? ATLAS.places.filter(p => p.region === R.id && p.level === 1) : [];      // (a city that stands whole: its many corners in a line of links, not a card each)
+  const ps = ATLAS.places.filter(p => p.region === R.id && (!R.stands || p.level > 1)).sort((a, b) => b.level - a.level || began(a) - began(b)), more = R.stands ? ATLAS.places.filter(p => p.region === R.id && p.level === 1) : [];      // (a city that stands whole: its many corners in a line of links, not a card each)
   const ys = yearsOf(R);
   return `<section class="region"><h2>${esc(R.name)}</h2><p class="rsub">${esc(ys.length ? `${ys[0]}–${ys[ys.length - 1]}` : '')}${R.page ? '' : ' · chưa có đường phố, chỉ có bên trong'}</p>
     <ul class="places">

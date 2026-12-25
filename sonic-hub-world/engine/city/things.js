@@ -16,9 +16,11 @@ export async function trees(C, base) {
   leaf.wrapS = leaf.wrapT = THREE.ClampToEdgeWrapping; const group = new THREE.Group(); group.name = 'trees'; group.matrixAutoUpdate = false; C.group.add(group);
   const U = { ...C.U, tSide: { value: side }, tLeaf: { value: leaf }, uEye: { value: new THREE.Vector3() }, uNear2: { value: TREE_NEAR * TREE_NEAR }, uBloom: { value: 1 } };                                 // (uBloom: flame trees and crape myrtles in flower, or not)
   const LIT = /* glsl */`
+    /* deep in a grove (l.z over 1: how deep, 0..7) the foot of a tree stands in the others' shade, its crown does not; up: how high on it, 0..1 */
+    vec3 inGrove(vec3 l, float up) { float g = floor(l.z) / 7.0, k = mix(1.0 - 0.80 * g, 1.0, smoothstep(0.22, 0.72, up)); return vec3(l.x * mix(1.0 - 0.62 * g, 1.0, smoothstep(0.22, 0.72, up)), l.y * k * k, fract(l.z)); }
     /** l: the sky, the sun, the lamps where the tree stands; n: out of the crown there; o: how much light finds its way in to that spot; v: from the eye to it */
     vec3 treeLight(vec3 l, vec3 n, float o, vec3 v) {
-      vec2 w = uSunA.r > 0.0 ? uWayA : uWayB; vec3 to = normalize(vec3(-w.x, 1.0, -w.y)), sky = (skyOn(n) * 0.55 + (uUp + uN + uE + uS + uW) * 0.09) * openTo(l.x, 0.5) * o, sun = uSunA + uSunB; float d = dot(n, to), back = max(0.0, dot(v, to));
+      vec2 w = uSunA.r > 0.0 ? uLeafWayA : uLeafWayB; vec3 to = normalize(vec3(-w.x, 1.0, -w.y)), sky = (skyOn(n) * 0.55 + (uUp + uN + uE + uS + uW) * 0.09) * openTo(l.x, 0.5) * o, sun = uSunA + uSunB; float d = dot(n, to), back = max(0.0, dot(v, to));
       return (sky + sun * l.y * (0.62 * smoothstep(-0.25, 1.0, d) * mix(0.35, 1.0, o) + 0.05 * o) + sun * l.y * vec3(0.86, 1.0, 0.38) * (0.08 + 0.34 * back * back) * o + uLamp * l.z * 0.8 * o) * uWhite;
     }
     /** how much of a point of the picture a leaf fills: near by its own edge, from afar as much as it does on the average, never two sprays the same way (id) */
@@ -35,19 +37,19 @@ export async function trees(C, base) {
       #include <fog_vertex>
     }`, fragmentShader: C.F_TOP + /* glsl */`
     uniform sampler2D tSide; uniform float uBloom; in vec2 vUv; in vec3 vL, vN, vV; in float vHue; ${C.LIGHT} ${LIT}
-    void main() { float k = floor(vUv.x), u = fract(vUv.x); vec2 q = vec2((mod(k, ${meta.per.toFixed(1)}) + clamp(u, 0.004, 0.996)) / ${meta.per.toFixed(1)}, (floor(k / ${meta.per.toFixed(1)}) + 1.0 - clamp(vUv.y, 0.004, 0.996)) / ${rows.toFixed(1)}); vec4 t = texture(tSide, q); t.a = covers(t.a, q, vec2(textureSize(tSide, 0)), vHue); if (t.a < 0.13) discard; if (uBloom < 0.5 && (t.b > t.g * 1.12 || t.r > t.g * 1.7)) t.rgb = vec3(0.66, 0.90, 0.38) * dot(t.rgb, vec3(0.32, 0.45, 0.23)); vec3 c = mix(vec3(dot(t.rgb, vec3(0.30, 0.59, 0.11))), t.rgb, 0.84) * mix(vec3(0.84, 0.84, 0.78), vec3(1.02, 0.92, 0.88), vHue); gl_FragColor = vec4(c * treeLight(vL, normalize(vN), 0.9, normalize(vV)), t.a); ${C.END} }` });
+    void main() { float k = floor(vUv.x), u = fract(vUv.x); vec2 q = vec2((mod(k, ${meta.per.toFixed(1)}) + clamp(u, 0.004, 0.996)) / ${meta.per.toFixed(1)}, (floor(k / ${meta.per.toFixed(1)}) + 1.0 - clamp(vUv.y, 0.004, 0.996)) / ${rows.toFixed(1)}); vec4 t = texture(tSide, q); t.a = covers(t.a, q, vec2(textureSize(tSide, 0)), vHue); if (t.a < 0.13) discard; if (uBloom < 0.5 && (t.b > t.g * 1.12 || t.r > t.g * 1.7)) t.rgb = vec3(0.66, 0.90, 0.38) * dot(t.rgb, vec3(0.32, 0.45, 0.23)); vec3 c = mix(vec3(dot(t.rgb, vec3(0.30, 0.59, 0.11))), t.rgb, 0.84) * mix(vec3(0.84, 0.84, 0.78), vec3(1.02, 0.92, 0.88), vHue); gl_FragColor = vec4(c * treeLight(inGrove(vL, vUv.y), normalize(vN), 0.9, normalize(vV)), t.a); ${C.END} }` });
   U.uCell = { value: meta.trees.map((t, i) => new THREE.Vector4(t.w, t.y0, t.h, i)) };
   // the shapes: one geometry a tree, all on the same numbers
   const A = { pos: get('pos', Int16Array), nor: get('nor', Int8Array), uv: get('uv', Int16Array), col: get('col', Uint8Array), idx: get('idx', Uint16Array) };
   const near = new THREE.ShaderMaterial({ name: 'trees near', glslVersion: THREE.GLSL3, fog: true, alphaToCoverage: true, side: THREE.DoubleSide, uniforms: U, vertexShader: C.V_TOP + /* glsl */`
-    in vec3 p; in vec4 nor, col; in vec2 pic; in vec4 iA, iB; uniform float uTime; out vec2 vUv; out vec3 vL, vN, vC, vP, vV; out float vO; flat out float vK, vWash;
+    in vec3 p; in vec4 nor, col; in vec2 pic; in vec4 iA, iB; uniform float uTime; const float uTall = 14.0; out vec2 vUv; out vec3 vL, vN, vC, vP, vV; out float vO, vUp; flat out float vK, vWash;
     void main() {
-      vWash = iA.w > 0.5 ? fract(iB.x * 13.73) : 1.0; float a = iB.x * 6.2832, c = cos(a), s = sin(a), k = iA.z; vec3 q = p / 1000.0 * k, m = nor.xyz; q = vec3(q.x * c + q.z * s, q.y, q.z * c - q.x * s); vN = vec3(m.x * c + m.z * s, m.y, m.z * c - m.x * s); vK = floor(nor.w * 127.0 + 0.5);
+      vUp = p.y / 1000.0 / uTall; vWash = iA.w > 0.5 ? fract(iB.x * 13.73) : 1.0; float a = iB.x * 6.2832, c = cos(a), s = sin(a), k = iA.z; vec3 q = p / 1000.0 * k, m = nor.xyz; q = vec3(q.x * c + q.z * s, q.y, q.z * c - q.x * s); vN = vec3(m.x * c + m.z * s, m.y, m.z * c - m.x * s); vK = floor(nor.w * 127.0 + 0.5);
       if (vK > 0.5) { float t = dot(q, vec3(1.3, 0.7, 1.9)) + iA.x; q += vec3(sin(uTime * 1.1 + t), 0.5 * sin(uTime * 1.7 + t * 1.3), sin(uTime * 0.9 + t * 1.1)) * 0.035 * smoothstep(1.0, 6.0, q.y); }
       vUv = pic / 4096.0; vC = col.rgb * col.rgb * mix(vec3(0.86, 0.92, 0.80), vec3(1.12, 1.06, 1.0), fract(iB.x * 7.31)); vO = col.a * col.a; vL = iB.yzw; vec4 mvPosition = modelViewMatrix * vec4(q + vec3(iA.x, ${GROUND.toFixed(1)}, iA.y), 1.0); vP = mvPosition.xyz; vV = (modelMatrix * vec4(q + vec3(iA.x, ${GROUND.toFixed(1)}, iA.y), 1.0)).xyz - cameraPosition; gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`, fragmentShader: C.F_TOP + /* glsl */`
-    uniform sampler2D tLeaf; uniform float uBloom; in vec2 vUv; in vec3 vL, vN, vC, vP, vV; in float vO; flat in float vK, vWash; ${C.LIGHT} ${LIT}
+    uniform sampler2D tLeaf; uniform float uBloom; in vec2 vUv; in vec3 vL, vN, vC, vP, vV; in float vO, vUp; flat in float vK, vWash; ${C.LIGHT} ${LIT}
     void main() {
       if (uBloom < 0.5 && vK > 2.5) discard; vec4 t; vec3 n = normalize(vN), v = normalize(vV);
       if (vK > 0.5) { vec2 q = vec2(vUv.x, 1.0 - vUv.y); t = texture(tLeaf, q); t.a = covers(t.a, q, vec2(2048.0, 1024.0), dot(vN, vec3(7.3, 11.9, 5.1)) + dot(vC, vec3(31.7, 17.3, 23.9))) * smoothstep(0.03, 0.22, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), normalize(vP)))); if (t.a < 0.13) discard; t.rgb = mix(vec3(dot(t.rgb, vec3(0.30, 0.59, 0.11))), t.rgb, 0.80) * vec3(1.00, 0.90, 0.80); }                      // (a spray seen along its own flat would be a streak)
@@ -57,7 +59,7 @@ export async function trees(C, base) {
         c = mix(c, vec3(dot(c, vec3(0.33))), 0.35) * 0.72; float y = vV.y + cameraPosition.y - (${GROUND.toFixed(1)}), e = 1.02 + 0.03 * sin(vUv.x * 31.0);
         if (vWash < 0.999) { c = mix(c, vec3(0.50, 0.49, 0.45) * (0.55 + 0.9 * t.g), smoothstep(e + 0.02, e - 0.02, y) * (0.55 + 0.4 * smoothstep(0.1, 0.5, y))); if (vWash < 0.33) c = mix(c, vec3(0.30, 0.045, 0.03), 0.8 * smoothstep(0.07, 0.05, abs(y - e - 0.06))); }
       }
-      gl_FragColor = vec4(c * treeLight(vL, n, vO, v), t.a); ${C.END} }` });
+      gl_FragColor = vec4(c * treeLight(inGrove(vL, vUp), n, vO, v), t.a); ${C.END} }` });
   const bg = { p: new THREE.BufferAttribute(A.pos, 3), nor: new THREE.BufferAttribute(A.nor, 4, true), pic: new THREE.BufferAttribute(A.uv, 2), col: new THREE.BufferAttribute(A.col, 4, true) }, MAX = 48;
   const shapes = meta.trees.map((t, i) => { const [v0, nv, i0, ni] = t.at, g = new THREE.InstancedBufferGeometry(); for (const [k, s, C_, nrm] of [['p', 3, A.pos, false], ['nor', 4, A.nor, true], ['pic', 2, A.uv, false], ['col', 4, A.col, true]]) g.setAttribute(k, new THREE.BufferAttribute(C_.subarray(v0 * s, (v0 + nv) * s), s, nrm)); g.setIndex(new THREE.BufferAttribute(A.idx.subarray(i0, i0 + ni), 1)); const a = new Float32Array(MAX * 4), b = new Float32Array(MAX * 4); g.setAttribute('iA', inst(a, 4)); g.setAttribute('iB', inst(b, 4)); g.instanceCount = 0; const m = new THREE.Mesh(g, near); m.frustumCulled = false; m.visible = false; m.matrixAutoUpdate = false; m.name = 'tree'; group.add(m); return { m, g, a, b, h: t.h, n: ni / 3 }; });
   const quad = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0); let was = null, dirty = true;

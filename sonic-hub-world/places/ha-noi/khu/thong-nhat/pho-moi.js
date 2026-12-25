@@ -1,0 +1,19 @@
+/* Nguyễn Đình Chiểu below Phố Vân Hồ 3: no street until 2017, when a strip of the park was taken for it (data/khu/thong_nhat.py: own_new; pictures from the air of 2000 to 2016, of 28/7/2017, from the street of 10/2018 and 6/2019).
+   Here: the wall the park had toward the houses, the fence and the small gate at the street's old end, the works, the tin sheets before the houses that were cut, the yellow line.
+   Guessed: the wall, the gate (a paved way began there in the grass, and there is a way in on today's map), the months the works began and the street opened, the hoarding of 2017. */
+import { hoard } from '../nha.js';
+export const CUT = 2017.328, OPEN = 2018;
+const wall = (S, list) => { const p = S.pile(); for (const L of list) for (let i = 0; i + 3 < L.length; i += 2) { const dx = L[i + 2] - L[i], dz = L[i + 3] - L[i + 1], l = Math.hypot(dx, dz); if (l < 0.2) continue; p.at(L[i], L[i + 1], dx, dz).wear('aged', '#cfc3a2').box(0, 0, -0.11, l, 2.1, 0.11, 'u').wear('concrete', '#a8a08c').box(-0.05, 2.1, -0.17, l + 0.05, 2.2, 0.17, ''); const n = Math.max(1, Math.round(l / 3.4)); p.wear('aged', '#bfb391'); for (let k = 0; k <= n; k++) p.box(k * l / n - 0.17, 0, -0.17, k * l / n + 0.17, 2.24, 0.17, 'u'); } return S.mesh(p, 'the wall toward the houses'); };
+/** broken, a stroke of three metres every seven */
+const strokes = (S, L) => { const p = S.pile().at(0, 0).wear('plain', '#c9a63a'); let s = 4; for (let i = 0; i + 3 < L.length; i += 2) { const dx = L[i + 2] - L[i], dz = L[i + 3] - L[i + 1], l = Math.hypot(dx, dz), u = [dx / l, dz / l], w = 0.075; for (; s < l; s += 7) { const e = Math.min(l, s + 3), q = (t, o) => [L[i] + u[0] * t - u[1] * o, 0.022, L[i + 1] + u[1] * t + u[0] * o]; p.quad(q(s, w), q(e, w), q(e, -w), q(s, -w), null, [0, 1, 0]); } s -= l; if (s < 0) s = 0; } return S.mesh(p, 'the line down the middle'); };
+const GATE = [[3841.5, 972.5, -1, -0.35], [3842.4, 976.5, -1, 0.5]], SHORT = [3981.81, 1211.29, 3984.6, 1208.4], AT = [3920, 1100];
+/** the small gate: two pillars, its leaves standing open inward */
+const wicket = S => { const p = S.pile(); for (const [x, z, dx, dz] of GATE) { p.at(x, z, 1, 0).wear('aged', '#e9e2cd').box(-0.24, 0, -0.24, 0.24, 2.4, 0.24, 'u').wear('concrete', '#e3dccb').box(-0.32, 2.4, -0.32, 0.32, 2.52, 0.32, '').at(x, z, dx, dz).wear('rails', '#3a4a44').pane(0.26, 0.12, 1.95, 2.1, 0).wear('steel', '#3a4a44'); for (const y of [0.12, 1.3, 2.1]) p.box(0.24, y - 0.03, -0.025, 1.98, y + 0.03, 0.025, ''); } return S.mesh(p, 'the small gate'); };
+export const parts = rails => [
+  { id: 'tuong-nha', at: AT, far: 480, to: OPEN, make: o => wall(o.S, o.D.lines.tuongnha) }, { id: 'rao-cu', at: AT, far: 900, to: CUT, make: async o => o.S.group([await rails(o.S, [...o.D.lines.raocu, SHORT]), await wicket(o.S)]) },
+  { id: 'cong-truong-ndc', at: AT, far: 700, from: CUT, to: OPEN, make: o => { const p = o.S.pile(); for (const l of [...o.D.lines.raomoi, ...o.D.lines.raocu]) hoard(p, l, '#2f6b55'); return o.S.mesh(p, 'the works'); } },
+  { id: 'rao-moi', at: AT, far: 900, from: OPEN, make: o => rails(o.S, o.D.lines.raomoi, { step: 4.3, pillar: '#cdbfa0', bars: '#3f6b57' }) }, { id: 'ton-nha', at: AT, far: 700, from: OPEN, make: o => { const p = o.S.pile(); for (const l of o.D.lines.ton) hoard(p, l, '#2f6b55'); return o.S.mesh(p, 'tin before the houses'); } }, { id: 'vach-ndc', at: AT, far: 420, from: OPEN, make: o => strokes(o.S, o.D.lines.truc) },
+];
+export const netOf = (D, when) => { const L = D.lines, o = []; if (when < OPEN) for (const l of [...L.tuongnha, ...L.raocu, SHORT]) o.push([0, 0.2, l]); if (when < CUT) for (const [x, z, dx, dz] of GATE) o.push([0, 0.3, [x, z, x + dx * 1.7, z + dz * 1.7]]); if (when >= CUT) for (const l of L.raomoi) o.push([0, 0.3, l]); if (when >= OPEN) for (const l of L.ton) o.push([0, 0.2, l]); return o; };
+/** where no street was: the ways of the map end at it */
+export const noWay = (D, when) => (when >= OPEN ? null : D.lines.dat);
