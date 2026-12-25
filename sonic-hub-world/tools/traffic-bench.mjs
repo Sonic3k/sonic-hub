@@ -7,7 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { makeTraffic, FAR, BACK, NEAR2, nearOf } from '../engine/world/traffic.js';
+import { makeTraffic, FAR, BACK, NEAR2, nearOf, sightOf } from '../engine/world/traffic.js';
 import { readRoute, setupDrive } from '../engine/world/drive.js';
 import { setYellows } from '../engine/world/signals.js';
 import { measure } from './traffic-measure.mjs';
@@ -21,7 +21,7 @@ export function world(place = 'south-bay') {
     around(tr, x, z, keep = 2) { const ci = Math.floor(x / T), cj = Math.floor(z / T), came = new Set(); for (let i = -keep; i <= keep; i++) for (let j = -keep; j <= keep; j++) { const k = (ci + i) + '_' + (cj + j); if (have.has(k) && !tr.has(k) && roads(k).tr) { tr.addTile(k, ci + i, cj + j, roads(k).tr); tr.addLaps(k, roads(k).tx); came.add(k); } } for (const k of tr.keys()) { const [i, j] = k.split('_').map(Number); if (Math.abs(i - ci) > keep + 1 || Math.abs(j - cj) > keep + 1) tr.dropTile(k); } return came; } };
 }
 /** his car's way ahead, as the page gives it (engine/world/app.js hisWay) */
-export function hisWay(R, st) { const out = [], most = Math.min(120, 24 + st.v * 3 + st.v * st.v / 3); let i = 0, j = R.n - 1; while (i < j) { const m = (i + j) >> 1; if (R.s[m] < st.s) i = m + 1; else j = m; } for (let k = i; k < R.n; k++) { const d = R.s[k] - st.s; if (d > most) break; if (out.length && d - out[out.length - 1][3] < 1) continue; out.push([R.x[k] + Math.cos(R.hd[k]) * 1.3875, R.z[k] + Math.sin(R.hd[k]) * 1.3875, R.hd[k], d]); } return out; }
+export function hisWay(R, st) { const out = [], most = sightOf(st.v); let i = 0, j = R.n - 1; while (i < j) { const m = (i + j) >> 1; if (R.s[m] < st.s) i = m + 1; else j = m; } for (let k = i; k < R.n; k++) { const d = R.s[k] - st.s; if (d > most) break; if (out.length && d - out[out.length - 1][3] < (d > 60 ? 1.5 : 1)) continue; out.push([R.x[k] + Math.cos(R.hd[k]) * 1.3875, R.z[k] + Math.sin(R.hd[k]) * 1.3875, R.hd[k], d]); } return out; }
 
 export function run(W, o) {
   const tr = makeTraffic({ seed: o.seed ?? 1, tile: W.T }), M = measure(), dt = 0.05, D = o.route ? setupDrive() : null, R = o.route ? W.route(o.route) : null, st = D && D.state, out = { drives: 0, held: 0, worstHeld: 0, his: [], pedal: 0, side_: 0, hisBrake: 0 }; let t = (o.clock ?? 0), first = true, stood = 0; if (D) { D.setRoute(R); D.go(); if (o.from) D.jump(o.from); }
@@ -33,7 +33,7 @@ export function run(W, o) {
       const w2 = way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)); him = [{ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, ahead: w2.map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) }]; eye = { x: st.x, z: st.z, dx: Math.cos(st.heading), dz: Math.sin(st.heading), cos: Math.cos(0.85) }; body = { x: st.x, z: st.z, y: st.y, a: st.heading, half: 2.37, wide: 1.73 };
       { const p = st.acc > 0.3 ? 1 : st.acc < -0.3 ? -1 : 0; if (p && p !== out.side_) { if (out.side_) out.pedal++; out.side_ = p; } out.hisBrake = Math.max(out.hisBrake, -st.acc); }
       stood = st.v < 0.05 && !st.waiting ? stood + dt : 0; if (stood > 0) out.held += dt; if (stood > out.worstHeld) { out.worstHeld = stood; out.heldAt = [Math.round(st.s), +st.x.toFixed(1), +st.z.toFixed(1)]; }
-    } else { const [x, z] = o.at, a = k * dt * 0.1; him = [{ x, z, y: 0.12, a: 0, v: 0, half: 0.3, wide: 0.6, foot: true, ahead: [] }]; body = { x, z, y: 0.12, a: 0, half: 0.2, wide: 0.4 }; eye = { x, z, dx: Math.cos(a), dz: Math.sin(a), cos: Math.cos(0.85) }; if (o.car) { const p = o.car; him.push({ x: p.x, z: p.z, y: 0, a: p.a, v: 0, half: 2.42, wide: 1.83, ahead: [] }); body = { x: p.x, z: p.z, y: 0, a: p.a, half: 2.37, wide: 1.73 }; } }   // (o.car: his own car stands parked there, he beside it: what goes into it is what the measure counts)
+    } else { const [x, z] = o.at, a = k * dt * 0.1; him = [{ x, z, y: 0.12, a: 0, v: 0, half: 0.3, wide: 0.6, foot: true, ahead: [] }]; body = { x, z, y: 0.12, a: 0, half: 0.2, wide: 0.4 }; eye = { x, z, dx: Math.cos(a), dz: Math.sin(a), cos: Math.cos(0.85) }; if (o.car) { const p = o.car; him.push({ x: p.x, z: p.z, y: 0, a: p.a, v: 0, half: 2.42, wide: 1.83, parked: true, ahead: [] }); body = { x: p.x, z: p.z, y: 0, a: p.a, half: 2.37, wide: 1.73 }; } }   // (o.car: his own car stands parked there, he beside it: what goes into it is what the measure counts)
     const came = k % 8 === 0 || first ? W.around(tr, eye.x, eye.z) : null, q0 = performance.now(); tr.step(dt, t, { him, eye, hour: o.hour || 'sang', came: null }, first); const q = performance.now() - q0; if (!first) { ms += q; n++; msMax = Math.max(msMax, q); } void came;
     const seen = first ? null : (x, z) => { const ux = x - eye.x, uz = z - eye.z, d = Math.hypot(ux, uz); return d < FAR - 12 && (d < BACK - 12 || (ux * eye.dx + uz * eye.dz) / d > Math.cos(0.8)); };
     M.look(tr, dt, t, him, body, seen); near += tr.cars.filter(c => Math.hypot(c.x - eye.x, c.z - eye.z) < 150).length; if (o.each) o.each(tr, t, him, st); first = false;

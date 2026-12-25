@@ -20,7 +20,7 @@ import streets as ST
 
 T = 500.0
 CLS = {'motorway': 4, 'motorway_link': 3, 'trunk': 2, 'trunk_link': 3, 'primary': 2, 'primary_link': 3, 'secondary': 2, 'secondary_link': 3, 'tertiary': 1, 'tertiary_link': 3, 'residential': 0, 'unclassified': 0, 'living_street': 0}
-HOOK, TAPER = 45.0, 16.0
+HOOK, TAPER, STAND = 45.0, 16.0, 9.0                                                # (STAND: a piece of street between two crossings a car may stand on, m)
 lens = ST.lens; at = ST.at; sub = ST.sub; right = ST.right; unit = ST.unit
 
 def offset(p, o):
@@ -47,9 +47,9 @@ def thin(P, tol=0.04):
 def wrap(a): return (a + math.pi) % (2 * math.pi) - math.pi
 
 class Lane:
-    __slots__ = ('p', 'cl', 'cls', 'v', 'road', 'fwd', 'idx', 'turns', 'start', 'end', 'next', 'J', 'kind', 'sig', 'group', 'id', 'o', 'came')
+    __slots__ = ('p', 'cl', 'cls', 'v', 'road', 'fwd', 'idx', 'turns', 'start', 'end', 'next', 'J', 'kind', 'sig', 'group', 'id', 'o', 'came', 'over', 'past', 'aim')
     def __init__(s, p, **k):
-        s.p = p; s.cl = None; s.next = []; s.J = 0; s.kind = 0; s.sig = 0; s.group = 0; s.id = 0; s.came = 0; s.turns = set(); s.start = s.end = None; s.idx = 0; s.o = 0.0
+        s.p = p; s.cl = None; s.next = []; s.J = 0; s.kind = 0; s.sig = 0; s.group = 0; s.id = 0; s.came = 0; s.turns = set(); s.start = s.end = None; s.idx = 0; s.o = 0.0; s.over = None; s.past = 0.0; s.aim = None
         for a, b in k.items(): setattr(s, a, b)
         s.cl = lens([(q[0], q[1]) for q in p])
     @property
@@ -64,6 +64,10 @@ def lanes(roads, S, height, stats=None):
     stats = stats if stats is not None else collections.Counter(); arms = collections.defaultdict(list); L = []
     for (ri, k, sgn), l in S['legat'].items(): arms[ri].append((k, sgn, l))
     arriving, leaving = collections.defaultdict(list), collections.defaultdict(list); start_at, end_at = collections.defaultdict(list), collections.defaultdict(list)
+    streets = collections.defaultdict(list)                                          # the streets (no ramp, no freeway) that pass a point of the map
+    for r in roads:
+        if r['cls'] in CLS and r['cls'] != 'motorway' and not r['cls'].endswith('_link'):
+            for n in set(r['nd']): streets[n].append(r)
     for ri, r in enumerate(roads):
         if r['cls'] not in CLS or len(r['p']) < 2: continue
         A = sorted(arms.get(ri, []), key=lambda q: (r['cl'][q[0]], q[1])); Ltot = r['cl'][-1]
@@ -76,21 +80,26 @@ def lanes(roads, S, height, stats=None):
         for (d0, l0), (d1, l1) in st:
             def edge(l, arrives):
                 if l is None: return 0.0
-                pave = max(l.get('pave') or 0.0, l.get('cut') or 0.0) + 0.6
-                return l['stopd'] if arrives and l.get('stopd') is not None else pave
+                pave = max(l.get('pave') or 0.0, l.get('cut') or 0.0, off_street(l, r, streets)) + 0.6
+                if arrives and l.get('stopd') is not None: return l['stopd']
+                return max(pave, l['lineD'] + 1.0) if arrives and r['cls'].endswith('_link') and l.get('lineD') else pave      # (a ramp's end has no limit line painted: before its crosswalk, where it has one)
             for fwd in ((True,) if r['oneway'] and not r.get('rev') else (False,) if r['oneway'] else (True, False)):
-                a, b = d0 + edge(l0, not fwd), d1 - edge(l1, fwd)
+                a, b = d0 + edge(l0, not fwd), d1 - edge(l1, fwd); arr = l1 if fwd else l0; over = None if arr is None or b - a >= 3.0 else max(0.0, edge(arr, True) - (d1 - d0)); past = 0.0
                 if b - a < 3.0:                                                      # (all of it within its crossings' paving: a short piece in the middle, so that the way goes on)
                     if l0 is not None and l1 is not None and l0['j'] is l1['j'] or d1 - d0 < 1.0: stats['stretches too short for a lane'] += 1; continue
-                    m = min(max((a + b) / 2, d0 + min(1.5, (d1 - d0) / 2)), d1 - min(1.5, (d1 - d0) / 2)); k = min(1.5, (d1 - d0) / 2 - 0.05); a, b = m - k, m + k; stats['short pieces within the paving'] += 1
+                    line = None if arr is None else b if fwd else a; stats['short pieces within the paving'] += 1
+                    if line is not None and 1.0 <= (line - d0 if fwd else d1 - line) <= d1 - d0: a, b = (max(d0 + 0.05, line - 3.0), line) if fwd else (line, min(d1 - 0.05, line + 3.0)); stats['short pieces that end at their own line'] += 1
+                    else: m = min(max((a + b) / 2, d0 + min(1.5, (d1 - d0) / 2)), d1 - min(1.5, (d1 - d0) / 2)); k = min(1.5, (d1 - d0) / 2 - 0.05); past = 0.0 if line is None else (m + k) - line if fwd else line - (m - k); a, b = m - k, m + k
                 P = sub(r['p'], r['cl'], a, b); y = lambda d: height(r['hp'], d) if r.get('hp') else 0.0
                 cp = lens(P); P3 = [(q[0], q[1]) for q in P]; hs = [y(a + c) for c in cp]
                 if r.get('hp'):                                                      # (a deck's height bends between the map's points)
                     dd = [a + (b - a) * i / max(1, int((b - a) / 8)) for i in range(max(1, int((b - a) / 8)) + 1)]; P3 = [at(r['p'], r['cl'], d)[0] for d in dd]; hs = [y(d) for d in dd]
                 if not fwd: P3 = P3[::-1]; hs = hs[::-1]
-                inn, out = (l0, l1) if fwd else (l1, l0); prof = r['prof']; mine = lane_list(r, fwd)
+                inn, out = (l0, l1) if fwd else (l1, l0); prof = r['prof']; mine = lane_list(r, fwd); aim = None
+                if arr is not None and arr.get('lineD') and r['cls'].endswith('_link') and edge(arr, True) > edge(arr, False) + 0.5:      # (a ramp that waits before its crosswalk turns on the way from there: where it heads is where it comes to the street)
+                    d = d1 - edge(arr, False) if fwd else d0 + edge(arr, False); (xa, za), (xb, zb) = at(r['p'], r['cl'], max(0.0, d - 1.0))[0], at(r['p'], r['cl'], min(Ltot, d))[0]; aim = math.atan2(zb - za, xb - xa) if fwd else math.atan2(za - zb, xa - xb)
                 for i, (o, tn) in enumerate(mine):
-                    Q = offset(P3, o); ln = Lane([(q[0], q[1], h) for q, h in zip(Q, hs)], cls=CLS[r['cls']], v=r['v'], road=ri, fwd=fwd, idx=i, turns=tn, start=inn, end=out, o=o); L.append(ln)
+                    Q = offset(P3, o); ln = Lane([(q[0], q[1], h) for q, h in zip(Q, hs)], cls=CLS[r['cls']], v=r['v'], road=ri, fwd=fwd, idx=i, turns=tn, start=inn, end=out, o=o, over=over, past=past, aim=aim); L.append(ln)
                     if out is not None: arriving[id(out['j'])].append((ln, out, len(mine)))
                     else: end_at[r['nd'][-1 if fwd else 0]].append(ln)
                     if inn is not None: leaving[id(inn['j'])].append((ln, inn, len(mine)))
@@ -102,24 +111,50 @@ def lanes(roads, S, height, stats=None):
     for k in [k for k in arriving if not arriving[k]]: del arriving[k]
     for d in (start_at, end_at):
         for k in d: d[k] = [q for q in d[k] if id(q) not in shut]
+    def middle(ln, J):
+        """how long the lane is that begins here and ends at this same crossing again — the street in a divided road's middle, in as many of the map's ways as it is drawn —, or None"""
+        d = ln.L
+        for _ in range(6):
+            if ln.end is not None: return d if ln.end['j'] is J else None
+            r = roads[ln.road]; h = ln.at(ln.L)[1]; Q = [q for q in start_at.get(r['nd'][-1 if ln.fwd else 0], []) if q.road != ln.road and roads[q.road]['name'] == r['name'] and q.idx == ln.idx and abs(wrap(q.at(0.0)[1] - h)) < math.radians(40)]
+            if len(Q) != 1: return None
+            ln = Q[0]; d += ln.L
+        return None
     # the crossings: every turn a lane may make
     for jk, arr in arriving.items():
         J = arr[0][1]['j']; big = max(CLS[l['r']['cls']] if l['r']['cls'] in CLS else 0 for l in J['legs']); by = collections.defaultdict(list)
         for ln, l, n in leaving.get(jk, []): by[(l['ri'], l['k'], l['sgn'])].append((ln, l, n))
         for v in by.values(): v.sort(key=lambda q: q[0].idx)
-        on_to = collections.defaultdict(list)
+        on_to = collections.defaultdict(list); pockets = []                          # (the slip lanes that come here to turn left out of a street: its name, which way they leave it)
+        for l in {id(l): l for _, l, _ in arr}.values():
+            if not l['r']['cls'].endswith('_link') or bend(l) > -BENDS: continue
+            P_ = l['r']['p'] if l['sgn'] < 0 else l['r']['p'][::-1]; pockets += [(q['name'], math.atan2(P_[1][1] - P_[0][1], P_[1][0] - P_[0][0])) for q in streets.get(l['r']['nd'][0 if l['sgn'] < 0 else -1], []) if q['name']]
         for ln, l, n in arr:
-            ln.J = J['sig'] + 1; h0 = ln.at(ln.L)[1]; ways = []
+            ln.J = J['sig'] + 1; h0 = ln.at(ln.L)[1] if ln.aim is None else ln.aim; ways = []
             for key, outs in by.items():
                 o = outs[0][1]
                 if o is l or o is l.get('pairL') or o is l.get('pairR'): continue
                 q0, h1 = outs[0][0].at(min(2.0, outs[0][0].L)); far = math.atan2(q0[1] - ln.p[-1][1], q0[0] - ln.p[-1][0]); w = wrap(h1 - h0)
                 if abs(w) > math.radians(150) or abs(wrap(far - h0)) > math.radians(110): continue
                 same = o['r']['name'] and o['r']['name'] == l['r']['name']; ways.append([w, 0 if abs(w) < math.radians(75 if min(CLS[o['r']['cls']], ln.cls) >= 3 else 50 if same else 32) else (1 if w > 0 else -1), outs, same])
+            # (a turn to the right begins on the right: the piece of street in a divided road's middle that leads back towards him, begun on its far side, is no turn of his — cars went over to it and turned round there, against who came out of it)
+            sd = lambda q: -(q[2][0][0].p[0][0] - ln.p[-1][0]) * math.sin(h0) + (q[2][0][0].p[0][1] - ln.p[-1][1]) * math.cos(h0)
+            def own_side(W): K = [q for q in W if not (q[1] > 0 and sd(q) < -4.0 or q[1] < 0 and sd(q) > 4.0)]; stats['turns that would begin on the other side'] += len(W) - len(K); return K
+            ways = own_side(ways)
+            # (a divided road's middle long enough to stand in, no signal there: its limit lines are painted, and who crosses goes into it and over the other roadway from there — what
+            #  lies beyond it is reached from it alone. Led both ways, a car waited in the middle with others passing through it, or before the middle, in the first roadway's lanes)
+            for m in [q for q in ways if not J['signal'] and (middle(q[2][0][0], J) or 0.0) >= STAND]:
+                a = m[2][0][0]; (x, z, _), h = a.at(0.0); past_ = lambda q: (q[2][0][0].p[0][0] - x) * math.cos(h) + (q[2][0][0].p[0][1] - z) * math.sin(h) > middle(a, J) - 1.0; n0 = len(ways)
+                if m in ways: ways = [q for q in ways if q is m or not past_(q)]; stats['ways over a middle to stand in, led into it'] += n0 - len(ways)
             on = [q for q in ways if q[1] == 0]
             if len(on) > 1:                                                          # (two ways on: the straightest is on, the others turns)
                 on.sort(key=lambda q: (not q[3], abs(q[0])))
                 for q in on[1:]: q[1] = 1 if q[0] > on[0][0] else -1
+            ways = own_side(ways)
+            if l['r']['cls'].endswith('_link') and len(ways) > 1:                    # (a slip lane that bends to one side before the street — the pocket of a wide median, the lane round a corner — is for turns to that side: no car goes from it across the lanes it ran beside)
+                b_ = bend(l); side_ = [q for q in ways if q[1] == 0 or (q[1] > 0) == (b_ > 0)] if abs(b_) > BENDS else ways
+                if len(side_) < len(ways) and any(q[1] for q in side_): stats['turns of a slip lane away from its own side'] += len(ways) - len(side_); ways = side_
+            elif any(q[1] >= 0 for q in ways) and any(n == l['r']['name'] and math.cos(h - h0) > 0.7 for n, h in pockets): n0 = len(ways); ways = [q for q in ways if q[1] >= 0]; stats['left turns left to the pocket for them'] += n0 - len(ways)
             if J['signal']: ln.kind = 1; ln.sig = J['sig']; u = (math.cos(h0), math.sin(h0)); ln.group = 0 if abs(u[1]) >= abs(u[0]) else 1
             elif l.get('stop') is not None: ln.kind = 2
             elif CLS[l['r']['cls']] < big or not any(q[1] == 0 for q in ways): ln.kind = 3
@@ -166,7 +201,46 @@ def lanes(roads, S, height, stats=None):
                 q = [q for q in starts if q not in Q and any(ok(e, q) for e in E)]; Q += q; e = [e for e in left if any(ok(e, q) for q in Q)]; E += e; left = [k for k in left if k not in e]
                 if not q and not e: break
             if Q: onto(E, Q, stats)
-    return merges(alone(hooks(tapers(boxed(chained(alone(L, stats, 2), stats), stats), stats), stats), stats, 4), stats)
+    return merges(alone(hooks(tapers(boxed(chained(alone(handed(alone(L, stats, 2), stats), stats, 2), stats), stats), stats), stats), stats, 4), stats)
+
+BENDS = math.radians(20)
+def bend(l, back=30.0):
+    """how far a ramp turns over the last of it, on its way in to the crossing it arrives at: right positive"""
+    P, cl, d = l['r']['p'], l['r']['cl'], l['r']['cl'][l['k']]
+    def hd(s): a, b = (at(P, cl, max(0.0, min(cl[-1], q)))[0] for q in ((s + 1.0, s) if l['sgn'] > 0 else (s - 1.0, s))); return math.atan2(b[1] - a[1], b[0] - a[0])
+    return wrap(hd(d + l['sgn'] * 0.5) - hd(d + l['sgn'] * min(back, cl[-1] - 2.0)))
+
+def off_street(l, r, streets):
+    """how far out along an arm of a crossing it is clear of the streets there (streets.py off_arm), where the crossing's own outline does not say it: a ramp's end, an arm on the side of a divided
+    road's other roadway. Their lanes ended — and began — in the middle of the street, and who waited there for another's turn stood in everybody's way"""
+    if r['cls'] == 'motorway' or not r['cls'].endswith('_link') and max(l.get('pave') or 0.0, l.get('cut') or 0.0) > 1.0: return 0.0
+    return ST.off_arm(l, lambda n: streets.get(n, []))
+
+def handed(L, stats):
+    """the map's last way before a crossing may lie within the crossing's own paving, all of it: its limit line is on the way before. Who comes on that one stops at the line that is
+    painted and goes on by the turns of the short piece (a lane was laid on the piece, three metres long in the middle of the crossing, and the cars stood there, in everybody's way)"""
+    while True:
+        P = [p for p in L if not p.J and p.next and all(q.over is not None and q.J and q is not p for q, _ in p.next)]
+        if not P: break
+        for p in P:
+            Q = p.next; q0 = max((q for q, _ in Q), key=lambda q: q.over); n = []
+            for q, t in Q:
+                for e, u in q.next:
+                    if not any(e is f for f, _ in n): n.append((e, u))
+            p.next = n; p.J, p.kind, p.sig, p.group, p.end = q0.J, q0.kind, q0.sig, q0.group, q0.end; back = q0.over
+            if p.L - back >= 3.0: p.p = p.cut(0.0, p.L - back); p.cl = lens([(a[0], a[1]) for a in p.p])
+            else: p.over = max(0.0, back - p.L); m = max(1.0, p.L - back); p.p = p.cut(0.0, m) if p.L > m + 0.2 else p.p; p.cl = lens([(a[0], a[1]) for a in p.p])
+            stats['lanes that end at a line their own way does not reach'] += 1
+    into = collections.defaultdict(list)                                             # (and where what comes before it is a crossing too: the piece itself is laid before its line, not behind it)
+    for p in L:
+        for q, _ in p.next: into[id(q)].append(p)
+    for q in L:
+        F = into[id(q)]
+        if q.over is None or q.past < 0.5 or not q.J or not F or not all(p.J for p in F): continue
+        (x, z, _), h = q.at(0.0); room = min((x - p.p[-1][0]) * math.cos(h) + (z - p.p[-1][1]) * math.sin(h) for p in F); k = min(q.past, room - 4.0)
+        if k > 0.5: q.p = [(a[0] - math.cos(h) * k, a[1] - math.sin(h) * k, a[2]) for a in q.p]; q.past -= k; q.over = 0.0; stats['short pieces laid before their line'] += 1
+        if q.past > 1.0: stats['short pieces left past their line'] += 1
+    return L
 
 def abreast(G, x, z, h, end):
     """the lanes of the roads that meet at a point, from left to right, each with where it stands across the way: the greatest road where it lies, a ramp drawn to its middle beside it"""
@@ -210,7 +284,7 @@ def chained(L, stats):
             P = ln.p + (q.p if on > 0.05 else q.p[1:]); ln.p = P; ln.cl = lens([(p[0], p[1]) for p in P]); ln.next = q.next; ln.J, ln.kind, ln.sig, ln.group, ln.end = q.J, q.kind, q.sig, q.group, q.end; gone.add(id(q)); stats['pieces joined into one lane'] += 1
     return [ln for ln in L if id(ln) not in gone]
 
-def boxed(L, stats, least=9.0):
+def boxed(L, stats, least=STAND):
     """two crossings with a piece of street between them too short for a car to stand on: one crossing — nobody stops on such a piece, so no car waits in the
     one for the other. The ways lead over both at once."""
     boss = {}
@@ -318,7 +392,7 @@ def room_for(L):
     """on a freeway and its ramps, to one side of itself: as long as the speed asks (the S of a change of lane, the push sideways 2 m/s²)"""
     for ln in L:
         for q, _ in ln.next:
-            if ln.cls < 3 and q.cls < 3: continue
+            if ln.cls < 3 and q.cls < 3 or ln.kind in (1, 2): continue                # (from a light or a stop sign it starts from standing: a turn, not a change of lane at speed)
             (x, z, _), h = ln.at(ln.L); (a, b, _), h1 = q.at(0.0); off = abs(-(a - x) * math.sin(h) + (b - z) * math.cos(h)); d = math.hypot(a - x, b - z)
             if abs(wrap(h1 - h)) > math.radians(50) or off < 0.3: continue
             need = 1.8 * min(ln.v, q.v) * math.sqrt(min(off, 9.0)) - d
@@ -427,7 +501,7 @@ def plain(roads, S):
     """what lanes() reads of the bake's roads and crossings, with no loops in it: to be kept in a file (and whole() makes it what it was)"""
     key = lambda l: None if l is None else (l['ri'], l['k'], l['sgn'])
     return dict(roads=[{k: r[k] for k in KEEP if k in r} for r in roads], J=[dict(sig=j['sig'], signal=j['signal'], legs=[key(l) for l in j['legs']]) for j in S['junctions']],
-                legs=[dict(ri=l['ri'], k=l['k'], sgn=l['sgn'], at=k, j=l['j']['ctl'], pairL=key(l['pairL']), pairR=key(l['pairR']), **{q: l.get(q) for q in ('stop', 'stopd', 'pave', 'cut', 'mouthL', 'mouthR')}) for k, l in S['legat'].items()])
+                legs=[dict(ri=l['ri'], k=l['k'], sgn=l['sgn'], at=k, j=l['j']['ctl'], pairL=key(l['pairL']), pairR=key(l['pairR']), **{q: l.get(q) for q in ('stop', 'stopd', 'pave', 'cut', 'lineD', 'mouthL', 'mouthR')}) for k, l in S['legat'].items()])
 def whole(D):
     legat = {l['at']: l for l in D['legs']}
     for j in D['J']: j['legs'] = [legat[k] for k in j['legs']]

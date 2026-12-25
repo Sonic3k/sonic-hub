@@ -38,7 +38,7 @@ import { setupCabin } from './camry.js';
 import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
 import { makeZones } from './zone.js';
-import { makeTraffic } from './traffic.js';
+import { makeTraffic, sightOf } from './traffic.js';
 import { carBody, carKindAt } from './cars.js';
 import { setupPanel } from './panel.js';
 import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen, stageAt, farOff } from '../atlas.js';
@@ -135,8 +135,8 @@ async function start(world) {
   const traffic = world.traffic ? makeTraffic({ tile: index.tile }) : null, T_ = { eye: null, fresh: 0, look: -1, foot: null };
   /** his car's way from here: [[x, z, heading, metres ahead of its middle], …] */
   function hisWay() {
-    const R = drive.route; if (!R || !running || st.phase !== 'driving') return []; const out = [], most = Math.min(120, 24 + st.v * 3 + st.v * st.v / 3), nx = -Math.sin(st.heading), nz = Math.cos(st.heading); let i = 0, j = R.n - 1; while (i < j) { const m = (i + j) >> 1; if (R.s[m] < st.s) i = m + 1; else j = m; }
-    for (let d = 0, k = i; k < R.n; k++) { d = R.s[k] - st.s; if (d > most) break; if (out.length && d - out[out.length - 1][3] < 1) continue; const off = st.lat * Math.max(0, 1 - d / 30); out.push([R.x[k] + Math.cos(R.hd[k]) * 1.3875 + nx * off, R.z[k] + Math.sin(R.hd[k]) * 1.3875 + nz * off, R.hd[k], d]); }
+    const R = drive.route; if (!R || !running || st.phase !== 'driving') return []; const out = [], most = sightOf(st.v), nx = -Math.sin(st.heading), nz = Math.cos(st.heading); let i = 0, j = R.n - 1; while (i < j) { const m = (i + j) >> 1; if (R.s[m] < st.s) i = m + 1; else j = m; }
+    for (let d = 0, k = i; k < R.n; k++) { d = R.s[k] - st.s; if (d > most) break; if (out.length && d - out[out.length - 1][3] < (d > 60 ? 1.5 : 1)) continue; const off = st.lat * Math.max(0, 1 - d / 30); out.push([R.x[k] + Math.cos(R.hd[k]) * 1.3875 + nx * off, R.z[k] + Math.sin(R.hd[k]) * 1.3875 + nz * off, R.hd[k], d]); }
     return out;
   }
   function others(dt) {
@@ -145,7 +145,7 @@ async function start(world) {
     const cam = walker.mode === 'foot' ? walker.cam : camera, half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 0.2, dl = Math.hypot(dirWorld.x, dirWorld.z) || 1, him = [], way = walker.mode ? [] : hisWay();
     if (!walker.mode) him.push({ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, ahead: way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)).map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) });
     else {
-      if (myCar.visible) him.push({ x: myCar.position.x, z: myCar.position.z, y: myCar.position.y, a: -myCar.rotation.y, v: 0, half: 2.42, wide: 1.83 });
+      if (myCar.visible) him.push({ x: myCar.position.x, z: myCar.position.z, y: myCar.position.y, a: -myCar.rotation.y, v: 0, half: 2.42, wide: 1.83, parked: true });
       const f = walker.state(); if (f) { const w = T_.foot, vx = w && dt > 0 ? (f.x - w[0]) / dt : 0, vz = w && dt > 0 ? (f.z - w[1]) / dt : 0, v = Math.hypot(vx, vz); T_.foot = [f.x, f.z]; him.push({ x: f.x, z: f.z, y: f.feet, a: Math.atan2(vz, vx), v: v < 14 ? v : 0, half: 0.3, wide: 0.6, foot: true, ahead: v > 0.3 && v < 14 ? [0.5, 1, 1.5, 2].map(t => [f.x + vx * t, f.z + vz * t, t]) : [] }); }
     }
     traffic.step(dt, clock, { him, eye: { x: eyeWorld.x, z: eyeWorld.z, dx: dirWorld.x / dl, dz: dirWorld.z / dl, cos: over || free ? -2 : Math.cos(Math.min(Math.PI, half)) }, hour: hourId.v, came: clock - T_.fresh < 15 ? T_.came : null }, jumped);
@@ -167,7 +167,7 @@ async function start(world) {
     if (!ready.has(id)) return load(id).then(r => { ready.set(id, r); return takeRoute(id, go); });
     const r = ready.get(id);
     if (walker.mode) { const was = walker.mode; walker.off(); if (was === 'inside') worldHour(); myCar.visible = false; setView('cabin'); }   // a route is taken at the wheel
-    drive.setRoute(r); $('arrive').classList.remove('on'); arrivedAt = 0; told = false; pose(0); setAuto(true);
+    drive.setRoute(r); $('arrive').classList.remove('on'); arrivedAt = 0; told = false; pose(0); setAuto(true); T_.eye = null;   // (T_.eye: the other cars are put on the streets anew, behind the black, clear of where his drive begins)
     here = routes.get(id).fromPlace; hereSpot = routes.get(id).fromSpot || null;
     if (go) { running = true; drive.go(); here = null; }
     hud(true); panel.refresh(); return Promise.resolve();

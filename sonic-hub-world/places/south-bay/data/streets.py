@@ -282,6 +282,22 @@ def seg_dist(q, a, b):
 def line_dist(q, p):
     return min(seg_dist(q, a, b)[0] for a, b in zip(p, p[1:]))
 def cross2(a, b): return a[0] * b[1] - a[1] * b[0]
+def off_arm(l, streets_at, most=45.0):
+    """how far out along an arm of a crossing it is clear of the paving of the streets it crosses there: the crossing gives a ramp no kerbs, nor an arm on the side where a divided road's
+    other roadway lies (the street in the middle of such a crossing; the roadway where it comes to it from the far side), so its `cut` is 0. A ramp: clear of every street that passes a
+    point of the crossing; a street: of those that cross it (more than 30° askew). streets_at(node) → the streets, no ramps, that pass it"""
+    r = l['r']; link = r['cls'].endswith('_link'); P, cl, sgn, d0 = r['p'], r['cl'], l['sgn'], r['cl'][l['k']]; seg = []
+    ahead = at(P, cl, max(0.0, min(cl[-1], d0 + sgn * 6.0)))[0]; here = P[l['k']]; f = unit(ahead[0] - here[0], ahead[1] - here[1])
+    O = {id(q): q for m in l['j']['legs'] for q in ([m['r']] if not m['r']['cls'].endswith('_link') and m['r']['cls'] != 'motorway' else []) + streets_at(m['r']['nd'][m['k']]) if q is not r or not link}
+    for q in O.values():
+        for a, b in zip(q['p'], q['p'][1:]):
+            if link or abs(f[0] * (b[1] - a[1]) - f[1] * (b[0] - a[0])) > 0.5 * math.hypot(b[0] - a[0], b[1] - a[1]): seg.append((a, b, q['hw'] + abs(q.get('sh', 0.0)) + 0.4))
+    d = 0.0
+    while d <= most and 0.0 <= d0 + sgn * d <= cl[-1]:
+        c = at(P, cl, d0 + sgn * d)[0]
+        if all(seg_dist(c, a, b)[0] > w for a, b, w in seg): return d
+        d += 0.5
+    return 0.0 if d > most else d
 def simple(P):
     """does an outline keep clear of itself"""
     n = len(P)
@@ -1172,6 +1188,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     for j in junctions:
         for l in j['legs']:
             m = l['cut']; ctl = 'signal' if j['signal'] else 'stop' if l['stop'] is not None else None
+            if max(m, l.get('pave') or 0.0) <= 1.0 and l['r']['cls'] != 'motorway' and not l['r']['cls'].endswith('_link'):      # (an arm with no kerb on either side: its lines ran on into the middle of the street it crosses)
+                m = max(m, off_arm(l, lambda n: [roads[q] for q, _ in use[n] if roads[q]['cls'] != 'motorway' and not roads[q]['cls'].endswith('_link')])); audit['arms with no kerb whose lines end clear of the street they cross'] += m > 1.0
             x = max((d for d, mk in l['xw'] if mk), default=l.get('synth'))
             l['lineD'] = m if x is None else max(m, x + XW / 2 + 0.2); l['lineA'] = l['lineD']
             if l['arrives'] and ctl and not l['r']['cls'].endswith('_link') and l['r']['cls'] != 'motorway':

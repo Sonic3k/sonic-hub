@@ -6,7 +6,22 @@ import fs from 'fs';
 import path from 'path';
 const dir = path.resolve(process.argv[2]); process.env.TRAFFIC_WORLD = dir;
 const { world, lines, against, laps, over, round } = await import('./traffic-bench.mjs');
-const W = world(), R = new Map(), said = {}; let ix = JSON.parse(fs.readFileSync(path.join(dir, 'index.json')));
+const said = {}, HEAD = ['v', 'i', 'j', 'g'], bodyOf = t => JSON.stringify(Object.fromEntries([...HEAD, ...Object.keys(t).filter(c => !HEAD.includes(c)).sort()].map(c => [c, t[c]])));
+/* first of all: a lane that runs on past the last square of the world ends where the ground does, a metre short of it (a car drove on over nothing, and stood there in the air, 90 m past the edge) */
+{ const I = JSON.parse(fs.readFileSync(path.join(dir, 'index.json'))), T = I.tile * 100, have = new Set(I.tiles.map(t => t[0] + '_' + t[1]));
+  for (const k of have) {
+    const f = path.join(dir, 'tiles', k + '.json'), t = JSON.parse(fs.readFileSync(f)); if (!t.tr) continue; let n = 0;
+    t.tr = t.tr.flatMap(r => {
+      let q = 10 + 2 * r[9]; const up = r[q++], m = (r.length - q) / (up ? 3 : 2), P = []; let x = 0, z = 0, y = 0; for (let i = 0; i < m; i++) { x += r[q++]; z += r[q++]; P.push([x, z, 0]); } if (up) for (let i = 0; i < m; i++) { y += r[q++]; P[i][2] = y; }
+      const off = (x, z) => !have.has((t.i + Math.floor(x / T)) + '_' + (t.j + Math.floor(z / T))); let end = null;
+      for (let i = 0; i + 1 < m && !end; i++) { const [a, b] = [P[i], P[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), steps = Math.max(1, Math.ceil(L / 50)); for (let c = 0; c <= steps; c++) { const u = c / steps; if (off(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)) { end = [i, Math.max(0, u - 100 / Math.max(L, 1))]; break; } } }
+      if (!end) return [r]; const [i, u] = end, a = P[i], b = P[i + 1]; P.length = i + 1; if (u > 0) P.push(a.map((v, c) => Math.round(v + (b[c] - v) * u))); let len = 0; for (let c = 1; c < P.length; c++) len += Math.hypot(P[c][0] - P[c - 1][0], P[c][1] - P[c - 1][1]); n++;
+      if (P.length < 2 || len < 1400) { said['lanes struck: no ground under them'] = (said['lanes struck: no ground under them'] || 0) + 1; return []; } said['lanes ended at the edge of the ground'] = (said['lanes ended at the edge of the ground'] || 0) + 1;
+      const step = c => P.map((p, e) => p[c] - (e ? P[e - 1][c] : 0)), sx = step(0), sz = step(1); return [[...r.slice(0, 5), 0, 0, 0, 0, 0, up, ...sx.flatMap((v, e) => [v, sz[e]]), ...(up ? step(2) : [])]];
+    });
+    if (n) fs.writeFileSync(f, bodyOf(t));
+  } }
+const W = world(), R = new Map(); let ix = JSON.parse(fs.readFileSync(path.join(dir, 'index.json')));
 for (const k of W.have) { const t = W.tile(k); for (const r of t.tr || []) R.set(r[0], { r, k }); }
 const next = r => { const o = []; for (let q = 0; q < r[9]; q++) o.push([r[10 + 2 * q], r[11 + 2 * q]]); return o; }, setNext = (e, n) => { e.r = [...e.r.slice(0, 9), n.length, ...n.flat(), ...e.r.slice(10 + 2 * e.r[9])]; };
 const count = (k, n = 1) => { said[k] = (said[k] || 0) + n; };

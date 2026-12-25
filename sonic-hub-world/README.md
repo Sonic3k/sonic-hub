@@ -301,9 +301,13 @@ load, and what a frame may cost is checked.
 - **The other cars.** `world.traffic: true` in a world's `place.js` and lanes in its tiles (`tr`), and the page has traffic.
   The lanes come from the same plan the streets are painted by (`places/south-bay/data/traffic.py`, called by `world.py`; over a
   built world without a bake: `python3 traffic.py <roads.pkl> ../world`), and what lies on a walk, a median, a building, a parked
-  car or against one of his own drives is struck out (`tools/traffic-clear.mjs`). `engine/world/traffic.js` drives them, and knows
+  car or against one of his own drives is struck out (`tools/traffic-clear.mjs`). A lane ends at the line that is painted, also where
+  that lies on the way before the map's last piece (`handed`), and a ramp's lanes begin and end where the street's paving does
+  (`off_street`). `engine/world/traffic.js` drives them, and knows
   no three.js, so the checks run it off the page; `engine/world/fleet.js` draws them; `engine/world/cars.js` is the one set of
-  shapes for moving and parked cars. How many there are (`PER_KM`, `HOUR`) is a guess. When the tiles change, `walkzone.py` after
+  shapes for moving and parked cars. Where his own car stands parked at a kerb and juts into a lane they lean past it within the lane
+  (`lean`); where it fills the lane, the lane is shut for as long as it is there and the lanes before the crossing lead into the one
+  beside it (`shutLanes`). How many there are (`PER_KM`, `HOUR`) is a guess. When the tiles change, `walkzone.py` after
   them: the zones carry the tiles' fingerprint.
   `node places/south-bay/traffic-checks.mjs [off|page]` measures them by themselves (a big job: through the shop's queue);
   `tools/traffic-bench.mjs route <id> | stand <x,z> | lines` is one measure at a time.
