@@ -19,5 +19,5 @@ export const BACK = {
     ['W', -3.2, -23.96, -17.9, 18.5, []],
   ],
   yard: [[-5.3, -23.96], [3.5, -23.96], [3.5, -37.6], [-5.3, -34.5]], deep: -0.8, slab: [1.55, -27.1, 3.5, -24.0, -0.02], steps: 4,
-  paint: { sang: { N: '#aca995', W: '#989a8a', yard: '#8b8c88' }, chieu: { N: '#f7eed8', W: '#fff9ea', yard: '#a6a29d' }, toi: { N: '#6e6250', W: '#685c4b', yard: '#2f2a29' } },
+  paint: { sang: { N: '#b0ae9a', W: '#9a9c8c', yard: '#8f918a' }, chieu: { N: '#faf2dd', W: '#fffaec', yard: '#aaa6a1' }, toi: { N: '#706251', W: '#665a49', yard: '#2f2b29' } },
 };
