@@ -2,8 +2,8 @@
    off), the concrete poles with their wires, the tall lamps. Each thing is told of a square when it stands and when it goes. */
 import * as THREE from 'three';
 
-const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, GROUND = -13.4, TREE_NEAR = TOUCH ? 28 : 46, TREE_SUM = TOUCH ? 2e5 : 3.4e5;
-/* (nearer than TREE_NEAR a tree is a shape of some ten thousand triangles, beyond it a picture; a telephone's screen is small enough for less. Where many stand close, as round Hồ Gươm, only as many of the nearest are shapes as come to TREE_SUM triangles) */
+const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, GROUND = -13.4, TREE_NEAR = TOUCH ? 28 : 46, TREE_SUM = TOUCH ? 1.8e5 : 2.4e5, GROVE_SUM = 1e5;
+/* (nearer than TREE_NEAR a tree is a shape of some ten thousand triangles, beyond it a picture; a telephone's screen is small enough for less. Where many stand close, as round Hồ Gươm, only as many of the nearest are shapes as come to TREE_SUM triangles; in the courts of a building that planted its own, as Văn Miếu, where halls and steles stand between them, to GROVE_SUM) */
 async function unzip(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const buf = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at = 8 + n;
   // (packed: every column by itself, each number as its step from the one before, the low bytes first, then the high ones: make/trees.py, pack)
   if (h.v === 2) { const u = new Uint8Array(buf); return (k, C) => { const [o, m, c] = h.at[k], two = C.BYTES_PER_ELEMENT > 1, out = new C(m * c); for (let i = 0, p = at + o; i < c; i++, p += two ? 2 * m : m) for (let r = 0, v = 0; r < m; r++) { const z = two ? u[p + r] | u[p + m + r] << 8 : u[p + r]; v = v + (z >>> 1 ^ -(z & 1)) & 65535; out[r * c + i] = v; } return out; }; }
@@ -85,9 +85,10 @@ export async function trees(C, base) {
     },
     tick(dt, x, z) {
       sow(); if (!dirty && was && Math.hypot(was[0] - x, was[1] - z) < 1.5) return; was = [x, z]; dirty = false; const c = shapes.map(() => 0), all = [];
-      const lot = (t, ox, oz, limed) => { for (let i = 0; i < t.length; i += 8) { const X = t[i] + ox, Z = t[i + 1] + oz, d = (X - x) ** 2 + (Z - z) ** 2, q = d < TREE_NEAR * TREE_NEAR ? variant(t[i + 2], t[i + 4]) : -1; if (shapes[q]) all.push([d, q, t, i, X, Z, limed ? limed[i / 8] : 0]); } };
-      for (const T of C.tiles.values()) { const t = T.treeRows, ox = T.i * 200, oz = T.j * 200; if (t && !(x < ox - TREE_NEAR || x > ox + 200 + TREE_NEAR || z < oz - TREE_NEAR || z > oz + 200 + TREE_NEAR)) lot(t, ox, oz, T.limed); } for (const q of own.values()) lot(q.rows, 0, 0);
-      all.sort((a, b) => a[0] - b[0]); let sum = 0, near2 = TREE_NEAR * TREE_NEAR; for (const [d, q, t, i, X, Z, lime] of all) { const S = shapes[q], k = c[q]; sum += S.n; if (k >= MAX || (sum > TREE_SUM && d > 64)) { near2 = d - 1e-3; break; } c[q]++; S.a.set([X, Z, t[i + 3] / S.h, lime], 4 * k); S.b.set([t[i + 4], t[i + 5], t[i + 6], t[i + 7]], 4 * k); }
+      const lot = (t, ox, oz, limed, mine = false) => { for (let i = 0; i < t.length; i += 8) { const X = t[i] + ox, Z = t[i + 1] + oz, d = (X - x) ** 2 + (Z - z) ** 2, q = d < TREE_NEAR * TREE_NEAR ? variant(t[i + 2], t[i + 4]) : -1; if (shapes[q]) all.push([d, q, t, i, X, Z, limed ? limed[i / 8] : 0, mine]); } };
+      for (const T of C.tiles.values()) { const t = T.treeRows, ox = T.i * 200, oz = T.j * 200; if (t && !(x < ox - TREE_NEAR || x > ox + 200 + TREE_NEAR || z < oz - TREE_NEAR || z > oz + 200 + TREE_NEAR)) lot(t, ox, oz, T.limed); } for (const q of own.values()) lot(q.rows, 0, 0, null, true);
+      const most = all.reduce((n, a) => n + (a[7] && a[0] < 900 ? 1 : 0), 0) > 3 ? GROVE_SUM : TREE_SUM;      // (a[7]: a building planted it)
+      all.sort((a, b) => a[0] - b[0]); let sum = 0, near2 = TREE_NEAR * TREE_NEAR; for (const [d, q, t, i, X, Z, lime] of all) { const S = shapes[q], k = c[q]; sum += S.n; if (k >= MAX || (sum > most && d > 64)) { near2 = d - 1e-3; break; } c[q]++; S.a.set([X, Z, t[i + 3] / S.h, lime], 4 * k); S.b.set([t[i + 4], t[i + 5], t[i + 6], t[i + 7]], 4 * k); }
       U.uEye.value.set(x, 0, z); U.uNear2.value = near2;
       shapes.forEach((S, i) => { S.g.instanceCount = c[i]; S.m.visible = c[i] > 0; if (c[i]) { S.g.getAttribute('iA').needsUpdate = true; S.g.getAttribute('iB').needsUpdate = true; } });
     },
