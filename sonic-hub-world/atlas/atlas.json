@@ -193,8 +193,8 @@
     {
       "id": "sushi-sumo-gardena", "region": "south-bay", "name": "Sushi Sumo · Gardena", "short": "Sushi Sumo", "address": "1831 W Redondo Beach Blvd, Gardena",
       "kind": "quán ăn", "level": 3, "site": null,
-      "at": [33.888534, -118.31005], "street": "West Redondo Beach Boulevard", "routes": "homes",
-      "src": "name: the staff's shirts in his pictures; address: a listing (frankiapp.com, read 22/12/2026), the town and post code as on a paper sleeve at the counter; both confirmed by him 24/12/2026. at: the one row of shops on the odd side of the street just west of Western Avenue (OpenStreetMap way 442241858, ten units); which of the ten is a guess",
+      "at": [33.888534, -118.310365], "street": "West Redondo Beach Boulevard", "routes": "homes",
+      "src": "name: the staff's shirts in his pictures; address: a listing (frankiapp.com, read 22/12/2026), the town and post code as on a paper sleeve at the counter; both confirmed by him 24/12/2026. at: the car park that the one row of shops on the odd side of the street just west of Western Avenue looks onto (OpenStreetMap ways 1421062654 and 442241858, ten units); which of the ten is a guess",
       "times": [ { "from": "2022-04-16", "to": "2022-04-16", "what": "ăn sushi băng chuyền" } ],
       "spots": [],
       "inside": [

@@ -76,8 +76,8 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       // by no more than 0.6° within 20 m either way): what the car does there is what is held to account
       const onStraight = s => strOn.some(([a, b]) => s >= a && s <= b);
       const deg = 180 / Math.PI, feel = { straightM: R.straight.reduce((a, [p, q]) => a + q - p, 0), wheelOnStraight: 0, rollOnStraight: 0, sideOnStraight: 0, yawOnStraight: 0, swings: 0, moving: 0, pedal: 0, jerk: 0, wheelRate: 0, wheelRateFast: 0, sideJerk: 0, sideJerkAt: '' };
-      let pSide = 0;
-      let wLast = 0, wDir = 0, wBase = 0, aSide = 0, pAcc = 0, pWheel = 0, pHead = st.heading;
+      let pSide = st.v * st.v * Math.tan(st.wheel / 14.6) / 2.775;                  // (nought where it stands; a drive that begins on the move has it already)
+      let wLast = 0, wDir = 0, wBase = 0, aSide = 0, pAcc = 0, pWheel = st.wheel * deg, pHead = st.heading;
       for (const c of R.ctl) if (c.kind === 1) out.stopsMin[c.at] = 99;
       let prev = st.s, red = false, nextCost = 0;
       // the parking structure: the gate (a full stop; the arm down when the car draws up, up when its bumper passes, down again

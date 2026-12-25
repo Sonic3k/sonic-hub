@@ -271,7 +271,16 @@ load, and what a frame may cost is checked.
   back by what is missing; a raised median on its left nearer than MEDIAN_ROOM likewise (`route_lines.off_the_median`: the
   drift into a turn bay begins before the median gives way to it). On a ramp, a lane still opening is driven where it is drawn (`xsec.usable`).
   No drive turns round on a divided road, out of one roadway and back along the other: it goes round by the next streets
-  (`route_lines.no_turning_round`).
+  (`route_lines.no_turning_round`). (B3) A drive from or to a kerb of a divided road begins and ends on that kerb's own roadway
+  (`kerb.way`). A piece of a street shorter than SHORT_LEG has no lane plan of its own; the easing of small kinks takes a line
+  no more than EASE_MOST off its lane (a ramp that turns through 105° in 20 m was cut off its deck); a ramp whose first segment
+  alone lies across the street's lanes, and which then runs beside the street, is gone over onto, not turned into.
+  A drive the audits would hold for a wheel on a kerb, or off a deck, or for a sawn wheel has its line mended there — moved over by what is
+  missing, or rounded — and is driven and audited again (`mends_for`, `mended`; `route_lines.mended`: where, by how much);
+  what is still over a limit is held as before.
+- **Where a street opens into two roadways** (`streets.py`, B3). The outer kerb runs straight from the single street's to where the map's V
+  has opened (`VEE_FAR`, `DENTS`), with no dent between, and every painted line keeps its place from the middle between the two and goes over
+  to the street's own line at the point (`VL`): the lanes' lines ran across the lanes there, each roadway's yellow edge across the other.
   A turn bay the map cuts into several ways is one bay: the car takes it from where it begins. A middle
   lane both directions turn from is no bay, and a bay ends at its own crossing. No two routes run against each other in one lane
   (`checks.mjs`: 2 m between the cars' middles or more).
@@ -445,7 +454,9 @@ load, and what a frame may cost is checked.
   `ref`, then the least turn) — both ends are written squared to the joint they share (one more point each, along the
   same vector), and two ways of one deck in one tile are written as one piece; a ramp's deck where it overlaps its
   freeway's, and two ramps that share a node where their decks overlap, are one surface (equal heights in the
-  heights' system); and no parapet stands
+  heights' system) — but not where the ramp, climbing from its street at its class's steepest, cannot be up there yet: there each keeps
+  its own height (`heights_sys.NOTYET`); a ramp that joins a freeway the map gives no lane more runs on beyond the point as a lane to join
+  on, 130 m (GUESSED) and its 50:1 taper (`accel_lanes`); and no parapet stands
   inside another deck that stands over it by less than a deck's depth. `data/decks.py` rebuilds the decks as the page
   draws them, and the bake audits every deck of the map with it (`index.json` `decks`, each with where it is): decks
   that meet with a gap, decks that fold over themselves, decks of ways that join lying over one another more than 3 cm
