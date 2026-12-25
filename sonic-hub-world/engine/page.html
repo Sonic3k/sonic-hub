@@ -74,6 +74,7 @@ button { cursor: pointer; }
 #phases { display: flex; margin-bottom: 3px; }
 #phases button { flex: 1 1 0; min-width: 0; min-height: 32px; padding: 0 4px; border: 1px solid var(--rule); background: var(--wash); font-size: 13px; font-weight: 600; color: var(--text2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #phases button + button { border-left: 0; }
+@media (max-width: 360px) { #phases button:nth-last-child(n + 7), #phases button:nth-last-child(n + 7) ~ button { padding: 0 1px; font-size: 12px; } }   /* seven and more in a row on the narrowest telephones */
 #phases button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--on); }
 #hours button[aria-disabled="true"] { opacity: .5; }
 @media (pointer: coarse) {
