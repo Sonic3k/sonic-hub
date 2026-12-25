@@ -151,7 +151,7 @@ def near(names):
         if d.get('metal', 0) > .5: alb[j] *= .75
     LM, on = pl.LM, pl.on
     for i, n in enumerate(names):
-        t = np.nonzero(part == i)[0]; T = m['T'][t]; mi = np.repeat(m['M'][t], 3); key = T.ravel().astype(np.int64) * 1000 + mi; uq, fi, inv = np.unique(key, return_index=True, return_inverse=True); v = T.ravel()[fi]; mv = mi[fi]; p = m['P'][v] - [i * FAR, 0, 0]; a = alb[mv] * m['K'][v]; o = on[v]; l = np.full((len(v), 2), 65535, np.uint16); l[o] = np.round(LM[v][o] / [pl.W, pl.H] * 65535).clip(0, 65500)
+        t = np.nonzero(part == i)[0]; t = t[once(m['P'], m['T'][t])]; T = m['T'][t]; mi = np.repeat(m['M'][t], 3); key = T.ravel().astype(np.int64) * 1000 + mi; uq, fi, inv = np.unique(key, return_index=True, return_inverse=True); v = T.ravel()[fi]; mv = mi[fi]; p = m['P'][v] - [i * FAR, 0, 0]; a = alb[mv] * m['K'][v]; o = on[v]; l = np.full((len(v), 2), 65535, np.uint16); l[o] = np.round(LM[v][o] / [pl.W, pl.H] * 65535).clip(0, 65500)
         q = lambda x, s: (np.clip(x[v] @ [.3, .59, .11] / s, 0, 1) ** .5 * 255 + .5).astype(np.uint8); pos.append(np.round(p * 1000).astype(np.int16)); nor.append(np.round(m['N'][v] * 127).astype(np.int8)); uv.append(np.round(m['U'][v] / tile[mv] * 1024).clip(-32768, 32767).astype(np.int16)); luv.append(l); col.append(np.concatenate([np.round(np.sqrt(np.clip(a, 0, 1)) * 255).astype(np.uint8), lay[mv][:, None].astype(np.uint8)], 1)); own.append(np.stack([q(Vd, 1.3), q(Vn * LK, 2.), fl[mv].astype(np.uint8), np.zeros(len(v), np.uint8)], 1)); idx.append(inv.reshape(-1, 3).astype(np.uint16)); rng[n] = [base, len(v), at_, T.size]; base += len(v); at_ += T.size
     A = dict(pos=np.concatenate(pos), nor=np.concatenate(nor), uv=np.concatenate(uv), luv=np.concatenate(luv), col=np.concatenate(col), own=np.concatenate(own), idx=np.concatenate(idx)); b = bytearray(); at = {}
     for kk, a in A.items(): b.extend(b'\0' * (-len(b) % 4)); at[kk] = [len(b), int(a.size)]; b.extend(np.ascontiguousarray(a).tobytes())
@@ -159,6 +159,16 @@ def near(names):
     S = 512; sh = np.zeros((4 * S, 4 * S, 4), np.uint8)
     for i, n in enumerate(MATS): im = cv2.imread(f'{TEX}/{n}.webp', cv2.IMREAD_UNCHANGED); im = cv2.resize(im, (S, S), interpolation=cv2.INTER_AREA); im = im if im.shape[2] == 4 else np.dstack([im, np.full((S, S), 255, np.uint8)]); r, c = divmod(i, 4); sh[r * S:(r + 1) * S, c * S:(c + 1) * S] = im[..., [2, 1, 0, 3]]
     Image.fromarray(sh).save(OUT + 'kit-mats.webp', quality=70, method=6, exact=True); print('mats', os.path.getsize(OUT + 'kit-mats.webp'))
+def once(P, T):
+    """which triangles stay: of two four-cornered faces back to back on the very same place (a cloth with two sides: kit.quad's `two`) the first; the page shows either side of whatever stands there, and the two would flicker through each other"""
+    q = np.round(P[T] * 1000).astype(np.int64); keep = np.ones(len(T), bool); had = set(); i = 0
+    while i + 1 < len(T):
+        c = {tuple(x) for x in np.concatenate([q[i], q[i + 1]])}
+        if len(c) != 4: i += 1; continue
+        k = tuple(sorted(c))
+        if k in had: keep[i:i + 2] = False
+        had.add(k); i += 2
+    return keep
 def tops():
     for n, m in MODS.items():
         if m['kind'] == 'top': m['h'] = round(float(shape(n).done()['P'][:, 1].max()), 3)

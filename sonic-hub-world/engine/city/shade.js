@@ -23,7 +23,8 @@ float fleck(vec2 g, float c, float even) {
 }
 void underLeaves(vec3 w, vec3 n) {
   if (uShadeAt.w < 0.5) return; float y = w.y - (${GROUND.toFixed(1)}), a = 1.0, b = 1.0, up = smoothstep(12.0, 5.0, y), even = (1.0 - smoothstep(0.2, 0.6, n.y)) * smoothstep(0.55, 0.30, y); vec4 s = shadeAt(w.xz + n.xz * 1.6);      // (even: on a kerb's upright face the flecks would be drawn out to slanting streaks)
-  if (uSunA.r > 0.0) { vec2 g = w.xz + uWayA * y; a = fleck(g, shadeAt(g).r * up, even); } else if (uSunB.r > 0.0) { vec2 g = w.xz + uWayB * y; b = fleck(g, shadeAt(g).g * up, even); }
+  bool wall = abs(n.y) < 0.45; vec2 along = vec2(w.x * n.z - w.z * n.x, w.y);                                        // (on a wall, a signboard, a figure the flecks are as round as on the ground; laid down from above they came out as rows of dashes)
+  if (uSunA.r > 0.0) { vec2 g = w.xz + uWayA * y; a = fleck(wall ? along : g, shadeAt(g).r * up, even); } else if (uSunB.r > 0.0) { vec2 g = w.xz + uWayB * y; b = fleck(wall ? along : g, shadeAt(g).g * up, even); }
   float k = s.b * smoothstep(9.0, 4.0, y); leaf = vec3(a, b, 1.0 - k * (n.y > 0.5 ? 0.52 : 0.36));
   under = (uSunA * (1.0 - a) + uSunB * (1.0 - b)) * vec3(1.00, 0.97, 0.70) * 0.100;                             // (what the leaves let through and the sunlit ground round about throws back: shade under trees is not blue)
 }
