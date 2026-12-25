@@ -44,9 +44,9 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   const rdj = f => JSON.parse((AT_FS).readFileSync(new URL(f, import.meta.url))), DRV = rdj('./data/driving.json');
   const KEYS = Object.fromEntries(ATL.places.filter(p => p.region === 'south-bay' && p.level >= 1).map(p => [p.id, (DRV.places[p.id] || {}).key || p.id]));
   const listed = JSON.parse((await import('fs')).readFileSync(new URL('./world/routes.json', import.meta.url))), PLACES = Object.keys(KEYS);
-  // (B3) a route to a place outside the ground (atlas `far`) is `edge` 'out': no spot and no stall at its end, the road goes on; one from there is 'in': no spot at its beginning
+  // (B3) a route to a place outside the ground (atlas `far`) is `edge` 'out': no spot and no stall at its end, the road goes on; one from there is 'in': no spot and no stall at its beginning, he is on the road already
   const isFar = id => !!(ATL.places.find(p => p.id === id) || {}).far, ends = r => r.edge === 'out' ? isFar(r.toPlace) && !r.toSpot && !r.park : !isFar(r.toPlace) && r.toSpot && r.park && Number.isFinite(r.park.x) && Number.isFinite(r.park.a) && r.park.eye;
-  const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && (r.edge === 'in' ? isFar(r.fromPlace) && !r.fromSpot : !isFar(r.fromPlace) && r.fromSpot) && r.via && ends(r) && r.start && Number.isFinite(r.start.x);
+  const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && (r.edge === 'in' ? isFar(r.fromPlace) && !r.fromSpot : !isFar(r.fromPlace) && r.fromSpot) && r.via && ends(r) && (r.edge === 'in' ? !r.start : r.start && Number.isFinite(r.start.x));
   const named = r => [...hotel, ...home, ...out].some(q => q.id === r.id) || new RegExp(`^${KEYS[r.fromPlace]}-${KEYS[r.toPlace]}(-[a-z]+)?(-${r.toSpot})?$`).test(r.id);
   // held (data/world.py audit): built but not offered — none of them in routes.json or routes/, each with why
   const held = JSON.parse((await import('fs')).readFileSync(new URL('./world/index.json', import.meta.url))).held || [];
@@ -76,8 +76,8 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       // by no more than 0.6° within 20 m either way): what the car does there is what is held to account
       const onStraight = s => strOn.some(([a, b]) => s >= a && s <= b);
       const deg = 180 / Math.PI, feel = { straightM: R.straight.reduce((a, [p, q]) => a + q - p, 0), wheelOnStraight: 0, rollOnStraight: 0, sideOnStraight: 0, yawOnStraight: 0, swings: 0, moving: 0, pedal: 0, jerk: 0, wheelRate: 0, wheelRateFast: 0, sideJerk: 0, sideJerkAt: '' };
-      let pSide = 0;
-      let wLast = 0, wDir = 0, wBase = 0, aSide = 0, pAcc = 0, pWheel = 0, pHead = st.heading;
+      let pSide = st.v * st.v * Math.tan(st.wheel / 14.6) / 2.775;                  // (nought where it stands; a drive that begins on the move has it already)
+      let wLast = 0, wDir = 0, wBase = 0, aSide = 0, pAcc = 0, pWheel = st.wheel * deg, pHead = st.heading;
       for (const c of R.ctl) if (c.kind === 1) out.stopsMin[c.at] = 99;
       let prev = st.s, red = false, nextCost = 0;
       // the parking structure: the gate (a full stop; the arm down when the car draws up, up when its bumper passes, down again

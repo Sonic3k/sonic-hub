@@ -72,6 +72,9 @@ STUB = 8.0                                             # the shortest piece of m
 NOSE = 1.5                                             # how far a median's nose runs from its tip to its full width
 PAIRW = 80.0                                           # the widest room between the two roadways of a divided road that a street crosses as one crossing
 VEE = 22.0                                             # how far out the map's two lines of a divided road have come apart to where its roadways really run
+VEE_FAR, VEE_DONE, VEE_DENT = 60.0, 0.06, 0.5              # (B3) … at most, where the map draws them coming together more slowly; how fast they still come apart where they run side by side; how far in the outer kerb may stand there, m
+MERGES = []                                            # (B3) the outer kerbs where a divided road becomes one: (from, to, the crossing's points, the two ways) — a route's line keeps its room from them
+DENTS = []                                             # (B3) where an outer kerb was run on past VEE: (x, z, how far in it stood, how far out it now begins)
 ARTERIAL = ('trunk', 'primary', 'secondary', 'tertiary')
 QUIET = ('residential', 'living_street', 'unclassified')
 NOKERB = ('motorway', 'motorway_link', 'trunk_link')
@@ -387,7 +390,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if (xa is None or xa <= mx) and (xb is None or mx <= xb) and (za is None or za <= mz) and (zb is None or mz <= zb): r['centre'] = line
 
     audit = collections.Counter()
-    NOSES.clear()                                                                 # (round 8, lines2) the divided pairs' beginnings and ends met at a crossing's legs: (a, b, t, k, sgn, point)
+    NOSES.clear(); MERGES.clear(); DENTS.clear()                                  # (round 8, lines2) the divided pairs' beginnings and ends met at a crossing's legs: (a, b, t, k, sgn, point)
     def gave_up(key, q): WHERE.append((key, round(q[0], 1), round(q[1], 1)))     # (where a rule gave up, for whoever looks at the list: STREETS_WHERE=<file> python3 world.py …)
 
     # ── the two roadways of a divided road: how far each one's left edge is from the other's ──
@@ -1052,6 +1055,23 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         for l in legs: l['pave'] = max(l['cut'], l['kendL'], l['kendR'])           # … and how far out the crossing's own paving reaches along the arm
         for l in legs:
             if l['pairR'] is not None: l['pave'] = l['pairR']['pave'] = max(l['pave'], l['pairR']['pave'])
+        # (B3) … and where the map draws a longer V — W 190th St west of Crenshaw Blvd: 32 m of slant — the roadway VEE out still lies in
+        # towards the street's middle: the kerb laid from there to the single street's kerb had a dent where the two join, a walk where cars
+        # go. The outer kerb runs straight on from where the V has opened (its roadways come apart by less than VEE_DONE a metre), if it
+        # would stand in by more than VEE_DENT before it (outer kerbs only: the crossing's paving and the median's nose stay where they were).
+        for i, A in enumerate([m for m in legs if not m.get('inside')]):
+            if A['next'][0] != 'merge': continue
+            outer = [m for m in legs if not m.get('inside')]; B = outer[(outer.index(A) + 1) % len(outer)]
+            for l, o, sd, key in ((A, B, 1, 'kendR'), (B, A, -1, 'kendL')):
+                m = l['pairR'] or l['pairL']; vee = l.get('vee', 0.0)
+                if vee <= 0 or m is None: continue
+                def on_(q, d): r2, s2, _ = road_at(q['r'], q['r']['cl'][q['k']] + q['sgn'] * d, 1); return at(r2['p'], r2['cl'], max(0.0, min(r2['cl'][-1], s2)))[0]
+                twin = [on_(m, 3.0 * k_) for k_ in range(36)]; sep = lambda d: line_dist(on_(l, d), twin)
+                D = next((d for d in range(int(vee), int(VEE_FAR) + 1, 2) if (sep(d + 10.0) - sep(d)) / 10.0 < VEE_DONE), None)
+                if D is None or D <= vee + 1.0: continue
+                P0, K0, K1 = bedge(o, -sd, 0.0), bedge(l, sd, vee), bedge(l, sd, float(D)); u_ = unit(K1[0] - P0[0], K1[1] - P0[1]); side_ = lambda q: cross2(u_, (q[0] - P0[0], q[1] - P0[1]))
+                dent = side_(K0) * (1 if side_(on_(l, vee)) > 0 else -1)
+                if dent > VEE_DENT: l[key] = float(D); audit["divided roads becoming one, the kerb run on to where a long V has opened"] += 1; DENTS.append((round(K0[0], 1), round(K0[1], 1), round(dent, 2), D))
         ji = len(junctions)
         # `ctl` is the crossing's place in this bake's list (for this file's own bookkeeping); `sig` is the number its
         # signals run by (tiles' `s`, routes' `ctl`: the page's phase is sig · 17.3 s) — taken from the crossing's own map
@@ -1193,6 +1213,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 fills.append([bedge(A, 1, 0.0), bedge(A, 1, m), bedge(B, -1, m), bedge(B, -1, 0.0)]); continue   # (… the room between a divided road's roadways …)
             if kind == 'merge':                                                     # a divided road becoming one road: the outer kerb straight on, from where the V begins to the other street's kerb, and its walk with it
                 pa, pb = bedge(A, 1, A['kendR']), bedge(B, -1, B['kendL']); out.extend([pa, pb])
+                MERGES.append((pa, pb, tuple(j['nodes']), (A['ri'], B['ri'])))
                 ra, _, sa = road_at(A['r'], A['r']['cl'][A['k']] + A['sgn'] * A['kendR'], A['sgn']); rb, _, sb = road_at(B['r'], B['r']['cl'][B['k']] + B['sgn'] * B['kendL'], -B['sgn'])
                 (kA, wA), (kB, wB) = side_of(ra, sa), side_of(rb, sb)
                 if kA or kB:
@@ -1530,6 +1551,44 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 audit['ways joined between crossings'] += 1
                 if min(abs(a - b) for a in ya for b in yb) > 0.15: audit['centre lines that step between two ways'] += 1; steps.append((r['p'][0 if e == 0 else -1], r['name'], ya, yb, ''.join(d for d, _ in r['prof']), ''.join(d for d, _ in o['prof']), r['cl'][-1], o['cl'][-1], r['ease'], o['ease']))
     audit['centre lines that step between two ways'] += 0
+    # (B3) THE LINES WHERE A STREET OPENS INTO TWO ROADWAYS OR THE TWO CLOSE INTO ONE. The map draws both roadways to the one point in the
+    # street's middle, and lines kept beside the map's line slanted in to it: the lanes' white lines ran across the lanes, each
+    # roadway's yellow left edge across the other roadway (W 190th St west of Crenshaw Blvd, 32 m of it). A lane runs straight on: from
+    # where the two have come apart (`D`: as split_runs in world.py takes the lanes there) each line keeps its distance from the
+    # middle between them, and goes over from there to the point to the line of the street that is its own — the n-th lane line from the
+    # median to the n-th from the middle, the yellow edge to the yellow line beside the street's inner lane on that side, never nearer
+    # the middle than it lay (it stands off the median). Only where both outer kerbs run straight on too (MERGES), and
+    # the one street has room for a line of its own before the next crossing: where the V lies at a crossing its lines end at the limit
+    # line, and are let be.
+    VL = collections.defaultdict(list)                                              # road → [how its lines run in a V: {e: its end at the point, base: how far out along the roadway it begins, D, h: half the distance between the two beyond, sep, left, to}]
+    for a_, b_, t_, k_, sg_, P_ in (NOSES if ONEWAY else ()):
+        if not all(any({q_, t_} == set(m_[3]) for m_ in MERGES) for q_ in (a_, b_)): continue
+        T_ = roads[t_]; eT, pT = lane_edges(T_), T_['prof']; both_ = []; room_ = [(T_['cl'][kk] - T_['cl'][k_]) * sg_ - max(l['lineA'], l['lineD']) for (ri_, kk, ss), l in legat.items() if ri_ == t_ and ss == -sg_ and (T_['cl'][kk] - T_['cl'][k_]) * sg_ > 0.5]
+        if room_ and min(room_) < 12.0: continue
+        for ri_ in (a_, b_):
+            r_ = roads[ri_]; e_ = 0 if math.dist(r_['p'][0], P_) < 1.0 else 1 if math.dist(r_['p'][-1], P_) < 1.0 else None; both_.append((r_, e_))
+        if any(e_ is None or r_['rev'] or r_['bridge'] for r_, e_ in both_): continue
+        def on_(q, d): r_, e_ = q; r2, s2, _ = road_at(r_, d if e_ == 0 else r_['cl'][-1] - d, 1); return at(r2['p'], r2['cl'], max(0.0, min(r2['cl'][-1], s2)))[0]
+        for me, twin in (both_, both_[::-1]):
+            tw_ = [on_(twin, 3.0 * i_) for i_ in range(36)]; sep = [line_dist(on_(me, float(d)), tw_) for d in range(0, 81)]
+            D = next((d for d in range(4, int(VEE_FAR) + 1) if (sep[d + 10] - sep[d]) / 10.0 < VEE_DONE), None)
+            if D is None or D < 8 or sep[D] < 4.0: continue
+            leaves_ = me[1] == 0; side_ = 'f' if leaves_ == (sg_ < 0) else 'b'; it_ = [i for i, (d_, _) in enumerate(pT) if d_ == side_]
+            if not it_: continue
+            if side_ == 'f': left_, lines_ = eT[it_[0]], [eT[i + 1] for i in it_[:-1]]; by_ = pT[it_[0] - 1][0] if it_[0] else ''
+            else: left_, lines_ = -eT[it_[-1] + 1], [-eT[i] for i in it_[::-1][:-1]]; by_ = pT[it_[-1] + 1][0] if it_[-1] + 1 < len(pT) else ''
+            left_ += 0.12 if by_ in 'bf' else 0.1; r_, e_ = me; base = 0.0
+            tl_ = LineString(tw_); near_ = [tl_.interpolate(tl_.project(Point(q))) for q in (on_(me, float(d)) for d in range(0, 81))]; M_ = [((q[0] + w_.x) / 2, (q[1] + w_.y) / 2) for q, w_ in zip((on_(me, float(d)) for d in range(0, 81)), near_)]
+            for _ in range(6): M_ = [M_[0]] + [((M_[i - 1][0] + 2 * M_[i][0] + M_[i + 1][0]) / 4, (M_[i - 1][1] + 2 * M_[i][1] + M_[i + 1][1]) / 4) for i in range(1, len(M_) - 1)] + [M_[-1]]
+            N_ = []                                                                # (the middle between the two, and which way is out from it, on this roadway's side)
+            for i in range(len(M_)): a__, b__ = M_[max(0, i - 4)], M_[min(len(M_) - 1, i + 4)]; f_ = unit(b__[0] - a__[0], b__[1] - a__[1]); n_ = right(f_); N_.append(n_ if e_ == 0 else (-n_[0], -n_[1]))
+            while base < D and r_ is not None:                                      # (… and on along the next way, where the V is longer than this one)
+                eR = lane_edges(r_); ix_ = [i for i, (d_, _) in enumerate(r_['prof']) if d_ not in 'pqms']; _, _, lp_, th_, _ = lane_split(r_['prof'], True)
+                VL[r_['ri']].append(dict(e=e_, base=base, D=float(D), h=sep[D] / 2, sep=sep, left=left_, M=M_, N=N_, to={round(eR[ix_[lp_ + j]], 2): lines_[j - 1] for j in range(1, th_) if j - 1 < len(lines_)}))
+                base += r_['cl'][-1]; nx_ = r_['onr'][1 - e_]
+                if nx_ is None or nx_[1] == 1 - e_ or roads[nx_[0]]['rev']: break
+                r_, e_ = roads[nx_[0]], nx_[1]
+            audit['lines led straight on where a pair of roadways opens or closes'] += 1
     msrc = {}                                                                      # a painted line's road and what line it is: {index in marks: (ri, role)}
     def anchor(q):
         """(round 7, oneway) a one-way roadway's through lanes: (the right edge of its rightmost through lane, metres right of its map line; a through lane's width)"""
@@ -1580,6 +1639,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if 0.02 < full <= LEAD_MAX: dsh[e] = full; tl[e] = min(L_, max(LEAD_MIN, LEAD_RATE * full))
             zs += [z for z, e in (((0.0, tl[0]), 0), ((L_ - tl[1], L_), 1)) if dsh[e] and z[0] < d1 and z[1] > d0]
         if kerb: zs += [z for z in ((0.0, r['tap'][0]) if r['tz'][0] else None, (L_ - r['tap'][1], L_) if r['tz'][1] else None) if z and z[0] < d1 and z[1] > d0]
+        vl = [(v, z) for v in VL.get(r['ri'], ()) for z in [(0.0, min(L_, v['D'] - v['base'])) if v['e'] == 0 else (max(0.0, L_ - v['D'] + v['base']), L_)] if z[0] < d1 and z[1] > d0]   # (B3: the V's stretch of this way)
+        zs += [z for _, z in vl]
         if not zs:
             seg = sub(r['p'], r['cl'], d0, d1)
             if len(seg) >= 2: marks.append((ty, wcm, rdp(offset(seg, off + r.get('sh', 0.0)), 0.03)))
@@ -1594,10 +1655,17 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             (px, pz), n = frame(r, d); x = led(r, d, off) + (kerb * (hws(r, d, kerb) - r['hw']) if kerb else 0.0)
             if dsh[0] and d < tl[0]: x += dsh[0] * (1 - (lambda t: t * t * (3 - 2 * t))(max(0.0, d) / tl[0]))
             if dsh[1] and d > L_ - tl[1]: x += dsh[1] * (1 - (lambda t: t * t * (3 - 2 * t))(max(0.0, L_ - d) / tl[1]))
+            got_ = None
+            for v, (za, zb) in vl:
+                if not za - 1e-6 <= d <= zb + 1e-6: continue
+                t = min(v['base'] + (d if v['e'] == 0 else L_ - d), len(v['sep']) - 1.001); i_ = int(t); mix = lambda A_: tuple(p_ + (q_ - p_) * (t - i_) for p_, q_ in zip(A_[i_], A_[i_ + 1])); half = (v['sep'][i_] + (v['sep'][i_ + 1] - v['sep'][i_]) * (t - i_)) / 2; y1 = v['h'] + r['sh'] + x
+                y0 = v['left'] if ty == YEL else v['to'].get(round(off, 2)); u = min(1.0, t / v['D']); y = y1 if y0 is None else y0 + (y1 - y0) * u * u * (3 - 2 * u)
+                if ty == YEL: y = max(y, half + r['sh'] + x)
+                (mx_, mz_), (nx_, nz_) = mix(v['M']), mix(v['N']); got_ = (mx_ + nx_ * y, mz_ + nz_ * y); break
             if beside is not None and abs(led(r, d, beside) - x) < LINE_W:              # (on its solid: the broken line has ended)
                 if len(pts) >= 2: runs.append(pts)
                 pts = []; continue
-            pts.append((px + n[0] * x, pz + n[1] * x))
+            pts.append(got_ or (px + n[0] * x, pz + n[1] * x))
         if len(pts) >= 2: runs.append(pts)
         for k, run in enumerate(runs):
             if k: msrc[len(marks)] = (r['ri'], role)

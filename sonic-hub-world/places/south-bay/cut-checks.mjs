@@ -27,6 +27,15 @@ const carDays = ATL.ways.filter(w => w.kind === 'car').flatMap(w => w.times).fil
 for (const p of PL.filter(p => p.far)) {
   const out = RJ.filter(r => r.edge === 'out' && r.toPlace === p.id), back = RJ.filter(r => r.edge === 'in' && r.fromPlace === p.id), scene = p.inside[0].scene;
   ok(`${p.id}: a drive there and one back for each home he had with a car on a day he was there`, out.length >= 1 && out.length === back.length && out.every(r => back.some(b => b.toPlace === r.fromPlace)), `${out.map(r => r.id).join(', ')}; ${back.map(r => r.id).join(', ')}`);
+  for (const r of back) {                                                        // he comes in at the road's speed: a red he could not stop for would be driven through
+    const J = rd(`./world/routes/${r.id}.json`), x = J.pts[0] / 1000, z = J.pts[1] / 1000, h = J.hd[0] / 1e5, ux = Math.cos(h), uz = Math.sin(h), bars = [];
+    for (let i = Math.floor(x / 500) - 1; i <= Math.floor(x / 500) + 1; i++) for (let j = Math.floor(z / 500) - 1; j <= Math.floor(z / 500) + 1; j++) {
+      if (!IX.tiles.some(t => t[0] === i && t[1] === j)) continue;
+      for (const m of rd(`./world/tiles/${i}_${j}.json`).m || []) if (m[0] === 3) for (let q = 2; q + 3 < m.length; q += 2) for (let k = 0; k <= 10; k++) { const X = i * 500 + (m[q] + (m[q + 2] - m[q]) * k / 10) / 100 - x, Z = j * 500 + (m[q + 1] + (m[q + 3] - m[q + 1]) * k / 10) / 100 - z, on = X * ux + Z * uz; if (on > -3 && Math.abs(Z * ux - X * uz) < 4) bars.push(on); }
+    }
+    const first = Math.min(...bars, 1e9);
+    ok(`${r.id}: he comes in past a crossing, not into one: no crosswalk within 60 m before him, the first light 100 m off or more`, first > 60 && (!J.ctl.length || J.ctl[0][0] >= 100), `the first crosswalk ${first < 1e9 ? first.toFixed(0) + ' m on' : 'none near'}, the first line ${J.ctl.length ? J.ctl[0][0] + ' m' : 'none'}`);
+  }
   for (const r of out) {
     const J = rd(`./world/routes/${r.id}.json`), n = J.pts.length / 2, x = J.pts[2 * n - 2] / 1000, z = J.pts[2 * n - 1] / 1000, h = J.hd[n - 1] / 1e5, tiles = new Set(IX.tiles.map(t => t[0] + '_' + t[1]));
     const seen = []; for (let d = 0; d <= 700; d += 50) seen.push(tiles.has(Math.floor((x + Math.cos(h) * d) / 500) + '_' + Math.floor((z + Math.sin(h) * d) / 500)));
@@ -36,7 +45,7 @@ for (const p of PL.filter(p => p.far)) {
     const row = await rowOf(page, p.id);
     ok(`${r.id}: on ${t.from}, at home, "Đi đâu" has the drive there and the way straight there`, row && row.buttons.join('|') === 'Lái tới|Tới đó', row ? row.buttons.join(' · ') : 'no row');
     await press(page, p.id, 'Lái tới'); await page.waitForFunction(() => window.__world.car().phase === 'driving' && !document.getElementById('fade').classList.contains('on'), null, { timeout: 60000 }).catch(() => {});
-    await wait(1500);
+    await page.waitForFunction(() => window.__world.car().s > 0.5, null, { timeout: 60000 }).catch(() => {});
     const d0 = await page.evaluate(() => { const W = window.__world, c = W.car(); W.panel(true, 'near'); const w = document.querySelector('.go-where').textContent, S = W.panelState(); W.panel(false); return { route: W.drive().route.id, s: c.s, v: c.v, say: document.getElementById('say').textContent, w, going: (S.rows.find(q => /Tới nơi/.test(q.buttons.join())) || {}).id }; });
     ok(`${r.id}: "Lái tới" and he drives there; no distance is said that the map here does not know`, d0.route === r.id && d0.s > 0.2 && !/còn/.test(d0.say) && !/còn/.test(d0.w) && d0.going === p.id, `"${d0.say}"; "${d0.w}"`);
     // the last stretch, the page's own frames running: what the car and the black do is written down frame by frame, and read on the page he comes to
@@ -78,10 +87,13 @@ for (const p of PL.filter(p => BK[p.id] && BK[p.id].door)) {
   const see = () => page.evaluate(async ([scene, d]) => {
     const W = window.__world, f = W.foot(), h = Math.atan2(d[0] - f.x, f.z - d[2]) * 180 / Math.PI; W.footTo(f.x, f.z, h, 0); for (let k = 0; k < 10; k++) await new Promise(q => requestAnimationFrame(q));
     const q = W.walker().hot().find(x => x.id === 'door:' + scene) || null, s = W.walker().project(...d); W.panel(true, 'near'); const r = W.panelState().rows.find(x => x.here); W.panel(false);
-    return { dot: q && { pos: q.pos, shown: q.shown }, s, w: innerWidth, h: innerHeight, dist: Math.hypot(d[0] - f.x, d[2] - f.z), row: r ? r.buttons : null, id: r && r.id, car: W.myCar().visible };
+    /* (what stands between his eye and the dot: a parked car's roof, a trunk; leaves and glass let it through) */
+    const T3 = W.stage().THREE, e = new T3.Vector3(...W.eye()), to = new T3.Vector3(...d).sub(e), far = to.length(), ray = new T3.Raycaster(e, to.normalize(), 0.3, far - 0.4), solid = [];
+    W.scene().traverseVisible(o => { if (o.isMesh && ![].concat(o.material).some(m => m.alphaTest > 0 || m.transparent)) solid.push(o); }); const before = ray.intersectObjects(solid, false)[0];
+    return { hides: before ? `${before.object.name || before.object.parent.name || before.object.type}, ${before.distance.toFixed(1)} m off` : null, dot: q && { pos: q.pos, shown: q.shown }, s, w: innerWidth, h: innerHeight, dist: Math.hypot(d[0] - f.x, d[2] - f.z), row: r ? r.buttons : null, id: r && r.id, car: W.myCar().visible };
   }, [i.scene, door]);
   const a = await see(), into = `Vào ${p.short}`;
-  ok(`${p.id}: on ${t.from}, by his car at the kerb, the bright dot of its inside is there to touch, and "${into}" stands in "Đi đâu"`, a.dot && a.dot.shown && a.car && a.dist < 60 && a.s[2] < 1 && a.s[0] > 8 && a.s[0] < a.w - 8 && a.s[1] > 8 && a.s[1] < a.h - 8 && a.id === p.id && a.row.includes(into), `${a.dist.toFixed(0)} m off, at ${a.s.slice(0, 2).map(Math.round).join(', ')} of ${a.w} × ${a.h}; ${(a.row || []).join(' · ')}`);
+  ok(`${p.id}: on ${t.from}, by his car at the kerb, the bright dot of its inside is there to touch, and "${into}" stands in "Đi đâu"`, a.dot && a.dot.shown && !a.hides && a.car && a.dist < 60 && a.s[2] < 1 && a.s[0] > 8 && a.s[0] < a.w - 8 && a.s[1] > 8 && a.s[1] < a.h - 8 && a.id === p.id && a.row.includes(into), `${a.dist.toFixed(0)} m off, at ${a.s.slice(0, 2).map(Math.round).join(', ')} of ${a.w} × ${a.h}; ${(a.row || []).join(' · ')}${a.hides ? '; HIDDEN by ' + a.hides : ''}`);
   await page.mouse.click(a.s[0], a.s[1]); const inn = await arrive(page, `/places/${i.scene}`), day = inn ? await page.evaluate(() => new URL(location.href).searchParams.get('at')) : null;
   ok(`${p.id}: a touch on the dot opens the inside's own page, of that day`, inn && whenOf(day, TZ).when === t.from, day || 'NOT there');
   if (inn) {

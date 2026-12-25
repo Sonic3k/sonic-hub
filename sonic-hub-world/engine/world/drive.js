@@ -235,15 +235,19 @@ export function setupDrive() {
     for (const c of R.ctl) if ((c.kind === 1 || c.kind === 2) && c.at <= s + 0.5) passed.add(c.at);
     const v = speedAt(s); hold = null; held = false; yellow.clear();
     Object.assign(st, { s, v, acc: 0, lat: 0, dev: 0, held: 0, waiting: '', phase: 'driving', gear: 'D' });
-    const f = place(), kappa = at(R.k, f);
-    st.wheel = Math.atan(WHEELBASE * kappa) * RATIO; st.roll = -v * v * kappa * 0.006; st.pitch = 0;
+    inMotion(place());
     st.street = streetAt(s); st.progress = s / R.length;
     return st;
+  }
+  /** the car on the move where it is put: the profile's speed there, the wheel and the lean as the road there asks */
+  function inMotion(f) {
+    const v = st.v = speedAt(st.s), kappa = at(R.k, f);
+    st.wheel = Math.atan(WHEELBASE * kappa) * RATIO; st.roll = -v * v * kappa * 0.006; st.pitch = 0;
   }
   return {
     state: st, update, setRoute, park, jump, checkpoints, speedAt: s => (R ? speedAt(s) : 0),
     get route() { return R; },
-    go() { if (R && st.phase !== 'driving') { if (st.phase === 'arrived') return; if (R.rolling && st.s < 1) st.v = speedAt(st.s); st.phase = 'driving'; st.gear = 'D'; } },
+    go() { if (R && st.phase !== 'driving') { if (st.phase === 'arrived') return; if (R.rolling && st.s < 1) inMotion(place()); st.phase = 'driving'; st.gear = 'D'; } },
     setAuto(v) { st.auto = !!v; },
   };
 }
