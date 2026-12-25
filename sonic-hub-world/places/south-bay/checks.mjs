@@ -33,7 +33,7 @@ const ATL = JSON.parse(AT_FS.readFileSync(new URL('../../atlas/atlas.json', impo
 const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json', import.meta.url)));
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
-  const routes = await page.evaluate(async () => { await window.__world.loadAll(); return window.__world.routes(); });
+  const routes = await page.evaluate(async () => { window.__world.leaveBy(() => {}); await window.__world.loadAll(); return window.__world.routes(); });   // (leaveBy: a drive out of the ground ends in another page — here it stays on this one)
   const home = routes.filter(r => /^att-anza-[12][abc]$/.test(r.id)), out = routes.filter(r => /^(att-amie|att-hueoi|anza-hueoi)$/.test(r.id)), hotel = routes.filter(r => /^(esa-att|att-esa)$/.test(r.id));   // (routes: the eleven made before round 5, by their ids; the routes from place to place are counted below)
   ok('the routes: to AT&T and back to the hotel; home to Anza by Inglewood Ave or Hawthorne Blvd, to three places to park; to Amie Ave; to Phở Huế Ơi from AT&T and from home', routes.length >= 11 && hotel.length === 2 && hotel.every(r => r.length > 1500 && r.length < 2200) && home.length === 6 && home.every(r => r.length > 12000 && r.length < 15000) && out.length === 3 && out.every(r => r.length > 5000 && r.length < 15000),
     routes.filter(r => [...hotel, ...home, ...out].includes(r)).map(r => `${r.id} ${Math.round(r.length)} m, ${r.ctl.length} signals and signs, ${r.turns.length} turns`).join(' · '));
@@ -45,7 +45,9 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   const rdj = f => JSON.parse((AT_FS).readFileSync(new URL(f, import.meta.url))), DRV = rdj('./data/driving.json');
   const KEYS = Object.fromEntries(ATL.places.filter(p => p.region === 'south-bay' && p.level >= 1).map(p => [p.id, (DRV.places[p.id] || {}).key || p.id]));
   const listed = JSON.parse((await import('fs')).readFileSync(new URL('./world/routes.json', import.meta.url))), PLACES = Object.keys(KEYS);
-  const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && r.fromSpot && r.toSpot && r.via && r.park && Number.isFinite(r.park.x) && Number.isFinite(r.park.a) && r.park.eye && r.start && Number.isFinite(r.start.x);
+  // (B3) a route to a place outside the ground (atlas `far`) is `edge` 'out': no spot and no stall at its end, the road goes on; one from there is 'in': no spot and no stall at its beginning, he is on the road already
+  const isFar = id => !!(ATL.places.find(p => p.id === id) || {}).far, ends = r => r.edge === 'out' ? isFar(r.toPlace) && !r.toSpot && !r.park : !isFar(r.toPlace) && r.toSpot && r.park && Number.isFinite(r.park.x) && Number.isFinite(r.park.a) && r.park.eye;
+  const labelled = r => PLACES.includes(r.fromPlace) && PLACES.includes(r.toPlace) && r.fromPlace !== r.toPlace && (r.edge === 'in' ? isFar(r.fromPlace) && !r.fromSpot : !isFar(r.fromPlace) && r.fromSpot) && r.via && ends(r) && (r.edge === 'in' ? !r.start : r.start && Number.isFinite(r.start.x));
   const named = r => [...hotel, ...home, ...out].some(q => q.id === r.id) || new RegExp(`^${KEYS[r.fromPlace]}-${KEYS[r.toPlace]}(-[a-z]+)?(-${r.toSpot})?$`).test(r.id);
   // held (data/world.py audit): built but not offered — none of them in routes.json or routes/, each with why
   const held = JSON.parse((await import('fs')).readFileSync(new URL('./world/index.json', import.meta.url))).held || [];
@@ -75,8 +77,8 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       // by no more than 0.6° within 20 m either way): what the car does there is what is held to account
       const onStraight = s => strOn.some(([a, b]) => s >= a && s <= b);
       const deg = 180 / Math.PI, feel = { straightM: R.straight.reduce((a, [p, q]) => a + q - p, 0), wheelOnStraight: 0, rollOnStraight: 0, sideOnStraight: 0, yawOnStraight: 0, swings: 0, moving: 0, pedal: 0, jerk: 0, wheelRate: 0, wheelRateFast: 0, sideJerk: 0, sideJerkAt: '' };
-      let pSide = 0;
-      let wLast = 0, wDir = 0, wBase = 0, aSide = 0, pAcc = 0, pWheel = 0, pHead = st.heading;
+      let pSide = st.v * st.v * Math.tan(st.wheel / 14.6) / 2.775;                  // (nought where it stands; a drive that begins on the move has it already)
+      let wLast = 0, wDir = 0, wBase = 0, aSide = 0, pAcc = 0, pWheel = st.wheel * deg, pHead = st.heading;
       for (const c of R.ctl) if (c.kind === 1) out.stopsMin[c.at] = 99;
       let prev = st.s, red = false, nextCost = 0;
       // the parking structure: the gate (a full stop; the arm down when the car draws up, up when its bumper passes, down again
@@ -390,10 +392,14 @@ if (process.env.PART === 'routes' || ARRIVALS) {
   const cars = PL.filter(p => p.spots.some(s => s.car)), pairs = [];
   // (B2) a place whose row says `routes: homes` is joined only with the home he lived in at the time (world.py paired): the same rule, asked of the atlas here
   const day = (d, end) => d.length === 4 ? d + (end ? '-12-31' : '-01-01') : d.length === 7 ? d + (end ? '-31' : '-01') : d, then = (a, b) => a.times.some(p => b.times.some(q => day(p.from) <= day(q.to, 1) && day(q.from) <= day(p.to, 1)));
-  const joined = (a, b) => { if (a.routes !== 'homes' && b.routes !== 'homes') return true; const home = a.routes === 'homes' ? b : a; return ['nhà', 'chỗ ở tạm', 'khách sạn'].includes(home.kind) && home.routes !== 'homes' && then(a, b); };
+  // (B3) a place outside the ground is joined with the homes its row names, on days a car was his (world.py paired)
+  const drove = { times: ATL.ways.filter(w => w.kind === 'car').flatMap(w => w.times).filter(t => !t.regions || t.regions.includes('south-bay')) };
+  const farPair = (a, b) => { const p = a.far ? a : b, home = a.far ? b : a; return !home.far && [].concat(p.far.from).includes(home.id) && p.times.some(t => then({ times: [t] }, home) && then({ times: [t] }, drove)); };
+  const joined = (a, b) => { if (a.far || b.far) return farPair(a, b); if (a.routes !== 'homes' && b.routes !== 'homes') return true; const home = a.routes === 'homes' ? b : a; return ['nhà', 'chỗ ở tạm', 'khách sạn'].includes(home.kind) && home.routes !== 'homes' && then(a, b); };
   for (const f of cars) for (const t of cars) if (f !== t && joined(f, t)) for (const sp of t.spots.filter(s => s.car)) pairs.push([f.id, t.id, sp.id]);
+  for (const p of PL.filter(p => p.far)) for (const h of cars) if (joined(p, h)) pairs.push([h.id, p.id, null], [p.id, h.id, h.spots.find(s => s.car).id]);   // (there: a drive that goes on past its end; back: to the home's first spot)
   ok('places · a place he went to from home is joined with the home he lived in then, and with no other', RJ.every(r => joined(ATL.places.find(p => p.id === r.fromPlace), ATL.places.find(p => p.id === r.toPlace))), `${PL.filter(p => p.routes === 'homes').length} such places, ${RJ.filter(r => [r.fromPlace, r.toPlace].some(i => ATL.places.find(p => p.id === i).routes === 'homes')).length} routes`);
-  const has = ([f, t, sp]) => RJ.some(r => r.fromPlace === f && r.toPlace === t && r.toSpot === sp) || (IX.held || []).some(h => h.fromPlace === f && h.toPlace === t && h.toSpot === sp && h.why && h.why.length);
+  const has = ([f, t, sp]) => RJ.some(r => r.fromPlace === f && r.toPlace === t && (r.toSpot || null) === sp) || (IX.held || []).some(h => h.fromPlace === f && h.toPlace === t && h.toSpot === sp && h.why && h.why.length);
   const miss = pairs.filter(q => !has(q));
   ok('places · every ordered pair of car spots has a route or is held with why', miss.length === 0, `${pairs.length} pairs, ${RJ.length} routes offered, ${(IX.held || []).length} held${miss.length ? '; MISSING: ' + miss.map(q => q.join('→')).join(', ') : ''}`);
   for (const p of PL.filter(p => (BK.places[p.id] || {}).spots)) {
@@ -978,7 +984,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
 {
   /* his two rooms behind their doors (C8): the world's day says how each stands, in every state its rows give; the panel has their stretches */
   for (const id of ['anza-20606', 'gardena-2112']) {
-    const TH = await import(`../${id}/things.js`), M = (await import(`../${id}/meta.js`)).default, { phaseAt } = await import('../../engine/dates.js'), T = TH.THINGS, first = id === 'anza-20606' ? '2019-10-01' : '2022-03-31', states = [first, ...new Set(TH.CHANGES.map(c => c.slice(0, 10)))].filter(d => d <= M.phases[M.phases.length - 1].to);
+    const TH = await import(`../${id}/things.js`), M = (await import(`../${id}/meta.js`)).default, { phaseAt } = await import('../../engine/dates.js'), T = TH.THINGS, first = id === 'anza-20606' ? '2019-04-28' : '2022-03-31', states = [first, ...new Set(TH.CHANGES.map(c => c.slice(0, 10)))].filter(d => d <= M.phases[M.phases.length - 1].to);
     const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2021-06-10T08:00' }); await page.evaluate(() => { document.getElementById('go').click(); window.__world.pause(true); });
     const got = await page.evaluate(async ([id, days]) => {
       const W = window.__world, out = [], names = () => { const a = []; W.walker().scene().traverse(o => { if (o.name && /^(room |piano )/.test(o.name) && o.visible) a.push(o.name.replace(/^(room|piano) /, '')); }); return [...new Set(a)].sort().join(); };
@@ -990,7 +996,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
     const hour = o => { const m = o[4] ? new Date(Date.parse(o[4] + 'Z') + M.tz * 3600e3).toISOString().slice(0, 16) : o[0] + 'T09:00'; return m; }, floor = d => (id === 'gardena-2112' && d.startsWith('2022-04-09') && d < '2022-04-09T12' ? '2022-04-09T12' : d), want = d => [...new Set(T.filter(t => TH.there(t, d)).map(t => `${t.from ?? ''}…${t.to ?? ''}`))].sort().join();
     const bad = got.out.filter(o => o[1] !== id || o[2] !== phaseAt(M.phases, o[0]).id || o[3] !== want(floor(hour(o))));
     ok(`door · ${id}: the world's day says how his room stands: ${states.length} states, one after another while he is inside and once more by the door`, bad.length === 0 && got.out.slice(0, -1).every((o, i, a) => !i || o[3] !== a[i - 1][3]) && logs.length === 0, bad.map(o => o.slice(0, 3).join(' ')).join(' | ') || states.join(' ') + logs.slice(0, 2).join(' '));
-    ok(`panel · ${id}: "Lúc khác" has a row for each stretch, called by its days, with the words the place had; "Quanh đây" says its whole span in one line; from a later day the nearest stretch is offered`, got.rows.join() === M.phases.map(p => p.name).join() && got.what.length === 1 && /^nhà/.test(got.what[0]) && got.near.includes(id === 'anza-20606' ? '9/2019–3/2022' : '3–12/2022') && !got.near.includes(M.phases[1].name) && got.late.buttons.join() === (id === 'anza-20606' ? 'Sang 3/2022 ở đó' : 'Sang 5/2022 ở đó'), JSON.stringify([got.rows, got.what, got.near, got.late && got.late.buttons]));
+    ok(`panel · ${id}: "Lúc khác" has a row for each stretch, called by its days, with the words the place had; "Quanh đây" says its whole span in one line; from a later day the nearest stretch is offered`, got.rows.join() === M.phases.map(p => p.name).join() && got.what.length === 1 && /^nhà/.test(got.what[0]) && got.near.includes(id === 'anza-20606' ? '4/2019–3/2022' : '3–12/2022') && !got.near.includes(M.phases[1].name) && got.late.buttons.join() === (id === 'anza-20606' ? 'Sang 3/2022 ở đó' : 'Sang 5/2022 ở đó'), JSON.stringify([got.rows, got.what, got.near, got.late && got.late.buttons]));
     await page.context().close();
   }
 }
@@ -1997,8 +2003,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2019-04-10T08:00' });
   const apr = await page.evaluate(look);
   await page.evaluate(() => document.getElementById('go').click());
-  ok('moment · 4/2019: the hotel is of now, 20606 Anza is under "Lúc khác" with "Sang 9/2019 ở đó"; the title says the month',
-    apr.when === '2019-04-09' && apr.here === 'extended-stay' && apr.active['extended-stay'] && !apr.active['anza-20606'] && row(apr, 'anza-20606').dim && JSON.stringify(row(apr, 'anza-20606').buttons) === '["Sang 9/2019 ở đó"]' && apr.div.includes('Lúc khác') && apr.title === 'South Bay · 4/2019',
+  ok('moment · 4/2019: the hotel is of now, 20606 Anza is under "Lúc khác" with "Sang 4/2019 ở đó" (he had the room from 28/4); the title says the month',
+    apr.when === '2019-04-09' && apr.here === 'extended-stay' && apr.active['extended-stay'] && !apr.active['anza-20606'] && row(apr, 'anza-20606').dim && JSON.stringify(row(apr, 'anza-20606').buttons) === '["Sang 4/2019 ở đó"]' && apr.div.includes('Lúc khác') && apr.title === 'South Bay · 4/2019',
     `${apr.when}, ${apr.title}: ${apr.rows.map(r => `${r.name}${r.dim ? ' (lúc khác)' : ''} [${r.buttons.join(', ')}]`).join(' · ')}`);
   ok('moment · 4/2019: the Camry is his by the guessed time, said "(đoán)"; Lúc khác has the hotel\'s two times, the one of now marked, the other "Tới lúc đó"',
     apr.car && apr.ways.some(w => w.kind === 'car' && w.guess) && apr.waysSaid.join() === 'Camry đen · 3–9/2019 (đoán)' && apr.times.length === 2 && apr.times.filter(t => t.on).length === 1 && apr.times.find(t => t.on).badge === 'đang ở lúc này' && JSON.stringify(apr.times.find(t => !t.on).btn) === '["Tới lúc đó"]' && apr.times.find(t => t.on).small !== '' && apr.chips >= 2,

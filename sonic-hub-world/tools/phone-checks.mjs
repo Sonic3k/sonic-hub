@@ -12,7 +12,7 @@ import { launch, open, typeAnswer, typeIn } from './lib.mjs';
 const SIZES = [[320, 568], [344, 882], [360, 740], [375, 667], [390, 844], [412, 915], [430, 932], [740, 360], [844, 390]];
 const HIGH = 40, THEIRS = ['cebu', 'avida-cebu-t2', 'ha-noi', 'van-bao-507'];   // (another session's places: measured and reported, never repaired from here)
 const ATLAS = JSON.parse(fs.readFileSync('atlas/atlas.json')), SHOTS = process.env.SHOTS || null;
-const places = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync('dist/places').filter(f => f.endsWith('.html')).map(f => f.slice(0, -5));
+const places = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync('dist/places').filter(f => f.endsWith('.html') && !f.endsWith('-rebuild.html')).map(f => f.slice(0, -5));   // (-rebuild: what a room's own checks leave there, no place)
 const results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
@@ -111,8 +111,13 @@ async function world(page, place, take) {
       if (await page.evaluate(() => { const b = document.getElementById('f-car'); if (!b || b.hidden) return false; window.__world.getIn(); return true; })) { await still(); await take(`${name} in the car, parked`); await panels(`${name} in the car, parked`); }
     }
   }
+  // (B3) on a day at a place outside the ground, at the home he had then: its row in the panel with the drive there and the way straight there
+  for (const p of P.filter(p => p.far)) for (const t of p.times) {
+    const home = [].concat(p.far.from).map(id => P.find(q => q.id === id)).find(q => q && q.times.some(h => h.from <= t.from && h.to + '-99' >= t.from)); if (!home) continue;
+    await page.evaluate(async ([id, when]) => { await window.__world.goTo(id, { when }); }, [home.id, t.from]); await still(); await panels(`${home.id} ${t.from}, the day at ${p.id}`);
+  }
   // driving: each street's name once, the panels, the pads, the car's screen, the marks; every place's arrive card
-  const routes = await page.evaluate(() => window.__world.routes().map(r => r.id)), had = new Set(), came = new Set(); let first = true;
+  const routes = await page.evaluate(() => { window.__world.leaveBy(() => {}); return window.__world.routes().map(r => r.id); }), had = new Set(), came = new Set(); let first = true;
   for (const id of routes) {
     const f = `dist/world/${place}/routes/${id}.json`, J = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f)) : null; if (!J) continue;
     const names = J.names.filter(([, n]) => !had.has(n)), to = J.toPlace + '/' + J.toSpot; if (!names.length && came.has(to)) continue;

@@ -64,10 +64,10 @@ down at a touch. Nothing else in his clips moves by itself, so nothing else does
 
 - The rooms and doors behind his: the passage is one grey wall with a wall telephone and a louvred grille, as far as the open door shows; the bathroom's door in the niche stays shut.
 - How far the neighbour's house stands (3.5 m) and how high it is; the window is about level with his.
-- The things of 31/3, and the low table of 29/4–28/5, are set by eye (20–30 cm); so are the parcels of 7/10, the coats, the notebook.
+- The things of 31/3, and the low table of 29/4–28/5 with what lay on it, are set by eye (20–30 cm); so are the coats and the second laptop of 18/12.
 - How long the plywood stayed bare: the new boards are first seen on 29/4.
 - **From June to December no picture shows the whole room.** It is kept as on 30/5, but for what the piano clips, the parcels, the coats and the monitor show.
-- Which lamps burn at night after 29/5 (set: the lamp's bowl and small shade). The clips of 4/12 show an even pale light, taken here for the ceiling's.
+- Which lamps burn at night after 29/5 (set: the lamp's bowl and small shade, as bright as his other evenings here). The clips of 4/12 show an even pale light, taken here for the ceiling's.
 - The inside of the closet behind its mirrored doors; prints and lettering on bags and boxes are left out.
 
 ## What no photograph can settle
@@ -113,3 +113,27 @@ likely (one storey fits the ceiling and the light in his room) and is a guess. W
 **What could be built honestly:** the kerb, grass and walk; his car at the south kerb on 20/12; the fronts of 2102 and of the building with the chimney; the north side opposite; one corner of 2108; the grey wall west of his window.
 
 **What would settle the rest:** the street's own pictures of 2112 (any year near 2022), or the owner's word on two things: which door was his, and how one walked to it from the street.
+
+## Looked at again by measure, 24/12/2026
+
+Every built view from the fourteen stand points was held against its picture cell by cell (a grid of 6 by 8; brightness after one gain for the whole picture, and colour), the worst first.
+
+- **The closet's mirrored doors** were drawn as polished metal and came out dark, there being nothing bright for them to mirror; in the clip of 29/5/2022 they are bright with the room.
+  They are now drawn as the pale room they face (no reflection is computed).
+- **IMG_0276's stand point** (by eye) moved by less than a hand and five degrees, to where the built picture lies best on the photograph.
+
+Second round, 25/12/2026 (the mean difference of a cell after gain went from 28 to 20 of 255; without the four pictures with people or a drawn screen in them, 16):
+
+- **The clip IMG_0439 (29/5, 18:13)**: three of its frames solved together, one lens for all (29.6 mm, 6 px of 1100). At that minute the low table stood a hand nearer the niche than on the
+  30th and a little askew, the mat with it; the chair at the piano nearer the desk; the office chair where it is on the 30th; the basket IN the niche (it stood at its end here), so one walks only as far
+  as the basket. What lay on the table lies by rays now.
+- **The small grey table** was drawn 0.55 × 0.90 m and 0.45 high. In four pictures (IMG_9955, 9957, 0194, the clip) it is 0.51–0.64 by 0.38–0.41 and 0.33–0.42 high: 0.57 × 0.39 × 0.40 now. That it came from Anza
+  was a guess in a comment and is taken out: the long grey table under the television there is another.
+- **29/4 (IMG_0194)**: the green-piped mattress stands 0.13 m nearer the piano's wall, the blue mat on the floor between the two, the carton and the cups at the left where they are seen.
+- **7/10 (IMG_1142)**: the camera fitted on the mat, the bed's corner and the niche (10 px of 1100, not better); by it the parcels are 0.21 × 0.42, 0.25 × 0.53 and 0.30 × 0.60 m, and the bag is a square one.
+- **The clips IMG_1288 and 9896** have cameras of their own (1.5 and 7 px of 300); the notebook lies on the music rest.
+- **The light**: the law of the lamps is Anza's. The globe under the fan is 2.6 candela, with two and a half times as much given back by the walls as from the floor lamp; its blades throw their shade on the ceiling and turn with it. By day
+  the light comes in at the window; the sun only when it stood so (30/5: under the blind, on the bed; not on 9/4 at 13:36 nor on 29/5 at 18:05).
+- Plywood, the old carpet's tufts and the new boards (some brown, some grey, brushed) are drawn anew on IMG_9955, 9957, 0438 and the clip.
+
+Not mended: IMG_1327's monitor is wider in the picture than here (its camera is fitted to 15 px); what the mirrored doors show is drawn, not reflected.

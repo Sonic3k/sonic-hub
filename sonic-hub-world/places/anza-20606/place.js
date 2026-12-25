@@ -1,4 +1,4 @@
-/* His flat at 20606 Anza Ave, Torrance — number 19 of "Anza Townhomes", about September 2019 to 30 March 2022: the place
+/* His flat at 20606 Anza Ave, Torrance — number 19 of "Anza Townhomes", 28 April 2019 to 30 March 2022: the place
    as the engine sees it — where things are (plan.js), how it is lit at the South Bay world's three hours, the tour, how
    it is built. It is a place of its own (its own page) and a place entered from the world (by its door on the pool
    court): see the README's contract "A place entered from the world". Nothing is made when this file is read. */
@@ -130,6 +130,7 @@ export default {
     let chords = 0;
     const show = d => { now = d; up.setDate(d); tet.visible = +d.slice(0, 4) >= TET; };
     if (phase) show(dayIn(phase));
+    up.close();                                                                      // his room's walls stop the light of the flat's other lamps (engine/cell.js): once everything is there
     return {
       /** a year's last state (the tools). Behind a door of a world, whose year this is, his room goes by the day in the address, which the world writes a moment after the day has moved on */
       setYear(y) { if (!phase || !ctx.entered) return show(dateOfYear(y)); show(dayIn(phase)); queueMicrotask(() => show(dayIn(phase))); },

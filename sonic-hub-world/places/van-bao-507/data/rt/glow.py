@@ -35,6 +35,9 @@ class Scene:
         lib.glow_open(C.byref(q)); return s
     def cover(s, W, H):
         t = np.zeros((H, W), np.int32); lib.glow_cover(W, H, _p(t, I32)); return t
+    def through(s, on=True):
+        """sun and sky by the portals only (glow.c: Through)"""
+        lib.glow_through(int(on))
     def map(s, W, H, tri=None, spp=32, depth=6, threads=2, seed=1, many=None):
         tri = s.cover(W, H) if tri is None else tri; o = np.zeros((H, W, 3), np.float32); b = np.zeros((H, W), np.float32)
         many = None if many is None else np.ascontiguousarray(many, np.uint8)
@@ -47,7 +50,7 @@ class Scene:
         lum = lambda q: q @ np.array([.3, .59, .11], np.float32); good = (fl & (THIN | SKIP | BLIND)) == 0; i = np.flatnonzero(tr.ravel() >= 0); f = tr.ravel()[i]; g = col.reshape(-1, 3)[i] * c['page'].reshape(-1, 3)[i]; ar = np.minimum(per[f], np.percentile(per[on], 99)); l = lum(g); o = np.argsort(l); cs = np.cumsum(ar[o]); mid = l[o][np.searchsorted(cs, cs[-1] / 2)]
         gv = np.where(~on[:, None], fc * c['pts'][T].mean(1), 0); lv = lum(gv); thr = mid * above
         while True:
-            q = (l > thr) & good[f]; qv = (lv > thr) & good & ~on & (A3 > 1e-6)
+            q = (l > thr) & good[f] & (A3[f] > 1e-9) & (A2[f] > 1e-9); qv = (lv > thr) & good & ~on & (A3 > 1e-6)
             if q.sum() + qv.sum() <= most: break
             thr *= 1.25
         face = np.concatenate([f[q], np.flatnonzero(qv)]).astype(np.int32); tex = np.concatenate([i[q], np.full(qv.sum(), -1)]).astype(np.int32); give = np.concatenate([g[q], gv[qv]]); area = np.concatenate([ar[q], A3[qv]]); lm = np.concatenate([l[q], lv[qv]]); two = (fl[face] & TWO) > 0

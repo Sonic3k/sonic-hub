@@ -1,0 +1,13 @@
+"""python3 seestair3.py <out> <spp> <hour> name …: her home from the spots his pictures were taken at, beside them when asked (+)"""
+import sys, os, json, light, glob, time; from view import *; import stair3 as T; M = T.M
+POSE = {'014': (2.75, 1.30, 3.30, 248, -4, 1616), 'lamp': (1.55, 1.05, 3.35, 233, -6, 1500), 'shelf': (1.15, 1.35, 3.35, 180, -4, 1500), '030': (1.65, .51, 3.15, 1.4, -5.5, 1616), '059': (3.07, 1.74, 4.89, -1.5, -4.8, 1616), '032': (2.11, .48, 2.75, -19.4, 8.3, 1616), '039': (2.18, .71, 3.22, -40.1, -1., 1616), '041': (2.05, .66, 3.27, -47., -1., 1616), '045': (2.25, .78, 3.22, 13.3, -9., 2322), '043': (2.65, .68, 3.30, 14., 3., 1616), '003': (1.10, .73, 1.47, 175.9, .3, 1616), '001': (1.25, .70, 1.76, 186., -2.8, 1616), '002': (1.28, .74, 2.03, 169.5, -7.6, 1616), '058': (1.5, .95, 3.1, 112, -5, 1616),
+        'cua': (2.86, 1.5, -.62, 200, -8, 900), 'ban': (2.75, 1.5, 4.1, 318, -12, 820), 'sau': (2.7, 1.55, 5.3, 215, -14, 820), 'dem': (.9, 1.5, 7.4, 60, -14, 820), 'logia': (2.6, 1.5, 7.2, 190, -8, 820), 'goc': (3.1, 1.5, .9, 230, -14, 820), 'tren': (2.9, 2.6, 4.3, 318, -34, 760)}
+out, spp, h = sys.argv[1], int(sys.argv[2]), sys.argv[3]; k = T.home3(); m = k.done(); q = light.hour(h); L = Look(m, M, sun=None, sk=q['sky'] * (.22 if h == 'toi' else 1), lamps=lampsof(m, T.LAMPS[h]), portals=T.portals(), pshare=.3); ims = []; t = time.time()
+CAMS = json.load(open('/home/claude/ways/cams.json')) if os.path.exists('/home/claude/ways/cams.json') else {}
+for n in sys.argv[4:]:
+    both = n[0] == '+'; n = n.strip('+'); W, H = 960, 720
+    if n in CAMS: c = CAMS[n]; B = np.array(c['B']); eye, R_, f = np.array(c['e']), B, c['f'] * W / c['w']; H = round(W * c['h'] / c['w'])
+    else: x, y, z, hd, p, f = POSE[n]; r, q_ = np.radians(hd), np.radians(p); d = np.array([np.sin(r) * np.cos(q_), np.sin(q_), -np.cos(r) * np.cos(q_)]); s = np.array([np.cos(r), 0, np.sin(r)]); eye, R_, f = np.array([x, y, z]), np.stack([s, np.cross(d, s), d]), f * W / 1600
+    a = L.pic(eye=eye, R=R_, f=f, W=W, H=H, spp=spp, ex=105. if h == "toi" else 34., depth=5).copy(); a = cv2.copyMakeBorder(a, 0, max(0, 720 - H), 0, 0, cv2.BORDER_CONSTANT)[:720]; cv2.putText(a, n, (10, 28), 0, .9, (0, 255, 255), 2); ims.append(a); print(n, round(time.time() - t), flush=True)
+    if both: g = glob.glob(f'/home/claude/ways/full/{n}_*'); b = cv2.imread(g[0]); ims.append(cv2.resize(b, (W, 720), interpolation=cv2.INTER_AREA) if b.shape[1] > b.shape[0] else cv2.copyMakeBorder(cv2.resize(b, (540, 720), interpolation=cv2.INTER_AREA), 0, 0, 210, 210, cv2.BORDER_CONSTANT))
+ims += [np.zeros_like(ims[0])] * (len(ims) % 2); cv2.imwrite(f'/home/claude/ways/{out}.jpg', np.vstack([np.hstack(ims[i:i + 2]) for i in range(0, len(ims), 2)]), [1, 88])

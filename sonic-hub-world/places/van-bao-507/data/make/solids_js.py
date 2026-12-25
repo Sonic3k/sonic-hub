@@ -1,6 +1,6 @@
 """python3 solids_js.py: what the walker cannot go through in the flat, from the shapes of every set → solids.js"""
 import json, os
-OUT = '/home/claude/vb/out/'; SETS = ['2008', '2009', '2012', '2013']; TO = '/home/claude/sonic-hub/sonic-hub-world/places/van-bao-507/solids.js'
+OUT = '/home/claude/vb/out/'; SETS = ['2008', '2009', '2012', '2013']; TO = '/home/claude/hn/repo/sonic-hub-world/places/van-bao-507/solids.js'
 # where a man turns his shoulder and slips by (film 3:46–3:58: between the bed's corner and the chair, past the fan to the balcony door): these give way a little
 EASE = {(6.66, 2.08): (0, 0, -.26, 0), (8.405, 2.235): (.115, .055, 0, 0), (8.4, 2.86): (.09, 0, 0, 0), (9.401, .999): (.12, .07, -.08, -.06),
         (6.82, 6.06): (0, .1, -.1, 0), (7.998, 3.752): (.06, 0, -.06, -.15)}                 # … and between her bed and the fan to the piano

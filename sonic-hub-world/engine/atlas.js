@@ -14,9 +14,11 @@ import ATLAS from '../atlas/atlas.json' with { type: 'json' };
 export { ATLAS };
 for (const p of ATLAS.places) p.spots = p.spots || [];                           // (a place at level 1 has none in the atlas: the bake finds them)
 /** a place the atlas gives no spot (level 1: its point and its times) takes the spots its region's bake found for it
-    (world/<region>/places.json, written by data/world.py: the kerb of its street) — the same shape as an atlas spot */
+    (world/<region>/places.json, written by data/world.py: the kerb of its street) — the same shape as an atlas spot; and
+    its inside with no door of its own takes the bake's (on its building's front, over against that kerb): a door that
+    leads to the inside's own page (`page`) */
 export function withBaked(baked, A = ATLAS) {
-  for (const [id, b] of Object.entries((baked && baked.places) || {})) { const p = A.places.find(q => q.id === id); if (p && !p.spots.length) p.spots = (b.spots || []).map(s => ({ ...s, baked: true })); }
+  for (const [id, b] of Object.entries((baked && baked.places) || {})) { const p = A.places.find(q => q.id === id); if (p && !p.spots.length) p.spots = (b.spots || []).map(s => ({ ...s, baked: true })); if (p && b.door) for (const i of p.inside || []) if (!i.door) Object.assign(i, { door: b.door, out: b.out, page: true }); }
 }
 /** a baked spot's piece of walk as the walker's areas take it (rectangles x0, z0, x1, z1): the walk's polygon cut every 2 m,
     the pieces joined while their box is no wider across than a piece (a straight walk along x or z is one rectangle) */
@@ -80,8 +82,8 @@ export const timesOf = p => [...((p && p.times) || [])].sort((a, b) => firstDay(
 export const timeAt = (p, when) => timesOf(p).find(t => holds(t, when)) || null;
 /** a place is "of now" when one of its times holds on the date */
 export const activeAt = (p, when) => !!timeAt(p, when);
-/** what a place was on a date, if it has a time then */
-export const whatAt = (p, when) => { const t = timeAt(p, when); return t ? t.what : ''; };
+/** what a place was on a date: the closest-cut of its times and its states (`stages`) that hold then; '' when none does */
+export const whatAt = (p, when) => { const long = t => dayN(lastDay(t.to)) - dayN(t.from), l = [...timesOf(p), ...stagesOf(p)].filter(t => holds(t, when)).sort((a, b) => long(a) - long(b)); return l.length ? l[0].what : ''; };
 /** the time of a place nearest to a date (the one that holds; else the fewest days off, the earlier on a tie) */
 export function nearestTime(p, when) {
   let best = null, bd = Infinity; for (const t of timesOf(p)) { const d = distTo(t, when); if (d < bd) { bd = d; best = t; } } return best;
@@ -91,10 +93,16 @@ export function nearestTime(p, when) {
 export const standsOf = (reg, A = ATLAS) => { const r = typeof reg === 'string' ? region(reg, A) : reg; return (r && r.stands) || null; };
 /** may one go to that place on that date */
 export const openAt = (p, when, A = ATLAS) => !!standsOf(p.region, A) || activeAt(p, when);
-/** the years of a region: every year one of its places has a time in, derived (none listed by hand), within those it may be seen in */
+/** the states a place was built in, where it changes with the date ({ from, to, what }: whole years first in the list, single feasts between them), oldest first */
+export const stagesOf = p => [...((p && p.stages) || [])].sort((a, b) => firstDay(a.from).localeCompare(firstDay(b.from)));
+/** the state a place is in on a date (a feast before the years it lies in), or null */
+export const stageAt = (p, when) => stagesOf(p).filter(t => holds(t, when)).pop() || null;
+/** what tells of a place's years: his times there; of one he has no days at (a street drawn as it was from year to year) the states it stood in */
+export const spansOf = p => { const t = timesOf(p); return t.length ? t : stagesOf(p); };
+/** the years of a region: every year one of its places has a time in or was built for (`stages`), derived (none listed by hand), within those it may be seen in */
 export function yearsOf(reg, A = ATLAS) {
   const id = typeof reg === 'string' ? reg : reg && reg.id, st = standsOf(id, A), s = new Set();
-  for (const p of placesOf(id, A)) for (const t of p.times || []) for (const y of yearsOfTime(t)) s.add(y);
+  for (const p of placesOf(id, A)) for (const t of [...(p.times || []), ...(p.stages || [])]) for (const y of yearsOfTime(t)) s.add(y);
   return [...s].filter(y => !st || (y >= +st.from && y <= +st.to)).sort((a, b) => a - b);
 }
 /** the years of a region in which a place has a time of its own */
@@ -118,6 +126,10 @@ export const insideOpen = (i, when) => !i.from || holds(i, when);
 /** a place that is only its inside for now: built, with an inside, and nothing yet that says where in the region it stands (no spot, and no point `at` for the
     bake to find one from). It is entered by its inside's own page; the day it has a point or a spot it is a place like the others */
 export const insideOnly = p => p.level >= 1 && !(p.spots || []).length && !p.at && (p.inside || []).length > 0;
+/** a place outside its region's ground (`far`): a drive there ends in a change of scene */
+export const farOff = p => !!(p && p.far);
+/** an inside that is entered by a page of its own, not by a door that builds it in the world (withBaked): his memories of the place lead straight there */
+export const pageInside = p => ((p && p.inside) || []).find(i => i.page) || null;
 /** a place one can stand at: built (level ≥ 1) with a spot */
 export const standable = p => p.level >= 1 && (p.spots || []).length > 0;
 
@@ -154,7 +166,7 @@ export function sayTime(t) {
 }
 /** a place's times with those that follow each other day upon day joined into one: a stay told in several stretches is one stay */
 export function staysOf(p) {
-  const out = []; for (const t of timesOf(p)) { const l = out[out.length - 1]; if (l && dayN(t.from) <= dayN(lastDay(l.to)) + 1) l.to = lastDay(t.to) > lastDay(l.to) ? t.to : l.to; else out.push({ from: t.from, to: t.to, ...(t.say ? { say: t.say } : {}) }); if (l && l === out[out.length - 1]) delete l.say; } return out;
+  const out = []; for (const t of spansOf(p)) { const l = out[out.length - 1]; if (l && dayN(t.from) <= dayN(lastDay(l.to)) + 1) l.to = lastDay(t.to) > lastDay(l.to) ? t.to : l.to; else out.push({ from: t.from, to: t.to, ...(t.say ? { say: t.say } : {}) }); if (l && l === out[out.length - 1]) delete l.say; } return out;
 }
 /** all the times of a place in one line, each said once (two visits in one month: "7/2020", not twice; a stay in several stretches once, from its first day to its last) */
 export const sayTimes = p => [...new Set(staysOf(p).map(sayTime))].join(', ');
@@ -178,7 +190,7 @@ export const headingToA = h => (h - 90) * Math.PI / 180;
 export function usualWhen(p) {
   const i = (p.inside || [])[0]; if (i && i.from) return firstDay(i.from);
   const len = t => dayN(lastDay(t.to)) - dayN(t.from);
-  const t = [...(p.times || [])].sort((a, b) => len(b) - len(a))[0]; return t ? firstDay(t.from) : null;
+  const t = [...spansOf(p)].sort((a, b) => len(b) - len(a))[0]; return t ? firstDay(t.from) : null;
 }
 export const usualYear = p => { const w = usualWhen(p); return w ? yearOf(w) : null; };
 /** a moment as Sonic Hub writes it for a place at a date (or, given a year, at the place's first day in it — else

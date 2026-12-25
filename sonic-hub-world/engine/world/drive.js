@@ -5,7 +5,9 @@
    neighbouring points of a line kept to the decimetre made the car's nose and its wheel twitch on a straight street.
    By default the car drives itself along it: it keeps the lane, slows for bends, stops at a red light and at a stop
    sign, and parks at the end. With a hand on the wheel the driver chooses the speed and the
-   place in the road; the car still follows the route's turnings (other streets are closed to it). */
+   place in the road; the car still follows the route's turnings (other streets are closed to it).
+   A route to a place outside the ground (its `edge` 'out') has no stall at its end: the road goes on, and the car holds its
+   speed there (the page changes to that place's scene: app.js); one from there (`edge` 'in') begins on the move. */
 import { signalState, untilRed } from './signals.js';   // (not tiles.js: that brings three.js, and this runs off the page too — tools/route-feel.mjs)
 
 const WHEELBASE = 2.775, RATIO = 14.6;            // a 2014 Camry: metres between the axles; turns of the wheel per turn of the road wheels
@@ -62,7 +64,7 @@ export function readRoute(r) {
   // how high the path is, where it climbs (the floors of a parking structure), and how steeply: metres up for a metre on
   const y = new Float32Array(n), grade = new Float32Array(n);
   if (r.y) { for (let i = 0; i < n; i++) y[i] = r.y[i] / 1000; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 3), b = Math.min(n - 1, i + 3); grade[i] = (y[b] - y[a]) / Math.max(1e-6, s[b] - s[a]); } }
-  return { id: r.id, name: r.name, from: r.frm, to: r.to, home: r.home, park: r.park, by: r.by, note: r.note, n, x, z, s, hd, k, cap, lo, hi, y, grade, length: s[n - 1], ctl: r.ctl.map(([at, kind, junction, group]) => ({ at, kind, junction, group })), turns: r.turns, names: r.names, straight: r.straight || [], wrap };
+  return { id: r.id, name: r.name, from: r.frm, to: r.to, home: r.home, park: r.park, by: r.by, note: r.note, open: r.edge === 'out', rolling: r.edge === 'in', n, x, z, s, hd, k, cap, lo, hi, y, grade, length: s[n - 1], ctl: r.ctl.map(([at, kind, junction, group]) => ({ at, kind, junction, group })), turns: r.turns, names: r.names, straight: r.straight || [], wrap };
 }
 
 export function setupDrive() {
@@ -125,7 +127,7 @@ export function setupDrive() {
       if (st.auto) {
         want = Math.min(at(R.cap, f), at(R.cap, index(Math.min(R.length, st.s + st.v * 0.8))));   // and what the road asks a moment ahead
         // what lies ahead that may stop us: the end of the route, a red light, a stop sign not yet obeyed
-        let stopAt = R.length - 0.6, why = 'end', floor = 0;   // floor: gone on at a yellow, the least speed that is over the line before the red
+        let stopAt = R.open ? Infinity : R.length - 0.6, why = 'end', floor = 0;   // floor: gone on at a yellow, the least speed that is over the line before the red
         for (const c of R.ctl) {
           const d = c.at - st.s; if (d < -1.5 || d > 140) continue;
           if (c.kind === 1 || c.kind === 2) { if (!passed.has(c.at) && c.at < stopAt) { stopAt = c.at; why = c.kind === 2 ? 'gate' : 'stop'; } continue; }   // a stop sign; the arm at a parking structure's gate
@@ -186,9 +188,10 @@ export function setupDrive() {
         const lo = at(R.lo, f), hi = at(R.hi, f);
         if (st.lat < lo) { st.lat = lo; if (st.dev < 0) st.dev *= 0.6; st.v *= 1 - Math.min(1, dt * 1.2); }      // the kerb, or the other side's lanes
         if (st.lat > hi) { st.lat = hi; if (st.dev > 0) st.dev *= 0.6; st.v *= 1 - Math.min(1, dt * 1.2); }
-        if (st.s >= R.length - 0.8) { st.v = 0; st.phase = 'arrived'; st.gear = 'P'; }
+        if (!R.open && st.s >= R.length - 0.8) { st.v = 0; st.phase = 'arrived'; st.gear = 'P'; }
       }
       st.s = Math.min(R.length, st.s + st.v * Math.cos(st.dev) * dt / Math.max(0.5, 1 - kappa * st.lat));
+      if (R.open && st.s >= R.length - 0.6) st.phase = 'arrived';                   // (still at the road's speed)
       st.gear = st.phase === 'arrived' ? 'P' : 'D';
     } else { st.v = 0; st.acc += (0 - st.acc) * Math.min(1, dt * 5); }
     place();
@@ -226,7 +229,7 @@ export function setupDrive() {
       stop gently (as it brakes for a line, A_EASE) before whatever lies ahead that may stop it — a stop sign, the gate, a
       signal whatever its colour, the end */
   function speedAt(s) {
-    let stopAt = R.length - 0.6;
+    let stopAt = R.open ? Infinity : R.length - 0.6;
     for (const c of R.ctl) if (c.at > s + 0.5 && c.at < stopAt) stopAt = c.at;
     return Math.min(at(R.cap, index(s)), Math.sqrt(2 * A_EASE * 0.92 * Math.max(0, stopAt - s - 0.35)));
   }
@@ -239,15 +242,19 @@ export function setupDrive() {
     for (const c of R.ctl) if ((c.kind === 1 || c.kind === 2) && c.at <= s + 0.5) passed.add(c.at);
     const v = speedAt(s); hold = null; held = false; yellow.clear();
     Object.assign(st, { s, v, acc: 0, lat: 0, dev: 0, held: 0, waiting: '', phase: 'driving', gear: 'D' });
-    const f = place(), kappa = at(R.k, f);
-    st.wheel = Math.atan(WHEELBASE * kappa) * RATIO; st.roll = -v * v * kappa * 0.006; st.pitch = 0;
+    inMotion(place());
     st.street = streetAt(s); st.progress = s / R.length;
     return st;
+  }
+  /** the car on the move where it is put: the profile's speed there, the wheel and the lean as the road there asks */
+  function inMotion(f) {
+    const v = st.v = speedAt(st.s), kappa = at(R.k, f);
+    st.wheel = Math.atan(WHEELBASE * kappa) * RATIO; st.roll = -v * v * kappa * 0.006; st.pitch = 0;
   }
   return {
     state: st, update, setRoute, park, jump, checkpoints, speedAt: s => (R ? speedAt(s) : 0),
     get route() { return R; },
-    go() { if (R && st.phase !== 'driving') { if (st.phase === 'arrived') return; st.phase = 'driving'; st.gear = 'D'; } },
+    go() { if (R && st.phase !== 'driving') { if (st.phase === 'arrived') return; if (R.rolling && st.s < 1) inMotion(place()); st.phase = 'driving'; st.gear = 'D'; } },
     setAuto(v) { st.auto = !!v; },
   };
 }

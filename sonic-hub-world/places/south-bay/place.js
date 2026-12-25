@@ -28,6 +28,7 @@ import anza20606 from '../anza-20606/place.js';
 import gardena2112 from '../gardena-2112/place.js';
 import phoHueOi from '../pho-hue-oi/place.js';
 import { placesOf } from '../../engine/atlas.js';
+import { LAYERS } from './layers.js';
 
 /* the scenes an inside of this region may be: an ordinary place each (README: "What a place is") */
 const SCENES = { 'anza-20606': anza20606, 'gardena-2112': gardena2112, 'pho-hue-oi': phoHueOi, 'esa-el-segundo-2015': esa };
@@ -80,6 +81,7 @@ export default {
   /* the sky and sun of the hotel place: the same mornings and evenings over the same streets */
   light: esa.light,
   data: '../world/south-bay/',
+  layers: LAYERS,                                                                 // (what of the ground stood there on some dates only: 2015's, along his walk)
   sites: [
     /* the hotel place whole: its streets and the buildings along them show from a kilometre off; the hotel itself, its
        lot, the cars in it and the room only from within 700 m */
