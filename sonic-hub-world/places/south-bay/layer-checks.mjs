@@ -67,6 +67,12 @@ for (const g of gone) {
   });
   ok('on foot in 2015: he stands on the walk before the vacant lot and the building site, and their fences stop him', r.every(q => q.free && q.to > q.z - 0.5 && q.to < q.z + 2.2), r.map(q => `from ${q.z} to ${q.to}`).join(' · '));
 }
+{
+  // the walk zone's ground is baked with today's buildings closed: where a row takes one away he walks on, and on a later date it stops him again
+  const free = async (g, when) => { await at(g.x, g.z, when); return page.evaluate(([x, z]) => { const W = window.__world, o = []; for (const [u, v] of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]]) o.push(W.zoneFree(x + u, z + v)); return o; }, [g.x, g.z]); }, out = []; await page.evaluate(() => window.__world.loadZones());
+  for (const g of gone) { const a = await free(g, '2015-08-20'), b = await free(g, '2019-04-10'), c = await free(g, '2015-08-20'); out.push([g.id, b.filter(q => !q).length, a.every((q, i) => q || b[i]) && a.filter(Boolean).length, c.every((q, i) => q || b[i]) && c.filter(Boolean).length]); }
+  ok('on foot: open where a building did not stand yet, closed on the dates it stands there', out.length > 0 && out.every(o => o[1] >= 3 && o[2] === 5 && o[3] === 5), out.map(o => `${o[0]}: of five points ${o[1]} closed in 2019, ${o[2]} and ${o[3]} open in 2015`).join(' · '));
+}
 ok('no errors, no tile failed', logs.length === 0 && (await page.evaluate(() => window.__world.tiles().failed)) === 0, logs.slice(0, 3).join(' | '));
 await browser.close(); const bad = results.filter(r => !r).length;
 console.log(bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`); process.exit(bad ? 1 : 0);
