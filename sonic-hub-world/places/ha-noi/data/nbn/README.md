@@ -4,6 +4,10 @@ Trường Tiểu học Nguyễn Bá Ngọc with ngõ 294, Đội Cấn from ther
 `lieu-giai`), a state for each time. The scripts in `make/` build their shapes, trace their light and write the nets one walks on. They ran in `/home/claude/nbn/make` beside the flat's own
 (`places/van-bao-507/data/make`: `kit.py`, `mats.py`, `light.py`, `grime.py`, `plants.py`, `things_out.py`, `xe.py`, `glowpack.py`, and the path tracer in `data/rt`); the paths in them say so.
 
+**Since December 2026 most of this is measured anew and drawn by the city** (`data/city/drawn/`: `doi-can-tay.txt`, `lieu-giai.txt`, `nga-tu-lieu-giai.txt`, `nga-tu-kim-ma.txt`). What still stands from here: the school and its lane in every year; all of the two streets
+before 2003 (`dc98`, `x98`, `f198` … `l398`); Liễu Giai's middle south of Phan Kế Bính in 2003-2012 (`m310`) and from 2014 (`m314`); the flyover (`fly14`, `make/narrow.py`: without the ground under it and without piers it never had). The other
+sets the scripts below can make (`dc14`, `x10`, `x14`, `f110` … `l314`) are not in the repo any more.
+
 ## What it rests on
 
 | what | from |
@@ -23,7 +27,7 @@ The pictures themselves, his and others', were only looked at and measured; none
 
 **Guessed**: the lane before 2003 and every street front before 2003 (roofs and plots are known from the air, the fronts are not), the lane from 2002 to 2011 (taken as in 2014), and the upper floors of its houses where no picture reaches; the inside of the communal
 house (its altar, its inscriptions, its lamps) and the middle of its front, at all times, and its front before 2002; what is lit at night: the bulbs on their cords over the yard, the lanterns, the stall's bulb; the ground of the shrine before it was built (between 3/2000 and 11/2002); the front of the eastern row; how the class-rooms are
-furnished; the pots in the yard; what stands behind the fronts; the kinds of the young trees in Liễu Giai's middle before 2003. Google's own pictures of the communal house (Maps) stood behind a check for
+furnished; the pots in the yard; where the bicycles stand (in the picture of 10/2016 they fill the way round the fence before the communal house; here they stand before the fence, so that one gets by); what stands behind the fronts; the kinds of the young trees in Liễu Giai's middle before 2003. Google's own pictures of the communal house (Maps) stood behind a check for
 robots and were not seen.
 
 ## In what order
@@ -33,10 +37,10 @@ goodspics.py, facpics.py, palmpics.py, startile.py   # the pictures they wear: g
 rowpics.py                              # the lane's floor, the leaf of the green steel door, rose marble, the striped sheets, the limewashed posts, the old house's wall: drawn too
 dinhpics.py                             # tiles laid like scales, corrugated cement, the yard's floor, dragons, sun, phoenix, the beasts of the posts, the bàng's leaves: drawn, none cut out of a photograph
 rings.py, stsets.py                     # the ground of each plot; every set, what it draws, whose shade falls on it
-cuts.py                                 # what is left of the city's houses that a plot's edge runs through (→ out/cuts.json, buildings/plots.js)
+cuts.py, plots.py                       # what is left of the city's houses that a plot's edge runs through; the rings (→ out/cuts.json, out/plots.js: what is new in it goes into buildings/plots.js)
 bake.py <set> sang,chieu,toi 12         # shapes and light (12 rays a texel, cleaned; the school's three sets: 24, and in two looks), some 1 to 25 minutes a set on two cores;   runq.py  one after the other
 eyes.py <nbn set>                       # after it, for the school's sets: how far an eye opens in the communal house, the class-rooms and along the lane, written into the light's own head
-nets.py, allnets.py                     # where one walks, and how high what stands there is
+nets.py, allnets.py                     # where one walks, and how high what stands there is (a body's width from every wall, but for the narrow doors and the stair: TIGHT)
 ship.py                                 # into places/ha-noi/world and world/b; the asphalt's grey is set there
 ```
 

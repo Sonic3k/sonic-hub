@@ -46,5 +46,5 @@ export function still(set, { hide = () => [], mirror = true, reach = 80 } = {}) 
     last = renderer.info.render.frame;                                         // (a picture in a picture counts as a frame of its own)
   }
   if (main) main.onBeforeRender = (r, s, c) => { if (c !== cam) draw(r, c, main); };
-  return { tick(dt) { uT.value += dt; }, dispose() { dead = true; if (rt) rt.dispose(); } };
+  return { /** the water that returns a picture */ face: main, tick(dt) { uT.value += dt; }, dispose() { dead = true; if (rt) rt.dispose(); } };
 }

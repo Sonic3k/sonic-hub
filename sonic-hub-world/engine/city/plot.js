@@ -11,6 +11,8 @@
                          hour's light names rooms ({ eye, box }: building.js, eyesAt), the eye opens in them as it says; elsewhere as in the city
                   net    the name of its net (world/<region>/b/<net>.net): floors, steps, what stands in the way; and how high what stands there is, for the light round it
                   own    true: the ground is its own, the city's is not drawn there; dark: nor do the city's traffic lights stand there; shut: [ring] round streets that were not there yet
+                  cut    where only one state needs it: as the plot's own, below
+                  lift   it lies so many metres higher than it was made (a centimetre: where its floor reaches out over its ring, the city's ground under it does not show through)
      asIn(year, date)   the year whose state a day shows, where it changed in the middle of one ('2013-11-30' → 2014)
      cut        what is left of the city's houses that the plot's edge runs through (engine/city/work.js: trimmed)
      sees       ({ x, y, z }) → whether it shows from where he is at all (not known: it does); not drawn where it does not
@@ -37,7 +39,7 @@ function worn(base, by) { const w = WORN.get(base) || { pics: new Map(), n: 0 };
 
 export function asPlot(B, city, base) {
   const reach = B.reach || 260, box = [1e9, 1e9, -1e9, -1e9]; for (const r of B.states.flatMap(s => ringsOf(s.ring || B.ring))) for (let i = 0; i < r.length; i += 2) { box[0] = Math.min(box[0], r[i]); box[1] = Math.min(box[1], r[i + 1]); box[2] = Math.max(box[2], r[i]); box[3] = Math.max(box[3], r[i + 1]); }
-  const far = p => Math.hypot(Math.max(box[0] - p.x, 0, p.x - box[2]), Math.max(box[1] - p.z, 0, p.z - box[3])), stateOf = y => { const s = B.states.find(q => y >= q.from && y <= q.to); return s ? { ring: B.ring, own: B.own, ...s } : null; }, key = S => S && S.glow + '|' + S.net;
+  const far = p => Math.hypot(Math.max(box[0] - p.x, 0, p.x - box[2]), Math.max(box[1] - p.z, 0, p.z - box[3])), stateOf = y => { const s = B.states.find(q => y >= q.from && y <= q.to); return s ? { ring: B.ring, own: B.own, ...s } : null; }, key = S => S && [S.glow, S.net, S.lift || 0].join('|');
   return {
     id: B.id, name: B.name, at: B.at, reach: 1e9,
     build({ scene, ctx }) {
@@ -45,10 +47,10 @@ export function asPlot(B, city, base) {
       const dots = (B.dots || []).map(d => ({ id: d.id, pos: d.pos, r: d.r || 0.6, off: true, card: d.card })); ctx.hot.push(...dots);
       /* on: { S, o, sets, fine } what stands (fine: the pieces that are not drawn from everywhere); coming: the state on its way. What stood there goes only when the next one stands */
       async function come(S) {
-        const me = ++turn; coming = S; C = C || await city(); const o = new THREE.Group(), fine = [], pics = worn(base, S.glow.length), sets = S.glow.map(n => glow(base + 'b/', n, { hour, pictures: base, cells: q => (q.zone === 'd' ? SMALL : CELL), least: CUT, pics, flat: COARSE, aniso: COARSE ? 2 : 8 })), it = { S, o, sets, fine }; for (const s of sets) o.add(s.group);
+        const me = ++turn; coming = S; C = C || await city(); const o = new THREE.Group(), fine = [], pics = worn(base, S.glow.length), sets = S.glow.map(n => glow(base + 'b/', n, { hour, pictures: base, cells: q => (q.zone === 'd' ? SMALL : CELL), least: CUT, pics, flat: COARSE, aniso: COARSE ? 2 : 8 })), it = { S, o, sets, fine }; for (const s of sets) o.add(s.group); o.position.y = S.lift || 0;
         const [net] = await Promise.all([S.net ? unpackNet(base + 'b/' + S.net + '.net') : null, ...sets.map(s => s.built.then(() => s.settled()))]).catch(e => { gone(it); throw e; });
         for (const s of sets) s.group.traverse(q => { if (!q.isMesh) return; const f = farOf(q); if (f < Infinity) { q.userData.far = f; fine.push(q); } }); if (me !== turn) return gone(it); o.name = 'building ' + B.id;
-        C.walk.lay(B.id, net); await C.give(B.id, S.ring, { own: S.own, dark: S.dark, shut: S.shut, cut: B.cut, tall: net && net.tall }); if (me !== turn) { gone(it); if (!on && !coming) { C.walk.lay(B.id, null); C.give(B.id, null); } return; }      // (the net first: the squares are made anew by it)
+        C.walk.lay(B.id, net); await C.give(B.id, S.ring, { own: S.own, dark: S.dark, shut: S.shut, cut: S.cut || B.cut, tall: net && net.tall }); if (me !== turn) { gone(it); if (!on && !coming) { C.walk.lay(B.id, null); C.give(B.id, null); } return; }      // (the net first: the squares are made anew by it)
         const was = on; on = it; coming = null; scene.add(o); if (was) gone(was); standing.add(B.id); near(true);
       }
       function gone({ o, sets }) { o.removeFromParent(); for (const s of sets) s.dispose(); worn(base, -sets.length); }

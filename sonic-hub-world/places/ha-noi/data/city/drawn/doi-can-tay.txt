@@ -1,0 +1,172 @@
+# Phố Đội Cấn west of Liễu Giai, from the crossing to the mouth of ngõ 294 and some way beyond, front by front. s: metres along the way the pictures' car took (from x -368, going west), distances from it, right = north; read off pictures of 4/2017
+# HOW FAR OUT: true distances, the eye of the car 2.86 m over the road. Before s 15 lies the crossing (nga-tu-lieu-giai.txt); the lane to the school (ngõ 294) stands in shapes of its own (buildings/nguyen-ba-ngoc).
+
+# the ground
+lay road 15:-5:10.5 17:-4.8:8.6 19.5:-4.7:6.2 22:-4.6:4.2 24:-4.6:3 26:-4.6:2.55 30:-4.6:2.5 45:-4.6:2.4 65:-4.6:2.5 90:-4.7:2.5 110:-4.7:2.6 125:-4.7:2.6 140:-4.9:2.6 152:-4.9:2.7 172:-4.6:2.7 180:-4.6:2.7 190:-4.5:2.6 200:-4.5:2.4 215:-4.6:2.4 240:-4.3:2.3 252:-4.2:2.3
+lay walk front 15 252
+mouth left 64.6-71.4 to=45 r=1.6
+mouth left 173-177.2 to=11.3 r=.5 alley      # ngõ 294 between its two posts; from there on the school's own shapes (buildings/nguyen-ba-ngoc)
+mouth left 215.2-217.3 to=30 r=.3 alley
+mouth left 243.6-246 to=30 r=.3 alley
+mouth right 104.9-110.3 to=60 r=1.5
+mouth right 146.6-151.6 to=16 r=.8
+mouth right 165-185 to=60 r=4
+mouth right 241.2-243.4 to=5 r=.3 alley
+line dash .12 30:-1.2 100:-1.1 150:-1.3 200:-1.3 250:-1.1
+lamps arm 44.6:-6.3 80:-6.2 115:-6.2 149.9:-6.3 177.4:-6.3 212:-6 246:-5.8
+poles heavy 26.8:4.4 58.8:4.6 88.8:4.4 114.4:4.6 140.6:4.4 162.6:7 187.6:4.6 217.4:4.3 243.2:4.4
+poles 18.7:-7.6 45:-8.6 71.8:-9.6 102.6:-6.4 128.6:-6.4 169.8:-9.5 172.6:-8.1 220.4:-6.4 247:-6.2
+bikes 20-24 -9.6 85 step=.75 p=.7
+bikes 28.4-42 -9.4 90 step=.8 p=.55
+bikes 50.6-57 -9 92 step=.85 p=.5
+bikes 75.8-80.8 -7.2 88 step=.7 p=.85
+bikes 81.4-91.6 -7 90 step=.8 p=.55
+bikes 92-114 -7.4 88 step=.86 p=.5
+bikes 119-149 -7.4 91 step=.9 p=.45
+bikes 180.6-215 -7 90 step=.8 p=.55
+bikes 217.6-242.6 -7 89 step=.8 p=.55
+bikes 28.6-34.4 5.2 270 step=.72 p=.7
+bikes 38-50.6 5 268 step=.76 p=.7
+bikes 65-91.4 5.4 271 step=.82 p=.55
+bikes 95.6-104.6 5 269 step=.8 p=.5
+bikes 116-126 5 272 step=.85 p=.5
+bikes 188-250 4.8 270 step=.78 p=.6
+cars 58-63.6 -7.6 0 step=5.4 p=.5
+cars 162.4-169.6 -15.4 90 step=3.7 p=1
+
+side right 6.9
+front 15:18 19.5:16 24:13 28.6:10 28.8:7 45:6.9 65:6.8 65.2:7.6 91.5:7.6 95.4:7.3 104.8:7 110.4:6.8 126:6.9 134:6.8 141:6.6 146.5:7.6 151.6:9 158:12 164:15 186:15 186.4:7 191.7:6.9 250:6.9 252:7
+# the corner of the crossing, its low shops belong to Văn Cao's side
+20.6-28.6   1/7.4  #a83c38 g_glass+g_glass u_board_r               t_flat  @11.6-22 b=glass
+28.8-34.6   5/18.6 #99a1ab g_glass         u_alu,u_alu,u_win       t_flat  @7-32 around b=glass
+34.6-38.3   3/12.6 #b1987f g_silk          u_win,u_balus,u_cage    t_tin   b=silk
+38.3-42.8   3/12   #a58c73 g_shop          u_arch,u_iron           t_tin   b=pho
+42.8-44.9   2/9.4  #b5a38c g_silk          u_win                   t_flat  b=silk
+44.9-50.8   3/13   #b8b4a8 g_shop+g_shop   u_board_r,u_alu,u_bare   t_flat  b=shop
+50.8-58.3   3/12.4 #c8b79e g_glass+g_glass u_board_b,u_iron         t_tin   b=glass
+58.3-65     2/10.6 #857466 g_glass+g_lattice u_board_w,u_tin        t_tin   b=glass
+65-69.4     0/4    #c6b698 g_shop          -                       t_tin   b=shop
+69.4-74.5   1/6.2  #a89a88 g_glass         u_board_r                t_tin   b=glass
+74.5-79.6   0/4.3  #d6d2c6 g_pho           -                       t_tin   b=pho
+79.6-85.2   1/6.4  #a8a294 g_shop          u_board_g                t_tin   b=shop
+85.2-88.5   0/3.6  #8c8478 g_tin           -                       t_tin   b=tin
+88.5-91.5   2/9.8  #8f5a50 g_shop          u_board_r,u_tin          t_tin   b=work
+91.5-95.4   0/3.5  #9a8f80 g_shop          -                       t_tin   b=shop
+95.4-98.8   3/12.6 #bdbab2 g_tin           u_iron,u_cage,u_iron    t_tin   b=tin
+98.8-104.7  2/10.8 #a59c8e g_lattice+g_tin u_balus,u_tin           t_tin   b=tin
+# side street 104.9-110.3
+110.5-113.7 2/8.4  #d2d1cb g_shop          u_win                   t_tin   b=shop
+110.6-116   3/11.6 #cfd2ce i_win           u_win                   t_flat  @15-26 around
+113.7-116   1/6.6  #b0a89a g_glass         u_alu                   t_tin   b=glass
+116-120.4   3/11.2 #d5c2ad g_shop          u_alu,u_win             t_flat  b=shop
+120.4-123.6 1/6    #cec5b3 g_pho           u_win                   t_tin   b=pho
+123.6-126.2 0/4.5  #c8c0ae g_shop          -                       t_tin   b=pho
+126.2-128.6 1/6.2  #b9ab88 g_shop          u_board_y                t_tin   b=pho
+wall 128.6-134 w_iron #96988f @6.8
+gate 134-140.7 w_slide #8c4c38 @6.9
+122-139     0/4.6  #cbb896 i_win           -                       t_villa @24-33 around r=clay
+wall 140.8-146.4 w_old #8f4839 @6.6 h=2.2
+gate 146.6-151.6 w_gate #8c4c3c @7.8
+wall 151.6-158.6 w_iron #8f8f8a @9.6
+159.6-163.2 0/3.1  #d6d8d6 k_kiosk         -                       t_flat  @12.6-15.4 b=glass
+# Đốc Ngữ 165-185
+186.6-191.7 0/4.2  #45464a g_roller+g_roller -                     t_tin   b=glass
+191.7-195.5 0/4.8  #c04a2c g_cafe          -                       t_tin   b=cafe
+195.5-201.6 1/6.2  #a89f8c g_shop+g_shop   u_board_y+u_board_w                t_tin   b=work
+201.6-205   1/6.2  #d6d0c2 g_tin           u_board_w                t_tin   b=tin
+205-212.7   1/6.2  #5e5a54 g_silk+g_cafe   u_cage+u_tin            t_tin   b=silk
+212.7-217.6 0/4.2  #dcc8a2 g_house         -                       t_tin
+217.6-220   0/3.9  #ccd3d5 g_shop          -                       t_tin   b=work
+220-224.2   0/4.1  #b9482f g_shop          -                       t_tin   b=silk
+224.2-228.3 1/7.2  #9db6a6 g_glass         u_win                   t_tin   b=glass
+228.3-232.5 1/7.4  #c7be7a g_glass         u_alu                   t_tin   b=work
+232.5-238   1/7.2  #8f8a80 g_shop          u_board_b                t_tin   b=tin
+238-240.8   1/6.4  #a39a90 g_tin           u_cage                  t_tin   b=tin
+243.6-250   5/19.4 #b19b7e g_glass+g_folding u_alu                 t_flat
+250-253.9   1/5.6  #d3d4ce g_roller2       u_win                   t_tin
+tree 39.2 bang 12.4 @4.5
+tree 46.2 muong 11.4 @4.5
+tree 74.4 bang-lang 6 @4.4
+tree 89.8 muong 7 @4.2
+tree 102.4 phuong 10.4 @4.5
+tree 119.6 sau 13.4 @4.6
+tree 136.4 sau 11.4 @13.6
+tree 131 muong 8 @12.4
+tree 154.6 sau 11 @14.4
+tree 157.6 sau 9 @17.4
+tree 152.8 muong 8 @12.4
+tree 194.8 bang 11.4 @4.6
+tree 203.4 muong 9.4 @4.6
+tree 234.6 muong 10.4 @4.6
+tree 253.4 phuong 11 @4.6
+tree 24.4 bang 8 @6.4
+
+side left 9
+front 15:12.4 19.5:12.2 44.9:12 50:11.8 64:11.7 72:9.6 80.8:9.2 91.8:8.9 99:9.2 124:9.3 149.9:9.2 150:13.1 158.4:13.1 159:19 171:19 173:11.6 176:10.6 180.4:9.6 190:9.1 196:8.7 215:8.6 252:8.8
+# the park of a market house, then the market of the ward under its tin, stalls all along
+gate 15-19.6 w_gate #2f5f45 @12.3
+# (from the air, 6/2013 and 1/2014: one long shed under blue sheets; the vault and the single roofs behind it are of 2017)
+19.6-60     0/4.7  #8f959a g_pho+g_shop+g_tin+g_pho+g_lattice+g_shop+g_pho+g_silk+g_shop+g_pho - t_tin @12.1-26.4 b=pho r=blue -2015
+60-64       0/4.4  #a9a79c g_shop          -                       t_tin   @11.8-22 b=shop -2015
+19.8-24.8   0/5.4  #4a5f58 h_gate          -                       t_tin   @12.2-27 b=pho 2016-
+24.8-28.6   0/3.5  #c79c38 g_pho           -                       t_tin   @12.2-22 b=pho 2016-
+28.6-35     0/3.6  #8f8a80 g_tin+g_shop    -                       t_tin   @12.2-25.4 b=pho 2016-
+35-40.2     1/6.8  #8f8a80 g_pho           u_board_b                t_tin   @12.1-24.4 b=pho 2016-
+40.2-44.9   0/4.1  #ab2f2a g_pho           -                       t_tin   @12-23.6 b=pho 2016-
+44.9-50.2   0/6.4  #2f7a52 h_gate          -                       t_tin   @11.9-36 b=pho 2016-
+50.2-57.2   0/5.2  #a4965a g_pho+g_pho     -                       t_tin   b=pho 2016-
+57.2-64     0/5    #a9a79c g_shop+g_shop   -                       t_tin   b=shop 2016-
+# behind the market its new house, four storeys of blue-grey plaster on an open one, a face turned to the crossing at its corner, a strip of glass before the stairs (its corners out of five pictures)
+16.1-43.9   4/19.6 #7f8894 o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby i_void,i_plain t_flat @29.1-46 turn=-9.7 around
+9.7-17.9    4/20.4 #7f8894 o_lobby+o_lobby i_plain t_flat @34.3-46 turn=-39 around
+9.4-10.5    5/22.8 #7f8894 u_glass         u_glass                 t_flat  @34.6-37.4 turn=-39 around
+# the glass tower on the corner, two in one: the higher with a round end toward the crossing, the lower wrapped about its foot; the side with the stairs behind grey slats. Raw concrete till 2013
+-6.5-15.5   18/64  #46585a o_lobby+o_lobby+o_lobby+o_lobby+o_lobby o_dark t_flat ring=15.5:42.5,-1:42.5,-4.3:43.8,-6.4:47,-6.4:51,-4.3:54.2,-1:55.5,15.5:55.5 2014-
+-18.9-1     10/37  #46585a o_lobby+o_lobby o_dark t_flat ring=1:45.3,-6.5:45.6,-12:46.9,-16.2:50,-18.5:54,-18.3:57,1:57.4 2014-
+5-15.7      17/61.5 #98a1a4 o_lobby+o_lobby o_slat t_flat @42.2-50 around 2014-
+-6.5-15.5   17/61  #a39d90 b_frame b_frame b_top ring=15.5:42.5,-1:42.5,-4.3:43.8,-6.4:47,-6.4:51,-4.3:54.2,-1:55.5,15.5:55.5 -2013
+-18.9-1     10/36  #a39d90 b_frame b_frame b_top ring=1:45.3,-6.5:45.6,-12:46.9,-16.2:50,-18.5:54,-18.3:57,1:57.4 -2013
+# lane 64.6-71.4
+73-75.6     0/2.8  #d2d6d2 k_kiosk         -                       t_flat  @9.5-12
+75.6-80.9   0/4.5  #4f7b98 g_shop          -                       t_tin   b=glass
+80.9-89.3   5/20.4 #a57a6c g_glass+g_glass u_alu                   t_flat  b=glass
+89.3-91.8   4/17   #a8b3ba g_roller        u_win,u_shut            t_flat  b=silk
+91.8-99     3/14.6 #c68a62 g_shop+g_glass  u_iron,u_iron,u_cage   t_tin   b=tin
+99-102.7    1/7    #b9b3a4 g_shop          u_cage                  t_rail  b=shop
+102.7-105   4/16.4 #cfcfc8 g_shop          u_win                   t_flat  b=work
+105-109     3/14.6 #a39c8e g_pho           u_win,u_alu,u_balus     t_tin   b=pho
+109-114.8   4/18.4 #c8cfcf g_glass         u_board_g,u_alu          t_flat  b=glass
+114.8-118.7 3/15.4 #deb68e g_shop          u_win,u_balus           t_balus b=shop
+118.7-124.4 3/13.6 #7fb0c6 g_pho           u_cage,u_balus          t_tin   b=pho
+124.4-128.2 1/7.6  #c6af5c g_pho           u_win                   t_tin   b=pho
+128.2-131.6 1/7.6  #b9a45a g_lattice       u_win                   t_tin   b=work
+131.6-141.2 2/12.4 #b9b2a4 g_glass+g_glass u_board_r                t_flat  b=tin
+141.2-149.9 2/12.8 #cdc0a6 g_glass+g_lattice u_board_b,u_win        t_tin   b=glass
+# a low shop, then the open paved ground before two houses that stand back from the street, where cars are parked, and the way into ngõ 294 (from the air 2010-2014, all-round pictures of 10/2014 and 4/2017)
+150-158.4   1/5    #d8cfb2 g_shop+g_shop   u_board_w                t_tin   @13.1-19.6 b=shop
+clear 158.4-179 @22        # (the map has three houses in it: there are none)
+180.4-184.6 2/12   #d6cda8 g_shop          u_board_y,u_cage         t_tin   b=work
+184.6-187.9 3/15.4 #d7c07a g_shop          u_board_w,u_iron,u_tin   t_tin   b=work
+187.9-190   2/8.8  #8a8f96 g_shop          u_cage,u_alu            t_hip   b=work
+190-193.7   1/8.4  #8d6a66 g_folding       u_board_r                t_neo   b=hotel
+193.7-196.5 4/17.4 #b5b3ae g_glass         u_alu,u_iron            t_flat  b=glass
+196.5-200   1/7.8  #d6d2ca g_glass         u_cage                  t_tin   b=glass
+200-204.7   2/10.8 #cdbe9e g_glass+g_folding u_win                 t_tin   b=work
+204.7-207.7 4/16.8 #b7c1cd g_glass         u_alu,u_alu,u_tin       t_flat  b=hotel
+207.7-211.7 4/17.4 #a39d8c g_silk          u_alu,u_iron            t_flat  b=silk
+211.7-215.1 0/5.4  #b8b4ac g_roller        -                       t_tin   b=work
+217.4-221.3 3/12.2 #72685e g_glass         u_board_w,u_glass        t_tin   b=glass
+221.3-224.9 2/9.4  #8f8a80 g_roller        u_board_r,u_balus        t_flat  b=pho
+224.9-227.8 2/9.4  #4a645d g_pho           u_tin                   t_tin   b=pho
+227.8-231.5 2/8.8  #6c7068 g_shop          u_board_y,u_tin          t_tin   b=work
+231.5-234.2 1/5.8  #a59a8c g_lattice       u_board_r                t_tin   b=work
+234.2-237   1/6.6  #6a5a52 g_glass         u_tin                  t_flat  b=work
+237-239.3   1/6    #a9a48c g_lattice       u_board_y                t_tin   b=work
+239.3-243.4 2/9.4  #d1cdc4 g_shop          u_cage,u_win            t_flat  b=shop
+tree 26.6 xa-cu 18.6 @8.2
+tree 37 xa-cu 13 @8.6
+tree 150.4 muong 5.4 @8.2
+tree 160.6 bang-lang 6.4 @14.6
+tree 200.2 muong 10 @6.6
+tree 231 muong 12 @6.5
+tree 237.4 muong 12.4 @6.5

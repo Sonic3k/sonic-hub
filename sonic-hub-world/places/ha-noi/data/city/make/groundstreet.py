@@ -1,0 +1,43 @@
+"""python3 groundstreet.py <the sheet groundmore.py wrote> <out> : what the streets round Vạn Bảo are laid with, as pictures of 4/2017 show them from close by, in the same sheet of cells of 512 (4 a row, each 3 m square and without an edge):
+0 the roadway anew: smooth, pale, a little blue, fine stones showing, no blotches · 2 the cement of lanes and yards: grey, smoothed by hand, a joint every three metres, hair cracks · 16 six-sided blocks of a dull rose, dusty, the joints dark · 17 kerbstones, a metre each, laid along the kerb · 18 the dust and the crumbs at the roadway's edge ·
+19 fresher asphalt where it was mended ·
+and of Liễu Giai: 3 the lawn between its roadways · 20 its pavement, square tiles of grey cement a hand wide, dusty · 21 the same in ochre, for the crosses laid into it · 22 the path round its middle, tiles of a dull pink with a white star, a foot wide · 23 the ground of a building site: earth, rubble, ruts"""
+import sys, numpy as np, cv2
+S = 512; g = cv2.imread(sys.argv[1], cv2.IMREAD_UNCHANGED)[..., :3]; assert g.shape[:2] == (2560, 2048), g.shape
+enc = lambda x: np.where(x <= .0031308, 12.92 * x, 1.055 * np.clip(x, 1e-9, 1) ** (1 / 2.4) - .055); col = lambda h: np.where((c := np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])) <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
+def noise(lo, hi, seed, p=1.):
+    r = np.random.default_rng(seed); f = np.fft.rfft2(r.normal(size=(S, S))); y, x = np.meshgrid(np.fft.fftfreq(S) * S, np.fft.rfftfreq(S) * S, indexing='ij'); k = np.hypot(x, y); f *= ((k >= lo) & (k <= hi)) / np.maximum(k, 1) ** p; n = np.fft.irfft2(f, (S, S)); return (n - n.mean()) / n.std()
+def put(i, a): r, c = divmod(i, 4); g[r * S:(r + 1) * S, c * S:(c + 1) * S] = (enc(np.clip(a, 0, 1))[..., ::-1] * 255 + .5).astype(np.uint8)
+clip = lambda a, lo=0., hi=1.: np.clip(a, lo, hi); y, x = np.mgrid[0:S, 0:S]; one = np.ones((S, S, 1)); grain, fine, mid = noise(70, 256, 1, .1), noise(24, 90, 2, .5), noise(5, 20, 3)
+def asphalt(h, seed, k=1.):
+    st = noise(90, 230, seed, 0.); pale, dark = clip((st - 1.15) * 1.6), clip((-st - 1.25) * 1.6); m = 1 + k * (.045 * grain + .022 * fine + .012 * mid + .20 * pale - .20 * dark); return one * col(h) * m[..., None]
+a = asphalt('#777673', 11); hair = clip(1 - np.abs(noise(2, 11, 21, 1.5)) * 60) * (noise(1, 3, 22) > .9); put(0, a * (1 - .30 * hair)[..., None]); put(19, asphalt('#605f5d', 12, 1.15))
+m2 = 1 + .05 * grain + .05 * fine + .055 * mid + .045 * noise(1, 5, 51, 1.1); ed = np.minimum(np.minimum(x, S - x), np.minimum(y, S - y)); crack = clip(1 - np.abs(noise(2, 13, 52, 1.4)) * 70) * (noise(1, 3, 53) > .7); damp2 = clip((noise(2, 10, 54, 1.2) - 1.2) * 1.2)
+put(2, one * col('#8c8983') * (m2 * (1 - .30 * clip((2.2 - ed) / 1.6)) * (1 - .22 * crack) * (1 - .16 * damp2))[..., None])
+# six-sided blocks, 25 cm across their flats: rows that fit the cell
+nx, ny = 12, 14; hx, hy = S / nx, S / ny; best = np.full((S, S), 1e9); second = best.copy(); who = np.zeros((S, S), int)
+for r in range(-1, ny + 1):
+    for c in range(-1, nx + 1): cx, cy = (c + .5 * (r % 2) + .25) * hx, (r + .5) * hy; dx, dy = np.abs(x - cx) / hx, np.abs(y - cy) / hy; d = np.maximum(dx * 2, dx + dy * 1.5); m = d < best; second = np.where(m, best, np.minimum(second, d)); who = np.where(m, (r % ny) * nx + c % nx, who); best = np.where(m, d, best)
+q = np.random.default_rng(5); tone = q.normal(0, .075, nx * ny)[who]; grey = .55 * (q.random(nx * ny) < .05)[who][..., None]; gap = second - best; joint = clip((.085 - gap) / .055); lip = clip((.20 - gap) / .12) * (1 - joint); b = (col('#91776d') * (1 - grey) + col('#8f8780') * grey) * (1 + tone + .05 * grain + .03 * fine)[..., None]; dust = clip(.42 + .30 * mid + .25 * noise(1, 5, 4))[..., None]
+b = b * (1 - .10 * lip[..., None]); b = b * (1 - .42 * dust) + .42 * dust * col('#94897f'); b = b * (1 - .62 * joint[..., None] * (1 - .35 * dust)); put(16, b)
+# kerbstones: the picture runs along the kerb, a joint every metre, chipped at the joints, a dark run here and there
+j = np.minimum(x % (S / 3), S / 3 - x % (S / 3)); wob = 1.4 + .9 * clip(noise(8, 60, 31, .5)); joint = clip((wob * 1.6 - j) / 1.2); chip = clip(1 - np.hypot(j / 9, 1) + .5) * (noise(10, 50, 32, .6) > .9); t = q.normal(0, .05, 3)[(x // (S / 3)).astype(int).clip(0, 2)]
+k = one * col('#a19f98') * (1 + t + .06 * grain + .05 * fine + .05 * mid)[..., None]; run = clip((noise(3, 40, 33, .7) - .8) * .8)[..., None]; k = k * (1 - .28 * run); put(17, k * (1 - .60 * joint[..., None]) * (1 - .25 * chip[..., None]))
+# the roadway's edge: dust, a little earth, crumbs of stone, a damp spot
+d = one * col('#978c81') * (1 + .07 * grain + .05 * fine + .09 * mid)[..., None]; crumb = clip((noise(60, 200, 41, .2) - 1.7) * 1.4)[..., None]; damp = clip((noise(2, 9, 42, 1.2) - 1.0) * 1.4)[..., None]; d = d * (1 - .36 * damp); d = d * (1 - crumb) + crumb * col('#c9c2b6'); leaf = clip((noise(40, 90, 43, .4) - 2.35) * 3)[..., None]; put(18, d * (1 - leaf) + leaf * col('#6f5a38'))
+# Liễu Giai: square tiles of five inches; every one a little of its own; the ochre ones on the same net
+g = np.vstack([g, np.zeros((S, 4 * S, 3), np.uint8)]); n_ = 24; h = S / n_; cx, cy = np.floor(x / h).astype(int) % n_, np.floor(y / h).astype(int) % n_; ex = np.minimum(x % h, h - x % h); ey = np.minimum(y % h, h - y % h); e = np.minimum(ex, ey) + .25 * noise(30, 120, 61, .4); joint = clip((1.25 - e) / 1.1); lip = clip((2.8 - e) / 1.8) * (1 - joint)
+for cell_, c0, c1, sd in ((20, '#86807d', '#7a7270', 62), (21, '#a2855c', '#977b56', 63)):
+    q = np.random.default_rng(sd); tone = q.normal(0, .055, (n_, n_))[cy, cx]; mix = q.random((n_, n_))[cy, cx][..., None] ** 2; dust = clip(.40 + .28 * mid + .28 * noise(1, 5, sd + 5))[..., None]; b = (col(c0) * (1 - mix) + col(c1) * mix) * (1 + tone + .06 * grain + .045 * fine)[..., None]
+    b = b * (1 - .08 * lip[..., None]); b = b * (1 - .34 * dust) + .34 * dust * col('#958c84'); b = b * (1 - .42 * joint[..., None] * (1 - .4 * dust)); spot = clip((noise(3, 26, sd + 9, .9) - 1.75) * 1.3)[..., None]; put(cell_, b * (1 - .28 * spot))
+# the star tiles of the middle's path: a foot wide, dull pink, four pale rays from corner to corner and a pale rim
+n_ = 10; h = S / n_; u, v = (x % h) / h - .5, (y % h) / h - .5; cx, cy = np.floor(x / h).astype(int), np.floor(y / h).astype(int); q = np.random.default_rng(71); tone = q.normal(0, .06, (n_, n_))[cy, cx]; ray = clip((.075 * (1.25 - 2 * np.hypot(u, v)) - np.minimum(np.abs(u - v), np.abs(u + v)) * .7071) / .02); rim = clip((np.maximum(np.abs(u), np.abs(v)) - .435) / .02) * (np.maximum(np.abs(u), np.abs(v)) < .475); joint = clip((np.maximum(np.abs(u), np.abs(v)) - .478) / .012)
+pale = np.maximum(ray, rim)[..., None] * .75; b = (one * col('#a5837b') * (1 - pale) + col('#c4bdb2') * pale) * (1 + tone + .05 * grain + .05 * fine)[..., None]; dust = clip(.42 + .28 * mid + .25 * noise(1, 5, 72))[..., None]; b = b * (1 - .38 * dust) + .38 * dust * col('#9c918a'); put(22, b * (1 - .5 * joint[..., None]))
+# the lawn between two roadways: watered, mown, a fresh green, lighter where it was mown last, clover in it, a bare spot here and there
+bl = noise(90, 256, 91, 0.); tuft = noise(26, 80, 92, .4); tone = noise(1, 7, 93, 1.1); w1 = clip(.5 + .34 * tone)[..., None]; b = col('#5a7236') * (1 - w1) + col('#738746') * w1; b = b * (1 + .20 * bl + .13 * tuft + .06 * mid)[..., None]; cl = clip((noise(8, 40, 94, .8) - 1.3) * 1.4)[..., None]; b = b * (1 - .5 * cl) + .5 * cl * col('#4c6e34'); dry = clip((noise(5, 30, 95, .9) - 2.1) * 1.6)[..., None]; put(3, b * (1 - .55 * dry) + .55 * dry * col('#8f8156'))
+# a building site: trodden earth, wet in the ruts, broken brick and stones over it
+r_ = noise(2, 9, 81, 1.3); b = one * col('#8c7a66') * (1 + .16 * r_ + .10 * mid + .09 * fine + .08 * grain)[..., None]; wet = clip((-r_ - .7) * .9)[..., None]; b = b * (1 - .36 * wet); st = noise(28, 90, 82, .2); s1 = clip((st - 1.35) * 2.2)[..., None]; s2 = clip((-st - 1.6) * 2.4)[..., None]; b = b * (1 - s1) + s1 * col('#a9a298'); put(23, b * (1 - s2) + s2 * col('#8a5546'))
+# every cell goes into the file with eight pixels of its own other side round it: what the file's packing smears over a cell's edge is then its own (engine/city/city.js: cells, pad)
+P = 8; out = np.zeros((g.shape[0] // S * (S + 2 * P), 4 * (S + 2 * P), 3), np.uint8)
+for i in range(g.shape[0] // S * 4): r, c = divmod(i, 4); out[r * (S + 2 * P):(r + 1) * (S + 2 * P), c * (S + 2 * P):(c + 1) * (S + 2 * P)] = np.pad(g[r * S:(r + 1) * S, c * S:(c + 1) * S], ((P, P), (P, P), (0, 0)), 'wrap')
+cv2.imwrite(sys.argv[2], out, [cv2.IMWRITE_WEBP_QUALITY, 74]); cv2.imwrite('/tmp/ground2.jpg', np.vstack([np.hstack([g[2048:2560, :]]), g[2560:, :]]), [1, 90])

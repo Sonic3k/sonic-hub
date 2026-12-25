@@ -37,6 +37,7 @@ import { setupHeadUnit } from './headunit.js';
 import { setupFoot } from './foot.js';
 import { makeZones } from './zone.js';
 import { setupPanel } from './panel.js';
+import { setupYears } from './years.js';
 import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen, stageAt } from '../atlas.js';
 import { TAP_MS, heldMs } from '../nav.js';
 import { eraOf } from '../eras.js';
@@ -112,7 +113,7 @@ async function start(world) {
     const group = new THREE.Group(); group.name = 'site ' + s.id; scene.add(group);
     const shared = { solids: [] };
     const ctx = {
-      hot: [], spots: {}, clocks: [], hour: hourId.v, world: {},
+      hot: [], spots: {}, clocks: [], hour: hourId.v, when: () => when, world: {},
       lampMat(c, k = 2, b = 0.9, day = 0) { const key = `${c}|${k}|${b}|${day}`; let m = lampCache.get(key); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(b), emissive: c, emissiveIntensity: day, roughness: 0.6 }); m.userData.noCast = true; m.userData.lamp = { k, day }; lampCache.set(key, m); lampMats.push(m); } return m; },
     };
     const live = s.build({ scene: group, shared, ctx, renderer }) || {};
@@ -268,7 +269,7 @@ async function start(world) {
       const p = placeOf(here), sp = p && p.spots.find(s => s.car);
       if (sp) { const P = parkOf(p, sp), f = walker.state(); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); walker.standAt(f.x, f.z, f.heading, -6, f.feet); }
     }
-    renderer.shadowMap.needsUpdate = true; hud(true); panel.refresh(); writeAt();
+    renderer.shadowMap.needsUpdate = true; hud(true); panel.refresh(); years.refresh(); writeAt();
   }
   /** setYear(y): the coarse way — to a date in that year (the region's years only, the nearest): the first day in it on
       which the place he is at has a time; else the first day in it on which any place of the region has one; else 1 July */
@@ -297,6 +298,8 @@ async function start(world) {
     } catch { /* the address stays as it was */ }
   }
 
+  /* ── the years of the place he stands at (years.js): the page fades and he stands on the same spot in that year ── */
+  const years = setupYears({ el: $('nam'), places: placesOf(REG.id), when: () => when, go: d => fadeThen(() => { setWhen(d, true); }) });
   /* ── the panel Đi đâu (panel.js) ── */
   const pagesOK = /^https?:$/.test(location.protocol) && /\/places\//.test(location.pathname);   // (a preview shut in a frame reaches no other page)
   const panel = setupPanel({
@@ -397,7 +400,7 @@ async function start(world) {
   let hudT = 0, arrivedAt = 0, told = false;                                       // (told: this arrival has been said — the slip may be put away again, on foot)
   function hud(force) {
     if (!force && clock - hudT < 0.2) return; hudT = clock;
-    minis(); subLine(); const R = drive.route, hp = placeOf(here);
+    minis(); subLine(); years.near(eyeWorld.x, eyeWorld.z, walker.mode === 'foot'); const R = drive.route, hp = placeOf(here);
     if (walker.mode) {                                                             // on foot, or inside a place: where he is and what his hands can do
       const [where, say] = walker.line(); $('street').textContent = where || (hp ? hp.short : R ? R.to.split(' · ')[0] : ''); $('say').textContent = say; $('why').hidden = true; return;
     }

@@ -3,7 +3,7 @@ and the streets' lamps as lamps for the tracer"""
 import json, math, re, numpy as np, sq
 from shapely.geometry import Polygon, Point
 G, CS = -13.4, 2
-HOURS = {m[1]: json.loads(re.sub(r"(\w+):", r'"\1":', m[2]).replace("'", '"')) for m in re.finditer(r"^  (\w+): (\{.*\}),$", open('/home/claude/sonic-hub/sonic-hub-world/places/ha-noi/hours.js').read(), re.M)}
+HOURS = {m[1]: json.loads(re.sub(r"(\w+):", r'"\1":', re.sub(r", grey: .*\}$", '}', m[2])).replace("'", '"')) for m in re.finditer(r"^  (\w+): (\{.*\}),$", open('/home/claude/sonic-hub/sonic-hub-world/places/ha-noi/hours.js').read(), re.M)}
 def lamps(rings, reach=40):
     """[x, height, z, strength] of the lamps that stand within so many metres of the grounds"""
     P = [Polygon(r) for r in rings]; o = []

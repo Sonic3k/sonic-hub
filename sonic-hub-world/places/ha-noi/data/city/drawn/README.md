@@ -1,11 +1,14 @@
-# Four streets, front by front, from 2000 to 2017
+# Nine streets, front by front, from 2000 to 2017
 
-Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu are not guessed by kind as the rest of the city is: every house and wall along
+Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu, and round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from Vạn Bảo to ngõ 294), Liễu Giai and Kim Mã are not guessed by kind as the rest of the city is: every house and wall along
 them that a picture shows is written down here, one file a street, with the years it stood. `make/drawn.py` lays them into the city's
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
 
-## What it was read from
+The first four are fronts only: the ground, the kerbs and what stands on the walks are the city's own there. In the five round his home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the
+middle, trees, poles, lamps, signs, where motorbikes and cars stand. They are the pattern for the next streets: see *A street from its pictures* below.
+
+## What the first four were read from
 
 None of these pictures is kept in the repository.
 
@@ -15,7 +18,7 @@ None of these pictures is kept in the repository.
   3/11/2013 but for the south-east, 1/6/2017), the streets laid out straight from above, a row a day: which roof is there on which day.
 - **The city's own data** (../README.md): where the building line runs, how deep the lots are.
 
-## How sure
+## How sure (the first four)
 
 | what | how sure |
 |---|---|
@@ -49,3 +52,51 @@ The parts and their names: `make/mods.py`.
 A front is read from its own street, by the metre. At a corner that is not enough: `drawn.py` ends a house or a wall where another street's roadway or building line begins, and says by how much.
 
 `python3 make/drawn.py` after any change here, and whenever the squares are packed anew. It says which houses stand in each other or on a roadway.
+
+## The five round his home
+
+| file | what | pictures |
+|---|---|---|
+| `van-bao.txt` | Phố Vạn Bảo from Vạn Phúc (Kim Mã's side) north to Đội Cấn | Google's all-round pictures of 4/2017; his own of 2009 to 2014 |
+| `van-phuc.txt` | Phố Vạn Phúc from Liễu Giai to Kim Mã | 4/2017 |
+| `doi-can.txt`, `doi-can-tay.txt` | Đội Cấn from Vạn Bảo to Liễu Giai, and on to the school's lane | 4/2017; the mouth of the lane and the open ground beside it: also 10/2014, and from the air 2010 to 2014 |
+| `lieu-giai.txt` | Liễu Giai from Đội Cấn to its bend before Kim Mã | 4/2017; what stood there before 2015: 10/2014 (../../nbn) |
+| `nga-tu-lieu-giai.txt`, `nga-tu-kim-ma.txt` | its two crossings, each in a frame of its own, corner by corner | 4/2017, and from the air 13/6/2013 |
+| `kim-ma.txt` | Kim Mã from Nguyễn Thái Học's end to Cầu Giấy | 1 and 4/2017; 10/2018 west of 1935 |
+
+`middles.json`: the line each is measured along, a point every four metres; it was fitted to the places the pictures were taken from, not to the map. The city stands in June 2013 when one comes; so what the air shows of that month goes before
+what the street shows of 2017 (the flyover's building site and its hoardings, the raw frames of towers, the market's one long blue shed), each with its years.
+
+**Known**: where kerbs, fronts, corners, trees, poles and lamps are, to 0.3 m along the kerb and 0.5 to 1 m at the fronts; floors, colours, openings, awnings, what kind of shop, in 4/2017.
+**Guessed**: that a house looked in 2013 as it did in 2017, where no older picture says otherwise; which shops there were before 2015 (only their kind is given anyway); the colour of the sheets round the flyover's site; the green in the middle of Liễu Giai
+before 2013 beyond what his pictures of 2010 show; the belt in the middle of Kim Mã before 2016; Kim Mã's northern edge from 1935 to 2352, which stood behind the metro's hoarding; trees that stand behind walls; the corner with the pierced screens before 2017;
+that the market house on Đội Cấn was finished in 2013. No shop's name, no telephone number, no trade mark was copied.
+
+## A street from its pictures
+
+1. **The line.** The places the pictures were taken from, smoothed; a second one where the street has two roadways or a crossing has a middle of its own. The pictures' frame lies 1.8 m east and 1.2 m north of the city's: `middles.json` is already in the city's.
+2. **The ground.** Every picture laid flat on the road (the camera stands 2.86 m over it, not the 2.5 it is said to; found by matching some 2,300 points between neighbouring pictures), the best of them for each spot put together into one strip as from straight above:
+   kerbs, tiles, painted lines, beds, the feet of poles and trunks are read off it. A picture from the air of the year wanted, laid along the same line, says what was different then.
+3. **The fronts.** Each side laid out upright at the fronts' own distance: from-to, floors, heights, colours, what is at the foot. A corner or anything that stands askew: the same edge looked for in three to five pictures, the rays brought together (`turn=`, `ring=`).
+4. **Beside each other.** The page's own view from the very spot of a picture, next to that picture, every 20 to 40 metres and both ways; by day and evening; then the base year and an early one. What differs is changed in the lines, not in the page.
+5. **A part that is missing** is added to the kit once (`make/mods.py`, `make/st_kit.py`, `make/trees.py`) and then serves the whole city.
+
+## What the five have besides houses and walls
+
+`s:v` is a place: metres along the street's line, metres to its right (left with a minus). A run of places is a line, or a strip where each has two distances (`40:-2.7:5.8`: from 2.7 left to 5.8 right).
+
+| line | what it lays |
+|---|---|
+| `lay <sort> s:v:v …` | a strip of ground: `road` `walk` `alley` `belt` `green` `tiles` (small pink) `stars` (the pavers of Liễu Giai's middle) `site` (under roof or slab) `works` (a building site's bare earth) `blocks` (red, six-sided). `lay walk front 34 612`: from front to front |
+| `area <sort> s:v …` | a piece of ground by its corners. Years after `lay` or `area` (`area 2014- belt …`): on top of what lies there in all years |
+| `mouth right 154-161.4 to=60 r=4` | where a lane comes in: as wide, its asphalt so far in, its corners so round; `alley`: paved as one |
+| `line dash .12 s:v …`, `crosses s:v …` | painted lines; crosses of ochre tiles in the walk |
+| `way s:v:v …`, `move s:v s:v`, `path half s:v …`, `halt 2013-2013 s:v …` | the map's ways the traffic follows: how wide its roadway is here, a knot moved, a way laid, a way nobody drove in those years |
+| `rail` `hedge` `shrubs` `rim` (a hedge a foot high) `kerb` (red and white) `bed` (red leaves) `trans` (a transformer between two poles) | what runs along a line |
+| `poles s:v …`, `lamps two s:v …` | concrete poles with their cables, in the order they are wired; lamps: `arm` `two` `globe` `mast` |
+| `tree 45.6 bang-non 7 @2 2016-`, `felled 33-48 v:v`, `round s v r` | a tree: kind, height, distance; where the city's own go; a ring round a trunk |
+| `cars 32-42 34.6 0 step=5.4 p=.7`, `bikes …` | rows of what is parked: from-to, distance, which way it looks, how close, how full |
+| `thing <shape> s:v:heading …`, `names s:v Phố_X@90 …` | signs, boxes, barriers of the street's own kit; a post with the streets' names |
+| `quiet s:v …` | within this the city puts no railings between roadways |
+
+For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower); `stay` a wall that is meant to stand in a roadway; `r=blue`, `r=green` roofs of sheet.

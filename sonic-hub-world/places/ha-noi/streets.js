@@ -14,7 +14,7 @@ import { traffic } from '../../engine/city/traffic.js';
 import { filesOf } from '../../engine/glow.js';
 import { RULES, resolve } from './rules.js';
 import { ROWS } from './rows.js';
-import { FRONTS, LAID, DIVIDED } from './fronts.js';
+import { FRONTS, LAID, DIVIDED } from './fronts.js'; import { PHO } from './khu/pho.js';
 import { FILL } from './fill.js';
 import { placesOf } from '../../engine/atlas.js';
 import { HOURS } from './hours.js';
@@ -22,7 +22,7 @@ import { pending } from '../../engine/city/building.js';
 import { GROUND } from './walk.js';
 import { onFoot, weather, tet, thousand, garden } from './bo-ho/days.js';
 import { GLOBES } from './bo-ho/lamps.js';
-import { PLOT, SOUTH, LAMPS as ALLEYS } from './buildings/ngo-34/ground.js';
+import { PLOT, TALL, LAMPS as ALLEYS } from './buildings/ngo-34/ground.js';
 import { eraOf } from './eras.js';
 
 /** the estate's own piece of ground (data/make/giveway.py: hold), roughly: nothing of the streets is waited for in there */
@@ -61,13 +61,13 @@ export function city() {
     const base = filesOf('ha-noi') + 'city/', file = f => fetch(base + f).then(r => (r.ok ? r.json() : null)).catch(() => null), [ghost, fronts, strolls] = await Promise.all([file('ghost.json'), file('fronts.json'), file('strolls.json')]);              // (how high the estate stands, for the light of the houses beside it; the houses round Hồ Gươm, stretch by stretch: data/bo-ho)
     if (strolls) { rings = strolls.rings; for (const k of Object.keys(LANES)) LANES[k] = (strolls.lanes[k] || []).map(paces).filter(l => l.length > 12); }
     // (drawn: four streets that were read off photographs of several years, data/city/drawn: they stand as they did in the year that is shown)
-    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: FRONTS, more: FILL, laid: LAID, divided: DIVIDED, keep: KEEP, most: PHONE ? 84 : 170 }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, fronts, drawn: 'drawn.json', when: day, era: day ? eraOf(day) : null, ...SPARE });
+    const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: [...FRONTS, ...PHO], more: FILL, laid: LAID, divided: DIVIDED, keep: KEEP, most: PHONE ? 84 : 170 }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, fronts, drawn: 'drawn.json', when: day, era: day ? eraOf(day) : null, ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
     const join = (t, lack) => t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees').then(t => { wood = t; heads(); }); join(belt(c, base), 'nothing beyond the squares');
     join(street(c, base), 'nothing on the pavements').then(s => { walks = s; heads(); return s; }).then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; heads(); });
-    /* beyond the gap the squares leave for the estate its own houses go on: the alleys to the block behind it, with their ground, and a stretch of Vạn Bảo to the south, where the road is the city's */
-    c.give('van-bao: ngõ', PLOT, { ground: true, lamps: ALLEYS }); c.give('van-bao: nam', SOUTH);
+    /* beyond the gap the squares leave for the estate its own houses go on: the alleys to the block behind it, with their ground */
+    c.give('van-bao: ngõ', PLOT, { ground: true, lamps: ALLEYS }); c.give('van-bao: nhà cao', TALL);
     C = c; return c;
   })().catch(e => { failed = true; console.warn('city:', e && e.message || e); throw e; });
   return asked;
@@ -81,9 +81,9 @@ export const zones = {
   at(x, z) { if (x < BOX[0] || x > BOX[2] || z < BOX[1] || z > BOX[3]) return null; last = [x, z]; return zone; },
   /** the squares round the point last asked about, built */
   async load() {
-    const [x, z] = last, c = await city().catch(() => null); if (!c) return null;
-    // two minutes at the most: a slow machine or line needs more than twelve seconds, and who is not given ground stands there for good. But no longer than he is to stand there: two that ask for squares in two places take them from each other
-    for (let k = 0; k < 6000 && (!c.walk.ready(x, z) || pending(x, z)) && Math.hypot(last[0] - x, last[1] - z) < 30; k++) { c.tick(0, x, z); await new Promise(r => setTimeout(r, 20)); }
+    const c = await city().catch(() => null); if (!c) return null;
+    // two minutes at the most: a slow machine or line needs more than twelve seconds, and who is not given ground stands there for good. Always the squares round where he is to stand by now: two that ask in two places would take them from each other
+    for (let k = 0; k < 6000 && (!c.walk.ready(...last) || pending(...last)); k++) { c.tick(0, ...last); await new Promise(r => setTimeout(r, 20)); }
     zone.loaded = zone.loaded || { counts: {}, tiles: [] }; return zone;
   },
   near() {},

@@ -17,10 +17,10 @@
 
    Shapes and light were made beforehand (data/nbn/: how), one set for each of the three times; nets of what one may walk on lie beside them: the stair leads to the gallery
    upstairs and on to the terrace, the class-rooms and the hall are open. */
-import { NBN, CUT } from '../plots.js';
+import { NBN, NBN03, CUT } from '../plots.js';
 import { DOTS } from './cards.js';
-const state = (from, to, n) => ({ from, to, glow: [n], net: n });
+const state = (from, to, n) => ({ from, to, glow: [n], net: n, ...(from >= 2003 ? { ring: NBN03, lift: 0.012 } : {}) });      // (up to 2002 Đội Cấn before it is a plot of its own, edge to edge; from 2003 on the city draws it, and its ground runs in under this one's)
 export default {
   id: 'truong-nguyen-ba-ngoc', name: 'Trường Tiểu học Nguyễn Bá Ngọc (cơ sở cũ)', at: [-546, -92], reach: 230, own: true, ring: NBN, cut: CUT.NBN, dots: DOTS,
-  states: [state(1990, 2001, 'nbn98'), state(2002, 2011, 'nbn11'), state(2012, 2030, 'nbn14')],
+  states: [state(1990, 2001, 'nbn98'), state(2002, 2002, 'nbn11'), state(2003, 2011, 'nbn11'), state(2012, 2030, 'nbn14')],
 };
