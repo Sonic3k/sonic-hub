@@ -142,6 +142,7 @@ gate 15-19.6 w_gate #2f5f45 @12.3
 131.6-141.2 2/12.4 #b9b2a4 g_glass+g_glass u_board_r                t_flat  b=tin
 141.2-149.9 2/12.8 #cdc0a6 g_glass+g_lattice u_board_b,u_win        t_tin   b=glass
 # the mouth of ngõ 294, 156-170
+clear 169.5-174.5 @20      # (the map has a house in the way in: there is none)
 180.4-184.6 2/12   #d6cda8 g_shop          u_board_y,u_cage         t_tin   b=work
 184.6-187.9 3/15.4 #d7c07a g_shop          u_board_w,u_iron,u_tin   t_tin   b=work
 187.9-190   2/8.8  #8a8f96 g_shop          u_cage,u_alu            t_hip   b=work
