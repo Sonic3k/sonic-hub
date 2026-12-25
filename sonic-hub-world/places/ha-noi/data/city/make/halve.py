@@ -19,6 +19,19 @@ def side(h, b, C, pick):
         if q['mat'] not in mats: mats.append(q['mat'])
         n['mat'] = mats.index(q['mat']); ms.append(n)
     return dict(h, meshes=ms, mats=[h['mats'][i] for i in mats], nv=V), B, {k: np.concatenate(v) if v else np.zeros((0, 3), np.uint8) for k, v in at.items()}
+SOUTH = (6., 50., 73.)                                                                              # (x0, x1, z1: that stretch of the street is the city's now, read off the pictures: ../drawn/van-bao.txt)
+def south(d):
+    """what the set `pho` still had of the houses south of the estate's own ground is taken out of it, piece by piece: what hangs together goes or stays whole. It ends with the blue shop on the west side and the tall
+    house across from it: python3 halve.py folder south"""
+    from scipy.sparse import csr_matrix; from scipy.sparse.csgraph import connected_components
+    h, b = RF.load(d + '/pho.glow'); H = {k: RF.load(f'{d}/pho-{k}.glow') for k in HOURS}; C = {k: RF.dec(H[k][1], h['nv']) for k in HOURS}; n = sum(q['ni'] for q in h['meshes']) // 3
+    def stays(m, q):
+        I = RF.arr(b, q, 'i', np.uint32 if q['nv'] > 65535 else np.uint16, 1, q['ni']).reshape(-1, 3).astype(np.int64); P = RF.points(b, q); u, v = np.unique(np.round(P * 50).astype(np.int64), axis=0, return_inverse=True); J = v.ravel()[I]
+        c = connected_components(csr_matrix((np.ones(2 * len(J)), (np.r_[J[:, 0], J[:, 1]], np.r_[J[:, 1], J[:, 2]])), (len(u), len(u))), False)[1][J[:, 0]]; k = c.max() + 1; lo, hi = np.full((k, 3), 1e9), np.full((k, 3), -1e9)
+        for a in range(3): np.minimum.at(lo, c, P[I[:, a]]); np.maximum.at(hi, c, P[I[:, a]])
+        o = (lo + hi) / 2; long_ = hi[:, 2] - lo[:, 2] > 40; gone = ~long_ & (o[:, 0] > SOUTH[0]) & (o[:, 0] < SOUTH[1]) & (o[:, 2] < SOUTH[2]) & (o[:, 2] > np.where(o[:, 0] > 27, 50.6, 51.9)); return ~gone[c]
+    e, E, ce = side(h, b, C, stays); RF.save(f'{d}/pho.glow', e, E); print('pho', n, '->', sum(q['ni'] for q in e['meshes']) // 3, 'triangles,', os.path.getsize(f'{d}/pho.glow') // 1000, 'kB')
+    for k in HOURS: RF.save(f'{d}/pho-{k}.glow', H[k][0], RF.enc(ce[k])); print('  ', k, os.path.getsize(f'{d}/pho-{k}.glow') // 1000, 'kB')
 def main(d):
     h, b = RF.load(d + '/far.glow'); hs = [k for k in HOURS if os.path.exists(f'{d}/far-{k}.glow')]; H = {k: RF.load(f'{d}/far-{k}.glow') for k in hs}; hs = [k for k in hs if len(H[k][1]) >= 3 * h['nv']]; C = {k: RF.dec(H[k][1], h['nv']) for k in hs}
     east = lambda m, q: (m[:, 0] > EDGE) & (q['node'] < 0)
@@ -28,4 +41,4 @@ def main(d):
     for n, (g, G, c) in dict(far=(a, A, ca), pho=(e, E, ce)).items():
         RF.save(f'{d}/{n}.glow', g, G); print(n, sum(q['ni'] for q in g['meshes']) // 3, 'triangles,', g['nv'], 'corners,', os.path.getsize(f'{d}/{n}.glow') // 1000, 'kB')
         for k in hs: t = H[k][0]; RF.save(f'{d}/{n}-{k}.glow', t if n == 'far' else {q: v for q, v in t.items() if q not in ('eye', 'box', 'white')}, RF.enc(c[k])); print('  ', k, os.path.getsize(f'{d}/{n}-{k}.glow') // 1000, 'kB')
-if __name__ == '__main__': main(sys.argv[1])
+if __name__ == '__main__': (south if sys.argv[2:] == ['south'] else main)(sys.argv[1])

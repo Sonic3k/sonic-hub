@@ -86,8 +86,8 @@ uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror, uCap; uniform v
 centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;
 vec3 glowHere() {
   vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715)); float n = fract(52.9829189 * fract(h.x + h.y));
-#ifndef USE_MAP
-  if (vLm.x <= 0.9999) {      // a plain wall: what is written down goes in 255 steps, in squares sixteen wide, and there they showed. Where the light runs evenly it is read round about as well
+#if !defined( USE_MAP ) || defined( GLOW_EVEN )
+  if (vLm.x <= 0.9999) {      // a plain wall (or pale plaster and white tiles, where the head says even): what is written down goes in 255 steps, in squares sixteen wide, and there they showed. Where the light runs evenly it is read round about as well
     vec2 px = 1.0 / vec2(textureSize(tGlow, 0)); float a = n * 6.2832; vec4 s = vec4(q, 1.0);
     for (int i = 0; i < 8; i++) { vec3 o = texture2D(tGlow, vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)).rgb, d = abs(o - q); s += vec4(o, 1.0) * step(max(d.r, max(d.g, d.b)), 5.0 / 255.0); a += 2.39996; }
     q = s.rgb / s.a;
@@ -157,10 +157,10 @@ export function glow(base, name, o = {}) {
       Object.assign(sh.uniforms, U, { uWhite: WHITE, uCap: CAP, uMirror: z.uMirror, uGlowRef: z.uGlowRef, uEye0: z.uEye0, uBox0: z.uBox0, uBox1: z.uBox1 }); if (d.sway) sh.uniforms.uSway = { value: new THREE.Vector4(...d.sway) };
       const def = d.sway ? '#define GLOW_SWAY\n' : '';
       sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>' + V_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>' + V_BODY);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + F_HEAD).replace('#include <lights_fragment_end>', F_BODY)
+      sh.fragmentShader = (d.even ? '#define GLOW_EVEN\n' : '') + sh.fragmentShader.replace('#include <common>', '#include <common>' + F_HEAD).replace('#include <lights_fragment_end>', F_BODY)
         .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= vColor * vColor;\n#endif');              // a tint is written down as its root, so that dark ones keep their steps
     };
-    m.customProgramCacheKey = () => 'glow' + (d.sway ? 's' : ''); mats.push(m); z.mats.push(m); return m;
+    m.customProgramCacheKey = () => 'glow' + (d.sway ? 's' : '') + (d.even ? 'e' : ''); mats.push(m); z.mats.push(m); return m;
   }
   /** a mesh that spreads wide, cut into squares of so many metres that wear the same numbers: what lies behind one's back is not drawn; and before that into the rooms the place names (o.rooms), so that what lies round a corner is not drawn either */
   function parts(m, size, whole) {
@@ -227,15 +227,18 @@ export function glow(base, name, o = {}) {
     rooms(on) { for (const m of roomed) m.visible = m.userData.rooms.some(r => r < 0 || on[r]); },
     /** how much of its own light it shows (1: all of it) */
     dim(k) { share = k; U.uGlow.value = scale * share; },
-    /** each zone's surroundings: the room as it is now, drawn from its middle (after an hour's light has come). hide: what should not be in the picture */
-    mirror(renderer, scene, hide = []) {
+    /** each zone's surroundings: the room as it is now, drawn from its middle (after an hour's light has come). hide: what should not be in the picture.
+        only: the name of one room: its picture alone is drawn and given back (a render target, the caller's to keep and to put away), for every set that has a part of that room to `wear` */
+    mirror(renderer, scene, hide = [], only = null) {
       const pm = new THREE.PMREMGenerator(renderer), was = hide.map(x => x.visible), tone = renderer.toneMapping, sh = renderer.shadowMap.autoUpdate; hide.forEach(x => { x.visible = false; }); renderer.toneMapping = THREE.NoToneMapping;
-      for (const [id, z] of zones) {
-        if (!(z.uBox1.value.x > z.uBox0.value.x)) continue; const cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.CubeCamera(0.05, 400, cube); cam.position.copy(z.uEye0.value); const k = z.uMirror.value; z.uMirror.value = 0.6; CAP.value = 30 * z.uGlowRef.value; cam.update(renderer, scene); CAP.value = 1e6; z.uMirror.value = k;
-        const rt = pm.fromCubemap(cube.texture); if (z.env) z.env.dispose(); z.env = rt; for (const m of z.mats) { m.envMap = rt.texture; m.needsUpdate = true; } cube.dispose();
+      let one = null; for (const [id, z] of zones) {
+        if (!(z.uBox1.value.x > z.uBox0.value.x) || (only && id !== only)) continue; const cube = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }), cam = new THREE.CubeCamera(0.05, 400, cube); cam.position.copy(z.uEye0.value); const k = z.uMirror.value; z.uMirror.value = 0.6; CAP.value = 30 * z.uGlowRef.value; cam.update(renderer, scene); CAP.value = 1e6; z.uMirror.value = k;
+        const rt = pm.fromCubemap(cube.texture); cube.dispose(); if (only) { one = rt; continue; } if (z.env) z.env.dispose(); z.env = rt; for (const m of z.mats) { m.envMap = rt.texture; m.needsUpdate = true; }
       }
-      hide.forEach((x, i) => { x.visible = was[i]; }); renderer.toneMapping = tone; renderer.shadowMap.autoUpdate = sh; pm.dispose();
+      hide.forEach((x, i) => { x.visible = was[i]; }); renderer.toneMapping = tone; renderer.shadowMap.autoUpdate = sh; pm.dispose(); return one;
     },
+    /** what shines in the room `id` returns this picture of it (one that mirror(…, id) of this set or of another drew) */
+    wear(id, texture) { const z = zones.get(id); if (z) for (const m of z.mats) { if (!m.envMap !== !texture) m.needsUpdate = true; m.envMap = texture; } },
     dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); if (!o.pics) for (const p of pics.values()) p.then(t => t.dispose(), () => {}); if (!o.pages) for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); group.removeFromParent(); },
   };
 }

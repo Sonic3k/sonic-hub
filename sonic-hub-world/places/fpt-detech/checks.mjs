@@ -7,7 +7,7 @@ import { card } from './cards.js';
 import meta from './meta.js';
 
 const results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
-const SETS = { 2009: ['sanh', 'phong', 'lop-2010', 'tren', 'cangtin-2009'], 2012: ['sanh', 'phong', 'bao-ve-2012', 'tren', 'cangtin-2012'] }, B = { x0: -27.4, x1: 33.9, z0: -15.8, z1: 14 }, R = 0.19, STEP = 0.15;
+const SETS = { 2009: ['sanh', 'phong', 'lop-2010', 'tren', 'cangtin-2009'], 2012: ['sanh', 'phong', 'bao-ve-2012', 'tren', 'cangtin-2012'] }, B = { x0: -32.1, x1: 39.2, z0: -35.6, z1: 14 }, R = 0.19, STEP = 0.15;
 
 /* ── on foot: from the way in, in steps of 15 cm, as the walker's own circle goes ── */
 for (const ph of Object.keys(SETS)) {
