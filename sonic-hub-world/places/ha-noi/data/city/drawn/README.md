@@ -79,7 +79,7 @@ that the market house on Đội Cấn was finished in 2013. No shop's name, no t
    kerbs, tiles, painted lines, beds, the feet of poles and trunks are read off it. A picture from the air of the year wanted, laid along the same line, says what was different then.
 3. **The fronts.** Each side laid out upright at the fronts' own distance: from-to, floors, heights, colours, what is at the foot. A corner or anything that stands askew: the same edge looked for in three to five pictures, the rays brought together (`turn=`, `ring=`).
 4. **Beside each other.** The page's own view from the very spot of a picture, next to that picture, every 20 to 40 metres and both ways; by day and evening; then the base year and an early one. What differs is changed in the lines, not in the page.
-5. **A part that is missing** is added to the kit once (`make/mods.py`, `make/st_kit.py`, `make/trees.py`) and then serves the whole city.
+5. **A part that is missing** is added to the kit once (`make/mods.py`, `make/st_kit.py`, `make/trees/`) and then serves the whole city.
 
 ## What the five have besides houses and walls
 

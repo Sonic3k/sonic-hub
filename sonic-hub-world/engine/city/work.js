@@ -269,8 +269,8 @@ export function cityWork(earcut) {
   /* ── single houses known by themselves (S.fronts, by square: { x, z, at: [{ from, n, c, up, g, t, b, k, st }, …] }, resolve() of the region's rules), as they were on the moment's day ── */
   let day = '';
   const stateOf = f => { let q = null; for (const s of f.at) if (!s.from || !day || s.from <= day) q = s; return q; };
-  /** the sort of a pavement, where one is known to have been laid anew (S.laid: { box, own, as, from }): by where it begins */
-  const laidOn = (t, own, at) => { if (own && S.laid) { const x = t.gp[at] / 100 + t.i * TS, z = t.gp[at + 1] / 100 + t.j * TS; for (const q of S.laid) if (q.own === own && (!day || q.from <= day) && x > q.box[0] && z > q.box[1] && x < q.box[2] && z < q.box[3]) return q.as; } return own; };
+  /** the sort of a pavement, where one is known to have been laid anew (S.laid: { box, own, as, from }; own 0: the city's common one): by where it begins */
+  const laidOn = (t, own, at, ty) => { if ((own || ty === 1) && S.laid) { const x = t.gp[at] / 100 + t.i * TS, z = t.gp[at + 1] / 100 + t.j * TS; for (const q of S.laid) if (q.own === own && (!day || q.from <= day) && x > q.box[0] && z > q.box[1] && x < q.box[2] && z < q.box[3]) return q.as; } return own; };
   const tallOf = (kind, n) => (n ? kind.ground + n * kind.floor + kind.top : kind.ground + 0.6);
   /** a square where houses are not as the map has them: some known by themselves, some put in, some left out for a building of its own, some lower in an earlier year (`grew`). { by: house → its state, H: metres every house stands now, side(k, x, z): how high
       the next house stands before that side of house k (0: none does; null: nothing changed near it, the square's own numbers hold) }; null: all is as the map has it */
@@ -535,7 +535,7 @@ export function cityWork(earcut) {
     if (mine) for (const l of mine) if (l[0] === 9 && l.length === 7 && l[3] > 1) coping(...l.slice(1));
     if (mine) for (const [ty, lay, y, edge, w, ...rings] of mine) { if (ty === 9 && rings.length === 2 && edge > 1) continue; const Q = [], Hh = [], ends = []; for (const r of rings) { if (Q.length) Hh.push(Q.length / 2); for (const v_ of r) Q.push(v_ / 100); ends.push(Q.length / 2); } polys.push([ty, Q, ends, w]); sheet(ty, lay, y / 100, edge, Q, Hh, ends); }
     else for (let k = 0, pa = 0, ra = 0; k < t.gt.length; k += 2) {
-      const ty = t.gt[k] & 15, own = laidOn(t, t.gt[k] >> 4, 2 * pa), lay = own ? (own < 5 ? 11 + own : own === 5 ? 6 : 10 + own) : ty, m = t.gt[k + 1], Q = [], Hh = [], ends = []; for (let r = 0; r < m; r++) { if (r) Hh.push(Q.length / 2); const n = t.gn[ra++]; for (let i = 0; i < n; i++) Q.push(t.gp[2 * (pa + i)] / 100, t.gp[2 * (pa + i) + 1] / 100); pa += n; ends.push(Q.length / 2); }
+      const ty = t.gt[k] & 15, own = laidOn(t, t.gt[k] >> 4, 2 * pa, ty), lay = own ? (own < 5 ? 11 + own : own === 5 ? 6 : 10 + own) : ty, m = t.gt[k + 1], Q = [], Hh = [], ends = []; for (let r = 0; r < m; r++) { if (r) Hh.push(Q.length / 2); const n = t.gn[ra++]; for (let i = 0; i < n; i++) Q.push(t.gp[2 * (pa + i)] / 100, t.gp[2 * (pa + i) + 1] / 100); pa += n; ends.push(Q.length / 2); }
       if (ty === 3 && plots.some(q => q.street && inRing(q.street, Q[0] + t.i * TS, Q[1] + t.j * TS))) continue;                                               // (what divides a street that is somebody's own, he brings himself)
       polys.push([ty, Q, ends, ty === 0 || ty === 2 || ty === 7 ? 1 : ty === 1 || ty === 3 || ty === 6 ? 2 : ty === 5 ? 3 : 0]); sheet(ty, lay, RISE[ty], true, Q, Hh, ends);
     }

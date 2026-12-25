@@ -177,7 +177,7 @@ export async function street(C, base) {
       }
       gl_FragColor = vec4(c, 1.0); if (vKind < 3u) { ${END} }
 #ifdef USE_FOG
-      else a *= 1.0 - smoothstep(fogNear, fogFar, vFogDepth);
+      else a *= 1.0 - inHaze(vFogDepth);
 #endif
       gl_FragColor *= a;
     }` });
