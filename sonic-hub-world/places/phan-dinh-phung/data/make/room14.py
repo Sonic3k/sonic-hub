@@ -15,6 +15,9 @@ def shellr(k):
     # the pilaster between the windows and its scroll under the beam
     k.box(xm - .17, Y, RZ0, xm + .17, RC - .36, RZ0 + .10, 'roomw', skip='zyY', lm=20); c = 'roomup#f3ecd0'
     with k.at(xm, 0, RZ0 + .10): prism(k, [(0, RC - .95), (.05, RC - .93), (.07, RC - .70), (.16, RC - .50), (.20, RC - .37), (0, RC - .36)], -.13, .13, c); k.cyl((-.13, RC - .84, .07), (.13, RC - .84, .07), .055, c, n=14)
+    # and its fellow between the doors, a little shallower
+    k.box(xm - .17, Y, RZ1 - .08, xm + .17, RC - .36, RZ1, 'roomw', skip='ZyY', lm=20)
+    with k.at(xm, 0, RZ1 - .08, ry=180): prism(k, [(0, RC - .95), (.05, RC - .93), (.07, RC - .70), (.16, RC - .50), (.20, RC - .37), (0, RC - .36)], -.13, .13, c); k.cyl((-.13, RC - .84, .07), (.13, RC - .84, .07), .055, c, n=14)
     # the plaster moulding over the board: a double line that ends in a scroll at either hand and runs down from it to the platform
     c = 'roomw#f6f0cf'
     with k.at(RX1, 0, 0, ry=-90):                                       # x runs south
@@ -70,11 +73,20 @@ def furnish(k, full=True):
         B = 'pl#202224'; k.box(-.05, -.16, 0, .05, .06, .05, B, r=.01, lm=0); k.tube([(0, -.05, .04), (0, .02, .12), (0, .03, .16)], .022, B, n=7); k.cyl((0, .03, .13), (0, .03, .23), .048, B, n=12); k.tube([(.03, -.16, .02), (.03, -.62, .02)], .003, B, n=3); G = 'me#4a4e50'
         [k.tube([(.215 * q * math.cos(t), .03 + .215 * q * math.sin(t), zz) for t in np.linspace(0, 2 * np.pi, 25)[:-1]], .0045, G, n=4, closed=True, caps=False) for q, zz in ((1, .27), (.62, .325), (.25, .335), (.62, .215))]; [k.tube([(.05 * math.cos(t), .03 + .05 * math.sin(t), .335), (.15 * math.cos(t), .03 + .15 * math.sin(t), .322), (.215 * math.cos(t), .03 + .215 * math.sin(t), .27), (.14 * math.cos(t), .03 + .14 * math.sin(t), .21), (.05 * math.cos(t), .03 + .05 * math.sin(t), .20)], .0024, G, n=3, caps=False) for t in np.linspace(0, 2 * np.pi, 25)[:-1]]
         [k.net(np.array([[(r_ * math.cos(b + u * .8), .03 + r_ * math.sin(b + u * .8), .265 + .02 * u) for u in (-.5, 0, .5)] for r_ in (.03, .11, .18)]), 'pl#2e3234', two=True, lm=0) for b in (0, 2.09, 4.19)]
-    k.box(xm - .16, Y + 2.72, RZ0 + .101, xm + .16, Y + 3.02, RZ0 + .30, 'pl#1b1c1e', r=.01, lm=0); k.box(xm - .14, Y + 2.74, RZ0 + .30, xm + .14, Y + 3.0, RZ0 + .305, 'mt#2c2d2e', skip='z', lm=0); k.box(RX0 + .001, Y + 1.5, RZ0 + 4.6, RX0 + .06, Y + 2.0, RZ0 + 4.98, 'pl#d9d6ca', lm=0); k.box(RX0 + .001, Y + 1.45, RZ0 + 2.2, RX0 + .006, Y + 1.95, RZ0 + 2.56, 'pa#efeade', lm=0)
-    with k.at(ctr(R14[1]) - 1.15, 0, RZ1, ry=180): k.box(-.19, Y + 1.45, 0, .19, Y + 1.98, .018, 'mt#2a2422', lm=0); k.box(-.17, Y + 1.47, .018, .17, Y + 1.96, .020, 'pa#eeece4', skip='z', lm=0); [k.box(-.13, Y + 1.90 - q * .045, .020, -.13 + (.26 if q % 4 else .16), Y + 1.908 - q * .045, .0205, 'mt#6d7078', skip='z', lm=0) for q in range(9)]
-    with k.at(RX1, 0, RZ1 - .50, ry=-90): k.box(-.17, Y + 1.32, 0, .17, Y + 1.41, .03, 'pl#dcd8c8', r=.004, lm=0); [k.box(-.14 + q * .058, Y + 1.345, .03, -.11 + q * .058, Y + 1.385, .038, 'pl#c2bca8', lm=0) for q in range(5)]
-    with k.at(RX1 - .32, Y, RZ1 - .30): k.lathe([(1e-3, 0), (.13, 0), (.15, .30), (.155, .31), (.14, .30), (.12, .02), (1e-3, .02)], 'pl#b8302a', 16)
-    with k.at(RX1 - .26, Y, RZ1 - .72): k.lathe([(1e-3, 0), (.125, .01), (.132, .05), (.132, .30), (.12, .34), (.05, .40), (.028, .43), (.028, .47)], 'bottle', 18)
+    k.box(xm - .16, Y + 2.72, RZ0 + .101, xm + .16, Y + 3.02, RZ0 + .30, 'pl#1b1c1e', r=.01, lm=0); k.box(xm - .14, Y + 2.74, RZ0 + .30, xm + .14, Y + 3.0, RZ0 + .305, 'mt#2c2d2e', skip='z', lm=0); k.quad((RX0 + .003, Y + .98, RZ0 + 3.06), (RX0 + .003, Y + .98, RZ0 + 2.93), (RX0 + .003, Y + 1.11, RZ0 + 2.93), (RX0 + .003, Y + 1.11, RZ0 + 3.06), 'heart2', [(0, 0), (1, 0), (1, 1), (0, 1)], 60)      # the class's sign on the bare plaster at the back (the page shows it in the spring of 2008 only)
+    with k.at(xm, 0, RZ1 - .08, ry=180): k.box(-.16, Y + 2.72, 0, .16, Y + 3.02, .20, 'pl#1b1c1e', r=.01, lm=0); k.box(-.14, Y + 2.74, .20, .14, Y + 3.0, .205, 'mt#2c2d2e', skip='z', lm=0); k.tube([(.10, Y + 2.72, .012), (.11, Y + 1.9, .010), (.10, Y + 1.0, .010), (.10, Y + .10, .010)], .004, 'pl#c9c4b4', n=4)
+    with k.at(ctr(R14[1]) - 1.42, 0, RZ1, ry=180): frame(k, -.235, Y + 1.36, .235, Y + 1.94, .032, .014, 'mt#b4b1a6', .014); k.box(-.205, Y + 1.39, .004, .205, Y + 1.91, .018, 'mt#d8d6cc', skip='zZ', lm=0); pic(k, -.205, Y + 1.39, .205, Y + 1.91, 'fusebox', .018, 40)      # the steel cupboard of the fuses, let into the wall between that pilaster and the nearer door
+    # the corner by the door: a barrel of drinking water on a stand of bent steel, a red bucket before it, a basket of wire on the wall for the cups (10/5/2008, 07:48; 14/5/2008)
+    w = 'me#b9bcbc'
+    with k.at(RX1, 0, RZ1 - .78, ry=-90):
+        for y, z in ((1.78, .012), (1.78, .11), (1.87, .012), (1.87, .11), (1.825, .11)): k.tube([(-.27, Y + y, z), (.27, Y + y, z)], .0032, w, n=4)
+        for x in np.linspace(-.27, .27, 19): k.tube([(x, Y + 1.87, .11), (x, Y + 1.78, .11), (x, Y + 1.78, .012), (x, Y + 1.87, .012)], .0018, w, n=3)
+    with k.at(RX1 - .27, Y, RZ1 - .80):
+        ring = lambda r, y, t: k.tube([(r * math.cos(a), y, r * math.sin(a)) for a in np.linspace(0, 2 * np.pi, 19)[:-1]], t, w, n=5, closed=True, caps=False); ring(.150, .70, .008); ring(.150, .60, .005); ring(.158, .16, .005)
+        for a in (.5, 2.07, 3.64, 5.21): c_, s_ = math.cos(a), math.sin(a); k.tube([(.150 * c_, .70, .150 * s_), (.150 * c_, .45, .150 * s_), (.165 * c_, .12, .165 * s_), (.205 * c_, .008, .205 * s_)], .008, w, n=6)
+        k.lathe([(1e-3, .705), (.125, .712), (.133, .75), (.133, .99), (.122, 1.035), (.05, 1.095), (.028, 1.12), (.028, 1.17), (1e-3, 1.172)], 'bottle', 18)
+    with k.at(RX1 - .50, Y, RZ1 - .97):
+        k.lathe([(1e-3, 0), (.10, 0), (.135, .27), (.142, .275), (.142, .285), (.128, .28), (.095, .02), (1e-3, .02)], 'pl#c42f2a', 16); k.tube([(-.136 * math.cos(a), .27 + .13 * math.sin(a), .03 * math.sin(a)) for a in np.linspace(0, np.pi, 11)], .005, 'pl#d9b23a', n=5)
 def ell_bag(k, x, y, z, c):
     """a school bag thrown on a table"""
     m = 'cl#' + c; d = 'cl#' + ''.join('%02x' % int(int(c[q:q + 2], 16) * .62) for q in (0, 2, 4))

@@ -22,7 +22,8 @@ The plan's axes run along the main building, whose front looks 12.2° west of so
 | the second floor's corridor: 2.9 m wide, white tiles with black bands, square openings 1.45 × 2.68 m, the one at its west end as wide | photographs of 8/3, 12/5 and 19/5/2008 | ± 10 cm |
 | what stands in it: the classrooms' doors 1.5 m wide and 3.5 m high with their lights, heads level with the windows'; flat arches at the stairs' hall (2.0 m wide, 3.4 high), before the tenth bay and before the last (1.7 and 3.2), the last one shut with a glazed door; a lamp in every other bay; a low bench under the west window | the photograph of 12/5/2008, 07:54, along it, its camera solved from seven windows and six piers with every bay counted, and the one toward the west | arches ± 10 cm, doors ± 10 cm; which bay: sure for the first two, one bay either way for the last |
 | the front's parts: louvred heads 78 cm deep over the openings, rails 50 cm high half-way out, brick heads on white blocks, consoles 84 cm apart, the arcade's arches 3.14 m wide springing at 3.60 and rising to 4.20 m, its parapet of seven pierced blocks (two, three, two) | the photographs of 12/5/2008, 11:54, one of them square on | ± 5 cm |
-| room 14: two bays, 7 m deep, platform 30 cm high at the east end, two windows to the north | photographs of 8/3, 13/5 and 19/5/2008 | ± 20 cm |
+| room 14: two bays, 7 m deep, platform 30 cm high at the east end, two windows to the north, its back wall bare | photographs of 8/3, 13/5 and 19/5/2008 | ± 20 cm |
+| on its corridor side, between the two doors: a shallow pilaster 34 cm broad in the middle, a loudspeaker high on it as on the one between the windows; a steel cupboard for the fuses, 47 × 58 cm, let into the wall 45 cm from the nearer door | photographs of 8/3 (11:11), 10/5 (10:35) and 13/5/2008 | ± 15 cm |
 | east building: bays of 4.4 m, floors at 0.30, 3.85, 7.56 m | the yard's picture, photographs of 19/3/2005 and 14/5/2008 | ± 15 cm |
 | the trunks | the yard's picture (2021), then the photographs whose cameras were solved (below), which moved a dozen of them, made one out of three and gave the great one its girth | ± 40 cm |
 | the ball court: a standard one, 28 by 15 m, its circles 3.6 m across, its arcs of 6.25 m, lanes that widen to the end lines; its two boards 1.75 m wide, 25.6 m apart, each on two bent pipes with one strut behind | the photograph of 10/9/2006 down the court: from the near circle to the middle 8.1 m and on to the far ring 12.3 m, by the book 8.2 and 12.4. So the court is the ruler for the whole south half of the yard | ± 20 cm |
@@ -104,6 +105,7 @@ college's plate; the board with this school's name hangs there from the last str
 - After 2009, that the ground was paved like the yard as far as the hall and the new house, and bare earth behind them.
 - How one got to the bicycles once the hoardings stood: here an opening between the green sheets and the yellow wall, and from it a lane between two rows of grey ones.
 - The wall under the roof's end beyond the last arch, and the low one between it and the east house.
+- What burns in the evening: room 14's tubes are where the photographs have them; those in the corridor, over the door of the stairs' hall and over their landing are a guess, no picture having been taken there after dark.
 - What shuts the walks under the east house's arches at their ends (plain walls, a door in the one by the main building), and the short bit of front between that house's two parts.
 - Since when the traffic rules hung: they are in the photograph of 12/5/2008 and not in that of 10/9/2006, so they hang in the third stretch only.
 - How the walls round the bicycles ran, the iron door in the south one, the grey houses to its east; the walls and windows of the college's houses, whose roofs are in the pictures from the air.
@@ -111,5 +113,6 @@ college's plate; the board with this school's name hangs there from the last str
 - What stood about the yard after 2009: the benches, pots and motorbikes of 2008 stay, the boards, the flags and the pick-up go.
 - The gate before 2009 seen from the street, the main building's back on the first and third floors, the houses across Cửa Bắc.
 - Which bays room 14 has (the sixth and seventh from the west end): from the view down on the court out of the corridor's window before its door.
-- The words on the notice boards and the scribbles on the blackboard are drawn, not copied; the stall's goods and the bicycles carry no maker's name. The badge over the entrance is a plain blue book with the
+- What was chalked on the blackboard on 19/5/2008 is drawn again after four photographs of it, without the names of who signed. The sign of the class in blue ink on the back wall is of 13/5/2008; where on that wall it stood is a guess, and so is the height of the loudspeaker on the corridor side.
+- The words on the notice boards are drawn, not copied; the stall's goods and the bicycles carry no maker's name. The badge over the entrance is a plain blue book with the
   school's name, not the school's emblem. No person is drawn, and no portrait: the bust is a plain one.

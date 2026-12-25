@@ -91,8 +91,8 @@ export default {
     film(renderer, true);
     let gone = false, hour = ctx.hour, stale = false, eye = 1, seen = Promise.resolve(), up = false;
     const sets = names.map(n => ({ n, g: glow(base, n, { hour, quiet: true, cells: n === 'trong' ? 0 : SPARE ? 22 : 30 }) })), inner = sets.find(s => s.n === 'trong'), bikes = sets.find(s => s.n === 'xe'); for (const s of sets) { s.g.group.visible = false; scene.add(s.g.group); }
-    /* what differs only by a picture: the two posters by the stage, what is chalked on the board */
-    const dress = () => { const L = new THREE.TextureLoader(), load = (f, m) => L.load(base + f + '.webp', t => { if (gone) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }); for (const s of sets) for (const m of s.g.mats) { const q = m.userData.glow.id; if (POSTERS[id][q]) load(POSTERS[id][q], m); if (q === 'board' && BOARD[id] !== 'board') { m.map = null; m.color.set('#234b41'); m.needsUpdate = true; } } };
+    /* what differs only by a picture: the two posters by the stage, what is chalked on the board, the class's sign on the wall at the back */
+    const dress = () => { const L = new THREE.TextureLoader(), load = (f, m) => L.load(base + f + '.webp', t => { if (gone) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }); for (const s of sets) for (const m of s.g.mats) { const q = m.userData.glow.id; if (POSTERS[id][q]) load(POSTERS[id][q], m); if (q === 'board' && BOARD[id] !== 'board') { m.map = null; m.color.set('#234b41'); m.needsUpdate = true; } if (q === 'heart2') m.visible = BOARD[id] === 'board'; } };
     const fans = [], panes = [];
     function show() {
       seen = Promise.all(sets.map(s => s.g.built.then(() => s.g.setHour(hour)))).then(() => {

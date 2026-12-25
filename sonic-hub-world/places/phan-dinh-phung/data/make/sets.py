@@ -12,10 +12,10 @@ def trong():
         if n == 'steppic': q = (N[:, 2] > .9) & (np.abs(P[:, 2] + 8.04) < 5e-3); P[q, 2] += .003
     return k
 def lamps(k):
-    """a tube in the corridor by the stairs, one before the room, one half-way: what burns there in the evening"""
+    """a tube in the corridor by the stairs, one before the room, one half-way, one over the door of the stairs' hall and one over their landing: what burns there in the evening (which of them did is a guess)"""
     for i in (2, 5, 9, 14):
         x, z, y = A.ctr(i), (A.ZP + A.ZC) / 2, A.L2 + 3.90; k.box(x - .62, y, z - .03, x + .62, y + .05, z + .03, 'pl#e9e9e4', lm=0); k.cyl((x - .59, y - .02, z), (x + .59, y - .02, z), .016, 'tubek', n=8, caps=False); k.lamp('tubek', 2, (x - .59, y - .03, z), (1.18, 0, 0), r=.019)
-    k.lamp('tubek', 0, (A.ctr(0), A.L1 + 3.9, -2.0), r=.05)
+    for x, y, z, s in (((A.D0[0] + A.D0[1]) / 2, A.L1 + 3.55, A.ZC, -1), (3.0, 5.36, A.ZB, 1)): a, b = sorted((z + s * .004, z + s * .06)); k.box(x - .62, y, a, x + .62, y + .05, b, 'pl#e9e9e4', lm=0); k.cyl((x - .59, y - .02, z + s * .034), (x + .59, y - .02, z + s * .034), .016, 'tubek', n=8, caps=False); k.lamp('tubek', 2, (x - .59, y - .03, z + s * .036), (1.18, 0, 0), r=.019)
 def xua():
     k = Kit(seed=11); B.row(k); B.shackN(k); B.gate(k); B.canopy(k); B.B(k); B.westwall(k); Y.xuathings(k); B.bikecourt(k); B.college(k, 'south'); B.streetwall(k, 'old'); gatelamp(k); A.hallface(k); return k
 def xe():

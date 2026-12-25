@@ -12,7 +12,7 @@ export const notes = {
     ['ul', [
       'Dãy nhà chính: vòm, đầu cột, băng gạch đỏ, tay đỡ mái, cửa sổ, lan can hoa sắt, gạch hiên và gạch hành lang.',
       'Hành lang tầng hai: cửa lớp cao ngang mép trên cửa sổ, vòm ở giữa nhà, cửa kính đóng ở đầu phía đông, ghế băng dưới cửa sổ phía tây.',
-      'Phòng 14: bảng, bục, bàn giáo viên, cửa sổ hai lớp cánh, quạt trần, sàn gỗ, bàn ghế.',
+      'Phòng 14: bảng, bục, bàn giáo viên, cửa sổ hai lớp cánh, quạt trần, sàn gỗ, bàn ghế, tủ điện sắt và hai chiếc loa trên hai trụ tường.',
       'Dãy lớp mái ngói, bức tường vàng có lỗ thông gió, dãy nhà dọc Cửa Bắc với mảng ngói xô, hàng quà, mái vòm xanh cạnh cổng, tượng và cột cờ, tôn quây và bảng luật giao thông năm 2008.',
       'Cầu thang đầu nhà phía tây: 33 bậc, song sắt, cửa song tròn ra sân, cửa xếp khóa dưới chân nhịp trên.',
       'Chỗ để xe đạp: tường gạch bong vữa, biển từng lớp, xe, nhà vệ sinh cạnh đó.',
@@ -58,8 +58,8 @@ export function card(id, { hour, phase }) {
     case 'cua-sau': return { title: 'Phía phố Phan Đình Phùng', body: [['p', 'Bên kia bức tường hồi đó chưa là đất của trường. Mấy dãy nhà ngói và khu vườn ra tới phố Phan Đình Phùng thuộc trường Sư phạm Mẫu giáo.'], ['p', 'Phía ấy về với trường trong quãng 2009–2012, rồi mới có cổng 30 Phan Đình Phùng.'], ['p', 'Cánh cửa sắt ở đây là đoán.', 'dim']] };
     case 'cong-pdp': return { title: 'Cổng 30 Phan Đình Phùng', body: [['p', 'Cổng mới của trường, trên có bảng tên. Đất phía này trước thuộc trường Sư phạm Mẫu giáo.'], ['p', 'Hình cổng theo ảnh đi đường tháng 1/2017. Mở từ tháng nào thì chưa rõ.', 'dim']] };
     case 'phia-nam': { const [t, s] = SOUTH[p]; return { title: t, body: [['p', s]] }; }
-    case 'bang': return { title: 'Bảng phòng 14', body: [['p', p === 'k08' ? 'Bảng vẽ kín chữ và hình buổi cuối cùng của 12C2, 19/5/2008. Nét phấn ở đây vẽ lại, không chép từng chữ trong ảnh.' : 'Bảng xanh khung nhôm trên bục lát gạch trắng, phía trên có đường chỉ thạch cao cuốn hai đầu.']] };
-    case 'ban-hoc': return { title: 'Bàn ghế', body: [['p', 'Mặt gỗ dán vàng, chân sắt sơn xám, ghế băng rời. Sàn là ván gỗ sẫm.'], ['p', 'Ngày 8/3/2008 cả lớp kê bàn thành vòng quanh phòng, thắp nến và thả bóng bay.', 'dim']] };
+    case 'bang': return { title: 'Bảng phòng 14', body: [['p', p === 'k08' ? 'Bảng vẽ kín buổi cuối cùng của 12C2, 19/5/2008: số 2 hình trái tim của lớp ở giữa, bên cạnh là số 2 đội vương miện, chữ C2 như ngọn lửa, con thỏ và con gà đeo kính. Nét phấn ở đây vẽ lại theo ảnh, bỏ tên những người đã ký.' : 'Bảng xanh khung nhôm trên bục lát gạch trắng, phía trên có đường chỉ thạch cao cuốn hai đầu.']] };
+    case 'ban-hoc': return { title: 'Bàn ghế', body: [['p', 'Mặt gỗ dán vàng, chân sắt sơn xám, ghế băng rời. Sàn là ván gỗ sẫm.'], ['p', 'Ngày 8/3/2008 cả lớp kê bàn thành vòng quanh phòng, thắp nến và thả bóng bay.', 'dim'], ...(p === 'k08' ? [['p', 'Trên tường cuối lớp có số 2 hình trái tim vẽ bằng bút xanh, theo ảnh ngày 13/5/2008. Vẽ ở quãng nào của bức tường thì đoán.', 'dim']] : [])] };
     case 'cua-so-lop': return { title: 'Cửa sổ phòng 14', body: [['p', 'Ngoài là cánh chớp gỗ nâu, trong là cánh kính. Nhìn thẳng sang tường vàng của trường Nguyễn Tri Phương.']] };
     case 'bien-lop': return { title: '12C2 · 14 · 11D3', body: [['p', 'Biển nhựa trên cửa phòng 14: một phòng chia cho hai lớp.'], ['p', 'Theo ảnh ngày 12/5/2008.', 'dim']] };
     case 'hanh-lang': return { title: 'Hành lang tầng hai', body: [['p', 'Gạch trắng viền đen chạy suốt dãy nhà, chân tường tróc vôi. Cửa sổ phía nam không có cánh, đứng tựa lan can là nhìn thấy cả sân.']] };
