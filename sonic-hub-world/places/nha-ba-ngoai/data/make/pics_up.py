@@ -91,7 +91,7 @@ def rugdark():
     save('rugdark', woven(arr(s), .09, 2, 44), 80)
 def reedmat():
     """a mat of split reed gone brown with use: bands across it, plum at their edges, in them blocks of red and ochre and short dark dashes by turns"""
-    W, H = 1024, 512; a = np.full((H, W, 3), (74, 122, 162), np.float32); r = rs(451); a *= (1 + .09 * np.repeat(r.normal(0, 1, (H, 1)), W, 1) + .05 * cv2.GaussianBlur(r.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 8, sigmaY=.6) * 6)[..., None]
+    W, H = 1024, 512; a = np.full((H, W, 3), (62, 108, 160), np.float32); r = rs(451); a *= (1 + .09 * np.repeat(r.normal(0, 1, (H, 1)), W, 1) + .05 * cv2.GaussianBlur(r.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 8, sigmaY=.6) * 6)[..., None]
     C = {k: np.array(hx(v))[::-1] * 255 for k, v in dict(plum='#41202c', red='#8c2f28', ochre='#bd7a2c', dark='#2c3426').items()}; put = lambda b, y0, y1, x0, x1, c, k=.80: b.__setitem__((slice(y0, y1), slice(x0, x1)), b[y0:y1, x0:x1] * (1 - k) + C[c] * k)
     for x0 in (96, 480, 864):
         w = 100; b = a[:, x0 - w // 2:x0 + w // 2]; put(b, 0, H, 0, 17, 'plum'); put(b, 0, H, w - 17, w, 'plum')

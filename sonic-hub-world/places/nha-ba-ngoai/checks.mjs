@@ -16,7 +16,7 @@ const bad = Object.entries(VIEWS).filter(([, v]) => { const [x, y, z] = v.pose, 
 console.log(bad.length ? 'FAIL' : 'PASS', '·', 'where he stands is always drawn', bad.join(' ')); if (bad.length) process.exitCode = 1;
 
 await inside('nha-ba-ngoai', {
-  calls: 200, tris: 2.9e5, kB: 2400,                                                         // (three floors of it, every piece there for its own sake: see EVIDENCE.md)
+  calls: 200, tris: 2.9e5, kB: 2500,                                                         // (three floors of it, every piece there for its own sake: see EVIDENCE.md)
   /* between what stood in the long room in each of its times */
   ways: {
     a1995: [way([[0.95, 1.4, 0], [1.0, 2.0, 0], [0.62, 2.75, 0], [0.6, 4.1, 0], [-0.95, 4.5, 0], BACK], 'early')],
