@@ -90,13 +90,14 @@ def rugdark():
             x, y = 132 + i * 84, 122 + j * 90; c.set_source_rgb(*hx(('#77605e', '#6a6e78', '#7d766c')[(i + j) % 3])); c.move_to(x, y - 34); c.line_to(x + 36, y); c.line_to(x, y + 34); c.line_to(x - 36, y); c.close_path(); c.fill(); c.set_source_rgb(*hx('#a09890')); c.set_line_width(2.4); c.move_to(x, y - 22); c.line_to(x + 23, y); c.line_to(x, y + 22); c.line_to(x - 23, y); c.close_path(); c.stroke(); bloom(c, x, y, 13, ('#a07a78', '#6a3a40'), '#c0b8a8', 5, i + j, 1)
     save('rugdark', woven(arr(s), .09, 2, 44), 80)
 def reedmat():
-    """a mat of split reed: bands of plum and green checks run across it"""
-    W, H = 1024, 512; a = np.full((H, W, 3), (92, 142, 172), np.float32); r = rs(451); a *= (1 + .10 * np.repeat(r.normal(0, 1, (H, 1)), W, 1) + .05 * cv2.GaussianBlur(r.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 8, sigmaY=.6) * 6)[..., None]
+    """a mat of split reed gone brown with use: bands across it, plum at their edges, in them blocks of red and ochre and short dark dashes by turns"""
+    W, H = 1024, 512; a = np.full((H, W, 3), (74, 122, 162), np.float32); r = rs(451); a *= (1 + .09 * np.repeat(r.normal(0, 1, (H, 1)), W, 1) + .05 * cv2.GaussianBlur(r.normal(0, 1, (H, W)).astype(np.float32), (0, 0), 8, sigmaY=.6) * 6)[..., None]
+    C = {k: np.array(hx(v))[::-1] * 255 for k, v in dict(plum='#41202c', red='#8c2f28', ochre='#bd7a2c', dark='#2c3426').items()}; put = lambda b, y0, y1, x0, x1, c, k=.80: b.__setitem__((slice(y0, y1), slice(x0, x1)), b[y0:y1, x0:x1] * (1 - k) + C[c] * k)
     for x0 in (96, 480, 864):
-        w = 96; b = a[:, x0 - w // 2:x0 + w // 2]; m = np.array(hx('#5a2a3c'))[::-1] * 255; b[:, :16] = b[:, :16] * .25 + m * .75; b[:, -16:] = b[:, -16:] * .25 + m * .75
-        for i in range(0, H, 8):
-            for k, j in enumerate(range(20, w - 20, 8)):
-                if (i // 8 + k) % 3: col = np.array(hx(('#5f7a3a', '#a8502c', '#c98a2e')[(i // 24 + k // 2) % 3]))[::-1] * 255; b[i:i + 8, j:j + 8] = b[i:i + 8, j:j + 8] * .35 + col * .65
+        w = 100; b = a[:, x0 - w // 2:x0 + w // 2]; put(b, 0, H, 0, 17, 'plum'); put(b, 0, H, w - 17, w, 'plum')
+        for n, y in enumerate(range(0, H, 7)):
+            put(b, y, y + 7, 39, 61, 'red' if n % 4 < 2 else 'ochre', .78)
+            for u, v, o in ((17, 39, 0), (61, 83, 2)): put(b, y, y + 7, u, v, 'ochre', .62) if (n + o) % 4 < 2 else [put(b, y, y + 3, q, q + 8, 'dark', .85) for q in range(u, v - 6, 11)]
     xx = np.arange(W); a *= (1 - .16 * (xx % 7 == 0))[None, :, None]; save('reedmat', a.clip(0, 255).astype(np.uint8), 80)
 def kinhhoa():
     """window glass pressed with a fine square net and pale flowers: it lets the day through and no shapes"""
