@@ -58,13 +58,13 @@ New Year 2012 beside the roses of New Year 2013.
 - The desk by the doors in 2004; the computer of 1999, its make and place; in 1999 the dining table stands a little further back than in the pictures, so that one can walk past the computer.
 - Food follows the pictures of meals in kind, not in number.
 - The hours: no picture says how the light of an ordinary morning or late afternoon lay in the house. The sky is that of Vạn Bảo with less blue in it (`look_house.py`), as over the middle of the town; the tubes burn by day too,
-  as in nearly every picture.
+  as in nearly every picture, but for the two bedrooms of the second floor in the morning: at noon on 3/1/2016 the long one had only the light of its balcony.
 
 ## What is not shown
 
 No faces: photographs in frames are drawn as blurred groups. No letters of a brand, no number plate, no name on a calendar. No altar pictures. The garden on the wall is a garden built in three dimensions and
-rendered (`garden_wall.py`), not the picture itself; calendars, frames, stitched pictures, iron, tiles and cloth are drawn by `pics.py`, `pics_more.py`
-and `pics_up.py`, and so are the fish on the children's television and the china cats on top of it.
+rendered (`garden_wall.py`), not the picture itself; calendars, frames, stitched pictures, iron, tiles, cloth and the fish on
+the children's television are drawn by `pics.py`, `pics_more.py` and `pics_up.py`.
 
 ## Shapes and light
 
