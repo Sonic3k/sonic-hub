@@ -883,7 +883,8 @@ further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs 
   balconies from outside), `lower` (floors 4 to 1) and last `xe`. The flat's page does without `home` and `lower`. In the world the
   flat borrows what is there (`around()`). A seventh, `ngo`, is the way to the block behind (below); it is fetched only from the street.
 - **Only what shows from where he stands is drawn.** Down on the ground a corner hides most of what lies round it. Rays sent out beforehand from every three metres of the ground he can walk on say what is seen
-  from there (`data/city/make/sight.py` → `sight-table.js`, read by `sight.js`); `far`, `pho`, `ngo` and `home` are cut into a few rooms by it, and of those only the ones that show are drawn. What the table does
+  from there (`data/city/make/sight.py` → `sight-table.js`, read by `sight.js`); `far`, `pho`, `ngo` and `home` are cut into a few rooms by it, and of those only the ones that show are drawn; how
+  they are cut is weighed by what a frame costs, so that the heaviest views (the mouth of the lane, the street before the house) gain most. What the table does
   not know is drawn. The same table says from where the pieces of the city made anew for other years show (Liễu Giai lies 200 m off, behind the houses: *A street in other years*, below), so that they are not drawn
   for nothing either. No picture changes by it. **Whenever one of those sets is made anew, or such a piece near here, the table is too**: it is the last step (`sight.py`, three minutes).
 - **What goes by**: `xe` holds motorbikes with their riders and a bicycle, each a part of kind `ride` with its pace and its lane;
