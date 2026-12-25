@@ -950,7 +950,7 @@
         { "id": "dai-trung", "name": "sân Nhập Đạo", "foot": [2041.0, -228.0, 353], "car": null, "src": "half way up the first court, looking at Đại Trung Môn" },
         { "id": "khue-van-cac", "name": "trước Khuê Văn Các", "foot": [2034.2, -285.6, 353], "car": null, "src": "the second court, 25 m before Khuê Văn Các" },
         { "id": "gieng-thien-quang", "name": "bờ giếng Thiên Quang", "foot": [2011.7, -352.0, 143], "car": null, "src": "the north-west corner of the well, looking back over the water at Khuê Văn Các" },
-        { "id": "bia-tien-si", "name": "nhà bia tiến sĩ", "foot": [2008.2, -332.2, 255], "car": null, "src": "between the well and the western stele houses, looking at the rows of stelae" },
+        { "id": "bia-tien-si", "name": "nhà bia tiến sĩ", "foot": [2048.8, -320.6, 27], "car": null, "src": "before the eastern stele houses, by the red ropes, looking along the front row of stelae" },
         { "id": "san-dai-bai", "name": "sân Đại Bái", "foot": [2023.6, -366.9, 353], "car": null, "src": "inside Đại Thành Môn, looking at Đại Bái Đường" },
         { "id": "dai-bai-duong", "name": "trong Đại Bái Đường", "foot": [2020.4, -391.6, 353], "car": null, "src": "inside the first hall, between the two bronze cranes, looking at the altar" },
         { "id": "thuong-dien", "name": "trong Thượng Điện", "foot": [2018.8, -404.9, 353], "car": null, "src": "inside the sanctuary's middle doors, before Confucius" },

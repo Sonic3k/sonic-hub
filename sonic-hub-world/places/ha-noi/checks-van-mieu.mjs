@@ -69,6 +69,11 @@ const ready = page => page.evaluate(async () => { const W = window.__world, nap 
   ok('a frame costs what it may, at every spot, hour and both ways', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris, `${worst.calls} calls (${worst.at}), ${Math.round(worst.tris / 1000)}k triangles`);
   const bad = [...new Set(logs)].filter(l => !/DevTools|GPU stall|swiftshader/i.test(l)); ok('nothing went wrong on the page', !bad.length, bad.slice(0, 3).join(' | ').slice(0, 300)); await page.close();
 }
+/* ── an address that names an upper floor: its net comes after him (not ready(): Hồ Văn lies too far from there to come) ── */
+{
+  const { page } = await open({ width: 480, height: 270 }, false, { query: '?at=2013-06-09T09:00&to=van-mieu&spot=gac-hau-duong' }); await page.waitForFunction(() => window.__world && window.__world.kind === 'world', null, { timeout: 90000 });
+  const [up, feet] = await page.evaluate(async () => { const W = window.__world, nap = ms => new Promise(r => setTimeout(r, ms)); W.pause(true); let i = 0; for (; i < 1500; i++) { W.step(0.03); await nap(16); if (W.site('van-mieu').state === 'here' && !document.getElementById('fade').classList.contains('on')) break; } for (let k = 0; k < 4; k++) W.step(0.03); return [i < 1500, W.foot().feet]; }); ok('whoever comes from elsewhere to the upper floor stands on the upper floor', up && Math.abs(feet + 8.85) < 0.2, `feet at ${feet.toFixed(2)}`); await page.close();
+}
 /* ── a telephone ── */
 {
   const { page, logs } = await open({ width: 390, height: 844 }, true, { query: '?at=2018-10-06T09:00&to=van-mieu' }); await page.waitForFunction(() => window.__world && window.__world.kind === 'world', null, { timeout: 90000 });
