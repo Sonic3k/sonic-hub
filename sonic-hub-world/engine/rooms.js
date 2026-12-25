@@ -34,12 +34,12 @@ export function rooms(o) {
       for (const [k, [x, y, z, r]] of Object.entries(o.dots(ph, ctx))) ctx.hot.push({ id: k === (o.way || 'cua') && ctx.entered ? 'ra-ngoai' : k, pos: [x, y, z], r });
       const own = o.more ? o.more({ scene, shared, ctx, renderer, phase: ph, set: g }) || {} : {};
       const show = () => { const at = hour; return Promise.all([g.built, own.ready]).then(() => g.setHour(at)).then(() => { if (gone || at !== hour) return; g.group.visible = true; stands = true; stale = true; }).catch(e => { if (!gone) console.warn('the rooms did not come:', (e && e.message) || e); }); };
-      let seen = show(); const d = new THREE.Vector3(), was = new THREE.Vector3(1e9, 0, 0);
-      /** how open the eye is where he stands and looks: each room toward each wind, as the hour's light says; it takes a moment to get used to another room */
+      let seen = show(); const d = new THREE.Vector3(), was = new THREE.Vector3(1e9, 0, 0), white = new THREE.Vector3(1, 1, 1);
+      /** how open the eye is where he stands and looks: each room toward each wind, as the hour's light says, and what it takes for white there; it takes a moment to get used to another room */
       function open(dt, cam) {
         const all = g.eyes, e = all && all[o.room(cam.position.x, cam.position.y, cam.position.z)]; if (!e) return; if (all !== seenBy) { seenBy = all; was.x = 1e9; }
         cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0));
-        const jump = was.distanceTo(cam.position) > 0.6; eye = jump ? k : eye * Math.pow(k / eye, 1 - Math.exp(-dt * (o.speed || 2.2))); was.copy(cam.position); renderer.toneMappingExposure = o.dim ? eye * o.dim(o.room(cam.position.x, cam.position.y, cam.position.z), hour, ph) : eye;
+        const jump = was.distanceTo(cam.position) > 0.6, soon = 1 - Math.exp(-dt * (o.speed || 2.2)); eye = jump ? k : eye * Math.pow(k / eye, soon); const [r, v, b] = (g.whites || {})[o.room(cam.position.x, cam.position.y, cam.position.z)] || [1, 1, 1]; white.set(r, v, b); if (jump) WHITE.value.copy(white); else WHITE.value.lerp(white, soon); was.copy(cam.position); renderer.toneMappingExposure = o.dim ? eye * o.dim(o.room(cam.position.x, cam.position.y, cam.position.z), hour, ph) : eye;
       }
       return {
         loaded: seen, get waiting() { return !stands; }, get set() { return g; },

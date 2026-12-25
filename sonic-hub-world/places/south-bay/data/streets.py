@@ -1305,6 +1305,15 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if simple(k2 + b2):
                     kerb, back = k2, b2; audit['corners joined to the kerbs where they really end'] += 1
             if not simple(kerb + back): back = [bb, ba]; audit['corners cut straight behind'] += 1; gave_up('cut straight', O)
+            if not simple(kerb + back):
+                # (two kerbs whose ends all but meet, no room for a curve between them: closed straight; and a corner of a crossing that lies on another street's roadway — a frontage road's, within
+                #  the boulevard beside it — is no corner anybody could see: none is laid)
+                m_ = ((pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2)
+                if math.hypot(pa[0] - pb[0], pa[1] - pb[1]) < 1.5:
+                    q_ = next((q for q in ([pa, pb, bb, ba], [pa, pb, ba, bb]) if simple(q)), None)
+                    if q_: kerb, back = q_[:2], q_[2:]; audit['corners whose two kerbs all but meet, closed straight'] += 1
+                elif any(q is not A['r'] and q is not B['r'] and q['layer'] == A['r']['layer'] and line_dist(m_, q['p']) < q['hw'] - 0.25 for q in roads):
+                    audit["corners that lie on another street's roadway, not laid"] += 1; continue
             if not simple(kerb + back): audit['corners whose outline crosses itself'] += 1; gave_up('crosses itself', O)
             corners.append((kerb, back)); csrc.append((A['ri'], j['ctl'])); audit['corners'] += 1
             if wA >= 1.2 and wB >= 1.2 and R >= 3.0 and not c.get('bent'):                                # where the kerb is cut down for wheels: a yellow pad
@@ -1575,18 +1584,20 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # where the two have come apart (`D`: as split_runs in world.py takes the lanes there) each line keeps its distance from the
     # middle between them, and goes over from there to the point to the line of the street that is its own — the n-th lane line from the
     # median to the n-th from the middle, the yellow edge to the yellow line beside the street's inner lane on that side, never nearer
-    # the middle than it lay (it stands off the median). Only where both outer kerbs run straight on too (MERGES), and
-    # the one street has room for a line of its own before the next crossing: where the V lies at a crossing its lines end at the limit
-    # line, and are let be.
+    # the middle than it lay (it stands off the median). Only where both outer kerbs run straight on too (MERGES). Where the V lies at a
+    # crossing — the one street has less than 12 m of line of its own before it — each line keeps its distance from the middle between the two
+    # as far in as that crossing lets lines come, and the street has none of its own on those metres (Torrance Blvd at Village Lane: the map's
+    # slants were painted across the crosswalk).
     VL = collections.defaultdict(list)                                              # road → [how its lines run in a V: {e: its end at the point, base: how far out along the roadway it begins, D, h: half the distance between the two beyond, sep, left, to}]
     for a_, b_, t_, k_, sg_, P_ in (NOSES if ONEWAY else ()):
         if not all(any({q_, t_} == set(m_[3]) for m_ in MERGES) for q_ in (a_, b_)): continue
         T_ = roads[t_]; eT, pT = lane_edges(T_), T_['prof']; both_ = []; room_ = [(T_['cl'][kk] - T_['cl'][k_]) * sg_ - max(l['lineA'], l['lineD']) for (ri_, kk, ss), l in legat.items() if ri_ == t_ and ss == -sg_ and (T_['cl'][kk] - T_['cl'][k_]) * sg_ > 0.5]
-        if room_ and min(room_) < 12.0: continue
+        at_x = min(room_) if room_ and min(room_) < 12.0 else None                 # (the V lies at a crossing: no room to go over to the street's own lines)
         for ri_ in (a_, b_):
             r_ = roads[ri_]; e_ = 0 if math.dist(r_['p'][0], P_) < 1.0 else 1 if math.dist(r_['p'][-1], P_) < 1.0 else None; both_.append((r_, e_))
         if any(e_ is None or r_['rev'] or r_['bridge'] for r_, e_ in both_): continue
         def on_(q, d): r_, e_ = q; r2, s2, _ = road_at(r_, d if e_ == 0 else r_['cl'][-1] - d, 1); return at(r2['p'], r2['cl'], max(0.0, min(r2['cl'][-1], s2)))[0]
+        led_ = False
         for me, twin in (both_, both_[::-1]):
             tw_ = [on_(twin, 3.0 * i_) for i_ in range(36)]; sep = [line_dist(on_(me, float(d)), tw_) for d in range(0, 81)]
             D = next((d for d in range(4, int(VEE_FAR) + 1) if (sep[d + 10] - sep[d]) / 10.0 < VEE_DONE), None)
@@ -1595,18 +1606,22 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if not it_: continue
             if side_ == 'f': left_, lines_ = eT[it_[0]], [eT[i + 1] for i in it_[:-1]]; by_ = pT[it_[0] - 1][0] if it_[0] else ''
             else: left_, lines_ = -eT[it_[-1] + 1], [-eT[i] for i in it_[::-1][:-1]]; by_ = pT[it_[-1] + 1][0] if it_[-1] + 1 < len(pT) else ''
-            left_ += 0.12 if by_ in 'bf' else 0.1; r_, e_ = me; base = 0.0
-            tl_ = LineString(tw_); near_ = [tl_.interpolate(tl_.project(Point(q))) for q in (on_(me, float(d)) for d in range(0, 81))]; M_ = [((q[0] + w_.x) / 2, (q[1] + w_.y) / 2) for q, w_ in zip((on_(me, float(d)) for d in range(0, 81)), near_)]
+            left_ += 0.12 if by_ in 'bf' else 0.1; r_, e_ = me; base = 0.0; clear_ = 0.0 if at_x is None else max(0.0, -at_x) + 0.3
+            M_ = [((q[0] + w_[0]) / 2, (q[1] + w_[1]) / 2) for q, w_ in ((on_(me, float(d)), on_(twin, float(d))) for d in range(0, 81))]     # (as far out along the one as along the other: in a V opened wide the nearest point of the other is the V's own, and the middle swung out)
             for _ in range(6): M_ = [M_[0]] + [((M_[i - 1][0] + 2 * M_[i][0] + M_[i + 1][0]) / 4, (M_[i - 1][1] + 2 * M_[i][1] + M_[i + 1][1]) / 4) for i in range(1, len(M_) - 1)] + [M_[-1]]
             N_ = []                                                                # (the middle between the two, and which way is out from it, on this roadway's side)
             for i in range(len(M_)): a__, b__ = M_[max(0, i - 4)], M_[min(len(M_) - 1, i + 4)]; f_ = unit(b__[0] - a__[0], b__[1] - a__[1]); n_ = right(f_); N_.append(n_ if e_ == 0 else (-n_[0], -n_[1]))
             while base < D and r_ is not None:                                      # (… and on along the next way, where the V is longer than this one)
                 eR = lane_edges(r_); ix_ = [i for i, (d_, _) in enumerate(r_['prof']) if d_ not in 'pqms']; _, _, lp_, th_, _ = lane_split(r_['prof'], True)
-                VL[r_['ri']].append(dict(e=e_, base=base, D=float(D), h=sep[D] / 2, sep=sep, left=left_, M=M_, N=N_, to={round(eR[ix_[lp_ + j]], 2): lines_[j - 1] for j in range(1, th_) if j - 1 < len(lines_)}))
+                VL[r_['ri']].append(dict(e=e_, base=base, D=float(D), h=sep[D] / 2, sep=sep, left=left_ if at_x is None else None, M=M_, N=N_, to={} if at_x is not None else {round(eR[ix_[lp_ + j]], 2): lines_[j - 1] for j in range(1, th_) if j - 1 < len(lines_)}))
+                if clear_ > base: c_ = min(clear_ - base, r_['cl'][-1]); spill[r_['ri']].append((0, 0.0, c_) if e_ == 0 else (0, r_['cl'][-1] - c_, r_['cl'][-1]))
                 base += r_['cl'][-1]; nx_ = r_['onr'][1 - e_]
                 if nx_ is None or nx_[1] == 1 - e_ or roads[nx_[0]]['rev']: break
                 r_, e_ = roads[nx_[0]], nx_[1]
-            audit['lines led straight on where a pair of roadways opens or closes'] += 1
+            audit['lines led straight on where a pair of roadways opens or closes'] += 1; led_ = True
+        if led_ and at_x is not None:
+            audit['… at a crossing: straight up to where its lines end'] += 1
+            if at_x > 0.0: d_ = T_['cl'][k_]; spill[t_].append((0, *sorted((d_, d_ + sg_ * at_x))))
     msrc = {}                                                                      # a painted line's road and what line it is: {index in marks: (ri, role)}
     def anchor(q):
         """(round 7, oneway) a one-way roadway's through lanes: (the right edge of its rightmost through lane, metres right of its map line; a through lane's width)"""

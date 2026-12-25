@@ -7,7 +7,7 @@ import { card } from './cards.js';
 import meta from './meta.js';
 
 const results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
-const SETS = { 2009: ['sanh', 'phong', 'lop-2010', 'tren', 'cangtin-2009'], 2012: ['sanh', 'phong', 'bao-ve-2012', 'tren', 'cangtin-2012'] }, B = { x0: -27.4, x1: 33.9, z0: -15.8, z1: 14 }, R = 0.19, STEP = 0.15;
+const SETS = { 2009: ['sanh', 'phong', 'lop-2010', 'tren', 'cangtin-2009'], 2012: ['sanh', 'phong', 'bao-ve-2012', 'tren', 'cangtin-2012'] }, B = { x0: -32.1, x1: 39.2, z0: -35.6, z1: 14 }, R = 0.19, STEP = 0.15;
 
 /* ── on foot: from the way in, in steps of 15 cm, as the walker's own circle goes ── */
 for (const ph of Object.keys(SETS)) {
@@ -35,9 +35,9 @@ try {
 if (!process.argv.includes('quick')) try {
   const { page, logs } = await open(browser, { width: 480, height: 320, place: 'ha-noi', mobile: false, query: '' });
   const r = await page.evaluate(async () => {
-    const W = window.__world, wait = ms => new Promise(q => setTimeout(q, ms)), o = {}; W.setWhen('2009-04-28'); W.setHour('sang'); W.footTo(-2934.9, 2246.2, 341.5, 0); for (let n = 0; n < 1500; n++) { W.step(0.03); const s = W.site('detech'); if (n > 8 && s && s.state === 'here') break; await wait(10); }
+    const W = window.__world, wait = ms => new Promise(q => setTimeout(q, ms)), o = {}; W.setWhen('2009-04-28'); W.setHour('sang'); W.footTo(-2935.95, 2246.55, 341.5, 0); for (let n = 0; n < 1500; n++) { W.step(0.03); const s = W.site('detech'); if (n > 8 && s && s.state === 'here') break; await wait(10); }
     await W.enter('fpt-detech', true); for (let n = 0; n < 200; n++) { W.step(0.03); if (W.inside() && !(W.walker().waiting)) break; await wait(20); } const i = W.inside(); o.in = i && [i.id, i.phase, i.pose]; o.out = i && i.dots.some(d => d.id === 'ra-ngoai'); await W.leave(true); const f = W.foot(); o.foot = f && [f.x, f.z]; return o;
   });
-  ok('the door on the porch leads in, in the days of that date', r.in && r.in[0] === 'fpt-detech' && r.in[1] === '2009', JSON.stringify(r.in)); ok('… and has a way out', r.out); ok('out again he stands on the porch', r.foot && Math.hypot(r.foot[0] + 2934.66, r.foot[1] - 2246.95) < 1.5, JSON.stringify(r.foot)); ok('the world did not complain', !logs.length, logs.slice(0, 3).join(' | ').slice(0, 200));
+  ok('the door on the porch leads in, in the days of that date', r.in && r.in[0] === 'fpt-detech' && r.in[1] === '2009', JSON.stringify(r.in)); ok('… and has a way out', r.out); ok('out again he stands on the porch', r.foot && Math.hypot(r.foot[0] + 2935.71, r.foot[1] - 2247.3) < 1.5, JSON.stringify(r.foot)); ok('the world did not complain', !logs.length, logs.slice(0, 3).join(' | ').slice(0, 200));
 } catch (e) { ok('the world opens', false, String(e).slice(0, 200)); }
 await browser.close(); console.log(results.filter(Boolean).length + '/' + results.length); process.exit(results.every(Boolean) ? 0 : 1);

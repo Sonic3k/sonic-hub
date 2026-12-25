@@ -4,7 +4,7 @@ of 2000–2018 show, heights are read off those photographs against people and d
   well    the well of heaven's clarity and the stele houses             great   the court and the two halls               thaihoc   the rebuilt academy (2000)"""
 from tk import *
 AX = dict(dtm=1.4, kvc=.3, dthm=-.8, db=-.2, th=-1.5)
-def cotvuong(g, x, z, y0, s, h, mat='voi', doi=None, top=None, face=(1,), cap=1.):
+def cotvuong(g, x, z, y0, s, h, mat='voi', doi=None, top=None, face=(1,), cap=1., quay=0):
     """a square pillar with a waist at its foot, a couplet down its front, a head with a panel"""
     B = lambda a, y, b, m=mat, r=.02, lm=8: g.box(x - a, y, z - a, x + a, b, z + a, m, r=r, skip='y', lm=lm); e = s / 2
     B(e * 1.38, y0, y0 + .42); B(e * 1.20, y0 + .42, y0 + .52); B(e * 1.42, y0 + .52, y0 + .62); B(e * 1.12, y0 + .62, y0 + .78); B(e * 1.30, y0 + .78, y0 + .86); B(e, y0 + .86, y0 + h)
@@ -17,13 +17,7 @@ def cotvuong(g, x, z, y0, s, h, mat='voi', doi=None, top=None, face=(1,), cap=1.
         for ry in (0, 90, 180, 270):
             with g.at(x, 0, z, ry=ry): g.quad((-q * .86, y + .26, q + .012), (q * .86, y + .26, q + .012), (q * .86, y + .14 + q * 2, q + .012), (-q * .86, y + .14 + q * 2, q + .012), 'tuong', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=8)
         y = y + .20 + q * 2; B(e * 1.42, y, y + .09); B(e * 1.62, y + .09, y + .19); B(e * 1.2, y + .19, y + .30); y += .30
-        if top == 'nghe':                                          # a crouching beast
-            with g.at(x, y, z, s=s * 1.05): g.box(-.42, 0, -.42, .42, .12, .42, mat, r=.03, lm=0); g.ball(0, .42, -.10, .30, mat + 'x' if False else mat, 10, 7, 1.05); g.ball(0, .86, .12, .23, mat, 10, 7); g.box(-.12, .74, .26, .12, .92, .42, mat, r=.03, lm=0); [g.cyl((sx * .16, .10, .22), (sx * .15, .55, .10), .075, mat, .06, 7) for sx in (-1, 1)]; [g.cuon((sx * .14, .98, .02), (sx * .3, -.6), .26, mat, .9, 8) for sx in (-1, 1)]; g.cuon((0, .30, -.36), (0, -1), .55, mat, 1.0, 9)
-        else:                                                      # four phoenixes back to back, a bud over them
-            with g.at(x, y, z, s=s * 1.1):
-                g.lathe([(.40, 0), (.30, .25), (.36, .45), (.22, .75), (.10, .95), (.13, 1.02), (.01, 1.16)], mat, 8)
-                for a in (45, 135, 225, 315):
-                    with g.at(ry=a): g.cuon((0, .10, .30), (0, 1), .42, mat, .8, 8)
+        g.thu(top, x, y, z, s * (1.18 if top == 'nghe' else 1.22), quay, mat)      # a lion-dog, or four phoenixes back to back
     return y
 def maivom(g, a, b, y, h, over=.35, mat='voicu', lift=.32, r=None, tg=0, **k):
     """a small roof of mortar over a gate"""
@@ -39,7 +33,7 @@ def tamquan(g):
         for a, b, c, d in ((x - .62, 1.52, x + .62, 1.66), (x - .62, 3.14, x + .62, 3.26), (x - .62, 1.62, x - .52, 3.2), (x + .52, 1.62, x + .62, 3.2)): g.box(a, b, ZF, c, d, ZF + .09, 'voi', r=.01, skip='z', lm=0)
         for a, b, c, d in ((x - .62, 3.46, x + .62, 3.54), (x - .62, 4.10, x + .62, 4.18), (x - .62, 3.5, x - .55, 4.14), (x + .55, 3.5, x + .62, 4.14)): g.box(a, b, ZF, c, d, ZF + .06, 'voi', skip='z', lm=0)
         g.box(s * 1.58 - .17, .42, ZF, s * 1.58 + .17, 4.15, ZF + .12, 'voi', r=.01, skip='z', lm=8); g.quad((s * 1.58 - .13, .95, ZF + .135), (s * 1.58 + .13, .95, ZF + .135), (s * 1.58 + .13, 4.0, ZF + .135), (s * 1.58 - .13, 4.0, ZF + .135), 'doi1' if s > 0 else 'doi2', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0)
-        cotvuong(g, s * 4.05, ZF + .10, 0, .74, 3.85, 'voi', 'doi1' if s > 0 else 'doi2', 'nghe'); cotvuong(g, s * 4.0, ZB - .02, 0, .62, 3.7, 'voi', None, 'phuong')
+        cotvuong(g, s * 4.05, ZF + .10, 0, .74, 3.85, 'voi', 'doi1' if s > 0 else 'doi2', 'nghe', quay=-55 * s); cotvuong(g, s * 4.0, ZB - .02, 0, .62, 3.7, 'voi', None, 'phuong')
         with g.at(s * 1.02, .42, ZF - .62, ry=s * 82): g.box(-.02 if s > 0 else -1.05, 0, -.04, 1.05 if s > 0 else .02, 2.5, .04, 'sonphang', r=.01, lm=6)
     a = arch(2.2, 3.05, 0, .42, 14); g.quad((-1.08, 2.42, ZF - .5), (1.08, 2.42, ZF - .5), (1.08, 3.2, ZF - .5), (-1.08, 3.2, ZF - .5), 'vang', lm=8, two=True)
     r0 = np.array(arch(2.2, 3.05, 0, .42, 14)); r1 = np.array([(p[0] * 1.17, .42 + (p[1] - .42) * 1.07) for p in r0]); g.net(np.stack([np.c_[r1, np.full(len(r1), ZF + .045)], np.c_[r0, np.full(len(r0), ZF + .045)]]), 'voi', 8)
@@ -130,11 +124,11 @@ def aovuong(g, u0, v0, u1, v1, y=-.62, water='nuocxanh', lily=0, cua=()):
     q = dict(cua); side((u0, v0), (u1, v0), q.get('s')); side((u1, v0), (u1, v1), q.get('e')); side((u1, v1), (u0, v1), q.get('n')); side((u0, v1), (u0, v0), q.get('w'))
     for k in range(lily): a = g.rng.random(3); r = .8 + .7 * a[2]; x, z = u0 + 1 + (u1 - u0 - 2) * a[0], v0 + 1 + (v1 - v0 - 2) * a[1]; t = a[2] * 6.28; c, s = math.cos(t) * r, math.sin(t) * r; g.add([[x - c + s, y + .015, -(z - s - c)], [x + c + s, y + .015, -(z + s - c)], [x + c - s, y + .015, -(z + s + c)], [x - c - s, y + .015, -(z - s + c)]], [[0, 1, 0]] * 4, [[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 1, 2], [0, 2, 3]], 'sung', lm=0)
 # ── wooden halls ──
-def khung(g, xs, zs, y0, ye, rise, wood='son', r=.17, base=.10, skip=(), xa=True, inner=None, foot='da', yx=None, beam=.26, ridge=None):
+def khung(g, xs, zs, y0, ye, rise, wood='son', r=.17, base=.10, skip=(), xa=True, inner=None, foot='da', yx=None, beam=.26, ridge=None, chan=0):
     """posts at every x and z (heights follow the slope: rise(z) over the eave's height), ties along and across. skip: (i, j) left out"""
     for i, x in enumerate(xs):
         for j, z in enumerate(zs):
-            if (i, j) not in skip: g.cot(x, z, y0, ye + rise(z) - .10, r if j in (0, len(zs) - 1) else r * 1.18, wood, base, foot=foot)
+            if (i, j) not in skip: g.cot(x, z, y0, ye + rise(z) - .10, r if j in (0, len(zs) - 1) else r * 1.18, wood, base, foot=foot, chan=chan, n=10 if not chan or j in (0, len(zs) - 1) else 14)
     for j, z in enumerate(zs):                                      # (ridge: how far to either side the roof's own ridge runs: the inner ties stop there, the end slopes come down beyond)
         h = ye + rise(z) - .10 - beam; e = xs[-1] if ridge is None or j in (0, len(zs) - 1) else min(xs[-1], ridge); g.xa((-e, z), (e, z), h, .13, beam, wood)
     if xa:
@@ -297,45 +291,32 @@ def cuasong(g, x0, x1, z, y, h=2.45, n=None, mat='song', open_=(), sill=.16, ang
 def daibai(g):
     """Đại Bái Đường: nine bays, open front and back"""
     y = .56; A, Bf = 14.5, 4.85; ye, yr, B = 3.18, 7.0, 5.95; f = slope(ye, yr, B, .16); xs = [-14.1, -11.1, -8.05, -5.0, -1.9, 1.9, 5.0, 8.05, 11.1, 14.1]; zs = [-4.35, -1.75, 1.75, 4.35]
-    nen(g, A, Bf, y, 'san', 'dabac', .42, 7); khung(g, xs, zs, y, 0, f, 'son', .185, .12, skip={(0, j) for j in range(4)} | {(9, j) for j in range(4)}, ridge=12.3)
+    nen(g, A, Bf, y, 'san', 'dabac', .42, 7); khung(g, xs, zs, y, 0, f, 'son', .185, .12, skip={(0, j) for j in range(4)} | {(9, j) for j in range(4)}, ridge=12.3, chan=.42)
     g.roof(A + 1.35, B, ye, yr, r=12.4, tg=.36, sag=.16, lift=.62, out=.22, mat='ngoi', under='rui', nu=44, nv=7, ridge='voi', rw=.30, rh=.38, tip=.75, p=9)
     for s in (-1, 1):
         o = [(-Bf + .1, y - .02), (Bf - .1, y - .02), (Bf - .1, 3.25), (-Bf + .1, 3.25)]
-        with g.at(s * (A - .20), 0, 0, ry=90 * s): g.thick(o, [], .17, -.17, 'voitrang')
+        with g.at(s * (A - .20), 0, 0, ry=90 * s): g.thick(o, [], .17, -.17, 'voinha')
         for zz, q in ((4.35, 1), (-4.35, -1)): cuasong(g, *sorted((s * 14.2, s * 11.1)), zz, y, 2.5); cuasong(g, *sorted((s * 11.1, s * 8.05)), zz, y, 2.5) if q < 0 else None
     for i in range(9):                                             # the carved boards under the eaves
         for z in (4.35, -4.35): x0, x1 = xs[i] + .15, xs[i + 1] - .15; h = f(z) - .36; g.box(x0, h - .34, z - .03, x1, h - .02, z + .03, 'son', lm=0); g.quad((x0 + .1, h - .32, z + .035), (x1 - .1, h - .32, z + .035), (x1 - .1, h - .06, z + .035), (x0 + .1, h - .06, z + .035), 'vang', lm=5) if z > 0 else None
     for s in (-1, 1):                                              # broad low steps before the middle bays
         g.box(-9.6, y * .33, Bf, 9.6, y * .66, Bf + .38, 'dabac', r=.012, skip='yz', lm=7) if s > 0 else None
-    g.box(-9.6, 0, Bf + .38, 9.6, y * .33, Bf + .76, 'dabac', r=.012, skip='yz', lm=7); [g.box(x - .17, 0, Bf, x + .17, .62, Bf + .95, 'dabac', r=.03, skip='yz', lm=0) for x in (-9.75, -5.0, 5.0, 9.75)]
+    g.box(-9.6, 0, Bf + .35, 9.6, y * .33, Bf + .76, 'dabac', r=.012, skip='yz', lm=7); [g.box(x - .17, 0, Bf, x + .17, .62, Bf + .95, 'dabac', r=.03, skip='yz', lm=0) for x in (-9.75, -5.0, 5.0, 9.75)]
     g.rong(-4.6, -.75, yr + .30, 0, 1.05, r=.17, n=40); g.rong(4.6, .75, yr + .30, 0, 1.05, r=.17, n=40); g.nguyet(0, yr + .32, 0, .46); [g.box(s * 12.4 - .20, yr + .2, -.22, s * 12.4 + .20, yr + .85, .22, 'voi', r=.04, lm=0) for s in (-1, 1)]; [g.cuon((s * 11.9, yr + .30, 0), (-s, 0), .55, 'voi', 1.1, 10, 1, .2) for s in (-1, 1)]
-    # inside: the great table, the cranes, the board "teacher of ten thousand generations", couplets
-    t = huongan(g, 0, -1.2, y, 2.3, .95, 1.28); dothe(g, 0, -1.2, t, 2.1); g.box(-1.0, y, .05, 1.0, y + .02, 1.7, 'thamdo', lm=6)
-    for s in (-1, 1): hac(g, s * 1.42, 1.15, y, 1.12, 'dong', 0); [g.quad((s * 1.9 - .19, y + .9, z + .24), (s * 1.9 + .19, y + .9, z + .24), (s * 1.9 + .19, y + 3.1, z + .24), (s * 1.9 - .19, y + 3.1, z + .24), d, [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0, two=True) for z, d in ((1.75, 'gdoi1' if s > 0 else 'gdoi2'), (-1.75, 'rdoi1' if s > 0 else 'rdoi2'))]; [longden(g, s * x, 3.0, 3.0, .24) for x in (1.9 + 1.55, 6.5)]; dentreo(g, s * 1.2, 0, 3.6)
-    g.quad((-1.55, 4.05, 1.55), (1.55, 4.05, 1.55), (1.55, 4.95, 1.75), (-1.55, 4.95, 1.75), 'b_vtsb', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=8); g.box(-1.62, 4.0, 1.47, 1.62, 5.0, 1.53, 'sonden', lm=0)
-    for x0, x1 in ((-5.0, -1.9), (-1.9, 1.9), (1.9, 5.0)): g.quad((x0 + .2, 3.62, 1.80), (x1 - .2, 3.62, 1.80), (x1 - .2, 3.98, 1.80), (x0 + .2, 3.98, 1.80), 'vang', lm=6, two=True)
+    # (what stands in it: noi.py)
 def thuongdien(g):
     """Thượng Điện: nine bays, walls on three sides, a front of doors; Confucius, the four companions, the ten wise"""
     y = .62; A, Bf = 14.5, 6.8; ye, yr, B = 3.30, 8.1, 7.45; f = slope(ye, yr, B, .16); xs = [-14.1, -11.1, -8.05, -5.0, -1.9, 1.9, 5.0, 8.05, 11.1, 14.1]; zs = [-6.4, -4.3, -1.6, 1.6, 4.3, 6.4]
-    nen(g, A, Bf, y, 'san', 'dabac', .42, 7); khung(g, xs, zs, y, 0, f, 'sonden', .19, .12, skip={(i, j) for i in (0, 9) for j in range(6)} | {(i, 0) for i in range(10)}, ridge=12.1)
+    nen(g, A, Bf, y, 'san', 'dabac', .42, 7); khung(g, xs, zs, y, 0, f, 'sonden', .19, .12, skip={(i, j) for i in (0, 9) for j in range(6)} | {(i, 0) for i in range(10)}, ridge=12.1, chan=.48)
     g.roof(A + 1.30, B, ye, yr, r=12.2, tg=.38, sag=.16, lift=.62, out=.22, mat='ngoi', under='rui', nu=44, nv=8, ridge='voi', rw=.30, rh=.38, tip=.75, p=9)
     for s in (-1, 1):
-        with g.at(s * (A - .20), 0, 0, ry=90 * s): g.thick([(-Bf + .1, y - .02), (Bf - .1, y - .02), (Bf - .1, 3.4), (-Bf + .1, 3.4)], [], .19, -.19, 'voitrang')
-    g.box(-A + .2, y - .02, -Bf + .15, A - .2, 3.45, -Bf + .53, 'voitrang', skip='y', lm=7)
+        with g.at(s * (A - .20), 0, 0, ry=90 * s): g.thick([(-Bf + .1, y - .02), (Bf - .1, y - .02), (Bf - .1, 3.4), (-Bf + .1, 3.4)], [], .19, -.19, 'voinha')
+    g.box(-A + .2, y - .02, -Bf + .15, A - .2, 3.45, -Bf + .53, 'voinha', skip='y', lm=7)
     for i in range(9): m = 'song'; o = {4: (0, 1, 3, 4), 3: (1, 2), 5: (1, 2)}.get(i, ()); cuasong(g, xs[i] + .12, xs[i + 1] - .12, 4.3, y, 2.75, 5 if i == 4 else 4, 'song', o)
     for i in range(9): x0, x1 = xs[i] + .15, xs[i + 1] - .15; h = f(4.3) - .36; g.box(x0, y + 2.75, 4.27, x1, h, 4.33, 'sonphang', lm=5); g.quad((x0 + .1, h - .9, 4.34), (x1 - .1, h - .9, 4.34), (x1 - .1, h - .55, 4.34), (x0 + .1, h - .55, 4.34), 'vang', lm=5) if 2 < i < 6 else None
     # (the strip between the two halls lies as high as their floors)
-    # the shrine in the middle
-    g.box(-1.75, y, -4.2, 1.75, y + 1.05, -1.7, 'dabac', r=.02, skip='y', lm=8); g.box(-1.85, y + 1.05, -4.3, 1.85, y + 1.15, -1.6, 'sonden', r=.02, lm=6); tuongtho(g, 0, -3.2, y + 1.15, 1.35, 'sonmoi')
-    for s in (-1, 1): g.box(s * 1.72 - .09, y + 1.15, -1.78, s * 1.72 + .09, y + 4.0, -1.62, 'vang', r=.01, lm=8); g.box(s * 1.72 - .06, y + 1.15, -4.2, s * 1.72 + .06, y + 4.0, -1.75, 'sonmoi', lm=5)
-    g.box(-1.80, y + 3.45, -1.80, 1.80, y + 4.05, -1.60, 'vang', r=.01, lm=8); g.box(-1.75, y + 1.15, -4.24, 1.75, y + 4.0, -4.18, 'sonmoi', lm=5)
-    t = huongan(g, 0, -.55, y, 2.4, .95, 1.22); dothe(g, 0, -.55, t, 2.2); t2 = huongan(g, 0, 1.2, y, 1.9, .7, 1.02); dothe(g, 0, 1.2, t2, 1.7, False)
-    for s in (-1, 1):
-        for k, x in enumerate((3.45, 6.5)): tuongtho(g, s * x, -2.9, y, 1.12, 'sonmoi'); t = huongan(g, s * x, -1.4, y, 1.7, .7, 1.08); dothe(g, s * x, -1.4, t, 1.5)
-        t = huongan(g, s * 9.6, -2.4, y, 2.2, .8, 1.12); dothe(g, s * 9.6, -2.4, t, 2.0); g.box(s * 9.6 - 1.2, y + 1.3, -3.6, s * 9.6 + 1.2, y + 2.9, -3.5, 'vang', lm=6)
-        [g.quad((s * 1.9 - .19, y + .9, z + .24), (s * 1.9 + .19, y + .9, z + .24), (s * 1.9 + .19, y + 3.2, z + .24), (s * 1.9 - .19, y + 3.2, z + .24), d, [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0, two=True) for z, d in ((1.6, 'rdoi1' if s > 0 else 'rdoi2'), (4.3, 'gdoi1' if s > 0 else 'gdoi2'))]; dentreo(g, s * 3.4, .6, 3.9); dentreo(g, s * 6.6, .6, 3.9); hac(g, s * 1.35, .35, y, .95, 'vangtron')
-    dentreo(g, 0, .6, 4.1, .26); [g.box(s * 12.6 - .7, y, -5.8, s * 12.6 + .7, y + .9, -5.2, 'sonden', r=.02, lm=6) for s in (-1, 1)]
-def vu(g, L=24.3, D=7.2, y=.40, wood='son', roofmat='ngoi', gw='voitrang', bays=9, ye=2.85, yr=5.0, front='open', wt='voitrang', closed=2, foot='da', win=False, over=.95, stuff=True):
+    # (what stands in it: noi.py)
+def vu(g, L=24.3, D=7.2, y=.40, wood='son', roofmat='ngoi', gw='voitrang', bays=9, ye=2.85, yr=5.0, front='open', wt='voinha', closed=2, foot='da', win=False, over=.95, stuff=True):
     """a side hall, its open front towards +z, a wall behind and at both ends"""
     b = D / 2; a = L / 2; nen(g, a, b, y, 'san' if wood == 'son' else 'gach', 'dabac', .34, 7); B = b + over; f = slope(ye, yr, B, .14); xs = list(np.linspace(-a + .30, a - .30, bays + 1)); zs = (-b + .35, -b * .30, b * .38, b - .32)
     khung(g, xs, zs, y, 0, f, wood, .15, .10, foot=foot, skip={(i, j) for i in (0, bays) for j in range(4)} | {(i, 0) for i in range(bays + 1)})
@@ -371,13 +352,11 @@ def tiende(g):
     for x, w in ((0, 5.6), (-11.0, 1.5), (11.0, 1.5)):
         with g.at(x, 0, 0): g.steps(-w / 2, w / 2, Bf, y, 5, .32, 'datrang')
     for s in (-1, 1): g.box(s * 13.1 - .2, yr + .25, -.24, s * 13.1 + .2, yr + .85, .24, 'voi', r=.04, lm=0); g.cuon((s * 12.4, yr + .34, 0), (-s, 0), .7, 'voi', 1.1, 11, 1, .2)
-    # inside: panels on white walls either side of the way through, a board over it, cases, lanterns
-    for s in (-1, 1): g.box(s * 5.6 - 3.0, y, -5.0, s * 5.6 + 3.0, 3.1, -4.82, 'bienkem', skip='y', lm=7); g.quad((s * 5.6 - 1.7, y + .7, -4.80), (s * 5.6 + 1.7, y + .7, -4.80), (s * 5.6 + 1.7, y + 2.1, -4.80), (s * 5.6 - 1.7, y + 2.1, -4.80), 'nhungdo', lm=7); [(g.box(s * x - .8, y, -.4, s * x + .8, y + .85, .4, 'go', r=.015, skip='y', lm=0), g.box(s * x - .78, y + .85, -.38, s * x + .78, y + 1.25, .38, 'kinh', skip='y', lm=0), g.box(s * x - .5, y + .86, -.2, s * x + .5, y + .92, .2, 'bienkem', lm=0)) for x in (6.6, 10.2)]; [dentreo(g, s * x, .2, 3.55, .22) for x in (3.6, 10.2)]; [g.quad((s * x - .5, y + .75, -5.38 if 0 else -Bf + .53), (s * x + .5, y + .75, -Bf + .53), (s * x + .5, y + 1.95, -Bf + .53), (s * x - .5, y + 1.95, -Bf + .53), 'bienkem', lm=6) for x in (10.0, 11.8, 13.6)]
-    g.quad((-1.45, 3.05, -4.95), (1.45, 3.05, -4.95), (1.45, 3.75, -4.80), (-1.45, 3.75, -4.80), 'b_hien', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=8); dentreo(g, 0, -1.0, 3.9, .28)
+    # (what stands in it: noi.py)
 def noi(g, L=4.9, w=3.9):
     """the way between the front hall and the rear one"""
     y = .72; f = lambda z: 3.0; g.box(-w, -.1, -L / 2, w, y, L / 2, 'datrang', skip='yY', lm=5); g.panel((-w, y, L / 2), (1, 0, 0), (0, 0, -1), 2 * w, L, 'gach', lm=7); [g.cot(sx * x, z, y, h, .17, 'go', .10) for sx in (-1, 1) for x, h in ((3.4, 3.3), (1.7, 4.5)) for z in (-1.7, 1.7)]
-    with g.at(ry=90): g.roof(L / 2 + .6, w + .75, 3.15, 5.7, sag=.12, lift=0, mat='ngoimoi', nu=6, nv=5, ridge='voi', rw=.24, rh=.28)
+    with g.at(ry=90): g.roof(L / 2 + .6, w + .75, 3.15, 5.7, sag=.12, lift=0, mat='ngoimoi', nu=6, nv=5, ridge='voi', rw=.24, rh=.28, barge=False)
     for sx in (-1, 1): g.box(sx * 3.4 - .05, y, -L / 2, sx * 3.4 + .05, y + .9, L / 2, 'go', lm=5)
 def haude(g):
     """Hậu đường: below, Chu Văn An and the academy's story; above, the kings who founded and upheld it. A stair at either end"""
@@ -416,14 +395,7 @@ def haude(g):
     g.roof(a2 + 1.75, b2 + 1.75, T, 11.9, r=11.2, tg=.38, sag=.18, lift=.85, out=.28, mat='ngoimoi', under='rui', nu=40, nv=7, ridge='voi', rw=.32, rh=.40, tip=0, p=8); daudao(g, a2 + 1.75, b2 + 1.75, T + .85, .28, .95); [(g.box(s * 11.2 - .2, 12.1, -.24, s * 11.2 + .2, 12.75, .24, 'voi', r=.04, lm=0), g.cuon((s * 10.5, 12.2, 0), (-s, 0), .7, 'voi', 1.1, 11, 1, .2)) for s in (-1, 1)]
     # a low lime rail on the skirt roof (it shows from the court behind)
     for s in (1, -1): g.box(-13.4, 5.95, s * 4.98 - .06, 13.4, 6.05 + .55, s * 4.98 + .06, 'voi', skip='y', lm=5)
-    # below: the statue of Chu Văn An before a gilt screen
-    g.box(-1.9, y, -5.9, 1.9, y + 3.2, -5.7, 'nhungdo', lm=6); g.box(-1.3, y, -4.9, 1.3, y + .95, -3.0, 'vang', r=.02, skip='y', lm=8); tuongtho(g, 0, -4.0, y + .95, 1.15, 'dong', base=False); t = huongan(g, 0, -1.75, y, 2.5, .95, 1.15); dothe(g, 0, -1.75, t, 2.3)
-    for s in (-1, 1): hac(g, s * 1.75, -.6, y, 1.05, 'dong'); g.quad((s * 2.0 - .2, y + .95, .225), (s * 2.0 + .2, y + .95, .225), (s * 2.0 + .2, y + 3.0, .225), (s * 2.0 - .2, y + 3.0, .225), 'gdoi1' if s > 0 else 'gdoi2', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0, two=True) if 0 else None; g.box(s * 1.98 - .09, y, -5.7, s * 1.98 + .09, y + 3.25, -5.5, 'vang', lm=6); [dentreo(g, s * x, 1.6, 3.35, .2) for x in (3.7, 10.8)]; [(g.box(s * x - 1.3, y + .1, -6.35, s * x + 1.3, 3.5, -6.2, 'nhungdo', lm=6), [g.quad((s * x + d - .28, y + .9, -6.19), (s * x + d + .28, y + .9, -6.19), (s * x + d + .28, y + 1.65, -6.19), (s * x + d - .28, y + 1.65, -6.19), 'bienkem', lm=0) for d in (-.75, 0, .75)]) for x in (6.6, 10.4)]; [(g.box(s * x - .8, y, 4.6, s * x + .8, y + .85, 5.4, 'go', r=.015, skip='y', lm=0), g.box(s * x - .78, y + .85, 4.62, s * x + .78, y + 1.25, 5.38, 'kinh', skip='y', lm=0)) for x in (6.2, 9.8)]
-    g.quad((-1.5, 3.05, -5.60), (1.5, 3.05, -5.60), (1.5, 3.85, -5.42), (-1.5, 3.85, -5.42), 'b_thtoc', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=8)
-    # above: three altars
-    Y = F + .05
-    for x, k in ((0, 1.25), (-6.2, 1.12), (6.2, 1.12)): g.box(x - 1.35, Y, -3.85, x + 1.35, Y + 3.0, -3.7, 'nhungdo', lm=6); g.box(x - 1.1, Y, -3.6, x + 1.1, Y + .85, -2.0, 'vang', r=.02, skip='y', lm=8); tuongtho(g, x, -2.8, Y + .85, k, 'dong', base=False); [g.box(x + s * 1.38 - .10, Y, -2.05, x + s * 1.38 + .10, Y + 2.95, -1.85, 'vang', lm=7) for s in (-1, 1)]; g.box(x - 1.48, Y + 2.6, -2.05, x + 1.48, Y + 3.05, -1.88, 'vang', lm=7); t = huongan(g, x, -1.15, Y, 2.1, .8, 1.02); dothe(g, x, -1.15, t, 1.9); dentreo(g, x + 1.9, .4, Y + 2.75, .2)
-    g.quad((-1.3, Y + 3.10, -1.86), (1.3, Y + 3.10, -1.86), (1.3, Y + 3.62, -1.72), (-1.3, Y + 3.62, -1.72), 'b_thtoc', [[0, 0], [1, 0], [1, 1], [0, 1]], lm=8)
+    # (what stands in it: noi.py)
 def lau(g, what='chuong'):
     """the bell's and the drum's pavilions: four wooden posts, a room of louvres under two roofs"""
     y = .60; nen(g, 3.55, 3.55, y, 'gach', 'datrang', .45, 7); W = 'gocu'; P = 2.05
@@ -442,7 +414,7 @@ def lau(g, what='chuong'):
         with g.at(0, y + .55, 0): g.lathe([(.60, 0), (.58, .10), (.52, .20), (.50, .75), (.47, 1.30), (.38, 1.58), (.18, 1.70), (.02, 1.72)], 'dong', 20); g.lathe([(.535, .22), (.555, .27), (.535, .32)], 'dong', 20); g.lathe([(.505, .78), (.525, .83), (.505, .88)], 'dong', 20); g.tube([(-.12, 1.70, 0), (-.10, 1.95, 0), (.10, 1.95, 0), (.12, 1.70, 0)], .05, 'dong', 7); g.cyl((0, 1.95, 0), (0, 2.85, 0), .035, 'den', n=6)
         g.cyl((-1.15, y + 1.0, -.2), (.35 - .9, y + 1.0, -.05), .07, 'gocu', n=8)
     else:
-        with g.at(0, y + 1.75, 0, rx=90): g.lathe([(.62, -.62), (.74, -.30), (.77, 0), (.74, .30), (.62, .62)], 'sonmoi', 22); g.disc(.62, .62, 'bienkem', 22); g.disc(.62, -.62, 'bienkem', 22, up=False); [g.lathe([(.635, s * .58 - .03), (.65, s * .58), (.635, s * .58 + .03)], 'vangtron', 22) for s in (-1, 1)]
+        with g.at(0, y + 1.75, 0, rx=90): g.lathe([(.62, -.62), (.74, -.30), (.77, 0), (.74, .30), (.62, .62)], 'sonmoi', 22); [(g.disc(.625, e * .62, 'mt#c7a36a', 26, up=e > 0), g.disc(.60, e * .6215, 'mt#a47c46', 26, up=e > 0, r0=.585), g.disc(.115, e * .6225, 'mt#4a2f1a', 20, up=e > 0, r0=.098), g.disc(.075, e * .6225, 'mt#4a2f1a', 16, up=e > 0, r0=.062), g.disc(.030, e * .6225, 'mt#4a2f1a', 12, up=e > 0), [g.disc(.012, e * .6225, 'mt#4a2f1a', 6, up=e > 0) if 0 else None]) for e in (-1, 1)]; [g.ball(.655 * math.cos(a), e * .56, .655 * math.sin(a), .022, 'vangtron', 5, 3) for a in np.linspace(0, 2 * math.pi, 29)[:-1] for e in (-1, 1)]; [g.lathe([(.635, s * .58 - .03), (.65, s * .58), (.635, s * .58 + .03)], 'vangtron', 22) for s in (-1, 1)]
         for s in (-1, 1): g.box(s * .85 - .06, y, -.5, s * .85 + .06, y + 1.85, -.38, 'sonmoi', r=.01, lm=0); g.box(s * .85 - .06, y, .38, s * .85 + .06, y + 1.85, .5, 'sonmoi', r=.01, lm=0); g.box(s * .85 - .06, y + .9, -.5, s * .85 + .06, y + 1.02, .5, 'sonmoi', r=.01, lm=0)
         for z in (-.44, .44): g.box(-.9, y + .28, z - .05, .9, y + .40, z + .05, 'sonmoi', r=.01, lm=0)
 def nho(g, L, D, ye=2.6, yr=4.3, mat='voitrang', roofmat='ngoi', door=1, y=.18, over=.55, windows=2):

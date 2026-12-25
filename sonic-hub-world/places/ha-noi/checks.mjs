@@ -10,7 +10,7 @@ import zlib from 'zlib';
 
 const here = f => new URL(f, import.meta.url), rd = f => JSON.parse(fs.readFileSync(here(f)));
 const ATLAS = rd('../../atlas/atlas.json'), { AREA, floor, GROUND, FRONT, KERB } = await import('./walk.js'), meta = (await import('./meta.js')).default;
-const CEIL = { calls: 280, tris: 1.05e6, first: 5.6e6 };                              // (what a frame may cost, the city round it; what the first two sets with one hour's light may weigh)
+const CEIL = { calls: 280, tris: 1.12e6, first: 5.6e6 };                              // (what a frame may cost, the city round it, whose nearest streets have every pole, cable and shop of their own; what the first two sets with one hour's light may weigh)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const inArea = (x, z) => AREA.some(a => inPiece(a, x, z)), P = ATLAS.places.find(p => p.id === 'van-bao-507'), I = P.inside[0];
 

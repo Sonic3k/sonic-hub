@@ -67,7 +67,7 @@ class TK(Kit):
         for x, s in ((x0, -1), (x1, 1)): g.add([[x, y, -e], [x, y, e], [x, y + h, 0]], [[s, 0, 0]] * 3, [[0, 0], [2 * e, 0], [e, h]], [[0, 1, 2]] if s < 0 else [[1, 0, 2]], mat)
         g.panel((x0, y, -e), (1, 0, 0), (0, 0, 1), x1 - x0, 2 * e, mat, lm=0)
     # ── roofs ──
-    def roof(g, a, b, he, hr, r=None, tg=0., sag=.22, lift=.45, out=.18, mat='ngoi', under='rui', nu=28, nv=6, p=5., th=.13, lm=5, ulm=5, ridge='voi', rw=.26, rh=.34, sides=True, hip=True, tip=.5, ends=True, mep='mep', bow=0.):
+    def roof(g, a, b, he, hr, r=None, tg=0., sag=.22, lift=.45, out=.18, mat='ngoi', under='rui', nu=28, nv=6, p=5., th=.13, lm=5, ulm=5, ridge='voi', rw=.26, rh=.34, sides=True, hip=True, tip=.5, ends=True, mep='mep', bow=0., barge=True):
         """a tiled roof over an eave of 2a by 2b at height he, its ridge at hr and 2r long. tg: how far down (0 … 1) the end slopes begin (the small gable
         over them); r = a: no end slopes at all. Its slopes hang a little (sag), its corners rise (lift) and reach out (out). bow: how far the ridge's own ends rise"""
         r = a if r is None else r; two = r >= a - 1e-6; H = hr - he
@@ -96,12 +96,12 @@ class TK(Kit):
                         t = np.linspace(max(tg, .03), 1, 8); P = lay(np.ones(8), t, False); q = np.stack([P[:, 0], P[:, 1] - .04, P[:, 2]], 1); e = nrm(np.array([q[-1][0] - q[-2][0], 0, q[-1][2] - q[-2][2]])); c = q[-1]
                         if tip: q = np.concatenate([q, [c + e * tip * .35 + [0, tip * .22, 0], c + e * tip * .55 + [0, tip * .62, 0], c + e * tip * .50 + [0, tip * 1.05, 0]]])
                         q = q * [sx, 1, sz]; m = len(q); g.beam(q, np.concatenate([np.full(8, rw * .8), np.linspace(rw * .7, .05, m - 8)]) if m > 8 else rw * .8, np.concatenate([np.full(8, rh * .75), np.linspace(rh * .6, .06, m - 8)]) if m > 8 else rh * .75, ridge)
-            if two:
+            if two and barge:
                 for sx in (1, -1):
                     for sz in (1, -1): t = np.linspace(.02, 1, 7); q = lay(np.full(7, sx * 1.), t, False); g.beam(np.stack([q[:, 0] - sx * .08, q[:, 1] - .03, q[:, 2] * sz], 1), rw * .8, rh * .7, ridge)
         if tg > 0 and not two and ends:                             # the little gables over the end slopes
             y1 = hr - H * f(tg)
-            for s in (1, -1): x = s * (r - .10); z = b * tg; P = [[x, y1 - .05, -z], [x, y1 - .05, z], [x, hr - .05, 0]]; g.add(P if s < 0 else [P[1], P[0], P[2]], [[s, 0, 0]] * 3, [[0, 0], [2 * z, 0], [z, hr - y1]], [[0, 1, 2]], ridge or mat, [[0, 0], [2 * z, 0], [z, hr - y1]], lm)
+            for s in (1, -1): x = s * (r - .10); z = b * tg; P = [[x, y1 - .05, -z], [x, y1 - .05, z], [x, hr - .05, 0]]; g.add(P if s < 0 else [P[1], P[0], P[2]], [[s, 0, 0]] * 3, [[0, 0], [2 * z, 0], [z, hr - y1]], [[0, 1, 2]], ridge or mat, [[0, 0], [2 * z, 0], [z, hr - y1]], lm); Q = [[q[0] - s * .14, q[1], q[2]] for q in (P[::-1] if s < 0 else [P[1], P[2], P[0]] if 0 else [P[0], P[1], P[2]])]; Q = Q if np.cross(np.subtract(Q[1], Q[0]), np.subtract(Q[2], Q[0]))[0] * s < 0 else Q[::-1]; g.add(Q, [[-s, 0, 0]] * 3, [[0, 0], [2 * z, 0], [z, hr - y1]], [[0, 1, 2]], 'gocu' if under else mat, lm=0)      # (and from within: boards)
         return f
     def beam(g, P, w, h, mat, lm=0, caps=True):
         """a ridge: a square bar lying along points, w wide and h high over them (one, or one a point)"""
@@ -112,12 +112,14 @@ class TK(Kit):
         if caps:
             for i, f in ((0, 1), (n - 1, 0)): q = [A[i], B[i], C[i], D[i]]; no = t[i] * (1 if i else -1); g.add(q, [no] * 4, [[0, 0], [w[i], 0], [w[i], h[i]], [0, h[i]]], [[0, 1, 2], [0, 2, 3]] if not f else [[0, 2, 1], [0, 3, 2]], mat)
     # ── wood ──
-    def cot(g, x, z, y0, y1, r=.17, mat='son', base=.10, bw=None, n=10, foot='da', belly=.06):
+    def cot(g, x, z, y0, y1, r=.17, mat='son', base=.10, bw=None, n=10, foot='da', belly=.06, chan=0):
         """a post on its stone"""
         if base: b = bw or r * 1.75; g.box(x - b, y0, z - b, x + b, y0 + base * .55, z + b, foot, skip='y', lm=0); 
         with g.at(x, 0, z):
             if base: g.lathe([(r * 1.55, y0 + base * .55), (r * 1.2, y0 + base)], foot, n)
-            y = y0 + base; h = y1 - y; g.lathe([(r * .97, y), (r * (1 + belly), y + h * .36), (r * .88, y1)], mat, n)
+            y = y0 + base; h = y1 - y; w = lambda t: r * float(np.interp(t, (0, .36, 1), (.97, 1 + belly, .88)))
+            if chan: g.lathe([(w(0), y), (w(chan / h), y + chan)], 'den', n)                                       # (its foot is black)
+            g.lathe([(w(chan / h), y + chan), (r * (1 + belly), y + h * .36), (r * .88, y1)], mat, n)
     def xa(g, a, b, y, w=.14, h=.24, mat='son'):
         """a tie beam between two posts (x, z)"""
         a, b = np.array(a, float), np.array(b, float); d = b - a; L = np.linalg.norm(d)
@@ -133,15 +135,24 @@ class TK(Kit):
                 for i in range(3): (a0, b0), (a1, b1) = prof[i], prof[i + 1]; g.quad((x, b1, a1), (x + sw, b1, a1), (x + sw, b0, a0), (x, b0, a0), mat, lm=0)
     # ── stucco beasts ──
     def cuon(g, p, d, s, mat='voi', turns=1.2, n=12, up=1, w=.16):
-        """a curl of stucco: from p along d (x, z), s across"""
-        t = np.linspace(0, 1, n); R = s * (1 - .72 * t); th = t * turns * 2 * math.pi; c = np.array(p, float); d = np.array([d[0], 0, d[1]], float); q = np.stack([c + d * (s * 1.1 * k - np.cos(a) * r * .5 + s * .5 * 0) + np.array([0, up, 0]) * (np.sin(a) * r * .5 + s * .55 * min(1, k * 3)) for k, a, r in zip(t, th, R)]); g.tube(q, np.linspace(w * s, w * s * .45, n), mat, 6)
+        """a curl of stucco with flames on its back (hinh.py: cuonvan): from p along d (x, z), s across"""
+        import hinh; P, T, N = hinh.cuon1()['a']
+        with g.at(*p, ry=math.degrees(math.atan2(-d[1], d[0])), s=s * .92): g.add(P, N, np.c_[P[:, 0], P[:, 1]] * s, T, mat, lm=0)
     def rong(g, x0, x1, y, z=0, h=.8, mat='voi', n=26, r=.10):
-        """a dragon along a ridge, its head at x1, turned to the middle"""
-        t = np.linspace(0, 1, n); X = x0 + (x1 - x0) * t; amp = h * .30 * (1 - .15 * t); Y = y + .16 + amp * (1 + np.sin(t * 2.4 * 2 * math.pi - 1.2)) * (.55 + .45 * t); Y[-4:] = np.linspace(Y[-4], y + h * .86, 4); P = np.stack([X, Y, np.full(n, z)], 1); g.tube(P, np.concatenate([np.linspace(.02, r, 8), np.full(n - 12, r), np.linspace(r, r * 1.25, 4)]), mat, 7)
-        s = np.sign(x1 - x0); H = P[-1]; g.box(*(H + [-.09 if s > 0 else -.17, -.09, -.08]), *(H + [.17 if s > 0 else .09, .10, .08]), mat, r=.03, lm=0)
-        for k in range(3, n - 3): a = P[k]; f = nrm(np.cross(P[k + 1] - P[k - 1], [0, 0, 1])) * -np.sign(s); f = f if f[1] > 0 else -f; g.add([a + [-.07, 0, 0], a + [.07, 0, 0], a + f * (r + .13)], [[0, 0, 1]] * 3, np.zeros((3, 2)), [[0, 1, 2]], mat + 'h'); 
-        for k in range(4): g.tube([H + [0, .06, 0], H + [-s * .14, .16 + .05 * k, .05 * (k - 1.5)], H + [-s * (.30 + .05 * k), .14 + .10 * k, .07 * (k - 1.5)]], [.035, .025, .008], mat, 5)
-        for f in (.25, .5, .75): i = int(f * n); a = P[i]; g.tube([a, [a[0] + s * .10, y + .10, z + .02], [a[0] + s * .22, y + .02, z]], [.05, .04, .03], mat, 5)
+        """a dragon along a ridge, its head at x1, turned to the middle (hinh.py: rongnoc, carved)"""
+        import hinh; L = abs(x1 - x0); k = min((1, 2, 3), key=lambda q: abs((1.95 + .86 * (q - 1)) * h / 1.12 - L)); P, T, N = hinh.thu(f'rong{k}')['a']; sx = L / (1.95 + .86 * (k - 1)); sy = h / 1.12; d = -1 if x1 > x0 else 1
+        with g.at(x1, y - .03, z): Q = P * [sx * d, sy, sy * 1.25]; g.add(Q, N / [sx * d, sy, sy * 1.25], np.c_[Q[:, 0], Q[:, 1]], T if d > 0 else T[:, ::-1], mat, lm=0)
+    def thu(g, kind, x, y, z, s=1., ry=0, mat='voi'):
+        """a beast on a pillar"""
+        import hinh; P, T, N = hinh.thu(kind)['a']
+        with g.at(x, y, z, ry=ry, s=s): g.add(P, N, np.c_[P[:, 0] + P[:, 2], P[:, 1]], T, mat, lm=0)
+    def rai(g, P, N, s, mat='lanho', seed=0, jit=.5, tint=None):
+        """sprays of leaves at points P that face along N, each s across, turned about as it likes"""
+        q = np.random.default_rng(seed); n = len(P); D = nrm(np.asarray(N, float) + q.normal(0, jit, (n, 3))); A = nrm(np.cross(D, q.normal(0, 1, (n, 3)))); B = np.cross(D, A); h = s * q.uniform(.75, 1.25, (n, 1)) / 2; P = np.asarray(P, float)
+        V = np.stack([P - A * h - B * h, P + A * h - B * h, P + A * h + B * h, P - A * h + B * h], 1).reshape(-1, 3); K = np.arange(n)[:, None, None] * 4 + np.array([[0, 1, 2], [0, 2, 3]]); g.add(V, np.repeat(nrm(np.asarray(N, float)), 4, 0), np.tile([[0, 0], [1, 0], [1, 1], [0, 1]], (n, 1)), K.reshape(-1, 3), mat, lm=0)
+    def tan(g, c, r, sy=.55, n=26, s=.17, seed=0, core='hangrao', mat='lanho', a=9, b=6):
+        """a clipped cloud of leaves: a dark heart, sprays all over it"""
+        c = np.array(c, float); g.ball(*c, r * .84, core, a, b, sy); q = np.random.default_rng(seed + int(abs(c).sum() * 97)); D = nrm(q.normal(0, 1, (n, 3)) + [0, .25, 0]); g.rai(c + D * [r * .92, r * sy * .95, r * .92], nrm(D / [1, sy, 1]), s, mat, seed + 1)
     def nguyet(g, x, y, z=0, s=.42, mat='voi'):
         """the moon with its flames in the middle of a ridge"""
         with g.at(x, y + s * .85, z, rx=90): g.lathe([(s * .55, -.07), (s * .60, 0), (s * .55, .07)], mat, 16); g.disc(s * .55, .07, mat, 16); g.disc(s * .55, -.07, mat, 16, up=False)
@@ -196,9 +207,10 @@ def _gface(g, outline, holes, mat, y=G0, lm=None):
 TK.gface = _gface
 def quadr(u0, v0, u1, v1): return [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
 def _hedge(g, pts, w=.5, h=.34, mat='hangrao', closed=False):
-    """a clipped hedge along points (u, v)"""
-    P = np.array(pts, float); L = 0
-    for a, b in zip(P[:-1], P[1:]):
-        d = b - a; n = np.linalg.norm(d)
-        with g.at(a[0], G0, -a[1], ry=math.degrees(math.atan2(d[1], d[0]))): g.box(0, 0, -w / 2, n, h, w / 2, mat, r=.06, skip='y', lm=4)
+    """a clipped hedge along points (u, v): a green block, small leaves all over it"""
+    P = np.array(pts, float)
+    for i, (a, b) in enumerate(zip(P[:-1], P[1:])):
+        d = b - a; n = np.linalg.norm(d); q = np.random.default_rng(int(abs(a[0] * 7 + a[1] * 13)) + i)
+        with g.at(a[0], G0, -a[1], ry=math.degrees(math.atan2(d[1], d[0]))):
+            g.box(0, 0, -w / 2 + .03, n, h - .03, w / 2 - .03, mat, r=.06, skip='y', lm=4); m = int(n * 24); t = q.uniform(0, n, m); k = q.random(m); top = k < .5; sd = np.where(k < .75, 1, -1); X = np.where(top[:, None], np.stack([t, np.full(m, h - .03), q.uniform(-w / 2, w / 2, m)], 1), np.stack([t, q.uniform(.06, h - .04, m), sd * (w / 2 - .02)], 1)); g.rai(X, np.where(top[:, None], [0, 1, 0], np.stack([0 * t, 0 * t + .3, sd], 1)), .20, 'lanho', int(q.integers(1e6)), .55)
 TK.hedge = _hedge

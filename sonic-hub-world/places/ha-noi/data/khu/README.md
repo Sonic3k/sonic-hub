@@ -1,0 +1,38 @@
+# The quarters of Hà Nội that know their years: how their ground is made
+
+Two pieces of the city are laid out by hand, ground and all, and look as they did in any year from 1998 to 2018: **Thống Nhất park** with Thiền Quang lake, the crossing and tunnel of
+Kim Liên and the railway along Lê Duẩn (`thong-nhat`), and **Hà Nội station** with its front (`ga`). What stands on that ground is code: `places/ha-noi/khu/`. What each thing rests on, and
+what is guessed: `EVIDENCE.md` here. How a quarter works: the module's README, "A quarter of its own".
+
+| script | what it writes |
+|---|---|
+| `source.py`, `squares.mjs` | `osm/` (git does not keep it): the open map as `osm.pkl`, the city's own squares as `squares.json`, the blocks between its roadways as `blocks.pkl` |
+| `thong_nhat.py`, `ga.py` | `../../world/khu/thong-nhat.json`, `ga.json`: the ground square by square with the years each state of it held, trees, what stands in rows, people, parked cars, the lines things are built along |
+| `lay.py` | what both are laid out with: shapes over one another, each with its years; the stones along every step in the ground |
+| `groundtex.py` | `ground.webp`: sixteen pictures of ground more (lawn, a grove's floor, paving, sand, a platform's tiles …), painted |
+| `stuff.py` | `stuff.webp`, `stuff-cut.webp`, `stuff.json`: 45 pictures that things wear, painted |
+| `signs.py` | `signs.webp`, `signs.json`: every word and board, set in open fonts |
+| `pho.py` | `../../khu/pho.js`: the houses across the streets, one by one, in the words of `places/ha-noi/fronts.js` |
+| `crowns.json`, `pale.json` | measured by threshold and by eye off the aerial picture of 19/6/2012: 4,132 crowns of trees `[x, z, radius]`, 171 outlines of pale paving, in the region's metres |
+
+```
+python3 source.py && node squares.mjs && python3 source.py blocks      # once
+python3 thong_nhat.py                                                    # 25 s
+python3 ga.py
+python3 pho.py                                                           # after a house is read anew
+python3 groundtex.py; python3 stuff.py; python3 signs.py                 # only when a picture changes
+```
+
+All in the region's metres (`lay.py: ll2f`): x east and z south turned by 27.3°, y up from the street. The station has a measure of its own, u along the tracks and v toward the street (`ga.py: at`, `khu/ga/nen.js: P`).
+
+## What the files hold
+
+- `rings`: the quarter's own ground, outlines `[x, z, …]`. Nothing of the city stands there.
+- `squares`: `{ i_j: [[from, to, [piece, …]], …] }`: a square of 200 m, whole, for every stretch of years in which it did not change (`MOMENTS` lists the days it is reckoned for). A piece is
+  `[sort, picture, height in cm, edge, net, ring, …]`, its rings in cm from the square's corner, each corner as the step from the one before; sort 9 with seven fields is a stone along a step. `net`: 0 nobody walks there, 1 roadway, 2 walk, 3 grass. A piece lower than one metre is a hole in the sheet of earth under all of it.
+- `trees`: seven numbers each: x, z, sort (`data/city/make/stands.py`: `KIND`), height, throw, from, to.
+- `rows`: `[thing, x, height, z, angle, size, tone, from, to]`: lamps, benches, bins, luggage, cyclos (`khu/vat.js`, `khu/ga/vat.js` build them).
+- `folk`: `[who or what, x, z, the way it looks, height, when (1 morning, 2 late afternoon, 4 evening), from, to]`; `walks`: lines people stroll along; `stalls`: `[car or not, x, z, angle, when, from, to]`.
+- `nha`, `lot`: outlines of the buildings one knows the place by, and the plots the city clears for them; `lines`: fences, tracks, parapets, gates, the street that came in 2018 (`truc` its middle, `dat` its ground: `noWay` until then); `coaches`, `at`: what stands on the station's tracks.
+
+A year is a decimal number: 2009.45 is the middle of June 2009.

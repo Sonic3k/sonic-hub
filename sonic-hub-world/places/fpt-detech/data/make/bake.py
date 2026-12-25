@@ -1,14 +1,16 @@
 """python3 bake.py <set,…> <hours,…> [spp] [out folder] [again [x0,z0,x1,z1;…]]: a set of rooms and how light falls in it, as files for the page (engine/glow.js reads them)"""
 import base, sys, os, json, time, ctypes, cv2, numpy as np
 from glowpack import *; from glow import look; import skins, lights, after; from plan import *
-M = skins.M; W = {'sanh': 2048, 'tren': 2048}                                          # the page's width, else 1024
+M = skins.M; W = {'sanh': 2048, 'tren': 2048, 'cangtin-2009': 2048, 'cangtin-2012': 2048}                                          # the page's width, else 1024
 G_, U_ = (0., H), (UP, UP + U.H)
 Z = dict(  # where a thing takes its reflections from, and where the eye is asked how open it is: name, x0, z0, x1, z1, (foot, ceiling), eye
- sanh=[('sanh', -6.7, -4.74, 7.2, 10.6, G_, (0, 1.6, 2.2)), ('phucvu', -15.2, -4.9, -6.7, 4.6, G_, (-8.0, 1.5, 0)), ('cho', -15.2, 4.6, -4.2, 12.95, G_, (-9.8, 1.5, 8.6)), ('hanhlang', -27.55, -7.3, 8.6, -4.9, G_, (-8, 1.5, -6.1)), ('loi', 7.2, 4.3, 22.8, 12.95, G_, (17.5, 1.5, 11.4)), ('phongkinh', 7.2, -4.9, 12.0, 4.3, G_, (9.5, 1.5, 1.6)), ('thang', 22.8, 6.2, 33.95, 12.95, (0., 7.1), (26.2, 1.6, 9.4))],
- phong=[('phong', *(R1.X[0], R1.Z[0], R1.X[1], R1.Z[1]), G_, (-10.6, 1.5, -11.6))], tren=[('dauthang', 22.8, 4.4, 33.95, 12.95, U_, (26.4, UP + 1.5, 8.0)), ('hanhlangtren', -9., 4.4, 8.2, 6.8, U_, (0, UP + 1.5, 5.6)), ('lop225', -1.2, 6.95, 8.05, 12.95, U_, (3.2, UP + 1.5, 10.0))])
-Z['lop-2010'] = Z['bao-ve-2012'] = [('lop', R2.X[0], R2.Z[0], R2.X[1], R2.Z[1], G_, (-17.6, 1.5, -10.4))]; Z['cangtin-2009'] = Z['cangtin-2012'] = [('cangtin', 8.2, -.6, 22.65, 12.95, U_, (15.6, UP + 1.5, 6.0))]
-after.THRU.clear(); after.THRU.update(blind=(.30, (.95, 1.05, 1.)), blindt=(.22, (.75, 1.1, 1.08)), blindp=(.30, (.98, 1.05, 1.)), blindw=(.45, (1., 1., 1.)), dieff=(.25, (1.05, 1.1, .6)), dracaena=(.2, (.95, 1.1, .55)), zzleaf=(.2, (.95, 1.1, .55)), petal=(.3, (1., 1., .9)))
-after.PLAIN = ('cream', 'creamw', 'white2', 'lime', 'dado', 'orange', 'plaster', 'clad', 'greyband', 'ceiltile', 'wainscot')
+ sanh=[('sanh', -6.7, -4.74, 7.2, 10.6, G_, (0, 1.6, 2.2)), ('phucvu', -15.2, -4.9, -6.7, 4.6, G_, (-8.0, 1.5, 0)), ('cho', -15.2, 4.6, -4.2, 12.95, G_, (-9.8, 1.5, 8.6)), ('hanhlang', X0, -7.3, 9.5, -4.9, G_, (-8, 1.5, -6.1)), ('loibac', 9.5, -20.96, 14.2, -4.9, G_, (13, 1.5, -12.6)), ('cuakinh', 8.5, -23.66, 14.2, -20.96, G_, (10.6, 1.5, -22.3)),
+  ('phongkinh', 7.2, -4.9, 12.0, 3.85, G_, (9.5, 1.5, 1.6)), ('loidong', 7.2, 3.85, 27.8, 5.86, G_, (16.5, 1.5, 4.85)), ('banlamviec', 4.2, 5.86, 12.0, 12.95, G_, (8.6, 1.5, 9.4)), ('thang', -2.85, -26.7, 11.65, -16.6, (0., 9.2), (5.6, 1.6, -21.4))],
+ phong=[('phong', *(R1.X[0], R1.Z[0], R1.X[1], R1.Z[1]), G_, (-10.6, 1.5, -11.6))],
+ tren=[('dauthang', T.XS[2], -26.0, 8.2, -17.75, U_, (5.0, UP + 1.5, -20.8)), ('loitren', 3.8, -35.7, 5.4, -26.0, U_, (4.6, UP + 1.5, -29.5)), ('hanhlangtren', X0, 3.2, 4.6, 5.6, U_, (-4.5, UP + 1.5, 4.4)), ('hanhlangdong', 9.86, 3.6, X1, 5.9, U_, (17.0, UP + 1.5, 4.75)), ('lop225', *U.A, U_, (-1.3, UP + 1.5, 10.0))])
+Z['lop-2010'] = Z['bao-ve-2012'] = [('lop', R2.X[0], R2.Z[0], R2.X[1], R2.Z[1], G_, (-17.6, 1.5, -10.4))]; Z['cangtin-2009'] = Z['cangtin-2012'] = [('cangtin', 2.2, -4.7, 12.0, 12.95, U_, (6.8, UP + 1.5, .9)), ('cangtinbac', -1.3, -17.75, 9.86, -4.7, U_, (6.3, UP + 1.5, -9.8)), ('goc', 8.2, -27.3, 14.4, -11.0, U_, (11.8, UP + 1.5, -17.4))]
+after.THRU.clear(); after.THRU.update(blind=(.30, (.95, 1.05, 1.)), blindt=(.22, (.75, 1.1, 1.08)), blindp=(.30, (.98, 1.05, 1.)), blindw=(.45, (1., 1., 1.)), dieff=(.25, (1.05, 1.1, .6)), dieffb=(.18, (.95, 1.1, .55)), lilyleaf=(.18, (.95, 1.1, .55)), dracaena=(.2, (.95, 1.1, .55)), zzleaf=(.2, (.95, 1.1, .55)), petal=(.3, (1., 1., .9)))
+after.PLAIN = ('cream', 'creamw', 'white2', 'lime', 'dado', 'orange', 'plaster', 'clad', 'greyband', 'ceiltile', 'wainscot', 'paletile', 'rose', 'darkboard')
 class Zoner:
     def __init__(s, z): s.z = z; s.names = [''] + [q[0] for q in z]
     def __call__(s, c, m):
@@ -20,7 +22,7 @@ def apertures(sc, z, g):
     o = {}
     for n, x0, z0, x1, z1, y, e in z:
         q = []
-        for h in (0, 90, 180, 270): a = np.radians(h); im, *_ = sc.image(np.array(e, float), look(e, (e[0] + np.sin(a), e[1] - .12, e[2] - np.cos(a))), 60, 96, 64, None, 40, 5); l = np.maximum(im @ [.3, .59, .11], 1e-5); q.append(float(np.exp(np.log(l).mean() * .7 + np.log(np.percentile(l, 80)) * .3)))
+        for h in (0, 90, 180, 270): a = np.radians(h); im, *_ = sc.image(np.array(e, float), look(e, (e[0] + np.sin(a), e[1] - .12, e[2] - np.cos(a))), 60, 96, 64, None, 40, 5); l = np.maximum(im @ [.3, .59, .11], 1e-5); l = l[np.isfinite(l)]; q.append(float(np.exp(np.log(l).mean() * .7 + np.log(np.percentile(l, 80)) * .3)))
         o[n] = [round(float(np.clip((.27 / (v * g)) ** .72, .3, 6)), 3) for v in q]
     return o
 def whole(m, V):
