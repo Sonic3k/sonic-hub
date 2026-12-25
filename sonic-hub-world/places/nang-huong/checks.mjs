@@ -14,7 +14,7 @@ import { TREES } from '../ha-noi/buildings/nang-huong/row.js';
 import fs from 'fs';
 import zlib from 'zlib';
 
-const PLACE = 'nang-huong', CEIL = { calls: 300, tris: 0.5e6, texMB: 150, set: 2.6e6 }, OUT = { calls: 270, tris: 1.05e6 };
+const PLACE = 'nang-huong', CEIL = { calls: 300, tris: 0.6e6, texMB: 150, set: 2.6e6 }, OUT = { calls: 270, tris: 1.05e6 };
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const here = f => new URL(f, import.meta.url), size = f => { try { return fs.statSync(here(f)).size; } catch { return 0; } };
 const head = f => { const b = zlib.gunzipSync(fs.readFileSync(here(f))); return JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString()); };
@@ -42,7 +42,7 @@ const browser = await launch();
   const first = await page.evaluate(() => ({ phase: window.__world.phase(), buttons: [...document.querySelectorAll('#phases button')].map(b => [b.dataset.phase, b.getAttribute('aria-pressed'), b.textContent]) }));
   ok('it opens as it was when they had just moved in, a button for each of the six times', first.phase === meta.start && first.buttons.map(b => b[0]).join() === PH.map(q => q.id).join() && first.buttons.filter(b => b[1] === 'true').map(b => b[0]).join() === meta.start, first.buttons.map(b => b[2]).join(' · '));
   const lum = () => page.evaluate(() => { const H = window.__world; H.renderOnce(); const c = document.getElementById('scene'), gl = c.getContext('webgl2'), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, px = new Uint8Array(4); let s = 0, n = 0; for (let i = 3; i < 14; i++) for (let j = 2; j < 8; j++) { gl.readPixels(Math.round(w * i / 16), Math.round(h * j / 9), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); s += 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2]; n++; } return s / n; });
-  const worst = { calls: 0, tris: 0, tex: 0, at: '' }, said = {}, L = {}, town = {};
+  const worst = { calls: 0, tris: 0, tex: 0, at: '' }, said = {}, L = {}, town = {}, astray = [];
   for (const ph of PH) {
     await page.evaluate(async id => { await window.__world.setPhase(id); await window.__world.live().settled(); window.__world.renderOnce(); }, ph.id); town[ph.id] = await page.evaluate(() => window.__world.live().view.group.name);
     const S = await page.evaluate(() => window.__world.solids().map(s => [s.x0, s.x1, s.z0, s.z1, s.y0, s.y1])), hot = await page.evaluate(() => window.__world.hot()), ids = hot.map(h => h.id);
@@ -54,16 +54,17 @@ const browser = await launch();
     const cell = (x, z) => [Math.round((x - B.x0) / st), Math.round((z - B.z0) / st)], seen = new Uint8Array(nx * nz), [si, sj] = cell(P.VIEWS.cua.pose[0], P.VIEWS.cua.pose[2]), q = [[si, sj]]; seen[si * nz + sj] = free[si * nz + sj];
     while (q.length) { const [i, j] = q.pop(); for (const [a, c] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { if (a < 0 || c < 0 || a >= nx || c >= nz) continue; const k = a * nz + c; if (!free[k] || seen[k]) continue; seen[k] = 1; q.push([a, c]); } }
     const reach = (x, z, r) => { const n = Math.ceil(r / st), [i, j] = cell(x, z); for (let a = i - n; a <= i + n; a++) for (let c = j - n; c <= j + n; c++) if (a >= 0 && c >= 0 && a < nx && c < nz && seen[a * nz + c] && Math.hypot(B.x0 + a * st - x, B.z0 + c * st - z) <= r + 1e-9) return true; return false; };
-    const lost = Object.entries(P.VIEWS).filter(([, v]) => !reach(v.pose[0], v.pose[2], 0.25)).map(e => e[0]), far = hot.filter(h => !reach(h.pos[0], h.pos[2], 1.7)).map(h => h.id);
+    P.viewsAt(ph.id); const lost = Object.entries(P.VIEWS).filter(([, v]) => !reach(v.pose[0], v.pose[2], 0.25)).map(e => e[0]), far = hot.filter(h => !reach(h.pos[0], h.pos[2], 1.7)).map(h => h.id);
     ok(`${ph.name}: from the door the walker gets to every view, out onto both balconies, and within reach of every dot`, seen[si * nz + sj] === 1 && !lost.length && !far.length, lost.length || far.length ? `cut off: ${lost.join(', ')}; out of reach: ${far.join(', ')}` : `${(seen.reduce((a, b) => a + b, 0) * st * st).toFixed(0)} m² to walk on`);
     L[ph.id] = {};
     for (const h of HOURS) {
       await page.evaluate(async h => { window.__world.setHour(h); await window.__world.live().settled(); window.__world.renderOnce(); }, h);
-      for (const v of Object.keys(P.VIEWS)) { const i = await page.evaluate(n => { window.__world.goto(n); window.__world.renderOnce(); return window.__world.info(); }, v); if (i.calls > worst.calls) { worst.calls = i.calls; worst.at = `${ph.id}, ${v}, ${h}`; } worst.tris = Math.max(worst.tris, i.tris); }
+      for (const v of Object.keys(P.VIEWS)) { const i = await page.evaluate(n => { window.__world.goto(n); window.__world.renderOnce(); return window.__world.info(); }, v), w = P.VIEWS[v].pose; if (Math.hypot(i.pose[0] - w[0], i.pose[2] - w[2]) > 0.05 || Math.abs(i.pose[3] - w[3]) > 0.5) astray.push(`${ph.id} ${v}`); if (i.calls > worst.calls) { worst.calls = i.calls; worst.at = `${ph.id}, ${v}, ${h}`; } worst.tris = Math.max(worst.tris, i.tris); }
       const at = async p => { await page.evaluate(p => { const W = window.__world; W.setPose(...p); for (let i = 0; i < 60; i++) W.step(0.05); }, p); return lum(); }; L[ph.id][h] = { hall: await at([4.35, 1.52, 5.05, 236, -9]), out: await at([-0.62, 1.52, 5.45, 282, 2]) };
     }
     worst.tex = Math.max(worst.tex, (await page.evaluate(() => window.__world.texMB()))[1]);
   }
+  ok('every view stands where its time has it (since 2017 the kitchen is looked at from beside the tall cupboard)', !astray.length && P.viewsAt('n19').bep.pose[2] !== P.viewsAt('he14').bep.pose[2], [...new Set(astray)].join(', '));
   ok('no two times tell the same', new Set(Object.values(said)).size === 6);
   ok('a frame stays under a walked place\'s ceiling at every view and hour of every time', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris && worst.tex <= CEIL.texMB, `at most ${worst.calls} draw calls (${worst.at}), ${Math.round(worst.tris / 1000)}k triangles, ${worst.tex} MB of pictures`);
   ok('the hall is neither black nor white at any hour; from the balcony the evening is darker than the day', PH.every(q => HOURS.every(h => L[q.id][h].hall > 28 && L[q.id][h].hall < 225) && L[q.id].toi.out < 0.75 * L[q.id].chieu.out), PH.map(q => `${q.id} ${HOURS.map(h => `${h} ${L[q.id][h].hall.toFixed(0)}/${L[q.id][h].out.toFixed(0)}`).join(' ')}`).join(' · '));

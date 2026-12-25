@@ -17,16 +17,18 @@ def floorboards():
     big = photo('floor', True); s = big.shape[1] / w; q = cv2.remap(big, (u * s).astype(np.float32), (v * s).astype(np.float32), cv2.INTER_AREA if s < 1 else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT); q = even(q, 210, .12); cv2.imwrite(f'{SRC}/sheets/floor_flat.jpg', np.clip(q, 0, 255).astype(np.uint8)[..., ::-1])
     c0 = (b0 - x0) / m * PX; bw = .115 * PX; n0 = int(np.ceil(-c0 / bw)); cols = [c0 + i * bw for i in range(n0, int((W - c0) / bw))]; print('ground', W, Hh, 'boards', len(cols), 'tilt', round(math.degrees(math.acos(abs(n[2]))), 1))
     return q, cols, bw
-def boards(W=2048, H=1024):
-    """eight boards across by two long: 1.62 m along the picture's u (the boards' length), .92 m across"""
-    q, _, _ = floorboards(); src = [(320, 460, 2, 1092), (169, 312, 190, 1138), (18, 163, 430, 1138), (478, 602, 4, 850), (763, 878, 414, 1138), (613, 754, 4, 636)]; rs = np.random.default_rng(7); n = 8; bh = H // n; L = W // 2; out = np.zeros((H, W, 3), np.float32); hm = np.zeros((H, W), np.float32); order = [0, 1, 2, 3, 4, 5]; deck = []; mean = q[:, :750].reshape(-1, 3).mean(0); last = None; offs = [0, .37, .71, .22, .55, .86, .43, .13]
+def boards(W=2048, H=1264):
+    """ten boards across by two long, each 10 cm by 81 cm as the film of 2/2023 shows them laid flat: every board's end a fifth of its length on from its neighbour's, a stair across the floor; hardly a joint to be seen, the boards much alike, each lying a hair askew (what the floor mirrors breaks at their edges)"""
+    q, _, _ = floorboards(); q = np.clip(q, 0, 255).astype(np.uint8); g = q.astype(np.float32).mean(2); k = cv2.dilate(((g - cv2.GaussianBlur(cv2.medianBlur(q, 31).astype(np.float32).mean(2), (0, 0), 6)) > 66).astype(np.uint8), np.ones((7, 7), np.uint8)); q = cv2.inpaint(q, k, 5, cv2.INPAINT_TELEA).astype(np.float32); src = [(320, 460, 2, 1092), (169, 312, 190, 1138), (18, 163, 430, 1138), (478, 602, 4, 850), (763, 878, 414, 1138), (613, 754, 4, 636)]; rs = np.random.default_rng(7); n = 10; e_ = np.linspace(0, H, n + 1).round().astype(int); L = W // 2; out = np.zeros((H, W, 3), np.float32); hm = np.zeros((H, W), np.float32); tl = np.zeros((H, W, 3), np.float32); deck = []; mean = q[:, :750].reshape(-1, 3).mean(0); last = -1
     for j in range(n):
+        y0_, y1_ = e_[j], e_[j + 1]; bh = y1_ - y0_
         for b in range(2):
-            if not deck: deck = list(rs.permutation(order)); 
-            i = deck.pop(0); x0, x1, y0, y1 = src[i]; p = q[y0:y1, x0:x1].transpose(1, 0, 2); p = p[::-1] if rs.random() < .5 else p; p = p[:, ::-1] if rs.random() < .5 else p; p = cv2.resize(p.astype(np.float32).copy(), (L, bh), interpolation=cv2.INTER_AREA if p.shape[1] > L else cv2.INTER_CUBIC); p = p + (mean - p.reshape(-1, 3).mean(0)) * .55; p = p * rs.normal(1, .05)
-            X = (np.arange(L) + int(offs[j] * L) + b * L) % W; out[j * bh:(j + 1) * bh, X] = p; e = np.ones((bh, L), np.float32); e[:, :2] = 0; e[:, -1:] = 0; hm[j * bh:(j + 1) * bh, X] = e; out[j * bh:(j + 1) * bh, X[:2]] *= .42; out[j * bh:(j + 1) * bh, X[-1]] *= .7
-        out[j * bh:j * bh + 2] *= .5; hm[j * bh:j * bh + 2] = 0
-    g = out.mean(2); fine = (g - cv2.GaussianBlur(g, (0, 0), 5)) * .035; save('boards', out, 88); save('boards_n', normal(cv2.GaussianBlur(hm, (0, 0), .9) * 1.6 + fine, .5), 86); return out
+            if not deck: deck = list(rs.permutation(6))
+            if deck[0] == last and len(deck) > 1: deck[0], deck[1] = deck[1], deck[0]
+            i = last = deck.pop(0); x0, x1, y0, y1 = src[i]; p = q[y0:y1, x0:x1].transpose(1, 0, 2); p = p[::-1] if rs.random() < .5 else p; p = p[:, ::-1] if rs.random() < .5 else p; p = cv2.resize(p.astype(np.float32).copy(), (L, bh), interpolation=cv2.INTER_AREA if p.shape[1] > L else cv2.INTER_CUBIC); lo = cv2.GaussianBlur(p, (0, 0), 16); p = mean + (lo - lo.reshape(-1, 3).mean(0)) * .60 + (p - lo) * .80 + (lo.reshape(-1, 3).mean(0) - mean) * .16; p = p * rs.normal(1, .022)
+            X = (np.arange(L) + int(j % 5 * L / 5) + b * L) % W; out[y0_:y1_, X] = p; e = np.ones((bh, L), np.float32); e[:, :2] = 0; e[:, -1:] = 0; hm[y0_:y1_, X] = e; tl[y0_:y1_, X, :2] = rs.integers(-1, 2, 2) * 1.0; out[y0_:y1_, X[:2]] *= .50; out[y0_:y1_, X[-1]] *= .8
+        out[y0_:y0_ + 1] *= .62; hm[y0_:y0_ + 2] = 0
+    g = out.mean(2); fine = (g - cv2.GaussianBlur(g, (0, 0), 5)) * .035; save('boards', np.clip(out * 1.16, 0, 255), 86); save('boards_n', normal(cv2.GaussianBlur(hm, (0, 0), .9) * 1.4 + fine, .5) + tl, 88); return out
 # ── stone ──
 def ledger(W, H, m, pal, seed, row=(.022, .045), run=(.07, .26), rough=.5, wrap=True, gap=.38):
     """a wall of thin split stones: m its size in metres (across, up); pal: colours; → picture, heights (px)"""
@@ -88,10 +90,10 @@ def oldslate():
 # ── cloth, paper, tiles, wood ──
 def weave(S, w=1.): y, x = np.mgrid[0:S[0], 0:S[1]].astype(np.float32); return (np.sin(x * np.pi / 2 * w) * .5 + .5) * (np.sin(y * np.pi / 2 * w) * .5 + .5)
 def stripes():
-    """the striped blinds' cloth: navy, cream, taupe, cream (photographs of 4/7/2014): .38 m across the picture's u"""
-    S = 512; x = (np.arange(S) + .5) / S; c = np.zeros((S, S, 3), np.float32); cr, nv, tp, lt = (hexc(q) for q in ('ece6d6', '34363f', '9d8c78', 'd8cfbc')); c[:] = cr
-    for a, b, q in ((.02, .17, nv), (.35, .52, tp), (.60, .62, lt), (.86, .88, lt)): k = np.clip((x - a) * S, 0, 1) * np.clip((b - x) * S, 0, 1); c = c * (1 - k[None, :, None]) + q * k[None, :, None]
-    f = fbm(S, S, 30, 30, 61, 3); w = weave((S, S)); save('stripes', c * (.90 + .1 * w + (f - .5) * .1)[..., None], 88)
+    """the striped blinds' cloth: navy, cream, taupe, cream, a quarter each of .262 m, across the picture's u (photographs of 4/7/2014, the film of 12/2/2023)"""
+    S = 512; x = (np.arange(S) + .5) / S; cr, nv, tp = (hexc(q) for q in ('ebe4d3', '4d535c', 'a5937f')); c = np.zeros((S, S, 3), np.float32); c[:] = cr
+    for a, b, q in ((0, .25, nv), (.5, .75, tp)): k = np.clip((x - a) * S / 2 + .5, 0, 1) * np.clip((b - x) * S / 2 + .5, 0, 1); c = c * (1 - k[None, :, None]) + q * k[None, :, None]
+    f = fbm(S, S, 30, 30, 61, 3); w = weave((S, S)); save('stripes', c * (.91 + .09 * w + (f - .5) * .09)[..., None], 88)
 def oldcurtain():
     """the seller's curtains: thin cream cloth with stitched rings, .7 m"""
     S = 768; c = np.full((S, S, 3), hexc('ece5d2')); f = fbm(S, S, 9, 40, 63, 3); c *= (.93 + .1 * f)[..., None]; im = c.astype(np.uint8).copy(); rs = np.random.default_rng(5)
@@ -103,61 +105,83 @@ def skypaper():
     """blue sky with small clouds, the paper in the ceiling's recess: 1.1 m"""
     S = 1024; y, x = np.mgrid[0:S, 0:S].astype(np.float32); b = fbm(S, S, 7, 5, 71, 4, .55); a = fbm(S, S, 26, 13, 73, 4, .6); k = np.clip((b * .55 + a * .62 - .585) * 9, 0, 1); d = np.clip((np.roll(k, 9, 0) - k) * .8, 0, .5); c = mix(hexc('2f8fb4'), hexc('4aa3c4'), fbm(S, S, 3, 3, 75, 3)); c = mix(c, hexc('eef3f4'), k * .96); c = c * (1 - .28 * d)[..., None]; save('skypaper', c, 84)
 def kitchentiles():
-    """the pale green glass-like tile with its lattice of raised lines: a diamond 10 by 10 cm; picture .4 m"""
-    S = 512; y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S * 4; a = np.abs(((x + y) % 1) - .5) * 2; b = np.abs(((x - y) % 1) - .5) * 2; l = np.maximum(np.clip((a - .86) * 10, 0, 1), np.clip((b - .86) * 10, 0, 1)); f = fbm(S, S, 5, 5, 81, 3); t = np.maximum(np.clip(1 - np.abs((x % 2) - 0) * 60, 0, 1), np.clip(1 - np.abs((y % 4)) * 60, 0, 1)); c = mix(hexc('8fb7a3'), hexc('a9cbb9'), f * .7 + l * .45); c = mix(c, hexc('7f9c8d'), t * .6); save('greentile', c, 86); save('greentile_n', normal(cv2.GaussianBlur(l * 7 + (1 - np.maximum(a, b)) * 3, (0, 0), 1.6) - t * 2, .55), 84)
-def bathtiles():
-    S = 512; f = fbm(S, S, 6, 6, 83, 4); k, e, r, u, v = tiles(S, S, 2, 1, 3, 84); y, x = np.mgrid[0:S, 0:S].astype(np.float32); em = (np.sin(x * .39) * np.sin(y * .39) > .2).astype(np.float32); j = np.clip(e / 1.4, 0, 1)[..., None]; save('walltop', (mix(hexc('dcd9dc'), hexc('eceaec'), f) * (.62 + .38 * j)), 84); save('walltop_n', normal(np.clip(e, 0, 4) + cv2.GaussianBlur(em, (0, 0), 1.2) * .8, .4), 80); save('wallfoot', mix(hexc('cbb6a0'), hexc('dcc9b4'), f) * (.65 + .35 * j), 84)
-    k, e, r, u, v = tiles(S, S, 2, 2, 5, 86); save('bathfloor', mix(hexc('7d6a58'), mix(hexc('b89468'), hexc('cdae84'), f * .8 + r[..., 0] * .3), np.clip(e / 1.4, 0, 1)), 84)
-    im = np.full((128, 512, 3), hexc('d9c08a')); d = (np.arange(512) // 64) % 4; im[:, d == 0] = hexc('2f2a26'); im[:, d == 1] = hexc('e6d9b4'); im = im.astype(np.uint8).copy(); [cv2.rectangle(im, (x + 14, 34), (x + 50, 94), (196, 158, 96), 3) for x in range(0, 512, 64)]; im[:8] = im[-8:] = hexc('5a4634'); save('bathband', im, 84)
+    """the kitchen's green glazed tile with its lattice of raised lines: diamonds 11 cm across (film of 12/2/2023, photograph of 4/7/2014); picture .44 m"""
+    S = 640; y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S * 4; a = np.abs(((x + y) % 1) - .5) * 2; b = np.abs(((x - y) % 1) - .5) * 2; l = np.maximum(np.clip((a - .80) * 9, 0, 1), np.clip((b - .80) * 9, 0, 1)); l = l * l * (3 - 2 * l); h = cv2.GaussianBlur(l * 9 + (1 - np.maximum(a, b)) * 3.5, (0, 0), 1.7, borderType=cv2.BORDER_WRAP if False else cv2.BORDER_REFLECT_101)
+    j = np.maximum(np.clip(1 - np.abs((x + 1) % 2 - 1) * 90, 0, 1), np.clip(1 - np.abs((y + 1) % 2 - 1) * 90, 0, 1)); f = fbm(S, S, 5, 5, 81, 3); g = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * .5; c = mix(hexc('96af9b'), hexc('acc3b0'), f * .8); c = c * (1 + np.clip(g * .17, -.15, .21))[..., None]; c = mix(c, hexc('6f8c7d'), j * .6); save('greentile', c, 88); save('greentile_n', normal(h - j * 3, .60), 86)
+def blackstone():
+    """the polished black stone of the counters: hardly a speck to be seen (film of 12/2/2023); half a metre"""
+    S = 512; a = fbm(S, S, 60, 60, 91, 3, .6); b = noise(S, S, 210, 210, 92); d = noise(S, S, 150, 150, 93); c = mix(hexc('1f2121'), hexc('2b2d2d'), a); c = c * (1 - .22 * np.clip((d - .62) / .2, 0, 1))[..., None]; c = mix(c, hexc('54585a'), .55 * np.clip((b - .84) / .12, 0, 1)); save('blackstone', c, 84)
 def greygranite():
-    """the kitchen's floor: grey granite, slabs 40 cm; picture .8 m (photograph of 10/3/2015)"""
-    S = 1024; a = noise(S, S, 330, 330, 91); b = noise(S, S, 190, 190, 92); c = noise(S, S, 95, 95, 93); g = 128 + (a - .5) * 90 + (b - .5) * 80 - np.clip((c - .62) * 3, 0, 1) * 62; im = np.stack([g, g * 1.0, g * 1.01], 2); k, e, r, u, v = tiles(S, S, 2, 2, 3, 94); im = im * (.94 + .1 * r[..., :1]) * (.5 + .5 * np.clip(e / 1.5, 0, 1))[..., None]; save('greygranite', im, 80)
-def woods():
-    W_ = lambda n, b, d, l, s, m=(1.2, .6), rings=9, wild=.4, pores=.7, fig=.35: save(n, wood(512, 1024, b, d, l, s, m, rings, wild, pores, fig), 84)
-    W_('joinery', '#74432d', '#593120', '#8d5a3f', 201, (1.6, .6), 11, .35, .8, .28); W_('cabinet', '#93482a', '#743418', '#ae5f3a', 202, (1.0, .5), 7, .6, .6, .28); W_('walnut', '#8d6a4b', '#6a4c34', '#a8855f', 203, (1.4, .5), 16, .3, .7, .5); W_('altarwood', '#ac7c30', '#8c6120', '#c4954a', 204, (1.0, .5), 8, .5, .5, .2); W_('diningwood', '#b5834f', '#9d6d3a', '#c99a66', 205, (1.0, .5), 9, .4, .6, .16); W_('yellowboard', '#b99a4c', '#95782f', '#d2b76c', 206, (1.6, .8), 7, .5, .8); W_('bookcase', '#96622f', '#7f5024', '#ad7a44', 207, (1.0, .5), 8, .5, .6, .16); W_('bedwood', '#7e3a1c', '#5e2712', '#9a5230', 208, (1.4, .5), 8, .5, .5)
-def rug(X0=.55, X1=3.82, Z0=5.15, Z1=7.12):
-    """the taupe rug with its big leaves, orange and yellow and white, each laid where a photograph of 2/2/2014 has it (worked out from the low table's corners); drawn anew. Its far end lies under chaise and table"""
-    K = 470 * 2; W, H = int((X1 - X0) * K), int((Z1 - Z0) * K); f = fbm(H // 4, W // 4, 34, 56, 211, 4); im = np.full((H // 4, W // 4, 3), hexc('b9ab99')) * (.93 + .13 * f)[..., None]; im = cv2.resize(im.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC); rs = np.random.default_rng(9); at = lambda x, z: np.array([(x - X0) * K, (z - Z0) * K])
-    O, Y, C = np.array(hexc('b75a2d')), np.array(hexc('d8ab55')), np.array(hexc('e8e2d4')); VO, VC = np.array(hexc('8a5a30')), np.array(hexc('7c6a4a'))
-    def lobe(c, tip, w, col, bend=.0, speck=False):
-        c, tip = np.array(c), np.array(tip); d = tip - c; l = np.hypot(*d); a = d / l; n = np.array([-a[1], a[0]]); t = np.linspace(0, 1, 40); pr = w * np.sin(np.pi * t ** .92) ** 1.12 * (1 - .10 * t); mid = c + np.outer(t, d) + np.outer(np.sin(np.pi * t) * bend, n); q = np.concatenate([mid + pr[:, None] * n, (mid - pr[:, None] * n)[::-1]])
-        m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.round(at(q[:, 0], q[:, 1]).T * 16).astype(np.int32)], 255, cv2.LINE_AA, 4); m = m.astype(np.float32) / 255; y0, y1 = np.flatnonzero(m.max(1))[[0, -1]]; x0, x1 = np.flatnonzero(m.max(0))[[0, -1]]; r = np.s_[y0:y1 + 1, x0:x1 + 1]; yy, xx = np.mgrid[y0:y1 + 1, x0:x1 + 1]; u = ((np.stack([xx, yy], -1) - at(*c)) @ a) / (l * K); g = cv2.resize(rs.normal(0, 1, ((y1 - y0) // 6 + 2, (x1 - x0) // 6 + 2)).astype(np.float32), (x1 - x0 + 1, y1 - y0 + 1), interpolation=cv2.INTER_CUBIC); cc = col * (1.03 - .13 * u + .035 * g)[..., None]
-        if speck: s_ = (cv2.GaussianBlur(rs.normal(0, 1, u.shape).astype(np.float32), (0, 0), 2.2) * 5 > 1.0) & (u > .38) & (np.abs(np.sin(u * 60 + g)) > .35); cc = np.where(s_[..., None], np.array(hexc('8f7f66')), cc)
-        im[r] = im[r] * (1 - m[r][..., None]) + cc * m[r][..., None]; return mid
-    def leaf(c, L, vein):
-        """L: [(the lobe's tip, how wide, colour, how much it bends, speckled)]"""
-        M = [lobe(c, *q) for q in L]
-        for m in M:
-            for i in range(30): a, b = at(*m[i]), at(*m[i + 1]); cv2.line(im, tuple(int(v * 16) for v in a), tuple(int(v * 16) for v in b), tuple(float(v) for v in vein), max(1, int(K * .013 * (1 - i / 34))), cv2.LINE_AA, 4)
-    # the two orange ones, the white and yellow ones round them
-    leaf((3.45, 5.24), [((3.36, 5.44), .060, C, .01, True), ((3.70, 5.17), .055, C, .0, True)], VC)
-    leaf((3.30, 5.58), [((3.27, 5.87), .085, O, .01), ((3.03, 5.82), .085, O, -.02), ((2.62, 5.68), .080, O, .03), ((2.73, 5.17), .105, O, .05), ((3.15, 5.16), .085, O, .0), ((3.55, 5.25), .095, O, -.04), ((3.63, 5.57), .070, O, .01)], VO)
-    leaf((3.02, 6.42), [((3.06, 6.92), .095, O, .02), ((3.48, 6.72), .095, O, -.03), ((3.54, 6.30), .075, O, .02), ((3.22, 6.09), .085, O, -.02), ((2.86, 6.10), .085, O, .0), ((2.62, 6.36), .080, O, .02), ((2.72, 6.76), .090, O, -.02)], VO)
-    leaf((3.31, 6.93), [((3.15, 7.11), .070, Y, .0), ((3.43, 7.12), .075, Y, .0), ((3.71, 6.89), .075, Y, .02), ((3.48, 6.59), .080, C, .0, True), ((3.18, 6.70), .065, C, .0, True), ((3.10, 6.88), .055, C, .0, True)], VC)
-    leaf((2.96, 5.93), [((3.00, 6.26), .075, Y, .01), ((3.22, 6.02), .070, Y, .0), ((3.12, 5.81), .060, Y, .0), ((2.98, 5.66), .060, C, .0, True), ((2.49, 5.77), .085, C, .02, True), ((2.62, 6.08), .070, C, .0, True)], VC)
-    leaf((1.22, 5.95), [((1.66, 5.97), .070, Y, .0), ((1.45, 6.22), .070, Y, .0), ((1.02, 6.20), .070, C, .0, True), ((.86, 5.98), .065, C, .0, True), ((1.05, 5.72), .065, C, .0, True), ((1.42, 5.74), .060, Y, .0)], VC)
-    leaf((1.42, 5.36), [((1.27, 5.17), .060, C, .0, True), ((1.58, 5.17), .060, C, .0, True), ((1.74, 5.42), .060, C, .0, True), ((1.52, 5.60), .055, Y, .0), ((1.18, 5.50), .055, Y, .0)], VC)
-    leaf((.95, 6.66), [((.62, 6.55), .080, O, .0), ((.72, 7.02), .085, O, .0), ((1.12, 7.06), .085, O, .0), ((1.45, 6.80), .080, O, .0), ((1.36, 6.42), .075, O, .0), ((.92, 6.28), .080, O, .0)], VO)
-    leaf((2.05, 6.62), [((1.72, 6.52), .070, Y, .0), ((1.88, 6.95), .075, C, .0, True), ((2.25, 7.00), .075, C, .0, True), ((2.42, 6.66), .070, Y, .0), ((2.12, 6.26), .070, Y, .0)], VC)
-    b = int(.012 * K); e = np.array(hexc('6b5f50')); im[:b] = im[-b:] = e; im[:, :b] = im[:, -b:] = e; im = cv2.resize(im, (W // 2, H // 2), interpolation=cv2.INTER_AREA); h, w = im.shape[:2]; save('rug', (im * (.92 + .13 * noise(h, w, 400, 560, 213))[..., None]).clip(0, 255), 86)
+    """the kitchen's floor: grey granite strewn with pale flecks, slabs of 60 cm close together (film of 12/2/2023 laid out flat); picture 1.2 m"""
+    S = 1024; a = noise(S, S, 420, 420, 91); b = noise(S, S, 270, 270, 92); c = noise(S, S, 150, 150, 93); d = noise(S, S, 210, 210, 95); w = fbm(S, S, 9, 9, 96, 3); g = 118 + (a - .5) * 46 + (b - .5) * 48 + (w - .5) * 14 - np.clip((c - .64) * 3, 0, 1) * 34 + np.clip((d - .72) * 4, 0, 1) * 62; im = np.stack([g, g, g * 1.005], 2); k, e, r, u, v = tiles(S, S, 2, 2, 2, 94)
+    im = im * (.985 + .03 * r[..., :1]) * (.42 + .58 * np.clip(e / 1.4, 0, 1))[..., None]; im = np.clip(im / 255., 0, 1) ** 2.2 * 1.45; im = np.clip(im, 0, 1) ** (1 / 2.2) * 255; save('greygranite', im, 68)
+def rug(X0=.60, X1=3.53, Z0=5.07, Z1=7.07):
+    """the taupe rug with its big leaves, orange, yellow and white: their outlines followed on a photograph of 2/2/2014 laid out flat (each in thousandths of a metre from a corner of its own); what low table and stools hid is drawn after the rest"""
+    K = 524 * 2; W, H = int((X1 - X0) * K), int((Z1 - Z0) * K); f = fbm(H // 4, W // 4, 30, 46, 211, 4); g = fbm(H // 4, W // 4, 5, 7, 214, 3); im = np.full((H // 4, W // 4, 3), hexc('b5aa9c')) * (.975 + .035 * f + .030 * (g - .5))[..., None]; im = cv2.resize(im.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC)
+    n1 = cv2.resize(noise(H // 3, W // 3, 300, 420, 215).astype(np.float32), (W, H)); n2 = cv2.resize((.62 * noise(H // 2, W // 2, 330, 480, 216) + .38 * noise(H // 2, W // 2, 60, 88, 218)).astype(np.float32), (W, H)); n3 = cv2.resize(fbm(H // 4, W // 4, 9, 13, 217, 3).astype(np.float32), (W, H)); hx = lambda c: np.array(hexc(c), np.float32)
+    def way(P, closed=True):
+        """a smooth line through points; a point with a third number is a corner"""
+        P = [tuple(p) for p in P]; n = len(P); out = []; q = lambda i: np.array(P[i % n if closed else min(max(i, 0), n - 1)][:2], float); c = lambda i: len(P[i % n if closed else min(max(i, 0), n - 1)]) > 2
+        for i in range(n if closed else n - 1):
+            a, b = q(i), q(i + 1); ta = (b - a) if c(i) else (b - q(i - 1)) / 2; tb = (b - a) if c(i + 1) else (q(i + 2) - a) / 2; t = np.linspace(0, 1, 10, endpoint=False)[:, None]; out.append((2 * t ** 3 - 3 * t ** 2 + 1) * a + (t ** 3 - 2 * t ** 2 + t) * ta + (-2 * t ** 3 + 3 * t ** 2) * b + (t ** 3 - t ** 2) * tb)
+        return np.vstack(out + ([] if closed else [q(n - 1)[None]]))
+    def put(o, s): return lambda P, closed=True: (way(P, closed) / s + np.array(o) - (X0, Z0)) * K
+    def mask(Q):
+        m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [np.round(q * 16).astype(np.int32) for q in Q], 255, cv2.LINE_AA, 4); return m.astype(np.float32) / 255
+    def lay(m, c): im[:] = im * (1 - m[..., None]) + c * m[..., None]
+    def orange(at, out, gaps, veins, dark=()):
+        m = mask([at(out)]); lit = .97 + .16 * (n3 - .5) + .07 * (n1 - .5); c = hx('bf7252') * lit[..., None]; d = cv2.GaussianBlur(mask([at(q) for q in dark]), (0, 0), K * .045) if dark else 0 * m; c = c * (1 - .20 * d)[..., None]
+        for q in gaps: m = m * (1 - mask([at(q)]))
+        v = np.zeros((H, W), np.uint8)
+        for q in veins:
+            p = at(q, False)
+            for i in range(len(p) - 1): cv2.line(v, *[tuple(int(e * 16) for e in p[j]) for j in (i, i + 1)], 255, max(1, int(K * .019 * (1 - .74 * i / len(p)))), cv2.LINE_AA, 4)
+        v = cv2.GaussianBlur(v, (0, 0), K * .0024).astype(np.float32) / 255; c = mix(c, hx('98764b'), v * .80); lay(m, c)
+    def pale(at, out, veins, yellow=(), speck=(), gaps=()):
+        """white in its middle, yellow toward some of its lobes, others strewn with dark flecks; a dark vein with a white lip"""
+        m = mask([at(out)]); y = cv2.GaussianBlur(mask([at(q) for q in yellow]), (0, 0), K * .020) if yellow else 0 * m; c = mix(np.broadcast_to(hx('e9e4d3'), im.shape), hx('dfbe74'), np.clip(y * 1.25, 0, 1)) * (.97 + .07 * (n1 - .5) + .06 * (n3 - .5))[..., None]
+        if speck: p = cv2.GaussianBlur(mask([at(q) for q in speck]), (0, 0), K * .018); c = mix(c, hx('8f8571'), np.clip((n2 - .565) * 14, 0, 1) * np.clip(p * 1.3, 0, 1) * .78)
+        for q in gaps: m = m * (1 - mask([at(q)]))
+        v = np.zeros((H, W), np.uint8); w = v.copy()
+        for q in veins:
+            p = at(q, False); d = np.gradient(p, axis=0); d = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6); e_ = p + np.c_[-d[:, 1], d[:, 0]] * K * .006
+            for i in range(len(p) - 1):
+                k = max(1, int(K * .0145 * (1 - .75 * i / len(p)))); cv2.line(w, *[tuple(int(e * 16) for e in e_[j]) for j in (i, i + 1)], 255, k, cv2.LINE_AA, 4); cv2.line(v, *[tuple(int(e * 16) for e in p[j]) for j in (i, i + 1)], 255, k, cv2.LINE_AA, 4)
+        c = mix(c, hx('f1ede2'), cv2.GaussianBlur(w, (0, 0), 1.5).astype(np.float32) / 255 * .85); c = mix(c, hx('8d7c5d'), cv2.GaussianBlur(v, (0, 0), 1.6).astype(np.float32) / 255 * .92); lay(m, c)
+    A, B, C = put((2.35, 5.05), 1250.), put((2.50, 5.90), 1428.6), put((.55, 5.05), 1034.5)
+    # the white tip behind the second orange leaf, then the two orange ones
+    pale(B, [(975, 850), (1000, 805), (1034, 780, 1), (1042, 860), (1036, 940), (1000, 900)], [])
+    orange(B, [(690, 88, 1), (682, 150), (680, 250), (665, 312), (640, 346, 1), (720, 314), (790, 307), (860, 314), (930, 335), (985, 364), (1030, 370), (1086, 346, 1), (1056, 385), (1000, 425), (950, 480), (900, 535), (850, 574), (806, 584, 1), (880, 620), (925, 670), (955, 735), (975, 800), (1000, 870), (1030, 930), (1043, 984, 1), (990, 945), (930, 915), (870, 905), (800, 911), (740, 900), (690, 872), (650, 835), (606, 780), (565, 725), (525, 680), (500, 640), (482, 640), (490, 672), (520, 725), (560, 775), (603, 820), (632, 872), (649, 940), (641, 1010), (620, 1080), (580, 1130), (540, 1180), (522, 1225), (530, 1288, 1), (493, 1250), (494, 1200), (470, 1150), (430, 1082), (396, 1012), (378, 940), (381, 870), (396, 810), (407, 765), (390, 722), (362, 722), (350, 760), (354, 815), (342, 875), (305, 925), (240, 965), (165, 985), (70, 1010, 1), (112, 930), (128, 850), (165, 770), (215, 700), (262, 640), (290, 603), (250, 608), (190, 640), (110, 660), (30, 640), (-40, 600), (-120, 590, 1), (-60, 550), (0, 490), (70, 440), (150, 425), (230, 450), (285, 490), (302, 492), (250, 440), (190, 380), (160, 310), (150, 230), (120, 150, 1), (200, 175), (270, 205), (322, 214), (372, 250), (405, 285), (432, 322, 1), (470, 262), (510, 212), (545, 166), (580, 142), (640, 120)],
+        [[(492, 412), (520, 395), (565, 402), (600, 388), (560, 415), (520, 431), (497, 428)], [(574, 556), (600, 552), (640, 570), (672, 580), (630, 587), (594, 578)]],
+        [[(385, 500), (470, 400), (550, 310), (605, 225)], [(385, 500), (560, 500), (700, 485), (820, 455), (905, 428)], [(385, 500), (500, 575), (620, 660), (740, 740), (850, 822)], [(385, 500), (440, 620), (490, 760), (525, 900), (540, 975)], [(385, 500), (300, 640), (220, 790), (150, 900)], [(385, 500), (230, 530), (90, 550), (0, 575)], [(385, 500), (320, 390), (240, 280)]])
+    orange(A, [(247, 36, 1), (300, 68), (370, 85), (440, 98), (500, 118), (560, 150), (602, 190), (630, 235), (655, 280), (685, 315), (715, 336), (742, 341), (750, 328), (715, 296), (685, 255), (662, 215), (655, 170), (662, 120), (678, 70), (706, 10, 1), (930, 10, 1), (1060, 90), (1075, 165), (1105, 190), (1128, 235), (1130, 270), (1118, 310), (1090, 355), (1050, 397), (1005, 409), (960, 408), (940, 418), (950, 436), (975, 440), (1012, 420), (1060, 412), (1110, 420), (1145, 445), (1175, 477), (1206, 491, 1), (1165, 510), (1140, 532), (1110, 565), (1060, 584), (1010, 588), (965, 578), (936, 562, 1), (960, 600), (973, 640), (965, 690), (935, 745), (895, 790), (865, 825), (843, 853, 1), (825, 820), (790, 780), (762, 730), (755, 685), (762, 640), (790, 612), (816, 592), (816, 577), (796, 584), (776, 612), (765, 650), (745, 700), (715, 740), (670, 772), (620, 787), (575, 792), (528, 800, 1), (528, 740), (530, 680), (535, 632, 1), (490, 655), (440, 665), (390, 665), (340, 655), (290, 640), (240, 628), (190, 622), (140, 615, 1), (170, 598), (210, 565), (255, 525), (300, 485), (345, 448), (390, 425), (440, 418), (500, 422), (470, 402), (430, 377), (390, 340), (345, 290), (310, 235), (285, 180), (265, 110)],
+        [[(520, 424), (590, 419), (640, 422), (668, 443), (655, 464), (625, 458), (592, 440), (555, 431)], [(620, 562), (648, 536), (684, 533), (698, 550), (672, 570), (640, 572)]],
+        [[(862, 495), (760, 440), (650, 375), (560, 300), (452, 232)], [(862, 495), (825, 410), (795, 320), (770, 220), (762, 118)], [(862, 495), (890, 430), (940, 370), (1000, 320), (1057, 252)], [(862, 495), (920, 488), (980, 485), (1045, 493)], [(862, 495), (868, 560), (858, 655)], [(862, 495), (790, 545), (700, 590), (640, 640), (608, 692)], [(862, 495), (760, 492), (650, 505), (560, 515), (480, 535), (403, 551)]],
+        [[(655, 60), (900, 40), (880, 290), (760, 330), (680, 250)], [(535, 640), (750, 600), (740, 720), (600, 790), (530, 790)], [(300, 90), (560, 170), (620, 260), (450, 220)]])
+    # the white one over the first, and the two of white and yellow
+    pale(A, [(905, 5, 1), (872, 60), (854, 130), (851, 200), (857, 250), (868, 293, 1), (930, 256), (985, 238), (1025, 197), (1052, 130), (1085, 60), (1105, 5, 1)], [[(1010, 20), (960, 92), (930, 142), (899, 208)]], [[(880, 20), (1000, 20), (940, 130), (870, 150)]])
+    pale(A, [(535, 630, 1), (480, 650), (430, 675), (395, 710), (375, 755), (369, 805), (368, 846, 1), (345, 792), (310, 755), (260, 734), (200, 728), (152, 742), (122, 772, 1), (60, 745), (0, 755), (-60, 790), (-105, 850, 1), (-50, 905), (10, 950), (80, 990), (150, 1010), (225, 1025, 1), (190, 1080), (180, 1150), (200, 1230), (240, 1300, 1), (310, 1265), (370, 1210), (425, 1165), (452, 1160, 1), (490, 1220), (530, 1285), (570, 1350), (603, 1424, 1), (630, 1370), (660, 1300), (685, 1240), (694, 1180), (680, 1130), (640, 1096, 1), (690, 1081), (740, 1052), (779, 1020, 1), (760, 995), (745, 962), (710, 918), (670, 884), (625, 860), (584, 850, 1), (592, 820), (596, 789, 1), (560, 794), (528, 800, 1), (531, 740), (531, 680)],
+        [[(505, 925), (482, 870), (471, 800), (476, 738)], [(505, 925), (440, 930), (360, 915), (280, 885), (205, 848)], [(505, 925), (550, 962), (600, 990), (692, 1010)], [(505, 925), (499, 1000), (512, 1080), (540, 1170), (585, 1290)], [(505, 925), (450, 962), (395, 1002), (325, 1062), (260, 1160)]],
+        [[(515, 800), (600, 780), (800, 1010), (700, 1200), (610, 1440), (470, 1180), (480, 960)], [(250, 1080), (450, 1000), (450, 1170), (240, 1310)]], [[(400, 680), (530, 640), (520, 800), (420, 880)], [(150, 780), (420, 880), (440, 1000), (200, 1050), (60, 900)]])
+    pale(B, [(1030, 984, 1), (980, 938), (925, 912), (872, 906), (820, 935), (786, 984), (771, 1046, 1), (720, 1033), (672, 1022), (640, 1036), (630, 1082), (600, 1130), (566, 1163, 1), (576, 1212), (600, 1260), (630, 1288), (680, 1300, 1), (650, 1340), (635, 1382), (640, 1450), (650, 1532), (626, 1625), (600, 1700, 1), (740, 1700, 1), (775, 1600), (820, 1545, 1), (845, 1590), (890, 1650), (950, 1700, 1), (1130, 1700, 1), (1104, 1610), (1095, 1540), (1070, 1480), (1040, 1440, 1), (1100, 1420), (1160, 1385), (1200, 1342), (1240, 1302), (1290, 1275), (1347, 1240, 1), (1290, 1234), (1250, 1200), (1200, 1145), (1150, 1102), (1090, 1080), (1040, 1080), (1000, 1100, 1), (985, 1062), (1010, 1012)],
+        [[(818, 1310), (770, 1232), (700, 1176), (628, 1144)], [(818, 1310), (862, 1230), (910, 1130), (941, 990)], [(818, 1310), (900, 1290), (1040, 1280), (1200, 1276)], [(818, 1310), (880, 1372), (940, 1462), (980, 1585)], [(818, 1310), (800, 1400), (770, 1470), (715, 1532)]],
+        [[(1040, 1080), (1180, 1090), (1360, 1240), (1200, 1400), (1130, 1300)], [(1000, 1440), (1100, 1420), (1140, 1700), (860, 1700), (860, 1560)], [(640, 1320), (700, 1320), (760, 1560), (720, 1700), (600, 1700)]], [[(640, 1040), (760, 1060), (760, 1130), (650, 1150)], [(580, 1160), (660, 1160), (660, 1270), (600, 1250)], [(790, 960), (880, 920), (860, 1050), (760, 1130)], [(960, 930), (1040, 960), (1000, 1080), (950, 1040)]])
+    # toward the window: two more of white and yellow, of which stools and table left a part to be seen, and an orange one under the table
+    pale(C, [(805, 52, 1), (860, 82), (910, 126), (940, 180), (946, 214, 1), (985, 140), (1022, 78), (1072, 28), (1112, 12, 1), (1142, 92), (1152, 180), (1130, 250), (1085, 300, 1), (1150, 310), (1225, 345), (1290, 400, 1), (1215, 430), (1140, 440), (1070, 420, 1), (1075, 490), (1050, 560), (1000, 625, 1), (960, 560), (930, 480), (915, 425, 1), (850, 450), (770, 450), (690, 415, 1), (750, 370), (820, 335), (870, 320, 1), (800, 290), (766, 240), (786, 160)],
+        [[(960, 350), (905, 270), (870, 200), (828, 128)], [(960, 350), (1010, 260), (1060, 160), (1095, 80)], [(960, 350), (1060, 360), (1200, 390)], [(960, 350), (985, 440), (1000, 560)], [(960, 350), (870, 385), (760, 410)]], [[(930, 440), (1080, 440), (1040, 640), (960, 640)]], [[(800, 60), (930, 160), (900, 260), (780, 240)], [(1020, 60), (1130, 40), (1140, 230), (1000, 230)]])
+    pale(C, [(408, 942, 1), (470, 892), (540, 832), (600, 812), (640, 800, 1), (600, 740), (590, 660), (610, 575, 1), (680, 620), (735, 680), (765, 740, 1), (810, 690), (880, 650), (960, 640), (1050, 690), (1122, 730, 1), (1092, 836), (1010, 800), (965, 800), (930, 850, 1), (980, 900), (1010, 970), (1010, 1060, 1), (930, 1030), (850, 990), (800, 930, 1), (780, 1000), (730, 1070), (650, 1130, 1), (625, 1050), (630, 980), (655, 930, 1), (590, 960), (500, 965)],
+        [[(735, 845), (690, 740), (640, 640)], [(735, 845), (790, 780), (850, 760), (940, 745), (1040, 760)], [(735, 845), (640, 880), (520, 920)], [(735, 845), (820, 900), (930, 980)], [(735, 845), (710, 950), (670, 1060)]], [[(930, 630), (1130, 730), (1090, 850), (960, 780)], [(820, 920), (1010, 960), (1010, 1070), (850, 1000)]], [[(420, 940), (620, 820), (640, 920), (480, 970)]])
+    orange(C, [(1000, 1130, 1), (1050, 1190), (1080, 1270), (1060, 1350), (1010, 1410, 1), (1110, 1400), (1210, 1430), (1290, 1500), (1370, 1530, 1), (1270, 1580), (1160, 1590), (1060, 1560), (990, 1515, 1), (1020, 1610), (1010, 1710), (950, 1800), (925, 1900, 1), (870, 1800), (830, 1700), (840, 1600), (870, 1520, 1), (790, 1600), (690, 1640), (590, 1630), (490, 1650, 1), (560, 1570), (650, 1500), (750, 1460), (830, 1450, 1), (740, 1420), (660, 1360), (620, 1270), (560, 1190, 1), (680, 1200), (790, 1240), (870, 1310), (910, 1380, 1), (900, 1290), (930, 1200)],
+        [], [[(920, 1450), (980, 1330), (1000, 1200)], [(920, 1450), (1080, 1480), (1280, 1525)], [(920, 1450), (930, 1620), (930, 1800)], [(920, 1450), (760, 1540), (570, 1620)], [(920, 1450), (800, 1350), (640, 1240)]])
+    b = int(.011 * K); e = hx('6b5f50'); im[:b] = im[-b:] = e; im[:, :b] = im[:, -b:] = e; o = cv2.resize(im, (W // 2, H // 2), interpolation=cv2.INTER_AREA); h, w = o.shape[:2]; save('rug', (o * (.94 + .10 * noise(h, w, 400, 560, 213))[..., None]).clip(0, 255), 86)
 def sheets():
-    """bed linen: white with small dark flowers between two purple bands; blue-grey with a white grid; the pale quilt of yellow and orange checks"""
-    W, H = 1024, 1024; f = fbm(H, W, 20, 20, 221, 3); w = weave((H, W)); im = np.full((H, W, 3), hexc('efeaf0')).astype(np.uint8).copy(); y = np.arange(H) / H
-    for a, b in ((.08, .27), (.73, .92)): im[int(a * H):int(b * H)] = hexc('74357c'); [im.__setitem__(slice(int(c * H) - 2, int(c * H) + 2), hexc('cbb0d4')) for c in (a + .012, b - .012, a + .03, b - .03)]
-    rs = np.random.default_rng(4); P = [(int((i + .5 * (j % 2)) * 64 + 20), int(j * 46 + 20)) for j in range(23) for i in range(17)]
-    for x, yy in P:
-        v = yy / H; band = .08 < v < .27 or .73 < v < .92; c = (206, 176, 214) if band else (70, 48, 78); r = 13 if band else 7
-        if band and (x // 64) % 2: continue
-        for q in range(5): a = q * 1.2566 + .3; cv2.ellipse(im, (int(x + math.cos(a) * r * .6), int(yy + math.sin(a) * r * .6)), (max(2, int(r * .5)), max(1, int(r * .3))), math.degrees(a), 0, 360, c, -1, cv2.LINE_AA)
-    save('purplesheet', im * (.90 + .08 * w + (f - .5) * .08)[..., None], 84)
-    S = 512; c = np.full((S, S, 3), hexc('8d9a9c')); y, x = np.mgrid[0:S, 0:S]; k = ((x % 128) < 5) | ((y % 128) < 5); k2 = ((x % 128) > 60) & ((x % 128) < 63) | ((y % 128) > 60) & ((y % 128) < 63); c[k] = hexc('dfe4e4'); c[k2] = hexc('a9b4b5'); save('gridsheet', c * (.92 + .08 * weave((S, S)))[..., None], 84)
-    c = np.full((S, S, 3), hexc('dcd3bd')); q = c.copy()
+    """the pale quilt of yellow and orange checks (the other linen: texcloth.py)"""
+    S = 512; c = np.full((S, S, 3), hexc('dcd3bd'))
     for a, b, col, o in ((40, 78, 'd8c25a', .8), (96, 104, 'a8703a', .6), (200, 260, 'c9c2ae', .7), (300, 312, 'd8824a', .8), (330, 338, '8a6a4a', .6), (420, 470, 'd9c978', .7)): c[a:b] = c[a:b] * (1 - o * .6) + hexc(col) * o * .6; c[:, a:b] = c[:, a:b] * (1 - o * .6) + hexc(col) * o * .6
     save('checkquilt', c * (.92 + .08 * weave((S, S)))[..., None], 84)
 def pianocloth():
-    """the cover on the piano: dark red with black waves"""
-    S = 768; y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S; t = 2 * np.pi; a = np.sin(t * (y * 5 + .35 * np.sin(t * x * 2) + .12 * np.sin(t * x * 5 + 1))); k = np.clip((a - .18) * 6, 0, 1); f = fbm(S, S, 60, 60, 231, 3); c = mix(hexc('7c1c22'), hexc('1c1a22'), k); save('pianocloth', c * (.72 + .5 * f)[..., None], 84)
-# ── pictures, painted anew: a lake between hills with peach blossom, a lotus pond, a stage on the television, a calendar ──
+    """the piano's cover: a ribbed cloth of dark red with black bands that wave along it, swelling and thinning (19/7/2014)"""
+    S = 768; y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S; t = 2 * np.pi; w = y * 5 + .20 * np.sin(t * x * 2 + .5) + .07 * np.sin(t * (x * 3 + y * 1)); a = np.sin(t * w) + .55 * np.sin(t * (x * 2 - y * 1) + 1.1) - .10; k = np.clip(a * 5, 0, 1); f = fbm(S, S, 60, 60, 231, 3); c = mix(hexc('7a1a21'), hexc('17161c'), k); save('pianocloth', c * (.74 + .42 * f + .10 * np.sin(y * t * 110))[..., None], 84)
 def dab(im, x, y, r, c, a=0., e=1., rs=None):
     cv2.ellipse(im, (int(x * 8), int(y * 8)), (max(4, int(r * 8)), max(3, int(r * e * 8))), a, 0, 360, tuple(int(np.clip(v, 0, 255)) for v in c), -1, cv2.LINE_AA, 3)
 def oil(im, seed, n=26000, size=(3, 9)):
@@ -165,37 +189,6 @@ def oil(im, seed, n=26000, size=(3, 9)):
     rs = np.random.default_rng(seed); h, w = im.shape[:2]; src = cv2.GaussianBlur(im, (0, 0), 2.0); g = cv2.cvtColor(src, cv2.COLOR_RGB2GRAY).astype(np.float32); gx, gy = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=5), cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=5); out = im.copy()
     for x, y in zip(rs.integers(0, w, n), rs.integers(0, h, n)): r = rs.uniform(*size); dab(out, x, y, r, src[y, x].astype(float) * rs.normal(1, .05) + rs.normal(0, 4, 3), math.degrees(math.atan2(gy[y, x], gx[y, x])) + 90 + rs.normal(0, 14), .34)
     return out
-def lakepic():
-    """the big landscape over the sofa (from 2017): a mountain lake, terraces, a plum tree in blossom; painted anew in the manner of such pictures, a gilt rim inside its dark frame"""
-    W, H = 1360, 850; rs = np.random.default_rng(301); y, x = np.mgrid[0:H, 0:W].astype(np.float32); f = fbm(H, W, 5, 4, 302, 5, .55); t = np.clip(y / (H * .40), 0, 1); im = mix(hexc('4f86bb'), hexc('d9e2dc'), t); im = mix(im, hexc('f3efe6'), np.clip((f - .47) * 5, 0, .9) * (1 - t * .3)); im = im.astype(np.float32)
-    def hill(base, h, seed, dark, mid, lit, pk, jag=.10, x0=0, x1=W):
-        X = np.arange(W, dtype=np.float32); e = np.zeros(W, np.float32)
-        for cx, w, a in pk: e = np.maximum(e, a * np.maximum(0, 1 - np.abs(X - cx) / w) ** 1.15)
-        n1 = noise(1, W, 1, 26, seed)[0] + .5 * noise(1, W, 1, 70, seed + 1)[0]; top = base - h * np.clip(e + jag * (n1 - .75) * (e > .02), 0, None); rel = fbm(H, W, 16, 26, seed + 2, 5, .62); gx = cv2.Sobel(cv2.GaussianBlur(rel, (0, 0), 2.2), cv2.CV_32F, 1, 0, ksize=5); sh = np.clip(.5 + gx * 1.5 + (rel - .5) * .5, 0, 1); d = np.clip((y - top[None]) / h, 0, 1); q = np.where((sh < .5)[..., None], mix(hexc(dark), hexc(mid), sh * 2), mix(hexc(mid), hexc(lit), sh * 2 - 1)); q = mix(q, hexc('c9d6cf'), .22 * d); k = np.clip(y - top[None], 0, 1) * (y <= base) * (x >= x0) * (x <= x1); im[:] = im * (1 - k[..., None]) + q * k[..., None]
-    L = .455 * H
-    hill(L, 210, 311, '6f8fa6', '8faab6', 'c3d0d0', ((230, 230, .62), (520, 260, .78), (1080, 240, .80), (1300, 200, .7)))
-    hill(L, 270, 317, '2f4f4a', '5b7f5c', 'b2bd72', ((860, 170, 1.), (760, 150, .66), (985, 160, .74)), .13)
-    hill(L + 8, 250, 323, '1f3d26', '4b7631', 'b5bd4c', ((1180, 230, .78), (1360, 260, 1.)), .12)
-    hill(L + 14, 230, 331, '24452a', '5a8232', 'c4c257', ((60, 270, 1.), (300, 230, .62)), .12, 0, 560)
-    # the lake, the hills upside down in it
-    w = fbm(H, W, 90, 7, 341, 4, .5); src = np.clip((2 * L - np.arange(H)).astype(int), 0, H - 1); r = cv2.GaussianBlur(im[src], (0, 0), sigmaX=2.5, sigmaY=5); d = np.clip((y - L) / (H - L), 0, 1); q = r * (.62 - .30 * d)[..., None] + mix(hexc('8fb6b8'), hexc('1f5a74'), d ** .7) * (.38 + .30 * d)[..., None]; q = mix(q, hexc('e6efe8'), np.clip((w - .60) * 4, 0, .55) * (1 - d * .5)); k = y > L; im[k] = q[k]
-    # terraces that step down to the water at the left
-    for i in range(9):
-        a, b = L + 6 + i * 27, L + 40 + i * 30; e = 470 - i * 34; P = np.array([[0, a], [e * .55, a + 10], [e, a + 24 + 6 * math.sin(i)], [e * .82, b + 14], [e * .4, b + 18], [0, b + 8]]); m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [P.astype(np.int32)], 255, cv2.LINE_AA); m = cv2.GaussianBlur(m, (0, 0), 1.2).astype(np.float32) / 255; g = fbm(H, W, 40, 60, 350 + i, 3); c = mix(hexc(('8f9a34', '5f7d2c', 'b5ad4a', '4f7029', '9aa23c', '6c8a32', 'bdb552', '476a28', '86963a')[i]), hexc('dccf74'), np.clip(g * 1.4 - .55, 0, .7)); im[:] = im * (1 - m[..., None]) + c * m[..., None]; cv2.polylines(im, [P[2:].astype(np.int32)], False, tuple(float(v) for v in hexc('3a4a22')), 2, cv2.LINE_AA)
-    P = np.array([[0, 700], [130, 680], [300, 716], [470, 780], [560, 850], [0, 850]]); m = np.zeros((H, W), np.uint8); cv2.fillPoly(m, [P.astype(np.int32)], 255, cv2.LINE_AA); g = fbm(H, W, 50, 60, 361, 4); im = np.where((m > 127)[..., None], mix(hexc('20331b'), hexc('6d7f35'), np.clip(g * 1.5 - .3, 0, 1)), im)
-    im = oil(im.clip(0, 255).astype(np.uint8), 371, 46000, (3, 8))
-    B = []
-    def branch(p, a, l, w_, d_):
-        if d_ == 0: return
-        q_ = p
-        for i in range(9): n_ = q_ + np.array([math.cos(a), math.sin(a)]) * l / 9; cv2.line(im, tuple(int(v) for v in q_), tuple(int(v) for v in n_), (52, 34, 30), max(1, int(w_ * (1 - i / 13))), cv2.LINE_AA); q_ = n_; a += rs.normal(0, .16); B.append(q_.copy())
-        for s_ in (-1, 1): branch(q_ - (q_ - p) * rs.uniform(0, .5), a + s_ * rs.uniform(.3, .75), l * rs.uniform(.55, .78), w_ * .62, d_ - 1)
-    branch(np.array([250., 800.]), -.72, 290, 17, 5); branch(np.array([330., 812.]), -.36, 230, 11, 4)
-    for q_ in B:
-        for _ in range(4): x0, y0 = q_ + rs.normal(0, 11, 2); c = hexc(('e0708c', 'eda0b2', 'c9466a', 'f7d6da', 'd85a78')[rs.integers(5)]); r_ = rs.uniform(2.6, 4.2); [dab(im, x0 + r_ * math.cos(b), y0 + r_ * math.sin(b), r_ * .8, c, 0, .85) for b in np.arange(5) * 1.2566 + rs.uniform(0, 1)]; dab(im, x0, y0, 1.2, hexc('8f2038'))
-    for _ in range(150):                                                             # reeds and small flowers by the near shore
-        x0 = rs.uniform(760, 1330); y0 = rs.uniform(720, 846); c = hexc(('1f4030', '37603a', '6d8a3c')[rs.integers(3)]); a = rs.normal(0, .22); [cv2.line(im, (int(x0 + 60 * u * math.sin(a) * u), int(y0 - 60 * u)), (int(x0 + 60 * (u + .25) * math.sin(a) * (u + .25)), int(y0 - 60 * (u + .25))), tuple(int(v) for v in c), 2, cv2.LINE_AA) for u in (0, .25, .5, .75)]; rs.random() < .35 and dab(im, x0 + 60 * math.sin(a), y0 - 62, 4, hexc(('e8b8c6', 'f1ead6', 'd96a86')[rs.integers(3)]))
-    im = im.astype(np.float32); e = 22; g = np.minimum(np.minimum(x, W - 1 - x), np.minimum(y, H - 1 - y)); rim = mix(hexc('6e5324'), hexc('e2c877'), np.clip(.5 + .5 * np.sin(g / e * math.pi * 1.6 + .4), 0, 1)) * (.86 + .28 * fbm(H, W, 80, 120, 381, 3))[..., None]; im = np.where((g < e)[..., None], rim, im * np.clip((g - e) / 14, .55, 1)[..., None]); save('lakepic', im.clip(0, 255), 86)
 def lotuspic():
     W, H = 800, 640; rs = np.random.default_rng(351); f = fbm(H, W, 6, 6, 352, 5, .6); im = mix(hexc('1f4038'), hexc('6f9488'), f).astype(np.uint8).copy(); im = oil(im, 353, 9000)
     def pad(x, y, r, e, c, a=0): dab(im, x, y, r, hexc(c), a, e); [cv2.line(im, (int(x), int(y)), (int(x + r * .92 * math.cos(b)), int(y + r * e * .92 * math.sin(b))), tuple(int(v) for v in hexc(c) * 1.25), 1, cv2.LINE_AA) for b in np.arange(11) * .571]; dab(im, x, y, r * .1, hexc(c) * 1.4)
@@ -221,15 +214,43 @@ def calend():
         for j in range(5): cv2.rectangle(im, (30 + i * 44, 440 + j * 34), (52 + i * 44, 456 + j * 34), (196, 60, 50) if i == 6 else (60, 66, 80), -1)
     cv2.rectangle(im, (30, 400), (190, 420), (90, 110, 140), -1); cv2.rectangle(im, (30, 640), (330, 652), (196, 60, 50), -1); save('calend', im, 82)
 def leafcloth():
-    """the oilcloth of 25/9/2016: white, with green and grey leaves"""
-    S = 1024; im = np.full((S, S, 3), 238, np.uint8); rs = np.random.default_rng(421)
-    def split(x, y, r, a, c, holes):
-        for dx in (-S, 0, S):
-            for dy in (-S, 0, S):
-                if not (-r * 1.3 < x + dx < S + r * 1.3 and -r * 1.3 < y + dy < S + r * 1.3): continue
-                o = np.array([x + dx, y + dy]); u = np.array([math.cos(a), math.sin(a)]); n = np.array([-u[1], u[0]]); t = np.linspace(0, 1, 40); w = r * .82 * np.sin(np.pi * t ** .62) ** .8; w2 = w * (1 - .42 * (np.sin(t * 26) > .55)) if holes else w; P = [o + u * r * (2 * q - .8) + n * p for q, p in zip(t, w2)] + [o + u * r * (2 * q - .8) - n * p for q, p in zip(t[::-1], w2[::-1])]; cv2.fillPoly(im, [np.round(np.array(P) * 16).astype(np.int32)], c, cv2.LINE_AA, 4); a_, b_ = o - u * r * .9, o + u * r * 1.1; cv2.line(im, tuple(int(v) for v in a_), tuple(int(v) for v in b_), (238, 238, 238), 3, cv2.LINE_AA)
-    C = ((62, 128, 92), (92, 150, 118), (168, 188, 176), (136, 130, 118), (120, 166, 140))
-    for i in range(46): x, y = (i * 0.618 % 1) * S + rs.normal(0, 30), (i / 46) * S + rs.normal(0, 16); split(x % S, y % S, rs.uniform(38, 74), rs.uniform(0, 6.28), C[rs.integers(5)], i % 3 != 1)
+    """the oilcloth of 25/9/2016: white, strewn thick with split leaves in deep, pale and brown, big leaves drawn in line only, ferns, sprigs and small star-shaped leaves (drawn anew in its manner); picture as wide as its material says"""
+    S = 1024; im = np.full((S, S, 3), (240, 241, 243), np.float32); rs = np.random.default_rng(424); X4 = lambda P: np.round(np.array(P, float) * 16).astype(np.int32)
+    def put(f, r, a, c, x, y, k=1.):                                          # one motif: drawn on a little sheet of its own, turned, and laid down across the picture's edges
+        n = int(r * 1.35) + 3; m = np.zeros((2 * n, 2 * n), np.uint8); ca, sa = math.cos(a), math.sin(a); T = lambda P: [(n + r * (p * ca - q * sa), n + r * (p * sa + q * ca)) for p, q in P]
+        f(m, T, r); g = (m.astype(np.float32) / 255 * k)[..., None]; iy = np.arange(int(y) - n, int(y) + n) % S; ix = np.arange(int(x) - n, int(x) + n) % S; w = np.ix_(iy, ix); im[w] = im[w] * (1 - g) + np.array(c, np.float32) * g
+    fill = lambda m, P, v=255: cv2.fillPoly(m, [X4(P)], v, cv2.LINE_AA, 4); line = lambda m, P, w, v=255: cv2.polylines(m, [X4(P)], False, v, w, cv2.LINE_AA, 4)
+    def split(m, T, r):                                                       # heart-shaped, slit between its side veins, a pale rib
+        t = np.linspace(-1, 1, 40); w = .82 * np.sqrt(np.clip(np.sin(np.pi * ((t + 1) / 2) ** .74), 0, 1)); w[-6:] *= np.linspace(1, .72, 6); fill(m, T([(p - .16 * (1 - p) * (1 - q / .82) * 0, q) for p, q in zip(t * .96, w)] + [(p, -q) for p, q in zip(t[::-1] * .96, w[::-1])]))
+        for s in (-1, 1):
+            for p in (-.52, -.22, .08, .36, .62): q = .86 * math.sqrt(max(0, math.sin(math.pi * ((p + .16 + 1) / 2) ** .74))); fill(m, T([(p - .10, s * q * .34), (p + .20, s * q * 1.10), (p + .28, s * q * 1.10)]), 0)
+            for p in (-.36, -.04, .24): fill(m, T([(p - .02, s * .12), (p + .05, s * .20), (p + .03, s * .23), (p - .04, s * .15)]), 0)
+        fill(m, T([(-1.02, .10), (-.72, .0), (-1.02, -.10)]), 0); line(m, T([(-.80, 0), (.1, .012), (.92, 0)]), 2, 0); line(m, T([(-1.20, .05), (-1.0, .02), (-.80, 0)]), 2)
+    def drawn(m, T, r):                                                       # in line only: the edge, the rib, bent side veins in pairs
+        t = np.linspace(-1, 1, 34); w = .56 * np.sin(np.pi * ((t + 1) / 2) ** .80) ** .8; w2 = 1; [line(m, T([(p, s * (q + .018 * math.sin(p * 21))) for p, q in zip(t, w)]), w2) for s in (-1, 1)]; line(m, T([(-1.28, .07), (-1, 0), (0, .02), (1, 0)]), w2 + 1)
+        for s in (-1, 1):
+            for p in np.arange(-.80, .84, .125): q = .56 * math.sin(math.pi * ((min(.98, p + .22) + 1) / 2) ** .80) ** .8; [line(m, T([(p + d, 0), (p + d + .09, s * q * .5), (p + d + .23, s * q * .97)]), w2) for d in (0, .036)]
+    def fern(m, T, r):
+        line(m, T([(-1.1, .05), (-.3, .02), (1, 0)]), 2)
+        for i in range(13):
+            p = -.72 + i * .135; L = .50 * math.sin(math.pi * (i + 1.6) / 15.2) ** .7
+            for s in (-1, 1): a = np.array([p, 0]); d = np.array([.58, s * .81]); e = np.array([-d[1], d[0]]); fill(m, T([a, a + d * L * .4 + e * .036, a + d * L, a + d * L * .5 - e * .036]))
+    def sprig(m, T, r):
+        line(m, T([(-1.1, .10), (-.4, .02), (.62, 0)]), 2)
+        for p, s, L in ((-.62, 1, .50), (-.48, -1, .54), (-.16, 1, .58), (.0, -1, .56), (.30, 1, .50), (.42, -1, .46), (.60, 0, .46)):
+            a = np.array([p, 0]); d = np.array([1., 0]) if s == 0 else np.array([.66, s * .75]); e = np.array([-d[1], d[0]]); t = np.linspace(0, 1, 9); h = .115 * np.sin(np.pi * t ** .8); fill(m, T([a + d * L * u + e * v for u, v in zip(t, h)] + [a + d * L * u - e * v for u, v in zip(t[::-1], h[::-1])]))
+    def star(m, T, r):
+        P = []
+        for i in range(7): b = (i - 3) * .62; L = (1, .92, .72, .5)[abs(i - 3)]; P += [(math.cos(b - .16) * L * .55, math.sin(b - .16) * L * .55), (math.cos(b) * L, math.sin(b) * L), (math.cos(b + .16) * L * .55, math.sin(b + .16) * L * .55), (math.cos(b + .31) * .22, math.sin(b + .31) * .22)]
+        fill(m, T(P[:-1] + [(-.12, 0)])); line(m, T([(-.85, .06), (-.3, 0), (0, 0)]), 2)
+    deep, deeper, pale, pale2, olive, brown, ink, ghost = (74, 142, 104), (62, 126, 92), (190, 211, 202), (180, 204, 192), (184, 203, 172), (146, 138, 133), (78, 116, 108), (220, 224, 226); at = []
+    def place(r):                                                             # where it has most room of a handful of throws
+        best = None
+        for _ in range(60):
+            x, y = rs.uniform(0, S, 2); d = min([math.hypot(min(abs(x - a), S - abs(x - a)), min(abs(y - b), S - abs(y - b))) - (r + c) * .80 for a, b, c in at] or [9e9]); best = max(best or (-9e9,), (d, x, y))
+        at.append((best[1], best[2], r)); return best[1:]
+    L = [(drawn, 78, 92, ghost, 1.)] * 7 + [(drawn, 74, 92, ink, .9)] * 10 + [(split, 64, 76, pale, 1.)] * 7 + [(split, 62, 72, pale2, 1.)] * 6 + [(split, 52, 58, deep, 1.)] * 7 + [(split, 50, 56, deeper, 1.)] * 5 + [(split, 48, 54, brown, .95)] * 5 + [(fern, 52, 64, olive, 1.)] * 8 + [(fern, 50, 60, pale2, 1.)] * 7 + [(fern, 40, 48, deep, 1.)] * 5 + [(sprig, 46, 54, brown, .95)] * 8 + [(sprig, 46, 54, deeper, 1.)] * 6 + [(sprig, 46, 54, olive, 1.)] * 6 + [(star, 34, 40, brown, .95)] * 6 + [(star, 34, 40, deep, 1.)] * 6 + [(star, 32, 38, pale2, 1.)] * 5
+    for f, a, b, c, k in L: r = rs.uniform(a, b); x, y = place(r * (.74 if f in (drawn, fern) else .9)); put(f, r, rs.uniform(0, 6.283), c, x, y, k)
     save('leafcloth', im * (.95 + .05 * weave((S, S)))[..., None], 84)
 def lotuscut():
     """the openwork board of 2017: leaves, a flower, a bud and pods cut out of the wood; what is cut away is clear"""
@@ -243,5 +264,13 @@ def lotuscut():
     leafy(110, 520, 170, 11, 60, 320); leafy(390, 470, 150, 10, 40, 330); leafy(240, 690, 120, 1, 0, 0)
     P(keep, [(130, 600), (190, 540), (270, 530), (330, 590), (345, 670), (300, 760), (230, 790), (160, 750), (120, 680)]); cut[keep > 0] = 0; P(cut, [(0, 800), (70, 770), (140, 800), (120, 860), (40, 880), (0, 860)]); leafy(300, 1130, 230, 15, -10, 250, .13); [petal(cut, x, y, math.radians(a), L, w) for x, y, a, L, w in ((52, 1010, -80, 110, 30), (60, 1240, -95, 90, 20))]; cv2.line(cut, (60, 1040), (96, 1380), 255, 11, cv2.LINE_AA); P(cut, [(150, 1330), (240, 1300), (360, 1320), (420, 1370), (330, 1400), (200, 1395)])
     b = 26; cut[:b] = cut[-b:] = 0; cut[:, :b] = cut[:, -b:] = 0; a = 255 - cut; e = cv2.GaussianBlur(cut.astype(np.float32) / 255, (0, 0), 3); g = g * (1 - .45 * np.clip(e * 2, 0, 1))[..., None]; save('lotuscut', np.dstack([g, a.astype(np.float32)]), 86)
+def lotusdark():
+    """the same lotuses as the dark picture over the altar has them (film of 2/2023): a relief of tarnished gold on black lacquer"""
+    im = cv2.imread(f'{vt.OUT}/lotuspic.webp').astype(np.float32); g = im.max(2); l = cv2.GaussianBlur(g, (0, 0), 1.2); e = np.hypot(cv2.Sobel(l, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(l, cv2.CV_32F, 0, 1, ksize=3)); pk = np.clip((im[..., 2] - im[..., 1] + 12) / 70, 0, 1); gr = np.clip((im[..., 1] - 90) / 130, 0, 1)
+    v = np.clip(.10 + .55 * np.clip(e / 170, 0, 1) + .35 * pk * (g / 255) + .28 * gr, 0, 1)[..., None]; save('lotusdark', ((1 - v) * hexc('141010') + v * hexc('ac8a5c')) * 1.18, 84)
+def jacquard():
+    """the ticking of the bare mattress: the older flat's own"""
+    import shutil; shutil.copy(VB + '/../../world/jacquard.webp', vt.OUT)
+ALL = ('boards', 'mural', 'muralside', 'parapet', 'oldslate', 'stripes', 'oldcurtain', 'skypaper', 'kitchentiles', 'blackstone', 'greygranite', 'rug', 'sheets', 'pianocloth', 'lotuspic', 'lotusdark', 'tvshow', 'calend', 'leafcloth', 'lotuscut', 'jacquard')
 if __name__ == '__main__':
-    for f in sys.argv[1:]: globals()[f]()
+    for f in sys.argv[1:] or ALL: globals()[f]()
