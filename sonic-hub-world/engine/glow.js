@@ -87,9 +87,9 @@ centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;
 vec3 glowHere() {
   vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715)); float n = fract(52.9829189 * fract(h.x + h.y));
 #if !defined( USE_MAP ) || defined( GLOW_EVEN )
-  if (vLm.x <= 0.9999) {      // a plain wall (or pale plaster and white tiles, where the head says even): what is written down goes in 255 steps, in squares sixteen wide, and there they showed. Where the light runs evenly it is read round about as well
+  if (vLm.x <= 0.9999) {      // a plain wall (or pale plaster and white tiles, where the head says even): what is written down goes in 255 steps, in squares sixteen wide, and there they showed. Where the light runs evenly it is read round about as well, each reading for less the further it is from this one: all of it up to three steps, none from nine (a hard limit at five drew stairs of its own)
     vec2 px = 1.0 / vec2(textureSize(tGlow, 0)); float a = n * 6.2832; vec4 s = vec4(q, 1.0);
-    for (int i = 0; i < 8; i++) { vec3 o = texture2D(tGlow, vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)).rgb, d = abs(o - q); s += vec4(o, 1.0) * step(max(d.r, max(d.g, d.b)), 5.0 / 255.0); a += 2.39996; }
+    for (int i = 0; i < 8; i++) { vec3 o = texture2D(tGlow, vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)).rgb, d = abs(o - q); s += vec4(o, 1.0) * clamp(1.5 - max(d.r, max(d.g, d.b)) * 42.5, 0.0, 1.0); a += 2.39996; }
     q = s.rgb / s.a;
   }
 #endif
