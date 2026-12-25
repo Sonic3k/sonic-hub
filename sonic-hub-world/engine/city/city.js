@@ -110,7 +110,9 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
       gl_FragColor = vec4(c, 1.0); ${END}
     }` });
   const groundMat = (light, spill, shade, hole) => new THREE.ShaderMaterial({ name: 'city ground', glslVersion: THREE.GLSL3, fog: true, defines: { ...(shade ? { SHADE: 1 } : {}), ...(hole ? { HOLE: 1 } : {}) }, polygonOffset: !!hole, polygonOffsetFactor: 1, polygonOffsetUnits: 3, uniforms: { ...U, tLight: { value: light }, tSpill: { value: spill }, tShade: { value: shade }, tHole: { value: hole } }, vertexShader: V_TOP + /* glsl */`
-    in vec4 nor; out vec3 vP, vN, vW; flat out float vLay; void main() { vP = position; vN = nor.xyz; vLay = floor(nor.w * 127.0 + 0.5); vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * mvPosition;
+    in vec4 nor; out vec3 vP, vN, vW; flat out float vLay; void main() { vP = position; vN = nor.xyz; vLay = floor(nor.w * 127.0 + 0.5); vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz;
+      /* what lies on something else a hair's breadth higher (kerbstones 17 on the walk, dust 18, lines 10, mended squares 19 on the roadway, tiles 21 let into a walk) is drawn a little nearer to the eye than it is: where the ground is uneven the two follow it each in its own corners */
+      float over = vLay > 16.5 && vLay < 18.5 ? 0.010 : vLay == 10.0 || vLay == 19.0 || vLay == 21.0 ? 0.016 : 0.0; gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - min(0.02, over / max(0.4, cameraPosition.y - vW.y))), 1.0);
       #include <fog_vertex>
     }`, fragmentShader: F_TOP + /* glsl */`
     uniform sampler2DArray tGround; uniform sampler2D tLight, tSpill, tShade; uniform float uTime; in vec3 vP, vN, vW; flat in float vLay; ${LIGHT}

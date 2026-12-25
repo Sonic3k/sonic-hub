@@ -2,7 +2,7 @@
 vm-vuon-a…d and vm-ho-a…c (the garden, the lake), vm-bay-a…d (what was set out in the courts), vm-tet11, vm-tet13 (two New Years he was there)"""
 import sys, time, os, pickle; sys.path.insert(0, '/home/claude/vm/make')
 from glowpack import *; import light, cay, canh, vmats, json
-from canh import *; from vuon import *; import bay, he, rao, pho, noi
+from canh import *; from vuon import *; import bay, he, rao, pho, noi, tham
 RINGS = [[spot(*p) for p in q] for q in (KHU, RING_HV)]                         # the two grounds, in the region's metres
 M = vmats.M; OUT = os.environ.get('OUT', '/home/claude/vm/out'); os.makedirs(OUT, exist_ok=True)
 def gop(m):
@@ -20,10 +20,10 @@ def kit(f, *a, seed=5):
     g = TK(seed=seed); f(g, *a)
     if not g.charts: g.quad((-1, -1.2, -10), (1, -1.2, -10), (1, -1.2, -12), (-1, -1.2, -12), 'dat', lm=6)      # (a page of light needs something on it: a flag of earth out of sight)
     return gop(g.done())
-SETS = {'vm': lambda: kit(core), 'vm-he': lambda: kit(he.he, seed=12), 'vm-rao': lambda: kit(rao.rao, seed=13), 'vm-hoc': lambda: kit(hoc), 'vm-do': lambda: kit(noi.do_), 'vm-hocdo': lambda: kit(noi.hocdo), 'vm-hoctuong': lambda: kit(noi.hoctuong), 'vm-bia': lambda: kit(noi.biada), 'vm-dung': lambda: kit(dung), **{f'vm-vuon-{s}': (lambda s=s: kit(vuongiam, s, seed=8)) for s in 'abcd'}, **{f'vm-ho-{s}': (lambda s=s: kit(hovan, s, seed=9)) for s in 'abc'}, **{f'vm-{k}': (lambda k=k: kit(bay.SETS[k], seed=11)) for k in bay.SETS}}
+SETS = {**{f'vm-tham{k}': (lambda w=w: kit(tham.tham, w, seed=14)) for k, w in (('', 'san'), ('-v', 'vuon'), ('-h', 'ho'))}, 'vm': lambda: kit(core), 'vm-he': lambda: kit(he.he, seed=12), 'vm-rao': lambda: kit(rao.rao, seed=13), 'vm-hoc': lambda: kit(hoc), 'vm-do': lambda: kit(noi.do_), 'vm-hocdo': lambda: kit(noi.hocdo), 'vm-hoctuong': lambda: kit(noi.hoctuong), 'vm-bia': lambda: kit(noi.biada), 'vm-dung': lambda: kit(dung), **{f'vm-vuon-{s}': (lambda s=s: kit(vuongiam, s, seed=8)) for s in 'abcd'}, **{f'vm-ho-{s}': (lambda s=s: kit(hovan, s, seed=9)) for s in 'abc'}, **{f'vm-{k}': (lambda k=k: kit(bay.SETS[k], seed=11)) for k in bay.SETS}}
 # what stands with a set while it is lit
-WITH = {'vm': ['vm-hoc', 'vm-do', 'vm-bia', 'vm-hocdo', 'vm-vuon-c'], 'vm-do': ['vm', 'vm-vuon-c'], 'vm-bia': ['vm', 'vm-vuon-c'], 'vm-hocdo': ['vm-hoc', 'vm-hoctuong', 'vm'], 'vm-hoctuong': ['vm-hoc', 'vm-hocdo', 'vm'], 'vm-he': ['vm', 'vm-hoc', 'vm-vuon-c'], 'vm-rao': [], 'vm-hoc': ['vm', 'vm-hocdo', 'vm-hoctuong', 'vm-vuon-c'], 'vm-dung': ['vm', 'vm-vuon-a'], **{f'vm-vuon-{s}': ['vm', 'vm-hoc'] for s in 'abcd'}, **{f'vm-ho-{s}': [] for s in 'abc'}, **{f'vm-{k}': ['vm', 'vm-hoc'] + (['vm-ho-c'] if k[:2] == 'hc' else ['vm-bia', 'vm-vuon-c']) for k in bay.SETS}}
-W0 = {'vm': (2048, 3072, 1.45), 'vm-he': (512, 512, 1.0), 'vm-rao': (512, 256, 1.0), 'vm-hoc': (2048, 2048, 1.7), 'vm-do': (1024, 1024, 1.5), 'vm-hocdo': (1024, 1024, 1.5), 'vm-hoctuong': (512, 256, 1.0), 'vm-bia': (1024, 1024, 1.3), 'vm-dung': (1024, 1024, 1.0), **{f'vm-vuon-{s}': (1024, 1536, 1.25) for s in 'abcd'}, **{f'vm-ho-{s}': (1024, 1024, 1.2) for s in 'abc'}, **{f'vm-{k}': (512, 512, 1.0) for k in bay.SETS}}
+WITH = {'vm-tham': ['vm', 'vm-hoc', 'vm-vuon-c'], 'vm-tham-v': ['vm', 'vm-vuon-d'], 'vm-tham-h': ['vm-ho-c'], 'vm': ['vm-hoc', 'vm-do', 'vm-bia', 'vm-hocdo', 'vm-vuon-c'], 'vm-do': ['vm', 'vm-vuon-c'], 'vm-bia': ['vm', 'vm-vuon-c'], 'vm-hocdo': ['vm-hoc', 'vm-hoctuong', 'vm'], 'vm-hoctuong': ['vm-hoc', 'vm-hocdo', 'vm'], 'vm-he': ['vm', 'vm-hoc', 'vm-vuon-c'], 'vm-rao': [], 'vm-hoc': ['vm', 'vm-hocdo', 'vm-hoctuong', 'vm-vuon-c'], 'vm-dung': ['vm', 'vm-vuon-a'], **{f'vm-vuon-{s}': ['vm', 'vm-hoc'] for s in 'abcd'}, **{f'vm-ho-{s}': [] for s in 'abc'}, **{f'vm-{k}': ['vm', 'vm-hoc'] + (['vm-ho-c'] if k[:2] == 'hc' else ['vm-bia', 'vm-vuon-c']) for k in bay.SETS}}
+W0 = {**{f'vm-tham{k}': (256, 128, 1.0) for k in ('', '-v', '-h')}, 'vm': (2048, 3072, 1.45), 'vm-he': (512, 512, 1.0), 'vm-rao': (512, 256, 1.0), 'vm-hoc': (2048, 2048, 1.7), 'vm-do': (1024, 1024, 1.5), 'vm-hocdo': (1024, 1024, 1.5), 'vm-hoctuong': (512, 256, 1.0), 'vm-bia': (1024, 1024, 1.3), 'vm-dung': (1024, 1024, 1.0), **{f'vm-vuon-{s}': (1024, 1536, 1.25) for s in 'abcd'}, **{f'vm-ho-{s}': (1024, 1024, 1.2) for s in 'abc'}, **{f'vm-{k}': (512, 512, 1.0) for k in bay.SETS}}
 GAIN = dict(sang=25.3, chieu=36.5, toi=60); WB = dict(sang=(1, 1, 1), chieu=(1, 1, 1), toi=(1, 1, 1))      # (the scale of the city's own light, places/ha-noi/hours.js: so that a pavement goes on over the seam without a step)
 # the lamps: indoors they burn by day (the halls are dark), out of doors by night; the red ones hang where a feast is on
 DEN = dict(sang={'den': (9, 6.6, 3.8), 'spot': (26, 19, 11.5), 'nen': (.6, .3, .1)}, chieu={'den': (7, 5.1, 2.9), 'spot': (20, 14.6, 8.8), 'nen': (.6, .3, .1)}, toi={'den': (1.6, 1.15, .62), 'spot': (2.4, 1.7, 1.0), 'nen': (.35, .16, .05), 'cau': (3.4, 2.9, 2.0), 'cot': (5.2, 3.9, 2.2), 'longden': (1.3, .16, .06)})
@@ -73,17 +73,25 @@ def eyes(sc, g):
             t = math.radians(h); im, _, _, dep = sc.image(np.array([x, G + e, z]), look((math.sin(t), -math.cos(t)), -.06), 60, 96, 64, None, 48, 5); l = np.maximum((im * g) @ [.3, .59, .11], 1e-5); near = np.asarray(dep) < 200; m_ = near if near.mean() > .15 else np.ones(l.shape, bool); v_ = np.sort(l[m_]); sh, ov, wi = TOI.get(n_, (1, 1, 1)); w_ = v_[:max(1, int(len(v_) * sh))]; vv = np.exp(np.log(w_).mean() * .7 + np.log(np.percentile(w_, 80)) * .3); a1 = (.17 / vv) ** .78; a2 = 1.15 * .82 / np.percentile(v_, 94) * ov; q.append(round(float(np.clip(wi * (a1 ** -3 + a2 ** -3) ** (-1 / 3), .012, 3.2 if g[1] > 40 else 2.2)), 3))
         o[n] = had[n_] = q
     return dict(eye=o, box=box)
+def lift(m, V):
+    """no leaf and no flower is black: one hid among the others has a third of the light the middling one of its kind has"""
+    c = np.zeros(len(m['P']), int); c[m['T'].ravel()] = np.repeat(m['M'], 3); V = V.copy()
+    for k, n in enumerate(m['mats']):
+        i = c == k
+        if M[n].get('alpha') and i.any(): V[i] = np.maximum(V[i], np.median(V[i], 0) * .32)
+    return V
 def main():
     [M.setdefault(k, dict(color='#ffffff', rough=r, **({'metal': .55} if k[:5] == 'g_kim' else {}), **({'two': True} if k[-1] == '2' else {}))) for a, r in (('g_tho', .88), ('g_bong', .40), ('g_kim', .42)) for k in (a, a + '2')]
     A = [a for a in sys.argv[1:] if a[:2] != '--']; F = [a for a in sys.argv[1:] if a[:2] == '--']; name, hs, spp = A[0], A[1].split(','), min(int(A[2]) if len(A) > 2 else 48, 26); t0 = time.time(); m = SETS[name](); W, H, sc = W0[name]; base = f'{OUT}/{name}'
     near = .0012; trong = name in ('vm', 'vm-hoc', 'vm-do', 'vm-hocdo', 'vm-hoctuong'); pl = Place(m, M, '/home/claude/vm/make/tex', W, H, sc, near=near, zone=zone if trong else None); used = {pl.zoneNames[z] for z in np.unique(pl.z)}; pl.shapes(base + '.glow', zones=[q for q in zones() if q['id'] in used] if trong else ())
     if '--shapes' in F: return
     oth = [SETS[n]() for n in WITH[name]]; f = '/home/claude/vm/make/quanh.pkl'
-    if not os.path.exists(f): pickle.dump((gop(canh.quanh()), cay.treeset(json.load(open('/home/claude/vm/make/cay.json')) + canh.cayngoai())), open(f, 'wb'))
+    if not os.path.exists(f): pickle.dump((gop(canh.quanh()), cay.treeset(cay.loai(json.load(open('/home/claude/vm/make/cay.json'))) + canh.cayngoai())), open(f, 'wb'))
     oth += pickle.load(open(f, 'rb'))
     for h in hs:
         q = light.hour(h, True); L = sum((lampsof(x, DEN[h]) for x in (m, *oth)), []) + (pho.forTracer(RINGS) if h == 'toi' else []); g = np.array(WB[h], np.float32) * GAIN[h]; pl.scene(q['sun'], q['sky'], L, (), 0, others=oth); im, V = pl.light(max(12, spp // 3), 24, 5)
         if '--fast' not in F: im, V = pl.again(im, V, spp, max(48, spp), 5)
+        if name[:6] == 'vm-bay': V = lift(m, V)
         if name == 'vm-he':                                         # where it goes on from the city's own pavement it has the city's own light, five metres on what was traced
             import shapely; (r, c), X, _, _, _ = pl.where(); a = np.array(RINGS[0]); d = shapely.distance(shapely.points(X[:, 0], X[:, 2]), he.strips()[1])
             w = np.clip(d / 5, 0, 1); w = (w * w * (3 - 2 * w))[:, None]; C = pho.City(*a.min(0), *a.max(0), RINGS); im[r, c] = im[r, c] * w + C.light(h, X) / g * (1 - w); im = fill(im, pl.tri >= 0)

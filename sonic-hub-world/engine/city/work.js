@@ -220,7 +220,7 @@ export function cityWork(earcut) {
   /* (a quarter counts its own pictures from 16 on; they lie behind those of the city's sheet, `first` of them) */
   let first = 16; const quarters = new Map(), ownPicture = k => (k > 15 ? k - 16 + first : k), groundAt = k => { for (const Q of quarters.values()) if (Q.squares[k]) return Q.squares[k]; return null; };
   /** a tree's crown by its sort (stands.py: KIND): how wide it is to its height, where its middle hangs, how much light it keeps back */
-  const CROWN = [[0.62, 0.66, 0.92], [0.52, 0.62, 0.95], [0.52, 0.66, 0.85], [0.5, 0.62, 0.7], [0.75, 0.75, 0.7], [0.42, 0.62, 0.85], [0.26, 0.66, 0.8], [0.55, 0.55, 0.6], [0.55, 0.6, 0.85], [0.3, 0.88, 0.5], [0.6, 0.7, 0.6], [0.8, 0.6, 0.95]]; CROWN[15] = [0.58, 0.74, 0.88];      // (15: a khaya grown up tall in a row)
+  const CROWN = [[0.62, 0.66, 0.92], [0.52, 0.62, 0.95], [0.52, 0.66, 0.85], [0.5, 0.62, 0.7], [0.75, 0.75, 0.7], [0.42, 0.62, 0.85], [0.26, 0.66, 0.8], [0.55, 0.55, 0.6], [0.55, 0.6, 0.85], [0.3, 0.88, 0.5], [0.6, 0.7, 0.6], [0.8, 0.6, 0.95]]; CROWN[15] = [1.1, 0.56, 0.95]; CROWN[19] = [0.60, 0.70, 0.90];      // (19: a khaya grown up tall in a row)
   /** the shade of the trees over a square, by the metre: what it takes of the sky, and of the morning's sun (the evening's is so low that all lies in it) */
   function shadeOf(t, near) {
     const sky = new Float32Array(TS * TS).fill(1), sun = new Float32Array(TS * TS).fill(1), [sx, sy, sz] = suns[0] || [0, 1, 0], hl = Math.hypot(sx, sz) || 1, dx = sx / hl, dz = sz / hl, k = hl / Math.max(0.2, sy);
@@ -281,8 +281,8 @@ export function cityWork(earcut) {
   /* ── single houses known by themselves (S.fronts, by square: { x, z, at: [{ from, n, c, up, g, t, b, k, st }, …] }, resolve() of the region's rules), as they were on the moment's day ── */
   let day = '';
   const stateOf = f => { let q = null; for (const s of f.at) if (!s.from || !day || s.from <= day) q = s; return q; };
-  /** the sort of a pavement, where one is known to have been laid anew (S.laid: { box, own, as, from }): by where it begins */
-  const laidOn = (t, own, at) => { if (own && S.laid) { const x = t.gp[at] / 100 + t.i * TS, z = t.gp[at + 1] / 100 + t.j * TS; for (const q of S.laid) if (q.own === own && (!day || q.from <= day) && x > q.box[0] && z > q.box[1] && x < q.box[2] && z < q.box[3]) return q.as; } return own; };
+  /** the sort of a pavement, where one is known to have been laid anew (S.laid: { box, own, as, from }; own 0: the city's common one): by where it begins */
+  const laidOn = (t, own, at, ty) => { if ((own || ty === 1) && S.laid) { const x = t.gp[at] / 100 + t.i * TS, z = t.gp[at + 1] / 100 + t.j * TS; for (const q of S.laid) if (q.own === own && (!day || q.from <= day) && x > q.box[0] && z > q.box[1] && x < q.box[2] && z < q.box[3]) return q.as; } return own; };
   const tallOf = (kind, n) => (n ? kind.ground + n * kind.floor + kind.top : kind.ground + 0.6);
   /** a square where houses are not as the map has them: some known by themselves, some put in, some left out for a building of its own, some lower in an earlier year (`grew`). { by: house → its state, H: metres every house stands now, side(k, x, z): how high
       the next house stands before that side of house k (0: none does; null: nothing changed near it, the square's own numbers hold) }; null: all is as the map has it */
@@ -547,7 +547,7 @@ export function cityWork(earcut) {
     if (mine) for (const l of mine) if (l[0] === 9 && l.length === 7 && l[3] > 1) coping(...l.slice(1));
     if (mine) for (const [ty, lay, y, edge, w, ...rings] of mine) { if (ty === 9 && rings.length === 2 && edge > 1) continue; const Q = [], Hh = [], ends = []; for (const r of rings) { if (Q.length) Hh.push(Q.length / 2); for (const v_ of r) Q.push(v_ / 100); ends.push(Q.length / 2); } polys.push([ty, Q, ends, w]); sheet(ty, lay, y / 100, edge, Q, Hh, ends); }
     else for (let k = 0, pa = 0, ra = 0; k < t.gt.length; k += 2) {
-      const ty = t.gt[k] & 15, own = laidOn(t, t.gt[k] >> 4, 2 * pa), lay = own ? (own < 5 ? 11 + own : own === 5 ? 6 : 10 + own) : ty, m = t.gt[k + 1], Q = [], Hh = [], ends = []; for (let r = 0; r < m; r++) { if (r) Hh.push(Q.length / 2); const n = t.gn[ra++]; for (let i = 0; i < n; i++) Q.push(t.gp[2 * (pa + i)] / 100, t.gp[2 * (pa + i) + 1] / 100); pa += n; ends.push(Q.length / 2); }
+      const ty = t.gt[k] & 15, own = laidOn(t, t.gt[k] >> 4, 2 * pa, ty), lay = own ? (own < 5 ? 11 + own : own === 5 ? 6 : 10 + own) : ty, m = t.gt[k + 1], Q = [], Hh = [], ends = []; for (let r = 0; r < m; r++) { if (r) Hh.push(Q.length / 2); const n = t.gn[ra++]; for (let i = 0; i < n; i++) Q.push(t.gp[2 * (pa + i)] / 100, t.gp[2 * (pa + i) + 1] / 100); pa += n; ends.push(Q.length / 2); }
       if (ty === 3 && plots.some(q => q.street && inRing(q.street, Q[0] + t.i * TS, Q[1] + t.j * TS))) continue;                                               // (what divides a street that is somebody's own, he brings himself)
       polys.push([ty, Q, ends, ty === 0 || ty === 2 || ty === 7 ? 1 : ty === 1 || ty === 3 || ty === 6 ? 2 : ty === 5 ? 3 : 0]); sheet(ty, lay, RISE[ty], true, Q, Hh, ends);
     }
@@ -588,31 +588,41 @@ export function cityWork(earcut) {
   /** a square's ground as it is seen: cut into cells and lifted where the ground has heights of its own, what is laid in a pattern turned the way of its street; and the walls and stairs where it falls from one level to another (t.steps) */
   function settled(o, t) {
     const high = uneven(t), dirs = t.dirs || []; if (!high && !dirs.length) return o; const X = t.i * TS, Z = t.j * TS, P = new Buf(Float32Array, o.pos.length * 3), A = new Buf(Int8Array, o.nor.length * 3), I = new Buf(Uint32Array, o.idx.length * 3); let v = 0;
-    const put = (x, y, z, a, b, c, l) => { P.need(3); P.a[P.n++] = x; P.a[P.n++] = y; P.a[P.n++] = z; A.need(4); A.a[A.n++] = a; A.a[A.n++] = b; A.a[A.n++] = c; A.a[A.n++] = l; return v++; }, tri = (a, b, c) => { I.need(3); I.a[I.n++] = a; I.a[I.n++] = b; I.a[I.n++] = c; };
+    const put = (x, y, z, a, b, c, l) => { const x_ = Math.fround(x), y_ = Math.fround(y), z_ = Math.fround(z); for (let k = v - 1; k >= 0 && k > v - 13; k--) if (P.a[3 * k] === x_ && P.a[3 * k + 2] === z_ && P.a[3 * k + 1] === y_ && A.a[4 * k] === a && A.a[4 * k + 1] === b && A.a[4 * k + 2] === c && A.a[4 * k + 3] === l) return k; P.need(3); P.a[P.n++] = x; P.a[P.n++] = y; P.a[P.n++] = z; A.need(4); A.a[A.n++] = a; A.a[A.n++] = b; A.a[A.n++] = c; A.a[A.n++] = l; return v++; }, tri = (a, b, c) => { I.need(3); I.a[I.n++] = a; I.a[I.n++] = b; I.a[I.n++] = c; };
     /** which way the street runs that is nearest to a spot (degrees) */
     const way = (x, z) => { let best = null, D = 45; for (const [x0, z0, x1, z1, a] of dirs) { const dx = x1 - x0, dz = z1 - z0, f = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / Math.max(1e-6, dx * dx + dz * dz))), d = Math.hypot(x - x0 - dx * f, z - z0 - dz * f); if (d < D) { D = d; best = a; } } return best; };
-    /** how fine a cell of ten metres has to be cut for its pieces to follow the ground: whole, or in fives */
-    const fine = new Map(), cut = (c, r) => { const k = r * 64 + c; let f = fine.get(k); if (f === undefined) { f = 1; if (high) { const x = X + c * 10, z = Z + r * 10; for (const s of [1, -1]) { const [a, b, d, e] = [[0, 0], [10, 0], [0, 10], [10, 10]].map(([p, q]) => rise(x + p, z + q, s)); for (let i = 0; i < 6 && f < 5; i++) for (let j = 0; j < 6; j++) { const p = i / 5, q = j / 5; if (Math.abs(rise(x + p * 10, z + q * 10, s) - ((a * (1 - p) + b * p) * (1 - q) + (d * (1 - p) + e * p) * q)) > 0.008) { f = 5; break; } } if (f > 1) break; } } fine.set(k, f); } return f; };
     const part = (Q, i, at, over) => { const o_ = []; for (let k = 0, n = Q.length; k < n; k++) { const a = Q[k], b = Q[(k + 1) % n], p = over ? a[i] - at : at - a[i], q = over ? b[i] - at : at - b[i]; if (p >= 0) o_.push(a); if ((p > 0 && q < 0) || (p < 0 && q > 0)) { const f = p / (p - q); o_.push(a.map((v_, m) => v_ + (b[m] - v_) * f)); } } return o_; };
-    const lay = (Q, l, side) => { if (Q.length < 3) return; let a = null; if (l && Q[0][4] > 100) { let x = 0, z = 0; for (const q of Q) { x += q[0] / Q.length; z += q[2] / Q.length; } a = way(x, z); } const c = a === null ? 0 : a * Math.PI / 180, V = Q.map(q => put(q[0], q[1] + (high ? rise(X + q[0], Z + q[2], side) : 0), q[2], ...(a === null ? [q[3], q[4], q[5]] : [Math.round(Math.sin(c) * LEAN * 127), 110, Math.round(-Math.cos(c) * LEAN * 127)]), q[6])); for (let k = 1; k + 1 < V.length; k++) tri(V[0], V[k], V[k + 1]); };
-    const depth = Q => { let lo = 1e9, hi = -1e9; for (const q of Q) { q[7] = mixAt(relief.D, X + q[0], Z + q[2]); lo = Math.min(lo, q[7]); hi = Math.max(hi, q[7]); } return [lo, hi]; };
-    /** a piece where it lies: parted along the wall, if one runs through it */
-    const down = (Q, l) => { if (!high) { lay(Q, l, 0); return; } const [lo, hi] = depth(Q); if (lo < -0.002 && hi > 0.002 && Q.some(q => Math.abs(rise(X + q[0], Z + q[2], 1) - rise(X + q[0], Z + q[2], -1)) > 0.02)) { lay(part(Q, 7, 0, true), l, 1); lay(part(Q, 7, 0, false), l, -1); } else lay(Q, l, lo + hi > 0 ? 1 : -1); };
+    /** a piece as it lies, all of it on one side of the wall; a: the way its pattern runs */
+    const lay = (Q, a, side) => { if (Q.length < 3) return; const c = a === null ? 0 : a * Math.PI / 180, V = Q.map(q => put(q[0], q[1] + (high ? rise(X + q[0], Z + q[2], side) : 0), q[2], ...(a === null ? [q[3], q[4], q[5]] : [Math.round(Math.sin(c) * LEAN * 127), 110, Math.round(-Math.cos(c) * LEAN * 127)]), q[6])); for (let k = 1; k + 1 < V.length; k++) tri(V[0], V[k], V[k + 1]); };
+    /* where the ground has heights a piece is halved until none of its edges leaves the ground by more than NICE. Whether an edge is halved is asked of the edge alone, so that the pieces on both its sides meet in the same corners */
+    const NICE = 0.012, at = (q, a) => mixAt(q, X + a[0], Z + a[2]), mid = (a, b) => a.map((v_, m) => (v_ + b[m]) / 2), long = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+    const leaves = (q, a, b, nice) => { const L = long(a, b), n = Math.ceil(L); if (L < 0.8) return false; const h0 = at(q, a), h1 = at(q, b); for (let k = 1; k < n; k++) { const f = k / n; if (Math.abs(mixAt(q, X + a[0] + (b[0] - a[0]) * f, Z + a[2] + (b[2] - a[2]) * f) - h0 - (h1 - h0) * f) > nice) return true; } return false; };
+    /** some points of a piece of three corners: [shares of the corners …] */
+    const over = L => { const n = Math.min(24, Math.ceil(L / 3)), o_ = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) o_.push([i / n, j / n, 1 - (i + j) / n]); return o_; }, spot = (T, [u, v_, w]) => [T[0][0] * u + T[1][0] * v_ + T[2][0] * w, 0, T[0][2] * u + T[1][2] * v_ + T[2][2] * w];
+    const halved = (T, e, go) => { const a = T[e], b = T[(e + 1) % 3], c = T[(e + 2) % 3], m = mid(a, b); go([a, m, c]); go([m, b, c]); };
+    const longest = E => (E[0] >= E[1] && E[0] >= E[2] ? 0 : E[1] >= E[2] ? 1 : 2), edges = T => [long(T[0], T[1]), long(T[1], T[2]), long(T[2], T[0])];
+    const smooth = (T, a, side, deep = 0) => {
+      const q = side > 0 ? relief.U : relief.L, E = edges(T), bad = E.map((L, e) => (deep < 16 && leaves(q, T[e], T[(e + 1) % 3], NICE) ? L : 0)); let e = longest(bad);
+      if (!bad[e]) { e = longest(E); if (E[e] < 6 || deep > 15) { lay(T, a, side); return; } const [h0, h1, h2] = T.map(c => at(q, c)); if (!over(E[e]).some(s => Math.abs(at(q, spot(T, s)) - h0 * s[0] - h1 * s[1] - h2 * s[2]) > NICE * 1.5)) { lay(T, a, side); return; } }
+      halved(T, e, S_ => smooth(S_, a, side, deep + 1));
+    };
+    /** a piece of three corners, parted along the wall if one runs through it */
+    const down = (T, a, deep = 0) => {
+      const E = edges(T), e = longest(E); let lo = false, hi = false, sum = 0; for (const s of E[e] > 3 ? over(E[e]) : [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { const p = spot(T, s), d = at(relief.D, p); sum += Math.sign(d) * Math.min(1, Math.abs(d)); if (Math.abs(at(relief.U, p) - at(relief.L, p)) > 0.02) { if (d < -0.002) lo = true; else if (d > 0.002) hi = true; } }
+      if (!(lo && hi)) { smooth(T, a, lo ? -1 : hi ? 1 : sum > 0 ? 1 : -1); return; }
+      if (deep < 14 && E[e] > 1 && (E[e] > 6 || [0, 1, 2].some(k => leaves(relief.D, T[k], T[(k + 1) % 3], 0.03)))) { halved(T, e, S_ => down(S_, a, deep + 1)); return; }
+      for (const c of T) c[7] = at(relief.D, c); for (const s of [1, -1]) { const Q = part(T, 7, 0, s > 0); for (let k = 1; k + 1 < Q.length; k++) smooth([Q[0], Q[k], Q[k + 1]], a, s); }
+    };
+    const set = (Q, l) => { if (Q.length < 3) return; let a = null; if (l && Q[0][4] > 100) { let x = 0, z = 0; for (const q of Q) { x += q[0] / Q.length; z += q[2] / Q.length; } a = way(x, z); } if (!high) lay(Q, a, 0); else for (let k = 1; k + 1 < Q.length; k++) down([Q[0], Q[k], Q[k + 1]], a); };
     for (let k = 0; k < o.idx.length; k += 3) {
       const T = [0, 1, 2].map(e => { const i = o.idx[k + e]; return [o.pos[3 * i], o.pos[3 * i + 1], o.pos[3 * i + 2], o.nor[4 * i], o.nor[4 * i + 1], o.nor[4 * i + 2], o.nor[4 * i + 3], 0]; }), l = LAID.has(T[0][6]), x0 = Math.min(T[0][0], T[1][0], T[2][0]), x1 = Math.max(T[0][0], T[1][0], T[2][0]), z0 = Math.min(T[0][2], T[1][2], T[2][2]), z1 = Math.max(T[0][2], T[1][2], T[2][2]);
-      if ((!high && !l) || (x1 - x0 < 5 && z1 - z0 < 5 && !(high && T[0][4] > 100 && T[0][6] !== 17 && T[0][6] !== 18))) { down(T, l); continue; }
-      for (let c = Math.max(0, Math.floor(x0 / 10)); c <= Math.min(19, Math.floor(x1 / 10)); c++) {
-        const Qx = part(part(T, 0, c * 10, true), 0, c * 10 + 10, false); if (Qx.length < 3) continue;
-        for (let r = Math.max(0, Math.floor(z0 / 10)); r <= Math.min(19, Math.floor(z1 / 10)); r++) {
-          const Qz = part(part(Qx, 2, r * 10, true), 2, r * 10 + 10, false); if (Qz.length < 3) continue; const f = cut(c, r); if (f === 1) { down(Qz, l); continue; }
-          for (let i = 0; i < f; i++) { const q = part(part(Qz, 0, c * 10 + i * 2, true), 0, c * 10 + i * 2 + 2, false); if (q.length > 2) for (let j = 0; j < f; j++) { const p = part(part(q, 2, r * 10 + j * 2, true), 2, r * 10 + j * 2 + 2, false); if (p.length > 2) down(p, l); } }
-        }
-      }
+      if (!l || (x1 - x0 < 5 && z1 - z0 < 5)) { set(T, l); continue; }                                        // (only a pattern is cut into tens, each to run as the street does there)
+      for (let c = Math.max(0, Math.floor(x0 / 10)); c <= Math.min(19, Math.floor(x1 / 10)); c++) { const Qx = part(part(T, 0, c * 10, true), 0, c * 10 + 10, false); if (Qx.length > 2) for (let r = Math.max(0, Math.floor(z0 / 10)); r <= Math.min(19, Math.floor(z1 / 10)); r++) set(part(part(Qx, 2, r * 10, true), 2, r * 10 + 10, false), l); }
     }
     if (high) for (const w of t.steps || []) stepped(w, X, Z, put, tri);
     return { pos: P.done(), nor: A.done(), idx: I.done() };
   }
-  /** where the ground falls from one level to the next, the lower to the right as one goes. A wall: [0, how high its stone stands over the upper ground, how wide it is, corners …] (cm): rough stone below, a coping on it. Stairs: [1, how far they reach out, 0, corners …] */
+  /** where the ground falls from one level to the next, the lower to the right as one goes. A wall: [0, how high its stone stands over the upper ground (0: no stone), how wide it is, corners …] (cm): rough stone below, a coping on it. Stairs: [1, how far they reach out, 0, corners …] */
   function stepped([kind, a, b, ...p], X, Z, put, tri) {
     const quad = (Q, n, l) => { const c = Q.map(q => put(q[0], q[1] + GROUND, q[2], Math.round(n[0] * 127), Math.round(n[1] * 127), Math.round(n[2] * 127), l)), u = [0, 1, 2].map(k => Q[1][k] - Q[0][k]), w = [0, 1, 2].map(k => Q[3][k] - Q[0][k]); if ((u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2] > 0) { tri(c[0], c[1], c[2]); tri(c[0], c[2], c[3]); } else { tri(c[0], c[2], c[1]); tri(c[0], c[3], c[2]); } };
     if (kind === 1) {                                                          // a flight of steps of old concrete along the wall: its corners are the foot by the wall, the head by the wall, the head outside, the foot outside
@@ -623,7 +633,7 @@ export function cityWork(earcut) {
     const N = []; for (let i = 0; i + 3 < p.length; i += 2) { const x0 = p[i] / 100, z0 = p[i + 1] / 100, dx = p[i + 2] / 100 - x0, dz = p[i + 3] / 100 - z0, l = Math.hypot(dx, dz), m = Math.max(1, Math.round(l / 2)); for (let k = 0; k < m; k++) N.push([x0 + dx * k / m, z0 + dz * k / m, x0 + dx * (k + 1) / m, z0 + dz * (k + 1) / m, dx / l, dz / l]); }
     N.forEach(([x0, z0, x1, z1, ux, uz], e) => {
       const nx = -uz, nz = ux, at = (f, d, y) => [f ? x1 + nx * d : x0 + nx * d, y, f ? z1 + nz * d : z0 + nz * d], up = f => rise(X + (f ? x1 : x0) - nx * 0.1, Z + (f ? z1 : z0) - nz * 0.1, 1), lo = (f, d = 0.12) => rise(X + (f ? x1 : x0) + nx * d, Z + (f ? z1 : z0) + nz * d, -1), u0 = up(0), u1 = up(1), out = [nx, 0, nz], back = [-nx, 0, -nz], top = [0, 1, 0];
-      if (!a) { quad([at(0, 0, lo(0) - 0.15), at(1, 0, lo(1) - 0.15), at(1, 0, u1 + 0.13), at(0, 0, u0 + 0.13)], out, 30); return; }      // (no stone on it: where the ground breaks off, no more)
+      if (!a) { if (Math.max(u0 - lo(0), u1 - lo(1)) > 0.05) quad([at(0, 0, lo(0) - 0.15), at(1, 0, lo(1) - 0.15), at(1, 0, u1 + b / 100), at(0, 0, u0 + b / 100)], out, 30); return; }      // (no stone on it: where the ground breaks off, no more; b: how high over it what lies on it)
       const h = a / 100, w = b / 100, t0 = u0 + h, t1 = u1 + h, s = 0.15, d = 0.045;
       quad([at(0, 0, Math.min(t0 - s, lo(0) - 0.15)), at(1, 0, Math.min(t1 - s, lo(1) - 0.15)), at(1, 0, t1 - s), at(0, 0, t0 - s)], out, 30);
       quad([at(0, d, t0), at(1, d, t1), at(1, -w, t1), at(0, -w, t0)], top, 2); quad([at(0, d, t0 - s), at(1, d, t1 - s), at(1, d, t1), at(0, d, t0)], out, 32); quad([at(0, 0, t0 - s), at(1, 0, t1 - s), at(1, d, t1 - s), at(0, d, t0 - s)], [0, -1, 0], 32); quad([at(0, -w, u0 - 0.1), at(1, -w, u1 - 0.1), at(1, -w, t1), at(0, -w, t0)], back, 2);

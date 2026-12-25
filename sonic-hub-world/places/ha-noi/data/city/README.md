@@ -56,8 +56,10 @@ sight.py <place>/world                         # last of all: what of the estate
 
 `run.sh` is the whole of it but the last seven, `after.sh` those and the way into the repo's tree. A run takes some 40 minutes on two cores. `mend.sh <box of squares> <a wider box>` makes a few squares
 again after a change to the streets there (`pack.py --mend` puts them in the place of the old ones); `after.sh` has to follow it too. The kit is made apart and seldom:
-`kitbake.py` (every part's picture from straight before it, and its shapes with their light; the parts are in `mods.py`), `boards.py`, `skins.py`, `groundtex.py` (and `groundmore.py`: one more row of grounds under its sheet), `trees.py` (which wears the barks of `barks.py`, a picture a kind), `groundstreet.py` (the grounds of streets read off pictures: their pavings, kerbs, gutters, lawns, a wall of rubble), `bikes.py`; what stands and is planted on the streets
-is in `st_kit.py` (lamps, railings, the pits trees stand in, the clipped rounds of Liễu Giai, the pigeons of Kim Mã), which `st_all.py` runs. `sleeves.py` marks in the finished shapes of people which arms and shins are bare, for the winter (`after.sh` runs it).
+`kitbake.py` (every part's picture from straight before it, and its shapes with their light; the parts are in `mods.py`), `boards.py`, `skins.py`, `groundtex.py` (and `groundmore.py`: one more row of grounds under its sheet), `groundstreet.py` (the grounds of streets read off pictures: their pavings, kerbs, gutters, lawns, a wall of rubble), `bikes.py`;
+the trees in `trees/`: `foliage.py` (leaves, flowers, a frond, drawn on one sheet), then `trees.py` (the kinds, their shapes by `shape.py`, their pictures from the side), a quarter of a minute for both; what they write goes to `world/city/`. Their barks, a picture a kind, are drawn by `barks.py`.
+The numbers of the kinds stand in the squares and in the plants' files of buildings: a new kind goes to the end;
+what stands and is planted on the streets is in `st_kit.py` (lamps, railings, the pits trees stand in, the clipped rounds of Liễu Giai, the pigeons of Kim Mã), which `st_all.py` runs. `sleeves.py` marks in the finished shapes of people which arms and shins are bare, for the winter (`after.sh` runs it).
 `frame.py` turns latitude and longitude into the region's metres and back (`ll2f`, `f2ll`). `topview.py`, `see_fronts.py`, `see_squares.py` draw what the scripts hold from straight above:
 the map, what fronts.py met, the squares as tiles.py left them.
 

@@ -5,6 +5,7 @@
 // Run from the module's folder after a build: node places/ha-noi/checks-streets.mjs
 import { launch, open as openPage } from '../../tools/lib.mjs';
 import fs from 'fs';
+import zlib from 'zlib';
 
 const here = f => new URL(f, import.meta.url), CITY = './world/city/', rd = f => JSON.parse(fs.readFileSync(here(f))), GROUND = -13.4;
 const CEIL = { calls: 340, tris: 1.15e6, kit: 8e6, all: 18e6, block: 1.2e5 }, SMALL = { calls: 230, tris: 8e5 };      // (what a frame on a street may cost, on a wide screen and on a telephone, both at the mouth of alley 34, where most is to be seen; what the kit, the whole city and one file of squares may weigh)
@@ -17,6 +18,9 @@ const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.
   ok('the squares of the whole map are there', idx.squares.length > 3800 && files.every(f => size(f) > 60), `${idx.squares.length} squares in ${files.length} files, ${(sum / 1e6).toFixed(1)} MB`);
   ok('no file of squares is too heavy to come in while he walks', Math.max(...files.map(size)) < CEIL.block, `the heaviest ${Math.round(Math.max(...files.map(size)) / 1e3)} kB`);
   const kit = fs.readdirSync(here(CITY)).filter(f => /\.(webp|bin|json)$/.test(f) && f !== 'index.json'); ok('the kit, the trees and the pictures are there', ['kit.json', 'kit.bin', 'kit.webp', 'ground.webp', 'boards.webp', 'trees.bin', 'trees.webp', 'far.bin', 'names.json', 'street.bin', 'street-kit.bin', 'traffic.bin', 'drawn.json'].every(f => size(f) > 300), `${kit.length} files, ${(kit.reduce((a, f) => a + size(f), 0) / 1e6).toFixed(1)} MB`);
+  { const t = JSON.parse(fs.readFileSync(here(CITY + 'trees.json'))), b = zlib.gunzipSync(fs.readFileSync(here(CITY + 'trees.bin'))), h = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString()).at, last = t.trees[t.trees.length - 1].at, [W, H] = t.size;      // (one after the other in the file; no picture over another's edge)
+    const kinds = [...new Set(t.trees.map(q => q.k))], drawn = Object.values(JSON.parse(fs.readFileSync(here(CITY + 'drawn.json'))).sq).flatMap(q => (q.trees || []).map(r => r[2]));
+    ok('every kind of tree has its shapes, each its picture from the side and its light; those the streets were given by hand are of these kinds', kinds.every((k, i) => k === i) && drawn.length > 500 && drawn.every(k => kinds.includes(k)) && t.trees.every((q, i) => (!i || q.k >= t.trees[i - 1].k) && q.pic[0] >= 0 && q.pic[1] >= 0 && q.pic[0] + q.pic[2] <= W && q.pic[1] + q.pic[3] <= H && q.at[1] > 200 && q.at[3] % 3 === 0 && q.at[4] <= q.at[3]) && h.pos[1] === 3 * (last[0] + last[1]) && h.vis[1] === 4 * (last[0] + last[1]) && h.idx[1] === last[2] + last[3] && h.lay[1] === 10 * t.trees[t.trees.length - 1].cards.reduce((a, b) => a + b) && t.sky.length === 4 && size('trees-side.webp') > 300 && size('trees-leaves.webp') > 300, `${kinds.length} kinds, ${t.trees.length} shapes, ${Math.max(...t.trees.map(q => q.at[3] / 3 + 2 * q.cards[1]))} triangles at most`); }
   ok('they are not too heavy', kit.reduce((a, f) => a + size(f), 0) < CEIL.kit && kit.reduce((a, f) => a + size(f), 0) + sum < CEIL.all);
   const bad = PLACES.filter(p => !p.address || !(p.spots || []).length || p.spots.some(s => !(s.foot.length === 3 || (s.foot.length === 4 && s.foot[3] > -13.4)) || !s.src)); ok('every place of the city says where it is and where one stands before it', bad.length === 0, bad.map(p => p.id).join(', ') || `${PLACES.length} places`);
 }
@@ -55,7 +59,7 @@ const stand = (page, x, z, a, r = 300) => page.evaluate(async ([x, z, a, r]) => 
     for (const [x, z] of way) { let d = 1e9; for (let n = 0; n < 900; n++) { const q = k.at(); d = Math.hypot(x - q[0], z - q[2]); if (d < 0.5) break; if (n % 8 === 0) { key('keyup'); k.setPose(q[0], q[1], q[2], Math.atan2(x - q[0], -(z - q[2])) * 180 / Math.PI, -4); key('keydown'); } W.step(0.03); feet.push(k.feet); if (n % 40 === 0) { names.add(document.getElementById('street').textContent); await new Promise(r => setTimeout(r, 0)); } } key('keyup'); last = [+k.at()[0].toFixed(1), +k.at()[2].toFixed(1), +d.toFixed(2)]; if (d > 1) break; }
     let step = 0; for (let i = 1; i < feet.length; i++) step = Math.max(step, Math.abs(feet[i] - feet[i - 1])); return { to: way.length && way[way.length - 1].map(v => +v.toFixed(1)), last, low: Math.min(...feet), high: Math.max(...feet), step, names: [...names] };
   });
-  ok('he walks out of the estate and on down Phố Vạn Bảo, no step in the ground, nothing in the way', walk.last && walk.last[2] < 1 && walk.last[1] > 150 && walk.low >= GROUND - 0.02 && walk.high <= GROUND + 0.2 && walk.names.some(n => /Vạn Bảo/.test(n)), JSON.stringify(walk));
+  ok('he walks out of the estate and on down Phố Vạn Bảo, which falls more than half a metre toward Vạn Phúc: no step in the ground, nothing in the way', walk.last && walk.last[2] < 1 && walk.last[1] > 150 && walk.low >= GROUND - 0.8 && walk.high <= GROUND + 0.2 && walk.step < 0.17 && walk.names.some(n => /Vạn Bảo/.test(n)), JSON.stringify(walk));
 
   /* fast */
   const ride = await page.evaluate(async () => {

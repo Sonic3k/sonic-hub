@@ -107,8 +107,8 @@ function borrowed(from, names) {
 }
 /** how open the eye is at a spot outside, looking that way: [n, e, s, w] of the box it stands in, mixed by the heading */
 export function openness(eyes, p, d) {
-  if (!eyes || !eyes.by) return null; let e = null;
-  for (const [n, b] of Object.entries(eyes.box || {})) if (p.x >= b[0] && p.x < b[3] && p.y >= b[1] && p.y < b[4] && p.z >= b[2] && p.z < b[5]) { e = eyes.by[n]; break; }
+  if (!eyes || !eyes.by) return null; let e = null, c = null;
+  for (const [n, b] of Object.entries(eyes.box || {})) if (p.x >= b[0] && p.x < b[3] && p.y >= b[1] && p.y < b[4] && p.z >= b[2] && p.z < b[5]) { e = eyes.by[n]; if (e && eyes.open && eyes.open.includes(n)) c = eyes.sunAhead(p, d); break; }
   e = e || eyes.by.sky; if (!e) return null; const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2];
-  return Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0));
+  return Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0)) * (c === null ? 1 : 1.15 - 0.5 * c);      // (c: a court under trees, how much of it lies in the sun)
 }

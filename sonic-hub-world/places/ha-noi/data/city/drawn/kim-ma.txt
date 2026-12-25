@@ -67,7 +67,7 @@ lay rosemoons 776.2:27.55:28.2 850:27.55:28.2
 repave -2014 redzig 759:8.72:17 850:8.72:17
 repave -2014 redzig 759:23.4:30.3 850:23.4:30.3
 # the wall between the two roads: rubble, a stone 42 cm over the upper road on it, a railing
-step 756.5-760.5 @8.72 h=0 w=.3   # at its ends the wall is no more than the edge of the ground, which runs down round it
+step 758.3-760.5 @8.72 h=0 w=.02   # at its ends the wall is no more than the edge of the ground, which runs down round it
 step 760.5-850 @8.72 h=.42 w=.3
 # the traffic: the upper road is two roadways, each one way, the belt between them; the second street beside it goes both ways. The map has only one line for the one and the other
 without 738-1262 4:20
@@ -790,14 +790,14 @@ repave -2014 redzig 1206:21.8:30.6 1300:21.4:31
 repave -2014 redzig 1211:8.32:15.2 1294.8:8.32:15.2
 # the wall between the two roads, the stairs that go up to a gap in it from the west, along its face (1/12/2010, 23/1/2012)
 step 850-1117.6 @8.72 h=.42 w=.3
-step 1117.6-1119.4 @8.72 h=0 w=.3
+step 1117.6-1119.4 @8.72 h=0 w=.13
 step 1119.4-1191 @8.72 h=.42 w=.3
 stairs 1123.6-1119.4 @8.74-10.3
 stairs 1117.5-1119.45 @8.74-10.3   # the landing before the gap in the wall
-step 1191-1195.5 @8.72 h=0 w=.3
-step 1207-1211.5 @8.32 h=0 w=.3
+step 1191-1193.2 @8.72 h=0 w=.02
+step 1209.3-1211.5 @8.32 h=0 w=.02
 step 1211.5-1293 @8.32 h=.42 w=.3
-step 1293-1297.5 @8.32 h=0 w=.3
+step 1293-1295.2 @8.32 h=0 w=.02
 # the traffic (km-a has why): the upper road, towards the west and towards the east; the lower one both ways, joined to it past the lawn, then on straight west by itself
 without 1244-1442 -7:23
 without 1207-1246 -11:-6

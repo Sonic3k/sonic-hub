@@ -1,6 +1,6 @@
 # Văn Miếu – Quốc Tử Giám, 2000–2018: what rests on what
 
-The temple with Vườn Giám and Hồ Văn, and the four streets round it. Nothing here is a photograph: every picture a wall, a roof or an altar wears was drawn (`data/make/vmtex.py`, `vmtex2.py`, `hoavan2.py`, `hat.py`), every statue carved (`hinh.py`). Photographs,
+The temple with Vườn Giám and Hồ Văn, and the four streets round it. Nothing here is a photograph: every picture a wall, a roof or an altar wears was drawn (`data/make/vmtex.py`, `vmtex2.py`, `vmtex3.py`, `hoavan2.py`, `hat.py`), every statue carved (`hinh.py`). Photographs,
 panoramas and views from the air were looked at and measured; none is in the repository. Coordinates: metres on the temple's own axes, u east and v north of the middle of the great gate (`axes` in `index.js`).
 
 ## Where things stand, how big they are
@@ -8,11 +8,22 @@ panoramas and views from the air were looked at and measured; none is in the rep
 | what | from |
 |---|---|
 | the walls, courts, wells, halls in plan | OpenStreetMap, laid over views from the air of 2000–2021 (some thirty dates), turned 6.9° |
-| the great gate, the four pillars, Khuê Văn Các | photographs of 1999–2018 laid beside the model from the same spot; the gate's upper floor is .497 of its width in them, .517 in the model; its height .90 and .897 |
+| the great gate, the four pillars | photographs of 1999–2018 laid beside the model from the same spot; the gate's upper floor is .497 of its width in them, .517 in the model; its height .90 and .897 |
+| Khuê Văn Các: piers .74 m square, 4.84 m over all, the gallery 5.0 m wide, its rail 4.7 m up | worked out from the bearings in a panorama of 6/3/2018 beside the well, with the well's own corners for a scale (what is written of it gives the piers a metre) |
+| … the window: a ring that stands free in a square opening, sixteen short rays from it to the frame, nothing within it; struts with carved knots under the eaves, a worn band of scrolls, the middle of each side of the gallery open | photographs of 16/10/2011 |
+| … its lacquer | between the faded rose of 2011 and the dark red of 2018, the same all the years |
+| the parapet of the well: panels pierced (1.43 m, glazed tiles, five to a panel) and plain (.68 m) by turns under a coping of three steps; posts at the corners, the two gates, and two on the south and the north side | the same panorama and photographs. The ponds' are drawn alike: one panorama shows one of them |
 | the stele houses: eight, and two pavilions between; 82 steles, 41 on either side | counted in panoramas of 3/2018; built 1994 (RFA) |
 | a stele and its tortoise: the arch with the sun and clouds, tendrils down the sides, the name of the examination across, close columns; the shell bent up over the neck, the head worn dark by hands | photographs of 11 and 12/2008. Four faces and three tortoises are dealt out among the eighty-two by dice; the letters are stand-ins, words such stones use, under the names of four examinations that were held (1442, 1481, 1715, 1763) |
 | the halls inside (Đại Bái, Thượng Điện, Tiền đường, Hậu đường and its upper floor) | below |
-| trees: 323 | crowns in the views from the air, trunks in panoramas; kinds by their look. They stand the same all the years |
+| trees: 326 | crowns in the views from the air, trunks in panoramas; kinds by their look, heights by how far they stand over the walls in the panoramas (10 to 17 m in the courts). They stand the same all the years. Muỗm and nhãn stand among the sấu, as the photographs of the courts show; which tree is which: guessed |
+| … the slender crooked ones close to the middle path, the old si at its east side, two frangipani behind the wall at the middle gate, the arecas west of the last courts | each one's place reckoned from the panoramas of 6/3/2018, good to some two metres (`data/make/cay.py`: `BESIDE`); in the first court four of them stand by rule. The two si by the four pillars: Street View, 10/2018. No tree stands in the beds along the well (from the air, 20/3/2018); one at the south end of either row of steles does (panoramas) |
+| the wall on either side of the middle gate: piers, sunk panels, a row of balusters | panoramas of 6/3/2018; the same all the years: guessed |
+| the pots in flower along the middle path | the same panoramas; there from 2015 to 2018 only. Which stood where: roughly |
+| the colour of leaves, grass and borders | measured in the panoramas of 6 and 7/3/2018: leaves red 1 : green 1.2 : blue .8 as a picture shows them, the lawn 88, 105, 70 in the shade; the paths' bricks 152, 139, 129, dusty, twice as light as the lawn beside them |
+| the bands of mạch môn along the paths, some forty centimetres wide; big strap-leaved clumps at the foot of the walls | panoramas of 3/2018, photographs of 2012. Plant by plant: by dice |
+| worn earth round the trunks, straw in the grass, fallen leaves, moss, lichen and the runs of rain on roofs and walls | that there are such: the same pictures. Where each lies: by rule and dice (`data/make/bando.py`) |
+| how old a roof looks: the gates and the stele houses grey-brown, the halls still red | photographs of 2009–2018 |
 
 ## In the halls
 
@@ -50,6 +61,11 @@ panoramas and views from the air were looked at and measured; none is in the rep
 | … three big jars, two cranes clipped of shrubs | 2007–2010 | photographs of 8 and 10/2007 |
 | … a bronze urn between the cranes | 2011–2014 | photographs of 1/2012 to 8/2014 |
 | … empty but for boards and easels | 2015 on | photographs of 2017, panoramas of 3/2018 |
+| the beds along the well: grass within a hem of mạch môn | up to 2010 | guessed |
+| … a carpet of low lime-green leaves with a drawing in orange-red ones, a hem of white-striped mạch môn | 2011–2014 | photographs of 16/10/2011, of the one at the north-west; that the other three were like it, and that it lasted: guessed. What is drawn in it (letters, it seems) cannot be read; a fret stands for it |
+| … geraniums and dahlias, bricks on edge, clipped trees in pots; beds along the south and the north side too | 2015 on | panoramas of 6/3/2018 from two corners of the well; the first year, and what grew on the north side: guessed |
+| the arch of leaves between the well and the pavilion | 9–10/2011, New Year 2013 | photographs of 16/10/2011 show its left end and the letters NĂM (the year after them is put there), those of 15/2/2013 NĂM 2013 |
+| three lamp posts and benches at the academy, its four beds lime-green | the beds 2011 on, the rest 2015 on | panoramas of 7/3/2018, the posts' places by their bearings; the first years: guessed |
 | red ropes and carpet before the stele houses | 2011–2014 | photographs of 12/2011; VietNamNet 145371 |
 | wooden lattice rails, the roofs laid anew | 2015 on | VietnamPlus post303929 (1/2015); photographs of 9/2015 |
 | calligraphers along the wall on Phố Văn Miếu | each New Year up to 2013 | photographs of 3/2/2011; VnExpress 2942297, 3147588, Tuổi Trẻ 591675, Thanh Tra 22/1/2014. For the years before 2011: guessed to have been the same |
@@ -69,6 +85,8 @@ panoramas and views from the air were looked at and measured; none is in the rep
 - Trees, poles, lamps, crossings along the streets are those of the city's June 2013, all the years.
 
 ## Light
+
+No lamp post stands in the first four courts in any of the panoramas of 2018. By night they have their light from floodlights in the grass turned up into the trees (`data/make/bay.py`: `denhat`): that there were such is guessed.
 
 Traced with everything round it (`data/make/bake.py`), at the three hours of the region, on the scale of the city's own (`places/ha-noi/hours.js`), so that a pavement goes on over the seam without a step. The light that falls on the trees is
 reckoned from how close they stand (`data/make/xuat.py`).

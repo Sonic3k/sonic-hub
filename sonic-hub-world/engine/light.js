@@ -14,6 +14,26 @@
      at      id → an hour in place of the one named, or null: another weather. When it changes the place calls scene.userData.anew() */
 import * as THREE from 'three';
 
+/* Air between the eye and a thing. An hour's `fog` is [colour, from, to] in metres; where `from` is less than nothing it is a haze that thickens evenly from the eye on, so much a metre
+   (-0.0007: a twentieth at eighty metres, half at a thousand), as the air over a city is on most days: what stands farther off is paler at every step, not only at the horizon. Such a haze
+   has the light of the sky's rim (its colour is laid down as the sky's are, times `gain`) and goes through the same curve, so that far roofs melt into the sky however wide the eye is open */
+{ const CH = THREE.ShaderChunk; if (!CH.fog_pars_fragment.includes('inHaze')) {
+  CH.fog_pars_fragment += `
+#if defined( USE_FOG ) && !defined( FOG_EXP2 )
+float inHaze( float d ) { return fogNear < 0.0 ? 1.0 - exp( fogNear * max( d - 6.0, 0.0 ) ) : smoothstep( fogNear, fogFar, d ); }
+vec3 hazeOf() {
+  if ( fogNear >= 0.0 ) return fogColor;
+  vec3 c = linearToOutputTexel( vec4( 0.5 ) ).r > 0.6 ? pow( ( max( fogColor, vec3( 0.0 ) ) + 0.055 ) / 1.055, vec3( 2.4 ) ) : fogColor;      // (three hands it over as the screen would show it)
+  #if defined( TONE_MAPPING )
+    c = toneMapping( c );
+  #endif
+  return linearToOutputTexel( vec4( c, 1.0 ) ).rgb;
+}
+#endif
+`;
+  CH.fog_fragment = CH.fog_fragment.replace(/smoothstep\(\s*fogNear\s*,\s*fogFar\s*,\s*vFogDepth\s*\)/, 'inHaze( vFogDepth )').replace(/mix\(\s*gl_FragColor\.rgb\s*,\s*fogColor\s*,\s*fogFactor\s*\)/, 'mix( gl_FragColor.rgb, hazeOf(), fogFactor )');
+} }
+
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`;
 const SKY_FRAG = `
 uniform vec3 uTop, uMid, uHorizon, uGround, uSun, uGlow; uniform vec3 uSunDir; uniform float uStars;
