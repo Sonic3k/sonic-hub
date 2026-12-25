@@ -151,6 +151,9 @@ def lanes(roads, S, height, stats=None):
                 on.sort(key=lambda q: (not q[3], abs(q[0])))
                 for q in on[1:]: q[1] = 1 if q[0] > on[0][0] else -1
             ways = own_side(ways)
+            if l['r']['cls'].endswith('_link'):                                      # (a slip lane that left a street for the one round the corner does not lead back into the first: at Hawthorne × Center Way it did, across all of its lanes)
+                left_ = {q['name'] for q in streets.get(l['r']['nd'][0 if l['sgn'] < 0 else -1], []) if q['name']}; back = [q for q in ways if q[2][0][1]['r']['name'] in left_]
+                if back and len(back) < len(ways): ways = [q for q in ways if q not in back]; stats['ways of a slip lane back into the street it left'] += len(back)
             if l['r']['cls'].endswith('_link') and len(ways) > 1:                    # (a slip lane that bends to one side before the street — the pocket of a wide median, the lane round a corner — is for turns to that side: no car goes from it across the lanes it ran beside)
                 b_ = bend(l); side_ = [q for q in ways if q[1] == 0 or (q[1] > 0) == (b_ > 0)] if abs(b_) > BENDS else ways
                 if len(side_) < len(ways) and any(q[1] for q in side_): stats['turns of a slip lane away from its own side'] += len(ways) - len(side_); ways = side_

@@ -11,7 +11,7 @@ export function into(p, q) {
 }
 /** is the road the way w leads into full, from its beginning to a light, of cars that stand (or creep) for that light? c is who would go in */
 function queue(T, c, w, time) {
-  if (w.lane) return false; let l = w.to, room = 2 * c.half + 2.5, gone = 0; const head = l.cars[0]; if (!head && l.kind === 1 && l.len < 9 && signalState(l.sig, l.group, time) !== 2 && T.cars.some(h => h !== c && h.v < 0.5 && !h.way[h.k].lane && h.way[h.k].to === l)) return true;   /* (a lane before the light too short to stand on: who waits for it stands with his tail out of it) */ if (!head || head.v > 3 || head.s - head.half >= room) return false;
+  if (w.lane) return false; let l = w.to, room = 2 * c.half + 2.5, gone = 0; const head = l.cars[0]; if (!head && l.kind === 1 && l.len < 9 && signalState(l.sig, l.group, time) !== 2) return true;   /* (a lane before the light too short to stand on: who waits for the light stands with his tail out of it, or here, at the sign before it) */ if (!head || head.v > 3 || head.s - head.half >= room) return false;
   for (let n = 0; n < 6 && gone < 200; n++) {                                         // (the row of them: bumper to bumper, no gap that would take another, up to the line of a light)
     let back = 0; for (const h of l.cars) { if (h.v > 5) return false; if (h.s - h.half - back > 14) return false; back = h.s + h.half; }
     if (l.len - back > 14 && !(l.kind === 1 && l.len - back < 14)) return false; if (l.kind === 1) return l.cars.length > 0; gone += l.len;
