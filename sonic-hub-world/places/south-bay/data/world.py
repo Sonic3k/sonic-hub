@@ -175,6 +175,7 @@ class World:
             else: CLASS_AUDIT['not in the map'].append(q['way'])
         self.join()
         self.xz = {i: ((lo - LON0) * KX, -(la - LAT0) * KZ) for i, (la, lo) in self.nodes.items()}
+        self.before_lights()
         self.eased = self.curve()
     def join(self):
         """(A3e) two ways the map cuts one road into, laid as one: JOINED (a row each, with its reason)"""
@@ -183,6 +184,22 @@ class World:
             (ta, na), (tb, nb) = self.ways[a], self.ways[b]
             if ta.get('highway') != tb.get('highway') or ta.get('lanes') != tb.get('lanes') or na[0] != nb[-1] and nb[0] != na[-1]: print(' JOINED: %s and %s are not one road in the map now: the row is not used' % (a, b), flush=True); continue
             self.ways[b] = (tb, nb + na[1:] if nb[-1] == na[0] else na + nb[1:]); del self.ways[a]
+    def before_lights(self, most=60.0):
+        """(B4) a street's last piece before a light: the map cuts it off where the lane round the corner forks from it and gives it the number of lanes the street has
+        BEYOND the crossing (Hawthorne at Center Way: 7, then 4 for the last 28 m with the light in them, then 4). The arrows of the piece before it say what runs up to
+        the light: that many lanes, less those of the slip lane, and their arrows. A piece that has arrows of its own is left as it is."""
+        ends, begins = {}, {}; self.led_on = []
+        for i, (t, nd) in self.ways.items():
+            if t.get('highway'): ends.setdefault(nd[-1], []).append(i); begins.setdefault(nd[0], []).append(i)
+        for i, (t, nd) in list(self.ways.items()):
+            if t.get('oneway') != 'yes' or t.get('highway') in (None, 'motorway') or t['highway'].endswith('_link') or 'turn:lanes' in t or not t.get('lanes', '').isdigit(): continue
+            P = [self.xz[n] for n in nd if n in self.xz]
+            if sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(P, P[1:])) > most or not any(self.ntag.get(n, {}).get('highway') == 'traffic_signals' for n in nd[1:]): continue
+            B = [self.ways[j][0] for j in ends.get(nd[0], []) if j != i]; B = [b for b in B if b.get('name') == t.get('name') and b.get('oneway') == 'yes' and b.get('turn:lanes')]
+            if len(B) != 1: continue
+            slip = sum(int(self.ways[j][0].get('lanes', '1')) for j in begins.get(nd[0], []) if self.ways[j][0]['highway'].endswith('_link')); A = B[0]['turn:lanes'].split('|'); A = A[:len(A) - slip]
+            if len(A) > int(t['lanes']): self.ways[i] = (dict(t, lanes=str(len(A)), **{'turn:lanes': '|'.join(A)}), nd); self.led_on.append([i, t.get('name'), int(t['lanes']), len(A)])
+        if self.led_on: print(' a street\'s last piece before a light with the lanes of the piece before it: %d: %s' % (len(self.led_on), self.led_on), flush=True)
     def pts(self, nd): return [self.xz[n] for n in nd if n in self.xz]
     def curve(self, sigma=9.0, step=2.0, most=1.0):
         """The map draws a bend in a road as a few straight strokes with a kink at each of its points; a road bends.

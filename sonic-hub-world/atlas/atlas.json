@@ -428,6 +428,369 @@
      "inside": []
     },
     {
+     "id": "tea-station-gardena",
+     "region": "south-bay",
+     "name": "Tea Station · Gardena",
+     "short": "Tea Station",
+     "address": "1610 W Redondo Beach Blvd, Gardena",
+     "kind": "quán trà",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.8899,
+      -118.305
+     ],
+     "street": "West Redondo Beach Boulevard",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2019-12-28",
+       "to": "2019-12-28",
+       "what": "ghé quán"
+      },
+      {
+       "from": "2020-02-09",
+       "to": "2020-02-09",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "douglas-st-el-segundo",
+     "region": "south-bay",
+     "name": "N Douglas St · El Segundo",
+     "short": "831 N Douglas",
+     "address": "831 N Douglas St, El Segundo",
+     "kind": "dãy quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.92777,
+      -118.38358
+     ],
+     "street": "North Douglas Street",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2021-04-27",
+       "to": "2021-04-27",
+       "what": "ghé dãy quán cạnh AT&T"
+      },
+      {
+       "from": "2021-04-29",
+       "to": "2021-04-29",
+       "what": "ghé dãy quán cạnh AT&T"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "kyodong-gardena",
+     "region": "south-bay",
+     "name": "KyoDong Noodles · Gardena",
+     "short": "KyoDong",
+     "address": "15410 S Western Ave, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.89131,
+      -118.30885
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2021-05-02",
+       "to": "2021-05-02",
+       "what": "ghé quán"
+      },
+      {
+       "from": "2021-05-27",
+       "to": "2021-05-27",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "shin-sen-gumi-yakitori",
+     "region": "south-bay",
+     "name": "Shin-Sen-Gumi Yakitori · Gardena",
+     "short": "Shin-Sen-Gumi Yakitori",
+     "address": "18517 S Western Ave, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.86307,
+      -118.30925
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2021-05-06",
+       "to": "2021-05-06",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "tofu-village-gardena",
+     "region": "south-bay",
+     "name": "Tofu Village · Gardena",
+     "short": "Tofu Village",
+     "address": "15128 S Western Ave, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.89361,
+      -118.30903
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2021-05-10",
+       "to": "2021-05-10",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "ranch99-gardena",
+     "region": "south-bay",
+     "name": "99 Ranch Market · Gardena",
+     "short": "99 Ranch",
+     "address": "1340 W Artesia Blvd, Gardena",
+     "kind": "siêu thị",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.87202,
+      -118.29723
+     ],
+     "street": "West Artesia Boulevard",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2021-09-06",
+       "to": "2021-09-06",
+       "what": "đi chợ"
+      },
+      {
+       "from": "2021-09-17",
+       "to": "2021-09-17",
+       "what": "đi chợ"
+      },
+      {
+       "from": "2021-12-10",
+       "to": "2021-12-10",
+       "what": "đi chợ"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "moms-touch-gardena",
+     "region": "south-bay",
+     "name": "Mom's Touch · Gardena",
+     "short": "Mom's Touch",
+     "address": "1400 W Redondo Beach Blvd, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.89105,
+      -118.30035
+     ],
+     "street": "West Redondo Beach Boulevard",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-04-04",
+       "to": "2022-04-04",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "gong-cha-gardena",
+     "region": "south-bay",
+     "name": "Gong Cha · Gardena",
+     "short": "Gong Cha",
+     "address": "18203 S Western Ave, Gardena",
+     "kind": "quán trà",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.86527,
+      -118.30952
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-04-05",
+       "to": "2022-04-05",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "rb-tea-gardena",
+     "region": "south-bay",
+     "name": "R&B Tea · Gardena",
+     "short": "R&B Tea",
+     "address": "1847 W Redondo Beach Blvd, Gardena",
+     "kind": "quán trà",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.88831,
+      -118.31005
+     ],
+     "street": "West Redondo Beach Boulevard",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-04-06",
+       "to": "2022-04-06",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "shin-sen-gumi-gardena",
+     "region": "south-bay",
+     "name": "Shin-Sen-Gumi Ramen · Gardena",
+     "short": "Shin-Sen-Gumi",
+     "address": "2015 W Redondo Beach Blvd, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.88719,
+      -118.31373
+     ],
+     "street": "West Redondo Beach Boulevard",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-04-11",
+       "to": "2022-04-11",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "lees-tofu-gardena",
+     "region": "south-bay",
+     "name": "Lee's Tofu · Gardena",
+     "short": "Lee's Tofu",
+     "address": "1743 W Redondo Beach Blvd, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.88915,
+      -118.30749
+     ],
+     "street": "West Redondo Beach Boulevard",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-04-17",
+       "to": "2022-04-17",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "black-angus-torrance",
+     "region": "south-bay",
+     "name": "Black Angus Steakhouse · Torrance",
+     "short": "Black Angus",
+     "address": "3405 W Carson St, Torrance",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.83168,
+      -118.34551
+     ],
+     "street": "West Carson Street",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-05-28",
+       "to": "2022-05-28",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "momo-paradise-torrance",
+     "region": "south-bay",
+     "name": "Mo-Mo-Paradise · Torrance",
+     "short": "Mo-Mo-Paradise",
+     "address": "21641 S Western Ave, Torrance",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.83207,
+      -118.30962
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-08-21",
+       "to": "2022-08-21",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
       "id": "gardena-2112", "region": "south-bay", "name": "2112 W 157th St, Gardena", "short": "2112 W 157th St", "address": "Gardena",
       "kind": "nhà", "level": 1, "site": null, "at": [33.8876214, -118.316249], "street": "West 157th Street",
       "guess": "nhà nào trong dãy: hai cách đọc rời nhau cùng chỉ một khối (bản đồ: way 442240529, khối 5 căn xây 1960 phía nam W 157th St) — nhà mà ảnh phố 1/2022 (xem 22/12/2026) đứng tên số 2112 và tâm các ảnh chụp ở nhà. Còn đoán: cửa phòng ở đâu trong khối, lối từ phố vào cửa. Nguồn, đọc 22/12/2026: 85 ảnh trong 26 ngày (29/8–29/12/2022) có tâm 33.88762 N, 118.31620 W; ảnh của căn phòng cho cùng chỗ ấy; bản đồ (osm/b7_3) có W 157th St cách tâm 30 m về phía bắc, Target (2169 W Redondo Beach Blvd) cách 126 m, Van Ness Ave cách 154 m về phía tây. Bản đồ không có số nhà trên phố này",
