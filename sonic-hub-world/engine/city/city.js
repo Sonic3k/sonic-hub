@@ -21,7 +21,7 @@ const key = (i, j) => i + '_' + j;
 
 /* ── one light for all of it: what the sky gives to a face that looks each way, the sun of the hour, the lamps ── */
 const LIGHT = /* glsl */`
-uniform vec3 uUp, uN, uE, uS, uW, uSunA, uSunB, uLamp, uWhite; uniform float uGlow, uWet;
+uniform vec3 uUp, uN, uE, uS, uW, uSunA, uSunB, uLamp, uWhite; uniform float uGlow, uWet, uDry;
 vec3 skyOn(vec3 n) { vec3 q = n * n; return q.x * (n.x > 0.0 ? uE : uW) + q.y * (n.y > 0.0 ? uUp : (uN + uE + uS + uW) * 0.11) + q.z * (n.z > 0.0 ? uS : uN); }
 // what a face gets of the sky it sees, and of the walls round it that see more: as it came out when the estate's street was traced (data/city/make/lightfit.py)
 float openTo(float x, float up) { return min(1.25, 0.02 + x * (1.3 - 0.25 * max(up, 0.0))); }
@@ -86,7 +86,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
   nearThere.catch(onError);
 
   /* ── what it all wears ── */
-  const V3 = () => ({ value: new THREE.Vector3() }), U = { ...riseUniforms(high), uUp: V3(), uN: V3(), uE: V3(), uS: V3(), uW: V3(), uSunA: V3(), uSunB: V3(), uLamp: V3(), uGlow: { value: 0 }, uWet: { value: 0 }, uWhite: WHITE, uTime: { value: 0 }, tSkin: { value: tSkin }, tNight: { value: tNight }, tBoards: { value: tBoards }, tGround: { value: tGround }, uNear: { value: new Int32Array(4) }, uFade: { value: 1 }, uPlain: { value: Math.max(0, kit.mods.findIndex(m => m.k === 'x')) }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1e4 } };
+  const V3 = () => ({ value: new THREE.Vector3() }), U = { ...riseUniforms(high), uUp: V3(), uN: V3(), uE: V3(), uS: V3(), uW: V3(), uSunA: V3(), uSunB: V3(), uLamp: V3(), uGlow: { value: 0 }, uWet: { value: 0 }, uDry: { value: 0 }, uWhite: WHITE, uTime: { value: 0 }, tSkin: { value: tSkin }, tNight: { value: tNight }, tBoards: { value: tBoards }, tGround: { value: tGround }, uNear: { value: new Int32Array(4) }, uFade: { value: 1 }, uPlain: { value: Math.max(0, kit.mods.findIndex(m => m.k === 'x')) }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1e4 } };
   /* the trees' shade: whoever draws the trees (things.js) says where they stand */
   const shade = leafShade(suns, (x, z, r, put) => { for (const t of things) if (t.crowns) t.crowns(x, z, r, put); }); Object.assign(U, shade.U);
   const farMat = new THREE.ShaderMaterial({ name: 'city far', glslVersion: THREE.GLSL3, fog: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, uniforms: U, vertexShader: V_TOP + /* glsl */`
@@ -139,6 +139,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
       } else {
         float k = vLay; vec2 q = n.y > 0.5 ? vW.xz / 3.0 : vec2((vW.x + vW.z) / 3.0, vW.y / 3.0); if ((k > 15.5 && k < 16.5) || (k > 19.5 && n.y > 0.5)) { if (length(vN.xz) > 0.25) q = vec2(dot(vW.xz, run), dot(vW.xz, vec2(run.y, -run.x))) / 3.0; } else if (k > 29.5 && k < 30.5) q = vec2(dot(vW.xz, run), vW.y) / 3.0; else if (k > 16.5 && k < 17.5) q = vec2(dot(vW.xz, run), n.y > 0.5 ? dot(vW.xz, vec2(run.y, -run.x)) : vW.y) / 3.0;
         c = texture(tGround, vec3(q, k)).rgb; if (k > 17.5 && k < 18.5) { float edge = 1.0 - smoothstep(0.012, 0.03, 0.51 - dust); c = mix(mix(texture(tGround, vec3(q, 0.0)).rgb, texture(tGround, vec3(dot(vW.xz, run) / 3.0, dot(vW.xz, vec2(run.y, -run.x)) / 3.0, 33.0)).rgb, edge), c, mix(0.9, 0.62, edge) * clamp(dust * 1.5 - 0.95 * texture(tGround, vec3(vW.xz / 6.3, 11.0)).r, 0.0, 1.0)); }      // (the first foot from the kerb is cement, cast in a strip; over both the dust)
+        if (uDry > 0.0 && k == 38.0) c = mix(c, texture(tGround, vec3(q, 41.0)).rgb, uDry);                       // (the lawn under Kim Mã's old trees is yellow in winter; Liễu Giai's is watered)
         float m = texture(tGround, vec3(vW.zx / 37.0, 11.0)).r;
         #ifdef SHADE
         if (k > ${nG}.5 && k < ${nG + 1}.5) c = mix(c, texture(tGround, vec3(q.yx * 1.07, ${nG}.0)).rgb, smoothstep(0.03, 0.17, texture(tGround, vec3(vW.xz / 23.0 + 0.21, 11.0)).r + 0.4 * (m - 0.5) + 0.05));      // (a grove's floor: grass over most of it, earth where one walks)
@@ -317,7 +318,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
       were there (belt.js). While a quarter stands near, each of those houses has its own throw instead (work.js: grew). Of several days asked for one after the other the last stays */
   let moment = '', rule = null; const past = { era: null, cranes: true }, stale = new Set(), ofAll = r => (r.every ? [...tiles.keys()] : r.of);
   async function setWhen(d, e = null) {
-    const r = e && (e.low || (e.gone || []).length) ? JSON.stringify([e.low, e.top, e.keep, e.gone]) : null, other = r !== rule; if (d === moment && !other) return; moment = d; rule = r; past.era = e; past.cranes = !e || !!e.cranes; for (const t of things) if (t.setWhen) t.setWhen(d);
+    const r = e && (e.low || (e.gone || []).length) ? JSON.stringify([e.low, e.top, e.keep, e.gone]) : null, other = r !== rule; if (d === moment && !other) return; moment = d; U.uDry.value = [1, 1, 0.8, 0.3, 0, 0, 0, 0, 0, 0.3, 0.9, 1][+String(d || '').slice(5, 7) - 1] || 0; rule = r; past.era = e; past.cranes = !e || !!e.cranes; for (const t of things) if (t.setWhen) t.setWhen(d);
     const y = yearly(d), L = await Promise.all([other ? ask({ do: 'era', era: e, ...(hosts.size ? { year: y < 2013.3 ? y : 0 } : null) }).then(ofAll) : [], ask({ do: 'when', day: d, n: stretchOf(d), shut: shutOn(d) })]); for (const k of L.flat()) stale.add(k);
     await Promise.all([...stale].map(async k => { const T = tiles.get(k); if (T && !T.built) await T.ready; if (moment !== d) return; stale.delete(k); if (T && T.built && !T.gone) await again(T); }));
   }

@@ -584,7 +584,7 @@ export function cityWork(earcut) {
     return { ...settled({ pos: P.done(), nor: A_.done(), idx: I.done() }, t), light: gl, S: S1, walk: W, hole, road };
   }
   /* what is laid in a pattern lies the way its street runs: each piece says so by its normal, which leans that way (city.js: the ground's shader) */
-  const LAID = new Set([16, 20, 21, 24, 25, 26, 27, 28, 29, 31, 34, 35, 36]), LEAN = 0.5;
+  const LAID = new Set([16, 20, 21, 24, 25, 26, 27, 28, 29, 31, 34, 35, 36, 40]), LEAN = 0.5;
   /** a square's ground as it is seen: cut into cells and lifted where the ground has heights of its own, what is laid in a pattern turned the way of its street; and the walls and stairs where it falls from one level to another (t.steps) */
   function settled(o, t) {
     const high = uneven(t), dirs = t.dirs || []; if (!high && !dirs.length) return o; const X = t.i * TS, Z = t.j * TS, P = new Buf(Float32Array, o.pos.length * 3), A = new Buf(Int8Array, o.nor.length * 3), I = new Buf(Uint32Array, o.idx.length * 3); let v = 0;

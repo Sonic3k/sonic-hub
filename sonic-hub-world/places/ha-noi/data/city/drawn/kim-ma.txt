@@ -65,7 +65,7 @@ lay moons 760:23.6:30 850:23.6:30
 lay rosemoons 776.2:27.55:28.2 850:27.55:28.2
 # before that (pictures of 24/11 and 1/12/2010, 10/6/2011 and 23/1/2012, all his or a friend's): blocks with a wavy edge, red under the lawn, a sandy red along the north side. When they were taken up is not known: before 4/2017
 repave -2014 redzig 759:8.72:17 850:8.72:17
-repave -2014 redzig 759:23.4:30.3 850:23.4:30.3
+repave -2014 palezig 759:23.4:30.3 850:23.4:30.3
 # the wall between the two roads: rubble, a stone 42 cm over the upper road on it, a railing
 step 758.3-760.5 @8.72 h=0 w=.02   # at its ends the wall is no more than the edge of the ground, which runs down round it
 step 760.5-850 @8.72 h=.42 w=.3
@@ -785,8 +785,8 @@ lay rosemoons 850:27.05:27.75 886.5:27.25:27.9 899.5:26.85:27.5 925:26.75:27.4 9
 lay zigzag 1211.2:8.32:15 1294.6:8.32:15
 lay bricks 1114.4:8.72:13.2 1117:8.72:13.2
 repave -2014 redzig 850:8.72:17 1191:8.72:17 1196.6:9:17
-repave -2014 redzig 850:22.6:30.3 1196:22.4:30.3
-repave -2014 redzig 1206:21.8:30.6 1300:21.4:31
+repave -2014 palezig 850:22.6:30.3 1196:22.4:30.3
+repave -2014 palezig 1206:21.8:30.6 1300:21.4:31
 repave -2014 redzig 1211:8.32:15.2 1294.8:8.32:15.2
 # the wall between the two roads, the stairs that go up to a gap in it from the west, along its face (1/12/2010, 23/1/2012)
 step 850-1117.6 @8.72 h=.42 w=.3

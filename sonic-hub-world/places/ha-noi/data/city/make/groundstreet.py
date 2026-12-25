@@ -3,7 +3,7 @@
 19 fresher asphalt where it was mended ·
 and of Liễu Giai: 3 the lawn between its roadways · 20 its pavement, square tiles of grey cement a hand wide, dusty · 21 the same in ochre, for the crosses laid into it · 22 the path round its middle, tiles of a dull pink with a white star, a foot wide · 23 the ground of a building site: earth, rubble, ruts;
 and the pavements as they lie: 16 eight-sided blocks with a small square between every four, dull mauve · 24 the same, red (Vạn Phúc) · 25 the same, dark (Kim Mã's upper walk) · 26 27 cement tiles with a round in a round, grey and pink (Kim Mã's lower road) · 28 small bricks · 29 blocks with a wavy edge ·
-30 rubble with dark mortar (the wall between Kim Mã's two roads) · 31 worn grey setts (its middle) · 32 old black concrete (the stone on that wall) · 33 the strip of cement between a kerb and the asphalt · 34 35 the eight-sided blocks as Đội Cấn (grey) and Kim Mã's south side (a brown rose) have them · 36 red blocks with a wavy edge (Kim Mã's lower road until they laid the tiles) · 37 the old cement of Vạn Bảo's walk · 38 the lawn under Kim Mã's wall · 39 not used"""
+30 rubble with dark mortar (the wall between Kim Mã's two roads) · 31 worn grey setts (its middle) · 32 old black concrete (the stone on that wall) · 33 the strip of cement between a kerb and the asphalt · 34 35 the eight-sided blocks as Đội Cấn (grey) and Kim Mã's south side (a brown rose) have them · 36 red blocks with a wavy edge (Kim Mã's lower road until they laid the tiles) · 37 the old cement of Vạn Bảo's walk · 38 the lawn under Kim Mã's wall · 39 not used · 40 blocks with a wavy edge again, pale with dust (the walk on the lower road's north side, 2010) · 41 that lawn from November to March · 42 43 not used"""
 import sys, numpy as np, cv2
 S = 512; g = cv2.imread(sys.argv[1], cv2.IMREAD_UNCHANGED)[..., :3]; assert g.shape[:2] == (2560, 2048), g.shape
 enc = lambda x: np.where(x <= .0031308, 12.92 * x, 1.055 * np.clip(x, 1e-9, 1) ** (1 / 2.4) - .055); col = lambda h: np.where((c := np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])) <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
@@ -84,7 +84,7 @@ b = one * col('#5e5c52') * (1 + .10 * fine + .08 * grain + .12 * noise(2, 12, 19
 j = np.minimum(x % (S / 2), S / 2 - x % (S / 2)) + .8 * noise(8, 60, 195, .5); b = one * col('#928e86') * (1 + .06 * grain + .06 * fine + .06 * mid)[..., None]; w1 = clip((noise(2, 14, 196, 1.) - .5) * .7)[..., None]; b = b * (1 - .30 * w1); put(33, b * (1 - .5 * clip((1.9 - j) / 1.4))[..., None])
 octagons(34, '#7f7b73', '#918c83', '#8c8677', '#938b81', 201, dirt=.42); octagons(35, '#806a65', '#93807a', '#8c8172', '#94877e', 211, dirt=.40)
 # ── as they were before they were laid anew (his own pictures of 11 and 12/2010, 2/2011 and 1/2012) ──
-g = np.vstack([g, np.zeros((S, 4 * S, 3), np.uint8)]); zigzag(36, '#96705f', '#ae8672', 221)
+g = np.vstack([g, np.zeros((S, 4 * S, 3), np.uint8)]); zigzag(36, '#a77e70', '#c09585', 221)
 # the cement of Vạn Bảo's walk: trowelled by hand, a patch of another year beside it, cracks that run where they like, a joint here and there, damp and dust
 from scipy.spatial import cKDTree
 q = np.random.default_rng(231); P_ = q.random((7, 2)) * S; P9 = np.concatenate([P_ + [a * S, b * S] for a in (-1, 0, 1) for b in (-1, 0, 1)]); wx, wy = 9 * noise(2, 12, 232, .9), 9 * noise(2, 12, 233, .9); D, I_ = cKDTree(P9).query(np.stack([(x + wx).ravel(), (y + wy).ravel()], 1), k=2); D, who_ = D.reshape(S, S, 2), I_[:, 0].reshape(S, S) % 7; e = (D[..., 1] - D[..., 0]) / 2
@@ -92,7 +92,10 @@ tone = np.array([-.10, .07, .02, -.04, .10, -.07, .03])[who_]; swirl = noise(5, 
 b = one * col('#8b8780') * (m2 * (1 - .50 * crack) * (1 - .42 * seam) * (1 - .24 * damp))[..., None]; dust = clip(.22 + .26 * mid + .26 * noise(1, 5, 241))[..., None]; b = b * (1 - .4 * dust) + .4 * dust * col('#a09689'); put(37, b * (1 - .5 * grit) + .5 * grit * col('#b8b1a5')); put(39, b)
 # the same grass under Kim Mã's old trees: thinner, less light, bare earth and fallen leaves showing through it
 bare = clip((noise(2, 18, 251, .8) - .95) * 1.1)[..., None]; leaf = clip((noise(30, 80, 252, .4) - 2.5) * 3)[..., None]; b = LAWN * np.array([.90, .86, .84]) * (1 + .09 * mid + .10 * noise(1, 5, 253, 1.))[..., None]; b = b * (1 - .72 * bare) + .72 * bare * col('#7d6b52') * (1 + .10 * fine)[..., None]; put(38, b * (1 - leaf) + leaf * col('#8f6c3c'))
+# and the walk on the lower road's north side as he photographed it on 1/12/2010: the same blocks, pale with dust, hardly redder than the asphalt; the lawn as it is from November to March (his pictures of 23/11/2010): yellow, green only here and there
+g = np.vstack([g, np.zeros((S, 4 * S, 3), np.uint8)]); zigzag(40, '#b99f8c', '#cfb5a2', 261)
+stay = clip(.12 + .42 * noise(2, 14, 262, .9) + .22 * noise(8, 40, 263, .5))[..., None]; b = LAWN * np.array([.90, .86, .84]) * (1 + .09 * mid + .10 * noise(1, 5, 253, 1.))[..., None]; b = b * stay + (1 - stay) * b * np.array([2.25, 1.22, 2.0]); b = b * (1 - .72 * bare) + .72 * bare * col('#8b7a60') * (1 + .10 * fine)[..., None]; put(41, b * (1 - leaf) + leaf * col('#8f6c3c')); # (42, 43: nothing yet)
 # every cell goes into the file with eight pixels of its own other side round it: what the file's packing smears over a cell's edge is then its own (engine/city/city.js: cells, pad)
 P = 8; out = np.zeros((g.shape[0] // S * (S + 2 * P), 4 * (S + 2 * P), 3), np.uint8)
 for i in range(g.shape[0] // S * 4): r, c = divmod(i, 4); out[r * (S + 2 * P):(r + 1) * (S + 2 * P), c * (S + 2 * P):(c + 1) * (S + 2 * P)] = np.pad(g[r * S:(r + 1) * S, c * S:(c + 1) * S], ((P, P), (P, P), (0, 0)), 'wrap')
-cv2.imwrite(sys.argv[2], out, [cv2.IMWRITE_WEBP_QUALITY, 74]); cv2.imwrite('/tmp/ground2.jpg', g[4608:, :], [1, 90])
+cv2.imwrite(sys.argv[2], out, [cv2.IMWRITE_WEBP_QUALITY, 70]); cv2.imwrite('/tmp/ground2.jpg', g[4608:, :], [1, 90])

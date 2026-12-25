@@ -51,9 +51,11 @@ export async function trees(C, base) {
       vec3 s = mix(skyOn(n), uUp * 0.5 + (uN + uE + uS + uW) * 0.125, 0.45), a = vec3(dot(n, uSa), dot(n, uSb), 0.0); vec2 f = mix(max(a.xy, 0.0), 0.36 + 0.40 * max(a.xy, 0.0) + 0.10 * a.xy, leaf), t = leaf * 0.40 * pow(max(vec2(dot(v, -uSa), dot(v, -uSb)), 0.0), vec2(5.0)); float o = 0.35 + 0.65 * sqrt(sky), k = mix(sky, sqrt(sky), 0.5 * leaf), y = min(1.0, l.y * 1.9);     /* (l.y: as it falls on level ground; light goes from leaf to leaf, so the inside is not black) */
       return (s * openTo(l.x, 0.5) * k + (uSunA * sun.x * f.x + uSunB * sun.y * f.y) * y * o + (uSunA * sun.x * t.x + uSunB * sun.y * t.y) * y * vec3(1.00, 1.05, 0.50) + (uSunA + uSunB) * 0.05 * k * y + uLamp * l.z * 0.8 * (0.4 + 0.6 * k)) * uWhite;
     }
-    /* the trunks along some streets are limewashed to a metre up, every third with a red line above it (a street's own trees, written down, without it: street.js). y: metres over the ground; w: 0 without, else a throw of the dice; g: the bark's own grain, about 0.5 */
-    vec3 limed(vec3 c, float y, float w, float g, float u) {
-      if (w <= 0.0) return c; float e = 1.02 + 0.014 * sin(u * 9.0) + 0.006 * sin(u * 23.0); c = mix(c, vec3(0.50, 0.49, 0.45) * (0.55 + 0.9 * g), smoothstep(e + 0.02, e - 0.02, y) * (0.55 + 0.4 * smoothstep(0.1, 0.5, y)));
+    /* the trunks along some streets are limewashed to a metre up, every third with a red line above it (a street's own trees, written down, without it: street.js). Old lime: cream where the last coat still holds, grey where it has gone, the bark's cracks dark through both, a ragged edge (his pictures of 23/11/2010).
+       y: metres over the ground; w: 0 without, else a throw of the dice; g, h: the bark's own grain near by and in the large, about 1 */
+    vec3 limed(vec3 c, float y, float w, float g, float h, float u) {
+      if (w <= 0.0) return c; float e = 1.02 + 0.014 * sin(u * 9.0) + 0.006 * sin(u * 23.0), v = y + 0.30 * (1.0 - h), coat = smoothstep(0.86, 1.16, 0.62 * g + 0.38 * h + 0.10 * (h - 1.0)), open_ = smoothstep(0.42, 0.70, g);
+      c = mix(c, mix(vec3(0.130, 0.129, 0.123), vec3(0.40, 0.39, 0.345), coat) * (0.72 + 0.28 * smoothstep(0.0, 0.35, y)), smoothstep(e + 0.03, e - 0.03, v) * (0.25 + 0.75 * open_));
       return w < 0.33 ? mix(c, vec3(0.30, 0.045, 0.03), 0.8 * smoothstep(0.07, 0.05, abs(y - e - 0.06))) : c;
     }`;
   const far = new THREE.ShaderMaterial({ name: 'trees far', glslVersion: THREE.GLSL3, fog: true, side: THREE.DoubleSide, ...CUT, uniforms: U, vertexShader: C.V_TOP + /* glsl */`
@@ -68,7 +70,7 @@ export async function trees(C, base) {
     void main() {
       vec4 t = texture(tSide, vUv, -0.6); float e = max(fwidth(t.a), 0.02), a = clamp((t.a - 0.36 - 0.66 * (1.0 - vIn)) / e + 0.5, 0.0, 1.0); if (a < 0.02) discard;
       if (uBloom < 0.5 && (t.b > t.g * 1.12 || t.r > t.g * 1.7)) t.rgb = vec3(0.66, 0.90, 0.38) * dot(t.rgb, vec3(0.32, 0.45, 0.23)); vec4 q = (texture(tLit, vUv) - vec4(0.5, 0.5, 0.5, 0.2)) / vec4(0.4, 0.4, 0.4, 0.7); vec3 b = vR * q.x + vec3(0.0, q.y, 0.0) + vF * q.z; float m = length(b), sky = clamp(SKY0 + SKY1 * q.a + SKY2 * q.y + SKY3 * m, 0.03, 1.0);
-      float leaf = smoothstep(1.0, 1.25, t.g / max(t.r, 0.001)); vec3 c = t.rgb * mix(vec3(0.90 + 0.18 * vHue), mix(vec3(0.86, 0.92, 0.80), vec3(1.12, 1.06, 1.0), vHue), leaf); if (leaf < 0.5) c = limed(c, vHigh, vLime, 0.5, vAt.x * 3.0);
+      float leaf = smoothstep(1.0, 1.25, t.g / max(t.r, 0.001)); vec3 c = t.rgb * mix(vec3(0.90 + 0.18 * vHue), mix(vec3(0.86, 0.92, 0.80), vec3(1.12, 1.06, 1.0), vHue), leaf); if (leaf < 0.5) c = limed(c, vHigh, vLime, 1.0, 1.0, vAt.x * 3.0);
       gl_FragColor = vec4(c * treeLight(inGrove(vL, vAt.y), normalize(b + vec3(0.0, 0.12, 0.0) + vF * 0.05), sky, clamp(q.a + vec2(dot(b, uSa), dot(b, uSb)), 0.0, 1.0), leaf, vF, vAt.y), 1.0); ${C.END} gl_FragColor.a = a;
     }`.replace(/SKY(\d)/g, (_, i) => meta.sky[i].toFixed(3)) });
   U.uCell = { value: meta.trees.map(t => new THREE.Vector4(t.w, t.y0, t.h, t.w * t.pic[3] / t.pic[2])) }; U.uPic = { value: meta.trees.map(({ pic: [x, y, w, h] }) => new THREE.Vector4(x / SW, y / SH, w / SW, h / SH)) };
@@ -93,7 +95,7 @@ export async function trees(C, base) {
         if (uBloom < 0.5 && (vC.b > vC.g * 1.12 || vC.r > vC.g * 1.7)) discard; t = texture(tLeaf, vUv, -0.7); vec2 d = vec2(textureSize(tLeaf, 0)); float lod = 0.5 * log2(max(dot(ux * d, ux * d), dot(uy * d, uy * d))) - 0.7;
         a = t.a * (1.0 + 0.22 * max(0.0, lod)) * smoothstep(0.04, 0.30, abs(dot(normalize(cross(dFdx(vP), dFdy(vP))), normalize(vP)))); /* (a spray seen along its own flat would be a streak) */ a = clamp((a - 0.42 - 0.70 * (1.0 - vIn)) / max(fwidth(a), 0.04) + 0.5, 0.0, 1.0);      /* (what goes does not grow clear, its leaves dwindle) */
       }
-      if (a < 0.02 || (vIn < 0.5 && vK != 1.0)) discard; vec3 c = t.rgb * vC; if (leaf < 0.5) c = limed(c, vQ.y, vLime, t.g * 0.5, vUv.x);
+      if (a < 0.02 || (vIn < 0.5 && vK != 1.0)) discard; vec3 c = t.rgb * vC; if (leaf < 0.5) c = limed(c, vQ.y, vLime, t.g, vLime > 0.0 && vQ.y < 1.6 ? texture(tBark, vec3(vUv * vec2(0.37, 0.52) + 0.31, uBark)).g / uGrey.g : 1.0, vUv.x);
       gl_FragColor = vec4(c * treeLight(inGrove(vL, vUp), n, vO, vSun, leaf, normalize(vV), vUp), 1.0); ${C.END} gl_FragColor.a = a;
     }` });
   // two draws a shape: all of it near by, from FEW metres on what is left of it

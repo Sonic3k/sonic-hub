@@ -307,6 +307,13 @@ def dove1(k, q): """one of the pigeons he photographed at the corner of Váº¡n Bá
 def dove2(k, q): """another, darker, pecking"""; pigeon(k, q, 'mt#3c3a3d', 'mt#2b3034', 1)
 @shape('dove3', 12, 44)
 def dove3(k, q): """the white one"""; pigeon(k, q, 'mt#e6e4de', 'mt#eceae5')
+@shape('tuft', 22, 60)
+def tuft(k, q):
+    """the grass that is left standing close round the foot of a tree on a lawn, where no mower gets (his pictures of 23/11/2010)"""
+    g = np.random.default_rng(31); n = 110 if q else 26; w = 1 if q else 2.1
+    for i in range(n):
+        a = (i + g.uniform(-.4, .4)) / n * 2 * np.pi; r = g.uniform(.38, .64); o = np.array([np.cos(a), 0, np.sin(a)]); b = o * r; s = a + g.uniform(-1.3, 1.3); p = np.array([-np.sin(s), 0, np.cos(s)]) * g.uniform(.006, .011) * w; h = g.uniform(.09, .24) * (1.15 - .8 * abs(r - .48) / .16 * .5); tip = b + o * g.uniform(-.02, .10) + np.array([g.normal(0, .03), h, g.normal(0, .03)]); c = ('mt#5f7a38', 'mt#75893f', 'mt#8a9350', 'mt#4f6b30')[int(g.integers(4))]
+        k.quad(tuple(b - p), tuple(b + p), tuple(tip + p * .12), tuple(tip - p * .12), c, lm=0)
 @shape('kerb2', 24, 260)
 def kerb2(k, q):
     """two metres of a divider's kerbstones painted red and white, metre by metre"""
@@ -402,7 +409,7 @@ def main(only=None):
         if only and name not in only: continue
         L = []; n3 = []
         for q in (1, 0):
-            b = bake(name, q); c = np.round(np.sqrt(b['C']) * 255).astype(int); st_ = 40 if name.startswith('dove') else 17 if name.startswith(('shrub', 'dome', 'thicket', 'skirt', 'bedg')) else 4; c = (c + st_ // 2) // st_ * st_; c = np.minimum(c, 255); ix = np.array([pal.setdefault(tuple(x), len(pal)) for x in c.tolist()]); T = np.concatenate([b['T'], b['T2']]); n3.append(len(T)); A['pos'].append(b['P']); A['nor'].append(octa(b['N'])); A['col'].append(ix); A['share'].append(np.round(np.sqrt(b['S']) * 255).astype(int)); A['kind'].append(b['K']); A['uv'].append(np.round(b['U'] * [st_pics.W * 4 - 1, st_pics.H * 4 - 1]).astype(int)); A['idx'].append(T.ravel()); L.append([nv, len(b['P']), ni, int(b['T'].size), int(b['T2'].size)]); nv += len(b['P']); ni += T.size
+            b = bake(name, q); c = np.round(np.sqrt(b['C']) * 255).astype(int); st_ = 40 if name.startswith('dove') else 17 if name.startswith(('shrub', 'dome', 'thicket', 'skirt', 'bedg', 'tuft')) else 4; c = (c + st_ // 2) // st_ * st_; c = np.minimum(c, 255); ix = np.array([pal.setdefault(tuple(x), len(pal)) for x in c.tolist()]); T = np.concatenate([b['T'], b['T2']]); n3.append(len(T)); A['pos'].append(b['P']); A['nor'].append(octa(b['N'])); A['col'].append(ix); A['share'].append(np.round(np.sqrt(b['S']) * 255).astype(int)); A['kind'].append(b['K']); A['uv'].append(np.round(b['U'] * [st_pics.W * 4 - 1, st_pics.H * 4 - 1]).astype(int)); A['idx'].append(T.ravel()); L.append([nv, len(b['P']), ni, int(b['T'].size), int(b['T2'].size)]); nv += len(b['P']); ni += T.size
         info[name] = dict(at=L, near=near, far=far); tri[name] = n3
     assert len(pal) < 256, len(pal); print({k: v for k, v in tri.items()}, len(pal), 'paints', nv, 'corners', round(time.time() - t0), 's'); body, at = bytearray(), {}; sz = {}
     def put(k, a, wide, step):
