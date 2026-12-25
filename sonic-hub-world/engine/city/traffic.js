@@ -298,7 +298,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     let gx = px - ax, gz = pz - az; { const l = Math.hypot(gx, gz) || 1; gx /= l; gz /= l; }
     // who has stood half a minute at a junction though no light is red, or anywhere longer than a red light lasts, goes on through those who stand there like him: better that for a moment than a street that stays shut
     if (THRU[i] > 0) THRU[i] -= dt; else if (STOOD[i] > 30 && ((i ^ ticks) & 7) === 0 && (STOOD[i] > 75 || M[i] || e.L - S[i] < 18)) { const q = light && light(X[i], Z[i], Math.atan2(HX[i], -HZ[i]) * 57.29578); if (STOOD[i] > 75 || !q || q.state === 'green') THRU[i] = 5; }
-    const thru = THRU[i] > 0;
+    const thru = THRU[i] > 0; let within_ = false;                                       // (within_: just now he is in the middle of one of them: he does not stop there, not for a red light either)
     // where else he might go: his own place, the one he is making for; when he looks about, a file to either side
     let n = 2; const inBend = M[i] === 1; if (inBend) { lo = BL[i]; hi = BH[i]; } else room(e, W, hint[i]); shift[0] = 0; shift[1] = OT[i] - O[i]; cap[0] = cap[1] = want; const look = (LOOK[i] -= dt) <= 0; let l0 = lo;
     const held = HELD[i] > 0 && k < 3, dare = Math.max(0.5, 2.2 - 0.3 * STOOD[i]); let why = 0;
@@ -312,13 +312,14 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
     // the others
     let nn = 0, right = 9, left = 9; const cx = X[i] + gx * 5, cz = Z[i] + gz * 5, i0 = cellOf(cx - 13 - gx0), i1 = cellOf(cx + 13 - gx0), j0 = cellOf(cz - 13 - gz0), j1 = cellOf(cz + 13 - gz0), pad = k < 2 ? 0.14 : 0.3;
     for (let r = j0; r <= j1; r++) for (let c = i0; c <= i1; c++) for (let j = head[r * CN + c]; j >= 0; j = link[j]) {
-      if (j === i || (thru && V[j] < 0.4 && STOOD[j] > 5)) continue; const dx = X[j] - X[i], dz = Z[j] - Z[i], a = dx * gx + dz * gz, b = dz * gx - dx * gz; if (a > 18 || a < -9 || b > 6 || b < -6) continue;
+      if (j === i) continue; if (thru && V[j] < 0.4 && STOOD[j] > 5) { if (!within_ && apart(X[i], Z[i], HX[i], HZ[i], k, j) < 0.05) within_ = true; continue; } const dx = X[j] - X[i], dz = Z[j] - Z[i], a = dx * gx + dz * gz, b = dz * gx - dx * gz; if (a > 18 || a < -9 || b > 6 || b < -6) continue;
       const cs = HX[j] * gx + HZ[j] * gz, sn = HZ[j] * gx - HX[j] * gz, ca = Math.abs(cs), sa = Math.abs(sn), g = a - L - PL[j] * ca - PW[j] * sa, w = W + PL[j] * sa + PW[j] * ca, va = V[j] * cs, vb = V[j] * sn, ab = Math.abs(b) - w;
       if (g < 1 && g > -2 * L - 2 * PL[j] - 1 && ab < 1 && nn < 64) near[nn++] = j;
       if (g > 0) { const t = Math.min(1.2, g / Math.max(0.8, v - va)); for (let q = 0; q < n; q++) { const o = b - shift[q], c1 = Math.abs(o) - w; if (held && cs < -0.5 && c1 < 0.3 && O[i] + shift[q] < lo - 0.05 && g < (V[j] + 2) * dare) cap[q] = 0; if (c1 < pad) { const u = va < -0.5 ? safe(g * 0.5 - 0.35, 0) : safe(g - 0.35, va); cap[q] = Math.min(cap[q], u); if (q === 0 && HELD[j] && V[j] < 1.2 && u < 3) why = 1; } else if (sa > 0.17 && Math.abs(o + vb * t) - w < pad && a < 14) cap[q] = Math.min(cap[q], safe(g + 0.4, Math.max(va, 0))); } }
       else if (g > -2 * L - 2 * PL[j] * ca - 0.2) { if (b > 0) right = Math.min(right, ab); else left = Math.min(left, ab); if (look) for (let q = 2; q < n; q++) if (shift[q] * b > 0 && Math.abs(shift[q]) > ab - 0.12) cap[q] = -1; }
       else if (look && V[j] > v) { const back = -a - L - PL[j]; if (back < (V[j] - v) * 1.2) for (let q = 2; q < n; q++) if (shift[q] * b > 0 && Math.abs(shift[q]) > ab - 0.1) cap[q] = -1; }
     }
+    if (within_ && THRU[i] < 0.5) THRU[i] = 0.5;
     // the one who walks there: a wide berth while he moves; round him who stands, slowly, where a motorbike just fits between him and the kerb
     { const dx = ex - X[i], dz = ez - Z[i], a = dx * gx + dz * gz, b = dz * gx - dx * gz; if (a < 20 && a > -L - 0.6 && Math.abs(b) < 6) {
       const g = a - L - 0.35, t = Math.min(1.5, Math.max(0, g) / Math.max(1, v)), vb = wvz * gx - wvx * gz, least = Math.hypot(wvx, wvz) > 0.25 || k > 2 ? 0.55 : k < 2 ? 0.10 : 0.35;
@@ -336,7 +337,7 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
         const to = e.L - CS[i] - S[i]; if (to < 25) want = Math.min(want, Math.sqrt(CR[i] * CR[i] + 4.4 * Math.max(0, to)));
         const nd = d ? e.a : e.b; if (light && e.k < 2 && e.L - S[i] < 60 && (UP[i] !== nd || !nd.any)) { const A = nd.arms[armIn(i)];                        /* (the stop line may lie before a mere joint of the street, a few metres from the junction) */ if (clock - A.seen > 0.5 && e.L - S[i] < 42) { A.seen = clock; const q = light(X[i], Z[i], Math.atan2(HX[i], -HZ[i]) * 57.29578); A.red = !!q && q.state !== 'green'; A.line = q ? S[i] + q.d : 0; } const at = A.line - S[i] - L + FA[i]; if (A.red && at > -1) want = Math.min(want, Math.sqrt(5 * Math.max(0, at - 0.3))); }
         if (UP[i] !== nd && to < 9 && to > 3 && (nd.a0[WAY[i]] > 0 || nd.a1[WAY[i]] < 1)) { room(e, W, hint[i]); const r = hi > lo ? (O[i] - lo) / (hi - lo) : 0.5; if (beside(e, nd, WAY[i], r) > late(k)) choose(i, r); } if (UP[i] === nd && nd.any && STOOD[i] > 1 && e.L - nd.arms[armIn(i)].r - L + FA[i] - S[i] > 0.4) { nd.cnt[UQ[i]]--; UP[i] = null; }
-        if (UP[i] !== nd && next[i] === m) { const A = armIn(i), at = e.L - Math.max(nd.arms[A].r + 0.3 + L - FA[i], CS[i] + 0.05) - S[i]; if (at < v * v / 5 + 1.6) { const q = A * nd.m + nd.arms.indexOf(m), shut_ = light && nd.any && e.k < 2 && nd.arms[A].red && nd.arms[A].line - S[i] - L + FA[i] > -1, free = !shut_ && (thru || ((!nd.any || cap[0] > 1) && gap(i, nd, A, m))); if (free && (!nd.any || let_(nd, q) || ((thru || (k < 2 && STOOD[i] > 20)) && !nd.arms[A].red))) { if (UP[i]) UP[i].cnt[UQ[i]]--; UP[i] = nd; UQ[i] = q; nd.cnt[q]++; nd.wait[q] = 0; if (clock - nd.last[q] > 2.5) nd.from[q] = clock; nd.last[q] = clock; } else { want = Math.min(want, Math.sqrt(5 * Math.max(0, at))); if (at < 3 && free) { if (!nd.wait[q] || clock - nd.seen[q] > 1) nd.wait[q] = clock; nd.seen[q] = clock; } } } }
+        if (UP[i] !== nd && next[i] === m) { const A = armIn(i), at = e.L - Math.max(nd.arms[A].r + 0.3 + L - FA[i], CS[i] + 0.05) - S[i]; if (at < v * v / 5 + 1.6) { const q = A * nd.m + nd.arms.indexOf(m), shut_ = !within_ && light && nd.any && e.k < 2 && nd.arms[A].red && nd.arms[A].line - S[i] - L + FA[i] > -1, free = !shut_ && (thru || ((!nd.any || cap[0] > 1) && gap(i, nd, A, m))); if (free && (!nd.any || let_(nd, q) || ((thru || (k < 2 && STOOD[i] > 20)) && !nd.arms[A].red))) { if (UP[i]) UP[i].cnt[UQ[i]]--; UP[i] = nd; UQ[i] = q; nd.cnt[q]++; nd.wait[q] = 0; if (clock - nd.last[q] > 2.5) nd.from[q] = clock; nd.last[q] = clock; } else { want = Math.min(want, Math.sqrt(5 * Math.max(0, at))); if (at < 3 && free) { if (!nd.wait[q] || clock - nd.seen[q] > 1) nd.wait[q] = clock; nd.seen[q] = clock; } } } }
       } else want = Math.min(want, Math.sqrt(4 * Math.max(0, e.L - 1.2 - S[i])));
     }
 
@@ -435,8 +436,8 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
 /* ── the motorbikes that stand before the shops, side by side, their backs to the roadway ── */
 const PAVE = GROUND + 0.13, dice = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 /** the cells of the square under one that stands: closed (0), or a walk again (2) */
-function under(T, p, i, v) { const hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]), L = p[i + 3] >= 4 ? 9 : 4, W = p[i + 3] >= 4 ? 3 : 1; for (let q = -L; q <= L; q++) for (let e = -W; e <= W; e++) { const c = Math.floor((p[i] + hx * q * 0.23 - hz * e * 0.27) * 2), r = Math.floor((p[i + 1] + hz * q * 0.23 + hx * e * 0.27) * 2); T.walk[r * 400 + c] = v; } }
-/** a square's rows: [x, z, the way it looks, a throw of the dice, …] in the square's metres; what they stand on is closed to him who walks. A shop's front is a side of the houses that wears a ground floor of the kit */
+function under(T, p, i, v) { const hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]), L = p[i + 3] >= 4 ? 9 : 4, W = p[i + 3] >= 4 ? 3 : 1; for (let q = -L; q <= L; q++) for (let e = -W; e <= W; e++) { const c = Math.floor((p[i] + hx * q * 0.23 - hz * e * 0.27) * 2), r = Math.floor((p[i + 1] + hz * q * 0.23 + hx * e * 0.27) * 2); if (c >= 0 && r >= 0 && c < 400 && r < 400) T.walk[r * 400 + c] = v; } }
+/** a square's rows: [x, z, the way it looks, a throw of the dice (2 and more: on bare ground, not on a walk; 4 and more: a car; 6 and more: a car on a walk), …] in the square's metres; what they stand on is closed to him who walks. A shop's front is a side of the houses that wears a ground floor of the kit */
 function rows(C, T) {
   const at = T.far.geometry.getAttribute('at').array, col = T.far.geometry.getAttribute('col').array, nor = T.far.geometry.getAttribute('nor').array, W = T.walk, out = [], cell = (x, z) => (x < 0 || z < 0 || x >= TS || z >= TS ? 0 : W[Math.floor(z * 2) * 400 + Math.floor(x * 2)]);
   const shop = C.kit.mods.map(m => m.k === 'ground' && /^g_(shop|glass|pho|cafe|roller)/.test(m.n)), keep = ((C.rules && C.rules.keep) || []).map(q => [q[0] - T.i * TS, q[1] - T.j * TS, q[2] + 0.9]).filter(q => q[0] > -5 && q[1] > -5 && q[0] < TS + 5 && q[1] < TS + 5);      // (keep: where he is set down when he comes: street.js)
@@ -454,6 +455,7 @@ function rows(C, T) {
       if (ok && !keep.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) out.push(x, z, a, dice(sx + 31 * k, sz + 17 * k));
     }
   }
+  for (const [x, z, a, u] of T.cars || []) if (cell(x, z)) out.push(x, z, a, u >= 1 ? 6 + u % 1 : u);                      // (what was written down with a street: data/city/drawn, cars and bikes)
   out.push(...C.standing(T));                                                      // (and what a building of its own, or a quarter, has standing on its ground: city.js, give)
   for (let i = 0; i < out.length; i += 4) under(T, out, i, 0);
   return new Float32Array(out);
@@ -468,7 +470,7 @@ const WEAR = {
   legs: paint('#23262d', '#2d3648', '#3a4660', '#1c1d21', '#54524a', '#6d6656', '#2a2b30', '#40506e', '#383a3c'), hat: paint('#24406a', '#e4e2dc', '#17181b', '#8c1c22', '#d98fa2', '#c9ccce', '#5a6a4a', '#d2a53a', '#6f7f8c', '#b4b0a4', '#3b3f45', '#e7c4ce'), skin: paint('#b98a66', '#c69a76', '#a87a56', '#cfa684'),
 };
 
-const RIDE = MAX, STAND = 300, SLOTS = RIDE + STAND, ROWS = 5, LISTED = 8192, MOST = 2550, NEAR = 32, MID = 80, SPOTS = 640, LAMP = [0.60, 0.95, 0, 0.94, 0.95, 0];   // MOST: lots of 32 triangles there may be in a picture
+const RIDE = MAX, STAND = 360, SLOTS = RIDE + STAND, ROWS = 5, LISTED = 8192, MOST = 2550, NEAR = 32, MID = 80, SPOTS = 640, LAMP = [0.60, 0.95, 0, 0.94, 0.95, 0];   // MOST: lots of 32 triangles there may be in a picture
 export async function traffic(C, base, { ahead = null } = {}) {
   const [meta, buf] = await Promise.all([fetch(base + 'traffic.json').then(r => { if (!r.ok) throw new Error('traffic.json ' + r.status); return r.json(); }), fetch(base + 'traffic.bin').then(async r => { if (!r.ok) throw new Error('traffic.bin ' + r.status); return new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })]);
   const nh = new DataView(buf).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, nh))), get = (k, A) => new A(buf.slice(8 + nh + H.at[k][0], 8 + nh + H.at[k][0] + H.at[k][1] * A.BYTES_PER_ELEMENT)), pos = get('pos', Int16Array), att = get('att', Uint8Array), quad = get('quad', Uint16Array), nv = meta.corners, nq = meta.quads, looks = meta.looks;
@@ -504,10 +506,11 @@ export async function traffic(C, base, { ahead = null } = {}) {
     }`, fragmentShader: C.F_TOP + /* glsl */`
     in vec3 vN, vC, vW; in vec4 vL; flat in int vS; in float vO; uniform vec3 uSun; uniform float uBeam; ${C.LIGHT}
     void main() {
-      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float d = max(0.0, dot(n, uSun)), o = 0.25 + 0.75 * vO, w = 0.5 + 0.5 * n.y; vec3 v = normalize(cameraPosition - vW);
+      vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n; float d = max(0.0, dot(n, uSun)), o = 0.25 + 0.75 * vO, w = 0.5 + 0.5 * n.y; vec3 v = normalize(cameraPosition - vW); underLeaves(vW, n);
       vec3 l = lightOf(vec4(vL.x * o, vL.y * d * o, vL.z * d * o, vL.w * (0.35 + 0.65 * w) * o), n), c = vC * l;
       if (vS > 1 && vS < 5) {                                                      // paint, chrome, glass give back what stands before them: the sky, or the houses across
-        vec3 r = reflect(-v, n); float f = pow(1.0 - clamp(dot(v, n), 0.0, 1.0), 5.0), k = vS == 3 ? 0.6 : 0.045 + 0.7 * f; vec3 s = (r.y > 0.12 ? skyOn(vec3(0.0, 1.0, 0.0)) * openTo(vL.x, 1.0) : r.y > -0.05 ? skyOn(normalize(vec3(r.x, 0.0, r.z))) * 0.35 : (uN + uS) * 0.10) * uWhite; vec3 g = (uSunA * vL.y + uSunB * vL.z) * uWhite * smoothstep(0.985, 0.998, dot(r, uSun)) * 9.0;
+        vec3 r = reflect(-v, n); float f = pow(1.0 - clamp(dot(v, n), 0.0, 1.0), 5.0), k = vS == 3 ? 0.6 : vS == 4 ? 0.09 + 0.75 * f : 0.055 + 0.7 * f; float az = atan(r.z, r.x) * 4.5, i = floor(az), e = az - i, h = 0.09 + 0.26 * mix(fract(sin(i * 12.9898) * 43758.5453), fract(sin((i + 1.0) * 12.9898) * 43758.5453), smoothstep(0.42, 0.58, e)), up_ = smoothstep(h - 0.025, h + 0.025, r.y);       // (roofs and crowns of trees stand before the sky, some higher than others)
+        vec3 s = mix(mix((uN + uS) * 0.10, skyOn(normalize(vec3(r.x, 0.0, r.z))) * vec3(0.30, 0.29, 0.26), smoothstep(-0.06, 0.02, r.y)), mix(skyOn(normalize(vec3(r.x, 0.05, r.z))), skyOn(vec3(0.0, 1.0, 0.0)), smoothstep(0.1, 0.7, r.y)) * openTo(vL.x, 1.0), up_) * uWhite; vec3 g = (uSunA * vL.y + uSunB * vL.z) * uWhite * smoothstep(0.985, 0.998, dot(r, uSun)) * 9.0;
         c = c * (vS == 3 ? 0.5 : 1.0 - k) + (s * k + g * (vS == 3 ? 0.6 : 0.10)) * o * (vS == 3 ? vC * 1.3 : vec3(1.0));
       } else if (vS == 5) c += vec3(1.0, 0.93, 0.78) * uBeam * max(0.12, dot(n, v)) * 6.0; else if (vS == 6) c += vec3(1.0, 0.03, 0.015) * uBeam * max(0.3, dot(n, v)) * 0.55; else if (vS == 7) c += vC * uBeam * 0.7;
       gl_FragColor = vec4(c, 1.0); ${C.END}
@@ -541,8 +544,8 @@ export async function traffic(C, base, { ahead = null } = {}) {
   const ways = net(() => !!C.dip), D = driving(C, ways, (x, z, h) => (C.dip && C.dip(x, z) > 1.5 ? null : barred(x, z, h) || (ahead ? ahead(x, z, h) : null)), (x, z) => { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz), l = Math.hypot(front.x, front.z); return l < 0.01 || d < 3 || (dx * front.x + dz * front.z) / l > cone * d - 3; }), look = new Uint8Array(SLOTS), low = new Float32Array(SLOTS), lod = new Uint8Array(SLOTS).fill(9), bySort = [0, 1, 2, 3, 4].map(s => looks.map((l, i) => i).filter(i => looks[i].s === s)), HOUR = { sang: 0, chieu: 1, toi: 2 };
   const of = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))], WOMEN = new Set(['sun', 'girl', 'shop', 'hat']);
   let now = habits(''); const SCOOTER = /^(sun|office|girl|pair|shop|p_scooter|p_big)$/, HAIR = paint('#15110f', '#1c1613', '#241b16', '#100e0d'), often = (k, h) => looks[k].w[h] * (SCOOTER.test(looks[k].n) ? now.scooters : 1);
-  function dress(i, sort, r, s) {
-    const h = HOUR[C.hour] ?? 1; let t = 0; for (const k of bySort[sort]) t += often(k, h); let q = r() * t, k = bySort[sort][0]; for (const c of bySort[sort]) { q -= often(c, h); if (q <= 0) { k = c; break; } } look[i] = k; const n = looks[k].n, o = 4 * (3 * SLOTS + i), p = 4 * (4 * SLOTS + i);
+  function dress(i, sort, r, s, own = false) {                                              // (own: a car somebody has left there: no taxi)
+    const h = HOUR[C.hour] ?? 1; let t = 0; for (const k of bySort[sort]) t += often(k, h); let q = r() * t, k = bySort[sort][0]; for (const c of bySort[sort]) { q -= often(c, h); if (q <= 0) { k = c; break; } } if (own && /^taxi/.test(looks[k].n)) k = bySort[sort].filter(c => !/^taxi/.test(looks[c].n))[Math.floor(r() * 2.99)] ?? k; look[i] = k; const n = looks[k].n, o = 4 * (3 * SLOTS + i), p = 4 * (4 * SLOTS + i);
     who[o] = of(sort === 1 ? WEAR.cycle : n === 'taxi' ? WEAR.taxi : sort === 2 ? WEAR.car : /sun|office|girl|pair|shop|p_scooter|p_big/.test(n) ? WEAR.scooter : WEAR.bike, r()); who[o + 1] = of(n === 'sun' ? WEAR.sun : WOMEN.has(n) ? WEAR.woman : WEAR.shirt, r()); who[o + 2] = of(WEAR.legs, r()); who[o + 3] = of(WEAR.hat, r()); who[p] = of(r() < 0.6 ? WEAR.woman : WEAR.shirt, r()); who[p + 1] = of(WEAR.legs, r()); who[p + 2] = of(WEAR.hat, r()); who[p + 3] = of(WEAR.skin, r());
     if (now.bare && sort === 0) { who[o + 3] = of(HAIR, r()); who[p + 2] = of(HAIR, r()); }                        // (no helmet yet: what covers the head is hair)
     const b = 4 * (SLOTS + i); who[b + 2] = sort > 1 && sort < 4 ? 1 : 0.97 + 0.06 * r(); who[b + 3] = k;
@@ -557,7 +560,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
   const put = (kind, x, z, hx, hz, l, w, k) => { if (quads.n >= SPOTS) return; const o = 4 * quads.n++; quads.a[o] = x; quads.a[o + 1] = z; quads.a[o + 2] = hx; quads.a[o + 3] = hz; quads.b[o] = kind; quads.b[o + 1] = l; quads.b[o + 2] = w; quads.b[o + 3] = k; };
   /** the standing ones nearest him: some three hundred */
   function choose(x, z) {
-    stood = 0; const R = 95; for (const T of C.tiles.values()) { const p = T.parked; if (!p || x < T.i * TS - R || x > (T.i + 1) * TS + R || z < T.j * TS - R || z > (T.j + 1) * TS + R) continue; for (let k = 0; k < p.length && stood < STAND; k += 4) { const X = p[k] + T.i * TS, Z = p[k + 1] + T.j * TS; if ((X - x) ** 2 + (Z - z) ** 2 > R * R) continue; const i = RIDE + stood; S.x[stood] = X; S.z[stood] = Z; S.a[stood++] = p[k + 2]; let u = Math.floor(p[k + 3] * 1e6); const v = p[k + 3], car = v >= 4; dress(i, car ? 2 : 4, () => dice(u++, u * 3), i); who[4 * i] = X; who[4 * i + 1] = Z; who[4 * i + 2] = Math.cos(p[k + 2]); who[4 * i + 3] = Math.sin(p[k + 2]); who[4 * (SLOTS + i)] = v >= 2 ? 0.01 : 0.13; who[4 * (SLOTS + i) + 1] = car ? 0 : v % 1 < 0.5 ? -0.12 : -0.07; S.car[stood - 1] = car ? 1 : 0; lit(i, X, Z); } }
+    stood = 0; const R = 95; for (const T of C.tiles.values()) { const p = T.parked; if (!p || x < T.i * TS - R || x > (T.i + 1) * TS + R || z < T.j * TS - R || z > (T.j + 1) * TS + R) continue; for (let k = 0; k < p.length && stood < STAND; k += 4) { const X = p[k] + T.i * TS, Z = p[k + 1] + T.j * TS; if ((X - x) ** 2 + (Z - z) ** 2 > R * R) continue; const i = RIDE + stood; S.x[stood] = X; S.z[stood] = Z; S.a[stood++] = p[k + 2]; let u = Math.floor(p[k + 3] * 1e6); const v = p[k + 3], car = v >= 4; dress(i, car ? 2 : 4, () => dice(u++, u * 3), i, car); who[4 * i] = X; who[4 * i + 1] = Z; who[4 * i + 2] = Math.cos(p[k + 2]); who[4 * i + 3] = Math.sin(p[k + 2]); who[4 * (SLOTS + i)] = v >= 2 && v < 6 ? 0.01 : 0.13; who[4 * (SLOTS + i) + 1] = car ? 0 : v % 1 < 0.5 ? -0.12 : -0.07; S.car[stood - 1] = car ? 1 : 0; lit(i, X, Z); } }
   }
   /** nobody leaves his motorbike in a street closed to them */
   function left(T, p) { const rest = []; for (let i = 0; i < p.length; i += 4) { if (ways.closed(p[i] + T.i * TS, p[i + 1] + T.j * TS)) under(T, p, i, 2); else rest.push(p[i], p[i + 1], p[i + 2], p[i + 3]); } return rest.length === p.length ? p : new Float32Array(rest); }
@@ -583,7 +586,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
       // the glow of its lamps: one on a motorbike, on a car one at each side, where its shape has them
       const p = looks[look[i]].lamp || LAMP; for (let q = bike ? 0 : -1; q < 2; q += 2) { if (facing > -0.1) put(2, X - hz * q * p[2], Z + hx * q * p[2], hx, hz, p[0], p[1], k); if (facing < 0.1) put(3, X - hz * q * p[5], Z + hx * q * p[5], hx, hz, p[3], p[4], 0.8 * k); }
     }
-    for (let k = 0; k < stood; k++) { const i = RIDE + k, c = S.car[k], d = one(i, S.x[k], S.z[k], c ? 2 : 4); if (d >= 0 && d < 30) put(0, S.x[k], S.z[k], who[4 * i + 2], who[4 * i + 3], c ? 2.1 : 0.93, c ? 0.85 : 0.28, -0.5 * Math.min(1, (30 - d) / 10)); }
+    for (let k = 0; k < stood; k++) { const i = RIDE + k, d = one(i, S.x[k], S.z[k], S.car[k] ? 2 : 4); if (S.car[k]) { if (d >= 0 && d < 60) put(0, S.x[k], S.z[k], who[4 * i + 2], who[4 * i + 3], BODY[2][0], BODY[2][1], 0.6 * Math.min(1, (60 - d) / 15)); continue; } if (d >= 0 && d < 30) put(0, S.x[k], S.z[k], who[4 * i + 2], who[4 * i + 3], 0.93, 0.28, -0.5 * Math.min(1, (30 - d) / 10)); }
     if (seen) fine = n > MOST ? Math.max(0.2, fine * 0.93) : n < MOST * 0.8 ? Math.min(1, fine * 1.02) : fine;
     G.instanceCount = n; iL.clearUpdateRanges(); iL.addUpdateRange(0, 2 * n); iL.needsUpdate = true; g2.instanceCount = quads.n; for (const a of [qa, qb]) { a.clearUpdateRanges(); a.addUpdateRange(0, 4 * quads.n); a.needsUpdate = true; } tris = n * 32 + quads.n * 2;
   }

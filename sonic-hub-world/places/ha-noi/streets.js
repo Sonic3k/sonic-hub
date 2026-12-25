@@ -22,7 +22,7 @@ import { pending } from '../../engine/city/building.js';
 import { GROUND } from './walk.js';
 import { onFoot, weather, tet, thousand, garden } from './bo-ho/days.js';
 import { GLOBES } from './bo-ho/lamps.js';
-import { PLOT, SOUTH, LAMPS as ALLEYS } from './buildings/ngo-34/ground.js';
+import { PLOT, TALL, LAMPS as ALLEYS } from './buildings/ngo-34/ground.js';
 import { eraOf } from './eras.js';
 
 /** the estate's own piece of ground (data/make/giveway.py: hold), roughly: nothing of the streets is waited for in there */
@@ -66,8 +66,8 @@ export function city() {
     const join = (t, lack) => t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees').then(t => { wood = t; heads(); }); join(belt(c, base), 'nothing beyond the squares');
     join(street(c, base), 'nothing on the pavements').then(s => { walks = s; heads(); return s; }).then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; heads(); });
-    /* beyond the gap the squares leave for the estate its own houses go on: the alleys to the block behind it, with their ground, and a stretch of Vạn Bảo to the south, where the road is the city's */
-    c.give('van-bao: ngõ', PLOT, { ground: true, lamps: ALLEYS }); c.give('van-bao: nam', SOUTH);
+    /* beyond the gap the squares leave for the estate its own houses go on: the alleys to the block behind it, with their ground */
+    c.give('van-bao: ngõ', PLOT, { ground: true, lamps: ALLEYS }); c.give('van-bao: nhà cao', TALL);
     C = c; return c;
   })().catch(e => { failed = true; console.warn('city:', e && e.message || e); throw e; });
   return asked;
