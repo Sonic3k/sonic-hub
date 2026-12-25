@@ -309,6 +309,10 @@ export function setupTiles(scene, o) {
   });
 
   const tiles = new Map();          // key → { state: 'loading' | 'built' | 'live' | 'failed', i, j, data, group, … }
+  /* (the years' layers: engine/world/layers.js) a square some rows of the world say was otherwise on the date shown is altered as it is
+     read; when the date moves across one, the square is built anew beside the one that stands, and takes its place in one frame */
+  const LY = o.layers || null; let when = o.when || null; const later = new Map();   // key → the square on its way to take the place of the one that stands
+  const layered = (key, text) => (LY && when && LY.say(key, when) ? JSON.stringify(LY.alter(key, JSON.parse(text), when)) : text);
   const ready = [];                 // built, waiting for their turn to be put in the scene (one a frame)
   const st = { built: 0, msSum: 0, msMax: 0, live: 0, tris: 0, bytes: 0, failed: 0, fetched: 0, dropped: 0 };
   let night = false, time = 0, lastSig = -1;
@@ -460,9 +464,18 @@ export function setupTiles(scene, o) {
     const t = { state: 'loading', i, j }; tiles.set(key, t);
     if (own) { try { built(t, direct.build(own[key]).tile); } catch (e) { t.state = 'failed'; st.failed++; if (o.onError) o.onError(key, e); else throw e; } return; }
     fetch(o.base + key + '.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
-      .then(text => { st.fetched++; if (t.state !== 'loading') return null; return buildOff(text, zoned.has(key)); })
+      .then(text => { st.fetched++; if (t.state !== 'loading') return null; return buildOff(layered(key, text), zoned.has(key)); })
       .then(data => { if (data && t.state === 'loading') built(t, data); })
       .catch(e => { t.state = 'failed'; st.failed++; if (o.onError) o.onError(key, e); });
+  }
+  /** the square built anew for the date it is now; the one that stands stays till the other is there */
+  function renew(key) {
+    const was = tiles.get(key); if (!was) return; const { i, j } = was;
+    if (was.state !== 'live') { if (was.state === 'built') ready.splice(ready.indexOf(was), 1); was.state = 'gone'; tiles.delete(key); return; }   // (still on its way: asked for again, as of now)
+    const t = { state: 'loading', i, j }; later.set(key, t);
+    fetch(o.base + key + '.json').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(text => (later.get(key) === t ? buildOff(layered(key, text), zoned.has(key)) : null))
+      .then(data => { if (!data || later.get(key) !== t) return; later.delete(key); const old = tiles.get(key); if (!old) return; if (old.state === 'live') drop(key, old); else return; tiles.set(key, t); built(t, data); ready.splice(ready.indexOf(t), 1); raise(t); })
+      .catch(e => { if (later.get(key) === t) later.delete(key); if (o.onError) o.onError(key, e); });
   }
   function paintSignals(t) {
     const hd = t.headData, n = hd.length / 7; let key = '';
@@ -504,7 +517,7 @@ export function setupTiles(scene, o) {
     /** are the squares round this point all in place (for a start, or a tool that waits) */
     settled(x, z, reach = 1) {
       const ci = Math.floor(x / T), cj = Math.floor(z / T);
-      for (let di = -reach; di <= reach; di++) for (let dj = -reach; dj <= reach; dj++) { const key = (ci + di) + '_' + (cj + dj); if (have.has(key) && (!tiles.has(key) || (tiles.get(key).state !== 'live' && tiles.get(key).state !== 'failed'))) return false; }
+      for (let di = -reach; di <= reach; di++) for (let dj = -reach; dj <= reach; dj++) { const key = (ci + di) + '_' + (cj + dj); if (have.has(key) && (later.has(key) || !tiles.has(key) || (tiles.get(key).state !== 'live' && tiles.get(key).state !== 'failed'))) return false; }
       return true;
     },
     /** is every square that comes within r metres of this point in place (what is round him when a black lifts) */
@@ -513,10 +526,12 @@ export function setupTiles(scene, o) {
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
         const key = i + '_' + j; if (!have.has(key)) continue;
         if (Math.hypot(Math.max(i * T - x, 0, x - (i + 1) * T), Math.max(j * T - z, 0, z - (j + 1) * T)) > r) continue;
-        const t = tiles.get(key); if (!t || (t.state !== 'live' && t.state !== 'failed')) return false;
+        const t = tiles.get(key); if (!t || later.has(key) || (t.state !== 'live' && t.state !== 'failed')) return false;
       }
       return true;
     },
+    /** the date shown: the squares held on which other layers hold then are built anew */
+    setWhen(d) { const was = when; when = d; if (LY && was !== d) for (const key of LY.keys) if (tiles.has(key) && LY.say(key, was) !== LY.say(key, d)) renew(key); },
     setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const t of tiles.values()) if (t.glow) t.glow.visible = v; },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
