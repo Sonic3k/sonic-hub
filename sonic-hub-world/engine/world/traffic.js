@@ -320,8 +320,11 @@ export function makeTraffic(o = {}) {
   }
   /** how far ahead on its way car c first meets him → { g: metres free, u: his speed along it } or null */
   function meetsHim(c) { let b = null; for (const h of hims) { const m = meetsOne(c, h); if (m && (!b || m.g < b.g)) b = m; } return b; }
+  /** he stands at c's side, and the room there is less than one keeps driving by: can c's body, as it turns, go on past him? (side by side at a line, he half in the lane he was going over to: c waited for him and he for c, for ever) */
+  function slips(c, him) { for (let d = 0; d < 2 * (c.half + him.half) + 5; d += 0.25) if (touch(bodyAt(c, c.s + d, ghost), him, 0.06)) return false; return true; }
   function meetsOne(c, him) {
     const most = Math.min(90, c.v * c.v / 4 + c.v * 2.5 + 12), far = most + 6 + (him.ahead && him.ahead.length ? Math.hypot(him.ahead[him.ahead.length - 1][0] - him.x, him.ahead[him.ahead.length - 1][1] - him.z) : 0); if ((him.x - c.x) ** 2 + (him.z - c.z) ** 2 > far * far || Math.abs((him.y || 0) - c.y) > 3) return null;
+    if (!him.foot && him.v < 0.3 && (c.stood > 3 || c.slip > time) && slips(c, him)) { c.slip = time + 2; return null; }
     const C = circles(him), still = him.v < 0.3 && !him.foot; let k = c.k, s = c.s, d = 0, best = null;
     const along0 = (him.x - c.x) * Math.cos(c.a) + (him.z - c.z) * Math.sin(c.a), with_ = Math.cos(him.a - c.a) > 0.85 && !him.foot;   // (side by side, the one way: who is in front has the way, the other falls in behind — he the same, aheadOf)
     const far_ = with_ && along0 > 0 ? Math.max(most, 140) : most; let by = false;
