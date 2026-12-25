@@ -10,14 +10,14 @@ fs.mkdirSync(out, { recursive: true });
 const list = STANDPOINTS.filter(s => !only || only.split(',').includes(s.id));
 const browser = await launch(), DIAG = 43.27;
 const shots = [];
-for (const up of [false, true]) {
-  const some = list.filter(s => !!s.up === up); if (!some.length) continue;
-  const w = up ? 600 : 800, h = up ? 800 : 600;
+const shape = s => { const k = s.wide ?? 4 / 3, long = Math.round(1000 * k / Math.hypot(k, 1)), short = Math.round(1000 / Math.hypot(k, 1)); return s.up ? [short, long] : [long, short]; };   // (`wide`: the long side by the short one: 4:3 a photograph, 16:9 a clip's frame)
+for (const key of new Set(list.map(s => shape(s).join('x')))) {
+  const [w, h] = key.split('x').map(Number), some = list.filter(s => shape(s).join('x') === key);
   const { page, ctx, logs } = await open(browser, { width: w, height: h, place: PLACE, mobile: false, query: look ? '?look=' + look : '' });
   await page.addStyleTag({ content: 'body > *:not(#scene):not(canvas), .hud, #ui { visibility: hidden !important }' });
   await page.evaluate(() => window.__world.hideIntro());
   for (const s of some) {
-    const fov = 2 * Math.atan(h / 2 / (s.mm / DIAG * 1000)) * 180 / Math.PI;
+    const fov = 2 * Math.atan(h / 2 / (s.mm / DIAG * Math.hypot(w, h))) * 180 / Math.PI;
     const url = await page.evaluate(async ([s, fov]) => {
       const W = window.__world, cam = W.camera(), sc = W.scene();
       if (s.phase) await W.setPhase(s.phase); W.setYear(s.year); W.setHour(s.hour);   // (a place whose days have a sky each says which: `phase`)

@@ -9,7 +9,7 @@ look({
   ink: '#f1dfb4', faint: '#dfc597', back: '#f1dfb4', go: '#f1dfb4', onGo: '#3a1009', edge: '#4a2c17', sure: '#ffb27a',
   glow: .05, shadow: L => { const s = bySun(L); return Object.assign(s, { back: 3.2, side: 3.2, on: Math.max(3.2, .8 * s.far + 1.25), off: s.far * .5 }); }, byLamp: [0, 0], quad: 1.2, lifted: .10, risen: .16,
   moves: Object.assign(Object.create(Moves), {
-    ms: long => Math.min(640, 170 + 62 * Math.pow(long, .84)),
+    slow: 1.06,
     rest(b) { b.q = Turn.unit(Turn.then(faceUp.mend(b.q, .62), b.q)); },
     held(b, t, dt) { b.z = lerp(b.z, .22, 1 - Math.exp(-dt * 16)); b.q = Turn.unit(Turn.then(Turn.about(0, 0, 1, dt * 7), b.q)); const m = faceUp.mend(b.q, .35); b.q = Turn.unit(Turn.then(Turn.between(Turn.none(), m, 1 - Math.exp(-dt * 8)), b.q)); },
     async go(b, way, step) {

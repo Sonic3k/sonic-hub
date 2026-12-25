@@ -4,7 +4,9 @@ look({
   other: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif', ink: '#dbe8ff', faint: '#a9c0e8', back: '#cfe0ff', go: '#cfe0ff', onGo: '#0a1226', edge: '#05070d', sure: '#ffb07a',
   glow: 0, quad: 2.1, lifted: .10, risen: .12, shadow: round(3), byLamp: [0, 0],
   moves: Object.assign(Object.create(Moves), {
-    ms: long => Math.min(680, 200 + 60 * Math.pow(long, .84)),
+    slow: 1.1,
+    /** where so much falls in on itself, the others are drawn that way, and swing back */
+    shock: (k, x, y) => { const o = -Math.sin(k * 8) * Math.pow(1 - k, 1.6) * .34; return [x * o, y * o, 0, 0, 0, 0]; },
     /** each stands nearly upright on its axis */
     rest(b) { const r = n => (Math.sin(b.seed * n) * 43758.5453) % 1; b.q = Turn.then(Turn.about(0, 0, 1, r(12.9) * .5), Turn.about(1, 0, 0, .28 + r(78.2) * .2)); },
     /** turned about its own axis */
@@ -18,7 +20,7 @@ look({
       }, { by: ease.both });
     },
     settle() {},
-    refuse(b) { Clock.run(360, (e, k) => { b.dx = Math.sin(k * 20) * .06 * (1 - k); }, { by: ease.line, own: true }).then(() => { b.dx = 0; }); },
+    refuse(b) { Clock.run(360, (e, k) => { b.dx = Math.sin(k * TAU * 2) * .06 * (1 - k); }, { by: ease.line, own: true }).then(() => { b.dx = 0; }); },
   }),
   /** they fall in on themselves one after another down the line, and what is left goes off to the rings */
   gone(balls, piece, there) {

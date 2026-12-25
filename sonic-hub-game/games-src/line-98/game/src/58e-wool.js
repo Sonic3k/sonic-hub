@@ -2,9 +2,13 @@ look({
   key: 'wool', name: 'Wool', type: 'Wool',
   pal: ['#bf1228', '#ff8522', '#f9d436', '#3f9a4c', '#2d5fc4', '#a84cc8', '#f7f1e6'],
   other: '"Trebuchet MS", "Segoe UI", system-ui, sans-serif', ink: '#0b2b2f', faint: '#1c484c', back: '#47121d', go: '#8a2b3a', onGo: '#fff3e2', edge: '#a9c9c5', sure: '#a3122a',
-  glow: .02, quad: 1.36, lifted: .24, risen: .55,
+  glow: .02, quad: 1.36, lifted: .24, risen: .55, spark: 1.9,
   moves: Object.assign(Object.create(Moves), {
-    ms: long => Math.min(620, 170 + 62 * Math.pow(long, .82)),
+    slow: 1.06,
+    /** (its threads would flicker if it shrank away as the others do) */
+    leave(b, k) { b.fade = 1 - k; b.s = 1 - .25 * k; b.z = k * .5; },
+    /** they jump for joy */
+    shock: (k, x, y, a) => { const h = k < .62 ? k / .62 : (k - .62) / .38; return [0, 0, 4 * h * (1 - h) * (k < .62 ? .62 : .2) * a, 0, 0, 0]; },
     /** it cannot keep still: up and down, flat as it lands */
     held(b, t, dt) { const k = (t * 1.9) % 1, up = 4 * k * (1 - k); b.z = lerp(b.z, up * .62, 1 - Math.exp(-dt * 26)); const sq = k < .12 || k > .88 ? .5 : -.18 * up; b.pull = [lerp(b.pull[0], Math.max(0, sq), 1 - Math.exp(-dt * 26)), 0]; b.s = 1 + Math.min(0, sq) * -.06; },
     drop(b) { const z = b.z; Clock.run(150, k => { b.z = z * (1 - k); b.pull = [0, 0]; b.s = 1; }, { own: true, by: ease.in }); },
@@ -17,8 +21,8 @@ look({
       }, { by: t => .5 * t + .5 * Moves.pace(t) }); b.z = 0;
     },
     settle(b, dx, dy) { Clock.run(420, (e, k) => { const o = Math.cos(k * 17) * Math.pow(1 - k, 2); b.pull = [-dy * o * .5, dx * o * .5]; b.s = 1 - .05 * o; }, { by: ease.line, own: true }).then(() => { b.pull = [0, 0]; b.s = 1; }); },
-    refuse(b) { Clock.run(340, (e, k) => { b.dx = Math.sin(k * 22) * .08 * (1 - k); }, { by: ease.line, own: true }).then(() => { b.dx = 0; }); },
-    grow(b, wait) { const r = b.r; return Clock.run(340, k => { b.r = lerp(r, FULL, k); }, { by: ease.spring, wait }).then(() => { b.r = FULL; }); },
+    refuse(b) { Clock.run(340, (e, k) => { b.dx = Math.sin(k * TAU * 2) * .08 * (1 - k); }, { by: ease.line, own: true }).then(() => { b.dx = 0; }); },
+    grow(b, wait) { const r = b.r; return Clock.run(280, k => { b.r = lerp(r, FULL, k); }, { by: ease.spring, wait }).then(() => { b.r = FULL; }); },
   }),
   /** each comes undone: its thread is pulled away to the edge and wound on there, and a little fluff is left in the air */
   gone(balls, piece, there) {

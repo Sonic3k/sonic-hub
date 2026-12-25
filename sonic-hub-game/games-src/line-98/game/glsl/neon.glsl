@@ -20,6 +20,9 @@ void sheet(vec2 p, inout Surf s, bool front) {
 }
 void board(vec2 p, inout Surf s) { sheet(p, s, true); }
 void back(vec2 p, inout Surf s) { sheet(p, s, false); }
+//# all
+// a tube that burns out: up, and gone. The longer its line (z), the brighter
+float flare(Ball b) { return b.fx < .35 ? 1. + b.fx * mix(2., 6., b.z) : exp(-(b.fx - .35) * 9.) * mix(1.7, 3.1, b.z); }
 //# light
 #define LIT
 uniform sampler2D uGlow;
@@ -28,7 +31,7 @@ vec3 glowAt(vec2 p) { vec2 k = (p + 1.5) / 12.; vec2 e = smoothstep(vec2(-.02), 
 vec3 lit(vec2 p, Surf s) {
   vec3 sky = heaven(); vec2 n = s.n; float rain = 0.; bool on_ = max(abs(p.x - 4.5), abs(p.y - 4.5)) < 4.5 + uRim.x;
   if (!on_ && s.gloss > .94 && s.alb.r < .03) {                                                        // rings where drops fall in the puddles
-    for (int i = 0; i < 3; i++) { float k = 1.3 + .5 * float(i); vec2 c = floor(p / k + float(i) * 7.3), f = p - (c + .5 - float(i) * 7.3) * k; float t = uTime * .55 + hash(c + float(i) * 31.) * 9., life = fract(t); vec2 at = (vec2(hash(c + floor(t) * 3. + 5.), hash(c + floor(t) * 3. + 9.)) - .5) * k * .5; float d = length(f - at), ring = sin((d - life * .62) * 34.) * exp(-sq((d - life * .62) / .085)) * (1. - life) * step(hash(c + floor(t) + 77.), .55); n += normalize(f - at + 1e-4) * ring * .55; rain += abs(ring); }
+    for (int i = 0; i < 3; i++) { float k = 1.3 + .5 * float(i); vec2 c = floor(p / k + float(i) * 7.3), f = p - (c + .5 - float(i) * 7.3) * k; float t = uAir * .55 + hash(c + float(i) * 31.) * 9., life = fract(t); vec2 at = (vec2(hash(c + floor(t) * 3. + 5.), hash(c + floor(t) * 3. + 9.)) - .5) * k * .5; float d = length(f - at), ring = sin((d - life * .62) * 34.) * exp(-sq((d - life * .62) / .085)) * (1. - life) * step(hash(c + floor(t) + 77.), .55); n += normalize(f - at + 1e-4) * ring * .55; rain += abs(ring); }
   }
   // two signs somewhere up the street, seen in what is wet
   vec2 lo = -uView.xy / uView.z, hi = (uRes - uView.xy) / uView.z, w = p + n * 3.2; vec3 far = vec3(1., .10, .55) * exp(-length((w - vec2(lo.x - .5, lo.y + 1.2)) * vec2(.30, .20))) + vec3(.05, .55, 1.) * exp(-length((w - vec2(hi.x + .3, hi.y - 1.4)) * vec2(.30, .19))) + vec3(1., .45, .08) * exp(-length((w - vec2(hi.x + .6, lo.y - .2)) * vec2(.42, .34))) * .5;
@@ -42,7 +45,7 @@ vec4 ball(vec2 uv, Ball b, float dot_) {
   float gap = fract(an - from), ends = much >= 1. ? 9. : min(gap, much - gap) * 6.2832 * R; float d = abs(l - R) / tube; if (ends < 0.) { vec2 e1 = vec2(sin((from + .5 + 0.) * 6.2832), -cos((from + .5) * 6.2832)) * R, e2 = vec2(sin((from + .5 + much) * 6.2832), -cos((from + .5 + much) * 6.2832)) * R; d = min(length(uv - e1), length(uv - e2)) / tube; }
   if (much <= .004) return vec4(0.);
   float power = (b.kind > .5 && b.kind < 1.5 ? .85 : 1.) * (1. + b.glow * .35) * (much <= .0 ? 0. : 1.);
-  if (b.fx > 0.) { power *= b.fx < .35 ? 1. + b.fx * 2. : exp(-(b.fx - .35) * 9.) * 1.7; }
+  if (b.fx > 0.) power *= flare(b);
   float core = exp(-d * d * 5.5), glass = smoothstep(1.12 + dot_ / tube, 1.12 - dot_ / tube, d), halo = exp(-max(d - 1., 0.) * tube / .20) * .30 + exp(-max(d - 1., 0.) * tube / .55) * .10, z = sqrt(max(1. - d * d / 1.26, 0.));
   vec3 hot = mix(c, vec3(1.), .80), col = (c * (1.25 + .55 * z) * glass + hot * core * 1.35) * power, air = c * halo * power * 1.25; vec3 inside = c * smoothstep(R, .0, l) * .055 * power;
   col += glass * (vec3(.75, .8, .95) * smoothstep(.24, .0, abs(d * sign(uv.y + uv.x * .4) + .52)) * .10 * z); air *= smoothstep(2.45, 2.45 * .55, l);
@@ -50,7 +53,7 @@ vec4 ball(vec2 uv, Ball b, float dot_) {
 }
 //# shade
 vec4 shade(vec2 q, Ball b) {                                                                   // what the black glass gives back of it
-  q.y -= .16; float l = length(q), d = abs(l - .74); vec3 c = uPal[b.c]; float on = 1. - b.pull.y; if (b.fx > 0.) on *= b.fx < .35 ? 1. + b.fx * 2. : exp(-(b.fx - .35) * 9.) * 1.7; return vec4(c * exp(-d * d * 22.) * .34 * on * (1. + b.glow * .5), 0.) * b.fade * smoothstep(1.6, 1.1, l);
+  q.y -= .16; float l = length(q), d = abs(l - .74); vec3 c = uPal[b.c]; float on = 1. - b.pull.y; if (b.fx > 0.) on *= flare(b); return vec4(c * exp(-d * d * 22.) * .34 * on * (1. + b.glow * .5), 0.) * b.fade * smoothstep(1.6, 1.1, l);
 }
 //# bit
 #define BIT
