@@ -51,6 +51,7 @@ round it. In the weeks from 1 September to 15 October 2008 there are also the cl
 - When the letters on the roof turned from dark red to blue, and when the front's bays were painted grey blue: seen so in October 2014, not on
   his pictures of 2008 and 2009. The letters change with the stage of June 2012, the bays with that of October 2014.
 - How high the far houses were at a stage where only their roofs are seen from above: from their shadows.
+- The two low houses along the north of the yard, behind the wing: only their roofs are seen, from the air. That they were storerooms, a door and a window to each, is guessed.
 - Which motorbikes and people stand where.
 
 `node places/ha-noi/buildings/detech/checks.mjs` walks to the seven spots, up the lane, round the wing and through the yard behind, up the porch into the school and out again, and through the stages, and

@@ -58,7 +58,7 @@ export function school(M, X, stage) {
   // the cornice, round all but the block of the stair; a little step over the ground floor, a deeper ledge under the third
   const edge = { ...ledge, top: { k: 'raw', c: '#c9c4b8', s: 1 } }; rim(M, [[BLOCK.u0, N], [0, N], [0, 0], [E, 0], [E, B + C], [E - C, B], [W + C, B], [W, B + C], [W, BLOCK.v0]], 0.6, TOP, EDGE, edge);
   rim(M, [[E, -17.2], [E, B + C], [E - C, B], [W + C, B], [W, B + C], [W, BLOCK.v0]], 0.45, 8.93, 9.11, ledge); for (const [a, b] of [[BLOCK.u0, 8.3], [4.2, 0.6]]) cove(M, [a, N], [b, N], 0.45, 8.62, 9.1, 9.25, ledge); rim(M, [[E, 0], [E, B + C], [E - C, B], [W + C, B], [W, B + C], [W, BLOCK.v0]], 0.09, 4.53, 4.7, ledge); rim(M, [[BLOCK.u0, N], [0, N], [0, 0]], 0.09, 4.53, 4.7, ledge);
-  roof(M, X, n, r); wing(M, n, r); tower(M, r, n); porch(M, X, n); yard(M, X, n, r); lane(M, X, n, r); behind(M, X, n, r); escape(M); back(M, n); if (n >= 3) cafe(M, r);
+  roof(M, X, n, r); wing(M, n, r); tower(M, r, n); porch(M, X, n); yard(M, X, n, r); lane(M, X, n, r); behind(M, X, n, r); escape(M); back(M, n, r); if (n >= 3) cafe(M, r);
 }
 
 /* ── the front: ten pieces between columns 6.94 m apart. Three stand out and are plain: the west end, the seventh, the corner on the lane; the others lie back between their piers ── */
@@ -237,10 +237,15 @@ function escape(M) {
   bar([u0, v0, 11.9], [u1, v0, 11.9], 0.08, 0.17); for (const u of [u0, u1]) bar([u, v0, 11.97], [u, v1, 11.15], 0.08, 0.15);
 }
 /** farther back: low sheds north of the wing, the garden wall round it all */
-function back(M, n) {
-  const red = { k: 'sheet', c: n >= 2 ? '#9a3f3c' : '#84433e', div: 8 }, w = { k: 'stucco', c: '#d9cfb4' }, shed = (u0, v0, u1, v1, y0, y1, o) => { M.slope([u0, v0, y0], [u1, v0, y0], [u1, v1, y1], [u0, v1, y1], { ...red, ...o, under: { s: 0.3 } }); M.wall([u0 + 0.2, v0 - 0.2], [u1 - 0.2, v0 - 0.2], 0.05, y0, { k: 'plain', c: '#c9c2b0', s: 0.75 }); };
-  shed(51.2, -52.4, 63, -60.4, 2.8, 3.4, { c: '#b7d3c4' }); shed(63.4, -52.8, 70.4, -61.5, 2.7, 3.3);
-  const Q = SHED(n), q = Q.at(0, Q.deep(0) + 0.1), z = Q.at(Q.len, Q.deep(Q.len) + 0.1), R = [...(n === 0 ? [] : [[0.1, N], [0.1, n < 3 ? -35.2 : -39.6], ...(n < 3 ? [] : [[q[0], q[1]]])]), q, z, [63, -62], [89.5, -63.5]].filter((p, i, A) => !i || Math.hypot(p[0] - A[i - 1][0], p[1] - A[i - 1][1]) > 0.01); for (let i = 0; i + 1 < R.length; i++) { const a = R[i], b = R[i + 1]; if (a === q && b === z) continue; M.wall(a, b, 0.02, 2.1, { ...w, lie: i * 7 }); M.wall(b, a, 0.02, 2.1, w); M.beam([...a, 2.14], [...b, 2.14], 0.24, { k: 'raw', c: '#bdb6a8', ends: true }, 0.1); }
+function back(M, n, r) {
+  const red = { k: 'sheet', c: n >= 2 ? '#9a3f3c' : '#84433e', div: 8 }, w = { k: 'stucco', c: '#d9cfb4' }, own = { k: 'stucco', c: '#e0d6bb' };
+  /** storerooms under one roof: a door and a window to each */
+  const stores = (u0, v0, u1, v1, y0, y1, o) => {
+    const m = Math.round((u1 - u0) / 3.8), g = (u1 - u0) / m, a = v0 - 0.3; M.slope([u0 - 0.2, v0 + 0.35, y0], [u1 + 0.2, v0 + 0.35, y0], [u1 + 0.2, v1, y1], [u0 - 0.2, v1, y1], { ...red, ...o, under: { s: 0.3 } });
+    pierced(M, r, [u0, a], [u1, a], 0.05, y0 - 0.02, Array.from({ length: m }, (_, i) => [['door', (i + 0.3) * g, 0.42, 0.18, 2.2], ['pair', (i + 0.72) * g, 0.5, 1.05, 2.15]]).flat(), { ...own, s: 0.97 }); for (const [p, q] of [[[u0, v1], [u0, a]], [[u1, a], [u1, v1]]]) M.quad([[...p, 0.05], [...q, 0.05], [...q, (q[1] === a ? y0 : y1) - 0.03], [...p, (p[1] === a ? y0 : y1) - 0.03]], [[0, 0], [2, 0], [2, 0.7], [0, 0.7]], own);
+  };
+  stores(51.2, -52.4, 62.9, -60.4, 2.8, 3.4, { c: '#b7d3c4' }); stores(63.4, -52.8, 70.4, -61.5, 2.7, 3.3);
+  const Q = SHED(n), q = Q.at(0, Q.deep(0) + 0.1), z = Q.at(Q.len, Q.deep(Q.len) + 0.1), R = [...(n === 0 ? [] : [[0.1, N], [0.1, n < 3 ? -35.2 : -39.6], ...(n < 3 ? [] : [[q[0], q[1]]])]), q, z, [63, -62], [89.5, -63.5]].filter((p, i, A) => !i || Math.hypot(p[0] - A[i - 1][0], p[1] - A[i - 1][1]) > 0.01); for (let i = 0; i + 1 < R.length; i++) { const a = R[i], b = R[i + 1]; if (a === q && b === z) continue; M.thick(a, b, 0.16, 0.02, 2.1, { ...w, lie: i * 7 }); M.beam([...a, 2.14], [...b, 2.14], 0.24, { k: 'raw', c: '#bdb6a8', ends: true }, 0.1); }
 }
 /** the coffee house before the school's west end, from the summer of 2012 on: two floors of glass between slabs */
 function cafe(M, r) {
