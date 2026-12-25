@@ -59,7 +59,7 @@ A front is read from its own street, by the metre. At a corner that is not enoug
 |---|---|---|
 | `van-bao.txt` | Phố Vạn Bảo from Vạn Phúc (Kim Mã's side) north to Đội Cấn | Google's all-round pictures of 4/2017; his own of 2009 to 2014 |
 | `van-phuc.txt` | Phố Vạn Phúc from Liễu Giai to Kim Mã | 4/2017 |
-| `doi-can.txt`, `doi-can-tay.txt` | Đội Cấn from Vạn Bảo to Liễu Giai, and on to the school's lane | 4/2017 |
+| `doi-can.txt`, `doi-can-tay.txt` | Đội Cấn from Vạn Bảo to Liễu Giai, and on to the school's lane | 4/2017; the mouth of the lane and the open ground beside it: also 10/2014, and from the air 2010 to 2014 |
 | `lieu-giai.txt` | Liễu Giai from Đội Cấn to its bend before Kim Mã | 4/2017; what stood there before 2015: 10/2014 (../../nbn) |
 | `nga-tu-lieu-giai.txt`, `nga-tu-kim-ma.txt` | its two crossings, each in a frame of its own, corner by corner | 4/2017, and from the air 13/6/2013 |
 | `kim-ma.txt` | Kim Mã from Nguyễn Thái Học's end to Cầu Giấy | 1 and 4/2017; 10/2018 west of 1935 |

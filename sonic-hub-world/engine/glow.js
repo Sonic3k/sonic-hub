@@ -61,6 +61,12 @@ export function tips(N, step, one, P, I) {
   for (const [i, w] of at) { const l = Math.hypot(...w); for (let k = 0; k < 3; k++) N[i * step + k] = l > 1e-12 ? w[k] / l * one : k === 1 ? one : 0; }
 }
 
+/** is p in the box [x0, y0, z0, x1, y1, z1, turn] (turn: by so many degrees about its own middle, if it is said) */
+export function holds([x0, y0, z0, x1, y1, z1, turn], p) {
+  let { x, z } = p; if (p.y < y0 || p.y >= y1) return false;
+  if (turn) { const a = turn * Math.PI / 180, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, u = x - mx, v = z - mz; x = mx + u * Math.cos(a) - v * Math.sin(a); z = mz + u * Math.sin(a) + v * Math.cos(a); }
+  return x >= x0 && x < x1 && z >= z0 && z < z1;
+}
 /** the net one walks on where a building brings its own ground (city.js: walk.lay): { x, z, s, w, h, low, up } */
 export async function unpackNet(url) {
   const buf = await open(url), d = new DataView(buf); if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'NETS') throw new Error('not a net'); const n = d.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), c = h.w * h.h;
