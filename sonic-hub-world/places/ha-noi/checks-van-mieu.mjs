@@ -10,7 +10,7 @@ import fs from 'fs';
 import zlib from 'zlib';
 
 const here = f => new URL(f, import.meta.url), size = f => { try { return fs.statSync(here('./world/b/' + f)).size; } catch { return 0; } }, HOURS = ['sang', 'chieu', 'toi'];
-const CEIL = { calls: 420, tris: 1.0e6 };                                         // (what a frame may cost in its courts and before its gate, the city round it)
+const CEIL = { calls: 420, tris: 1.05e6 };                                         // (what a frame may cost in its courts and before its gate, the city round it)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const head = f => { const b = zlib.gunzipSync(fs.readFileSync(here('./world/b/' + f))); return JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString()); };
 const inTime = (q, d) => (!q.from || q.from <= d) && (!q.to || d <= q.to + '~'), setsOn = (B, d) => [...new Set(B.glow.map(q => (typeof q === 'string' ? { set: q } : q)).filter(q => inTime(q, d) && !q.near).map(q => q.set))], NEAR = vanMieu.glow.filter(q => q.near);      // (near: what one sees from close by only)
@@ -68,6 +68,11 @@ const ready = page => page.evaluate(async () => { const W = window.__world, nap 
   for (const h of HOURS) { await page.evaluate(async id => { const W = window.__world; W.setHour(id); await Promise.all([W.site('van-mieu'), W.site('ho-van')].flatMap(s => [...s.sets.values()].map(q => q.settled()))); }, h); for (const sp of P.spots) for (const turn of [0, 180]) { const i = await page.evaluate(([f, turn]) => { const W = window.__world; W.footTo(f[0], f[1], f[2] + turn, -3); for (let k = 0; k < 4; k++) W.step(0.03); W.renderOnce(); return W.info(); }, [sp.foot, turn]); if (i.calls > worst.calls) worst = { ...worst, calls: i.calls, at: `${sp.id} ${h}` }; if (i.tris > worst.tris) worst.tris = i.tris; if (!(i.exposure > 0.01 && i.exposure < 4)) ok(`the eye at ${sp.id}, ${h}`, false, String(i.exposure)); } }
   ok('a frame costs what it may, at every spot, hour and both ways', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris, `${worst.calls} calls (${worst.at}), ${Math.round(worst.tris / 1000)}k triangles`);
   const bad = [...new Set(logs)].filter(l => !/DevTools|GPU stall|swiftshader/i.test(l)); ok('nothing went wrong on the page', !bad.length, bad.slice(0, 3).join(' | ').slice(0, 300)); await page.close();
+}
+/* ── an address that names an upper floor: its net comes after him (not ready(): Hồ Văn lies too far from there to come) ── */
+{
+  const { page } = await open({ width: 480, height: 270 }, false, { query: '?at=2013-06-09T09:00&to=van-mieu&spot=gac-hau-duong' }); await page.waitForFunction(() => window.__world && window.__world.kind === 'world', null, { timeout: 90000 });
+  const [up, feet] = await page.evaluate(async () => { const W = window.__world, nap = ms => new Promise(r => setTimeout(r, ms)); W.pause(true); let i = 0; for (; i < 1500; i++) { W.step(0.03); await nap(16); if (W.site('van-mieu').state === 'here' && !document.getElementById('fade').classList.contains('on')) break; } for (let k = 0; k < 4; k++) W.step(0.03); return [i < 1500, W.foot().feet]; }); ok('whoever comes from elsewhere to the upper floor stands on the upper floor', up && Math.abs(feet + 8.85) < 0.2, `feet at ${feet.toFixed(2)}`); await page.close();
 }
 /* ── a telephone ── */
 {

@@ -1,8 +1,8 @@
 /* Where he may go in alley 34, lane 260 and the lane before block 222C, what stops him there, and the ground the city gives up for them; written with their shapes (places/van-bao-507/data/make/waynet.py). Metres, the region's. */
 /** the outline of the houses drawn there [x, z, …]: the city lays neither ground nor houses in it */
-export const PLOT = [-99.31, -19.68, -108.97, -18.13, -105.65, 6, -102, 45.24, -142.15, 52.05, -139.99, 65.9, -140.73, 78.72, -138.63, 78.43, -137.78, 79.13, -135.53, 92.16, -82.07, 79.79, -80.93, 80.41, -79.28, 86.33, -22.84, 72.62, 22.7, 62.61, 22.7, 46.27, 18.95, 27.84, -22.36, 37.47, -23.27, 36.66, -27.18, 21.76, -34.43, 23.91, -30.86, 38.61, -31.36, 39.81, -67.51, 48.96, -68.72, 48.46, -72.67, 22.36, -76.73, 2.71, -26.05, -10.68, -31.14, -30.7, -71.03, -20.52, -72.1, -20.98, -74.56, -25.21, -86.21, -18.66];
-/** the piece of phố Vạn Bảo south of the estate that is drawn house by house: the city keeps its road there and leaves its houses out */
-export const SOUTH = [6, 46.6, 46, 46.6, 46, 71.8, 29, 71.8, 29, 72.9, 6, 72.9];
+export const PLOT = [-99.31, -19.68, -108.97, -18.13, -105.65, 6, -102, 45.24, -142.15, 52.05, -139.99, 65.9, -140.73, 78.72, -138.63, 78.43, -137.78, 79.13, -135.53, 92.16, -82.07, 79.79, -80.93, 80.41, -79.28, 86.33, -22.84, 72.62, 8.6, 65.7, 8.2, 58.3, 13.5, 57, 12.2, 51.6, 18.3, 51.4, 18.6, 52.1, 24, 51.9, 24, 46.4, 22.7, 46.27, 18.95, 27.84, -22.36, 37.47, -23.27, 36.66, -27.18, 21.76, -34.43, 23.91, -30.86, 38.61, -31.36, 39.81, -67.51, 48.96, -68.72, 48.46, -72.67, 22.36, -76.73, 2.71, -26.05, -10.68, -31.14, -30.7, -71.03, -20.52, -72.1, -20.98, -74.56, -25.21, -86.21, -18.66];
+/** across from it on phố Vạn Bảo, the tall narrow house on the corner of the estate's own ground: the last one that is drawn with the estate (its set `pho`); from there on south the street is the city's */
+export const TALL = [29.4, 45, 46.9, 42.9, 47.4, 48.6, 30.6, 50.7];
 /** the ground he walks on, an outline each */
 export const WAYS = {
   alley: [24.76, 38.12, -2.09, 44.08, -27.06, 50.48, -51.06, 56.63, -73.58, 62.42, -77.08, 62.87, -76.35, 66.35, -51.42, 60.52, -26.44, 54.12, -2.41, 48.92, 22.58, 43.27, 26.99, 42.38],

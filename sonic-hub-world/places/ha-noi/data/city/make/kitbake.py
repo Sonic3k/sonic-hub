@@ -42,10 +42,14 @@ def stains(a, seed, k, up=True):
 def bare():
     """the wall between neighbours, 8 m of it: cement plaster never painted, grey brown, laid on in lifts, dark where the rain runs down it; one place where the plaster has come off the brick, one with old whitewash still on it, a drain pipe"""
     n = skins.noise; y, x = np.mgrid[0:C, 0:C] / C; m = 8 / C; mix = lambda a, b, k: a * (1 - k[..., None]) + b * k[..., None]; soft = lambda v: np.clip(v, 0, 1); spot = lambda cx, cy, rx, ry, seed: soft((1 - np.hypot((x - cx) / rx, (y - cy) / ry) + .30 * n(C, C, seed, 7, 1.) + .05 * n(C, C, seed + 1, 28, .8)) * 7)
-    v = .47 + .050 * n(C, C, 21, 3, 1.3) + .020 * n(C, C, 22, 36, .5) + .022 * np.sin(2 * np.pi * 6 * y + .5 * n(C, C, 23, 2, 1.6)); a = np.stack([v, v * .945, v * .855], -1); a = mix(a, np.array([.62, .61, .565]) * (1 + .05 * n(C, C, 25, 20, .8))[..., None], .75 * spot(.24, .36, .13, .17, 31))
+    v = .60 + .050 * n(C, C, 21, 3, 1.3) + .020 * n(C, C, 22, 36, .5) + .022 * np.sin(2 * np.pi * 6 * y + .5 * n(C, C, 23, 2, 1.6)); a = np.stack([v, v * .945, v * .855], -1); a = mix(a, np.array([.62, .61, .565]) * (1 + .05 * n(C, C, 25, 20, .8))[..., None], .75 * spot(.24, .36, .13, .17, 31))
     r = np.floor(y * 8 / .075); q = (x * 8 / .22 + .5 * (r % 2)) % 1; joint = ((y * 8 / .075) % 1 < .20) | (q < .07); b = np.where(joint[..., None], np.array([.34, .32, .28]), np.array([.36, .17, .11]) * (1 + .22 * np.sin(r * 7.1 + np.floor(x * 8 / .22 + .5 * (r % 2)) * 3.7))[..., None]); k = spot(.73, .60, .105, .075, 41); a = mix(mix(a, np.array([.20, .185, .16]), soft(spot(.73, .60, .118, .086, 41) - k)), b, k)
-    run = soft((n(C, C, 24, 4, 1.15, 6.) - .15) * .55) * .72 + soft((n(C, C, 26, 11, .9, 9.) - .7) * .8) * .45; a = mix(a, np.array([.105, .094, .076]), soft(run)); d = (x - .515) * 8
+    run = soft((n(C, C, 24, 4, 1.15, 6.) - .15) * .55) * .42 + soft((n(C, C, 26, 11, .9, 9.) - .7) * .8) * .30; a = mix(a, np.array([.105, .094, .076]), soft(run)); d = (x - .515) * 8
     a = mix(a, a * .45, ((d > .055) & (d < .13)).astype(float)); a = np.where((np.abs(d) < .055)[..., None], np.array([.46, .47, .46]) * (1.15 - .55 * soft((d + .055) / .11))[..., None], a); a = np.where(((np.abs(d) < .085) & ((y * 8 + .6) % 2 < .05))[..., None], .16, a); return np.clip(a * [.80, .785, .75], 0, 1)
+def paint():
+    """plaster under paint, for the sides of low houses: the house's own colour, hardly uneven, thin runs of rain, a repair here and there"""
+    n = skins.noise; soft = lambda v: np.clip(v, 0, 1); v = .80 + .022 * n(C, C, 61, 3, 1.3) + .014 * n(C, C, 62, 34, .6); a = np.stack([v, v * .993, v * .965], -1); run = soft((n(C, C, 63, 8, 1., 9.) - .9) * .5) * .30 + soft((n(C, C, 64, 3, 1.2) - 1.3) * 1.2) * .16
+    return np.clip(a * (1 - run[..., None] * np.array([.9, 1., 1.15])), 0, 1)
 def steel(): return np.ones((C, C, 1)) * np.array([.62, .64, .66]) * (.75 + .35 * np.sin(np.linspace(0, np.pi, C)))[None, :, None] * (1 - .25 * (np.abs(((np.arange(C) / C * 6) % 1) - .5) > .42))[:, None, None]
 def part(n): z = np.load(OUT + f'part/{n}.npz'); return z['im'].astype(np.float32), z['pt'].astype(np.float32)
 def town(seed=5):
@@ -71,7 +75,7 @@ def grove(seed=7):
         x, y = r.uniform(0, C), r.uniform(0, C); s = r.uniform(5, 15) * (.6 + .4 * y / C); c = np.array([.07, .115, .035]) * r.uniform(.45, 1.35) * (1.25 - .7 * y / C) * [r.uniform(.8, 1.3), 1, r.uniform(.7, 1.2)]
         for dx in (-C, 0, C): cv2.ellipse(out, (int((x + dx) * 4), int(y * 4)), (int(s * 4), int(s * 2.6)), 0, 0, 360, c.tolist(), -1, cv2.LINE_AA, 2)
     return cv2.GaussianBlur(out, (0, 0), 1.)
-EXTRA = dict(x_plain=bare, x_flat=lambda: stains(cloth('landcem', 1.25), 4, .20, False), x_tin=lambda: cloth('tin', 1.0, 2), x_clay=lambda: cloth('clay', 1.15), x_steel=steel, x_town=town, x_roofs=roofs, x_grove=grove); TAKES = dict(x_plain=.38, x_flat=1., x_tin=1., x_clay=1.)      # (how much of the house's paint each takes)
+EXTRA = dict(x_plain=bare, x_flat=lambda: stains(cloth('landcem', 1.25), 4, .20, False), x_tin=lambda: cloth('tin', 1.0, 2), x_clay=lambda: cloth('clay', 1.15), x_steel=steel, x_town=town, x_roofs=roofs, x_grove=grove, x_paint=paint); TAKES = dict(x_plain=.38, x_flat=1., x_tin=1., x_clay=1., x_paint=1.)      # (how much of the house's paint each takes)
 # ─── a part from straight before it ───
 # ─── what a lit room shows through its panes ───
 PANE = .175                                                                      # (half of what a pane gives off at its mean; the page's near shapes have the same number)
@@ -147,7 +151,7 @@ def near(names):
         if d.get('metal', 0) > .5: alb[j] *= .75
     LM, on = pl.LM, pl.on
     for i, n in enumerate(names):
-        t = np.nonzero(part == i)[0]; T = m['T'][t]; mi = np.repeat(m['M'][t], 3); key = T.ravel().astype(np.int64) * 1000 + mi; uq, fi, inv = np.unique(key, return_index=True, return_inverse=True); v = T.ravel()[fi]; mv = mi[fi]; p = m['P'][v] - [i * FAR, 0, 0]; a = alb[mv] * m['K'][v]; o = on[v]; l = np.full((len(v), 2), 65535, np.uint16); l[o] = np.round(LM[v][o] / [pl.W, pl.H] * 65535).clip(0, 65500)
+        t = np.nonzero(part == i)[0]; t = t[once(m['P'], m['T'][t])]; T = m['T'][t]; mi = np.repeat(m['M'][t], 3); key = T.ravel().astype(np.int64) * 1000 + mi; uq, fi, inv = np.unique(key, return_index=True, return_inverse=True); v = T.ravel()[fi]; mv = mi[fi]; p = m['P'][v] - [i * FAR, 0, 0]; a = alb[mv] * m['K'][v]; o = on[v]; l = np.full((len(v), 2), 65535, np.uint16); l[o] = np.round(LM[v][o] / [pl.W, pl.H] * 65535).clip(0, 65500)
         q = lambda x, s: (np.clip(x[v] @ [.3, .59, .11] / s, 0, 1) ** .5 * 255 + .5).astype(np.uint8); pos.append(np.round(p * 1000).astype(np.int16)); nor.append(np.round(m['N'][v] * 127).astype(np.int8)); uv.append(np.round(m['U'][v] / tile[mv] * 1024).clip(-32768, 32767).astype(np.int16)); luv.append(l); col.append(np.concatenate([np.round(np.sqrt(np.clip(a, 0, 1)) * 255).astype(np.uint8), lay[mv][:, None].astype(np.uint8)], 1)); own.append(np.stack([q(Vd, 1.3), q(Vn * LK, 2.), fl[mv].astype(np.uint8), np.zeros(len(v), np.uint8)], 1)); idx.append(inv.reshape(-1, 3).astype(np.uint16)); rng[n] = [base, len(v), at_, T.size]; base += len(v); at_ += T.size
     A = dict(pos=np.concatenate(pos), nor=np.concatenate(nor), uv=np.concatenate(uv), luv=np.concatenate(luv), col=np.concatenate(col), own=np.concatenate(own), idx=np.concatenate(idx)); b = bytearray(); at = {}
     for kk, a in A.items(): b.extend(b'\0' * (-len(b) % 4)); at[kk] = [len(b), int(a.size)]; b.extend(np.ascontiguousarray(a).tobytes())
@@ -155,6 +159,16 @@ def near(names):
     S = 512; sh = np.zeros((4 * S, 4 * S, 4), np.uint8)
     for i, n in enumerate(MATS): im = cv2.imread(f'{TEX}/{n}.webp', cv2.IMREAD_UNCHANGED); im = cv2.resize(im, (S, S), interpolation=cv2.INTER_AREA); im = im if im.shape[2] == 4 else np.dstack([im, np.full((S, S), 255, np.uint8)]); r, c = divmod(i, 4); sh[r * S:(r + 1) * S, c * S:(c + 1) * S] = im[..., [2, 1, 0, 3]]
     Image.fromarray(sh).save(OUT + 'kit-mats.webp', quality=70, method=6, exact=True); print('mats', os.path.getsize(OUT + 'kit-mats.webp'))
+def once(P, T):
+    """which triangles stay: of two four-cornered faces back to back on the very same place (a cloth with two sides: kit.quad's `two`) the first; the page shows either side of whatever stands there, and the two would flicker through each other"""
+    q = np.round(P[T] * 1000).astype(np.int64); keep = np.ones(len(T), bool); had = set(); i = 0
+    while i + 1 < len(T):
+        c = {tuple(x) for x in np.concatenate([q[i], q[i + 1]])}
+        if len(c) != 4: i += 1; continue
+        k = tuple(sorted(c))
+        if k in had: keep[i:i + 2] = False
+        had.add(k); i += 2
+    return keep
 def tops():
     for n, m in MODS.items():
         if m['kind'] == 'top': m['h'] = round(float(shape(n).done()['P'][:, 1].max()), 3)

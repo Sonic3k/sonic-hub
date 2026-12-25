@@ -4,6 +4,10 @@ Trường Tiểu học Nguyễn Bá Ngọc with ngõ 294, Đội Cấn from ther
 `lieu-giai`), a state for each time. The scripts in `make/` build their shapes, trace their light and write the nets one walks on. They ran in `/home/claude/nbn/make` beside the flat's own
 (`places/van-bao-507/data/make`: `kit.py`, `mats.py`, `light.py`, `grime.py`, `plants.py`, `things_out.py`, `xe.py`, `glowpack.py`, and the path tracer in `data/rt`); the paths in them say so.
 
+**Since December 2026 most of this is measured anew and drawn by the city** (`data/city/drawn/`: `doi-can-tay.txt`, `lieu-giai.txt`, `nga-tu-lieu-giai.txt`, `nga-tu-kim-ma.txt`). What still stands from here: the school and its lane in every year; all of the two streets
+before 2003 (`dc98`, `x98`, `f198` … `l398`); Liễu Giai's middle south of Phan Kế Bính in 2003-2012 (`m310`) and from 2014 (`m314`); the flyover (`fly14`, `make/narrow.py`: without the ground under it and without piers it never had). The other
+sets the scripts below can make (`dc14`, `x10`, `x14`, `f110` … `l314`) are not in the repo any more.
+
 ## What it rests on
 
 | what | from |

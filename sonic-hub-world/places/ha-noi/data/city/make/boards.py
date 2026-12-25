@@ -55,6 +55,11 @@ KHU = [
  ('kinh', 'KÍNH MẮT', 'Cắt kính lấy ngay', '#118a43', '#ffffff', '#ffe45c', 'fira', 'specs'), ('kinh', 'KÍNH THUỐC', 'Thử kính bằng máy', '#ffffff', '#c4161c', '#1c4fa0', 'arial', 'specs'), ('kinh', 'KÍNH MẮT', 'Bán buôn · Bán lẻ', '#2a8fcf', '#ffffff', '#ffffff', 'arial', ''), ('go', 'ĐỒ GỖ MỸ NGHỆ', 'Sập gụ · Tủ chè', '#7a1d18', '#f0d28a', '#f0d28a', 'times', ''),
  ('go', 'BÀN GHẾ · GIƯỜNG TỦ', 'Đồ gỗ các loại', '#f3c51f', '#7a1d18', '#1d5f34', 'arial', ''), ('go', 'NỘI THẤT', 'Bàn ghế · Kệ · Sofa', '#1d5f34', '#ffffff', '#ffe45c', 'bitter', ''), ('den', 'ĐÈN TRANG TRÍ', 'Đèn chùm · Đèn pha lê', '#1b1b1d', '#ffd23f', '#ffffff', 'lora', 'lamp'), ('den', 'ĐÈN · QUẠT', 'Thiết bị điện', '#ffffff', '#c4161c', '#1c4fa0', 'arial', 'lamp'),
 ]
+# the florists of Kim Mã, one beside the other before the crossing with Liễu Giai (data/city/drawn/kim-ma.txt)
+FLOWER = [
+ ('flower', 'HOA TƯƠI', 'Hoa cưới · Hoa sự kiện · Điện hoa', '#e9edf0', '#c22a5a', '#2f7a45', 'lora', 'flower'), ('flower', 'SHOP HOA', 'Hoa hội nghị · Khai trương · Sinh nhật', '#d9622c', '#ffffff', '#ffffff', 'arial', ''),
+ ('flower', 'Hoa Cưới', 'Xe hoa · Cổng hoa · Bó hoa', '#4d6fb5', '#ffffff', '#ffe9a0', 'lora', 'flower'), ('flower', 'ĐIỆN HOA', 'Giao tận nơi trong 60 phút', '#5a2348', '#ffd9e8', '#ffffff', 'mont', 'flower'),
+]
 S, Cw, Ch = 2048, 512, 96
 def painted(k, a, b, bg, ink, ink2, fn, sh):
     """a board by the brush: every letter a little off its line, its shadow beside it, a frame of one stroke"""
@@ -94,7 +99,7 @@ def sign(d, what, x, y, r):
 def aged(im, k):
     a = np.asarray(im).astype(np.float32) / 255; h, w = a.shape[:2]; r = np.random.default_rng(k); n = cv2.resize(r.normal(size=(max(2, h // 24), max(2, w // 24))).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC); s = cv2.resize(r.random((1, max(2, w // 5))).astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR); y = np.linspace(0, 1, h)[:, None]; dirt = np.clip(.05 * n + .13 * (s > .8) * y + .06 * y, 0, .4)[..., None]; fade = r.uniform(.03, .24); a = a * (1 - fade) + fade * .62; return Image.fromarray((np.clip(a * (1 - dirt) + dirt * .32, 0, 1) * 255).astype(np.uint8))
 def main():
-    N = len(W) + len(OLD) + len(LAKE) + len(KHU); Sh = -(-N // 4) * Ch; sh = Image.new('RGB', (S, Sh), '#808080'); cells, wide = [], {}; put = lambda i, im: (sh.paste(im, (i % 4 * Cw, i // 4 * Ch)), cells.append([(i % 4 * Cw + 1) / S, ((i // 4 + 1) * Ch - 1) / Sh, ((i % 4 + 1) * Cw - 1) / S, (i // 4 * Ch + 1) / Sh]))
+    N = len(W) + len(OLD) + len(LAKE) + len(KHU) + len(FLOWER); Sh = -(-N // 4) * Ch; sh = Image.new('RGB', (S, Sh), '#808080'); cells, wide = [], {}; put = lambda i, im: (sh.paste(im, (i % 4 * Cw, i // 4 * Ch)), cells.append([(i % 4 * Cw + 1) / S, ((i // 4 + 1) * Ch - 1) / Sh, ((i % 4 + 1) * Cw - 1) / S, (i // 4 * Ch + 1) / Sh]))
     def print_(i, cat, a, b, bg, ink, ink2, fn, what):
         w, h = Cw, Ch; im = Image.new('RGB', (w * 2, h * 2), bg); d = ImageDraw.Draw(im); m = 28; x0 = 170 if what else 0
         if i % 3 == 1: d.rectangle([8, 8, w * 2 - 9, h * 2 - 9], outline=ink, width=5)
@@ -104,6 +109,6 @@ def main():
         put(i, aged(im.resize((w, h), Image.LANCZOS), i)); [wide.setdefault(t, []).append(i) for t in cat.split()]
     [print_(i, *q) for i, q in enumerate(W)]
     for k, (cat, *q) in enumerate(OLD): i = len(W) + k; put(i, aged(painted(k, *q).resize((Cw, Ch), Image.LANCZOS), i)); [wide.setdefault(t if t.startswith('xua') else 'xua-' + t, []).append(i) for t in cat.split()]
-    [print_(len(W) + len(OLD) + i, *q) for i, q in enumerate([*LAKE, *KHU])]
+    [print_(len(W) + len(OLD) + i, *q) for i, q in enumerate([*LAKE, *KHU, *FLOWER])]
     O = os.environ.get('KIT', '/home/claude/hn/kit').rstrip('/') + '/'; sh.save(O + 'boards.webp', quality=80, method=6); json.dump(dict(cells=[[round(v, 5) for v in c] for c in cells], wide=wide, tall=[], any=[i for i, w in enumerate(W) if set(w[0].split()) & {'shop', 'glass', 'work'}]), open(O + 'boards.json', 'w'), separators=(',', ':')); sh.resize((1230, 1230 * Sh // S), Image.LANCZOS).save('/tmp/boards_fr.jpg', quality=88); print(N, 'boards', {k: len(v) for k, v in wide.items()}, os.path.getsize(O + 'boards.webp'))
 if __name__ == '__main__': main()
