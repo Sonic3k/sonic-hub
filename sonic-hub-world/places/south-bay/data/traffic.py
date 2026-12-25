@@ -80,9 +80,12 @@ def lanes(roads, S, height, stats=None):
         for (d0, l0), (d1, l1) in st:
             def edge(l, arrives):
                 if l is None: return 0.0
-                pave = max(l.get('pave') or 0.0, l.get('cut') or 0.0, off_street(l, r, streets)) + 0.6
+                out, own = max(l.get('pave') or 0.0, l.get('cut') or 0.0), off_street(l, r, streets); line = l.get('lineD') if arrives and r['cls'].endswith('_link') else None
+                if r['cls'].endswith('_link') and own and out > own + 8.0:           # (it comes in at so small an angle that the corner of the two kerbs is far out: its own paving lies beside the street's from there. All of one was the crossing's but for its first two metres, and the cars stood on those)
+                    stats['slip lanes that lie clear before the crossing\'s outline says so'] += 1; line = line if line and line > out + 0.5 else None; out = own
+                pave = max(out, own) + 0.6
                 if arrives and l.get('stopd') is not None: return l['stopd']
-                return max(pave, l['lineD'] + 1.0) if arrives and r['cls'].endswith('_link') and l.get('lineD') else pave      # (a ramp's end has no limit line painted: before its crosswalk, where it has one)
+                return max(pave, line + 1.0) if line else pave                       # (a ramp's end has no limit line painted: before its crosswalk, where it has one)
             for fwd in ((True,) if r['oneway'] and not r.get('rev') else (False,) if r['oneway'] else (True, False)):
                 a, b = d0 + edge(l0, not fwd), d1 - edge(l1, fwd); arr = l1 if fwd else l0; over = None if arr is None or b - a >= 3.0 else max(0.0, edge(arr, True) - (d1 - d0)); past = 0.0
                 if b - a < 3.0:                                                      # (all of it within its crossings' paving: a short piece in the middle, so that the way goes on)
@@ -122,7 +125,7 @@ def lanes(roads, S, height, stats=None):
         return None
     # the crossings: every turn a lane may make
     for jk, arr in arriving.items():
-        J = arr[0][1]['j']; big = max(CLS[l['r']['cls']] if l['r']['cls'] in CLS else 0 for l in J['legs']); by = collections.defaultdict(list)
+        J = arr[0][1]['j']; rank = lambda l: -1 if l['r']['cls'].endswith('_link') else CLS.get(l['r']['cls'], 0); big = max(rank(l) for l in J['legs']); by = collections.defaultdict(list)
         for ln, l, n in leaving.get(jk, []): by[(l['ri'], l['k'], l['sgn'])].append((ln, l, n))
         for v in by.values(): v.sort(key=lambda q: q[0].idx)
         on_to = collections.defaultdict(list); pockets = []                          # (the slip lanes that come here to turn left out of a street: its name, which way they leave it)
@@ -160,7 +163,7 @@ def lanes(roads, S, height, stats=None):
             elif any(q[1] >= 0 for q in ways) and any(n == l['r']['name'] and math.cos(h - h0) > 0.7 for n, h in pockets): n0 = len(ways); ways = [q for q in ways if q[1] >= 0]; stats['left turns left to the pocket for them'] += n0 - len(ways)
             if J['signal']: ln.kind = 1; ln.sig = J['sig']; u = (math.cos(h0), math.sin(h0)); ln.group = 0 if abs(u[1]) >= abs(u[0]) else 1
             elif l.get('stop') is not None: ln.kind = 2
-            elif CLS[l['r']['cls']] < big or not any(q[1] == 0 for q in ways): ln.kind = 3
+            elif rank(l) < big or not any(q[1] == 0 for q in ways): ln.kind = 3      # (a slip lane or a ramp gives way to any street it comes to)
             said = {t for t in (norm(t) for t in ln.turns) if t}; have = {q[1] for q in ways}
             may = {-1: 'left', 0: 'through', 1: 'right'}
             for w, t, outs, same in ways:
@@ -287,13 +290,15 @@ def chained(L, stats):
             P = ln.p + (q.p if on > 0.05 else q.p[1:]); ln.p = P; ln.cl = lens([(p[0], p[1]) for p in P]); ln.next = q.next; ln.J, ln.kind, ln.sig, ln.group, ln.end = q.J, q.kind, q.sig, q.group, q.end; gone.add(id(q)); stats['pieces joined into one lane'] += 1
     return [ln for ln in L if id(ln) not in gone]
 
+ROUND = math.radians(195)
 def boxed(L, stats, least=STAND):
     """two crossings with a piece of street between them too short for a car to stand on: one crossing — nobody stops on such a piece, so no car waits in the
     one for the other. The ways lead over both at once."""
-    boss = {}
+    boss, turned = {}, {}
     def top(j):
         while boss.get(j, j) != j: j = boss[j]
         return j
+    def turn(p, q): return turned.get((id(p), id(q)), wrap(q.at(0.0)[1] - p.at(p.L)[1]))          # (all the way round, not the shorter: two turns to the left can be more than half a circle)
     while True:
         into = collections.defaultdict(list)
         for ln in L:
@@ -301,13 +306,18 @@ def boxed(L, stats, least=STAND):
         Q = next((q for q in L if q.cls < 3 and q.L < least and q.J and q.kind != 1 and into[id(q)] and all(p.J and p is not q for p in into[id(q)]) and all(r is not q for r, _ in q.next)), None)
         if Q is None: break
         for p in into[id(Q)]:
-            n = []
+            n, far = [], []; a0 = turn(p, Q) + wrap(Q.at(Q.L)[1] - Q.at(0.0)[1])
             for q, t in p.next:
                 if q is not Q: n.append((q, t)); continue
                 for r, u in Q.next:
-                    if not any(r is e for e, _ in p.next) and not any(r is e for e, _ in n): n.append((r, t if t else u))
+                    if any(r is e for e, _ in p.next) or any(r is e for e, _ in n): continue
+                    a1 = turned[(id(p), id(r))] = a0 + turn(Q, r); (far if abs(a1) > ROUND or r is p else n).append((r, t if t else u))
+            if n: stats['ways over two crossings that turn more than half a circle'] += len(far)
+            else: n = far
             p.next = n; a, b = top(p.J), top(Q.J)
             if a != b: boss[max(a, b)] = min(a, b)
+            on = {id(r) for r, _ in n}; loop = [r for r, _ in n if r.cls == 3 and (id(p), id(r)) in turned and r.next and all(id(q) in on for q, _ in r.next)]      # (round the corner and by the slip lane to where it goes anyway)
+            if loop: p.next = [e for e in n if e[0] not in loop]; stats['ways round by a slip lane to where they go anyway'] += len(loop)
         L = [q for q in L if q is not Q]; stats['pieces between two crossings too short to stand on'] += 1
     for ln in L:
         if ln.J: ln.J = top(ln.J)
