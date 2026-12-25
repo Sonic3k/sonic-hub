@@ -1099,10 +1099,13 @@ room's own. `things.js` has the rows, their dates (11) and `NIGHTS` (bulbs, blin
 
 ## fpt-detech: what it rests on
 
-The inside of the school whose outside is `places/ha-noi/buildings/detech/`, over two floors. The hall is solved from nine of his photographs of 28/4/2009, the stair hall from one of 22/4/2009, to the scale of the
-floor's tiles; each other room is as its own pictures have it, and where it lies in the building is guessed. Shapes and light are files, made the way of flat 507 (`data/README.md`): seven sets, of which a stretch of
-days (`phases`: 2008–2011 and 2011–2012) has five — the green room as a classroom or with the defence in it, the canteen with its older or its newer benches — fetched one by one, those first that show from where he
-stands. Outside the windows stand pictures taken from the quarter's own model at that day and hour (`view.js`). `floor` has the stair in two flights. `data/EVIDENCE.md` lists pictures, measures and guesses.
+The inside of the school whose outside is `places/ha-noi/buildings/detech/`, over two floors. Solved from his photographs to the scale of the floor's tiles and the ceiling's: the hall (nine of 28/4/2009), the stair
+hall and the stair in the block behind the house (two of 22/4/2009, held against pictures from the air), the canteen over the hall, 31 m from the street to the glass door by the stair (two of 28/2/2012, one of
+13/2/2009). Each other room is as its own pictures have it; the way from the hall to the stair is guessed. Shapes and light are files, made the way of flat 507 (`data/README.md`): seven sets, of which a stretch of
+days (`phases`: 2008–2011 and 2011–2012) has five — the green room as a classroom or with the defence in it, the canteen with its older or its newer tables — fetched one by one, those first that show from where he
+stands. Outside the windows stand pictures taken from the quarter's own model at that day and hour (`view.js`; one that belongs to a single window shows while he stands where he can see that window), and before them,
+round the yard behind the stair, the house's own back walls as plain sheets with their windows left free (`BACK`, `behind()` in `place.js`): the model outside has no stair block. `floor` has the stair in three flights
+round its core; the flight on from there is shut by a chain. `data/EVIDENCE.md` lists pictures, measures and guesses.
 
 ## seven-leaves-torrance: what it rests on
 

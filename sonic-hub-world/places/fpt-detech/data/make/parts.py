@@ -64,20 +64,21 @@ def skirt(k, side, c, a0, a1, gaps=(), h=.1, t=.012, mat='skirt', y=0):
         cur = max(cur, g1)
 # ── glass ──
 ST = (1.17, 1.235, 1.30, 1.365)                                                      # the three stripes, from the floor (his pictures of the lobby)
-def stripes(k, x0, x1, z=.0045, y=ST):
+def stripes(k, x0, x1, z=.0045, y=ST, up=0.):
+    y = [q + up for q in y]
     for m, a, b in (('sgreen', y[0], y[1]), ('sorange', y[1], y[2]), ('sblue', y[2], y[3])): k.quad((x0, a, z), (x1, a, z), (x1, b, z), (x0, b, z), m, lm=0)
 def handle(k, x, z=0, y0=.72, y1=1.32):
     for s in (1, -1): k.cyl((x, y0, z + s * .05), (x, y1, z + s * .05), .016, 'chrome', n=10); [k.cyl((x, y, z), (x, y, z + s * .05), .009, 'chrome', n=6, caps=False) for y in (y0 + .1, y1 - .1)]
 def patch(k, x0, x1, y0, y1): k.box(x0, y0, -.017, x1, y1, .017, 'chrome', r=.003, lm=0)
-def glass(k, side, c, a0, a1, joints=(), doors=(), y1=3.0, top=True, frost=None, stripe=True, solid=True, wide=1.2, edge=True):
-    """a wall of clear sheets from a0 to a1 in the plane c. doors: (a0, a1, swing in degrees of its leaf, or of its two), 2.25 m high; joints: where the sheets meet, else evenly; frost: (y0, y1) covered by stuck-on squares"""
-    J = sorted(set([a0, a1, *(joints or np.linspace(a0, a1, max(2, round((a1 - a0) / wide) + 1))[1:-1]), *[q for d in doors for q in d[:2]]])); flip = side in 'NE'; m = lambda a: -a if flip else a; H = 2.25
+def glass(k, side, c, a0, a1, joints=(), doors=(), y1=3.0, top=True, frost=None, stripe=True, solid=True, wide=1.2, edge=True, H=2.25, up=0.):
+    """a wall of clear sheets from a0 to a1 in the plane c. doors: (a0, a1, swing in degrees of its leaf, or of its two), H high; up: how much higher than elsewhere the stripes run; joints: where the sheets meet, else evenly; frost: (y0, y1) covered by stuck-on squares"""
+    J = sorted(set([a0, a1, *(joints or np.linspace(a0, a1, max(2, round((a1 - a0) / wide) + 1))[1:-1]), *[q for d in doors for q in d[:2]]])); flip = side in 'NE'; m = lambda a: -a if flip else a
     with along(k, side, 0, c):
         for a, b in zip(J, J[1:]):
             door = next((d for d in doors if d[0] <= a + 1e-6 and d[1] >= b - 1e-6), None); x0, x1 = sorted((m(a), m(b))); lo = H if door else .0
             k.quad((x0, lo, 0), (x1, lo, 0), (x1, y1, 0), (x0, y1, 0), 'pane', lm=0)
             if not door:
-                if stripe: stripes(k, x0 + .004, x1 - .004)
+                if stripe: stripes(k, x0 + .004, x1 - .004, up=up)
                 if frost: k.quad((x0, frost[0], .004), (x1, frost[0], .004), (x1, frost[1], .004), (x0, frost[1], .004), 'frost', uv=[[x0, frost[0]], [x1, frost[0]], [x1, frost[1]], [x0, frost[1]]], lm=0)
         if edge: [k.box(m(a) - .0035, 0, -.006, m(a) + .0035, y1, .006, 'panedge', lm=0, skip='yY') for a in J if not any(d[0] < a < d[1] for d in doors)]
         x0, x1 = sorted((m(a0), m(a1))); top and k.box(x0, y1, -.035, x1, y1 + .05, .035, 'bulk', lm=0, skip='Y')
@@ -88,7 +89,7 @@ def glass(k, side, c, a0, a1, joints=(), doors=(), y1=3.0, top=True, frost=None,
                 patch(k, m(hinge) - .09, m(hinge) + .09, H + .005, H + .055)
                 with k.at(m(hinge), 0, 0, ry=(0 if s > 0 else 180) + sw * (1 if s > 0 else -1)):
                     q = lambda a, b, y0, y_, mat, z=0: k.quad((a, y0, z), (b, y0, z), (b, y_, z), (a, y_, z), mat, lm=0)
-                    q(.012, w - .006, .012, H - .01, 'pane'); stripe and stripes(k, .012, w - .006); patch(k, .012, .17, .012, .062); patch(k, .012, .17, H - .06, H - .01); k.box(w - .012, .012, -.005, w - .006, H - .01, .005, 'panedge', lm=0, skip='yY'); handle(k, w - .09)
+                    q(.012, w - .006, .012, H - .01, 'pane'); stripe and stripes(k, .012, w - .006, up=up); patch(k, .012, .17, .012, .062); patch(k, .012, .17, H - .06, H - .01); k.box(w - .012, .012, -.005, w - .006, H - .01, .005, 'panedge', lm=0, skip='yY'); handle(k, w - .09)
     if solid:
         cur = a0
         for d in sorted(d for d in doors if any(d[2:])) + [(a1, a1)]:                  # (a door that stands shut stops him like the wall)
@@ -105,13 +106,16 @@ def leaf2(k, w, h, mat, light, t=.04, glassm='wpane', lever=None, rim=None):
     if lever is not None:
         for s in (1, -1): k.box(lever - .02, .93, s * t / 2, lever + .02, 1.15, s * (t / 2 + .008), 'tin2', r=.003, lm=0); d = -1 if lever > w / 2 else 1; k.cyl((lever, 1.07, s * t / 2), (lever, 1.07, s * (t / 2 + .05)), .008, 'tin2', n=8, caps=False); k.tube([(lever, 1.07, s * (t / 2 + .05)), (lever + d * .12, 1.068, s * (t / 2 + .052))], .008, 'tin2', n=8)
 def door2(k, side, a, c, t=.2, w=1.3, h=2.12, kind='y', open_=(0, 0), number=None, note=False, ny=2.42):
-    """a double door in a wall of thickness t whose near face is c: its frame, its two leaves (open_: degrees, away from him who stands before it), the plate with the room's number"""
-    mat, fr = dict(y=('ydoor', 'ydoor'), b=('bdoor', 'bdoor'), g=('gdoor', 'bdoor'))[kind]; lw = (w - .1) / 2; L = (.36, .92, .47, 1.86) if kind == 'y' else (.2, 1.42, .44, 1.78)
+    """a double door in a wall of thickness t whose near face is c: its frame, its two leaves (open_: degrees, away from him who stands before it), the plate with the room's number. kind: y the yellow ones downstairs, b brown, u the brown ones upstairs with two tall strips of glass, p plain, g green"""
+    mat, fr = dict(y=('ydoor', 'ydoor'), b=('bdoor', 'bdoor'), g=('gdoor', 'bdoor'), p=('bdoor2', 'bdoor2'), u=('bdoor', 'bdoor'))[kind]; lw = (w - .1) / 2; L = (.36, .92, .47, 1.86) if kind == 'y' else (.2, 1.42, .44, 1.78)
     with along(k, side, a, c):
         for x0, x1, y0, y1 in ((-w / 2 - .02, -w / 2 + .05, 0, h + .05), (w / 2 - .05, w / 2 + .02, 0, h + .05), (-w / 2 + .05, w / 2 - .05, h - .0, h + .05)): k.box(x0, y0, -t - .012, x1, y1, .012, fr, r=.004, grain='y' if y1 - y0 > x1 - x0 else 'x', lm=24)
         for s, o in ((1, open_[0]), (-1, open_[1])):
             with k.at(-s * (w / 2 - .05), .006, -.05): 
-                with k.at(ry=(0 if s > 0 else 180) + s * o): leaf2(k, lw - .003, h - .01, mat, (lw - L[2], L[1], lw - L[0], L[3]) if kind == 'y' else (lw / 2 - .12, L[1], lw / 2 + .12, L[3]), lever=lw - .06)
+                if kind == 'p':                                                      # (two plain leaves with round knobs)
+                    with k.at(ry=0 if s > 0 else 180): k.box(0, 0, -.02, lw - .003, h - .01, .02, mat, lm=24, r=.003); [k.ball(lw - .06, .98, s_ * .05, .026, 'chrome', 12, 8) for s_ in (1, -1)]
+                    continue
+                with k.at(ry=(0 if s > 0 else 180) + s * o): leaf2(k, lw - .003, h - .01, mat, (lw - L[2], L[1], lw - L[0], L[3]) if kind == 'y' else (lw / 2 - .10, 1.03, lw / 2 + .10, 1.85) if kind == 'u' else (lw / 2 - .12, L[1], lw / 2 + .12, L[3]), lever=lw - .06)
         k.quad((-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, 0, -t), (-w / 2, 0, -t), 'stairstone', lm=0)                                                                                    # (the sill)
         if not any(open_): k.quad((-w / 2, 0, -t + .004), (w / 2, 0, -t + .004), (w / 2, h, -t + .004), (-w / 2, h, -t + .004), 'behind', lm=0)      # (nothing is built behind a door that stands shut)
         if note: k.quad((-w * .36, 1.25, .001), (-w * .36 + .2, 1.25, .001), (-w * .36 + .2, 1.53, .001), (-w * .36, 1.53, .001), 'pa#f4f4f0', lm=0) if not open_[0] else None
@@ -123,7 +127,7 @@ def solid_leaves(k, side, a, c, w=1.3, open_=(0, 0)):
 # ── light ──
 def fitting(k, x, z, y, w=.6, l=.6, name='panel', mat='panel'):
     """a recessed fitting of three tubes over a grid of bright sheet, w by l"""
-    q = .012; plane(k, x - w / 2, z - l / 2, x + w / 2, z + l / 2, 'white', y - .001, up=False, lm=0, holes=[(x - w / 2 + q, z - l / 2 + q, x + w / 2 - q, z + l / 2 - q)]); a, b, c, d = (x - w / 2 + q, y - .004, z - l / 2 + q), (x + w / 2 - q, y - .004, z - l / 2 + q), (x + w / 2 - q, y - .004, z + l / 2 - q), (x - w / 2 + q, y - .004, z + l / 2 - q); r = l / w; k.quad(a, b, c, d, mat, [[0, 0], [1, 0], [1, r], [0, r]] if r <= 1.01 else [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0); k.lamp(name, 1, (x - w / 2 + q, y - .006, z - l / 2 + q), (w - 2 * q, 0, 0), (0, 0, l - 2 * q))
+    q = .012; plane(k, x - w / 2, z - l / 2, x + w / 2, z + l / 2, 'white', y - .001, up=False, lm=0, holes=[(x - w / 2 + q, z - l / 2 + q, x + w / 2 - q, z + l / 2 - q)]); a, b, c, d = (x - w / 2 + q, y - .004, z - l / 2 + q), (x + w / 2 - q, y - .004, z - l / 2 + q), (x + w / 2 - q, y - .004, z + l / 2 - q), (x - w / 2 + q, y - .004, z + l / 2 - q); r = l / w; k.quad(a, b, c, d, mat, [[0, 0], [1, 0], [1, r], [0, r]] if r <= 1.01 else [[0, 0], [1, 0], [1, 1], [0, 1]], lm=0); name and k.lamp(name, 1, (x - w / 2 + q, y - .006, z - l / 2 + q), (w - 2 * q, 0, 0), (0, 0, l - 2 * q))
 def spot(k, x, z, y, name='spot', on=True):
     with k.at(x, 0, z): k.lathe([(.085, y - .003), (.082, y - .010), (.062, y - .006), (.060, y - .001)], 'acwhite', 20); k.disc(.06, y - .002, 'spot' if on else 'mt#c9c9c2', 16, up=False)
     if on: k.lamp(name, 1, (x - .05, y - .007, z - .05), (.1, 0, 0), (0, 0, .1))
