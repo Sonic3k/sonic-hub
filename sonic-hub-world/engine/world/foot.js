@@ -329,6 +329,9 @@ export function setupFoot(o) {
   function update(dt, clock = 0) {
     if (!mode) return;
     if (zone && zone.turn && zone.turn() !== turned) { turned = zone.turn(); settle(); }
+    if (put && put.ground && !put.on) {                                              // (he was put on an upper floor of a building whose own net was still to come, and stood on the city's ground till now: up he goes, if he has not walked since)
+      const s = siteAt(nav.pos.x, nav.pos.z); if (s && s.walk.floor) { put.on = true; if (Math.hypot(nav.pos.x - put.at[0], nav.pos.z - put.at[1]) < 0.3 && Math.abs(s.walk.floor(nav.pos.x, nav.pos.z, put.ground) - nav.feet) > 0.3) standAt(put.x, put.z, nav.heading, nav.pitch, put.ground); }
+    }
     const bx = nav.pos.x, bz = nav.pos.z;
     nav.update(dt); cam.updateMatrixWorld();
     through(dt); if (!mode) return;
