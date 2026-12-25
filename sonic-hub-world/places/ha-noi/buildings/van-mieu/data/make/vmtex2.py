@@ -48,9 +48,9 @@ def vm_doi1(): board('vm_doi1','大國不易教不變俗且尊崇之亦信斯文
 @tex
 def vm_doi2(): board('vm_doi2','吾儒要通經要識時無拘固也尚思聖訓永相敦',72,1024,44,LIME,INK,'#8e8a80',True,2,5)
 @tex
-def vm_doi3(): board('vm_doi3','東西南北由斯道',128,896,92,'#bdb9ae',INK,'#7d796f',True,3,8)
+def vm_doi3(): board('vm_doi3','東西南北由斯道',128,896,92,'#dad7ce',INK,'#a5a197',True,3,8)
 @tex
-def vm_doi4(): board('vm_doi4','公卿夫士出此途',128,896,92,'#bdb9ae',INK,'#7d796f',True,4,8)
+def vm_doi4(): board('vm_doi4','公卿夫士出此途',128,896,92,'#dad7ce',INK,'#a5a197',True,4,8)
 @tex
 def vm_kvdoi1(): board('vm_kvdoi1','奎星天朗人文闡',80,512,52,'#7c2219','#c99a3e',None,True,5,6)
 @tex
@@ -96,13 +96,6 @@ def vm_tho():
             L((cx,cy-112*q),(cx,cy+112*q),t=8*max(q,.7))
             for s in(-1,1): L((cx+s*56*q,cy-76*q),(cx+s*56*q,cy-38*q),t=8*max(q,.7)); L((cx+s*56*q,cy+38*q),(cx+s*56*q,cy+76*q),t=8*max(q,.7)); L((cx+s*r,cy),(cx+s*92*q,cy),t=7*max(q,.7))
     cut('vm_tho',fret(w,h,8,f),'#5a2a22')
-@tex
-def vm_hoachanh():
-    """the pierced panels of the well's parapet: three glazed green squares of four petals; .9 by .3"""
-    w,h=384,128; a=np.ones((h,w),np.float32); y,x=np.mgrid[0:h,0:w].astype(np.float32)+.5; fx=(x%128-64)/64; fy=(y-64)/64; r=np.hypot(fx,fy); th=np.arctan2(fy,fx); hole=np.zeros_like(a)
-    for k in range(4): cx,cy=.40*math.cos(k*math.pi/2+math.pi/4),.40*math.sin(k*math.pi/2+math.pi/4); q=np.hypot(fx-cx,fy-cy); hole=np.maximum(hole,np.clip((.25-q)*30,0,1))
-    for k in range(4): cx,cy=.62*math.cos(k*math.pi/2),.62*math.sin(k*math.pi/2); q=np.hypot(fx-cx,fy-cy); hole=np.maximum(hole,np.clip((.16-q)*30,0,1))
-    a=1-hole; cut('vm_hoachanh',a,'#8fa184')
 @tex
 def vm_trien():
     """the red-brown meander rail that kept people off the steles from 2016 on; 1.6 by .8"""
@@ -235,15 +228,6 @@ def vm_chu():
     im=Image.new('RGB',(768,512),'#a81c16'); d=ImageDraw.Draw(im); f=font(150)
     for k,ch in enumerate('福祿壽心德智忍學'): x,y=(k%4)*192,(k//4)*256; d.rectangle([x+6,y+6,x+186,y+250],fill=('#b3201a' if k%3 else '#c9a24a')); d.rectangle([x+14,y+14,x+178,y+242],outline='#d9b04c',width=3); b=d.textbbox((0,0),ch,font=f); d.text((x+96-(b[0]+b[2])/2,y+118-(b[1]+b[3])/2),ch,fill='#17110e',font=f,stroke_width=3,stroke_fill='#17110e')
     save('vm_chu',np.array(im,np.float32))
-@tex
-def vm_nam2013():
-    """the arch of leaves at the well, New Year 2013"""
-    w,h=768,420; im=np.zeros((h,w,3),np.float32); im[:]=hexc('#35522c'); g=cv2.resize(noise(512,60,501,3),(w,h)); im*=(.6+.8*g)[...,None]; a=np.zeros((h,w),np.uint8); cv2.ellipse(a,(w//2,h),(330,400),0,180,360,255,-1,cv2.LINE_AA); cv2.ellipse(a,(w//2,h),(190,235),0,180,360,0,-1,cv2.LINE_AA)
-    for s in(-1,1): cv2.ellipse(a,(w//2+s*318,h),(64,150),0,180,360,255,-1,cv2.LINE_AA)
-    P=Image.fromarray(np.zeros((h,w),np.uint8)); f=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',78)
-    for k,ch in enumerate('NĂM2013'):
-        t=math.radians(155-(k*18.5+(9 if k>2 else 0))); x,y=w/2+math.cos(t)*262,h-math.sin(t)*322; q=Image.new('L',(120,120),0); ImageDraw.Draw(q).text((60,60),ch,fill=255,font=f,anchor='mm'); q=q.rotate(math.degrees(t)-90,resample=Image.BICUBIC); P.paste(255,(int(x-60),int(y-60)),q)
-    m=np.array(P,np.float32)[...,None]/255; im=im*(1-m)+hexc('#d2362c')*(.7+.6*g[...,None])*m; save('vm_nam2013',im,a)
 @tex
 def vm_hoaphang(): 
     """a slope of flowers seen from before it: chrysanthemums, close"""

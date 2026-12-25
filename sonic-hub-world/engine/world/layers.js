@@ -28,11 +28,14 @@ export function makeLayers(rows) {
     for (const [x0, z0, x1, z1] of (r.off && r.off.box) || []) for (let i = Math.floor(x0 / T); i <= Math.floor(x1 / T); i++) for (let j = Math.floor(z0 / T); j <= Math.floor(z1 / T); j++) touch(i * T + 1, j * T + 1, r);
     for (const list of Object.values(r.add || {})) for (const q of list) touch(...(Array.isArray(q.at[0]) ? q.at[0] : q.at), r);
   }
+  const gone = new Map();                                                       // the outlines of the buildings a row takes away (metres of the world), as their tiles are read
   const of = (key, when) => [...(per.get(key) || [])].filter(r => holds(r, when));
   return {
     rows: rows || [], keys: new Set(per.keys()),
     /** which layers hold on a tile on that date, in a word ('': none) */
     say: (key, when) => of(key, when).map(r => r.id).join('|'),
+    /** did a building stand here that was not there on that date? (a walk zone's ground is baked with today's buildings closed, grown by the walker's radius: zone.js) */
+    gone: (x, z, when) => { for (const { r, P } of gone.values()) if (holds(r, when) && (inside(x, z, P) || off2(x, z, P) < 0.0625)) return true; return false; },
     /** the tile as it was on that date (the one handed in is altered and handed back). told: what each row took out and put in, for the checks */
     alter(key, t, when, told) {
       const ox = t.i * T, oz = t.j * T, L = v => [dm(v[0] - ox), dm(v[1] - oz)];
@@ -41,7 +44,7 @@ export function makeLayers(rows) {
         for (const [x, z] of (r.off && r.off.b) || []) {
           if (keyOf(x, z) !== key) continue; const [u, v] = L([x, z]); let best = -1, bd = 900;    // (30 dm, squared)
           (t.b || []).forEach((b, i) => { const P = b.slice(2), d = inside(u, v, P) ? 0 : off2(u, v, P); if (d < bd) { bd = d; best = i; } });
-          if (best >= 0) { t.b.splice(best, 1); if (t.bx) t.bx.splice(best, 1); n.b++; }
+          if (best >= 0) { gone.set(r.id + '|' + x + ',' + z, { r, P: t.b[best].slice(2).map((q, i) => (i % 2 ? oz : ox) + q / 10) }); t.b.splice(best, 1); if (t.bx) t.bx.splice(best, 1); n.b++; }
         }
         for (const [x0, z0, x1, z1, ...kinds] of (r.off && r.off.box) || []) {
           const a = L([x0, z0]), c = L([x1, z1]), has = (u, v) => u >= a[0] && u <= c[0] && v >= a[1] && v <= c[1];

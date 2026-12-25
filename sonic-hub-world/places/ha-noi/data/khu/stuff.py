@@ -113,7 +113,14 @@ def rag(d, k):
 cell('sprays', 1, 1, leafy(['#5f8a3a', '#78a048', '#4d7230', '#8fb255'], 900, 24, 50, 25, '#33501f', .4), mask(rag, 2))
 def curtain(d, k, im): d.rectangle([0, 0, S * k, S * k], fill='#26323a'); [d.rectangle([a * k, 0, (a + 9) * k, S * k], fill='#e4e2da') for a in (0, 128, 256, 384)]; [d.rectangle([0, a * k, S * k, (a + b) * k], fill=c) for a, b, c in ((0, 8, '#e4e2da'), (150, 6, '#e4e2da'), (380, 132, '#5d6a70'))]
 cell('curtain', 4.8, 3.6, draw('#ffffff', curtain), None, .7)
-cell('flowers', .9, .9, leafy(['#e6b92e', '#f0cf4a', '#d8472f', '#c23a5e', '#f1e6d0', '#5f8a3a'], 1500, 12, 24, 41, '#3f5a24', .8))
+def mixed():      # leaves over leaves, a head of petals here and there: orange, yellow, red, a few white
+    a = leafy(['#4f7331', '#5f8a3a', '#456629', '#6f9945'], 1500, 14, 30, 41, '#22330f', .42).astype(np.float32); r = np.random.default_rng(42); T = [col(c) for c in ('#e08a1e', '#e9a82a', '#f0cf4a', '#d8472f', '#e6bf34', '#f1e6d0', '#c23a5e')]
+    for k in range(430):
+        q = r.random(2) * S; l = r.uniform(7, 13); c = T[int(min(6, r.exponential(1.9)))] * r.uniform(.7, 1.05)
+        for dx in (-S, 0, S):
+            for dz in (-S, 0, S): cv2.ellipse(a, ((q[0] + dx, q[1] + dz), (2 * l, 1.7 * l), float(r.random() * 180) if dx == dz == 0 else 30.), tuple(float(v) for v in c), -1, cv2.LINE_AA); cv2.circle(a, (int(q[0] + dx), int(q[1] + dz)), max(2, int(l * .35)), tuple(float(v * .6) for v in c), -1, cv2.LINE_AA)
+    return a.astype(float)
+cell('flowers', .9, .9, mixed())
 coach([(0, .64, '#2a5c9a'), (.64, .76, '#efece2'), (.76, 1, '#b22a2c')], '#c9ccc9', '#1d2629', 'coach13')          # blue, a white band, red below: the trains of July 2013
 # a track from above, 2.4 m along it and 2.4 across: broken stone, a sleeper every sixty centimetres, dark with oil between the rails
 def stones(seed, n=2600):
@@ -125,6 +132,59 @@ cell('track', 2.4, 2.4, over(tr, '#2a241d', np.exp(-(across / .33) ** 2) * (.42 
 # plaster with a groove at every half metre, as the station's wings and their end houses have
 gv = np.abs(((y / S * 8) % 1) - .5) * 2; cell('rustic', 4, 4, over(flat('#f0ece0', (grain, .05), (mid, .05), (wide, .06)), '#6b6250', np.clip((gv - .90) * 9, 0, 1) * .62 + np.clip(streak * .5 - .62, 0, 1) * .4))
 tl = ((x // (S / 2)).astype(int) * 3 + (y // (S / 2)).astype(int) * 5) % 7; ln_ = (x % (S / 2) < 3) | (y % (S / 2) < 3); cell('tiles', 1.2, 1.2, over(np.where((tl == 0)[..., None], col('#8fb0a0'), col('#e6e4da')) * (1 + .03 * grain + .04 * wide)[..., None], '#8f8a7e', ln_ * .7), None, .3)
+# the wall by the park's main gate: blocks of cement, each a square hopper with a hole at its bottom, so that one side of it is always in the shade; three by three
+def hopper(d, k, im):
+    d.rectangle([0, 0, S * k, S * k], fill='#b3a894'); n = 3; w = 512 / n
+    for i in range(n):
+        for j_ in range(n):
+            a, b = i * w, j_ * w; o = [(a + 13, b + 13), (a + w - 13, b + 13), (a + w - 13, b + w - 13), (a + 13, b + w - 13)]; q = [(a + 62, b + 62), (a + w - 62, b + 62), (a + w - 62, b + w - 62), (a + 62, b + w - 62)]
+            for e, c in ((0, '#4d453a'), (1, '#a39782'), (2, '#cdc2ab'), (3, '#665c4e')): d.polygon([tuple(v * k for v in p_) for p_ in (o[e], o[(e + 1) % 4], q[(e + 1) % 4], q[e])], fill=c)
+            d.rectangle([(a + 62) * k, (b + 62) * k, (a + w - 62) * k, (b + w - 62) * k], fill='#1b1814')
+cell('khoi', 1.2, 1.2, over(draw('#ffffff', hopper) * (1 + .07 * mid + .06 * wide + .05 * grain)[..., None], '#4b4438', np.clip(streak * .5 - .45, 0, 1) * .5))
+# flowers that take the tone they are given: heads of petals close together, dark leaves between them
+def heads():
+    a = (np.ones((S, S, 3)) * col('#3a4030')).astype(np.float32); r = np.random.default_rng(61)
+    for k in range(1500):
+        q = r.random(2) * S; l = r.uniform(11, 21); g = r.uniform(.55, 1.) * (.62 + .45 * k / 1500)
+        for dx in (-S, 0, S):
+            for dz in (-S, 0, S):
+                c = (q[0] + dx, q[1] + dz)
+                if -30 < c[0] < S + 30 and -30 < c[1] < S + 30:
+                    leaf = k % 5 == 0; cv2.ellipse(a, (c, (l * (1.5 if leaf else 1), l * (.6 if leaf else .9)), float(r.random() * 180)), tuple(float(v) for v in (col('#6f7a58') * g if leaf else np.ones(3) * .92 * g)), -1, cv2.LINE_AA)
+                    if not leaf: cv2.circle(a, (int(c[0]), int(c[1])), max(2, int(l * .16)), tuple(float(v) for v in np.ones(3) * .42 * g), -1, cv2.LINE_AA)
+    return a.astype(float)
+cell('hoa', .9, .9, heads())
+# a wide window with ochre curtains drawn behind it
+def drapes(d, k, im):
+    d.rectangle([0, 0, S * k, S * k], fill='#c9cbc6'); r = np.random.default_rng(62)
+    for a in (0, 1):
+        x0 = 14 + a * 250; d.rectangle([x0 * k, 14 * k, (x0 + 234) * k, 498 * k], fill='#1e2623')
+        for (l, w_) in ((0, 92 + 30 * a), (150 + 18 * a, 84 - 18 * a)):
+            for q in range(int(w_ // 9)): v = r.uniform(.62, 1.05); d.rectangle([(x0 + l + q * 9) * k, 18 * k, (x0 + l + q * 9 + 9) * k, 494 * k], fill=(int(178 * v), int(132 * v), int(62 * v)))
+        d.rectangle([(x0 + 114) * k, 14 * k, (x0 + 120) * k, 498 * k], fill='#c9cbc6')
+cell('rem', 2.0, 1.5, draw('#ffffff', drapes), None, .35)
+# the edge of the lake since its works: flat stones of every size bedded in cement, a red one here and there; the slope of cement below, weed where the water stands
+r = np.random.default_rng(71); m_ = 66; Q = r.random((m_, 2)) * S; b1 = np.full((S, S), 1e9); b2 = b1.copy(); ow = np.zeros((S, S), int)
+for i, (a, c) in enumerate(Q):
+    for dx in (-S, 0, S):
+        for dz in (-S, 0, S): dd = np.maximum(np.abs(x - a - dx) * .9 + .35 * np.abs(y - c - dz), np.abs(y - c - dz) * 1.05); m = dd < b1; b2 = np.where(m, b1, np.minimum(b2, dd)); ow = np.where(m, i, ow); b1 = np.where(m, dd, b1)
+T_ = np.array([col(c) for c in ('#8e908f', '#9b9a94', '#84857f', '#a39a89', '#8f8c86', '#858a8e', '#8a4b42')])[np.where(r.random(m_) < .07, 6, r.integers(6, size=m_))] * (1 + r.normal(0, .08, (m_, 1)))
+cell('dagep', 2.4, 2.4, over(T_[ow] * (1 + .10 * mid + .10 * grain)[..., None], np.ones((S, S, 3)) * col('#aaa598') * (1 + .08 * grain)[..., None], np.clip((9 - (b2 - b1)) / 4, 0, 1)))
+sl = flat('#aca698', (grain, .08), (fine, .05), (mid, .06), (wide, .07)) * (1 - .45 * np.clip((2 - np.minimum(x % 256, 256 - x % 256)) / 2, 0, 1))[..., None]; low = np.clip((y / S - .50 + .05 * mid) / .16, 0, 1); sl = over(sl, np.ones((S, S, 3)) * col('#5d5f45') * (1 + .16 * fine)[..., None], low * .85); cell('doc', 3.0, 2.2, over(sl, np.ones((S, S, 3)) * col('#5a5646'), np.clip(streak * .5 - .5, 0, 1) * .45))
+# a length of the parapet of the bridge to the island (his picture of 17/2/2013): under the rail two long six-sided openings, under them a plate with a lattice in its middle and a slot to either side
+def parapet(hole):
+    k = 3; W_, H_ = 1.75, .86; im = Image.new('L', (S * k, S * k), 255); d = ImageDraw.Draw(im); px = lambda a, b: (a / W_ * S * k, (1 - b / H_) * S * k)
+    for a0, a1 in ((.10, .84), (.91, 1.65)): d.polygon([px(a0, .625), px(a0 + .13, .73), px(a1 - .13, .73), px(a1, .625), px(a1 - .13, .52), px(a0 + .13, .52)], fill=0)
+    for a in (.13, 1.545): d.rounded_rectangle([*px(a, .42), *px(a + .075, .10)], radius=.02 / W_ * S * k, fill=0)
+    if hole:
+        for i in range(6):
+            for j in range(3):
+                for f, g_ in ((0, 0), (.5, .5)):
+                    a, b = .60 + (i + f + .25) * .102, .115 + (j + g_ + .25) * .112
+                    if a < 1.17 and b < .40: d.polygon([px(a - .037, b), px(a, b + .044), px(a + .037, b), px(a, b - .044)], fill=0)
+    else: d.rectangle([*px(.565, .435), *px(1.185, .075)], outline=90, width=2 * k)
+    return np.asarray(im.resize((S, S), Image.LANCZOS), float) / 255
+pm = parapet(True); fr = parapet(False); body = flat('#e6dfc4', (grain, .05), (fine, .04), (wide, .05)); body = over(body, np.ones((S, S, 3)) * col('#8c8468'), np.clip(streak * .5 - .55, 0, 1) * .5 + .30 * (np.abs(fr - .35) < .3)); cell('lancan', 1.75, .86, body, pm)
 n = len(CELLS); per = 8; rows = -(-n // per); sh = np.zeros((rows * S, per * S, 3), np.uint8); ct = np.full((rows * S, per * S), 255, np.uint8)
 for i, (a, c) in enumerate(CELLS): r_, q = divmod(i, per); sh[r_ * S:(r_ + 1) * S, q * S:(q + 1) * S] = a.astype(np.uint8); ct[r_ * S:(r_ + 1) * S, q * S:(q + 1) * S] = c.astype(np.uint8)
 D = '../../world/khu/'; Image.fromarray(sh).save(D + 'stuff.webp', quality=74, method=6); Image.fromarray(ct).save(D + 'stuff-cut.webp', quality=60, method=6); json.dump({'cell': S, 'per': per, 'cells': META}, open(D + 'stuff.json', 'w'))

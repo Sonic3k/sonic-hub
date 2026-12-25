@@ -55,13 +55,20 @@ const nameAt = (x, z, y) => {
 /** the ground under the eight stele houses and the two pavilions between them, whose roofs were laid anew by 1/2015 */
 const BIA = [[20, 112.6, 33.4, 155.2], [-34.4, 113.6, -21.6, 154.6]], bia = (x, z) => { const [u, v] = axes(x, z); return BIA.some(([a, b, c, d]) => u > a && v > b && u < c && v < d); };
 
+/** the rooms of its light that lie under trees (data/make/bake.py: eyes) */
+const OUT = ['yard', 'court2', 'court1', 'tien', 'vuon'];
+/** the low wall under the railings on Phố Quốc Tử Giám: grey blocks, not the courts' red brick */
+const front = (x, z) => axes(x, z)[1] < -22;
+/** what the years did to the ground, the roofs and the old stone: vm_nen (data/make/bando.py) says where it is worn, where leaves fall, where it is damp */
+const SOIL = { at: [1926, -512, 2130, -28], map: 'vm_nen', soil: 'vm_dat', leaf: 'vm_tan', floor: GROUND + 0.45, mats: { g_vm_co: 'turf', g_vm_gach: 'yard', g_vm_dalat: 'yard', g_vm_ngoi: 'roof', g_vm_voi: 'stone' } };
+
 export const vanMieu = {
   id: 'van-mieu', name: 'Văn Miếu – Quốc Tử Giám', at: [2020, -330], reach: 430, ground: true, box: [1926, -512, 2087, -153], speed: 1.6, mirror: /^vm$/, nameAt, within: (x, z) => inside(KHU, x, z) || inside(HO, x, z), dots: dots(DOTS), card, guests,
   ring: KHU,
-  net: 'vm-di.bin', plants: 'vm-cay.json', tints: [{ set: 'vm', mat: 'g_vm_ngoi', in: bia, at: [['', '#b9a69b'], ['2015', '#ffffff']] }],
+  net: 'vm-di.bin', plants: 'vm-cay.json', soil: SOIL, open: OUT, tints: [{ set: 'vm', mat: 'g_vm_ngoi', in: bia, at: [['', '#b9a69b'], ['2015', '#ffffff']] }, { set: 'vm', mat: 'g_vm_vo', in: front, at: [['', '#bfd7e3']] }],
   gleam: true,
   glow: [
-    'vm', 'vm-he', { set: 'vm-dung', to: '2000-09' }, { set: 'vm-hoc', from: '2000-10' },
+    'vm', 'vm-he', { set: 'vm-tham', from: '2000-10', cells: 24, upto: 58 }, { set: 'vm-tham-v', from: '2007', cells: 30, upto: 58 }, { set: 'vm-dung', to: '2000-09' }, { set: 'vm-hoc', from: '2000-10' },
     { set: 'vm-bia', near: [...place(-1, 134), 48], cells: 30 }, { set: 'vm-do', near: [...place(-0.2, 190), 46] },          // (the steles; what stands in the halls: from close by only)
     { set: 'vm-hocdo', from: '2000-10', near: [...place(-1.5, 273), 50] }, { set: 'vm-hoctuong', from: '2003-10', near: [...place(-1.9, 281), 32] },
     { set: 'vm-vuon-a', to: '2000' }, { set: 'vm-vuon-b', from: '2001', to: '2006' }, { set: 'vm-vuon-c', from: '2007', to: '2008' }, { set: 'vm-vuon-d', from: '2009' },
@@ -72,6 +79,6 @@ export const vanMieu = {
 export const hoVan = {
   id: 'ho-van', name: 'Hồ Văn', at: [2068, -92], reach: 330, ground: true, box: [2001, -160, 2127, -31], speed: 1.6, mirror: /^vm-ho-/, houses: true, nameAt: () => 'Hồ Văn', dots: dots(DOTS_HO), card, guests: guestsHo,
   ring: HO,
-  net: 'vm-di.bin', plants: 'vm-cay-ho.json',
-  glow: [{ set: 'vm-ho-a', to: '2006' }, { set: 'vm-ho-b', from: '2007', to: '2016' }, { set: 'vm-ho-c', from: '2017' }, { set: 'vm-rao', from: '2018-05' }, ...FAIR.map(([from, to]) => ({ set: 'vm-hc', from, to }))],
+  net: 'vm-di.bin', plants: 'vm-cay-ho.json', soil: SOIL, open: OUT,
+  glow: [{ set: 'vm-tham-h', from: '2007', cells: 30, upto: 58 }, { set: 'vm-ho-a', to: '2006' }, { set: 'vm-ho-b', from: '2007', to: '2016' }, { set: 'vm-ho-c', from: '2017' }, { set: 'vm-rao', from: '2018-05' }, ...FAIR.map(([from, to]) => ({ set: 'vm-hc', from, to }))],
 };

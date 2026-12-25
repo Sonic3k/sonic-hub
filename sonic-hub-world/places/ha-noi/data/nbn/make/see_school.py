@@ -8,7 +8,7 @@ if __name__ == '__main__':
     A = [a for a in sys.argv[1:] if '=' not in a]; O = dict(a.split('=') for a in sys.argv[1:] if '=' in a); era, out, spp, hour = A[:4]; a = A[4:]; over = a[0] == 'over'; a = a[1:] if over else a; k = Kit(lm=14); t = time.time(); part = O.get('part', 'school,lane').split(',')
     if 'school' in part: school.shapes(k, SG, era)
     if 'lane' in part: lane.shapes(k, SG, era)
-    m = k.done(); print(len(m['T']), 'triangles', round(time.time() - t, 1), 's'); L = Look(m, hour, over=over); ims = []; W, H = [int(v) for v in O.get('size', '720x480').split('x')]
+    m = k.done(); print(len(m['T']), 'triangles', round(time.time() - t, 1), 's'); import bake; L = Look(m, hour, lamps=bake.lampsof(m, bake.lampset('nbn', hour)), over=over); ims = []; W, H = [int(v) for v in O.get('size', '720x480').split('x')]
     for q in a: x, y, z, h, p, f = world(q); ims.append(L.pic(x, y, z, h, p, f, W=W, H=H, spp=int(spp)))
     while len(ims) % 2: ims.append(np.zeros_like(ims[0]))
     cv2.imwrite(f'/home/claude/nbn/shots/{out}.jpg', np.vstack([np.hstack(ims[i:i + 2]) for i in range(0, len(ims), 2)]), [1, 90]); print(round(time.time() - t, 1), 's')

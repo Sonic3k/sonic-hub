@@ -128,6 +128,7 @@ async function start(world) {
   });
   const light = setupLight(renderer, scene, world.light);
   const layers = world.layers ? makeLayers(world.layers) : null;                // (the years' layers: what stood on some dates only)
+  if (layers && zones && zones.unless) zones.unless((x, z) => layers.gone(x, z, when));
   const tiles = setupTiles(scene, { base: base + 'tiles/', index, layers, when, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
   const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
 
