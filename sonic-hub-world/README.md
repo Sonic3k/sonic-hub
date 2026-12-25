@@ -279,8 +279,11 @@ load, and what a frame may cost is checked.
   missing, or rounded — and is driven and audited again (`mends_for`, `mended`; `route_lines.mended`: where, by how much);
   what is still over a limit is held as before.
 - **Where a street opens into two roadways** (`streets.py`, B3). The outer kerb runs straight from the single street's to where the map's V
-  has opened (`VEE_FAR`, `DENTS`), with no dent between; where it does on both sides, and the street has room for lines of its own before the next crossing, every painted line keeps its place from the middle between the two and goes over
-  to the street's own line at the point (`VL`): the lanes' lines ran across the lanes there, each roadway's yellow edge across the other.
+  has opened (`VEE_FAR`, `DENTS`), with no dent between; where it does on both sides every painted line keeps its place from the middle between the two and goes over
+  to the street's own line at the point (`VL`) — or, where the V lies at a crossing and the street has no room for lines of its own, runs straight up to
+  where that crossing lets lines come: the lanes' lines ran across the lanes there, each roadway's yellow edge across the other.
+  A drive goes over from the street into the roadway in one leg however steep the map's V is (`past_slant`), and never over more than one lane at a
+  joint where it can change lanes further on (`JOINT_MOST`). A corner of a crossing that lies on another street's roadway is not laid.
   A turn bay the map cuts into several ways is one bay: the car takes it from where it begins. A middle
   lane both directions turn from is no bay, and a bay ends at its own crossing. No two routes run against each other in one lane
   (`checks.mjs`: 2 m between the cars' middles or more).
@@ -425,7 +428,7 @@ load, and what a frame may cost is checked.
   ground with a barrier on it, and under cover the two walls, a ceiling 5 m over the road (darker inside: no lamps)
   and a portal face at each mouth; the bake audits it over the whole map (`index.json` `cuts`, each 0). The light
   rail's tracks are ways of the same system (their own grade and curve, ordered by `layer`), drawn at their heights;
-  the bake counts every crossing of two layers whose order is wrong (`heights: audit: order wrong …`, 0). A ramp that meets a street at grade lies on it across its pavement and is held there, not cut; its
+  the bake counts every crossing of two layers whose order is wrong (`heights: audit: order wrong …`, 0). A ramp that meets a street at grade lies on it across its pavement — and as far as a crosswalk the map draws over its mouth (`heights_sys.py` `_foot`) — and is held there, not cut; its
   walk drops to an apron across its mouth, and a walk stops half a metre short of a deck on fill as the tiles draw
   it, its ends squared to the joints it shares. How a bridge meets what is under it, by rule in `world.py`
   (`PIER_*`, `bent_at`, `place_piers`): a pier's columns stand only on ground nothing else uses — never on a street's
@@ -980,8 +983,8 @@ A building that is to look like itself, or to be entered, is made apart from the
 **A building, or a whole piece of a street, that was another thing at another time** (`places/ha-noi/buildings/detech/`): `stage(day)` names the stage a day falls
 in, `make({ stage })` builds that one, `plot(stage)` tells the city what to leave to it. What stood there stays until the next one stands. Beyond the ring that is
 kept clear, a plot may say (`engine/city/city.js`, `give`): `solid`, outlines with their heights, for the light on what stands round them; `lamps` of its own; `street`,
-an outline in which the city draws no grass between the roadways and nothing of its own on the walks; `shut`, what stands in a walker's way there; `ways(way)`, the
-roads run otherwise than the map's; `few`, the share of the traffic; `bikes` and `people` that stand there. Its trees are the city's own kinds: `city.plant(id, trees)`. The atlas's `stages` say the same in words (panel, *Lúc khác*).
+an outline in which the city draws no grass between the roadways and nothing of its own on the walks; `shut`, what stands in a walker's way there (on the city's walks; within the
+building's own `walk.area` it is `walk.shut(x, z)` that says so); `ways(way)`, the roads run otherwise than the map's; `few`, the share of the traffic; `bikes` and `people` that stand there. Its trees are the city's own kinds: `city.plant(id, trees)`. The atlas's `stages` say the same in words (panel, *Lúc khác*).
 
 The pattern to follow is `places/ha-noi/buildings/lotte/index.js`: the Lotte tower as it stood in June 2013, unfinished, with what it rests on in its head, how it
 stood in other years (`setYear`) and a reach of its own, for it shows from everywhere. With a baked outside and an inside: `truong-phan-dinh-phung`.
@@ -1139,8 +1142,9 @@ The inside of the school whose outside is `places/ha-noi/buildings/detech/`, ove
 hall and the stair in the block behind the house (two of 22/4/2009, held against pictures from the air), the canteen over the hall, 31 m from the street to the glass door by the stair (two of 28/2/2012, one of
 13/2/2009). Each other room is as its own pictures have it; the way from the hall to the stair is guessed. Shapes and light are files, made the way of flat 507 (`data/README.md`): seven sets, of which a stretch of
 days (`phases`: 2008–2011 and 2011–2012) has five — the green room as a classroom or with the defence in it, the canteen with its older or its newer tables — fetched one by one, those first that show from where he
-stands. Outside the windows stand pictures taken from the quarter's own model at that day and hour (`view.js`; one that belongs to a single window shows while he stands where he can see that window), and before them,
-round the yard behind the stair, the house's own back walls as plain sheets with their windows left free (`BACK`, `behind()` in `place.js`): the model outside has no stair block. `floor` has the stair in three flights
+stands. Outside the windows stand pictures taken from the quarter's own model at that day and hour (`view.js`; each shows only while he stands where he can see the window it belongs to), and before them,
+round the yard behind the stair, the house's own back walls as plain sheets with their windows left free (`BACK`, `behind()` in `place.js`): what is so near must move by as he walks, and through those windows he sees the
+rooms across. When the model outside changes, the pictures are taken again (`data/make/ngoai.mjs`, `ngoai.py`). `floor` has the stair in three flights
 round its core; the flight on from there is shut by a chain. `data/EVIDENCE.md` lists pictures, measures and guesses.
 
 ## seven-leaves-torrance: what it rests on

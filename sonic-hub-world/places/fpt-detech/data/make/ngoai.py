@@ -1,6 +1,6 @@
 """python3 ngoai.py <folder of ngoai.mjs> <out>: the squares of each floor, day and hour in one file for the page (view.js: ROW in a row), and what the walls round the yard behind wear"""
 import base, sys, glob, shutil, cv2, numpy as np; from PIL import Image
-src, out = sys.argv[1:3]; [shutil.copy(f'{base.TEX}/ngoai-{n}.webp', out) for n in ('vach', 'san', 'ton')]
+src, out = sys.argv[1:3]; [shutil.copy(f'{base.TEX}/ngoai-{n}.webp', out) for n in ('vach', 'san')]
 for y in ('2009', '2012'):
     for h in ('sang', 'chieu', 'toi'):
         for f, R in (('duoi', 4), ('tren', 5)):

@@ -35,9 +35,9 @@ try {
 if (!process.argv.includes('quick')) try {
   const { page, logs } = await open(browser, { width: 480, height: 320, place: 'ha-noi', mobile: false, query: '' });
   const r = await page.evaluate(async () => {
-    const W = window.__world, wait = ms => new Promise(q => setTimeout(q, ms)), o = {}; W.setWhen('2009-04-28'); W.setHour('sang'); W.footTo(-2934.9, 2246.2, 341.5, 0); for (let n = 0; n < 1500; n++) { W.step(0.03); const s = W.site('detech'); if (n > 8 && s && s.state === 'here') break; await wait(10); }
+    const W = window.__world, wait = ms => new Promise(q => setTimeout(q, ms)), o = {}; W.setWhen('2009-04-28'); W.setHour('sang'); W.footTo(-2935.95, 2246.55, 341.5, 0); for (let n = 0; n < 1500; n++) { W.step(0.03); const s = W.site('detech'); if (n > 8 && s && s.state === 'here') break; await wait(10); }
     await W.enter('fpt-detech', true); for (let n = 0; n < 200; n++) { W.step(0.03); if (W.inside() && !(W.walker().waiting)) break; await wait(20); } const i = W.inside(); o.in = i && [i.id, i.phase, i.pose]; o.out = i && i.dots.some(d => d.id === 'ra-ngoai'); await W.leave(true); const f = W.foot(); o.foot = f && [f.x, f.z]; return o;
   });
-  ok('the door on the porch leads in, in the days of that date', r.in && r.in[0] === 'fpt-detech' && r.in[1] === '2009', JSON.stringify(r.in)); ok('… and has a way out', r.out); ok('out again he stands on the porch', r.foot && Math.hypot(r.foot[0] + 2934.66, r.foot[1] - 2246.95) < 1.5, JSON.stringify(r.foot)); ok('the world did not complain', !logs.length, logs.slice(0, 3).join(' | ').slice(0, 200));
+  ok('the door on the porch leads in, in the days of that date', r.in && r.in[0] === 'fpt-detech' && r.in[1] === '2009', JSON.stringify(r.in)); ok('… and has a way out', r.out); ok('out again he stands on the porch', r.foot && Math.hypot(r.foot[0] + 2935.71, r.foot[1] - 2247.3) < 1.5, JSON.stringify(r.foot)); ok('the world did not complain', !logs.length, logs.slice(0, 3).join(' | ').slice(0, 200));
 } catch (e) { ok('the world opens', false, String(e).slice(0, 200)); }
 await browser.close(); console.log(results.filter(Boolean).length + '/' + results.length); process.exit(results.every(Boolean) ? 0 : 1);
