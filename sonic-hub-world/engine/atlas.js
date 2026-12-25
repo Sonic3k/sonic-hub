@@ -91,8 +91,10 @@ export function nearestTime(p, when) {
 export const standsOf = (reg, A = ATLAS) => { const r = typeof reg === 'string' ? region(reg, A) : reg; return (r && r.stands) || null; };
 /** may one go to that place on that date */
 export const openAt = (p, when, A = ATLAS) => !!standsOf(p.region, A) || activeAt(p, when);
-/** the states a place was built in, where it changes with the date ({ from, to, what }: whole years first in the list, single feasts between them), oldest first */
+/** the states a place was built in, where it changes with the date ({ from, to, what }; `at`: the day one is taken to, where that is not the first: whole years first in the list, single feasts between them), oldest first */
 export const stagesOf = p => [...((p && p.stages) || [])].sort((a, b) => firstDay(a.from).localeCompare(firstDay(b.from)));
+/** the day one is taken to for one of them */
+export const dayOf = t => firstDay(t.at || t.from);
 /** the state a place is in on a date (a feast before the years it lies in), or null */
 export const stageAt = (p, when) => stagesOf(p).filter(t => holds(t, when)).pop() || null;
 /** what tells of a place's years: his times there; of one he has no days at (a street drawn as it was from year to year) the states it stood in */
@@ -110,10 +112,10 @@ export function firstDayIn(p, y) {
   const ds = (p && p.times || []).filter(t => inYear(t, y)).map(t => { const f = firstDay(t.from); return f.slice(0, 4) < String(y) ? `${y}-01-01` : f; });
   return ds.length ? ds.sort()[0] : null;
 }
-/** the date a year is entered at (setYear): the first day in it on which the place he is at has a time; else the first
-    day in it on which any place of the region has one; else 1 July */
+/** the date a year is entered at (setYear): the first day in it on which the place he is at has a time; else the day in it one is taken to
+    for a state the place was built in; else the first day in it on which any place of the region has a time; else 1 July */
 export function dayForYear(y, placeId, regionId, A = ATLAS) {
-  const own = placeId && firstDayIn(place(placeId, A), y); if (own) return own;
+  const own = placeId && (firstDayIn(place(placeId, A), y) || stagesOf(place(placeId, A)).filter(t => t.at).map(dayOf).find(d => +d.slice(0, 4) === y)); if (own) return own;
   const any = placesOf(regionId, A).map(p => firstDayIn(p, y)).filter(Boolean).sort()[0];
   return any || `${y}-07-01`;
 }
@@ -184,7 +186,7 @@ export const headingToA = h => (h - 90) * Math.PI / 180;
 export function usualWhen(p) {
   const i = (p.inside || [])[0]; if (i && i.from) return firstDay(i.from);
   const len = t => dayN(lastDay(t.to)) - dayN(t.from);
-  const t = [...spansOf(p)].sort((a, b) => len(b) - len(a))[0]; return t ? firstDay(t.from) : null;
+  const t = [...spansOf(p)].sort((a, b) => len(b) - len(a))[0]; return t ? dayOf(t) : null;
 }
 export const usualYear = p => { const w = usualWhen(p); return w ? yearOf(w) : null; };
 /** a moment as Sonic Hub writes it for a place at a date (or, given a year, at the place's first day in it — else

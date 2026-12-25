@@ -12,7 +12,7 @@
        "Tới đó": there, on that day, at that hour; and "Ngẫu nhiên": one of those, at random.
    Everything it says is read from the atlas (engine/atlas.js); what it does is asked of the page through `o`. It is
    HTML over the canvas: it draws nothing in the scene. */
-import { ATLAS, region as regionOf, place as placeOf, placesOf, stagesOf, standsOf, openAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearOf, yearsOf, yearsHere, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
+import { ATLAS, region as regionOf, place as placeOf, placesOf, stagesOf, dayOf, standsOf, openAt, holds, insideOpen, timesOf, nearestTime, firstDay, yearOf, yearsOf, yearsHere, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
 import { memoriesOf, memoryDay } from '../memories.js';
 import { API, HUB } from '../hub.js';
 
@@ -110,7 +110,7 @@ export function setupPanel(o) {
       return `<li class="go-row go-time${on ? ' on' : ''}" data-place="${p.id}" data-when="${f}"><div class="go-line"><div class="go-text"><div class="go-name"><b>${esc(sayTime(t))}</b>${on ? '<span class="go-badge">đang ở lúc này</span>' : ''}</div>
         <div class="go-what">${esc(t.what)}${t.guess ? `<small>${esc(t.guess)}</small>` : ''}</div></div>
         ${on || (ALL && +f.slice(0, 4) > +ALL.to) ? '' : `<div class="go-acts"><button type="button" class="go-btn" data-do="when" data-when="${f}">Tới lúc đó</button></div>`}</div></li>`; }).join('') : '';
-    const grew = p ? stagesOf(p).map(t => { const on = holds(t, w), f = firstDay(t.from);
+    const grew = p ? stagesOf(p).map(t => { const on = holds(t, w), f = dayOf(t);
       return `<li class="go-row go-time${on ? ' on' : ''}" data-place="${p.id}" data-when="${f}"><div class="go-line"><div class="go-text"><div class="go-name"><b>${esc(sayTime(t))}</b>${on ? '<span class="go-badge">đang ở lúc này</span>' : ''}</div><div class="go-what">${esc(t.what)}${t.guess ? `<small>${esc(t.guess)}</small>` : ''}</div></div>
         ${on ? '' : `<div class="go-acts"><button type="button" class="go-btn" data-do="when" data-when="${f}">Tới lúc đó</button></div>`}</div></li>`; }).join('') : '';
     const chips = YEARS.map(v => `<button type="button" class="go-year" data-do="year" data-year="${v}" aria-pressed="${v === y}">${v}${p && yearsHere(p).includes(v) ? '<i class="go-dot" aria-label="có ở nơi này"></i>' : ''}</button>`).join('');
