@@ -985,10 +985,12 @@ says which photograph gave what, how sure each measure is and what is guessed; n
 A building may also be **a whole ground that he walks into without a door**, made beforehand like the estate: `places/ha-noi/buildings/van-mieu/` (the temple with its garden and its lake) is that pattern. Its fields: the head of `building.js`.
 
 - `glow`: its sets under `world/ha-noi/b/` (`dir`: another folder) (`engine/glow.js`), shapes and traced light; `{ set, from, to }` for what was there only some of the years. The atlas's `stages` say the same to him in words (panel, *Lúc khác*).
+  In such an entry `near: [x, z, metres]`: what one sees from close by only (the altars and statues in a hall, the steles) is fetched when he is that near and given back when he has gone; `cells`: a set cut into squares of its own.
 - `near`: whether it shows from where he stands at all: `buildings/ngo-34/` is fetched and drawn only from the street.
+- `gleam: true`: the rooms its sets speak of (`zones` in a head: `PHONG` in the temple's `bake.py`) are drawn once from their middle when he comes near, for the lacquer, gold and bronze in them to return (`mirror(…, id)` and `wear` in `engine/glow.js`).
 - `ground: true`: the city cuts its own ground away inside `ring`, closes its walk net there and leaves out the walls the map has along it.
 - `net`: where he may walk, storey over storey, read off the shapes (`walknet.js`; its layers bear the sets' names, so a year's ground comes and goes with its set). `box` holds it.
-- `plants`, `guests`: trees and people on its ground, drawn as the city's own are. `mirror`: the sets whose water returns what stands round it (`water.js`): sky, trees and the set itself, with `houses: true` the city's houses as well. `tints`: a roof laid anew. `dots`, `card`: what its bright dots say on that date.
+- `plants`, `guests`: trees and people on its ground, drawn as the city's own are; whoever stands within doors has at the end of his row how much of the sky's light reaches him there (`city.js`: `invite`). `mirror`: the sets whose water returns what stands round it (`water.js`): sky, trees and the set itself, with `houses: true` the city's houses as well. `tints`: a roof laid anew. `dots`, `card`: what its bright dots say on that date.
 - The light's head says how far an eye opens in each part (`eye`, `box` in `vm-<hour>.glow`; `eyesAt`); outside all of them the city's own rule holds.
 - To change a shape: `places/ha-noi/buildings/van-mieu/data/make/README.md`. What rests on what: `EVIDENCE.md` beside it.
 
@@ -1118,10 +1120,13 @@ room's own. `things.js` has the rows, their dates (11) and `NIGHTS` (bulbs, blin
 
 ## fpt-detech: what it rests on
 
-The inside of the school whose outside is `places/ha-noi/buildings/detech/`, over two floors. The hall is solved from nine of his photographs of 28/4/2009, the stair hall from one of 22/4/2009, to the scale of the
-floor's tiles; each other room is as its own pictures have it, and where it lies in the building is guessed. Shapes and light are files, made the way of flat 507 (`data/README.md`): seven sets, of which a stretch of
-days (`phases`: 2008–2011 and 2011–2012) has five — the green room as a classroom or with the defence in it, the canteen with its older or its newer benches — fetched one by one, those first that show from where he
-stands. Outside the windows stand pictures taken from the quarter's own model at that day and hour (`view.js`). `floor` has the stair in two flights. `data/EVIDENCE.md` lists pictures, measures and guesses.
+The inside of the school whose outside is `places/ha-noi/buildings/detech/`, over two floors. Solved from his photographs to the scale of the floor's tiles and the ceiling's: the hall (nine of 28/4/2009), the stair
+hall and the stair in the block behind the house (two of 22/4/2009, held against pictures from the air), the canteen over the hall, 31 m from the street to the glass door by the stair (two of 28/2/2012, one of
+13/2/2009). Each other room is as its own pictures have it; the way from the hall to the stair is guessed. Shapes and light are files, made the way of flat 507 (`data/README.md`): seven sets, of which a stretch of
+days (`phases`: 2008–2011 and 2011–2012) has five — the green room as a classroom or with the defence in it, the canteen with its older or its newer tables — fetched one by one, those first that show from where he
+stands. Outside the windows stand pictures taken from the quarter's own model at that day and hour (`view.js`; one that belongs to a single window shows while he stands where he can see that window), and before them,
+round the yard behind the stair, the house's own back walls as plain sheets with their windows left free (`BACK`, `behind()` in `place.js`): the model outside has no stair block. `floor` has the stair in three flights
+round its core; the flight on from there is shut by a chain. `data/EVIDENCE.md` lists pictures, measures and guesses.
 
 ## seven-leaves-torrance: what it rests on
 

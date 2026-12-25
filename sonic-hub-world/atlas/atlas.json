@@ -940,6 +940,7 @@
         { "from": "2011-02-03", "to": "2011-02-17", "say": "Tết 2011", "what": "Tết Tân Mão: ông đồ ngồi dọc tường phố Văn Miếu" },
         { "from": "2011-03", "to": "2014", "what": "lư đồng giữa sân Đại Bái; dây đỏ, thảm đỏ trước các nhà bia" },
         { "from": "2013-02-10", "to": "2013-02-24", "say": "Tết 2013", "what": "Tết Quý Tỵ: quyển sách hoa trước cổng, mùa cuối ông đồ ngồi ngoài vỉa hè" },
+        { "from": "2013-11-16", "to": "2013-11-16", "say": "16/11/2013", "what": "một lớp cử nhân mặc áo thụng chụp ảnh trước lầu trống, quanh giếng và trong sân Đại Bái" },
         { "from": "2014-01-31", "to": "2014-02-14", "say": "Tết 2014", "what": "Tết Giáp Ngọ: ông đồ dời vào Hồ Văn" },
         { "from": "2015", "to": "2018", "what": "nhà bia sửa xong, lan can gỗ thay dây đỏ; bờ Hồ Văn lát gạch từ 2017" }
       ],
@@ -951,7 +952,11 @@
         { "id": "gieng-thien-quang", "name": "bờ giếng Thiên Quang", "foot": [2011.7, -352.0, 143], "car": null, "src": "the north-west corner of the well, looking back over the water at Khuê Văn Các" },
         { "id": "bia-tien-si", "name": "nhà bia tiến sĩ", "foot": [2008.2, -332.2, 255], "car": null, "src": "between the well and the western stele houses, looking at the rows of stelae" },
         { "id": "san-dai-bai", "name": "sân Đại Bái", "foot": [2023.6, -366.9, 353], "car": null, "src": "inside Đại Thành Môn, looking at Đại Bái Đường" },
+        { "id": "dai-bai-duong", "name": "trong Đại Bái Đường", "foot": [2020.4, -391.6, 353], "car": null, "src": "inside the first hall, between the two bronze cranes, looking at the altar" },
+        { "id": "thuong-dien", "name": "trong Thượng Điện", "foot": [2018.8, -404.9, 353], "car": null, "src": "inside the sanctuary's middle doors, before Confucius" },
         { "id": "thai-hoc", "name": "sân Thái Học", "foot": [2013.9, -438.3, 353], "car": null, "src": "the last court, looking at Tiền đường" },
+        { "id": "hau-duong", "name": "trong Hậu đường, khu Thái Học", "foot": [2008.3, -477.2, 353, -12.7], "car": null, "src": "the ground floor of the rear hall, before Chu Văn An" },
+        { "id": "gac-hau-duong", "name": "gác Hậu đường, khu Thái Học", "foot": [2008.1, -478.8, 353, -9], "car": null, "src": "the upper floor of the rear hall, before the three kings" },
         { "id": "vuon-giam", "name": "Vườn Giám", "foot": [1970.7, -237.6, 13], "car": null, "src": "in the garden west of the temple, looking at its pavilion" },
         { "id": "ho-van", "name": "bờ Hồ Văn", "foot": [2058.9, -141.5, 165], "car": null, "src": "the lake's north bank, looking south at the islet" },
         { "id": "pho-van-mieu", "name": "vỉa hè phố Văn Miếu", "foot": [2076.8, -262, 352], "car": null, "src": "on the walk of Phố Văn Miếu along the temple's wall, where the calligraphers sat at New Year up to 2013" }
