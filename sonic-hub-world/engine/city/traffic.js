@@ -10,6 +10,7 @@
    All shapes (data/city/make/bikes.py) are drawn in one go: they are cut in lots of 16 quads whose corners lie in a texture; what is drawn is a list of
    (lot, whose), where each one is and how he looks stands in a second texture. A second go lays the shade and the lamps' light on the ground, and the lamps' glow. */
 import * as THREE from 'three';
+import { take } from '../ahead.js';
 
 const TS = 200, GROUND = -13.4, MAX = 420;
 const BIKE = 0, CYCLE = 1, CAR = 2, BUS = 3;
@@ -473,7 +474,7 @@ const WEAR = {
 
 const RIDE = MAX, STAND = 360, SLOTS = RIDE + STAND, ROWS = 5, LISTED = 8192, MOST = 2550, NEAR = 32, MID = 80, SPOTS = 640, LAMP = [0.60, 0.95, 0, 0.94, 0.95, 0];   // MOST: lots of 32 triangles there may be in a picture
 export async function traffic(C, base, { ahead = null } = {}) {
-  const [meta, buf] = await Promise.all([fetch(base + 'traffic.json').then(r => { if (!r.ok) throw new Error('traffic.json ' + r.status); return r.json(); }), fetch(base + 'traffic.bin').then(async r => { if (!r.ok) throw new Error('traffic.bin ' + r.status); return new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })]);
+  const [meta, buf] = await Promise.all([take(base + 'traffic.json').then(r => { if (!r.ok) throw new Error('traffic.json ' + r.status); return r.json(); }), take(base + 'traffic.bin').then(async r => { if (!r.ok) throw new Error('traffic.bin ' + r.status); return new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })]);
   const nh = new DataView(buf).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, nh))), get = (k, A) => new A(buf.slice(8 + nh + H.at[k][0], 8 + nh + H.at[k][0] + H.at[k][1] * A.BYTES_PER_ELEMENT)), pos = get('pos', Int16Array), att = get('att', Uint8Array), quad = get('quad', Uint16Array), nv = meta.corners, nq = meta.quads, looks = meta.looks;
   // every corner of every quad, in the order of the lots: where it is and what it is; which way it looks and how open it lies; its paint
   const TW = 1024, TH = Math.ceil(nq * 4 / TW), place = new Int16Array(TW * TH * 4), way = new Uint8Array(TW * TH * 4), tone = new Uint8Array(TW * TH * 4);

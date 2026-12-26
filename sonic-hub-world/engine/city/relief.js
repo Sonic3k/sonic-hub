@@ -3,10 +3,11 @@
    lies. What stands on the ground is lifted by whichever side it stands on. The squares' own shapes are lifted as they are made
    (work.js), what is set out by the thousand where it is drawn (RISE, for every vertex shader), whoever walks or drives by rise. */
 import * as THREE from 'three';
+import { take } from '../ahead.js';
 
 /** relief.bin → { x0, z0, s, w, h, U, L, D }: metres, D metres too; null where a place has none */
 export async function readRelief(url) {
-  const r = await fetch(url).catch(() => null); if (!r || !r.ok) return null;
+  const r = await take(url).catch(() => null); if (!r || !r.ok) return null;
   const b = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), h = new Int32Array(b, 0, 6), [x0, z0, cm, w, n] = h, N = w * n, q = new Int16Array(b, 24), of = (k, by) => { const o = new Float32Array(N); for (let r_ = 0; r_ < n; r_++) for (let c = 0, v = 0; c < w; c++) { v += q[k * N + r_ * w + c]; o[r_ * w + c] = v * by; } return o; };
   return { x0, z0, s: cm / 100, w, h: n, U: of(0, 0.001), L: of(1, 0.001), D: of(2, 0.01) };
 }

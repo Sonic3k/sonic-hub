@@ -1,12 +1,13 @@
 /* The trees of the streets, for city.js: near by each in its own shape, farther off a picture of it from the side. Both carry the same light: what the crown lets through to
    each of its points (data/city/make/trees: four numbers a point), so that the side toward the sun is bright, the other side and the inside dark, whatever way the tree was turned. */
 import * as THREE from 'three';
+import { take } from '../ahead.js';
 
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, GROUND = -13.4, NEAR = COARSE ? 32 : 46, FEW = COARSE ? 18 : 25, SUM = COARSE ? 1.4e5 : 2.4e5, MAX = 72;
 /* (nearer than NEAR metres a tree is a shape of some thousand triangles, from FEW on of fewer, beyond NEAR a picture; a telephone's screen is small enough for less. Where many stand close, as round Hồ Gươm, only as many of the nearest are shapes as come to SUM triangles: `reach` says how far that is) */
-async function unzip(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const buf = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at = 8 + n; return (k, C) => new C(buf.slice(at + h.at[k][0], at + h.at[k][0] + h.at[k][1] * C.BYTES_PER_ELEMENT)); }
+async function unzip(url) { const r = await take(url); if (!r.ok) throw new Error(url + ' ' + r.status); const buf = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at = 8 + n; return (k, C) => new C(buf.slice(at + h.at[k][0], at + h.at[k][0] + h.at[k][1] * C.BYTES_PER_ELEMENT)); }
 async function pic(url, { half = false, light = false } = {}) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); const way = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let b = await createImageBitmap(await r.blob(), way); if (half) try { b = await createImageBitmap(b, { ...way, resizeWidth: b.width >> 1, resizeHeight: b.height >> 1, resizeQuality: 'medium' }); } catch { /* (whole, then) */ }
+  const r = await take(url); if (!r.ok) throw new Error(url + ' ' + r.status); const way = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }; let b = await createImageBitmap(await r.blob(), way); if (half) try { b = await createImageBitmap(b, { ...way, resizeWidth: b.width >> 1, resizeHeight: b.height >> 1, resizeQuality: 'medium' }); } catch { /* (whole, then) */ }
   const t = new THREE.Texture(b); t.colorSpace = light ? THREE.NoColorSpace : THREE.SRGBColorSpace; t.flipY = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 const inst = (a, n) => new THREE.InstancedBufferAttribute(a, n), dir = v => new THREE.Vector3(...v).normalize();
@@ -38,7 +39,7 @@ function grown(meta, get) {
 }
 
 export async function trees(C, base) {
-  const meta = await fetch(base + 'trees.json').then(r => r.json()), [get, side, lit, leaf, bark] = await Promise.all([unzip(base + 'trees.bin'), pic(base + 'trees.webp'), pic(base + 'trees-side.webp', { light: true }), pic(base + 'trees-leaves.webp', { half: COARSE }), C.pictures(base + 'trees-bark.webp', 512, 4, 16, 8)]), n = meta.trees.length, [SW, SH] = meta.size;
+  const meta = await take(base + 'trees.json').then(r => r.json()), [get, side, lit, leaf, bark] = await Promise.all([unzip(base + 'trees.bin'), pic(base + 'trees.webp'), pic(base + 'trees-side.webp', { light: true }), pic(base + 'trees-leaves.webp', { half: COARSE }), C.pictures(base + 'trees-bark.webp', 512, 4, 16, 8)]), n = meta.trees.length, [SW, SH] = meta.size;
   const group = new THREE.Group(); group.name = 'trees'; group.matrixAutoUpdate = false; C.group.add(group);
   const U = { ...C.U, tSide: { value: side }, tLit: { value: lit }, tLeaf: { value: leaf }, tBark: { value: bark }, uBark: { value: 0 }, uGrey: { value: new THREE.Vector3(1, 1, 1) }, uEye: { value: new THREE.Vector3() }, uReach: { value: NEAR }, uBloom: { value: 1 }, uSa: { value: dir(C.suns[0]) }, uSb: { value: dir(C.suns[1]) } };                                 // (uBloom: flame trees and crape myrtles in flower, or not)
   const LIT = /* glsl */`

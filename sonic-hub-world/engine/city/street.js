@@ -19,6 +19,7 @@
    signal(x, z, heading) → 'green' | 'yellow' | 'red' of the light ahead of whoever is at x, z and goes that way (degrees
    clockwise from the frame's north), or null; ahead() gives { state, d }: how far it still is to the stop line. */
 import * as THREE from 'three';
+import { take } from '../ahead.js';
 
 const TS = 200, GROUND = -13.4, LOT = 24, WIDE = 2048, REACH = 250, CROWD = 18, LAYERS = 32, PW = 300, PH = 160;
 const RISE = [-0.03, 0.02, 0.13, 0.05];                                                      // (how high the ground lies by the net's numbers: where there is none, roadway or alley, walk, grass)
@@ -28,7 +29,7 @@ const RAD = Math.PI / 180, TAU = Math.PI * 2, key = (i, j) => i + '_' + j, clamp
 const facing = (dx, dz) => Math.atan2(dx, -dz);
 /** does a place lie in one of these rings? (T.quiet: the city puts no railings of its own there; T.bare: no crossings) */
 const within = (rings, x, z) => !!rings && rings.some(q => { let on = false; for (let a = 0, b = q.length - 2; a < q.length; b = a, a += 2) if ((q[a + 1] > z) !== (q[b + 1] > z) && x < (q[b] - q[a]) * (z - q[a + 1]) / (q[b + 1] - q[a + 1]) + q[a]) on = !on; return on; });
-async function file(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r; }
+async function file(url) { const r = await take(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r; }
 const json = url => file(url).then(r => r.json());
 /** a file of numbers: gzip of four letters, the head's length, a JSON head, the numbers → { h, b, n } */
 async function unzip(url) { const r = await file(url), b = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(4, true); return { h: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))), b, n: 8 + n }; }
