@@ -149,6 +149,22 @@
       ]
     },
     {
+      "id": "main-street-garden-grove", "region": "south-bay", "name": "Main Street, Garden Grove", "short": "Main Street · Garden Grove", "address": "Main St, Garden Grove",
+      "kind": "phố", "level": 3, "site": null,
+      "times": [
+        { "from": "2021-10-09", "to": "2021-10-09", "what": "uống trà ở hiên quán lúc chập tối" },
+        { "from": "2021-12-05", "to": "2021-12-05", "what": "đi dạo buổi tối" },
+        { "from": "2022-12-23", "to": "2022-12-23", "what": "đi dạo, xem xe cổ" }
+      ],
+      "src": "times: the clock of his pictures IMG_8212-8215 (9/10/2021 18:28-18:39) and IMG_8595-8609 (5/12/2021 19:05-19:18), the day of his clip IMG_1434 (23/12/2022). place: the clip's own position (33.77499, -117.94090) and the houses on OpenStreetMap; where he stood: places/main-street-garden-grove/EVIDENCE.md",
+      "far": { "point": [33.7750, -117.9409], "from": ["anza-20606", "gardena-2112"],
+        "note": "outside the baked South Bay, in Orange County: a drive there ends in a cut to this scene. In 2021 he lived at Anza, on 23/12/2022 at Gardena. `point`: the pavement he walked; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "main-street-garden-grove", "name": "Vỉa hè", "from": "2021-10-09", "to": "2022-12-23", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "long-beach", "region": "south-bay", "name": "Long Beach", "short": "Long Beach", "address": "Shoreline Aquatic Park, Long Beach",
       "kind": "công viên ven nước", "level": 3, "site": null,
       "times": [

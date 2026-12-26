@@ -22,12 +22,14 @@
   {"hub":"album","id":"41380f69-757e-4772-be33-ad77ed5d18ad","place":"long-beach","at":"2015-09-13T10:07","by":"photograph","src":"3 of its pictures: places/long-beach/standpoints.js","tz":-14},
   {"hub":"album","id":"70d8b6bc-6e28-4927-8f2c-3c220790fd73","place":"extended-stay","at":"2015-09-22T23:47","by":"photograph","src":"5 of its pictures: places/esa-el-segundo-2015/EVIDENCE.md","tz":-14,"of":"ce3b4627-bece-40a8-bb05-113101fcef4c"},
   {"hub":"event","id":"ce3b4627-bece-40a8-bb05-113101fcef4c","place":"extended-stay","at":"2015-09-22T23:47","by":"photograph","src":"5 of its pictures: places/esa-el-segundo-2015/EVIDENCE.md","tz":-14},
-  {"hub":"album","id":"12c7a824-f87b-49ab-b918-a1d2d237e71c","place":"anza-20606","at":"2019-12-26T06:53","by":"photograph","src":"2 of its pictures: places/anza-20606/standpoints.js","tz":-14},
+  {"hub":"album","id":"12c7a824-f87b-49ab-b918-a1d2d237e71c","place":"anza-20606","at":"2019-05-13T12:20","by":"photograph","src":"14 of its pictures: places/anza-20606/standpoints.js","tz":-14,"of":"f85d277b-b32b-4503-adde-2eec9659dbc9"},
+  {"hub":"episode","id":"f85d277b-b32b-4503-adde-2eec9659dbc9","place":"anza-20606","at":"2019-05-13T12:20","by":"photograph","src":"12 of its pictures: places/anza-20606/standpoints.js","tz":-14},
   {"hub":"album","id":"02ee7313-7231-490c-843a-fced479885cc","place":"point-vicente","at":"2019-12-29T05:34","by":"photograph","src":"8 of its pictures: places/point-vicente/standpoints.js","tz":-14,"of":"3f786728-22b3-4522-9c5a-b972b66460bc"},
   {"hub":"event","id":"3f786728-22b3-4522-9c5a-b972b66460bc","place":"point-vicente","at":"2019-12-29T05:34","by":"photograph","src":"8 of its pictures: places/point-vicente/standpoints.js","tz":-14},
   {"hub":"album","id":"90775eca-5461-4f77-842a-2cf3df8286c0","place":"long-beach","at":"2020-01-01T14:02","by":"photograph","src":"17 of its pictures: places/long-beach/standpoints.js","tz":-14,"of":"f72c0c4d-6e3c-4d09-902e-5ef5b2649925"},
   {"hub":"episode","id":"f72c0c4d-6e3c-4d09-902e-5ef5b2649925","place":"long-beach","at":"2020-01-01T14:02","by":"photograph","src":"17 of its pictures: places/long-beach/standpoints.js","tz":-14},
   {"hub":"album","id":"b06959b9-329e-42d2-9c25-30fa59e737aa","place":"seven-leaves-torrance","at":"2020-07-13T05:38","by":"photograph","src":"6 of its pictures: places/seven-leaves-torrance/standpoints.js","tz":-14},
+  {"hub":"album","id":"2edc67d1-6004-4491-b3f9-c02b416a0ede","place":"anza-20606","at":"2020-07-20T07:39","by":"photograph","src":"4 of its pictures: places/anza-20606/standpoints.js","tz":-14},
   {"hub":"album","id":"204e7883-1488-45bc-bfdd-28b42bf6b9c1","place":"avida-towers-cebu","at":"2020-11-19T17:58","by":"photograph","src":"21 of its pictures: places/avida-cebu-t2/EVIDENCE.md","tz":1},
   {"hub":"episode","id":"545e602a-7f4f-4f8a-8ae0-15269c6736ff","place":"avida-towers-cebu","at":"2021-03-06T10:02","by":"photograph","src":"2 of its pictures: places/avida-cebu-t2/EVIDENCE.md","tz":1,"of":"265b9f65-0bf9-4f09-8805-2eebde347a92"},
   {"hub":"event","id":"265b9f65-0bf9-4f09-8805-2eebde347a92","place":"avida-towers-cebu","at":"2021-03-06T10:02","by":"photograph","src":"2 of its pictures: places/avida-cebu-t2/EVIDENCE.md","tz":1},
@@ -40,6 +42,8 @@
   {"hub":"album","id":"08360b1b-ae5c-47c8-afe3-ac65678d2c07","place":"pho-hue-oi","at":"2021-08-15T04:36","by":"photograph","src":"27 of its pictures: places/pho-hue-oi/EVIDENCE.md","tz":-14,"of":"31397fce-178a-4e22-933b-8a21473852d3"},
   {"hub":"episode","id":"c6c4a6bb-e024-43e9-8748-f0b0b9e0f12f","place":"pho-hue-oi","at":"2021-08-15T04:36","by":"photograph","src":"27 of its pictures: places/pho-hue-oi/EVIDENCE.md","tz":-14,"of":"31397fce-178a-4e22-933b-8a21473852d3"},
   {"hub":"event","id":"31397fce-178a-4e22-933b-8a21473852d3","place":"pho-hue-oi","at":"2021-08-15T04:36","by":"photograph","src":"27 of its pictures: places/pho-hue-oi/EVIDENCE.md","tz":-14},
+  {"hub":"album","id":"b06959b9-329e-42d2-9c25-30fa59e737aa","place":"main-street-garden-grove","at":"2021-10-10T08:29","by":"photograph","src":"2 of its pictures: places/main-street-garden-grove/standpoints.js","tz":-14},
+  {"hub":"album","id":"1029e902-b6b4-40c2-87c8-d631edf8aefd","place":"main-street-garden-grove","at":"2021-12-06T09:05","by":"photograph","src":"15 of its pictures: places/main-street-garden-grove/EVIDENCE.md","tz":-14},
   {"hub":"album","id":"f180bd02-3c80-47ab-bcd4-2741c3cb5390","place":"triple-t-gardena","at":"2022-01-15T05:16","by":"photograph","src":"3 of its pictures: places/triple-t-gardena/standpoints.js","tz":-14},
   {"hub":"album","id":"948941c3-f3ba-4d40-8f36-b6284a9c18d9","place":"phuoc-loc-tho","at":"2022-01-31T03:57","by":"photograph","src":"29 of its pictures: places/phuoc-loc-tho/standpoints.js","tz":-14,"of":"441e6154-0002-4377-a4ee-a0c37efa820d"},
   {"hub":"episode","id":"75442da1-7dc3-4dcb-80f0-ce39abd28afd","place":"phuoc-loc-tho","at":"2022-01-31T03:57","by":"photograph","src":"29 of its pictures: places/phuoc-loc-tho/standpoints.js","tz":-14,"of":"441e6154-0002-4377-a4ee-a0c37efa820d"},
@@ -54,10 +58,12 @@
   {"hub":"album","id":"84dc2b94-a2e4-4f9d-b609-69a66961329e","place":"gardena-2112","at":"2022-04-01T11:05","by":"photograph","src":"1 of its pictures: places/gardena-2112/standpoints.js","tz":-14},
   {"hub":"album","id":"f180bd02-3c80-47ab-bcd4-2741c3cb5390","place":"sushi-sumo-gardena","at":"2022-04-17T09:31","by":"photograph","src":"4 of its pictures: places/sushi-sumo-gardena/standpoints.js","tz":-14},
   {"hub":"album","id":"f180bd02-3c80-47ab-bcd4-2741c3cb5390","place":"gardena-2112","at":"2022-04-29T14:50","by":"photograph","src":"14 of its pictures: places/gardena-2112/standpoints.js; 29 more within 100 m","tz":-14},
+  {"hub":"episode","id":"15caadf2-957c-4fd4-b5a5-99410d2a8fcd","place":"black-angus-torrance","at":"2022-05-28","by":"name","src":"the place its own record names"},
   {"hub":"album","id":"b06959b9-329e-42d2-9c25-30fa59e737aa","place":"manhattan-village","at":"2022-09-19T05:36","by":"photograph","src":"7 of its pictures: places/manhattan-village/standpoints.js","tz":-14},
   {"hub":"album","id":"57cbf388-9f97-4971-af04-0238728f5363","place":"gardena-2112","at":"2022-10-01T12:58","by":"position","src":"3 of its 3 positioned pictures within 100 m","tz":-14},
   {"hub":"album","id":"c690f55b-f0b6-4e75-8f79-3415b3e7a72c","place":"gardena-2112","at":"2022-11-21T07:14","by":"position","src":"5 of its 5 positioned pictures within 100 m","tz":-14},
   {"hub":"album","id":"06e2a950-6ec0-4a27-9741-99a42a93c070","place":"gardena-2112","at":"2022-12-05T07:18","by":"photograph","src":"1 of its pictures: places/gardena-2112/standpoints.js; 10 more within 100 m","tz":-14},
-  {"hub":"album","id":"f2457679-f3c7-4cd3-b25e-ec2176f44a94","place":"gardena-2112","at":"2022-12-21T10:36","by":"position","src":"12 of its 12 positioned pictures within 100 m","tz":-14}
+  {"hub":"album","id":"f2457679-f3c7-4cd3-b25e-ec2176f44a94","place":"gardena-2112","at":"2022-12-21T10:36","by":"position","src":"12 of its 12 positioned pictures within 100 m","tz":-14},
+  {"hub":"album","id":"7bf7377f-1bd3-4381-9e3e-eda5e48ac509","place":"main-street-garden-grove","at":"2022-12-24T08:31","by":"photograph","src":"1 of its pictures: places/main-street-garden-grove/EVIDENCE.md","tz":-14}
  ]
 }

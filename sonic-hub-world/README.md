@@ -37,6 +37,7 @@ sonic-hub-world/
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
     phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
+    main-street-garden-grove/  a block of Main Street, Garden Grove, by night: the terrace of 9/10/2021, the lit trees of 5/12/2021, the old cars of 23/12/2022: out of doors, a page of its own
     sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
     triple-t-gardena/    one seat in a tea house and restaurant in Gardena, the afternoon of 14/1/2022, and the spot in the car park its front was taken from (only its inside; a seat: `still`)
   site/                  the list of places (index.html), favicon
@@ -1247,6 +1248,18 @@ from the rows of `things.js`: one function per kind, and instances for what come
 stalls read off a public-domain aerial picture, heights and his own places solved from his pictures. The one thing written on it is the place's own name (`checks.mjs` holds it to that). In the atlas it is only its
 inside, with its point under `far`, as Point Vicente is. `EVIDENCE.md` says which tents are placed and which are guessed. The Canon of 2015 stood on Vietnam's clock: its standpoints carry `hub: 14`, which
 `tools/memories.mjs` reads.
+
+## main-street-garden-grove: what it rests on
+
+An ordinary place out of doors, flat, of three evenings (`phases`) with one hour. `plan.js` has the measures: the houses' outlines of the map, and what stands on the pavement as nine of his pictures, solved at once,
+have it. `shell.js` makes the ground and the houses, `build.js` what stands before them from the rows of `things.js`, one function per kind; a row says which evenings it belongs to, which picture has it and how
+its place was found.
+
+- **Lights that are points** (the bulbs round the trees, the strings, the lamps from afar) are rows given to `engine/points.js`: one draw call for all of them, each as large as it is and no smaller than a few pixels.
+  long-beach draws its far shore with the same. Six lamps are lights to the renderer (`LAMPS` in `place.js`, the same ids as `REAL` in `build.js`); what all the others throw on the ground and on the fronts is
+  laid over them as light once, when the place is built (`poolMesh`, `frontMesh`, `washMesh`).
+- **The planes' crowns** are flat sprays drawn on a canvas for the season and set outward from the crown's middle.
+- Nothing is written anywhere on it: every sign and cloth is blank (`checks.mjs` holds it to that). In the atlas it is only its inside, with its point under `far`, as Phước Lộc Thọ is.
 
 A place's spots are called rooms unless its `meta.js` says otherwise (`spots: 'Chỗ đứng'`): the button and the list's label take that word (`build.mjs`).
 
