@@ -108,7 +108,7 @@ export function buildAtt({ scene }) {
     bed(row(4.4, 1.75, 660), 'att trees row young', stage('young')); bed(row(5.7, 2.45, 680), 'att trees row grown', stage('grown'));
   }
 
-  let shown = '';
+  let shown = null;                                                                // (null, not '': a day on which none of them stands must put them all away the first time too)
   return {
     setWhen(d) {
       const day = String(d).slice(0, 10), in_ = (a, b) => day >= a && day <= b, on = {
@@ -120,6 +120,6 @@ export function buildAtt({ scene }) {
     },
     setHour(id) { const n = id === 'toi'; glassM.emissiveIntensity = n ? 0.8 : 0; lampM.emissiveIntensity = n ? 1.8 : 0; },
     /** for the checks: what of the ground before the towers is shown */
-    shown: () => shown, towers: A.towers,
+    shown: () => [...new Set(Object.values(parts).filter(p => p.g.visible).map(p => p.id))].join(' '), towers: A.towers,
   };
 }

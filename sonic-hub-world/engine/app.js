@@ -145,7 +145,7 @@ function start(place) {
   const want = readMoment(at0, meta.tz || 0);
   if (PH) ui.setPhase(phase, true); else if (Y) ui.setYear(want ? Math.min(Y.to, Math.max(Y.from, want.year)) : ui.year0, true);
   const hourOf = h => { const hs = [...meta.hours].sort((a, b) => (a.from ?? 0) - (b.from ?? 0)); let pick = hs[hs.length - 1]; for (const x of hs) if (h >= (x.from ?? 0)) pick = x; return pick.id; };
-  ui.setHour(want && meta.hours.length > 1 ? hourOf(want.hour) : meta.hours[0].id, true);
+  ui.setHour(want && meta.hours.length > 1 ? hourOf(want.hour + want.min / 60) : meta.hours[0].id, true);   // (to the minute: an hour may begin at 18.3)
   { const k = viewOfHash(); if (k) nav.setPose(...place.views[k].pose); }
   /* the look to open in: ?look=hoat-hinh, or the one the page itself was made to open in (<html data-look>); this
      also has the card build the programs of whichever way the place is drawn first */
@@ -159,7 +159,7 @@ function start(place) {
     if (live.animate) live.animate(dt, clock, camera);
     light.tick(dt);
     const pulse = 0.085 + Math.sin(clock * 2.4) * 0.008;
-    for (const d of dots) { const on = follow(d), dist = d.v.distanceTo(camera.position); d.s.visible = on && dist < 7.5; d.s.scale.setScalar(pulse * Math.min(1.5, 0.55 + dist * 0.2)); }
+    for (const d of dots) { const on = follow(d), dist = d.v.distanceTo(camera.position); d.s.visible = on && dist < 7.5; d.s.scale.setScalar(pulse * (d.src.size ?? 1) * Math.min(1.5, 0.55 + dist * 0.2)); }
     if (walkMark.material.opacity > 0) walkMark.material.opacity = Math.max(0, walkMark.material.opacity - dt * 1.3);
   }
   /* a door that leads on to another page of these places (place.gate: the strip of floor before it, as engine/world/foot.js

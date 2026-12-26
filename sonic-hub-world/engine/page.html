@@ -144,6 +144,12 @@ button { cursor: pointer; }
 .act:disabled { opacity: .45; cursor: default; }
 #fail { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 24px; background: var(--night); color: #e6eaec; text-align: center; }
 @media (max-width: 520px) {
+  /* four hours or more have a row to themselves under the name: beside it they would squeeze it to nothing */
+  #top.many { row-gap: 6px; }
+  #top.many #side { display: contents; }
+  #top.many #looks { grid-column: 2; grid-row: 1; justify-self: end; }
+  #top.many #hours { grid-column: 1 / -1; grid-row: 2; }
+  #top.many #hours button { flex: 1 1 0; padding: 8px 2px; font-variant-numeric: tabular-nums; }
   #name h1 { font-size: 16px; }
   .act { padding: 0 10px; font-size: 13px; }
   #intro h2 { font-size: 25px; }
@@ -160,7 +166,7 @@ button { cursor: pointer; }
 <canvas id="scene" tabindex="0" aria-label="{{aria}} {{keys}}"></canvas>
 <div id="fade"></div>
 
-<header id="top">
+<header id="top"{{hours_many}}>
   <div id="name" class="slip"><h1>{{title}}</h1><p id="where">{{sub}}</p></div>
   <div id="side">
     <div id="hours" role="group" aria-label="Giờ trong ngày"{{hours_hidden}}>

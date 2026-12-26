@@ -71,7 +71,7 @@ async function buildPlace(id, tpls) {
     title: esc(meta.title), sub: esc(meta.sub), sub_span: esc([meta.sub, span].filter(Boolean).join(' · ')),
     intro: esc(meta.intro), credit: meta.credit ? `<p class="credit">${esc(meta.credit)}</p>` : '', aria: esc(meta.aria || meta.title + '.'),
     hours: meta.hours.map((h, i) => `<button type="button" id="h-${esc(h.id)}" aria-pressed="${i === 0}">${esc(h.label)}</button>`).join(''),
-    hours_hidden: meta.hours.length > 1 ? '' : ' hidden',
+    hours_hidden: meta.hours.length > 1 ? '' : ' hidden', hours_many: meta.hours.length > 3 ? ' class="many"' : '',
     // what the place calls the spots he can be put at (meta.spots, one word or two): rooms, unless it says otherwise
     spots: esc(meta.spots || 'Phòng'), spots_list: esc('Các ' + (meta.spots || 'Phòng').toLowerCase()),
     years: meta.phases ? phasesSlip(meta.phases) : yearsSlip(Y),
