@@ -358,7 +358,7 @@ export function makeTraffic(o = {}) {
     let n = 0; for (const far of [7, 11, 15]) { let q = k, r = s + far; while (r > c.way[q].len) { r -= c.way[q].len; if (++q >= c.way.length) return n > 0; } at(c.way[q], r, p3); if (!path.some(([x, z, a]) => (x - p3.x) ** 2 + (z - p3.z) ** 2 < 4 && Math.cos(p3.a - a) > 0.94)) return false; n++; }
     return true;
   }
-  /** for his own car: along the points of its path [[x, z, a, metres from its middle], …] who is in its way → { g: metres free before his bumper, v: its speed along his way, id, cross: their ways only meet, most: the speed at which he lets it by, more: [the others] }, first the one
+  /** for his own car: along the points of its path [[x, z, a, metres from its middle], …] who is in its way → { g: metres free before his bumper, v: its speed along his way, b: how hard it is braking, id, cross: their ways only meet, most: the speed at which he lets it by, more: [the others] }, first the one
       that holds him down most, or null. (The nearest alone was not enough: one at his side in the lane he was going over to, 25 m on at his own speed, hid the queue's end 70 m before him.) */
   function aheadOf(path, v, half, wide, y = 0) {
     const all = []; if (!path.length) return null; const [x0, z0] = path[0], last = path[path.length - 1], reach = last[3] + 12, bb = box(path), sw = swings(path, half);
@@ -366,7 +366,7 @@ export function makeTraffic(o = {}) {
       if ((c.x - x0) ** 2 + (c.z - z0) ** 2 > (reach + 60) ** 2 || Math.abs(c.y - y) > 3) continue;
       const ca = Math.cos(c.a), sa = Math.sin(c.a), away = off_(bb, c.x, c.z);
       if (away < 6 && c.v < 1.5) {                                                    // (one that stands or creeps: his own body is laid along his way and tried against its body — a nose out in the crossing is a corner, and he turns past it: the circles below let him touch it, 8 cm at Nash St × Mariposa Ave)
-        const m = touch({ x: x0, z: z0, a: path[0][2], y: c.y, half, wide }, c, 0.2) ? 0.02 : 0.2; for (const [x, z, a, d] of path) { if (d > 40) break; if (d > 0.3 && touch({ x, z, a, y: c.y, half, wide }, c, m)) { all.push({ g: Math.max(0, d - 1.2), v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }); break; } }
+        const m = touch({ x: x0, z: z0, a: path[0][2], y: c.y, half, wide }, c, 0.2) ? 0.02 : 0.2; for (const [x, z, a, d] of path) { if (d > 40) break; if (d > 0.3 && touch({ x, z, a, y: c.y, half, wide }, c, m)) { all.push({ g: Math.max(0, d - 1.2), v: Math.max(0, c.v * Math.cos(c.a - a)), b: Math.max(0, -c.acc), id: c.id }); break; } }
       }
       if (away < 6) for (const [n, [x, z, a, d]] of path.entries()) {
         const ax = Math.cos(a), az = Math.sin(a); let hit = null;
@@ -374,7 +374,7 @@ export function makeTraffic(o = {}) {
         if (hit !== null) { if (d < half - 1 && hit < 0) continue;
           const sn = Math.sin(c.a - a), l0 = -(c.x - x) * az + (c.z - z) * ax, gone = ((wide + c.wide * Math.abs(Math.cos(c.a - a))) / 2 + c.half * Math.abs(sn) + 0.4 - l0 * Math.sign(sn)) / Math.max(0.05, Math.abs(sn));      // (gone: how far it has to go to be out of his way)
           if (c.v * Math.abs(sn) > 1.5 && (c.acc >= 0 || c.v * c.v / (-2 * c.acc) > gone + 3) && (d - half) / Math.max(1.5, v) > gone / c.v + 0.7) break;   /* (it crosses, and will be gone from his way before he is there: at Crenshaw × Redondo Beach Blvd he stood on the brake 50 m before one that turned across, which had left his lane a second and a half later) */
-          all.push({ g: d + hit - half, v: Math.max(0, c.v * Math.cos(c.a - a)), id: c.id }); break; }
+          all.push({ g: d + hit - half, v: Math.max(0, c.v * Math.cos(c.a - a)), b: Math.max(0, -c.acc), id: c.id }); break; }
       }
       // its way crosses his further on: whoever is there first goes
       if (c.v > 0.4) { let k = c.k, s = c.s, q = 0; const go = Math.min(Math.cos(c.a - path[0][2]) > 0.85 ? 140 : 70, Math.max(c.v * 5, c.way[c.k].lane === false ? 26 : 0)); for (let d = 0; d < go; d += 1.5, s += 1.5) { while (s > c.way[k].len) { s -= c.way[k].len; if (++k >= c.way.length) { q = 1; break; } } if (q) break; if (!c.way[k].lane || k > c.k) { const w = c.way[k]; if (w.lane === false && w.from.kind && c.go !== w && c.way[c.k] !== w) break; } at(c.way[k], s, p2); if (d < c.half) continue; const w_ = off_(bb, p2.x, p2.z); if (w_ > 5) { const j = Math.floor(w_) - 4; d += j; s += j; continue; } let met = false;
