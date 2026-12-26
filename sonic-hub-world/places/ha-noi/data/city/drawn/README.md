@@ -1,12 +1,12 @@
-# Ten streets, front by front, from 2000 to 2017
+# The streets that are written down, front by front, from 2000 to 2017
 
-Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu, and round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from Vạn Bảo to ngõ 294), Liễu Giai and Kim Mã are not guessed by kind as the rest of the city is: every house and wall along
+Ten streets: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; and Trần Nhân Tông along Thống Nhất park. They are not guessed by kind as the rest of the city is: every house and wall along
 them that a picture shows is written down here, one file a street, with the years it stood. `make/drawn.py` lays them into the city's
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
 
-The first four are fronts only: the ground, the kerbs and what stands on the walks are the city's own there. Trần Nhân Tông along Thống Nhất park came later and has a paragraph of its own at the end. In the five round his home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the
-middle, trees, poles, lamps, signs, where motorbikes and cars stand. They are the pattern for the next streets: see *A street from its pictures* below.
+Quán Thánh, Cửa Bắc and Hoàng Diệu are fronts only: the ground, the kerbs and what stands on the walks are the city's own there. Phan Đình Phùng was that too, and has since been given its ground, trees, lamps and lines (*Phan Đình Phùng* below). Trần Nhân Tông along Thống Nhất park came later and has a paragraph of its own at the end. In the five round his
+home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the middle, trees, poles, lamps, signs, where motorbikes and cars stand. They are the pattern for the next streets: see *A street from its pictures* below.
 
 ## What the first four were read from
 
@@ -17,6 +17,23 @@ None of these pictures is kept in the repository.
 - **Pictures from the air** (Google Earth, historical imagery: 30/3/2000, 5/11/2002, 24/5/2004, 13/10/2008 for the north-east only, 22/6/2009, 9/2/2010, 19/6/2012 for the eastern half,
   3/11/2013 but for the south-east, 1/6/2017), the streets laid out straight from above, a row a day: which roof is there on which day.
 - **The city's own data** (../README.md): where the building line runs, how deep the lots are.
+
+## Phan Đình Phùng
+
+He went to school here. What the street is, is its trees: sấu a century old at both kerbs, their feet whitewashed, their limbs thrown out until the crowns meet over the roadway; behind them on the north side a second row, and villas in gardens behind walls with cream pillars.
+Read from 39 all-round pictures of 6 and 7/2022 (two of 6/2024) by three people, a picture every twenty metres to 1000, then none. Each picture's own ground was laid flat with the street's two kerbs run parallel, ten metres apart (`make/panos.py kerbs`): that gave the way it looks, how it leans and where across the street
+it stood, better than matching neighbours did, whose errors add up to a bow of eight metres in three hundred. Along the street the noted places were good to a metre or two, but for the two of 2024: 34 m behind.
+
+| what | how sure |
+|---|---|
+| the roadway: 10 m from kerb to kerb all the way, dashes at 1.4 m left and 2.5 m right of the middle, a white line at each edge | ± 0.2 m; 1/2017 shows the same |
+| trees at the kerbs as far as 1000 | ± 0.5 m near a picture, ± 1.5 m between two; those marked `guessed` stand where no picture is, at the others' distance; their heights ± 2 m, nobody knows which of the four shapes stands where |
+| walls | 12 to 13 m from the middle on the south side (10.4 before Hùng Vương), 17 ± 1.5 on the north side |
+| past 1005 | trees and lamps guessed at the rhythm of the rest; the kerbs taken to run on |
+| the walks' tiles | six-sided, red with lozenges of ochre, worn: 1/2017, at three places |
+| that it was so in 2005 to 2013 | the trees surely; tiles, lines and lamps guessed |
+
+The tree is a kind of its own (`sau-gia`, `make/trees/trees.py` 20), and so are its bed of earth in a row of bricks (`pitg`) and the tiles (`make/groundhex.py`, `ground-42.webp`).
 
 ## How sure (the first four)
 
@@ -64,6 +81,7 @@ grey, another light, a seam).
 | `van-bao.txt` | Phố Vạn Bảo from Vạn Phúc (Kim Mã's side) north to Đội Cấn | Google's all-round pictures of 4/2017; his own of 2009 to 2014 |
 | `van-phuc.txt` | Phố Vạn Phúc from Liễu Giai to Kim Mã | 4/2017 |
 | `doi-can.txt`, `doi-can-tay.txt` | Đội Cấn from Vạn Bảo to Liễu Giai, and on to the school's lane | 4/2017; the mouth of the lane and the open ground beside it: also 10/2014, and from the air 2010 to 2014 |
+| `doi-can-dong.txt` | Đội Cấn from Vạn Bảo east to some way past ngõ 210 | 10/2014, taken by somebody from the saddle; the yards behind from the air (see *Pictures whose places are wrong*) |
 | `lieu-giai.txt` | Liễu Giai from Đội Cấn to its bend before Kim Mã | 4/2017; what stood there before 2015: 10/2014 (../../nbn) |
 | `nga-tu-lieu-giai.txt`, `nga-tu-kim-ma.txt` | its two crossings, each in a frame of its own, corner by corner | 4/2017, and from the air 13/6/2013 |
 | `kim-ma.txt` | Kim Mã from Nguyễn Thái Học's end to Cầu Giấy | 1 and 4/2017; 10/2018 west of 1935 |
@@ -75,6 +93,12 @@ what the street shows of 2017 (the flyover's building site and its hoardings, th
 **Guessed**: that a house looked in 2013 as it did in 2017, where no older picture says otherwise; which shops there were before 2015 (only their kind is given anyway); the colour of the sheets round the flyover's site; the green in the middle of Liễu Giai
 before 2013 beyond what his pictures of 2010 show; the belt in the middle of Kim Mã before 2016; Kim Mã's northern edge from 1935 to 2352, which stood behind the metro's hoarding; trees that stand behind walls; the corner with the pierced screens before 2017;
 that the market house on Đội Cấn was finished in 2013. No shop's name, no telephone number, no trade mark was copied.
+
+**Đội Cấn east of Vạn Bảo** (`doi-can-dong.txt`) rests on less: one row of pictures of 10/2014 with their places solved, and the air. Kerbs to 0.3 m and fronts to half a metre across the street, along it 0.5 to 1.5 m; heights to a metre up to four floors. **Guessed** there: that it all looked so sixteen
+months earlier; the yards and the houses behind the first row; what became of the building site at 233-262 after 2016; the ground in front of it, given as bare earth. The hotel's arcade and arch, the inspectorate's gate, the brick gate of the hotel at 218 are shapes of the street's kit
+(`arcade`, `hotelarch`, `archway`, `brickgate` in `make/st_kit.py`), put up with `thing`; so is the crossing's sign (`xing`).
+
+What is left of the map's own walk along a measured street, behind what was measured, wears that street's tiles (`make/drawn.py`: `ALONG`).
 
 ## Kim Mã's two roads
 
@@ -98,6 +122,16 @@ royal palms with white feet and what was planted round them, the beds of dark re
 3. **The fronts.** Each side laid out upright at the fronts' own distance: from-to, floors, heights, colours, what is at the foot. A corner or anything that stands askew: the same edge looked for in three to five pictures, the rays brought together (`turn=`, `ring=`).
 4. **Beside each other.** The page's own view from the very spot of a picture, next to that picture, every 20 to 40 metres and both ways; by day and evening; then the base year and an early one. What differs is changed in the lines, not in the page.
 5. **A part that is missing** is added to the kit once (`make/mods.py`, `make/st_kit.py`, `make/trees/`) and then serves the whole city.
+
+## Pictures whose places are wrong
+
+Where Google's own car never went, or only later, there are all-round pictures other people sent in. The place noted with each is off by two metres and more along the street and across it, and its bearing by a few degrees: laid beside each other
+as they are, kerbs jump and houses come twice. For `doi-can-dong.txt` they were solved anew (`make/panos.py`):
+
+1. both rows of fronts and the roadway are laid straight out of every picture as if faced, so that the same thing looks the same from the next picture; what neighbours have in common is matched there (a straight view alone gives too little: a front ten metres off, seen from spots fifteen metres apart);
+2. pairs that agree only by chance are turned away (a turn of more than a few degrees between two neighbours), then all places, bearings and tilts are adjusted at once; points on the roadway, all as far under the eye as each other, give every step its true length;
+3. what is left over, a few decimetres across, goes by the painted dashes: each picture is shifted and turned until they lie on one line. That line is the street's middle, joined at its end to the street that is there already;
+4. the scale of the whole is checked against what the map knows for certain, the mouths of the lanes: here they fall within one to three metres along 400.
 
 ## What the five have besides houses and walls
 

@@ -1,0 +1,339 @@
+# Phố Đội Cấn from the mouth of Vạn Bảo east to some way past ngõ 210, front by front (west of Vạn Bảo: doi-can.txt). s: metres along the street's own middle, going east; right = south, left = north
+# HOW IT WAS READ: 26 all-round pictures of 10/2014 that somebody took from the saddle (the eye 1.87 m over the road). The places noted with them are out by up to two metres along and across, so they were solved anew: what neighbours see in
+# common on both rows of fronts and on the roadway, then the painted dashes brought onto one line (middles.json) and the whole joined to doi-can.txt and to the mouths of the map's lanes. Kerbs to about 0.3 m, where a front begins along the
+# street 0.5 to 1.5 m, how far out it stands 0.5 m; heights to 1 m. The yards behind the fronts: from the air. The city stands in 6/2013: that it looked then as sixteen months later is a guess. No name, number or mark was copied.
+
+# the ground
+lay road 0:-4.2:4.4 4:-4.1:5 7:-4:5.6 13.5:-3.8:5.5 17:-3.6:5.2 20:-3.4:4.9 25:-3.3:4.1 30:-3.15:3.6 35:-3:3.45 40:-3:3.5 45:-3.2:3.6 50:-3.5:3.7 55:-3.9:3.6 60:-4.1:3.6 65:-4.2:3.7 75:-4.2:3.5 80:-4.15:3.7 85:-3.9:3.9 90:-3.6:4.1 95:-3.45:4.1 100:-3.4:4 108:-3.4:3.9 113:-3.6:4.1 118:-3.7:4.3 124:-3.9:4.7 130:-4.25:5 137:-4.4:5.4 143:-4.45:5.6 148:-4.4:5.2 153:-4.3:4.5 157:-4.1:4 163:-3.7:3.6 170:-3.4:3.4 174:-3.35:3.35 178:-3.3:3.5 181:-3.3:3.9 184:-3.35:4.6 190:-3.45:4.7 196:-3.7:4.6 203:-3.95:4.6 210:-4:5 217:-4:5.4 224:-3.9:5.6 230:-3.7:5.6 240:-3.3:5.2 250:-2.95:4.6 256:-2.85:4.2 262:-2.85:3.8 268:-2.95:3.2 273:-3:2.95 280:-3.1:3.2 287:-3.2:3.5 293:-3.15:3.9 298:-3.05:4 304:-2.9:3.9 310:-2.85:3.8 317:-2.95:3.5 325:-3.1:3.7 332:-3.25:3.8 340:-3.3:3.7 346:-3.2:3.6 352:-3.1:3.2 360:-3:3.2 368:-3:3.3 376:-3.1:3.2 384:-3.25:3.4 392:-3.3:3.7 402:-3.35:3.9
+lay walk front 0 402
+mouth right 7.2-13 7.1-12 to=12.4 r=2.6
+mouth right 82-86.6 to=15 r=.8
+mouth right 149.7-155.5 to=11 r=.8
+mouth right 185.4-190 to=12 r=1.4
+mouth right 257.6-264.6 to=24 r=1.6
+mouth right 288.8-293.4 to=20 r=1.4
+mouth right 313.8-315.6 to=24 r=.3 alley
+mouth right 332.9-334.6 to=24 r=.3 alley
+mouth right 382.4-386 to=30 r=.8
+mouth right 65.2-66.8 to=20 r=.2 alley
+mouth left 35.1-38 to=24 r=.4 alley
+mouth left 92.8-96.6 to=22 r=.5
+mouth left 109.6-113 to=26 r=.8
+mouth left 134.6-146.8 to=12 r=1.4
+mouth left 157.3-161 to=26 r=.6
+mouth left 169.6-171.6 to=20 r=.3 alley
+mouth left 191.9-197.3 to=24 r=1.2
+mouth left 206-209.2 to=9 r=.6
+mouth left 267.6-271.8 to=30 r=1.2
+mouth left 302-305 to=16 r=.8
+mouth left 373.6-375.5 to=24 r=.3 alley
+# the hotel's forecourt: small stones laid in fans; two drives round a bed
+area setts 61:-5 61:-7 66.6:-26 86:-26 86.2:-4.9 73:-4.9
+# the way into number 281, a street of its own
+area road 192.2:-4 197.2:-4 200:-14 203:-33 197:-33 194:-14
+# the open paved ground before a yellow wall, where motorbikes are kept: six-sided blocks like the walk's
+area walk 305.6:-6 305.6:-10 311:-14 317.6:-20 318:-22.6 338:-22.6 338:-6
+without 41-46.4 -5:22.5 any
+area site 250.6:-2.95 272:-3 272:-6.4 250.6:-6.8      # before the building site: bare earth, puddles
+line dash .12 1:0 60:0 120:0 180:0 240:0 300:0 360:0 401:0
+zebra 104.7-107.6 -3.2:3.7
+zebra 175.9-178.4 -3.1:3.3
+lamps arm 2.6:6.6 30.6:6.4 63.6:6.2 99.2:5.8 126:5.9 169.1:5.2 202.1:5.8 238.2:6.6 281.6:5.2 313.4:5.4 350.4:5.2 387.4:5.4     # 63.6, 313.4, 350.4 and 387.4: by the spacing of the others
+poles heavy 9.6:-5.2 29.5:-4.9 61:-5.7 87.9:-5.5 120.6:-5.2 161.9:-5.2 173:-4.9 200:-5.1 226.6:-5.2 250.4:-5.6 288.6:-5.2 310:-4.5 336.8:-4.5 357:-4.9 379.6:-5 397.3:-4.9
+poles 43.2:6.6 62.6:6.4 91.7:6.4 126.8:7 163:6.4 197:6.6 234.2:6.9 266:5.8 287.2:6.2 313.2:6.4 332:5.6 367.5:5.4 394:5.8
+trans 87.9:-5.5 91.3:-5.5
+trans 317.6:-5 320:-5.05
+trans 376.8:-5 379.6:-5
+thing xing 103.2:5.4:180 102.4:-5:0 174.6:4.9:180 185.4:-4.9:0
+thing arcade 61.4:-8.7:15.5 62.1:-11.3:15.5 62.8:-13.9:15.5 63.5:-16.4:15.5 64.2:-19:15.5 65:-21.6:15.5 65.7:-24.2:15.5
+thing hotelarch 77.6:-9.8:130
+thing archway 84.2:8.5:270
+thing brickgate 187.6:7.9:270
+shrubs 67.8:-5.5 73.4:-5.5
+shrubs 68.4:-7 73.8:-7.2
+shrubs 69:-8.8 73.6:-9.2
+hedge 67.4:-5 73.6:-5.1
+lamps globe 73.9:-6.3
+thing cab1 278.9:5.6:180 47.8:-5.6:0
+thing cab2 337.9:-5.6:0 366.2:5.8:180
+thing bin 222.6:-4.8:0 316.4:-4.6:0
+thing s_tea 25.9:-5.2:0
+thing tea 26.6:-4.9:0 280.6:7.2:180 283.8:7:180 322.6:-13.5:0 340.2:-5.4:0
+thing parasol 262.4:7.2:0 265.6:6.8:0 321.4:-13.8:0 191.4:-5:0
+thing ptable 284.6:7.4:180 300.4:7:180
+
+bikes 4-15 -5.1 268 step=.66 p=.85
+bikes 16.4-23.6 -4.7 262 step=.8 p=.5
+bikes 38.6-45.4 -4.9 270 step=.62 p=.7
+bikes 185.6-190.8 -4.8 300 step=.9 p=.5
+bikes 198-205.4 -8.4 88 step=.62 p=.9
+bikes 198-213.8 -10.6 92 step=.62 p=.9
+bikes 209.8-214 -7.8 90 step=.7 p=.7
+bikes 306.4-317 -11.4:-19 118 step=.72 p=.85
+bikes 318.6-327 -20.6 88 step=1.2 p=.6
+bikes 351-355 -5 272 step=.8 p=.6
+bikes 359-363.6 -4.9 268 step=.8 p=.7
+bikes 375.8-379 -4.9 270 step=.62 p=.9
+bikes 385-393.6 -4.9 268 step=.8 p=.65
+bikes 402-408 -4.9 285 step=1 p=.5
+bikes 15.6-30 6.3 90 step=.74 p=.7
+bikes 31-34.8 6.2 92 step=.9 p=.5
+bikes 38-43 6 85 step=1 p=.5
+bikes 52.4-59.4 6.1 92 step=.78 p=.7
+bikes 67-73 6 95 step=1 p=.45
+bikes 81.6-84 8.4 100 step=.8 p=.6
+bikes 92-101 6.8 88 step=1.6 p=.5
+bikes 116.6-119.6 6.6 92 step=.8 p=.8
+bikes 130.8-136 7 88 step=.9 p=.5
+bikes 192.4-198 6.5 90 step=1.4 p=.5
+bikes 217.6-222.6 7.3 95 step=1.3 p=.8
+bikes 270.6-287 6.6 90 step=.95 p=.5
+bikes 296-312.6 6.3 92 step=1 p=.5
+bikes 324-331.4 6.2 90 step=.8 p=.75
+bikes 337-346 6.2 90 step=1.1 p=.5
+bikes 350.8-363 5.6 91 step=.68 p=.85
+bikes 368-382 6 90 step=1.1 p=.55
+bikes 387-405 6.1 90 step=1.05 p=.5
+cars 77-85 -14 180 step=2.6 p=.8
+cars 62.8-66 -16 90 step=3 p=.5
+cars 114.6-150 -13.6 0 step=2.8 p=.55
+cars 114.6-150 -21 180 step=2.8 p=.6
+cars 158-181 15.4 0 step=2.9 p=.6
+cars 199-212 15.6 0 step=2.8 p=.55
+cars 289.6-292.8 15 90 step=2.6 p=.7
+
+side left 6
+front 0:7.4 2.2:7.4 2.3:6.2 8.2:6 12:5.7 21:5.7 29.9:5.8 35:5.8 38:5.6 46:5.9 57:6.3 60.4:6.9 60.5:7 86.2:7 86.4:6.2 92.6:6.4 97.5:6.7 104.6:6.9 109.4:6.6 113:5.9 134:6.4 147:6.4 157:6 162:6 170:5.8 176:5.5 192:5.3 197.4:5.7 210:5.7 223.5:5.6 228:6 233:6.2 253:6.6 267:6.5 272:5.9 288.5:5.9 290:6.2 291.6:8.9 302:8.9 305:9 338.2:6.9 346:5.8 363:5.5 377:5.7 402:6
+# the house of doi-can.txt's beginning goes on east: a deep eating house, a hairdresser, a shop of brushes and pipes under an awning
+0-2.2       1/7.3  #cfae78 g_tin           u_balus                 t_tin   @8.7-20 b=pho
+2.2-3.8     0/4.2  #d9dcda g_glass         -                       t_flat  @6.2-12 b=shop
+3.8-8.4     1/7.2  #cbbf9f g_shop          u_balus                 t_tin   b=work
+8.4-12.8    1/6.6  #b9b29f g_shop          u_balus                 t_tin   b=pho
+12.8-17.6   1/7.2  #c9c6bc g_silk          u_iron                  t_tin   b=silk
+17.6-22.6   1/7.6  #d6dcd8 g_glass+g_shop  u_balus                 t_rail  b=work
+22.6-25.2   0/4.1  #d8b23e g_glass         -                       t_tin   b=glass
+25.2-27     0/4.1  #d8b23e g_cafe          -                       t_tin   b=cafe
+27-29.9     1/6.7  #a7a196 g_shop          u_tin                   t_tin   b=work
+30-34.9     1/8.6  #b1aea4 g_folding       u_small                 t_tin   @5.8-14 b=silk
+# lane 35.1-38, laid with cement tiles in a pattern of waves
+38.2-40.4   0/3.1  #d9d6ca g_house         -                       t_flat  @5.7-10.4 around
+40.4-45.6   0/3.8  #4f4a44 g_shop+g_tin    -                       t_tin   b=work
+45.6-48.6   1/6.6  #57504c g_shop          u_board                 t_tin   b=shop
+48.6-57.8   1/7.6  #a8315f g_roller+g_shop+g_glass u_board_r       t_tin   b=silk
+57.8-60.4   3/14.6 #cdbf9a g_glass         u_board_y,u_balus       t_tin   @6.4-15 b=glass
+# the hotel: an arcade slants in along the western drive, a white arch stands over the eastern one (both of the street's kit); the house itself, eighteen floors under a slate roof, thirty metres back
+46-91       16/58  #e9e5d8 o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby u_french t_neo ring=47:30.5,62:29.6,76:30.4,84:32.6,89:36.4,91.4:42,90.4:48,86:54,72:58,47:58
+wall 86.3-92.4 w_wall #d9d3c4 @7.4 h=2.8
+gate 88.6-91.4 w_gate #5a5f5c @7.3
+# 92.8-96.6 a lane under a patched orange sheet
+97.5-104.6  0/4.9  #d8d3bd g_glass+g_shop  -                       t_flat  @6.7-30 b=silk
+# lane 109.6-113
+wall 113-134.4 w_iron #8b8578 @5.95-6.4 h=2.5
+wall 147-157 w_iron #8b8578 @6.4-6 h=2.5
+clear 61-91 @29
+clear 113-157 @30
+# ngõ 283 between its posts, 157.3-161
+161.2-164.3 1/6.2  #a5a6a8 g_glass         u_board_b               t_flat  b=glass
+164.3-169.4 0/5.1  #d9c14a g_glass+g_glass -                       t_tin   b=glass
+171.8-175.4 0/4.4  #3f73b4 g_lattice       -                       t_tin   b=glass
+175.4-184.2 0/4.3  #7fa08c g_shop+g_shop+g_shop -                  t_tin   b=work
+184.2-186.8 0/3.9  #4a4644 g_glass         -                       t_flat  b=glass
+186.8-191.7 0/3.9  #5c4634 g_cafe+g_cafe   -                       t_tin   @5.4-9 b=cafe
+184.4-191.7 0/4.6  #e4e2da i_win+i_win     -                       t_flat  @9.4-26 around
+# the way into number 281, its round house behind; motorbikes for sale behind a low blue railing
+wall 197.5-205.8 w_iron #3d5c94 @5.7 h=1.5
+wall 209.4-214.4 w_iron #6a5a50 @5.7 h=1.6
+198-226     3/13.6 #cfccc0 i_void+i_void+i_void+i_void+i_void+i_void o_band t_flat ring=198.6:20,204:16,212:14.4,226:14.2,226:27,198.6:28
+214.6-223.6 0/5.5  #6a3a34 g_pho+g_pho     -                       t_flat  @5.6-13.6 b=pho
+223.6-226.2 0/3.4  #c9b13e g_shop          -                       t_flat  @5.7-9 b=glass
+wall 227.4-232.6 w_wall #dcd8c8 @6.6 h=2.4
+# a house going up, brick between raw concrete, its face hung with nets and striped sheet, blue sheet round its foot; done after 2016 (how it looks since is a guess)
+233-262.4   5/19.4 #a98f74 b_foot          b_brick                 b_top   @7.4-34 around -2016
+233-262.4   5/20.4 #c9c3b2 g_glass+g_glass+g_glass+g_glass u_alu   t_flat  @7.4-34 around 2017- b=glass
+wall 233-253 w_sheet #35507e @6.4 h=2.4 -2016
+253.4-262.6 0/3    #8c8a84 g_shop+g_flower+g_flower -              t_tin   @6.2-7.3 b=flower
+# ngõ 279
+272-288.6   2/12.6 #cfd3d2 g_roller+g_roller+g_roller u_tile,u_glass    t_flat @5.9-24 b=glass
+288.7-291.4 2/12.6 #d8d6cc g_roller        u_win                   t_flat  @8.6-24
+wall 291.6-295.4 w_board #3a5a9c @8.9
+gate 295.4-298.6 w_gate #3a66ac @8.9
+wall 298.6-301.8 w_board #3a5a9c @8.9
+wall 305.4-318 w_sheet #7f868a @9.2-20.8 h=2.3
+wall 318-327.6 w_wall #dcb788 @22.7 h=2.5
+gate 327.6-331.6 w_gate2 #6d4636 @22.7
+wall 331.6-335 w_wall #dcb788 @22.7 h=2.5
+309-318     3/14.4 #c7c0ae i_win+i_win+i_win i_win                 t_flat  @34-46 around
+320-333     2/11   #dfa873 i_win+i_win+i_win i_win                 t_villa @33-44 around r=clay
+# along the far side of that ground, the backs and sides of houses in the lane
+338.8-348 4/17 #e4dfcb g_glass+g_house u_alu,u_win t_flat @15.4-24 around b=glass
+337-346 5/20.6 #e6e7e4 g_glass+g_house u_win t_flat @24.4-34 around b=glass
+clear 291.6-338 @30
+338.3-344.5 1/7    #9fb0c0 g_shop+g_shop   u_win                   t_tin   @6.9-15 b=shop r=clay around
+344.5-350   1/6.6  #a9a69e g_roller+g_glass u_board                t_tin   b=glass
+350-356.9   4/17.4 #dfe2e4 g_shop+g_shop   u_alu,u_alu,u_alu,u_balus     t_tin b=work
+356.9-361.6 4/20.4 #a9c7a6 g_glass         u_board_w,u_shut,u_shut,u_shut t_neo b=silk
+361.6-363.9 5/21.6 #c9c1ac g_glass         u_tin,u_iron            t_tin   b=glass
+363.9-368.9 4/17.6 #7fb48a g_glass+g_glass u_board_w,u_balus       t_tin   b=silk
+368.9-373.5 4/16.8 #d3d3ce g_glass         u_board_r,u_win,u_iron  t_tin   b=glass
+375.7-379.2 1/8.8  #d9dad6 g_shop          u_win                   t_tin   b=silk
+379.2-385.2 0/4.6  #c9ba52 g_pho+g_pho     -                       t_tin   b=pho
+385.2-388.8 0/5.2  #ad332c g_glass         -                       t_hip   b=glass
+388.8-391.2 3/11.4 #c3c4c2 g_shop          u_balus                 t_tin   b=shop
+391.2-396.1 3/13.4 #dcd2b4 g_silk+g_gate   u_alu                   t_rail  b=silk
+396.1-401.7 3/13   #dcbf6a g_roller        u_board_r,u_balus       t_tin   b=silk
+401.7-408.6 4/17.8 #b9b6a4 g_silk+g_shop   u_board,u_glass,u_balus t_tin   b=silk
+tree 40.9 phuong 14 @5
+tree 44.4 cau 9 @13
+tree 63.6 bang-lang 6 @12
+tree 69.4 sao-den 10.8 @8.6
+tree 71.4 sao-den 10 @10.4
+tree 76.8 bang-lang 7 @9
+tree 84.6 bang 9.4 @8.4
+tree 108.4 phuong 10 @11.4
+tree 117.4 muong 6.8 @8.6
+tree 128.4 bang-lang 7.4 @8.8
+tree 133.6 lieu 9.4 @8
+tree 138.8 lieu 8 @11.4
+tree 143.6 muong 7 @12.6
+tree 149.8 muong 7 @8.8
+tree 153.8 muong 7.6 @8.4
+tree 187.8 phuong 9.3 @8.8
+tree 200.2 cau 8.4 @11
+tree 203.4 muong 9.3 @7
+tree 213.4 phuong 9 @7.6
+tree 278.2 phuong 11.8 @4.7
+tree 300.9 phuong 10.8 @4.9 lime
+tree 304.6 da 8 @20
+tree 317 muong 10 @5 lime
+tree 320.6 phuong 11.6 @5.1
+tree 324 cau 8 @25
+tree 326.2 cau 8 @25.6
+tree 328.9 phuong 11.9 @5.3 lime
+tree 334.4 muong 9 @5.4
+
+side right 7.4
+front 0:8.5 4.2:8.5 13.2:6.9 20:7.2 26:7.6 52:7.5 65:7.4 75.4:7.6 91:7.6 111:7.7 122:8.2 130:8.8 147:8.7 157:7.8 166:7.6 196:7.7 210:7.9 226:8.3 243:9 253:9.6 256.8:9.6 266.4:8.9 279:8.3 289:8.3 293.6:8.3 316:8.3 335:7.7 363:7.2 402:7.3
+0.7-4.2     1/6.8  #9a8a78 g_shop          u_tin                   t_flat  @8.5-12 b=pho
+# Vạn Bảo
+13.4-17.6   2/10.2 #d3c49a g_shop+g_glass  u_balus,u_win           t_tin   @6.9-11.6 b=shop
+17.7-20.2   3/13   #a3a59e g_shop          u_balus,u_balus,u_cage  t_tin   b=glass
+20.2-26.3   3/14.6 #cfc3a6 g_glass+g_glass u_arch,u_arch,u_balus   t_tin   b=glass
+26.3-30     0/5.9  #d9cf9a g_pho           -                       t_tin   b=pho
+30.5-35.4   5/21.6 #dcdcd6 g_glass+g_glass u_win,u_win,u_iron,u_win     t_tin b=glass
+35.4-42.8   5/20.8 #e4e2da g_roller+g_roller u_alu,u_balus         t_rail  b=work stay
+42.8-45.2   3/12.8 #9fa2a2 g_shop          u_cage2,u_cage2,u_iron  t_tin   b=pho stay
+45.2-52.2   5/21.8 #a9b861 g_shop+g_silk   u_balus                 t_tin   b=shop stay
+52.2-55.6   1/7.2  #8d8f6a g_pho           u_board_r               t_flat  b=pho
+55.6-59.5   1/6.8  #cfc8b0 g_silk          u_board_w               t_tin   b=silk
+59.5-65     3/14.2 #a49f92 g_shop+g_shop   u_cage,u_cage,u_cage,u_balus t_tin b=shop
+66.9-70.1   3/14.8 #b3b1a7 g_silk          u_alu                   t_tin   b=silk
+70.1-75.2   3/13.4 #5b5a57 g_glass+g_shop  u_board,u_alu           t_tin   b=silk
+# the yellow gate of a ministry's inspectorate, 80.1-88.3: a broad arch between two small ones under a tiled roof (archway), a wall with its board, a long yard behind
+wall 75.4-80.1 w_state #d3a64c @8.5
+wall 88.3-91.4 w_wall #d3a64c @8.5 h=2.6
+clear 80-91 @24
+91.4-98.2   0/5.6  #3f7a5a g_pho+g_pho     -                       t_tin   @7.6-13 b=pho
+98.2-108.6  0/4    #d2c8a4 g_glass+g_cafe+g_house -                t_tile  @7.8-15 b=cafe
+wall 108.6-115.8 w_wall #c99a3c @7.8 h=3.2
+115.8-120.4 0/4.4  #41536f g_shop          -                       t_tin   @7.9-12.4 b=shop
+120.4-125.8 0/4.6  #b9b08a g_shop+g_shop   -                       t_tile  @8.2-14 b=glass
+125.8-130.6 0/4.6  #7d3a3c g_glass         -                       t_tile  @8.5-14 b=silk
+130.6-135.4 0/4.8  #44569a g_shop          -                       t_tile  @8.7-14 b=glass
+135.4-140   0/4.6  #cfccc2 g_tin           -                       t_tile  @8.8-14 b=pho
+140-142.6   0/4.4  #9a968a g_folding       -                       t_tin   @8.8-13 b=glass
+142.6-147.2 0/4.6  #cdbd8c g_house+g_house -                       t_villa @8.8-16 around b=shop
+wall 147.2-149.7 w_old #cdbd8c @8.7
+gate 149.7-155.5 w_gate2 #3e4340 @9 stay
+wall 155.5-157 w_old #cdbd8c @7.8
+wall 157-163.5 w_iron #8f8a6c @7.7
+gate 163.5-167 w_gate #4a4f4c @7.8
+wall 167-174.6 w_old #c9b778 @7.6 h=2.3
+174.6-181.4 0/3.8  #cdbf98 g_house+g_folding+g_house -             t_tile  @7.6-12.6 b=quarter
+# 181.4-193.8 the hotel's gate: walls of dark red brick with an arch let into each, two tall posts (a shape of the street's kit: brickgate)
+180-196.6   3/14.4 #dcd6c0 i_door+i_win+i_door+i_win i_win         t_ped   @29-37 around r=clay
+193.8-197.8 0/3.9  #cdbf98 g_folding+g_shop -                      t_tile  @7.6-12.6 b=shop
+197.8-199.8 0/3.9  #cdbf98 g_house         -                       t_tile  @7.6-12.6
+wall 199.8-203 w_iron #6f7a70 @7.8
+203-205.4   0/3.9  #3f62a4 k_kiosk         -                       t_flat  @7.7-9.4 b=glass
+wall 205.4-209.6 w_iron #6f7a70 @7.8
+# the post office
+209.6-217.8 0/5.8  #7f8fae g_folding+g_folding -                   t_flat  @7.9-15 b=glass
+217.8-222.2 0/4.4  #a5a6a2 g_roller        -                       t_hip   @8.1-15 b=glass
+222.2-231.8 0/5.2  #c4ab62 g_house+g_tin   -                       t_flat  @8.3-14
+# a windowless house of the colour of heather with fins of concrete: a place to sing
+231.8-243   2/10.4 #9a7a80 g_glass+i_plain+i_plain i_plain         t_flat  @8.8-22 b=hotel
+243-249.2   3/13   #5a6274 g_shop+g_shop   u_balus,u_alu           t_tin   b=work
+249.2-256.8 2/10.8 #3c56a8 g_roller+g_pho  u_board_b,u_glass       t_tin   @9.6-26 b=pho
+# ngõ 218, stalls under parasols at its mouth
+266.4-272   0/5.8  #9a2f30 g_tin+g_shop    -                       t_tin   b=work
+272-275.6   0/4    #8fae4c g_pho           -                       t_tin   @8.6-14 b=pho
+275.6-280   0/3.5  #55504c g_silk          -                       t_tin   @8.4-14 b=silk
+280-287.2   0/3.9  #d3b950 g_pho+g_pho     -                       t_flat  @8.3-14 b=pho
+wall 287.2-288.8 w_wall #dcdad2 @8.3 h=2.4
+gate 290-293.4 w_gate #46604e @13
+293.6-298.4 0/4    #6f8f94 g_shop+g_glass  -                       t_tile  @8.3-14 b=glass
+298.4-301   0/4.3  #a23a34 g_shop          -                       t_tin   @8.3-14 b=glass
+301-305     0/4.6  #b8452e g_roller        -                       t_tin   @8.3-14 b=silk
+305-308.6   0/4.2  #c9b34a g_pho           -                       t_tin   @8.3-14 b=pho
+308.6-313.6 0/4.4  #7a2c30 g_silk+g_silk   -                       t_tile  @8.3-14 b=silk
+wall 315.8-318 w_wall #dcdcd6 @8.2 h=2.8
+gate 318-321.4 w_gate #3a4f86 @8.2
+wall 321.4-323.4 w_wall #dcdcd6 @8.2 h=2.8
+316-323.2   1/8.4  #dfdfd8 i_french+i_french i_french               t_ped   @13-22 around
+323.6-331.8 0/6.2  #cfcfc9 g_glass+g_glass+g_glass -               t_hip   @8-20 b=glass r=tin
+331.8-332.8 0/4.4  #a8322e k_kiosk         -                       t_flat  @7.9-10 b=shop
+334.8-337.7 0/5.2  #a4c06a g_cafe          -                       t_flat  @7.7-13 b=cafe
+337.7-341   3/13   #d9b566 g_roller        u_alu                   t_flat  b=work
+341-347.4   3/13.6 #c3c5c6 g_glass+g_glass u_win,u_win,u_balus     t_tin   b=glass
+347.4-350.4 3/14   #a9a69c g_shop          u_win                   t_tin   b=shop
+350.4-354.4 0/3.7  #7a7066 g_house         -                       t_tin   r=clay
+354.4-359.8 0/6    #5e2f5c g_glass         -                       t_flat  b=silk
+359.8-363.4 0/3.9  #56524c g_cafe          -                       t_tin   b=cafe
+363.4-369.2 2/10.6 #c9c0ac g_glass+g_glass u_balus                 t_flat  b=work
+369.2-372.9 0/4.1  #b3a98e g_silk          -                       t_flat  b=silk
+372.9-377   0/4.1  #5f7f9c g_folding       -                       t_flat  b=work
+377-382.3   2/10   #a56a52 g_shop+g_shop   u_board,u_iron          t_tin   b=shop
+386.1-389   2/10.6 #c3a9a0 g_silk          u_balus                 t_tin   b=silk
+389-393.9   3/13.6 #d6c698 g_silk          u_board_r,u_win         t_flat  b=silk
+393.9-398.6 3/13.2 #d9ca98 g_shop          u_board_b,u_balus,u_shut t_balus b=shop
+398.6-405   2/10.8 #b9ad98 g_silk+g_silk   u_board_r,u_win         t_flat  b=silk
+tree 5 bang-lang 8.4 @7.2 lime
+tree 21.6 phuong 9 @6.6 lime
+tree 58.2 bang-lang 6.6 @6.4
+tree 73 sau 9.5 @6.6
+tree 77.2 da 16.4 @6.4
+tree 91.2 muong 9 @6.4
+tree 97.3 phuong 11.4 @6
+tree 102.4 phuong 10.8 @6.2
+tree 107.4 sau 10.6 @6.4
+tree 115.2 sau 11.6 @6.2
+tree 121.6 phuong 10.6 @6.6
+tree 131.6 phuong 11.6 @7
+tree 142.4 muong 9.2 @7.4
+tree 151.4 xoai 8 @14
+tree 159.2 phuong 10 @9.2
+tree 162.8 phuong 11.1 @9
+tree 165.4 sau 11.1 @11
+tree 171.6 phuong 11.3 @5.9
+tree 178.7 phuong 10.6 @5.8
+tree 190.9 phuong 10 @9.4
+tree 195.4 phuong 10.8 @6.2
+tree 201 sau 9.2 @10.4
+tree 205.6 muong 11.1 @6
+tree 208 sau 9.5 @10
+tree 213.7 phuong 11.6 @6.6
+tree 220.4 cau-vua 11 @19
+tree 225.4 phuong 10.2 @7
+tree 236.8 phuong 11.1 @7
+tree 247.4 phuong 11.8 @7.2
+tree 295.7 phuong 11.8 @6.2
+tree 309 sau 11.9 @6 lime
+tree 322.7 phuong 10 @6.3 lime
+tree 334.9 phuong 12.1 @5.6 lime
+tree 341.8 phuong 11.3 @5.8
+tree 349 phuong 10.6 @5.8
+tree 376.4 bang-lang 9.6 @6.4
+tree 379.5 muong 11.3 @5.8 lime
+tree 381.8 muong 11.1 @5.8 lime
+tree 390.6 sau 11.1 @6.2
+tree 399.7 phuong 11.4 @6 lime

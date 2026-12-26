@@ -2,12 +2,13 @@
 The city's trees, two or three of each kind, as they stand in June:
 0 xà cừ 1 sấu 2 bàng 3 bằng lăng (purple in June) 4 phượng (red in June) 5 hoa sữa 6 sao đen 7 liễu 8 lộc vừng 9 cau vua 10 muồng, keo 11 đa, bồ đề 12 bàng lá nhỏ, newly planted, on its three stakes 13 cọ 14 tùng bách tán 15 muỗm, xoài 16 a slender crooked one (nhãn, vải, young sấu) 17 đại 18 cau
 19 xà cừ that grew up in a row, four metres from the next (Kim Mã's lawn, 4/2017): a trunk of forty to seventy centimetres, bare to the third floor, a narrow crown
+20 sấu a hundred years old, as they stand at both kerbs of Phan Đình Phùng (1/2017, 6/2022): a stout, knotted foot, three or four long crooked limbs thrown up and out over the roadway, and only above the second floor the leaves, in clouds with sky between them
 (0 to 14: the numbers data/city/make/drawn.py and the squares know them by)"""
 import sys, os, json, gzip, struct, time, math, numpy as np, cv2, numba as nb; from PIL import Image
 from shape import Tree, boughs, shade, path, unit, lin, ROUGH, SMOOTH, SPRAY, MASS, CELL, TAU
-KINDS, PXM, SIDE, COUNT = 20, 23, (2048, 2048), {0: 3, 1: 3, 3: 3, 4: 3, 17: 1, 18: 1, 19: 3}          # (COUNT: how many of a kind, where it is not two: more of those that stand in rows)
+KINDS, PXM, SIDE, COUNT = 21, 23, (2048, 2048), {0: 3, 1: 3, 3: 3, 4: 3, 17: 1, 18: 1, 19: 3, 20: 4}          # (COUNT: how many of a kind, where it is not two: more of those that stand in rows)
 # the barks (barks.py → world/city/trees-bark.webp, sixteen of them, four a row): which of them a kind wears, and what its wood was tinted before it had one: that tint gives way to the bark's own colour, dulled by the street's dust; the page lays the bark's grain over it
-BARK = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 1, 10, 4, 9, 0); WAS = '#a09a90 #908880 #8d8070 #c2ab8c #a59a8a #a39a8a #928a80 #8d7f6c #9a8c78 #c9c2b2 #9b8b76 #857a6b #8a8172 #857a66 #6f655b #827a70 #8a8278 #a89d8d #a9a58d #a09a90'.split()
+BARK = (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 1, 10, 4, 9, 0, 1); WAS = '#a09a90 #908880 #8d8070 #c2ab8c #a59a8a #a39a8a #928a80 #8d7f6c #9a8c78 #c9c2b2 #9b8b76 #857a6b #8a8172 #857a66 #6f655b #827a70 #8a8278 #a89d8d #a9a58d #a09a90 #908880'.split()
 def greys():
     im = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../../world/city/trees-bark.webp')).convert('RGB')).astype(np.float32) / 255; c = np.where(im <= .04045, im / 12.92, ((im + .055) / 1.055) ** 2.4); s = im.shape[0] // 4; return [c[q // 4 * s + 8:(q // 4 + 1) * s - 8, q % 4 * s + 8:(q % 4 + 1) * s - 8].reshape(-1, 3).mean(0) for q in range(16)]
 def dome(g, c, r, h, n, f=.62, low=-.42, wild=.16, flat=.78, big=1.):
@@ -35,6 +36,10 @@ def make(kind, v):
     t = Tree(kind * 100 + v + 7); g = t.g; lean = lambda s: np.array([g.normal(0, s), 0, g.normal(0, s)])
     def stem(h, r, bark, lay, off=.25, bend=.12, **q): top = np.array([0, h, 0.]) + lean(off); return t.trunk([(0, 0, 0), top * [.25, .38, .25] + lean(bend), top * [.62, .72, .62] + lean(bend), top], r, lay, lin(bark), **q)
     if kind == 19: top, r = stem(6.6 + v * .75, .235, '#a09a90', ROUGH, .45, .16, n=10, foot=1.7, roots=4, lobe=.10, end=.80, rough=.015); crown(t, top + lean(.5) + [0, 5.2, 0], 4.5, 6.3, 16, 1.6, 'fine', '#d2dfba', top, r, '#a09a90', 4 + v % 2, cards=30, low=-.70, wild=.24, rise=.75, core=.66)
+    elif kind == 20:                                                 # (a sấu of a century: no two alike, so there are four)
+        top, r = stem((3.6, 4.5, 3.1, 5.2)[v], (.36, .33, .40, .32)[v], '#908880', ROUGH, .55, .22, n=12, foot=2.35, roots=6, lobe=.21, end=.84, rough=.03, wob=.04); c = top + lean(1.1) + [0, (7.9, 7.7, 7.5, 7.4)[v], 0]
+        L = dome(g, c, (7.5, 7.1, 7.9, 6.7)[v], 4.7, 29, .72, -.40, .25, .60, .76); boughs(t, top, r, L, (4, 4, 5, 3)[v], ROUGH, lin('#908880'), .13, .62, (7, 4), taper=.26, first=.78, dip=.38, fork=(.6, 2.4)); mid = c - [0, 1.2, 0]
+        for q, e in L: t.lump(q, e, 22, 1.46, 'fine', '#e0e8ae', mid, -.30 if q[1] > c[1] else -.60, .52, tilt=(.25, 1.15), under=.24, ball=(6, 2))
     elif kind == 0: top, r = stem(4.9 + (v % 3) * .45, .43, '#a09a90', ROUGH, .45, .10, n=12, foot=1.9, roots=4, lobe=.13, end=.86, rough=.015); crown(t, top + lean(.7) + [0, 5.3, 0], 7.3, 6.4, 18, 1.75, 'fine', '#d2dfba', top, r, '#a09a90', 4, cards=36, low=-.62, wild=.20, rise=.55)
     elif kind == 1: top, r = stem(3.7 + v * .4, .29, '#908880', ROUGH, .35, .10, n=11, foot=1.75, roots=4, lobe=.12); crown(t, top + lean(.5) + [0, 4.3, 0], 3.95, 5.1, 14, 1.35, 'fine', '#c6d5b0', top, r, '#908880', 4, cards=37, low=-.64, wild=.24, rise=.6)
     elif kind == 2:                                                  # storeys of level boughs, big leaves lying open to the sky
@@ -140,7 +145,7 @@ def draw(X, U, K, C, V, T, A, W, H, sx, x0, y1, cut, tile):
                 for e in range(3): O[j, i, 3 + e] = w0 * V[a, 1 + e] + w1 * V[b, 1 + e] + w2 * V[c, 1 + e]
                 O[j, i, 6] = w0 * V[a, 0] + w1 * V[b, 0] + w2 * V[c, 0]; O[j, i, 7] = 1.
     return O
-def side(m, V, A, ss=3):
+def side(m, V, A, ss=3, PXM=PXM):
     """→ (colours, the way the light comes, how much of each point is covered), metres wide, height of its foot"""
     X = m['P']; R = float(np.abs(X[:, 0]).max()) * 1.01; h = float(X[:, 1].max()) * 1.005; W, H = int(math.ceil(2 * R * PXM)), int(math.ceil((h + .15) * PXM)); O = draw(X.astype(np.float32), m['U'].astype(np.float32), m['K'], m['C'].astype(np.float32), V.astype(np.float32), m['T'], A, W * ss, H * ss, float(PXM * ss), -W / 2 / PXM, H / PXM - .15, .34, 1.5); O = cv2.resize(O, (W, H), interpolation=cv2.INTER_AREA) if ss > 1 else O; a = O[..., 7:]; q = np.where(a > .01, O[..., :7] / np.maximum(a, .01), 0); return q[..., :3], q[..., 3:7], a[..., 0], W / PXM, -.15
 def grow(rgb, a, ks=(5, 15, 41)):
@@ -148,13 +153,13 @@ def grow(rgb, a, ks=(5, 15, 41)):
     for k in ks: w = cv2.GaussianBlur(m, (0, 0), k / 3); q = cv2.GaussianBlur(rgb.astype(np.float32) * m[..., None], (0, 0), k / 3) / np.maximum(w, 1e-4)[..., None]; f = (done < .5) & (w > 1e-3); o[f] = q[f]; done[f] = 1
     return o
 def pack(sizes, W, H, gap=6):
-    """shelves, the tallest first → where each stands"""
-    o = sorted(range(len(sizes)), key=lambda i: -sizes[i][1]); at = [None] * len(sizes); x = y = tall = 0
-    for i in o:
-        w, h = sizes[i][0] + gap, sizes[i][1] + gap
-        if x + w > W: x, y, tall = 0, y + tall, 0
-        at[i] = (x + gap // 2, y + gap // 2); x += w; tall = max(tall, h)
-    assert y + tall <= H, ('the sheet is too small', y + tall); return at
+    """shelves, the tallest first, each on the first shelf that still has room at its end → where each stands"""
+    at = [None] * len(sizes); S = []                                  # (a shelf: where it begins, how tall it is, how much of it is taken)
+    for i in sorted(range(len(sizes)), key=lambda i: -sizes[i][1]):
+        w, h = sizes[i][0] + gap, sizes[i][1] + gap; s = next((s for s in S if s[2] + w <= W and h <= s[1]), None)
+        if s is None: s = [S[-1][0] + S[-1][1] if S else 0, h, 0]; S.append(s)
+        at[i] = (s[2] + gap // 2, s[0] + gap // 2); s[2] += w
+    assert S[-1][0] + S[-1][1] <= H, ('the sheet is too small', S[-1][0] + S[-1][1]); return at
 enc = lambda x: np.where(x <= .0031308, 12.92 * x, 1.055 * np.clip(x, 1e-9, 1) ** (1 / 2.4) - .055)
 def sheet4():
     """the sheet of leaves four times coarser, in light, not in what the eye sees"""
@@ -165,7 +170,7 @@ def main():
     for kd in only:
         for v in range(COUNT.get(kd, 2)):
             t = make(kd, v); m = t.done(); w = np.isin(m['K'], (ROUGH, SMOOTH)) & (np.abs(m['C'] - lin(WAS[kd])).max(1) < 1e-6); m['C'][w] = own_[kd]; sky, V = shade(t, m); K, P = m['K'], m['P']; c0 = np.concatenate([n0 + 4 * np.arange(len(p)) for n0, p, *_ in t.cards]) if t.cards else np.zeros(0, int); q = c0[:, None] + np.arange(4); sky[q] = sky[q].mean(1, keepdims=True); V[q] = V[q].mean(1, keepdims=True)      # (a card of leaves has one light)
-            o = np.argsort(np.where(np.isin(m['T'][:, 0] , q), 1, 0), kind='stable'); T = m['T'][o]; top = float(P[:, 1].max()); R = float(np.percentile(np.hypot(P[:, 0], P[:, 2]), 99)); fit.append(np.c_[np.ones(len(V)), V[:, 0], V[:, 2], np.linalg.norm(V[:, 1:], axis=1), sky][K != MASS]); C1 = m['C'].copy(); [C1.__setitem__(m['K'] == k, C1[m['K'] == k] / q) for k, q in ((ROUGH, mean[0]), (SMOOTH, mean[1]))]; c3, bv, al, w, y0 = side(dict(m, T=T, C=C1), V, A);      # (from the side the sheet's own two barks give the grain)
+            o = np.argsort(np.where(np.isin(m['T'][:, 0] , q), 1, 0), kind='stable'); T = m['T'][o]; top = float(P[:, 1].max()); R = float(np.percentile(np.hypot(P[:, 0], P[:, 2]), 99)); fit.append(np.c_[np.ones(len(V)), V[:, 0], V[:, 2], np.linalg.norm(V[:, 1:], axis=1), sky][K != MASS]); C1 = m['C'].copy(); [C1.__setitem__(m['K'] == k, C1[m['K'] == k] / q) for k, q in ((ROUGH, mean[0]), (SMOOTH, mean[1]))]; c3, bv, al, w, y0 = side(dict(m, T=T, C=C1), V, A, PXM=20 if kd == 20 else PXM);      # (from the side the sheet's own two barks give the grain)
             pics.append((c3, bv, al))
             # what is written down (corners of a triangle each as the step from the one before: they pack to nothing): wood, the dark insides and palms corner by corner; of a card its middle, two half sides, the way it faces the light, its cell (and 16: turned over), its colour, its light. The page makes four corners of it (engine/city/trees.js: grown). at: first corner, corners, first index, indices, and how many of those are left when the boughs inside the crown are left out
             root = lambda c, k: (np.round(np.concatenate([np.sqrt(np.clip(c, 0, 1)), np.sqrt(np.clip(k, 0, 1))[:, None]], 1) * 85).clip(0, 85) * 3).astype(np.uint8); let = lambda V: (np.round(np.concatenate([V[:, 1:] * 80, V[:, :1] * 100], 1) / 4).clip(-31, 31) * 4).astype(np.int8); own = np.ones(len(P), bool); own[q] = False; at = np.cumsum(own) - 1; S = T[own[T[:, 0]]]; thin = np.zeros(len(P), bool); [thin.__setitem__(slice(a, b), True) for a, b in t.fine]; S = S[np.argsort(thin[S[:, 0]], kind='stable')]; big = int((~thin[S[:, 0]]).sum()) * 3

@@ -6,14 +6,14 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = HERE + '/../drawn/'; ON
 BOXES = ((1050, -2700, 2800, -300), (-1000, -600, 1400, 1400), (2820, 40, 3980, 720), (1801, -199, 2199, -1))               # the squares round the four streets of the old town's west, round the five of Vạn Bảo's quarter, round Trần Nhân Tông, and before Văn Miếu
 RL = dict(right=1, left=-1); MID = json.load(open(SRC + 'middles.json'))                           # (streets whose middle was measured off the pictures themselves, a point every 4 m: middles.json)
 STREETS = {  # file: its name on the map, where it begins, which side is to the right of one's way along it
-    'phan-dinh-phung': ('Phố Phan Đình Phùng', (1284, -1580), dict(south=1, north=-1)), 'quan-thanh': ('Phố Quán Thánh', (2521, -2026), dict(north=1, south=-1)), 'cua-bac': ('Phố Cửa Bắc', (1985, -1789), dict(east=1, west=-1)), 'hoang-dieu': ('Đường Hoàng Diệu', None, dict(west=1, east=-1)),
-    'van-bao': ('Phố Vạn Bảo', None, RL), 'van-phuc': ('Phố Vạn Phúc', None, RL), 'doi-can': ('Phố Đội Cấn', None, RL), 'kim-ma': ('Phố Kim Mã', None, RL),
+    'phan-dinh-phung': ('Phố Phan Đình Phùng', (1284, -1580), dict(south=1, north=-1, **RL)), 'quan-thanh': ('Phố Quán Thánh', (2521, -2026), dict(north=1, south=-1)), 'cua-bac': ('Phố Cửa Bắc', (1985, -1789), dict(east=1, west=-1)), 'hoang-dieu': ('Đường Hoàng Diệu', None, dict(west=1, east=-1)),
+    'van-bao': ('Phố Vạn Bảo', None, RL), 'van-phuc': ('Phố Vạn Phúc', None, RL), 'doi-can': ('Phố Đội Cấn', None, RL), 'doi-can-dong': ('Phố Đội Cấn', None, RL), 'kim-ma': ('Phố Kim Mã', None, RL),
     'lieu-giai': ('Phố Liễu Giai', None, RL), 'doi-can-tay': ('Phố Đội Cấn', None, RL), 'nga-tu-lieu-giai': ('Đường Văn Cao', None, RL), 'nga-tu-kim-ma': ('Đường Nguyễn Chí Thanh', None, RL),
     'tran-nhan-tong': ('Phố Trần Nhân Tông', None, dict(south=1, north=-1, **RL)) }        # (Đội Cấn west of Liễu Giai has a line of its own; so has their crossing: it runs from Văn Cao over into Liễu Giai)
 PAVING = dict(dark=15, rosemoons=17, moons=16, bricks=18, zigzag=19, redzig=26, oldcement=27, palezig=30)                          # pavements that are not what the rest of their street is laid with: eight-sided blocks gone dark, cement tiles with a round in a round (pink; grey), small bricks, blocks with a wavy edge (grey-brown; red; pale with dust), cement laid by hand long ago, patched and cracked
 LAID = dict(road=0, walk=1, alley=2, belt=3, green=5, tiles=1, stars=1, site=2, works=3, blocks=1, setts=3, lawn=5, **{w: 1 for w in PAVING}); OWN_ = dict(tiles=3, stars=12, site=13, works=13, blocks=6, setts=21, lawn=28, **PAVING)                                               # what the ground of a street may be: the numbers of its sorts (engine/city/work.js: RISE)
-TREES = dict(zip('xa-cu sau bang bang-lang phuong hoa-sua sao-den lieu loc-vung cau-vua muong da bang-non co tung xoai nhan dai cau xa-cu-cao'.split(), range(20)))      # (bang-non: the small-leaved sort, newly planted, on three stakes; co: the fan palm; tung: the pine of tiers)
-PAVED = {'phan-dinh-phung': 6, 'quan-thanh': 6, 'cua-bac': 0, 'hoang-dieu': 3, 'van-bao': 6, 'van-phuc': 14, 'doi-can': 24, 'kim-ma': 25, 'lieu-giai': 10, 'doi-can-tay': 24, 'nga-tu-lieu-giai': 10, 'nga-tu-kim-ma': 10, 'tran-nhan-tong': 10}                             # their walks, as the pictures of 2014 and 2017 have them (tiles.py: PAVE; 6: eight-sided blocks with a small square between every four, a dull mauve, 14 the same in red, 24 grey, 25 a brown rose, 10: small grey squares)
+TREES = dict(zip('xa-cu sau bang bang-lang phuong hoa-sua sao-den lieu loc-vung cau-vua muong da bang-non co tung xoai nhan dai cau xa-cu-cao sau-gia'.split(), range(21)))      # (bang-non: the small-leaved sort, newly planted, on three stakes; co: the fan palm; tung: the pine of tiers)
+PAVED = {'phan-dinh-phung': 32, 'quan-thanh': 6, 'cua-bac': 0, 'hoang-dieu': 3, 'van-bao': 6, 'van-phuc': 14, 'doi-can': 24, 'doi-can-dong': 24, 'kim-ma': 25, 'lieu-giai': 10, 'doi-can-tay': 24, 'nga-tu-lieu-giai': 10, 'nga-tu-kim-ma': 10, 'tran-nhan-tong': 10}                             # their walks, as the pictures of 2014 and 2017 have them (tiles.py: PAVE; 6: eight-sided blocks with a small square between every four, a dull mauve, 14 the same in red, 24 grey, 25 a brown rose, 10: small grey squares, 32: red six-sided ones with lozenges of ochre)
 ROOF = dict(t_villa='steep', t_hip='tin', t_tile='old', t_temple='old')
 STREETS = {f: v for f, v in STREETS.items() if os.path.exists(SRC + f + '.txt')}; tmp = '/tmp/squares.json'; C = {}
 for b in BOXES:
@@ -326,13 +326,17 @@ if LAYS:
             for f in LAYS:
                 g_ = unary_union([p for q, h, p in L if q == w_ and h == f]).difference(top_); g_.is_empty or into(LAID[w_], OWN_.get(w_, PAVED[f] if w_ == 'walk' else 0), g_, 'over', when)
             top_ = unary_union([top_, *[p for q, _, p in L if q == w_]])
-    near = prep(K)
+    near = prep(K); ALONG = {f: LineString(S[f].l).buffer(max([abs(v) for e in ALL[f] if e['kind'] == 'front' for _, v in e['at']] or [12]) + 3) for f in LAYS}
     for i, g in enumerate(C['ground']):
         if g['ty'] in (4, 8): continue
         p = Polygon(g['rings'][0], g['rings'][1:]).buffer(0)
         if not near.intersects(p) or p.intersection(K).area < .02: continue
         swept.add((g['sq'], g['k'])); cell(g['sq'])['gout'].append(g['k'])
-        for q in polys_of(p.difference(K.buffer(.01))): cell(g['sq'])['bed'].append([g['ty'] | g['own'] << 4, *[cm(list(r.coords)[:-1], g['sq']) for r in (q.exterior, *q.interiors)]])
+        for q in polys_of(p.difference(K.buffer(.01))):
+            own = g['own']
+            if g['ty'] == 1 and not own:                                                           # (a strip of the map's walk that is left along the street itself, behind what was measured, wears what the street's walk wears, not what the dice laid there)
+                f = next((f for f in LAYS if q.distance(WALKS[f]) < .1 and q.within(ALONG[f])), None); own = PAVED[f] if f else own
+            cell(g['sq'])['bed'].append([g['ty'] | own << 4, *[cm(list(r.coords)[:-1], g['sq']) for r in (q.exterior, *q.interiors)]])
     # the lines painted on it
     for f in LAYS:
         for e in ALL[f]:

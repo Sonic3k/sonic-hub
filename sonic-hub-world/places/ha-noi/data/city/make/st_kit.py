@@ -295,6 +295,18 @@ def pitq(k, q):
 def pitc(k, q):
     """on Vạn Phúc (4/2017): a ring of concrete a hand's breadth thick, 1.15 m across, red earth in it"""
     n = 20 if q else 9; a = np.arange(n) / n * 2 * np.pi; k.lathe([(.575, 0), (.575, .035), (.565, .045), (.505, .045), (.495, .010)], 'concrete#b4afa4', n, sharp=(1, 2, 3)); soil(k, np.cos(a) * .50, np.sin(a) * .50, .014)
+@shape('pitg', 30, 110)
+def pitg(k, q):
+    """where the old sấu stand on Phan Đình Phùng (1/2017, 6/2022): a long bed of trodden earth, heaped a little toward the trunk, a single row of bricks laid end to end round it, sunk and shifted by the roots, some gone. 2.4 m along the kerb, 1.44 m deep"""
+    g = np.random.default_rng(97); X, Z, w = 1.2, .72, .105
+    for z, l, turn in ((Z, X, 0), (-Z, X, 0), (X, Z - w, 1), (-X, Z - w, 1)):
+        n = round(2 * l / .215) if q else 1; s = 1 if z > 0 else -1
+        for i in range(n):
+            if q and g.random() < .10: continue
+            c, h = -l + 2 * l * (i + .5) / n, .030 + (g.uniform(-.020, .022) if q else 0); d = l / n - (.004 if q else 0); o = g.uniform(-.012, .012) if q else 0; a, b = sorted((z + o, z + o - s * w)); k.box(*((a, 0, c - d, b, h, c + d) if turn else (c - d, 0, a, c + d, h, b)), BRICK[int(g.integers(4))], lm=0, skip='y')
+    if not q: soil(k, [-X + w, X - w, X - w, -X + w], [Z - w, Z - w, -Z + w, -Z + w], .012); return
+    n = 14; a = np.arange(n) / n * 2 * np.pi; rim = np.stack([np.clip(np.cos(a) * 1.45, -1, 1) * (X - w), np.clip(np.sin(a) * 1.45, -1, 1) * (Z - w)], 1); P = [(0, .085, 0)]; [P.append((x * f, y + (g.uniform(-.008, .012) if f < 1 else 0), z * f)) for f, y in ((.5, .058), (1., .008)) for x, z in rim]; P = np.array(P)
+    k.add(P, np.tile((0, 1., 0), (len(P), 1)), np.c_[P[:, 0], P[:, 2]] / 1.2 * .49 + .5, [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)] + [t for i in range(n) for j in [(i + 1) % n] for t in ((1 + i, 1 + j, 1 + n + j), (1 + i, 1 + n + j, 1 + n + i))], 'pic:earth')
 def pigeon(k, q, body, neck, pose=0):
     """a pigeon on the pavement, 30 cm from beak to tail, looking along +z; pose 1: it pecks"""
     n, m = (9, 6) if q else (5, 4); up = .115; hx = (.018, .205, .098) if not pose else (.0, .050, .150); ne = (0, .150, .062) if not pose else (0, .105, .085); legs = 'mt#a8574c'
@@ -348,6 +360,52 @@ def noentry(k, q):
         with k.at(0, y, z, rx=-90): k.disc(r, 0, c, 20 if q else 9)
     disc(2.55, .30, 'pl#b9241f', -.055); k.box(-.21, 2.50, -.062, .21, 2.60, -.058, 'pl#efeeea', lm=0, skip='Z'); disc(1.90, .30, 'pl#1a4a9c', -.055); u = np.array([.707, -.707]); v = np.array([.707, .707]); W_ = 'pl#efeeea'
     Q = lambda L: [k.quad(*[(-p[0], 1.90 + p[1], -.060) for p in q_], W_, lm=0) for q_ in L]; a, b = -u * .19, u * .05; Q([[a + v * .032, a - v * .032, b - v * .032, b + v * .032], [u * .20, b - v * .10, b - v * .001, b + v * .10]]); [k.cyl((0, y, -.053), (0, y, -.04), .30, 'pl#8d9296', n=12) for y in ((2.55, 1.90) if q else ())]
+def pierced(k, q, x0, x1, top, holes, d, mat, sole=None, trim=None):
+    """a wall that stands free, d thick, with round-headed openings through it (from, to, where the arch springs, how much it rises); top: its height, or a function of x. Its front looks to -z"""
+    up = top if callable(top) else (lambda x: top); n = 9 if q else 4; arch = lambda x, h: h[2] + h[3] * math.sqrt(max(0., 1 - ((2 * x - h[0] - h[1]) / (h[1] - h[0])) ** 2)); X = sorted({x0, x1, *[x for h in holes for x in h[0] + (h[1] - h[0]) * (.5 - .5 * np.cos(np.linspace(0, np.pi, n)))], *(np.linspace(x0, x1, 9) if callable(top) else ())})
+    for a, b in zip(X, X[1:]):
+        if b - a < 1e-6: continue
+        h = next((h for h in holes if h[0] - 1e-6 <= a and b <= h[1] + 1e-6), None); y0, y1 = (arch(a, h), arch(b, h)) if h else (0., 0.); f_ = lambda z, s: k.quad(*[(x, y, z) for x, y in (((b, y1), (a, y0), (a, up(a)), (b, up(b))) if s < 0 else ((a, y0), (b, y1), (b, up(b)), (a, up(a))))], mat); f_(-d / 2, -1); f_(d / 2, 1)
+        if h: k.quad((a, y0, d / 2), (a, y0, -d / 2), (b, y1, -d / 2), (b, y1, d / 2), mat)
+        k.quad((a, up(a), d / 2), (b, up(b), d / 2), (b, up(b), -d / 2), (a, up(a), -d / 2), sole or mat)
+        if h and trim and q: o = lambda x, g=.13: (h[0] + h[1]) / 2 + (x - (h[0] + h[1]) / 2) * (1 + 2 * g / (h[1] - h[0])); [k.quad((o(b), y1 + .11 * (y1 > h[2]), z), (b, y1, z), (a, y0, z), (o(a), y0 + .11 * (y0 > h[2]), z), trim, lm=0) for z in (-d / 2 - .012,)]
+    for h in holes: k.quad((h[0], 0, d / 2), (h[0], 0, -d / 2), (h[0], h[2], -d / 2), (h[0], h[2], d / 2), mat); k.quad((h[1], 0, -d / 2), (h[1], 0, d / 2), (h[1], h[2], d / 2), (h[1], h[2], -d / 2), mat)
+    k.quad((x0, 0, -d / 2), (x0, 0, d / 2), (x0, up(x0), d / 2), (x0, up(x0), -d / 2), mat); k.quad((x1, 0, d / 2), (x1, 0, -d / 2), (x1, up(x1), -d / 2), (x1, up(x1), d / 2), mat)
+def ironleaf(k, q, x0, x1, h, z, c): X = np.arange(x0 + .06, x1 - .03, .16 if q else .34); [k.box(x, .08, z - .012, x + .024, h, z + .012, c, lm=0, skip='y') for x in X]; [k.box(x0, y, z - .02, x1, y + .05, z + .02, c, lm=0) for y in (.06, h * .55, h - .05)]
+@shape('arcade', 60, 240)
+def arcade(k, q):
+    """one bay of the white arcade beside the hotel's drive on Đội Cấn: a round arch on slender pillars, a plain wall over it, green behind"""
+    W_ = 'pl#e9e6dc'; pierced(k, q, -1.34, 1.34, 5.3, [(-1.06, 1.06, 2.35, 1.05)], .34, W_, trim='pl#efeeea'); [k.box(s * 1.2 - .17, 0, -.24, s * 1.2 + .17, 2.35, -.16, W_, lm=0) for s in (-1, 1)]; [k.box(s * 1.2 - .21, 2.30, -.27, s * 1.2 + .21, 2.44, -.16, 'pl#efeeea', lm=0) for s in (-1, 1)]; k.box(-1.34, 5.16, -.26, 1.34, 5.32, .26, 'pl#efeeea', lm=0)
+    k.quad((1.3, 0, 1.5), (-1.3, 0, 1.5), (-1.3, 4.9, 1.5), (1.3, 4.9, 1.5), 'pl#33402c', lm=0); q and [k.box(x - .3, 0, .5, x + .32, h, 1.1, 'pl#276a3a', lm=0) for x, h in ((-.7, .8), (.05, .95), (.75, .72))]
+@shape('hotelarch', 70, 300)
+def hotelarch(k, q):
+    """the hotel's white gate: one great arch between two broad pillars under a heavy cornice"""
+    W_ = 'pl#e8e6de'; pierced(k, q, -3.3, 3.3, 5.7, [(-1.75, 1.75, 2.9, 1.7)], .9, W_, trim='pl#eef0f0'); k.box(-3.5, 5.35, -.66, 3.5, 5.75, .66, 'pl#efeeea', lm=0); k.box(-3.42, 5.75, -.55, 3.42, 6.0, .55, W_, lm=0); [k.box(s * 2.5 - .62, 0, -.60, s * 2.5 + .62, .55, .60, 'pl#c9ccca', lm=0) for s in (-1, 1)]
+    q and [k.box(x, 4.93, -.50, x + .30, 5.24, -.46, 'pl#e0c25a', lm=0) for x in np.arange(-2.0, 1.9, .42)]
+@shape('archway', 70, 300)
+def archway(k, q):
+    """the ochre gate of the inspectorate on Đội Cấn: a broad arch between two small ones under a roof of old tiles that rises to a round gable; iron leaves stand open in it"""
+    O = 'pl#d3a24a'; up = lambda x: 4.35 + .75 * max(0., math.cos(min(1., abs(x) / 2.6) * math.pi / 2)) ** 1.3; pierced(k, q, -4.1, 4.1, up, [(-3.45, -2.45, 2.3, .4), (-1.95, 1.95, 2.55, .75), (2.45, 3.45, 2.3, .4)], .62, O, sole='pl#6a3f30', trim='pl#e0c25a'); X = np.linspace(-4.35, 4.35, 13 if q else 7)
+    for a, b in zip(X, X[1:]): ya, yb = up(a) + .02, up(b) + .02; [k.quad((b, yb + .16, 0), (a, ya + .16, 0), (a, ya - .14, s * .72), (b, yb - .14, s * .72), 'pl#6a3f30') if s < 0 else k.quad((a, ya + .16, 0), (b, yb + .16, 0), (b, yb - .14, s * .72), (a, ya - .14, s * .72), 'pl#6a3f30') for s in (-1, 1)]
+    [k.box(x - .24, 0, -.38, x + .24, 4.2, -.30, 'pl#e0c25a', lm=0) for x in (-3.85, -2.2, 2.2, 3.85)]; ironleaf(k, q, -3.45, -2.45, 2.2, 0, 'pl#1c1e20'); ironleaf(k, q, 2.45, 3.45, 2.2, 0, 'pl#1c1e20')
+    if q:
+        with k.at(0, 4.42, -.33, rx=-90): k.disc(.26, 0, 'pl#b5322c', 14); k.disc(.13, .004, 'pl#e0c25a', 5)
+@shape('brickgate', 70, 300)
+def brickgate(k, q):
+    """La Thành's gate on Đội Cấn: walls the red of old brick with an arched door in each, two tall posts between them, and the way in open"""
+    B, Y = 'pl#6d3431', 'pl#d3a24a'
+    for s in (-1, 1):
+        a, b = sorted((s * 3.35, s * 6.2)); c = (a + b) / 2; pierced(k, q, a, b, 2.95, [(c - .52, c + .52, 1.95, .55)], .36, B, trim=Y); k.box(a - .05, 2.92, -.30, b + .05, 3.04, .30, 'pl#7a4a38', lm=0); ironleaf(k, q, c - .52, c + .52, 2.2, .1, 'pl#1c1e20')
+        k.box(s * 2.7 - .62, 0, -.55, s * 2.7 + .62, 5.0, .55, B); k.box(s * 2.7 - .74, 5.0, -.67, s * 2.7 + .74, 5.22, .67, 'pl#8c5140', lm=0); k.box(s * 2.7 - .5, 5.22, -.43, s * 2.7 + .5, 5.5, .43, B, lm=0)
+        q and k.box(s * 2.7 - .36, 1.5, -.575, s * 2.7 + .36, 2.0, -.55, 'pl#e6e2d6', lm=0)
+@shape('xing', 40, 180)
+def xing(k, q):
+    """before a crossing without lights: a post in red and white, on it the blue square with a white triangle and somebody who walks (looking to -z: at whoever comes)"""
+    n = 8 if q else 4; Y = np.linspace(0, 2.75, 9); [k.cyl((0, a, 0), (0, b, 0), .042, 'pl#c4342e' if i % 2 else 'pl#e6e4de', n=n, caps=False) for i, (a, b) in enumerate(zip(Y[:-1], Y[1:]))]
+    k.box(-.31, 2.12, -.058, .31, 2.74, -.044, 'pl#17489c', lm=0); W_, D_ = 'pl#efeeea', 'pl#1c1e20'; y = 2.43; k.quad((.255, y - .22, -.061), (-.255, y - .22, -.061), (-.004, y + .225, -.061), (.004, y + .225, -.061), W_, lm=0)
+    if q:
+        L = lambda a, b, w: (lambda u: k.quad(*[(-p[0], y + p[1], -.064) for p in (np.array(a) + u, np.array(a) - u, np.array(b) - u, np.array(b) + u)], D_, lm=0))(np.array([-(b[1] - a[1]), b[0] - a[0]]) / math.hypot(b[0] - a[0], b[1] - a[1]) * w / 2)
+        L((.0, -.05), (.012, .05), .045); L((.0, -.05), (-.06, -.19), .028); L((.004, -.05), (.07, -.18), .028); L((.01, .035), (-.055, -.03), .02); L((.012, .035), (.075, -.02), .02); L((.004, .072), (.026, .072), .036)
 @shape('barriers', 34, 170)
 def barriers(k, q):
     """what stands round the foot of a mast in the middle of a crossing: blocks of concrete painted white, a blue board with an arrow on each, seven of them in a ring"""
