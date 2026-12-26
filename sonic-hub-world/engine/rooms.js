@@ -22,14 +22,16 @@ export function daylight(SKY, at, north) {
       room(x, y, z) → which room a spot is in, by the names in the light's files · solids: { all: boxes, <phase>: boxes }, each [x0, y0, z0, x1, y1, z1]
       dots(phase, ctx) → { id: [x, y, z, r] } · way: the dot that lets him out when he came in through a door of a world (its name in dots: 'cua')
       more({ scene, shared, ctx, renderer, phase, set }) → { setHour, tick(dt, clock, cam), ready, dispose, touch } : what the place adds itself
+      parts(x, z, y) → the number of the part of the house a spot belongs to, seen(room) → the numbers of the parts that can be seen from that room: the rest is not drawn while one is there (a house of several floors); sight(x, y, z) → a name for `seen` where the room's own says too little, half way up a stair
+      between(x, y, z) → [room, room, how far from the one toward the other] or null: on a stair that climbs from a dim landing to a bright one the eye is somewhere between the two
       speed: how fast the eye gets used to another room · dim(room, hour, phase) → how much of the light it takes there after all (1: as the light's files say) */
 export function rooms(o) {
-  const setOf = o.set || (p => p), base = filesOf(o.id), box = ([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }); let kept = null;      // (kept: a set fetched ahead of a visit)
+  const setOf = o.set || (p => p), base = filesOf(o.id), box = ([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 }), cut = o.parts ? { rooms: o.parts, whole: o.whole } : {}, all = Array(64).fill(true); let kept = null;      // (kept: a set fetched ahead of a visit)
   return {
-    ahead({ hour, phase }) { const id = setOf(phase || o.first); if (kept && (kept.id !== id || kept.hour !== hour)) { kept.g.dispose(); kept = null; } if (!kept) kept = { id, hour, g: glow(base, id, { hour, quiet: true }) }; },
+    ahead({ hour, phase }) { const id = setOf(phase || o.first); if (kept && (kept.id !== id || kept.hour !== hour)) { kept.g.dispose(); kept = null; } if (!kept) kept = { id, hour, g: glow(base, id, { hour, quiet: true, ...cut }) }; },
     build({ scene, shared, ctx, renderer, phase }) {
-      const ph = phase || o.first, id = setOf(ph); let hour = ctx.hour, gone = false, stands = false, stale = false, eye = 1, seenBy = null;
-      const g = kept && kept.id === id ? kept.g : glow(base, id, { hour, quiet: true }); if (kept && kept.g === g) kept = null; g.group.visible = false; scene.add(g.group); film(renderer, true);
+      const ph = phase || o.first, id = setOf(ph); let hour = ctx.hour, gone = false, stands = false, stale = false, eye = 1, seenBy = null, at = null;
+      const g = kept && kept.id === id ? kept.g : glow(base, id, { hour, quiet: true, ...cut }); if (kept && kept.g === g) kept = null; g.group.visible = false; scene.add(g.group); film(renderer, true);
       shared.solids.push(...(o.solids.all || []).map(box), ...(o.solids[id] || []).map(box));
       for (const [k, [x, y, z, r]] of Object.entries(o.dots(ph, ctx))) ctx.hot.push({ id: k === (o.way || 'cua') && ctx.entered ? 'ra-ngoai' : k, pos: [x, y, z], r });
       const own = o.more ? o.more({ scene, shared, ctx, renderer, phase: ph, set: g }) || {} : {};
@@ -37,9 +39,9 @@ export function rooms(o) {
       let seen = show(); const d = new THREE.Vector3(), was = new THREE.Vector3(1e9, 0, 0), white = new THREE.Vector3(1, 1, 1);
       /** how open the eye is where he stands and looks: each room toward each wind, as the hour's light says, and what it takes for white there; it takes a moment to get used to another room */
       function open(dt, cam) {
-        const all = g.eyes, e = all && all[o.room(cam.position.x, cam.position.y, cam.position.z)]; if (!e) return; if (all !== seenBy) { seenBy = all; was.x = 1e9; }
+        const all = g.eyes, { x: X, y: Y, z: Z } = cam.position, here = o.room(X, Y, Z), two = all && o.between && o.between(X, Y, Z), e = two && all[two[0]] && all[two[1]] ? all[two[0]].map((v, i) => v ** (1 - two[2]) * all[two[1]][i] ** two[2]) : all && all[here]; if (!e) return; if (all !== seenBy) { seenBy = all; was.x = 1e9; }
         cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0));
-        const jump = was.distanceTo(cam.position) > 0.6, soon = 1 - Math.exp(-dt * (o.speed || 2.2)); eye = jump ? k : eye * Math.pow(k / eye, soon); const [r, v, b] = (g.whites || {})[o.room(cam.position.x, cam.position.y, cam.position.z)] || [1, 1, 1]; white.set(r, v, b); if (jump) WHITE.value.copy(white); else WHITE.value.lerp(white, soon); was.copy(cam.position); renderer.toneMappingExposure = o.dim ? eye * o.dim(o.room(cam.position.x, cam.position.y, cam.position.z), hour, ph) : eye;
+        const jump = was.distanceTo(cam.position) > 0.6, soon = 1 - Math.exp(-dt * (o.speed || 2.2)); eye = jump ? k : eye * Math.pow(k / eye, soon); const [r, v, b] = (g.whites || {})[here] || [1, 1, 1]; white.set(r, v, b); if (jump) WHITE.value.copy(white); else WHITE.value.lerp(white, soon); was.copy(cam.position); renderer.toneMappingExposure = o.dim ? eye * o.dim(o.room(cam.position.x, cam.position.y, cam.position.z), hour, ph) : eye;
       }
       return {
         loaded: seen, get waiting() { return !stands; }, get set() { return g; },
@@ -48,7 +50,8 @@ export function rooms(o) {
         touch: (k, x) => (own.touch ? own.touch(k, x) : undefined),
         animate(dt, clock, cam) {
           film(renderer, !scene.userData.look); if (!stands) return; g.tick(dt); if (own.tick) own.tick(dt, clock, cam);
-          if (stale && cam) { stale = false; g.mirror(renderer, scene, scene.children.filter(c => c.isSprite || (c.isMesh && c.renderOrder >= 19))); }
+          if (stale && cam) { stale = false; if (o.parts) { g.rooms(all); at = null; } g.mirror(renderer, scene, scene.children.filter(c => c.isSprite || (c.isMesh && c.renderOrder >= 19))); }
+          if (cam && o.parts) { const r = (o.sight || o.room)(cam.position.x, cam.position.y, cam.position.z); if (r !== at) { at = r; const on = []; for (const n of o.seen(r)) on[n] = true; g.rooms(on); } }
           if (cam) open(dt, cam);
         },
         dispose() { gone = true; WHITE.value.set(1, 1, 1); if (!ctx.entered) film(renderer, false); if (own.dispose) own.dispose(); g.dispose(); },

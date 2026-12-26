@@ -6,17 +6,18 @@ region's metres (`places/ha-noi`), the street at y = −13.4.
 
 ## The six times, and the pictures each rests on
 
-All of them his own, from the family's albums in Sonic Hub; they are named by their day here, and none is kept in this repository.
+All of them his own, from the family's albums in Sonic Hub; they are named by their day here, and none is kept in this repository. On 12/2/2023 there are two films
+as well, in which the camera goes through every room.
 
 | Time | Days with pictures | What they show |
 |---|---|---|
 | Before they bought it (not drawn; used to measure) | 22/5/2013 | the seller's sofa, kitchen, altar wall, wardrobe, front door |
-| `trong`, the day of the keys | 20/8/2013 | the empty hall from both ends, the slatted screen, the seller's curtains, the floor, the balcony's stone wall |
-| `moi`, just moved in | 19/11/2013; 23, 31/1 and 2/2/2014 (Tết) | the green walls, the new sofa and low table, striped blinds, the first flowers, the fairy lights, rug and seats |
-| `he14`, summer 2014 | 4, 13, 14, 19, 25/7; 8/8; 12/9/2014 | every room, the garden balcony from both sides, the piano, the television, the city by night |
-| `n16`, 2015–2016 | 10/3, 27/6, 14 and 31/12/2015; 9/1, 25/9/2016 | the painting of lotuses, the carved wood on the bar, the shelves by the door, the meal spread on the floor |
-| `n19`, after the works of 1/2017 | 9/1, 12/11/2017; 13/3/2019 | the niche and boarded back in place of the screen, the two openwork lotus panels, the altar's nook, the tall unit in place of the bar, the landscape |
-| `n23`, moving out | 12 and 25/2/2023 | what was left standing, the boxes, the bare walls |
+| `trong`, the day of the keys | 20/8/2013 | the empty hall from both ends, the slatted screen, the seller's curtains, doors still white, the floor, the balcony's stone wall |
+| `moi`, just moved in | 19/11/2013; 23, 31/1 and 2/2/2014 (Tết) | the green walls, the new sofa and low table, striped blinds, the first flowers, the fairy lights, rug and seats. The living room is laid out as in the two pictures of the evening of 2/2/2014 |
+| `he14`, summer 2014 | 4, 13, 14, 19, 25/7; 8/8; 12/9/2014 | every room, the garden balcony from both sides, the piano, the television, the city by night. The rooms are laid out as on the evening of 4/7, down to what lay on the tables; the living room's blind, let down that evening, is down only at the evening hour |
+| `n16`, 2015–2016 | 10/3, 27/6, 14 and 31/12/2015; 9/1, 25/9/2016 | the painting of lotuses, the carved wood on the bar, the shelves by the door, the meal spread on the floor, the balcony behind it; the kitchen's side of the bar from the two pictures of 10/3/2015 |
+| `n19`, after the works of 1/2017 | 9/1, 12/11/2017; 13/3/2019; the films of 12/2/2023 | the boarded back in place of the screen, the altar's nook, the tall cupboard in place of the bar, the landscape, the evening with guests; the shapes of all that was built in 2017 from the films |
+| `n23`, swept out | 12/2/2023: two films and seven photographs | the furniture left where it stood, nothing else. (One picture more of 25/2/2023, with the woodwork being taken down, is not drawn) |
 
 ## How the flat was measured
 
@@ -24,13 +25,45 @@ All of them his own, from the family's albums in Sonic Hub; they are named by th
   the inner doors come out at 2.08 m, which is what such doors are.
 - Twenty photographs were placed in it: the turn of each camera from the straight lines it sees, its place from corners seen in several pictures. What was read off
   them lies within two or three centimetres of what is drawn; `data/make/nhplan.py` holds the numbers. The bedrooms, seen in fewer pictures, are good to about three per cent.
-- Furniture and small things were drawn after the photographs, seen from the photographs' own places beside them until the two agreed. Pictures on walls are
-  drawn anew in their manner, not copied; the television shows a stage of its own invention; no face, name or number from the photographs is in it.
+- Some seventy frames of the two films were placed in it too, each from corners of the flat already known (they come out within one to five points of a frame 1280 high). From them come the doors and the
+  boards round them, the bathroom with its tiles, the kitchen's ceiling, the parents' room, its passage and its wardrobe, the bedrooms' height (3.05 m, more than the hall's 2.56), and all that was built in 2017:
+  the television's wall with the openings of its leaf board traced one by one, the tall cupboard, the wall and the board before the altar, the altar itself.
+- The floor was laid flat out of six of those frames: boards 10 by 81 cm along the hall's depth, each board's end a fifth of its length on from its neighbour's. Its grain is a photograph of the floor itself.
+  The veneer of the corner room's wall is one sheet of it, laid flat out of the film.
+- Furniture and small things were drawn after the photographs. Then the outline of everything that is built was laid over each photograph, and over frames of the film, from the place it was taken from, and what did
+  not lie on its own picture was measured again and moved until it did: in the pictures of 4/7 and 19/7/2014 walls, windows, furniture and most small things lie within a finger's breadth of themselves.
+- Frames of the film that had leaned on too few points (the hall seen from the front door, both small bedrooms) were placed again from corners the photographs had settled in the meantime. What came of it: the wall beside
+  the front door stands 20 cm nearer to the altar than first drawn; the second room's window, a beam along its wall, the air conditioners, their channels, sockets and the wardrobe left behind have their own places; the sofa stood
+  in another place each time it was photographed (19/11/2013, 4/7/2014, 25/9/2016, 13/3/2019, 12/2/2023: up to 20 cm along the wall, 20 cm out from it), its arm by the door shoved apart from its seat in 2014 and 2019. The three padded squares of that arm are the three leather stools: where the stools
+  stand about, the arm is hollow.
+- The kitchen was measured once more from the photographs of 4/7/2014 and 25/9/2016 and six frames of the film of 12/2/2023 together, every edge of its cupboards free to move: it settled to one or two centimetres.
+  The wall cupboards hang 3 to 5 cm lower than first drawn, the counters are 64 to 66 cm deep, the sink has a wide basin and a narrow one, the hood is a slim one with a sloping face. Two sharp pictures of 10/3/2015, one
+  of them through a long lens from the balcony's side, were then laid over it: cupboards, doors and sockets agree within a finger's breadth. What did not was set right, each from two pictures taken from different sides: the sink is 84 cm
+  long and its wide basin runs on into the corner, the taps stand on its back ledge, the hob is 8 cm nearer to the bar, the board over the sink's doors 4 cm deeper; and what had been left out was added: a narrow cupboard before the pillar with the
+  stone running on over it, the tiles on the pillar's side, the hood's grille and visor of glass, the low cupboards and the open niche on the bar's kitchen side. The film and the picture of 25/9/2016, asked again, say the same. The floor's slabs are 60 cm (the film
+  laid out flat); the boards end 15 cm nearer the cupboards from 1/2017 on than in 2014.
+  Its small lamps burn whiter than the hidden tubes of the hall (the evenings of 4/7/2014 and 10/3/2015).
+- The camera of the meal's picture (25/9/2016) had been put half a metre from its place, for want of near points. Placed again from the front door, the bar and the television's bench it agrees with the other picture of that day,
+  and what had been read off it was read again: the sofa, the carved Di Lặc and all that stood on the bar, the stools, the chest by the door, each dish on the cloth. The refrigerator in it is the silver one of 2014.
+- A third picture of that day takes in the whole hall from the kitchen's side. Its camera was set from what does not move (the doors' leaves slide); it is good to about ten centimetres at the far end. From it: the low table pushed against the
+  balcony's doors with a tray, a plate and the remote controls on it, a standing fan, orchids beside the television, one blind let down, and what grew and stood on the garden balcony that autumn.
+- The glass doors to the balconies were measured from the pictures of 19/11/2013, 2/2 and 4/7/2014: frames 9 to 10 cm wide, a moulded step at their foot, and in each picture its own leaves standing open.
+- The evening of 2/2/2014 (Tết) has two pictures from two sides. Solved together they give the sofa, the low table and all that lay on it, the rug and the leather stools to a few centimetres. The rug's leaves were traced from the picture laid flat.
+- The balcony of 9/1/2017 has a picture of its own; the time after 2017 has its flowers.
+- The corner room rests on a photograph of the evening of 4/7/2014, taken without a flash: the room's own lamp was on. The bed, the quilt folded at its head, the clothes, the desk and the air cooler stand where the corners read
+  off that picture put them. The lamp by the front door is smaller than the other two and hangs 13 cm off the middle of its recess (4/7/2014, 25/9/2016).
+- The parents' room rests on two photographs of 4/7/2014 for its places (the film goes by its desk too close to tell), on the film for its shapes: the surround of the bed with its corner niches, the bed's head, the desk's
+  fronts, the folding mattress. Its passage is 1.17 m wide, its desk 2.37 m long, four shallow recesses are let into its low ceiling. Pictures on walls are drawn anew in their manner, not copied; the television shows a stage of its own invention; no face, name or number from the photographs is in it.
 - Which way it looks (the light!) is the tower's own bearing, from the map and from the street pictures.
-- The woods' and the floor's colours were weighed against sixteen of the photographs at once: the page drawn from where each was taken, wood by wood, each photograph's white taken out first.
+- Colours were weighed thing by thing: the page drawn from where a frame or a photograph was taken, each pixel's thing known from the shapes, its light in the one against the other, each picture's own exposure
+  and white taken out first.
 
-**Guessed**: the bathroom beyond its door, the walk-in closet's far side, the hallway outside, the kitchen's cupboards inside; what stood in a corner no picture of that time shows is as the nearest
-other time has it. Its floor is drawn 31 m over the street. The piano is drawn as the one of the flat at Vạn Bảo, which it is like in the pictures.
+**Guessed**: the hallway outside; the refrigerator and what stood on the kitchen's counters after 1/2017; the front of the low chest behind the television's back, of which the film shows the top; the bathroom and the parents' passage before 2023 are as they were in 2023; the bedrooms from 2017 to 2022; when the lotus board that stood at
+the end of the television's wall on 9/1/2017 gave place to the leaf board of 2023 (the time after 2017 has the leaf board). What stood in a corner no picture of that time shows is as the nearest other time has it. Its floor is drawn 31 m over the street. In the parents' room the half of the bed's surround toward the door is drawn as the other half, and the wardrobe carried on to it from where the picture ends; of the
+bookcase beside the piano only an edge shows; the hidden tubes are drawn where such tubes lie. That the raw patch on the kitchen cupboard's side is left from the cupboard over the refrigerator, which was gone by
+2014, is read from its shape. The piano is measured from the photograph of 19/7/2014. What stands on the bar's kitchen side in 2015–2016 is of 10/3/2015, the rest of
+that time of 25/9/2016. Both films of 12/2/2023 were taken by day: which lamps burn on its evening is a guess. That the
+lamps of the two small bedrooms burn on every other evening too is another.
 
 ## The lane, the gate and the court
 

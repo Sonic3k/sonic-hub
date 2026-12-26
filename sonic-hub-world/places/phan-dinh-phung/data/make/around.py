@@ -1,5 +1,5 @@
 """What stands round the school and shows from its windows and its yard: the neighbour school to the north, the houses across Cửa Bắc and behind the east house, the citadel's trees to the south. Fronts drawn (facs), not anybody's"""
-from sk import *; from nhaa import pic, frame, slope, X0, X1, ZN; import json, os
+from sk import *; from nhaa import pic, frame, slope, X0, X1, ZN; import json, os, math
 FN = 10; FW = 4.2
 def house(k, x, z, ry, w, h, d, i, lm=3, side='gflat'):
     """a tube house: its front a picture (number i), its sides plain; x, z: the middle of its front, which looks along +z turned by ry"""
@@ -34,10 +34,15 @@ def houses(k):
     for x in np.arange(-60, -26, 5.): house(k, x, -34, 0, 5, 13.4, 9, int(r.integers(FN)))
 def street(k):
     """Cửa Bắc itself, a strip of it: pavement, kerb, asphalt"""
-    k.panel((-10.0, -.14, 128), (1, 0, 0), (0, 0, -1), 2.9, 170, 'pave', lm=3) if False else k.panel((-12.0, .0, 128), (1, 0, 0), (0, 0, -1), 4.8, 170, 'pave', lm=4); k.box(-12.15, -.14, -42, -12.0, .0, 128, 'kerb', skip='yzZ', lm=3); k.panel((-19.0, -.14, 128), (1, 0, 0), (0, 0, -1), 6.9, 170, 'asph', lm=3); k.box(-19.15, -.14, -42, -19.0, 0, 128, 'kerb', skip='yzZ', lm=2); k.panel((-21.6, 0, 128), (1, 0, 0), (0, 0, -1), 2.5, 170, 'pave', lm=3)
+    k.panel((-10.0, -.14, 128), (1, 0, 0), (0, 0, -1), 2.9, 170, 'pave', lm=3) if False else k.panel((-12.0, -.004, 128), (1, 0, 0), (0, 0, -1), 4.8, 170, 'pave', lm=4); k.box(-12.15, -.14, -42, -12.0, .0, 128, 'kerb', skip='yzZ', lm=3); k.panel((-19.0, -.14, 128), (1, 0, 0), (0, 0, -1), 6.9, 170, 'asph', lm=3); k.box(-19.15, -.14, -42, -19.0, 0, 128, 'kerb', skip='yzZ', lm=2); k.panel((-21.6, 0, 128), (1, 0, 0), (0, 0, -1), 2.5, 170, 'pave', lm=3)
 def south(k):
-    """toward Phan Đình Phùng: bare ground, the trees of the pavement, over them the citadel's"""
-    import yard; k.panel((-7.2, -.02, 122.), (1, 0, 0), (0, 0, -1), 102, 58, 'earth', lm=3); r = np.random.default_rng(12); P, N = [], []; import plants
-    for i in range(26):                                                  # a far bank of leaves
-        x = -60 + i * 7.4 + r.uniform(-2, 2); z = r.uniform(134, 150); h = r.uniform(13, 20); k.tube([(x, 0, z), (x + r.uniform(-1, 1), h * .5, z)], .35, 'bark', n=5, caps=False); p, d = plants.blob(r, 54, (x, h * .72, z), (5.8, h * .30, 5.)); P.append(p); N.append(d)
-    plants.cards(k, np.concatenate(P), np.concatenate(N), 3.2, 'broad', r, '#dfe6cf')
+    """toward Phan Đình Phùng: bare ground, the road beyond the wall, on its far side the citadel's yellow wall with rails on it and a bank of old trees behind"""
+    import yard, plants; k.panel((-7.2, -.03, 112.), (1, 0, 0), (0, 0, -1), 102, 48, 'earth', lm=3); r = np.random.default_rng(12); P, N, C = [], [], []
+    k.panel((-60, -.02, 115.6), (1, 0, 0), (0, 0, -1), 190, 5.0, 'pave', lm=1.5); k.panel((-60, -.14, 126.4), (1, 0, 0), (0, 0, -1), 190, 10.8, 'asph', lm=1.2); k.panel((-60, -.02, 131.6), (1, 0, 0), (0, 0, -1), 190, 5.2, 'pave', lm=1.2); [k.box(-60, -.14, z, 130, -.01, z + .16, 'kerb', skip='yxX', lm=1) for z in (115.5, 126.3)]
+    k.box(-60, 0, 131.6, 130, 1.5, 131.8, 'oldyel', skip='yxXZ', lm=2); k.box(-60, 1.5, 131.55, 130, 1.6, 131.85, 'grey', skip='xXZ', lm=0)
+    for x in np.arange(-58, 128, 3.2): k.box(x - .16, 0, 131.5, x + .16, 2.7, 131.9, 'oldyel', skip='yZ', lm=1); [k.box(x + .42 + j * .60, 1.6, 131.68, x + .455 + j * .60, 2.5, 131.70, 'mt#3a3d3c', skip='yYZ', lm=0) for j in range(5)] if -20 < x < 96 else None; k.box(x + .16, 2.36, 131.67, x + 3.04, 2.40, 131.71, 'mt#3a3d3c', skip='xXZ', lm=0)
+    for i in range(30):                                                  # a far bank of leaves, each crown on its trunk
+        x = -62 + i * 6.6 + r.uniform(-2, 2); z = r.uniform(135, 150); h = r.uniform(13, 20); t = np.array([x + r.uniform(-.8, .8), h * .42, z]); k.tube([(x, 0, z), tuple((np.array([x, 0, z]) + t) / 2 + r.normal(0, .2, 3) * [1, 0, 1]), tuple(t)], [.42, .34, .28], 'bark', n=6, caps=False)
+        for j in range(5): a = j * 1.257 + r.uniform(-.4, .4); e = t + [math.cos(a) * r.uniform(2.4, 4.4), h * r.uniform(.16, .36), math.sin(a) * r.uniform(2., 3.4)]; k.tube([tuple(t - [0, .3, 0]), tuple((t + e) / 2 + [0, .5, 0]), tuple(e)], [.17, .11, .05], 'bark', n=4, caps=False); C.append((*e, r.uniform(3.6, 5.2))); C.append((*(e + [r.normal(0, .8), r.uniform(-2.2, 2.4), r.normal(0, .8)]), r.uniform(3.2, 4.8)))
+        p, d = plants.blob(r, 34, (x, h * .72, z), (5.6, h * .30, 5.)); P.append(p); N.append(d)
+    plants.cards(k, np.concatenate(P), np.concatenate(N), 3.0, 'broad', r, '#dfe6cf'); yard.mass(k, C, r, '#dfe6cf')

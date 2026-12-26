@@ -47,6 +47,7 @@ class Place:
             if names[mi] not in ids:
                 e = {k: v for k, v in d.items() if k in ('map', 'nmap', 'rmap', 'emap', 'tile', 'rough', 'metal', 'nk', 'alpha', 'opacity', 'two', 'lamp', 'shine', 'sway', 'clamp', 'offset', 'depth', 'dyn')}; e['id'] = names[mi]; e['color'] = [round(float(x), 4) for x in lin(d.get('color', '#ffffff'))]
                 if d.get('twin'): e.pop('two', None)                                                       # (both its faces are in the shapes: drawn two-sided as well they would fight for one depth)
+                if d.get('even'): e['even'] = True                                                          # (its light is read round about as well: engine/glow.js, GLOW_EVEN)
                 if 'emi' in d: e['emi'] = [round(float(x), 4) for x in np.array(d['emi'], float)]
                 if (m['K'][vs] != 1).any(): e['tint'] = True
                 ids[names[mi]] = len(mats); mats.append(e)

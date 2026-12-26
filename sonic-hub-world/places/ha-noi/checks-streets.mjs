@@ -8,7 +8,7 @@ import fs from 'fs';
 import zlib from 'zlib';
 
 const here = f => new URL(f, import.meta.url), CITY = './world/city/', rd = f => JSON.parse(fs.readFileSync(here(f))), GROUND = -13.4;
-const CEIL = { calls: 340, tris: 1.15e6, kit: 8e6, all: 18e6, block: 1.2e5 }, SMALL = { calls: 230, tris: 8e5 };      // (what a frame on a street may cost, on a wide screen and on a telephone, both at the mouth of alley 34, where most is to be seen; what the kit, the whole city and one file of squares may weigh)
+const CEIL = { calls: 340, tris: 1.15e6, kit: 8.4e6, all: 18e6, block: 1.2e5 }, SMALL = { calls: 230, tris: 8e5 };      // (what a frame on a street may cost, on a wide screen and on a telephone, both at the mouth of alley 34, where most is to be seen; what the kit, the whole city and one file of squares may weigh: the kit has in it what is written down of the streets read off pictures, some thirty kilobytes a long street)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.region === 'ha-noi' && p.id !== 'van-bao-507');
 
@@ -59,7 +59,7 @@ const stand = (page, x, z, a, r = 300) => page.evaluate(async ([x, z, a, r]) => 
     for (const [x, z] of way) { let d = 1e9; for (let n = 0; n < 900; n++) { const q = k.at(); d = Math.hypot(x - q[0], z - q[2]); if (d < 0.5) break; if (n % 8 === 0) { key('keyup'); k.setPose(q[0], q[1], q[2], Math.atan2(x - q[0], -(z - q[2])) * 180 / Math.PI, -4); key('keydown'); } W.step(0.03); feet.push(k.feet); if (n % 40 === 0) { names.add(document.getElementById('street').textContent); await new Promise(r => setTimeout(r, 0)); } } key('keyup'); last = [+k.at()[0].toFixed(1), +k.at()[2].toFixed(1), +d.toFixed(2)]; if (d > 1) break; }
     let step = 0; for (let i = 1; i < feet.length; i++) step = Math.max(step, Math.abs(feet[i] - feet[i - 1])); return { to: way.length && way[way.length - 1].map(v => +v.toFixed(1)), last, low: Math.min(...feet), high: Math.max(...feet), step, names: [...names] };
   });
-  ok('he walks out of the estate and on down Phố Vạn Bảo, no step in the ground, nothing in the way', walk.last && walk.last[2] < 1 && walk.last[1] > 150 && walk.low >= GROUND - 0.02 && walk.high <= GROUND + 0.2 && walk.names.some(n => /Vạn Bảo/.test(n)), JSON.stringify(walk));
+  ok('he walks out of the estate and on down Phố Vạn Bảo, which falls more than half a metre toward Vạn Phúc: no step in the ground, nothing in the way', walk.last && walk.last[2] < 1 && walk.last[1] > 150 && walk.low >= GROUND - 0.8 && walk.high <= GROUND + 0.2 && walk.step < 0.17 && walk.names.some(n => /Vạn Bảo/.test(n)), JSON.stringify(walk));
 
   /* fast */
   const ride = await page.evaluate(async () => {

@@ -23,7 +23,7 @@ sonic-hub-world/
   places/
     van-bao-507/         flat 507, the family home at 32 Vạn Bảo, 2005–2013 (the first place; also entered from the world of the estate)
     ha-noi/              the housing estate at 32 Vạn Bảo as a world walked on foot: gallery, stair, yard, lane, and the streets of the city round it, as of June 2013; Hồ Gươm and its streets, Văn Miếu and what is round it from 2000 to 2018, four more streets year by year, 2000–2017
-    phan-dinh-phung/     the Phan Đình Phùng high school, 2005–2012: yard, arcade, stairs, corridor, room 14 (entered from the world of Hà Nội, by its gate on Cửa Bắc)
+    phan-dinh-phung/     the Phan Đình Phùng high school, 2005–2012: yard, the bicycles' yard, arcade, stairs, corridor, room 14 (entered from the world of Hà Nội, by its gate on Cửa Bắc)
     fpt-detech/          the FPT University at toà nhà Detech from inside, 2008–2012: hall, corridor, classrooms, canteen (also entered from the world of Hà Nội)
     nha-ba-ngoai/        the grandmother's house behind the shops on Cầu Gỗ, 1993–2018 (entered from the street)
     cung-thieu-nhi/      in the Children's Palace: the stair, the corridor, a drawing room, a room for table tennis, 1999–2014 (entered from its terrace)
@@ -953,7 +953,8 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
 |---|---|
 | `engine/city/city.js` | the city: squares of 200 m round whoever walks there (`reach` 620 m), one material for all houses from afar, the parts of the kit as they are built within `nearReach` (34 m) of the eye, in cells of 20 m that come and go through a sieve of dots, the ground and the water, the eye's rule (`eyeAt`). It knows no town: the region hands in its rules and hours |
 | `engine/city/work.js` | in a Worker: a square's numbers → houses, ground, light, where one may walk |
-| `engine/city/trees.js`, `shade.js`, `things.js`, `belt.js` | the trees: near by each in its own shape, from 46 m on a picture of it from the side, both with the light its crown lets through to each of its points; the shade they throw on streets and walls; poles and wires; the city beyond the squares (blocks of 50 m, towers) and the tower cranes over what was going up |
+| `engine/city/relief.js` | the heights of the ground, where it was measured to be other than flat: a net of two levels (over and under a wall) that lifts the squares' shapes as they are made and, in every vertex shader, whatever is set out by the thousand (`onGround`) |
+| `engine/city/trees.js`, `shade.js`, `things.js`, `belt.js` | the trees: near by each in its own shape and with the bark of its kind, from 46 m on a picture of it from the side, both with the light its crown lets through to each of its points; the shade they throw on streets and walls; poles, lamps (one lot of a sort for all the squares, in full only near by) and wires; the city beyond the squares (blocks of 50 m, towers) and the tower cranes over what was going up |
 | `engine/city/street.js` | what stands and is painted on the streets: names on their plates, house numbers, crossings, traffic lights, bus stops, hedges and railings, tea stalls, pots, bins, people who sit, stand and walk. Five draw calls in all. `ahead(x, z, heading)`: the light before whoever drives there |
 | `engine/city/traffic.js` | what goes by: motorbikes above all, bicycles, cars, buses, each choosing its way at every junction, keeping clear of the others and of him, stopping at the lights; and the motorbikes parked before the shops. Up to 420, two draw calls |
 | `engine/city/building.js`, `walknet.js`, `water.js`, `shapes.js` | a building of its own on its plot, the net he walks on in it, its still water (below); shapes written beforehand and lit by the city |
@@ -966,6 +967,11 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
   morning's sun and the evening's reach it, the street lamps. The hour's colours are uniforms, in the scale of the estate's traced light, and the few
   numbers in `lightOf` were fitted to it (`data/city/make/lightfit.py`), so that the one runs on into the other. In the evening the open shops throw
   their light on the pavement (`spillOf`).
+- **The eye down in the street.** The page's camera balances its white and opens itself as a camera would: under a blue sky alone, in the shade, a part of the blue is taken out again (`place.js`: `SHADE`), and before the estate,
+  whose light is traced and falls off steeply under the trees and the roofs of its yard, the eye sees further into the shade (`engine/glow.js`: `LIFT`, `place.js`: `DIM`). Upstairs both are as the films of 2013 have them.
+- **Two roads side by side.** Kim Mã between Núi Trúc and Liễu Giai is two roads on two levels, each with traffic both ways, a wall between them (`data/city/make/relief.py`; `work.js`: `stepped`, `settled`; the traffic's own lanes there: `go` in
+  `data/city/drawn/README.md`). Its ground is cut only where it bends: a piece is halved until none of its edges leaves the measured heights by more than a centimetre; what lies on it a hair's breadth higher
+  (kerbstones, lines) is drawn a little nearer to the eye than it is (`city.js`: `over`). One goes from the one to the other by the stairs in the wall (`city.js`: `onSteps`).
 - **The estate's ground** is left out of the squares (`HOLD`; the alleys to nhà 222C and a stretch of Vạn Bảo to the south are given up as the page starts: `PLOT`, `SOUTH`); what the estate had drawn beyond it only to fill the view (the node `ring` of the set
   `far`) goes once the streets round it stand. Flat 507, inside, keeps it: it fetches no street.
 - **Walking**: wherever the map has a street, an alley or a square; the net of half metres comes with each square (`walk`); stalls, pots and parked motorbikes close
@@ -973,9 +979,9 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
   (`zones.find`, `names.json`: no tones needed) and lists the region's places at every date (`stands` in the atlas): when he was there is said beside each.
 - **By night** the shops of trades that shut early are shut (`rules.js: shutters`, a part's `late`): the squares are laid again when the evening comes or goes. The lamps of the streets
   shine into the estate's ground too, and the estate's three lamps onto the houses beside it (`data/city/make/seam.py`, `LAMPS` in `streets.js`).
-- **Trees** (`data/city/make/trees/`): nineteen kinds, two or three of each: a trunk that parts into boughs, some fifteen lumps of leaves, each a dark mass under sprays drawn leaf by leaf at their true size. Every point carries how much of the sky it sees and, in four
+- **Trees** (`data/city/make/trees/`): twenty kinds, two or three of each: a trunk that parts into boughs, in the bark of its kind (`trees-bark.webp`, drawn by `make/barks.py`; `barks` in `trees.json` says which, and its mean colour), some fifteen lumps of leaves, each a dark mass under sprays drawn leaf by leaf at their true size. Every point carries how much of the sky it sees and, in four
   numbers, how much gets through to it from any side (`vis`); so the crown is bright toward the sun of the hour and dark within, whatever way that tree was turned. Leaves cover as much of a dot as there is of them in it (alpha to coverage), and near by and far off run into one another.
-  Of those round him as many are shapes, the nearest first, as a frame can bear (`SUM`), on a telephone fewer; the rest are pictures. Some streets lime their trunks to a metre up, every third with a red line over it: that is in the bark, near and far. Their shade on streets and walls, with the sun's flecks in it, is `shade.js`'s, which asks them where the crowns are (`crowns`).
+  Of those round him as many are shapes, the nearest first, as a frame can bear (`SUM`), on a telephone fewer; the rest are pictures. Some streets lime their trunks to a metre up, every third with a red line over it, or all without one (a street's own trees, written down so): that is in the bark, near and far, cream where the last coat holds and grey where it has gone (`limed`). Their shade on streets and walls, with the sun's flecks in it, is `shade.js`'s, which asks them where the crowns are (`crowns`).
 - **Air**: an hour's `fog` that begins below nought (`places/ha-noi/sky.js`) is a haze that thickens evenly from the eye on, with the light of the sky's rim (`engine/light.js`).
 - **What a frame may cost**: some 600,000 triangles and 130 draw calls on a street, up to 1.1 million and some 330 where the estate stands before him, at the mouth
   of alley 34, or among the streets made anew for other years (`checks-streets.mjs`, `checks.mjs`, `checks-years.mjs`, `buildings/ngo-34/checks.mjs`). What
@@ -1030,8 +1036,9 @@ The Phan Đình Phùng high school from 2005 to 2012, behind its gate on Cửa B
 says which photograph gave what, how sure each measure is and what is guessed; no picture of the school is in the repository, and nobody is drawn in it.
 
 - **Four times** (`meta.js: phases`, `times.js`): two boards shaped as books by the stage; sunflowers in their place; the tiled classrooms behind the yard pulled down and a hoarding before the works; the new house, the sports hall and the lodge done.
+  In the first three the bicycles stand in a yard of their own behind those classrooms, toward Phan Đình Phùng, where the ground was still another school's; the school has a gate on that street in the last one only.
   The region's date picks the one he walks into.
-- **The sets**: `chung` (what always stood), `cay` (the trees), `trong` (upstairs), `xua` + `cu`, `dang`, `moi` (what stood in one time or another), each with the light of the three hours. `plan.js` has the floors, the ways and the spots; `solids.js` is written with the shapes.
+- **The sets**: `chung` (what always stood), `cay` (the trees), `trong` (upstairs), `xua` + `cu`, `dang`, `moi` (what stood in one time or another), `xe` (the bicycles, drawn only for who can see into their yard: `plan.js: seesBikes`), each with the light of the three hours. `plan.js` has the floors, the ways and the spots; `solids.js` is written with the shapes.
 - **In the streets** the same shapes stand without what is thin or indoors (`places/ha-noi/buildings/truong-phan-dinh-phung`, sets `pdp*` in `places/ha-noi/world/b`), by the same day.
 - `data/make/` makes all of it, on the kit of `van-bao-507` (`data/make`, `data/rt` there); its `README.md` says in what order.
 
@@ -1101,6 +1108,7 @@ Round the lake what one sees is of the day: `places/ha-noi/data/bo-ho/EVIDENCE.m
 - **Where he is set down** when he comes to a place (the atlas's `spots`) and the three metres before it stay free: nobody sits or stands there, nothing is put up, no motorbike is left (`rules.keep`).
 - **Its three doors** lead into places of their own, each made room by room with its light (`engine/rooms.js`), with an `EVIDENCE.md` and checks: `nha-ba-ngoai`, `cung-thieu-nhi`, `kem-trang-tien`.
   The head of each hour's light says room by room how far the eye opens there (`eye`) and, if it is written down, what it takes for white (`white`: `nha-ba-ngoai`); without it white stays as it is.
+  A house of several floors may say in its `plan.js` which of its parts can be seen from each room (`part`, `seen`, `sight`: `nha-ba-ngoai`, three floors); the rest is not drawn, and `sights` in its checks holds that none of it is missed.
   `tools/inside.mjs` holds what every such place has to pass.
 - `node places/ha-noi/checks-lake.mjs` walks through all of it.
 
@@ -1141,9 +1149,9 @@ its hours' heads). Its door is the foot of the staircase (README: "The way to nh
 
 ## nang-huong: what it rests on
 
-- **The flat** is measured from the developer's plan of a typical storey and from his photographs of 2013–2023, twenty of them placed in it to within a few centimetres; **the lane and the court**
+- **The flat** is measured from the developer's plan of a typical storey, from his photographs of 2013–2023 and from two films of 12/2/2023 that go through every room, all placed in it to within a few centimetres; **the lane and the court**
   from street pictures of 2014, 2017 and 2019, looked at and measured with, none kept. `places/nang-huong/EVIDENCE.md` says what each part rests on and what is guessed.
-- **Six times** (`meta.js: phases`), the same six as in the atlas: the day of the keys, just moved in, summer 2014, 2015–2016, after the works of January 2017, moving out. Each has a set of its own under `world/`
+- **Six times** (`meta.js: phases`), the same six as in the atlas: the day of the keys, just moved in, summer 2014, 2015–2016, after the works of January 2017, swept out in February 2023. Each has a set of its own under `world/`
   (`nha-<time>`): shapes, and the light of the three hours of the Hà Nội world. `plan.js` holds the rooms, the viewpoints and which dots a time has; `cards.js` what they say.
 - **What is seen from the windows** (`ngoai13`, `14`, `15`, `19`) is the Hà Nội world itself in that year, taken from three spots just outside the glass (`data/make/outlook.mjs`) and hung at the distance each thing
   has, so it shifts as he walks along the balcony. When the streets change much, take it again.
