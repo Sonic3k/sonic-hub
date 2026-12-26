@@ -40,11 +40,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SEEN = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
 SIDES_ON = os.environ.get('SIDES_ROWS', '1') == '1'
 POLE_KIND = {'one crossarm': 2, 'two crossarms': 4}                     # (run 4, sides) a `poles` row's kind (the tiles' `pw` kinds: tilework.js)
-THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8, 'pier': 9, 'monument': 10, 'kerb inlet': 11, 'chimney': 12, 'screen': 13, 'wall text': 14, 'disc': 15, 'cover': 16, 'bollard': 17, 'name post': 18, 'warning sign': 19, 'arbor': 20, 'dormer': 21}   # (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
-THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25, 'monument': 0.3, 'kerb inlet': 0.0, 'chimney': 0.0, 'screen': 0.0, 'wall text': 0.0, 'disc': 0.0, 'cover': 0.0, 'bollard': 0.1, 'name post': 0.05, 'warning sign': 0.05, 'arbor': 0.4, 'dormer': 0.0}   # (… the room each needs: the clearance tests' radius, m)
+THING_KIND = {'parking sign': 0, 'speed limit': 1, 'hydrant': 2, 'cabinet': 3, 'mailbox': 4, 'name board': 5, 'pedestal': 6, 'pole sign': 7, 'street light': 8, 'pier': 9, 'monument': 10, 'kerb inlet': 11, 'chimney': 12, 'screen': 13, 'wall text': 14, 'disc': 15, 'cover': 16, 'bollard': 17, 'name post': 18, 'warning sign': 19, 'arbor': 20, 'dormer': 21, 'panel': 25, 'arches': 26, 'turret': 27, 'long balcony': 28, 'sign': 31, 'pent': 32, 'awning': 33, 'gable': 34, 'pillar': 35}   # (22-24 are the years' layers' own: places/south-bay/layers.js) (run 4, sides) a `things` row's kind (the tiles' `sk`: tilework.js)
+THING_R = {'parking sign': 0.05, 'speed limit': 0.05, 'hydrant': 0.2, 'cabinet': 0.5, 'mailbox': 0.3, 'name board': 0.2, 'pedestal': 0.2, 'pole sign': 0.15, 'street light': 0.15, 'pier': 0.25, 'monument': 0.3, 'kerb inlet': 0.0, 'chimney': 0.0, 'screen': 0.0, 'wall text': 0.0, 'disc': 0.0, 'cover': 0.0, 'bollard': 0.1, 'name post': 0.05, 'warning sign': 0.05, 'arbor': 0.4, 'dormer': 0.0, 'panel': 0.0, 'arches': 0.0, 'turret': 0.0, 'long balcony': 0.0, 'sign': 0.0, 'pent': 0.0, 'awning': 0.0, 'gable': 0.0, 'pillar': 0.0}   # (… the room each needs: the clearance tests' radius, m)
+R_OF = {k_: THING_R[n_] for n_, k_ in THING_KIND.items()}
 THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey', 'sea green', 'tan brick', 'tan block', 'brick red', 'brown tan', 'tan stone', 'tan stucco', 'grey siding', 'dark brown wood', 'yellow', 'street green']   # (… and its colour: tilework.js SKCOL, the same order; shades GUESSED from the words)
 CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10, 'screened chain link': 11}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
-CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue', 'grey']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
+CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue', 'grey', 'bright blue']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
 MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536, 'craftsman porch': 131072, 'tile skirt': 262144, 'glass wall': 524288, 'siding': 1048576, 'solar': 2097152, 'three-colour panels': 4194304, 'parapet band': 8388608, 'flat wall': 16777216, 'window row': 33554432}
 LOT_GROUND = {'lawn': 1, 'bed': 3, 'paving': 2, 'asphalt': 0, 'gravel': 7, 'salmon paving': 8, 'white rock': 9}   # (run 9: a lot's ground SEEN — the tiles' `a` kinds: 0 asphalt 1 green 2 concrete 3 bare 7 pale gravel 8 salmon paving 9 white rock)
@@ -331,6 +332,7 @@ class Frontage:
                 r['h_row'] = r['base'] + r['levels'] * STOREY_H[r['kind']]
                 r['h_src'] = 'row: base %.1f + %d × %.1f m (%s)' % (r['base'], r['levels'], STOREY_H[r['kind']], why[:40])
                 if row.get('height'): r['h_seen'] = float(row['height']); r['h_src'] = 'row: %.1f m to the walls\' top, seen; %d storeys of %.1f m, the rest below them a base (%s)' % (r['h_seen'], r['levels'], STOREY_H[r['kind']], why[:40])   # (run 4: a height SEEN with the storeys: the walls' top is it, the base what is left under the storeys)
+        if row.get('top'): r['h'] = float(row['top']); r['h_src'] = 'row: %.1f m to the walls\' top, seen (%s)' % (r['h'], why[:40])   # (w18: a building of any kind whose walls' top was SEEN — a works, a church, an office: `height` serves flats and houses, whose storeys carry it)
         if row.get('roof') in ROOFS: r['roof'], r['roof_src'] = ROOFS.index(row['roof']), 'row: ' + why
         if row.get('roof_colour') and col(row['roof_colour']) >= 0: r['roof_rgb'], r['roof_rgb_src'] = col(row['roof_colour']), 'row: ' + why
         if row.get('walls') and col(row['walls']) >= 0: r['wall_rgb'], r['wall_rgb_src'] = col(row['walls']), 'row: ' + why
@@ -342,10 +344,11 @@ class Frontage:
         if row.get('door'): r['door_pt'] = row['door']                                 # (run 4: its entry SEEN at a place — the builder's door and the lot's path both there)
         if 'garage' in row: r['no_garage'] = not row['garage']                         # (run 4: a house's garage door in front, as seen: false — none)
         if row.get('balconies') is False: r['no_balcony'] = True                       # (run 5: "no balconies" SEEN — the builder obeys)
+        if row.get('board') is False: r['no_board'] = True                               # (w18: no board with its name on the front, as SEEN)
         if row.get('door') is False: r['no_door'] = True                                # (run 5: no door at the front — a garage range's)
         if row.get('faces'): r['faces'] = row['faces']
         if row.get('pitch'): r['pitch_deg'] = float(row['pitch'])                     # (run 8b: the roof's pitch SEEN, degrees)
-        if row.get('chimneys') or row.get('screen') or row.get('wall_text') or row.get('discs') or row.get('dormers'): r['parts_seen'] = {'chimneys': row.get('chimneys', ()), 'screen': row.get('screen'), 'wall_text': row.get('wall_text', ()), 'discs': row.get('discs', ()), 'dormers': row.get('dormers', ())}   # (run 9: + plain text and round discs on a face, dormers on a slope)
+        if row.get('chimneys') or row.get('screen') or row.get('wall_text') or row.get('discs') or row.get('dormers') or row.get('on_face'): r['parts_seen'] = {'chimneys': row.get('chimneys', ()), 'screen': row.get('screen'), 'wall_text': row.get('wall_text', ()), 'discs': row.get('discs', ()), 'dormers': row.get('dormers', ()), 'on_face': row.get('on_face', ())}   # (run 9: + plain text and round discs on a face, dormers on a slope)
         if row.get('skirt'): r['skirt'] = row['skirt']                                 # (run 9: a tile skirt's depth per side {w, e, n, s} m)   # (run 8: chimneys and a screen a row gives — frontage.py building_parts)
         if row.get('make') or row.get('roof') in PITCHED or row.get('solar'):                              # (run 4: the front's make and its numbers: accent colours, a count, an eave's overhang, a place on another face; run 5: a pitched roof's eave)
             r['make'] = sum(MAKE_BIT[m] for m in row.get('make', ()) if m in MAKE_BIT) | (4096 if row.get('ramp_at') else 0) | (256 if row.get('roof') in PITCHED else 0) | (MAKE_BIT['solar'] if row.get('solar') else 0)
@@ -415,6 +418,7 @@ class Frontage:
         """C: the names on this building — the places the map names inside its outline (each at its point's place along
         the front), or the building's own name; [(text, where along the front 0…1)]"""
         out = []
+        if r.get('no_board'): return []
         if r.get('row_names'): return [(n_, None) for n_ in r['row_names']]          # (run 4: the tenants' names SEEN on it, by its row)
         if r.get('row_name'): return [(r['row_name'], None)]                         # (round 9, sides) a name SEEN on the building, by its row
         if self.poitree is not None:
@@ -542,8 +546,8 @@ class Frontage:
                 if w_: bad += 1; badc += incor(x, z); miss('pole %d' % q[0], x, z, w_)
             for q in t.get('sk', []):                                            # (run 4, sides) a row's small things, by the same test
                 x, z = ox + q[1] / 10, oz + q[2] / 10
-                if q[0] in (THING_KIND['kerb inlet'], THING_KIND['chimney'], THING_KIND['screen'], THING_KIND['wall text'], THING_KIND['disc'], THING_KIND['cover'], THING_KIND['dormer']): continue   # (run 7: in the kerb's face by its nature; run 8: a building's own parts)
-                w_ = G.why(x, z, list(THING_R.values())[q[0]])
+                if q[0] in (THING_KIND['kerb inlet'], THING_KIND['chimney'], THING_KIND['screen'], THING_KIND['wall text'], THING_KIND['disc'], THING_KIND['cover'], THING_KIND['dormer']) or q[0] >= THING_KIND['panel']: continue   # (run 7: in the kerb's face by its nature; run 8: a building's own parts)
+                w_ = G.why(x, z, R_OF[q[0]])
                 if w_: bad += 1; badc += incor(x, z); miss('small thing %d' % q[0], x, z, w_)
             for q in t.get('bs', []):
                 x, z = ox + q[0] / 10, oz + q[1] / 10
@@ -914,6 +918,21 @@ class Frontage:
             for d_ in ps.get('dormers') or ():                                   # (run 9) a small gabled dormer on a slope: `at` (its foot on the slope), `facing` (down the slope), `w` m; it stands from the walls' top
                 if not mine(r, d_['at']): continue
                 put_('dormer', d_['at'][0], d_['at'][1], d_.get('facing', 90), (h + float(d_.get('up', 0.4))) * 100, float(d_.get('w', 1.4)) * 100, '', d_.get('colour'))
+            for f_ in ps.get('on_face') or ():                                   # (w18, the years) what stands ON a face, each as SEEN: a panel of boards, glass, seams or a plain colour, a screen of tall arches, a round corner turret, a long balcony (tilework.js `sk` 25-28; the numbers past the place in txt, cm and #rrggbb)
+                (ax, az), (bx, bz) = (f_['at'], f_['at']) if f_.get('at') else (f_['from'], f_['to']); mx, mz = (ax + bx) / 2, (az + bz) / 2
+                if not mine(r, (mx, mz)): continue
+                wd = f_['r'] * 2 if f_['kind'] == 'turret' else f_['w'] if f_.get('at') and f_.get('w') else math.hypot(bx - ax, bz - az); cm = lambda v: str(int(round(float(v) * 100))); hx = f_.get('hex', '#8a8c8e')
+                txt = {'panel': lambda: ';'.join((cm(f_.get('y0', 0)), {'boards': 'b', 'glass': 'g', 'seams': 's', 'lattice': 'l', 'planks': 'h', 'stone': 't'}.get(f_.get('make'), 'p'), hx) + ((f_['bars'], cm(f_.get('cell', 0.27))) if f_.get('bars') else ())),
+                       'arches': lambda: ';'.join((str(int(f_.get('n', 3))), cm(f_.get('out', 1.5)), hx, f_.get('edge', '#a5523a'))),
+                       'turret': lambda: ';'.join((cm(f_.get('y0', 3)), cm(f_.get('cone', 1.9)), hx, f_.get('roof', '#5d534c'))),
+                       'long balcony': lambda: ';'.join((cm(f_.get('rail', 1.05)), cm(f_.get('depth', 1.3)), hx)),
+                       # (i6: a shop's front part by part, as SEEN: tilework.js `sk` 31-35) a sign {h its board's height, hex the board or 'none', ink, text, | between lines}; a pent roof of tiles {y1 its eave, top, out, hex, fascia, fh, posts, r, post, shape round|square|stone, frame}; an awning {y1 its top, drop, out, hex, strip, seams}; a front with leaning ends {y0, y1, top the share of its foot, hex, edge}; a pillar {at, w, d, y1, shape, hex}
+                       'sign': lambda: ';'.join((cm(f_.get('h', 0.6)), '-' if f_.get('hex') in (None, 'none') else hx, f_.get('ink', '#f4f2ea'), '|'.join(plain_text(l_) for l_ in f_['text'].split('|')))),
+                       'pent': lambda: ';'.join((cm(f_['top']), cm(f_.get('out', 1.5)), hx, f_.get('fascia', '#e9e4d8'), cm(f_.get('fh', 0.0)), str(int(f_.get('posts', 0))), cm(f_.get('r', 0.15)), f_.get('post', '-'), {'round': 'r', 'stone': 't'}.get(f_.get('shape'), 's'), f_.get('frame', '-'), cm(f_.get('cut0', 0)), cm(f_.get('cut1', 0)), cm(f_.get('bay', 0)), cm(f_.get('first', 0)))),
+                       'awning': lambda: ';'.join((cm(f_.get('drop', 0.7)), cm(f_.get('out', 1.0)), hx, cm(f_.get('strip', 0.2)), 's' if f_.get('seams') else '')),
+                       'gable': lambda: ';'.join((cm(f_['y0']), str(int(round(100 * f_.get('top', 0.8)))), hx, f_.get('edge', '-'))),
+                       'pillar': lambda: ';'.join(({'round': 'r', 'stone': 't'}.get(f_.get('shape'), 's'), hx, cm(f_.get('d', f_.get('w', 0.6)) / 2)))}[f_['kind']]()
+                put_(f_['kind'], mx, mz, f_.get('facing', 0), float(f_['y1']) * 100, wd * 100, txt, None)
             sc = ps.get('screen')
             if sc and mine(r, ((sc['from'][0] + sc['to'][0]) / 2, (sc['from'][1] + sc['to'][1]) / 2)):
                 (ax, az), (bx, bz) = sc['from'], sc['to']; x, z = (ax + bx) / 2, (az + bz) / 2; i, j = int(math.floor(x / T)), int(math.floor(z / T)); t = tiles.get((i, j))

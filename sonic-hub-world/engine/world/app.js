@@ -422,13 +422,16 @@ async function start(world) {
     for (const m of lampMats) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     for (const s of sites) if (s.live.setHour) s.live.setHour(id);
     walker.afresh();
-    night = lit; tiles.setNight(lit); beams.intensity = lit && routes.size ? 260 : 0;          // (a world without a route has no car of his, and no headlamps)
+    night = lit; tiles.setNight(lit); lamps();
     cabin.setEnv(scene.environment, scene.environmentIntensity);
     renderer.shadowMap.needsUpdate = true;
   }
 
+  /** his headlamps: after dark, while he is at the wheel — a car he has left stands with its lights out (a world without a route has no car of his) */
+  function lamps() { const v = night && routes.size && walker.mode !== 'foot' ? 260 : 0; if (beams.intensity !== v) beams.intensity = v; }
   /** puts the eye where the car is (and the car where its route says) */
   function pose(dt) {
+    lamps();
     rig.position.set(st.x, st.y, st.z); rig.rotation.set(st.pitch + st.grade, -Math.PI / 2 - st.heading, -st.roll);
     if (view === 'cabin') { const h = cabin.head(); camera.position.copy(h.eye); camera.rotation.set(h.pitch, -h.yaw, 0); }
     else { camera.position.set(0, 1.18, -1.9); camera.rotation.set(-0.07, 0, 0); }

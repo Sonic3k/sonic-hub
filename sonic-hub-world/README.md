@@ -131,6 +131,7 @@ optionally last, the atlas (so `tools/atlas-test.mjs` runs them on a made-up one
 | where and when a region opens | its `start` (a date); the start route is the region's `place.js` (`start.route`) |
 | a place's years on the list and the chips | nothing: derived from its times |
 | a new place at level 1 (rough: the map's own ground) | (2112 W 157th St is such an entry: it came in by changing its `level` from 0 to 1 and nothing else — its blocks are fetched and listed `# for gardena-2112` in blocks.txt, built only while it is at level 1; with it in, the 40 routes before it and every tile but the one at the old edge its street runs on across came out byte for byte the same) one entry in `places`: `id`, `region`, names, `kind`, `times`, `level: 1`, `at: [lat, lon]` and `street` (`guess` where the point is guessed) — no spot, no code. The bake gives it a kerb spot and its routes to and from every other place; if its point lies beyond the map's data, add the 1 km blocks round it and on the way to it (`fetch.py --add I,J`, then `# for <place id>` after each in blocks.txt: a block beyond the world's box is built only for a place at level 1 or more) |
+| a place with a car park of its own (a plaza, a market) | a row in `lots` of `places/<region>/data/lots.json`: the aisle and the stall he stands the car in (its middle, one the tiles paint), where a person stands at the door, and the lot's own ways, any of whose mouths he may take. The bake then ends the drive in the aisle by the stall instead of at the kerb of the street (`world.py`: `lot_spot`), he gets out by the car with his face to the door, no parked car in the line from there to it (`clear_view`), and the place needs a walk zone round lot and door (`walkzones.json`, a `ring`). `aisles` there: ways the map gives no kind, seen with stalls along them |
 | a named way between two places | an entry in `ways` of `places/<region>/data/driving.json`: `from`, `to` (place ids), `spot` (if the place has more than one), `via` (the words he reads), `stages` (names of `stage`, in order); it replaces the quickest streets for that pair |
 | how a hand-built place's car leaves and arrives | its entry in `places` of `driving.json`: `leave` (`a`, `begin`, `head`, `gates`, `signals`, `stages`) and per spot `arrive` (`b`, `tail`, `park` or `kerb`, the words, `stages`); numbers a site's plan computes are pointed at (`@<plan>.json#<path>`, `@<rule>#<part>`), not copied |
 | a place outside the ground (the lighthouse, Long Beach, Westminster) | in the atlas `far`: `point` [lat, lon] and `from`, the homes he set out from; in `driving.json` its `edge`: the stage by whose road the drive leaves the ground. The rest is by rule (`world.py`: `edge_point`): where that road crosses the ground's edge nearest the point; the drive there ends 800 m short of it, still moving, and the page changes to the scene; the drive back begins 120 m inside it, on the move, so past any light's crossing it would begin in or could not stop before (`EDGE_STOP`). Only for homes he lived in, with a car, on a day he was there |
@@ -299,6 +300,22 @@ load, and what a frame may cost is checked.
   has its detail however far its middle lies from a route. Where a `closes` row says what closes a front, the stretch's guessed
   wall gives way. Makes added: `parapet band`, `flat wall` (brick, block, tilt-up: no ribs), `window row`. `layers`: what stood
   there at one time and not at another, written down and not built.
+  Rows marked `yr`: Spencer St and Anza Ave round his home and the corner of his work as they were in his years there
+  (12/2020–2/2021). `on_face` of a building's row is what stands on one of its faces, where it was seen: a `panel` (boards,
+  glass, standing seams or a plain colour, `from`–`to`, `y0`–`y1`), a screen of tall `arches`, a corner `turret`, a `long
+  balcony` (the tiles' `sk` 25–28). `top`: the walls' top of a building of any kind. A `paint` row with `crosswalk` says how a
+  crossing was painted: its `style` (lines, ladder, bars) and `yellow` where it is by a school.
+  Rows marked `i6`: the places he ate and shopped at, their fronts as Street View has them nearest his days there. The parts of a
+  shop's front are `on_face` rows too (`sk` 31–35): a `sign` (its name in plain letters, on a board or on nothing; no mark, no
+  trade dress, no telephone number), a `pent` (the roof of tiles over a walk, on its posts, its ends mitred where two meet), an
+  `awning`, a `gable`, a `pillar`; panels may be a `lattice`, `planks` or `stone`. A shop with such a front is an `industrial
+  shed` with `flat wall`: plain walls, everything on them a row. After dark a front is lit (`tilework.js`, the tile's `shops`: the
+  panes between its mullions, its name, the underside of its roof, what falls on the ground before it; drawn at night alone,
+  over what is there where it is the brighter); which panes are dark and whether the light is warm or white is chance. `built`: a building the map does not have; `outline`: one whose
+  walls stand elsewhere than the map's line, which often is its roof's; `gone`: one of the map's that is not there. All three are
+  put right in the map's own ways before anything is made of them (`world.py`, `as_built`). A lawn the map lacks is a `built` row too
+  (`landuse=grass`). `node
+  places/south-bay/front-checks.mjs` holds the rows, the tiles and the way from his car to each door.
 - **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
   planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:
   `data/census.json`. `node tools/census.mjs falls` sets it against the last accepted world's (`census-base.json`) and names
@@ -395,7 +412,10 @@ load, and what a frame may cost is checked.
   does, and a stub of median shorter than 8 m between that gap and the next opening goes too. Where the map has a
   surface lot between the two roadways, the middle there is that lot — paved, its aisles and stalls as any lot's, no
   median tree in it — and the median stands only round it, kerbed where it meets the lot (Hawthorne Blvd through
-  Lawndale). Where the median opens the middle is paved only as far
+  Lawndale). **A car park is paved whatever lies round it**: where a run of stalls stands on the ground of homes (a tile's `g`,
+  the map's residential land) or on a green of the map's, its stalls and what lies between its rows are laid as a lot's
+  ground over it (`world.py lot_ground`, tiles `a` kind 0 + 32), the small lawns beside it left out (a quarter of the
+  region's stalls had stood on grass). A stall comes up to the back of a street's walk as it is laid, and no further (`by_street`). Where the median opens the middle is paved only as far
   under its noses as they run; a way in from a lot in the middle opens it for the way's own width and is not paved across;
   the point where nothing but a slip road (a lane to turn left from, down a wide middle) leaves a roadway is no part of a
   crossing. A corner may begin behind an arm's own point, is fitted again to a kerb that bends a
@@ -444,7 +464,8 @@ load, and what a frame may cost is checked.
   way's grade, every vertical curve (1 m/s² at the way's speed), a ramp's foot on the street it meets, ramps over
   their freeway's deck at its height, all at once and solved to its optimum (scipy's HiGHS), so a height depends on no
   order, a wider map leaves the old ground as it was, and the places with no room are listed (NOTES.md "## heights",
-  "## heights2"). The world has ground below 0: a way the map tags a tunnel is a depressed roadway — a cut-and-cover
+  "## heights2"). A freeway's bridge over nothing the map knows stands 5.2 m up, or as high as the ways beside it let it; one over a watercourse, so near a
+  way on the ground that it could not rise half of that, lies level (the Gardena Freeway over a drain, 20 m from the light it begins at). The world has ground below 0: a way the map tags a tunnel is a depressed roadway — a cut-and-cover
   tunnel with open-cut approaches (NOTES.md "## tunnel"). It lies under everything that crosses it by the clearance
   of a road under a road and is covered along its length (its road 6.6 m under the ground, its ceiling a deck's depth
   under the surface); the cover yields first where there is no room (open to the sky, listed). What passes over a
@@ -748,7 +769,7 @@ load, and what a frame may cost is checked.
   the data as a map.
 
 **The walk zones** (`zones: true` on the world; a list — `data/walkzones.json`, one row each: the streets that bound it, by the
-map's names. The place's `data/walkzone.py` writes `world/zones.json`, the index, and `world/zones/<id>.json`, each zone's
+map's names, or a `ring` of points: ten small ones lie round the places he ate and shopped at, from the kerb to the door. The place's `data/walkzone.py` writes `world/zones.json`, the index, and `world/zones/<id>.json`, each zone's
 ground; run again after a bake — with no map file it keeps the zones' edges. The page fetches a zone's ground when he is on
 foot within 300 m of it, and never at the wheel): out of doors he walks and rides the scooter anywhere in one.
 Closed in the data are buildings and water only. Everything else that is drawn solid stops him by what the tile's builder
@@ -767,10 +788,18 @@ drawn triangles; `tools/walkflood.mjs` floods the zone from a street and says wh
 **The years' layers** (`engine/world/layers.js`, a world's rows in `places/<world>/layers.js`): the tiles are today's map, one for
 all dates; what stood somewhere on some dates only — a field before the offices on it, a building site before its building, a
 tower's old name — is a row of data beside them: from when to when, what of the tiles is not there then (`off`), what is
-(`add`, in the tiles' own words), what was seen and when (`src`) and what in it is a guess (`guess`). A tile a row touches is
-altered as it is read, before it is built, so what is drawn, what stops a walker and what a frame costs all follow; when the
+(`add`, in the tiles' own words), what looked otherwise (`set`: a building's colours, a colour on its faces; `off` … `'bars'`: a
+crosswalk's bars alone), what was seen and when (`src`) and what in it is a guess (`guess`). A tile a row touches is
+altered as it is read, before it is built, so what is drawn, what stops a walker and what a frame costs all follow; a building
+taken away takes with it what hangs on its faces; when the
 moment moves over a row's edge the tiles it touches are built anew, and on a date no row holds nothing is read or changed.
-South Bay has eight rows, seven of them on or beside his walk of 8–9/2015. `node places/south-bay/layer-checks.mjs` checks them.
+South Bay has seventeen rows: seven on or beside his walk of 8–9/2015, the rest what changed between 2019 and 2022 round
+his homes and on his way to work. What changes too much for a row changes in a site built by hand: `att.js`, the two towers on
+Imperial Highway, clothes the tiles' two blocks in their glass and shows the ground before them as it was on the date (`setWhen`):
+a building site to the spring of 2020, finished after, its trees grown by 2022; `garage.js` changes the words over its mouths.
+`gardena-streets.js` stands the jacarandas of W 157th St and S Cimarron Ave tree by tree, in flower in their weeks of spring and in leaf
+the rest of the year; what has fallen lies on the road, the walks and the grass.
+`node places/south-bay/layer-checks.mjs` checks them all.
 
 Not there yet: more routes and sites, more of the years' layers. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh

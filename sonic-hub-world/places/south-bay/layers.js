@@ -1,9 +1,11 @@
 /* The years' layers of South Bay (engine/world/layers.js): what stood on the ground on some dates only. The tiles are today's map; his
    first stay was 8–9/2015, and along his walk of those weeks (hotel → Mariposa → Continental → Maple → Nash → the DirecTV tower, or on to
    the FPT office) some of what the map has now was not there. Every row says what was SEEN and when (Street View through his own
-   Chrome, 22–23/12/2026: the shop's evidence SEEN-el-segundo-2015.md, stand points named as there) and what in it is a GUESS. The
-   world is shown in 2015 and from 2019 on: when between the two a thing came or went is not known and nowhere said. */
-const Y2015 = { from: '2015', to: '2015' };
+   Chrome, 22–23/12/2026: the shop's evidence SEEN-el-segundo-2015.md, stand points named as there; from 2019 on 26/12/2026:
+   SEEN-years-2019-2022.md) and what in it is a GUESS. The world is shown in 2015 and from 2019 on: when between the two a thing came
+   or went is not known and nowhere said; a change between two looks of 2019–2022 is put at a day between them, and the row says so.
+   (The ground before the two towers on Imperial Highway changes in a site of its own: att.js.) */
+const Y2015 = { from: '2015', to: '2015' }, LATER = { from: '2019', to: '2022' };
 
 export const LAYERS = [
   { id: 'directv-letters', ...Y2015,
@@ -20,8 +22,8 @@ export const LAYERS = [
 
   { id: 'nash-east-field', ...Y2015,
     src: 'seen 7/2015 (NS1, MN): along Nash\'s east walk a lawn with a large broadleaf tree and a clipped hedge, a playing field with tall light masts behind it; no building between the station and the five-storey hotel at Maple. On today\'s map a car park structure (way 1083068147) and an office of five storeys (1083068148) stand there',
-    guess: 'that the second one, further back, was not there either: it would have stood in that view',
-    off: { b: [[750, -275], [811, -260]], box: [[696, -286, 712, -282, 'r'], [790, -290, 812, -283, 'r']] },
+    guess: 'that the second one, further back, was not there either, nor the office beside the first (way 1083068149, a bare steel frame in 3/2019): both would have stood in that view',
+    off: { b: [[750, -275], [811, -260], [753, -234]], box: [[696, -286, 712, -282, 'r'], [790, -290, 812, -283, 'r']] },
     add: { a: [{ kind: 1, at: [[708.8, -297], [797, -297], [797, -240], [821, -240], [821, -219.5], [708.8, -219.5]] }] } },
 
   { id: 'field-masts', from: '2015', to: '2022',
@@ -51,13 +53,63 @@ export const LAYERS = [
     add: { sk: [[786, 4], [792.5, 11], [799, 3]].map(([x, c]) => ({ kind: 22, at: [x, -861], facing: 20, h: 13, w: 2.6, colour: c })),
            p: [[778, -856, 26], [806, -856, 25], [778, -844, 24], [806, -844, 27], [778, -832, 26], [806, -832, 24]].map(([x, z, s]) => ({ kind: 0, at: [x, z], a: 1, s })) } },
 
-  { id: 'imperial-plaza-site', from: '2019-08', to: '2020-02',
-    src: 'seen 10/2019 from the I-105 (I2): the same plaza a building site: bare earth, a low frame behind blue screening, no flagpoles',
-    guess: 'from when to when it was one (only that month was seen: half a year is drawn), and how much of the plaza the fence took in',
+  { id: 'imperial-plaza-site', from: '2019-03-01', to: '2020-05-31',
+    src: 'seen 3/2019 (fences along Imperial and Nash), 5/2019 (heaps of earth, a low steel frame between the towers), 10/2019 (the frame sheathed in blue, lifts): the same plaza a building site, no flagpoles; finished by 11/2020. The fences, the frame and the lifts: att.js',
+    guess: 'the day it was finished (between 10/2019 and 11/2020: the end of 5/2020 is drawn), and where the heaps of earth lay',
     off: { box: [[770, -866, 815, -822, 'p']] },
-    add: { a: [{ kind: 3, at: [[772, -861], [813, -861], [813, -824], [772, -824]] }],
-           bl: [{ kind: 11, colour: 14, h: 2.4, at: [...line([772, -861], [813, -861], 3), ...line([813, -861], [813, -824], 3).slice(1), ...line([813, -824], [772, -824], 3).slice(1), ...line([772, -824], [772, -861], 3).slice(1)] }],
-           sk: [{ kind: 24, at: [800, -838], facing: 0, h: 1.9, w: 10 }] } },
+    add: { a: [{ kind: 3, at: [[768, -868], [815, -868], [815, -812], [768, -812]] }],
+           sk: [{ kind: 24, at: [781, -856], facing: 0, h: 2.6, w: 13 }, { kind: 24, at: [799, -854], facing: 0, h: 2.2, w: 11 }] } },
+
+  { id: 'imperial-hall', from: '2020-06-01', to: '2022',
+    src: 'seen 11/2020, 2/2021, 1/2022, 6/2022: the plaza between the towers finished: a white hall behind a row of round trees over a planted bed (att.js); nothing left of its old trees',
+    guess: 'the day it was finished (as above); that the ground round the hall is paved',
+    off: { box: [[766, -866, 818, -812, 'p']] },
+    add: { a: [{ kind: 2, at: [[768.5, -861], [815.5, -861], [815.5, -812], [768.5, -812]] }] } },
+
+  { id: 'nash-office-frame', from: '2019-03-01', to: '2019-08-31',
+    src: 'seen 3/2019: on Nash\'s east side by the playing field a building site: a bare steel frame of five floors, red-brown, where the office stands (way 1083068149), and north of it concrete columns with bare reinforcement in dug earth, where the garage stands (way 1083068147); both closed in by 10/2019',
+    guess: 'when the frame was closed in (between 3/2019 and 10/2019); the spacing of its columns; where the earth was dug',
+    off: { b: [[753, -234], [750, -275]] },
+    add: { a: [{ kind: 3, at: [[708.8, -297], [797, -297], [797, -219.5], [708.8, -219.5]] }],
+           sk: [{ kind: 29, at: [753.2, -234.4], facing: 0, h: 23.4, w: 83, text: '2300;5;#7a4030' }, { kind: 29, at: [751, -275.4], facing: 0, h: 7.4, w: 78, text: '3500;0;#b5b1a7' }, { kind: 24, at: [722, -288], facing: 0, h: 2.4, w: 11 }] } },
+
+  { id: 'nash-office-fence', from: '2019-03-01', to: '2020-05-31',
+    src: 'seen 3/2019 and 10/2019: a bright blue screened fence along Nash\'s east walk before the office and the garage; gone by 2/2021',
+    guess: 'when it came down (between 10/2019 and 2/2021)',
+    add: { bl: [{ kind: 11, colour: 16, h: 1.9, at: line([707.65, -297], [708.75, -219.5], 3.1) }] } },
+
+  { id: 'mariposa-north', ...LATER,
+    src: 'seen 3/2019, 10/2019, 2/2021, 2/2022, all alike, across Mariposa from the hotel: no pines (there in 7/2015) but two big date palms over a clipped hedge, an arched blue sign PARKING over a ramp that goes down, red standpipes',
+    guess: 'the arch\'s far post; the hedge\'s depth; that all of it was there from the first day of 2019',
+    off: { box: [[1.5, -97, 20.5, -93, 'p']] },
+    add: { p: [[9, -98.2, 80], [18.5, -97.2, 72]].map(([x, z, s]) => ({ kind: 1, at: [x, z], a: 1, s })),
+           bl: [{ kind: 4, colour: 12, h: 0.7, at: [[4.6, -95.6], [9, -95.6], [13.8, -95.6]] }],
+           sk: [{ kind: 30, at: [-1.1, -103.9], facing: -63, h: 7.0, w: 7.0, text: 'PARKING', colour: 4 }, { kind: 2, at: [-1.6, -97.2], facing: 0, h: 0.8, colour: 11 }, { kind: 2, at: [-0.7, -97.0], facing: 0, h: 0.8, colour: 11 }] } },
+
+  { id: 'spencer-pines', from: '2019', to: '2021-12-31',
+    src: 'seen 3/2019 and 2/2021: two tall pines behind the brick wall on Spencer\'s south side, by the walk gate; gone by 7/2022',
+    guess: 'when they were felled (between 2/2021 and 7/2022); their height, 15 m',
+    add: { p: [[3186.2, 8629.4], [3191.6, 8629.6]].map(([x, z]) => ({ kind: 0, at: [x, z], a: 6, s: 150 })) } },
+
+  { id: 'anza-spencer-boards', from: '2019', to: '2020-02-29',
+    src: 'seen 3/2019: the boarded panels of the flats at the south-east corner of Anza and Spencer pale blue-grey; the same panels dark grey in 12/2020, 1/2021 and 7/2022',
+    guess: 'when they were painted (between 3/2019 and 12/2020)',
+    set: { on: [[3029, 8629, 3111, 8784, '#585c61', '#a9b6c1']] } },
+
+  { id: 'emerald-screened-fence', from: '2019', to: '2020-02-29',
+    src: 'seen 3/2019: along Emerald\'s north walk before the arts school a chain-link fence with dark green screening, big dense shrubs at its west end; gone by 12/2020, the brick wall open to the street',
+    guess: 'when it was taken down (between 3/2019 and 12/2020)',
+    add: { bl: [{ kind: 11, colour: 12, h: 1.9, at: line([3328.2, 9005.4], [3342.0, 9005.4], 2.8) }], p: [[3331.5, 9003.9], [3334.6, 9003.7]].map(([x, z]) => ({ kind: 0, at: [x, z], a: 1, s: 34 })) } },
+
+  { id: 'amie-20721-white', from: '2019', to: '2020-06-30',
+    src: 'seen 3/2019: the first block on Amie\'s west side (no. 20721) all cream-white, the year he lived across from it; tan by 2/2021',
+    guess: 'when it was painted (between 3/2019 and 2/2021)',
+    set: { b: [{ at: [4187, 8987], walls: '#f1ece0' }] } },
+
+  { id: 'hawthorne-crossings', from: '2019', to: '2021-06-30',
+    src: 'seen 3/2019, 5/2019, 1/2021, 2/2021: the crossings of Hawthorne at Spencer, Del Amo and 190th are two lines, with no bars between them; bars by 1/2022 (190th) and 7/2022 (the other two)',
+    guess: 'when they were painted anew (between 2/2021 and 1/2022); that all four of Spencer\'s and all three of Del Amo\'s were alike',
+    off: { box: [[3786, 8603, 3833, 8627, 'bars'], [3787, 8199, 3836, 8236, 'bars'], [3800, 7136, 3860, 7173, 'bars']] } },
 ];
 
 /** a fence's line cut in panels of about m metres (a chain-link panel, a post at each end) */

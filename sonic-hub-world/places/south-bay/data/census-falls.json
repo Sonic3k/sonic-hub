@@ -37,9 +37,9 @@
    "at": "1_-2",
    "kind": "palms",
    "was": 55,
-   "now": 30,
-   "cause": "N Nash St north of Maple: young broadleaf and drooping-leaved trees on the west side, no palms along the car park and the structure",
-   "source": "seen: street 7/2015 (SEEN-ES N1–N3)"
+   "now": 14,
+   "cause": "N Nash St's west side and the east walk by the tower have no palms, nor has Imperial's south walk before the two towers: the street rule's gave way to the magnolias and round trees SEEN",
+   "source": "seen: street 7/2015 (SEEN-ES NS1) and 3/2019 … 6/2022 (SEEN-years B)"
   },
   {
    "grain": "street",
@@ -55,9 +55,9 @@
    "at": "14_7 · West 157th Street",
    "kind": "walk, m2",
    "was": 1489,
-   "now": 1220,
-   "cause": "the walk by his home is 1.5 m wide behind a 1.5 m strip, where the rule laid 1.8 m at the kerb",
-   "source": "seen: street 1/2022 (SEEN-G157 G0)"
+   "now": 1219,
+   "cause": "its walk is laid as it was SEEN by his Gardena home: a strip of grass at the kerb, where the purple trees stand, and a walk of 1.4 m behind it",
+   "source": "seen: street 6/2024 and 10/2026, satellite 2026 (SEEN-gardena-jacaranda)"
   },
   {
    "grain": "tile",
@@ -139,6 +139,321 @@
    "now": 972,
    "cause": "nothing is gone: the street is worked out over its whole length, which the blocks for Mo-Mo-Paradise made longer: an edge line and room for parking on both sides now, two lanes each way and a middle lane of 3.4 m, where one side had none and the middle was 6.8 m between two pairs of lines; before a light the middle lane is the pocket of who comes there, with one pair, not two",
    "source": "rule: streets.py, stretch_widths and the pockets before a signal"
+  },
+  {
+   "grain": "tile",
+   "at": "1_-2",
+   "kind": "names on buildings",
+   "was": 3,
+   "now": 1,
+   "cause": "the map's names written on boards on the two towers and on the works' wall are gone: none hang there; what is on them is drawn by the date (att.js) and as the works' own low wall",
+   "source": "seen: street 3/2019 … 6/2022 (SEEN-years B)"
+  },
+  {
+   "grain": "cell",
+   "at": "59_172",
+   "kind": "trees",
+   "was": 7,
+   "now": 6,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "59_175",
+   "kind": "trees",
+   "was": 3,
+   "now": 1,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "59_176",
+   "kind": "trees",
+   "was": 2,
+   "now": 0,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "59_177",
+   "kind": "trees",
+   "was": 3,
+   "now": 1,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "59_178",
+   "kind": "trees",
+   "was": 3,
+   "now": 1,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "59_179",
+   "kind": "trees",
+   "was": 4,
+   "now": 3,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "60_176",
+   "kind": "trees",
+   "was": 2,
+   "now": 1,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "60_177",
+   "kind": "trees",
+   "was": 3,
+   "now": 1,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "60_179",
+   "kind": "trees",
+   "was": 3,
+   "now": 2,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "61_171",
+   "kind": "names on buildings",
+   "was": 1,
+   "now": 0,
+   "cause": "the church's name hung on a board on its front: none hangs there",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "62_172",
+   "kind": "service ways, m",
+   "was": 87,
+   "now": 58,
+   "cause": "nothing is gone: the way in is laid as it was SEEN, in pavers, and the service way's asphalt begins behind it",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "63_171",
+   "kind": "drive aprons",
+   "was": 4,
+   "now": 2,
+   "cause": "the court's way in is one drive of 11 m where the map's two lines had given two",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "63_172",
+   "kind": "service ways, m",
+   "was": 19,
+   "now": 0,
+   "cause": "nothing is gone: the way in is laid as it was SEEN, in pavers, and the service way's asphalt begins behind it",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "63_172",
+   "kind": "trees",
+   "was": 6,
+   "now": 3,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "64_172",
+   "kind": "trees",
+   "was": 5,
+   "now": 3,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "65_172",
+   "kind": "service ways, m",
+   "was": 82,
+   "now": 58,
+   "cause": "nothing is gone: the way in is laid as it was SEEN, in pavers, and the service way's asphalt begins behind it",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "65_172",
+   "kind": "trees",
+   "was": 6,
+   "now": 5,
+   "cause": "the street rule's trees and the lots' guessed ones gave way to those SEEN, one by one: rows of their own (`street_trees`, `trees`, marked yr)",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "67_172",
+   "kind": "trees",
+   "was": 6,
+   "now": 0,
+   "cause": "nothing is gone: the trees before the offices stand in the site laid by hand (anza.js, `spencer`), by turns in the strip and in the lawn",
+   "source": "seen: street 12/2020–2/2021 (SEEN-years E)"
+  },
+  {
+   "grain": "cell",
+   "at": "51_164",
+   "kind": "trees",
+   "was": 6,
+   "now": 5,
+   "cause": "the street's row is set out again from the drive that was laid again beside it, and none stands in a drive's mouth: the next one stands some metres further along",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "60_188",
+   "kind": "street lamps",
+   "was": 1,
+   "now": 0,
+   "cause": "the row of lamps is set out again from the corner or the drive that was laid again beside it: its next one stands some metres further along, in the next square of the count; one that stood in a drive's mouth is not there",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "64_177",
+   "kind": "trees",
+   "was": 9,
+   "now": 8,
+   "cause": "a street tree of the rule stood inside a stall of the car park behind the walk: the stall stays, the tree does not",
+   "source": "the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "70_184",
+   "kind": "stalls",
+   "was": 46,
+   "now": 33,
+   "cause": "stalls (and the cars in them) that lay with their ends on a street's walk or its roadway are not laid (world.py by_street); a car that stood between him and a shop's door is not there (clear_view)",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "72_188",
+   "kind": "walk, m2",
+   "was": 127,
+   "now": 96,
+   "cause": "nothing is gone: the walk opens as a drive's apron where a way out of a lot really crosses it (streets.py over_walk_at); the aprons there are counted apart",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "76_172",
+   "kind": "street lamps",
+   "was": 1,
+   "now": 0,
+   "cause": "the row of lamps is set out again from the corner or the drive that was laid again beside it: its next one stands some metres further along, in the next square of the count; one that stood in a drive's mouth is not there",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "77_176",
+   "kind": "palms",
+   "was": 4,
+   "now": 3,
+   "cause": "the street's row is set out again from the drive that was laid again beside it, and none stands in a drive's mouth: the next one stands some metres further along",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "77_180",
+   "kind": "stalls",
+   "was": 26,
+   "now": 18,
+   "cause": "stalls (and the cars in them) that lay with their ends on a street's walk or its roadway are not laid (world.py by_street); a car that stood between him and a shop's door is not there (clear_view)",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "79_164",
+   "kind": "trees",
+   "was": 7,
+   "now": 6,
+   "cause": "the street's row is set out again from the drive that was laid again beside it, and none stands in a drive's mouth: the next one stands some metres further along",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "91_188",
+   "kind": "palms",
+   "was": 3,
+   "now": 2,
+   "cause": "the street's row is set out again from the drive that was laid again beside it, and none stands in a drive's mouth: the next one stands some metres further along",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "92_167",
+   "kind": "trees",
+   "was": 3,
+   "now": 2,
+   "cause": "the street's row is set out again from the drive that was laid again beside it, and none stands in a drive's mouth: the next one stands some metres further along",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "92_172",
+   "kind": "street lamps",
+   "was": 1,
+   "now": 0,
+   "cause": "the row of lamps is set out again from the corner or the drive that was laid again beside it: its next one stands some metres further along, in the next square of the count; one that stood in a drive's mouth is not there",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "92_179",
+   "kind": "walk, m2",
+   "was": 113,
+   "now": 76,
+   "cause": "nothing is gone: the walk opens as a drive's apron where a way out of a lot really crosses it (streets.py over_walk_at); the aprons there are counted apart",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "93_169",
+   "kind": "street lamps",
+   "was": 1,
+   "now": 0,
+   "cause": "the row of lamps is set out again from the corner or the drive that was laid again beside it: its next one stands some metres further along, in the next square of the count; one that stood in a drive's mouth is not there",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "93_171",
+   "kind": "walk, m2",
+   "was": 133,
+   "now": 89,
+   "cause": "nothing is gone: the walk opens as a drive's apron where a way out of a lot really crosses it (streets.py over_walk_at); the aprons there are counted apart",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "93_172",
+   "kind": "trees",
+   "was": 3,
+   "now": 2,
+   "cause": "the street's row is set out again from the drive that was laid again beside it, and none stands in a drive's mouth: the next one stands some metres further along",
+   "source": "the streets' layout (streets.py) and the tiles before and after, 26/12/2026"
   }
  ]
 }

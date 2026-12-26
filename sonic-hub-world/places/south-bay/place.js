@@ -18,6 +18,8 @@ import { API } from '../../engine/hub.js';
 import music from './music.js';
 import { buildGarage, walkFloor } from './garage.js';
 import { buildAnza } from './anza.js';
+import { buildGardenaStreets } from './gardena-streets.js';
+import { buildAtt } from './att.js';
 import { buildAmie, amieFloor } from './amie.js';
 import AM from './amie.json';
 import { buildHueOi } from './hueoi.js';
@@ -91,6 +93,11 @@ export default {
        lamps, the cars in the stalls, the gates and their signs) only from within 300 m */
     { id: 'garage-940-nash', name: 'Nhà để xe 940 N Nash · tầng 3', at: [(G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2], reach: 950, build: o => buildGarage(o), walk: garageWalk,
       near: { at: [(G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2], reach: 300, far: /^garage shell/ } },
+    /* the two dark towers of the campus on Imperial Highway: their glass, their feet, the ground before them as it was on
+       the date shown (a building site to the spring of 2020, finished after): the towers from afar, the rest from within 420 m */
+    { id: 'att-imperial', at: [790, -840], reach: 1400, build: o => buildAtt(o), near: { at: [790, -850], reach: 420, far: /^att towers/ } },
+    /* the jacarandas of the two streets by his home in Gardena, in flower in their weeks (gardena-streets.json) */
+    { id: 'gardena-jacarandas', at: [7300, 3530], reach: 900, build: o => buildGardenaStreets(o) },
     /* round home: the wall, the buildings' backs and the trees show from a kilometre off; the gates, the bins, the poles'
        wires, the cars in the carports and the lamps only from within 500 m */
     { id: 'anza-2019', at: [3250, 8820], reach: 1100, build: o => buildAnza(o),
@@ -111,8 +118,8 @@ export default {
        by the parking structure on Nash St (on foot in 2015), and at the two kerbs by home where he parked */
     walkOnly('walk-imperial', null, [[920.0, -872.4, 940.0, -870.7]]),   // (A2f: before the DirecTV tower of 2015, on Imperial Hwy's south walk — z −873.1…−870.1 there on the tiles)
     walkOnly('walk-parkview', null, [[891.5, -485.0, 892.9, -465.0]]),   // (A2: before the FPT office; its walk x 891.3…893.1 on the tiles)
-    walkOnly('walk-spencer', 'Spencer St', [[3364.0, 8623.1, 3388.0, 8624.4]]),
-    walkOnly('walk-emerald', 'Emerald St', [[3281.0, 9007.85, 3305.0, 9009.15]]),
+    walkOnly('walk-spencer', 'Spencer St', [[3364.0, 8625.25, 3388.0, 8626.45]]),
+    walkOnly('walk-emerald', 'Emerald St', [[3281.0, 9006.25, 3305.0, 9007.45]]),
   ],
   /* doors that lead into a place of its own (engine/world/foot.js): the bright dot on the door outside, where he stands
      when he comes back out, its name and the years it is there — all from the atlas (atlas/atlas.json: a place's `inside`).

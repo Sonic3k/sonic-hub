@@ -14,6 +14,8 @@ import { hipRoof } from './hotel.js';
 import { swarm, pickKind, pickColour } from './cars.js';
 import { BUILDINGS as MAPPED, SERVICE, RAIL, PLATFORM } from './osm.js';
 import * as STREETS from './streets.js';
+import { LAYERS } from '../south-bay/layers.js';
+import { makeLayers } from '../../engine/world/layers.js';
 import { setupTiles, signalState, setYellows } from '../../engine/world/tiles.js';
 const { TILES, LANES } = STREETS;
 const HELD = new Set(STREETS.HELD || []), BUILDINGS = MAPPED.filter(([id]) => !HELD.has(id));   // (a building the world's tiles build, from what was SEEN of it, is not built here as well — in the world they bring it, on this page streets.js does)
@@ -119,7 +121,10 @@ export function buildTown(scene, shared, ctx) {
      tiles come with the page, cut to this ground (streets.js, written by the world's data/world.py), and are built by
      the same builder: so the street he walks along here is the street he drives along there. This place keeps what
      stands beside them: its lawns and lots, its buildings, the hotel. */
-  const streets = ctx.world ? null : setupTiles(scene, { tiles: TILES, road: roadMat, walk: walkMat });
+  /* (the world's layers of the years on this page too: what of these tiles was not there in his weeks of 2015 — the office and the garage by the
+     field on Nash — and what was) */
+  const then = ctx.world ? null : makeLayers(LAYERS), OWN = then && Object.fromEntries(Object.entries(TILES).map(([k, t]) => [k, then.alter(k, JSON.parse(JSON.stringify(t)), '2015-08-20')]));
+  const streets = ctx.world ? null : setupTiles(scene, { tiles: OWN, road: roadMat, walk: walkMat });
   if (streets) for (const t of Object.values(TILES)) for (const p of t.p || []) {
     if (p[0] !== 2) continue;                                                        // under each street light a pool of light after dark, and its glare
     const a = p[3] * Math.PI / 180, x = t.i * 500 + p[1] / 10 + Math.cos(a) * 2.45, z = t.j * 500 + p[2] / 10 + Math.sin(a) * 2.45;

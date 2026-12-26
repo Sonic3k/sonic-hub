@@ -35,7 +35,7 @@ T, CELL, R = 500.0, 50.0, 0.19
 LAT0, LON0 = 33.92290, -118.39500                                                    # (world.py's projection)
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 ZONES = json.load(open(os.path.join(HERE, 'walkzones.json')))['zones']
-NAMES = {n for z in ZONES for e in z['edges'].values() for n in e} | {n for z in ZONES if z.get('shops') for n in (z['shops']['name'], *z['shops']['at'])}
+NAMES = {n for z in ZONES for e in z.get('edges', {}).values() for n in e} | {n for z in ZONES if z.get('shops') for n in (z['shops']['name'], *z['shops']['at'])}
 WORLD = os.path.join(HERE, '..', 'world')
 HEAD = 2.2                                                                          # what a walker needs over him
 
@@ -140,7 +140,8 @@ def decks(t, ox, oz):
 
 
 def zone(row, nodes, ways, old):
-    if nodes: Z, block = zone_outline(row, nodes, ways)
+    if row.get('ring'): Z, block = Polygon(row['ring']).buffer(0), None              # (i6: a zone drawn by hand round a place's car park and the walk his car stands at)
+    elif nodes: Z, block = zone_outline(row, nodes, ways)
     else:
         r = old['ring']; Z = Polygon(list(zip(r[::2], r[1::2]))).buffer(0); block = (old['block']['way'], old['block']['name']) if old.get('block') else None
     ring = Z

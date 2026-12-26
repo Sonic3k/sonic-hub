@@ -77,7 +77,7 @@ export const THINGS = [
   { id: 'cup-4b', kind: 'drinkCup', from: '2022-04-29', to: '2022-05-29', at: [2.21, 1.62], y: 0.38, colour: '#d8cfc0', src: 'ray', seen: 'IMG_0192, 0194' },
   { id: 'water-4b', kind: 'waterBottle', from: '2022-04-29', to: '2022-05-29', at: [2.44, 1.60], y: 0.38, src: 'ray', seen: 'IMG_0194' },
   { id: 'box-white-4', kind: 'cardBox', from: '2022-04-29', to: '2022-05-29', at: [1.60, 1.40], turn: 12, size: [0.40, 0.07, 0.28], colour: '#e4e3df', src: 'ray', seen: 'IMG_0194: a flat white box on the mat, a black laptop open on it' },
-  { id: 'laptop-4c', kind: 'laptop', from: '2022-04-29', to: '2022-05-29', at: [1.62, 1.40], y: 0.07, turn: 192, colour: '#1b1b1e', screen: 'off', src: 'ray', seen: 'IMG_0194' },
+  { id: 'laptop-4c', kind: 'laptop', from: '2022-04-29', to: '2022-05-29', at: [1.62, 1.40], y: 0.07, turn: 192, colour: '#1b1b1e', screen: 'page', src: 'ray', seen: 'IMG_0194' },
 
   /* ── from 29/5/2022: his room as he lived in it ── */
   { id: 'bed', kind: 'mattress', from: '2022-05-29', at: [0.82, 2.66], size: [1.52, 0.25, 1.96], colour: '#e2e1df', dots: '#4a4b55', src: 'solve', seen: 'IMG_0438, 0442, 0443; the clip IMG_0439: a queen mattress on the floor, a white sheet with small dark lozenges', solid: true, hang: 0, fitted: true },

@@ -183,7 +183,10 @@ export function setupFoot(o) {
     if (!zone.free(p.x, p.z, nav.feet)) { const w = walkAt(p.x, p.z); if (w) nav.setPose(w.x, zone.floor(w.x, w.z, nav.feet) + EYE, w.z, nav.heading, nav.pitch); }
   }
   /** beside the car a drive ended at (a route's park: { x, z, a, eye, at }) */
-  function stand(P) { standAt(P.eye[0], P.eye[1], deg(Math.atan2(P.at[1] - P.eye[1], P.at[0] - P.eye[0])) + 90, -9, Math.abs(P.y || 0) < 0.1 ? 0 : P.y); }
+  function stand(P) {                                                             // (his eye goes to what he looks at from where he really stands: a strip of grass along the kerb puts him on the walk behind it)
+    const w = walkAt(P.eye[0], P.eye[1]), x = w ? w.x : P.eye[0], z = w ? w.z : P.eye[1];
+    standAt(P.eye[0], P.eye[1], deg(Math.atan2(P.at[1] - z, P.at[0] - x)) + 90, -9, Math.abs(P.y || 0) < 0.1 ? 0 : P.y);
+  }
   /** back at the wheel (or wherever the page takes him): the walker's hands are let go */
   function off() {
     if (mode === 'inside') quit();
