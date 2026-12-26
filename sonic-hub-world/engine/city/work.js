@@ -220,7 +220,7 @@ export function cityWork(earcut) {
   /* (a quarter counts its own pictures from 16 on; they lie behind those of the city's sheet, `first` of them) */
   let first = 16; const quarters = new Map(), ownPicture = k => (k > 15 ? k - 16 + first : k), groundAt = k => { for (const Q of quarters.values()) if (Q.squares[k]) return Q.squares[k]; return null; };
   /** a tree's crown by its sort (stands.py: KIND): how wide it is to its height, where its middle hangs, how much light it keeps back */
-  const CROWN = [[0.62, 0.66, 0.92], [0.52, 0.62, 0.95], [0.52, 0.66, 0.85], [0.5, 0.62, 0.7], [0.75, 0.75, 0.7], [0.42, 0.62, 0.85], [0.26, 0.66, 0.8], [0.55, 0.55, 0.6], [0.55, 0.6, 0.85], [0.3, 0.88, 0.5], [0.6, 0.7, 0.6], [0.8, 0.6, 0.95]]; CROWN[15] = [1.1, 0.56, 0.95]; CROWN[19] = [0.60, 0.70, 0.90];      // (19: a khaya grown up tall in a row)
+  const CROWN = [[0.62, 0.66, 0.92], [0.52, 0.62, 0.95], [0.52, 0.66, 0.85], [0.5, 0.62, 0.7], [0.75, 0.75, 0.7], [0.42, 0.62, 0.85], [0.26, 0.66, 0.8], [0.55, 0.55, 0.6], [0.55, 0.6, 0.85], [0.3, 0.88, 0.5], [0.6, 0.7, 0.6], [0.8, 0.6, 0.95]]; CROWN[15] = [1.1, 0.56, 0.95]; CROWN[19] = [0.60, 0.70, 0.90]; CROWN[20] = [0.72, 0.71, 0.72];      // (19: a khaya grown up tall in a row; 20: a sấu a hundred years old, thin of leaf)
   /** the shade of the trees over a square, by the metre: what it takes of the sky, and of the morning's sun (the evening's is so low that all lies in it) */
   function shadeOf(t, near) {
     const sky = new Float32Array(TS * TS).fill(1), sun = new Float32Array(TS * TS).fill(1), [sx, sy, sz] = suns[0] || [0, 1, 0], hl = Math.hypot(sx, sz) || 1, dx = sx / hl, dz = sz / hl, k = hl / Math.max(0.2, sy);
