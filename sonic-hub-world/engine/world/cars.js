@@ -143,6 +143,15 @@ export function carBody(kind, lod = 0) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('paint', new THREE.Float32BufferAttribute(own, 1));
   return RAW[key] = g;
 }
+/** a car some two hundred metres off, twenty pixels long: its body, and the glass and the roof over it (20 triangles; one for all of them, a saloon's size) */
+export function carDot() {
+  if (RAW.dot) return RAW.dot; const [Ln, Wd, sill, belt, roof] = CAR_SHAPES[0], w = Wd / 2, h = Ln / 2, pos = [], nor = [], col = [], own = [];
+  const face = (q, n, paint) => { for (const v of [0, 1, 2, 0, 2, 3]) { pos.push(...q[v]); nor.push(...n); col.push(...(paint ? [1, 1, 1] : GLASS)); own.push(paint ? 1 : 0); } };
+  const box = (x, y0, y1, z0, z1, sides) => { face([[-x, y0, z1], [x, y0, z1], [x, y1, z1], [-x, y1, z1]], [0, 0, 1], sides); face([[x, y0, z0], [-x, y0, z0], [-x, y1, z0], [x, y1, z0]], [0, 0, -1], sides); face([[x, y0, z1], [x, y0, z0], [x, y1, z0], [x, y1, z1]], [1, 0, 0], sides); face([[-x, y0, z0], [-x, y0, z1], [-x, y1, z1], [-x, y1, z0]], [-1, 0, 0], sides); face([[-x, y1, z1], [x, y1, z1], [x, y1, z0], [-x, y1, z0]], [0, 1, 0], true); };
+  box(w, sill, belt, -h, h, true); box(w - 0.14, belt, roof, -0.2 * Ln, 0.37 * Ln, false);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('paint', new THREE.Float32BufferAttribute(own, 1));
+  return RAW.dot = g;
+}
 /** where a car of this kind has its lamps: { hx, hy, hz, tx, ty, tz } (to one side; the other is its mirror) */
 export function lampsOf(kind) {
   const B = BODIES[BODY_OF[kind]], [Ln, Wd, , , roof] = CAR_SHAPES[kind], sx = Wd / B.W, sz = Ln / B.L, sy = roof / (roofY(B) + 0.012);
