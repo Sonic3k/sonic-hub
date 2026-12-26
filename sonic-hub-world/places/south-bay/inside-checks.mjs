@@ -17,7 +17,7 @@ await page.evaluate(() => { const W = window.__world; window.__left = []; W.leav
 const went = [], bad = [], shut = [];
 for (const p of P) for (const day of [...new Set([p.inside.from, p.inside.to])]) {
   const r = await page.evaluate(async ([p, day]) => {
-    const W = window.__world, wait = ms => new Promise(f => setTimeout(f, ms)), D = p.door; await W.goTo(p.id, { when: day }); for (let k = 0; k < 200 && !W.settledWithin(80); k++) { W.step(0.05); await wait(50); } if (W.mode() !== 'foot') return { why: 'not on foot there: ' + W.mode() };
+    const W = window.__world, wait = ms => new Promise(f => setTimeout(f, ms)), D = p.door; await W.goTo(p.id, { when: day }); for (let k = 0; k < 400 && (!W.settledWithin(80) || document.getElementById('fade').classList.contains('on')); k++) { W.step(0.05); await wait(50); }   /* (the black that came down for the way there lies over the page till it lifts, and takes every touch) */ if (W.mode() !== 'foot') return { why: 'not on foot there: ' + W.mode() };
     // before the door, on ground a person can stand on, on the side he comes from: the nearest of 2 … 11 m from which nothing stands between
     const a0 = Math.atan2(p.foot[1] - D[2], p.foot[0] - D[0]); let at = null; const tried = [];
     for (const d of [2.4, 3.5, 5, 7, 9, 11]) for (const t of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05]) { if (at) break; const x = D[0] + Math.cos(a0 + t) * d, z = D[2] + Math.sin(a0 + t) * d; if (!W.standable(x, z)) continue; tried.push([+d.toFixed(1), t]); const h = Math.atan2(D[0] - x, -(D[2] - z)) * 180 / Math.PI; W.footTo(x, z, h, Math.atan2(D[1] - 1.6, d) * 180 / Math.PI); for (let k = 0; k < 3; k++) W.step(0.05); at = { d, x, z, h }; }
