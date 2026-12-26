@@ -219,19 +219,26 @@ export function buildGarage({ scene, shared }) {
   const plants = new THREE.Mesh(mergePlants([hedgeBox({ x0: x0 - 5.3, y0: 0.2, z0: bedN + 0.4, x1: x0 - 4.3, y1: 1.15, z1: bedS - 0.4, seed: 7 }),
     treeAt('gum', { h: 15, r: 2.6, seed: 5, at: [x0 - 3.3, 0.2, bedN + 2.1] }), treeAt('gum', { h: 13, r: 2.4, seed: 9, at: [x0 - 3.5, 0.2, bedS - 2.3] })]), plantMaterial());
   plants.name = 'garage shell plants'; plants.castShadow = true; plants.receiveShadow = false; plants.matrixAutoUpdate = false;
-  const signs = Acc(1), SIGN = [['↑ EMPLOYEE / VISITOR ENTRANCE ↑', (G.lanesVisitor[0] + G.lanesVisitor[1]) / 2, 6.4], ['EMPLOYEE ONLY EXIT', G.lanesOut[1], 3.2], ['EMPLOYEE ONLY EXIT', G.lanesOut[0], 3.2], ['EMPLOYEE ONLY ENTRANCE', G.laneIn, 3.2]];
-  const signTex = canvasTex(1024, 256, (g, w, h) => {
-    g.fillStyle = '#1d2c4a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4f3ee'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    SIGN.forEach(([text], i) => { g.font = `700 ${i ? 30 : 34}px Arial, Helvetica, sans-serif`; g.fillText(text, w / 2, h * (i + 0.5) / 4); });
-  }, { repeat: false });
-  const signGeo = { pos: [], uv: [], idx: [] };
-  SIGN.forEach(([, z, wide], i) => {
-    const y0 = lvl(2) - 0.28, y1 = lvl(2) + 0.24, x = x0 - 0.06, n = signGeo.pos.length / 3, half = wide / 2, u = Math.min(0.5, wide / 12.8);
-    signGeo.pos.push(x, y0, z - half, x, y0, z + half, x, y1, z + half, x, y1, z - half);
-    signGeo.uv.push(0.5 - u, 1 - (i + 1) / 4, 0.5 + u, 1 - (i + 1) / 4, 0.5 + u, 1 - i / 4, 0.5 - u, 1 - i / 4); signGeo.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);   // (read from Nash, looking east: the words run south)
-  });
-  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(signGeo.pos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(signGeo.uv, 2)); sg.setIndex(signGeo.idx); sg.computeVertexNormals();
-  const signMesh = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.7 })); signMesh.name = 'garage signs'; signMesh.matrixAutoUpdate = false;
+  /* the words over the mouths, as they were on the date shown: to 2019 yellow bars across the openings, ENTER and EXIT ONLY in black
+     (Street View 3/2019, 10/2019; that they hung there in 2015 too is GUESSED); dark blue boards on the band after (seen 11/2020, 1/2022, 12/2023; when they went up is GUESSED: 6/2020,
+     with the campus round it — att.js) */
+  const wordsOver = (rows, ground, ink, y0, y1, name) => {
+    const tex = canvasTex(1024, 256, (g, w, h) => {
+      g.fillStyle = ground; g.fillRect(0, 0, w, h); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+      rows.forEach(([text], i) => { g.font = `700 ${i ? 30 : 34}px Arial, Helvetica, sans-serif`; g.fillText(text, w / 2, h * (i + 0.5) / 4); });
+    }, { repeat: false }), geo = { pos: [], uv: [], idx: [] };
+    rows.forEach(([, z, wide], i) => {
+      const x = x0 - 0.06, n = geo.pos.length / 3, half = wide / 2, u = Math.min(0.5, wide / 12.8);
+      geo.pos.push(x, y0, z - half, x, y0, z + half, x, y1, z + half, x, y1, z - half);
+      geo.uv.push(0.5 - u, 1 - (i + 1) / 4, 0.5 + u, 1 - (i + 1) / 4, 0.5 + u, 1 - i / 4, 0.5 - u, 1 - i / 4); geo.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);   // (read from Nash, looking east: the words run south)
+    });
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(geo.pos, 3)); sg.setAttribute('uv', new THREE.Float32BufferAttribute(geo.uv, 2)); sg.setIndex(geo.idx); sg.computeVertexNormals();
+    const m = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 })); m.name = name; m.matrixAutoUpdate = false; return m;
+  };
+  const midV = (G.lanesVisitor[0] + G.lanesVisitor[1]) / 2;
+  const blueBoards = wordsOver([['↑ EMPLOYEE / VISITOR ENTRANCE ↑', midV, 6.4], ['EMPLOYEE ONLY EXIT', G.lanesOut[1], 3.2], ['EMPLOYEE ONLY EXIT', G.lanesOut[0], 3.2], ['EMPLOYEE ONLY ENTRANCE', G.laneIn, 3.2]], '#1d2c4a', '#f4f3ee', lvl(2) - 0.28, lvl(2) + 0.24, 'garage signs');
+  const yellowBars = wordsOver([['ENTER               ENTER', midV, 6.9], ['EXIT ONLY', G.lanesOut[1], 3.9], ['EXIT ONLY', G.lanesOut[0], 3.9], ['EXIT ONLY', G.laneIn, 3.9]], '#e0b22c', '#1c1c1c', lvl(2) - 1.02, lvl(2) - 0.7, 'garage bars');
+  const signs = new THREE.Group(); signs.name = 'garage signs of the date'; signs.add(blueBoards, yellowBars); yellowBars.visible = false;
 
   /* gate arms: red and white, one to a lane, each hinged on the island to its north; up while the car is at it */
   const arm = Acc(1); for (let i = 0; i < 6; i++) arm.box(-0.045, -0.05, i * 0.52, 0.045, 0.05, (i + 1) * 0.52, i % 2 ? LINE : RED, i === 0 ? '' : i === 5 ? 'z' : 'zZ');
@@ -256,9 +263,11 @@ export function buildGarage({ scene, shared }) {
     shared.solids.push(...walkSolids());
   }
   const parts = [shell.mesh(shellMat, 'garage shell'), inside.mesh(insideMat, 'garage shell decks'), flat.mesh(flatMat, 'garage shell glass', false),
-    fine.mesh(insideMat, 'garage inside'), marks.mesh(lineMat, 'garage inside lines', false), lamps.mesh(lampMat, 'garage inside lamps', false), signMesh, arms, cars, plants];
+    fine.mesh(insideMat, 'garage inside'), marks.mesh(lineMat, 'garage inside lines', false), lamps.mesh(lampMat, 'garage inside lamps', false), signs, arms, cars, plants];
   for (const m of parts) scene.add(m);
   return {
+    /** the words over its mouths on that date (yellow bars to 5/2020, blue boards after) */
+    setWhen(d) { const old = String(d).slice(0, 10) < '2020-06-01'; yellowBars.visible = old; blueBoards.visible = !old; },
     setHour(id) { const night = id === 'toi'; hourU.value = night ? 0 : 1; for (const m of [insideMat, lineMat, carMat]) m.emissiveIntensity = night ? 0.55 : 0.2; },   // by night the tubes are all the light there is
     /** the arm of a lane goes up when the car has drawn up to it and stood a moment (the card), and comes down again when
         the car is through (A2: for a car: a man on foot before it raises none) */

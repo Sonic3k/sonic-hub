@@ -43,6 +43,7 @@ TILE (lengths in decimetres, local to the tile's north-west corner; angles in de
   g  0 | 1                          what lies under everything where nothing else says: 0 paved lots 1 yards
   u  [[kind, x,z,…]]                land use, under the areas: 0 works, offices, shops (paved) 1 homes (yards)
   a  [[kind, x,z,…]]                areas: 0 parking lot 1 green 2 concrete 3 bare ground 4 water
+                                    (+ 32: a car park's ground laid over the yards and the greens round it, lot_ground)
   r  [[halfwidth, kind, x,z,…]]     paved ribbons along a centre line: kind 1 service way 2 runway/taxiway
   k  [[kind, lx,lz, wx,wz, …]]      the streets' strips, in CENTIMETRES: for each point the left edge (the first as it
                                     is, the others as the step from the one before) and the step across to the right
@@ -174,9 +175,25 @@ class World:
             elif tg: CLASS_AUDIT['out of date'].append([q['way'], q['map'], tg.get('highway')]); print(' road_class.json: way %s is `%s` in the map now, not `%s`: its row is out of date, not used' % (q['way'], tg.get('highway'), q['map']), flush=True)
             else: CLASS_AUDIT['not in the map'].append(q['way'])
         self.join()
+        self.as_built()
         self.xz = {i: ((lo - LON0) * KX, -(la - LAT0) * KZ) for i, (la, lo) in self.nodes.items()}
         self.before_lights()
         self.eased = self.curve()
+    def as_built(self):
+        """(i6) the buildings where the map and what was SEEN differ (frontage_seen.json): `built` rows, a building the map does not have, by its outline; a `buildings`
+        row with an `outline` (the map's own takes in the roof over the walk: the walls stand where they were seen) or with `gone` (it was not there). Said to the map
+        itself, before anything is made of it, so that every part of the bake sees the same building."""
+        if not SIDES_ON: return
+        def ringed(wid, P):
+            nd = []
+            for k, (x, z) in enumerate(P): self.nodes['%s.%d' % (wid, k)] = (LAT0 - z / KZ, LON0 + x / KX); nd.append('%s.%d' % (wid, k))
+            return nd + nd[:1]
+        n = collections.Counter()
+        for q in SIDES.get('built', ()): self.ways[q['id']] = (dict(q['tags']), ringed(q['id'], q['outline'])); n['built'] += 1
+        for wid, row in SIDES.get('buildings', {}).items():
+            if row.get('gone') and wid in self.ways: del self.ways[wid]; n['gone'] += 1
+            elif row.get('outline') and wid in self.ways: self.ways[wid] = (self.ways[wid][0], ringed(wid, row['outline'])); n['outline'] += 1
+        if n: print(' buildings as seen, over the map\'s: %s' % dict(n), flush=True)
     def join(self):
         """(A3e) two ways the map cuts one road into, laid as one: JOINED (a row each, with its reason)"""
         for a, b, _ in JOINED:
@@ -330,7 +347,7 @@ def build(W, bounds):
             esa = W.esa(nd)
             if hw == 'service':
                 if tg.get('service') == 'drive-through': continue
-                kind = tg.get('service', '')
+                kind = 'parking_aisle' if wid in LOT_AISLES else tg.get('service', '')   # (E: a way the map gives no kind, seen with stalls along it: lots.json)
                 service.append(dict(id=wid, nd=nd, p=p, cl=lens(p), kind=kind, hw=SERVICE_HW.get(wid, {'parking_aisle': 3.1, 'driveway': 2.6, 'alley': 2.5}.get(kind, 3.0)), esa=esa,
                                     oneway=tg.get('oneway') == 'yes'))
                 continue
@@ -395,6 +412,9 @@ def build(W, bounds):
     over_ = {n for tg, nd in W.ways.values() if tg.get('footway') == 'crossing' for n in nd}
     for r in roads:                                                                # (B3: where the map draws a crosswalk over a ramp, metres along it: heights_sys.py _foot)
         if r['cls'].endswith('_link'): r['walkover'] = [r['cl'][k] for k, n in enumerate(r['nd']) if n in over_]
+    wet = [W.pts([n for n in nd if n in W.xz]) for tg, nd in W.ways.values() if tg.get('waterway') in ('drain', 'ditch', 'stream', 'canal', 'river')]   # (26/12: a freeway's bridge over a watercourse of the map: heights_sys.py lays it level where a way on the ground lies too near for it to climb)
+    for r in roads:
+        if r['bridge'] and r['cls'] in FWY_SH: r['water'] = any(min([ST.line_dist(v, r['p']) for v in q] + [ST.line_dist(v, q) for v in r['p']] + [0.0 for c, d in zip(q, q[1:]) for a, b in zip(r['p'], r['p'][1:]) if HT._cross(a, b, c, d)]) < 14.0 for q in wet if len(q) > 1)
     hprof, haudit = HT.solve(roads, rails); HAUDIT.update({'heights: ' + k: v for k, v in haudit.items()}); FEET.clear(); FEET.update(HT.FEET)
     pieces = split_by_height(W, roads, hprof)
     # A ramp that meets a street at grade lies on the street across its pavement (its foot: heights.py lays it there,
@@ -468,6 +488,8 @@ def build(W, bounds):
             L2 = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L2))
             if math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z) < hw + margin: return True
         return False
+    def by_street(x, z):                                                           # (E: on a street or its walk, as they are laid (`driven`, WALKISH below): a stall comes right up to the walk's back and no further)
+        pt_ = SPoint(x, z); return bool(len(wtree.query(pt_, predicate='intersects')) or len(dtree.query(pt_, predicate='intersects')))
     SAME = {}                                                                      # (round 9, sides) a street's ways by its name, for the street trees' test
     def paved(x, z, margin, skip=None):
         for ax, az, bx, bz, hw, tag in seggrid.get((int(math.floor(x / CELL)), int(math.floor(z / CELL))), ()):
@@ -1802,7 +1824,7 @@ def build(W, bounds):
                 cx, cz = x + rt[0] * side * off, z + rt[1] * side * off; fx, fz = x + rt[0] * side * (off + 2.2), z + rt[1] * side * (off + 2.2)
                 hh = h32('car', round(cx * 2), round(cz * 2))
                 k = side if (hh >> 8) % 4 else -side                                        # mostly nose in to the kerb, away from the aisle
-                stall = not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz)
+                stall = not paved(cx, cz, 2.2, sv['id']) and not paved(fx, fz, 0.4, sv['id']) and not built(cx, cz) and not built(fx, fz) and not any(by_street(cx + rt[0] * side * e_, cz + rt[1] * side * e_) for e_ in (-2.4, 0.0, 2.6))   # (E: … nor over a street's walk: where a lot's lane comes in from it)
                 if stall and not S['on_bed'](cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) > 0.3:   # (round 7, frontage: the stall's lines painted on the aisle's side — 5.25 m from the aisle's edge, white 4 in; a run's lines one record)
                     base = (lambda e: (x + f[0] * e + rt[0] * side * (sv['hw'] + 0.15), z + f[1] * e + rt[1] * side * (sv['hw'] + 0.15)))
                     ln_ = (rt[0] * side * 5.25, rt[1] * side * 5.25)
@@ -2105,6 +2127,7 @@ def via_test(t, rec):
     if t[0] == 'any': return 'cls' in rec
     if t[0] == 'name': return rec.get('name') in t[1:]
     if t[0] == 'ref': return rec.get('cls') == 'motorway' and rec.get('tg', {}).get('ref') == t[1]
+    if t[0] == 'ways': return rec['id'] in t[1:]                                    # (E: any of a car park's own ways)
     return rec['id'] == t[1]
 
 TURNED_ROUND = []                                                                # (B2: where a drive would have turned round on a divided road, and goes round by the next streets instead)
@@ -2121,7 +2144,7 @@ def plan(W, roads, service, a, b, via=None, on=(None, None), bar=()):
             if not ow or rev: g[nd[k + 1]].append((nd[k], c, (kind, rec['id'])))
     for r in roads:
         if r['id'] not in bar: link(r, 'r', r['v'], r['oneway'], r['rev'])              # (bar: (B4) the ways a drive could not be driven by: another_way)
-    for s in service: link(s, 's', 3.5, False, False)
+    for s in service: link(s, 's', 3.5, s['oneway'] and s['id'] in LOT_WAYS, False)      # (E: a car park's one-way lanes are driven one way)
     def snap(p, only=None):
         best = None
         for n in g:
@@ -2226,7 +2249,7 @@ def parked(roads, service, spec):
     """the car standing at the end of a route home, and him beside it looking at it: {x, z, a (radians: the way the nose
     points, as atan2(dz, dx)), eye: [x, z], at: [x, z]}"""
     if isinstance(spec['park'], dict):                                             # a place that knows the stall itself (a lot, a court behind a gate): x, z, a, eye — and y where the ground is not the street's
-        P = spec['park']; out = dict(x=round(P['x'], 2), z=round(P['z'], 2), a=round(P['a'], 4), eye=[round(P['eye'][0], 2), round(P['eye'][1], 2)], at=[round(P['x'], 2), round(P['z'], 2)])
+        P = spec['park']; out = dict(x=round(P['x'], 2), z=round(P['z'], 2), a=round(P['a'], 4), eye=[round(P['eye'][0], 2), round(P['eye'][1], 2)], at=[round(v_, 2) for v_ in P.get('at', (P['x'], P['z']))])   # (E: `at`: what he looks at, the car if not said: in a car park, the door)
         if 'y' in P: out['y'] = round(P['y'], 3)
         return out
     key, side, nose, stand = spec['park'][:4]; b = spec['b']
@@ -3370,6 +3393,12 @@ def route(W, roads, service, S, spec):
         j = min((q for q in S['junctions'] if q['signal']), key=lambda q: math.hypot(q['p'][0] - sx, q['p'][1] - sz))
         assert math.hypot(j['p'][0] - sx, j['p'][1] - sz) < 60.0, ('no signal near a point said to be governed by one', spec['id'], sx, sz)
         ctl.append([round(cl[c] - 4.25, 1), 0, j['sig'], 0 if abs(math.sin(th[c])) >= abs(math.cos(th[c])) else 1])
+    for sx, sz, hx_, hz_ in spec.get('mouths', ()):                                # (E: a car park's mouths at a signal: whichever he drives out by)
+        ahead = lambda i: (p[i][0] - sx) * hx_ + (p[i][1] - sz) * hz_
+        c = next((i for i in range(1, len(p)) if math.hypot(p[i][0] - sx, p[i][1] - sz) < 5.0 and ahead(i - 1) <= 0 < ahead(i) and math.cos(th[i]) * hx_ + math.sin(th[i]) * hz_ > 0.5), None)
+        if c is None: continue
+        j = min((q for q in S['junctions'] if q['signal']), key=lambda q: math.hypot(q['p'][0] - sx, q['p'][1] - sz))
+        if cl[c] > 6.0: ctl.append([round(cl[c] - 4.25, 1), 0, j['sig'], 0 if abs(math.sin(th[c])) >= abs(math.cos(th[c])) else 1])
     # the turns, for the indicators: where the heading swings more than 35°
     hd, W12 = th, 12 * PM                                                          # 12 m of line
     tl, i = [], 0
@@ -3650,6 +3679,9 @@ DRIVES = [('East Mariposa Avenue', (33.0, -66.0), 10.0),
 HERE = os.path.dirname(os.path.abspath(__file__))
 ATLAS = json.load(open(os.path.join(HERE, '..', '..', '..', 'atlas', 'atlas.json')))
 DRIVING = json.load(open(os.path.join(HERE, 'driving.json')))
+_LOTS = json.load(open(os.path.join(HERE, 'lots.json')))
+LOT_AISLES, LOTS = _LOTS['aisles'], _LOTS['lots']                                 # (E) the car parks of the places he ate and shopped at: see lot_spot
+LOT_WAYS = {w_ for r_ in LOTS.values() for w_ in r_['ways']}
 REGION = 'south-bay'
 AMIE = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'amie.json')))
 SITE_WAYS |= set(AMIE['ways'])
@@ -3684,7 +3716,7 @@ def side_row(r, side, table):
     for (xa, xb, za, zb), sd, row in rows:
         if (xa is None or xa <= mx) and (xb is None or mx <= xb) and (za is None or za <= mz) and (zb is None or mz <= zb) and (sd is None or sd == faces): return row
     return None
-ST.PAINT_ROWS[:] = [q for q in SIDES.get('paint', ()) if SIDES_ON and (q.get('stop') or q.get('figure') or q.get('mark'))]   # (run 4, sides) a junction's paint where it was SEEN (streets.py)
+ST.PAINT_ROWS[:] = [q for q in SIDES.get('paint', ()) if SIDES_ON and (q.get('stop') or q.get('figure') or q.get('mark') or q.get('crosswalk'))]   # (run 4, sides) a junction's paint where it was SEEN (streets.py)
 REDKERBS = [q for q in SIDES.get('paint', ()) if SIDES_ON and q.get('kerb') == 'red']   # (round 9, sides) kerbs painted red (frontage_seen.json `paint` rows with `kerb`)
 CENTRES = {}                                                                       # (round 9, sides) frontage_seen.json `paint`: the middle lines rows ask for on quiet streets
 for _q in SIDES.get('paint', ()):
@@ -3746,7 +3778,7 @@ def stages_of(names):
     out = []
     for n in names:
         t = DRIVING['stage'][n] if isinstance(n, str) else n
-        if t[0] in ('name', 'ref', 'way', 'any'): out.append(tuple(resolve(t)))
+        if t[0] in ('name', 'ref', 'way', 'ways', 'any'): out.append(tuple(resolve(t)))
         else: out += stages_of(t)
     return out
 NOSE = {'south': 'east', 'north': 'west', 'east': 'north', 'west': 'south'}       # (traffic keeps right: the kerb on a way's south side is passed going east)
@@ -3763,7 +3795,7 @@ def ends(part, key):
             if v and len(v[0]) > 2: out[k + '_y'] = [p[2] for p in v]
         elif k in ('a', 'b', 'begin'): out[k] = tuple(v[:2])
         elif k in ('gates', 'signals'): out[k] = [tuple(p) for p in v]
-        elif k == 'park' and isinstance(v, dict): out[k] = {q: (tuple(w) if isinstance(w, list) else w) for q, w in v.items() if q in ('x', 'z', 'a', 'eye', 'y')}
+        elif k == 'park' and isinstance(v, dict): out[k] = {q: (tuple(w) if isinstance(w, list) else w) for q, w in v.items() if q in ('x', 'z', 'a', 'eye', 'at', 'y')}
         else: out[k] = v
     if 'kerb' in part: out.update(kerb_park(part['kerb']))
     return out
@@ -3784,9 +3816,14 @@ def region_places(extra=None):
             leave = dict(d['leave']); arr = {s['id']: dict(d['spots'][s['id']]['arrive']) for s in spots if s['id'] in d['spots']}
             out.append(dict(id=p['id'], key=d['key'], frm=d['from'], short=d.get('short', d['from'].split(' · ')[0]), leave=leave, arrive=arr, spots=[s['id'] for s in spots if s['id'] in arr]))
         else:                                                                       # a place with only its kerb (level 1): leaves and arrives there by the generic manoeuvre
-            s = spots[0]; k = s['kerb']
-            leave = dict(spot=s['id'], a=k['b'], begin=k['b'], stages=[['name', k['street']]], **({'a_way': k['way']} if k.get('way') else {}))
-            arr = {s['id']: dict(kerb=k, to=p['name'], note='Xe đỗ sát lề ' + k['words'] + '.', stages=[['name', k['street']]])}
+            s = spots[0]
+            if s.get('lot'):                                                        # (E) … or with a stall in its own car park: in and out by the lot's ways, whichever of its mouths is the quickest; the drive ends in the aisle beside the stall, as at his homes
+                l = s['lot']; st = [['ways'] + l['ways']]; leave = dict(spot=s['id'], a=l['b'], stages=st, **({'mouths': l['mouths']} if l.get('mouths') else {}))
+                arr = {s['id']: dict(b=l['b'], park=dict(x=s['car'][0], z=s['car'][1], a=l['a'], eye=s['foot'][:2], at=s['door']), to=p['name'], note='Xe đỗ trong bãi xe.', stages=st)}
+            else:
+                k = s['kerb']
+                leave = dict(spot=s['id'], a=k['b'], begin=k['b'], stages=[['name', k['street']]], **({'a_way': k['way']} if k.get('way') else {}))
+                arr = {s['id']: dict(kerb=k, to=p['name'], note='Xe đỗ sát lề ' + k['words'] + '.', stages=[['name', k['street']]])}
             out.append(dict(id=p['id'], key=p['id'], frm=p['name'], short=p.get('short', p['name']), leave=leave, arrive=arr, spots=[s['id']]))
     return out
 
@@ -3983,6 +4020,42 @@ def kerb_spot(place, roads, S, tiles):
                 street=r['name'], walk=[list(p) for p in lo + hi], kerb=kerb, clear=round(min([math.hypot(fx - x, fz - z) for x, z in stuff] or [99]), 2),
                 src='the bake (world.py kerb_spot): the kerb of %s on the place\'s side, nearest its point, clear of crossings by %.0f m' % (r['name'], KERB_CLEAR)), None
           # (the places the atlas gives spots; main() adds those the bake finds a kerb for)
+
+# ── (E) a stall in the place's own car park, instead of the kerb of the big street before it ──
+# Nobody stands his car at the kerb of South Western Avenue to eat in a plaza with a car park. lots.json has a row for each such place: the
+# lot's own ways (the map's service ways, any of whose mouths he may take), the aisle and the stall (its middle: one the tiles paint, near the
+# door, left empty: which one was his no picture says, GUESSED), and where a person stands at the door. The stall is nose in from its aisle; he
+# gets out at its tail, on the door's side, his face to the door. `aisles`: ways the map gives no kind, seen with stalls along them.
+LOT_BACK, LOT_ASIDE = 3.5, 1.3                                                    # m: from the stall's middle back into the aisle, and to the door's side
+def lot_spot(W, place, service, S, roads):
+    row = LOTS.get(place['id'])
+    if not row: return None, None
+    sv = next((s for s in service if s['id'] == row['aisle']), None)
+    if sv is None: return None, 'the map has no way %s, its aisle in lots.json' % row['aisle']
+    sx, sz = row['stall']; d, k, t = min((ST.seg_dist((sx, sz), sv['p'][k], sv['p'][k + 1])[0], k, ST.seg_dist((sx, sz), sv['p'][k], sv['p'][k + 1])[1]) for k in range(len(sv['p']) - 1))
+    (ax, az), (bx, bz) = sv['p'][k], sv['p'][k + 1]; px, pz = ax + (bx - ax) * t, az + (bz - az) * t
+    if not sv['hw'] + 1.5 < d < sv['hw'] + 4.0: return None, 'its stall in lots.json lies %.1f m from the aisle' % d
+    # the drive ends beside the stall: a point of the map of its own there
+    nid = 'lot@' + place['id']; W.xz[nid] = (px, pz); W.nodes[nid] = (LAT0 - pz / KZ, LON0 + px / KX); sv['nd'] = sv['nd'][:k + 1] + [nid] + sv['nd'][k + 1:]; sv['p'] = sv['p'][:k + 1] + [(px, pz)] + sv['p'][k + 1:]; sv['cl'] = lens(sv['p'])
+    n = unit(sx - px, sz - pz); u = (-n[1], n[0]); D = row['door']; hd = lambda dx, dz: round((math.degrees(math.atan2(dz, dx)) + 90) % 360, 1)
+    sg = 1 if (D[0] - sx) * u[0] + (D[1] - sz) * u[1] >= 0 else -1; fx, fz = sx - n[0] * LOT_BACK + u[0] * sg * LOT_ASIDE, sz - n[1] * LOT_BACK + u[1] * sg * LOT_ASIDE
+    # its mouths at a signal: he waits there for the light, before the walk (`mouths`: x, z, and the way out)
+    rec_ = {r['ri']: r for r in roads}; mouths = []
+    for q in service:
+        if q['id'] not in row['ways']: continue
+        for e, m in enumerate(q['nd']):
+            ji = S['jat'].get(m)
+            if ji is None or not S['junctions'][ji]['signal']: continue
+            arms = [l['r'] for l in S['junctions'][ji]['legs']]
+            for way in (q['p'][e:], q['p'][e::-1]):
+                if len(way) < 2: continue
+                cw = lens(way); v = 0.0
+                while v < min(cw[-1], 45.0) and any(ST.line_dist(at(way, cw, v)[0], r_['p']) < r_['hw'] + ST.WALKW + 1.5 for r_ in arms): v += 0.5
+                if v < min(cw[-1], 45.0): x_, z_ = at(way, cw, v)[0]; u_ = at(way, cw, max(0.0, v - 2.0))[0]; h_ = unit(u_[0] - x_, u_[1] - z_); mouths.append([round(x_, 2), round(z_, 2), round(h_[0], 3), round(h_[1], 3)])
+    return dict(id='bai-xe', name='bãi xe', car=[round(sx, 2), round(sz, 2), hd(*n), 0.0], foot=[round(fx, 2), round(fz, 2), hd(D[0] - fx, D[1] - fz)], door=[round(D[0], 2), round(D[1], 2)],
+                lot=dict(b=[round(px, 2), round(pz, 2)], a=round(math.atan2(n[1], n[0]), 4), ways=list(row['ways']), aisle=row['aisle'], **({'mouths': mouths} if mouths else {})),
+                src='the bake (world.py lot_spot): a stall of the place\'s own car park (lots.json): GUESSED which one was his'), None
+
 DOOR_FAR, DOOR_OUT, DOOR_EDGE = 50.0, 0.25, 3.0
 DOOR_OVER = (12.0, 3.0)                                # a dot farther than this from where he stands hangs this high
 def front_door(W, place, spot):
@@ -3991,6 +4064,7 @@ def front_door(W, place, spot):
     place's point — a guess, said so in the atlas; too far off to be touched from the kerb (DOOR_FAR), it hangs over the walk's
     back edge beside him instead, on the place's side → [x, y, z]: y a man's eye's height, or, on a front that lies behind a car park,
     over the roofs of what is parked before it (DOOR_OVER: hidden by them, it could not be found)"""
+    if spot.get('door'): return [spot['door'][0], 1.5, spot['door'][1]]              # (E: where a person stands at the door, as it was seen: lots.json)
     P = xz_of(place['at']); F = spot['foot'][:2]; best = None
     for tg, nd in W.ways.values():
         if tg.get('building') in (None, 'no', 'roof'): continue
@@ -4035,6 +4109,70 @@ STREET_AUDIT = {}                         # (round 7, streets) index.json `stree
 CORRIDOR = ('esa-att', 'att-anza-1a', 'att-anza-1b', 'att-anza-1c', 'att-anza-2a', 'att-anza-2b', 'att-anza-2c')
 UNPLANTED = []                            # (round 7, streets) trees and palms the bake did not plant: they stood on a carriageway (plant7.py)
 STREET_A = {}                             # (round 7, streets) what the stretch rule did, and its audits (index.json `street_audit`)
+def clear_view(tiles, found):
+    """(E) from where he gets out in a place's own car park he sees its door: no parked car stands in the line from his eye to it (which stalls are taken is chance). → how many went"""
+    from shapely.geometry import LineString, Polygon as SPolygon
+    gone = 0
+    for s in (s for v in found.values() for s in v if s.get('lot') and s.get('door')):
+        (x0, z0), (x1, z1) = s['foot'][:2], s['door']; see = LineString([(x0, z0), (x1, z1)])
+        for i in range(int((min(x0, x1) - 4) // T), int((max(x0, x1) + 4) // T) + 1):
+            for j in range(int((min(z0, z1) - 4) // T), int((max(z0, z1) + 4) // T) + 1):
+                t = tiles.get((i, j)); left = []
+                for q in (t or {}).get('p', []):
+                    if q[0] == 5:
+                        cx, cz, a = q[1] / 10 + i * T, q[2] / 10 + j * T, math.radians(q[3]); ca, sa = math.cos(a), math.sin(a)
+                        if see.distance(SPolygon([(cx + ca * u - sa * v, cz + sa * u + ca * v) for u, v in ((-2.4, -0.95), (2.4, -0.95), (2.4, 0.95), (-2.4, 0.95))])) < 0.2: gone += 1; continue
+                    left.append(q)
+                if t and 'p' in t: t['p'] = left
+    return gone
+def of_homes(t):
+    """is a tile one of homes: what lies under everything there is yards (`g`)"""
+    return sum(1 for b in t['b'] if b[1] in (0, 1, 9)) * 2 > len(t['b']) and len(t['b']) > 20
+LOT_OVER, LOT_GAP = 32, 6.0                                                         # `a`: a lot's ground laid over what is under it (tilework.js: over the yards and the greens, under the drives); m: half of what lies between two rows and is paved with them
+def lot_ground(tiles, counts):
+    """(26/12) A car park is paved, whatever the ground round it is: where a run of stalls stands on the ground of homes (a tile's `g`, the map's residential land `u`) or on a green of
+    the map's, its stalls and what lies between its rows — the aisle, the ends — are laid as a lot's ground (`a`, kind 0 + LOT_OVER). The lawns the map or a row gives stay (all but the
+    one the lot itself stands on, a park's). SEEN on the satellite picture of 26/12/2026 beside every place looked at; a quarter of the region's stalls stood on grass."""
+    from shapely.geometry import Polygon as SPolygon, Point as SPoint, box as sbox; from shapely.ops import unary_union; from shapely.strtree import STRtree
+    P = lambda q, i, j: [(q[k] / 10 + i * T, q[k + 1] / 10 + j * T) for k in range(1, len(q) - 1, 2)]
+    quads, n_, land = [], 0, {}
+    for (i, j), t in tiles.items():
+        land[(i, j)] = (1 if of_homes(t) else 0, [(q[0], SPolygon(P(q, i, j)).buffer(0)) for q in t.get('u', ()) if len(q) >= 7], [[q[0] & 15, SPolygon(P(q, i, j)).buffer(0), False] for q in t.get('a', ()) if len(q) >= 7])
+    for (i, j), t in sorted(tiles.items()):
+        for q in t.get('sl', ()):
+            x, z, dx, dz, lx, lz = [v / 100 for v in q[:6]]; x += i * T; z += j * T; n = q[6] - 1; m = SPoint(x + dx * n / 2 + lx / 2, z + dz * n / 2 + lz / 2); on = []
+            g, U, A = land.get((int(math.floor(m.x / T)), int(math.floor(m.y / T)))) or (0, (), ())   # (the ground of the square its middle lies in)
+            for k, p in U:
+                if p.contains(m): g = k
+            for a in A:
+                if a[1].contains(m): g = 1 if a[0] == 1 else 0; on += [a] if a[0] == 1 else []
+            if g != 1: continue
+            for a in on: a[2] = True                                               # (a green the lot stands on is no lawn beside it)
+            d = math.hypot(dx, dz) or 1e-9; l = math.hypot(lx, lz) or 1e-9; ux, uz, vx, vz = dx / d * 0.3, dz / d * 0.3, lx / l * 0.4, lz / l * 0.4; n_ += n
+            quads.append(SPolygon([(x - ux - vx, z - uz - vz), (x + dx * n + ux - vx, z + dz * n + uz - vz), (x + dx * n + ux + lx + vx * 0.7, z + dz * n + uz + lz + vz * 0.7), (x - ux + lx + vx * 0.7, z - uz + lz + vz * 0.7)]))
+    counts['car parks: stalls whose ground was yards or a green, paved now'] = n_
+    if not quads: return
+    whole = unary_union([unary_union(quads).buffer(LOT_GAP, quad_segs=3).buffer(0.2 - LOT_GAP, quad_segs=3)] + quads)   # (… and what lies between two rows, up to twice LOT_GAP: the aisle, a lane, the strip between two rows nose to nose)
+    rows = STRtree(quads); lawns = [a[1] for g, U, A in land.values() for a in A if a[0] in (1, 3, 4) and not a[2]]; tree = STRtree(lawns) if lawns else None; m2 = 0.0
+    def whole_pieces(g):                                                           # (an outline of the tiles has no holes: a piece with one is cut in two through it)
+        for p in getattr(g, 'geoms', [g]):
+            if p.geom_type != 'Polygon' or p.area < 2.0: continue
+            if not p.interiors: yield p; continue
+            c = p.interiors[0].centroid; x0, z0, x1, z1 = p.bounds
+            for b in (sbox(x0 - 1, z0 - 1, c.x, z1 + 1), sbox(c.x, z0 - 1, x1 + 1, z1 + 1)): yield from whole_pieces(p.intersection(b))
+    for g in getattr(whole, 'geoms', [whole]):
+        near_ = [lawns[k] for k in tree.query(g)] if tree else []
+        if near_: g = unary_union([g.difference(unary_union(near_)).buffer(-0.15, join_style=2).buffer(0.15, join_style=2)] + [quads[k] for k in rows.query(g, predicate='intersects')])   # (a lawn's edge over a stall: the stall is paved)
+        x0, z0, x1, z1 = g.bounds if not g.is_empty else (0, 0, -1, -1)
+        for i in range(int(math.floor(x0 / T)), int(math.floor(x1 / T)) + 1):
+            for j in range(int(math.floor(z0 / T)), int(math.floor(z1 / T)) + 1):
+                if (i, j) not in tiles: continue
+                for p in whole_pieces(g.intersection(sbox(i * T, j * T, (i + 1) * T, (j + 1) * T))):
+                    c = list(p.simplify(0.1).exterior.coords)[:-1]
+                    if len(c) < 3: continue
+                    if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(c, c[1:] + c[:1])) < 0: c = c[::-1]
+                    tiles[(i, j)].setdefault('a', []).append([LOT_OVER] + [int(round(v)) for x, z in c for v in ((x - i * T) * 10, (z - j * T) * 10)]); m2 += p.area; counts['car parks: pieces of ground'] += 1
+    counts['car parks: ground paved, m2'] = int(round(m2))
 OVER_WALK = []                            # [x, z]: a deck on fill whose edge hangs over a walk or an apron, no wall under it (index.json; none)
 ABUT_OUT = []                             # [x, z, m]: where a bridge's end lies over paving, no abutment (written to index.json)
 STEPS = []                                # [x, z, m]: where a deck meets a way on the ground with a step (written to index.json)
@@ -5176,14 +5314,15 @@ def main():
     for p in ATLAS['places']:
         if p['region'] != REGION or p.get('level', 0) < 1 or p.get('spots') or not p.get('at'): continue
         # (B2: `street` may be a list, in order: the first of them that has a kerb for him within reach)
-        tried = []
-        for nm_ in (p['street'] if isinstance(p.get('street'), list) else [p.get('street')]):
+        tried = []; sp, why = lot_spot(W, p, service, S, roads)                                # (E: its own car park first)
+        if why: tried.append(why)
+        for nm_ in ([] if sp else p['street'] if isinstance(p.get('street'), list) else [p.get('street')]):
             sp, why = kerb_spot(dict(p, street=nm_), roads, S, tiles)
             if sp: break
             tried.append(why)
         why = ' · '.join(tried)
         if sp and any(not i_.get('door') for i_ in p.get('inside') or []): DOORS_FOUND[p['id']] = front_door(W, p, sp); print(' place %s: the dot of its inside at %s' % (p['id'], DOORS_FOUND[p['id']]), flush=True)
-        if sp: found[p['id']] = [sp]; print(' place %s: its kerb spot on %s, car %s, he %s' % (p['id'], sp['street'], sp['car'], sp['foot']), flush=True)
+        if sp: found[p['id']] = [sp]; print(' place %s: %s, car %s, he %s' % (p['id'], 'its stall by way ' + sp['lot']['aisle'] if sp.get('lot') else 'its kerb spot on ' + sp['street'], sp['car'], sp['foot']), flush=True)
         else: unplaced.append(dict(id=p['id'], why=why)); print(' place %s: NO kerb spot:' % p['id'], why, flush=True)
     specs = make_routes(region_places(found)) if found else ROUTES
     routes, failed, made_of = [], [], {}                                             # (made_of: the spec each was made from)
@@ -5204,6 +5343,7 @@ def main():
             if spec.get('rule') != 'quickest' and not spec['toPlace'] in found and not spec['fromPlace'] in found: raise
             failed.append(dict(id=spec['id'], fromPlace=spec['fromPlace'], toPlace=spec['toPlace'], toSpot=spec['toSpot'], why=['the builder could not make it: %s' % (e,)])); print(' route %s FAILED: %s' % (spec['id'], e), flush=True); continue
         print(' route %s in %.0f s' % (spec['id'], time.time() - t1) + (' · ways cut by height planned whole: %s' % sorted(set(WHOLE_JOINED)) if WHOLE_JOINED else ''), flush=True); WHOLE_JOINED.clear()
+    n_ = clear_view(tiles, found); print(' his own car parks: %d parked cars that stood between him and the door taken away' % n_, flush=True); counts['parked cars'] -= n_
     # where his car is put at the end of a route home no car of the street's stands (those were put along the kerbs
     # first): none within a car's length and a metre of it, front or back, in its own lane of parking
     gone = 0
@@ -5254,6 +5394,7 @@ def main():
     STANDING['placing'] = {k[len('standing: '):]: v for k, v in sorted(list(S['audit'].items()) + list(counts.items())) if k.startswith('standing: ')}
     STANDING['not_built'] = SD.NOT_BUILT
     print(' what stands (%.0f s):' % (time.time() - t1), {k: [v['IN'], v['EDGE'], v['WALK']] for k, v in STANDING['kinds'].items()}, STANDING['placing'], flush=True)
+    lot_ground(tiles, counts); print(' car parks paved where the ground round them is not:', {k: v for k, v in counts.items() if k.startswith('car parks')}, flush=True)
     os.makedirs(os.path.join(out, 'tiles'), exist_ok=True)
     for f in os.listdir(os.path.join(out, 'tiles')): os.remove(os.path.join(out, 'tiles', f))
     index, total = [], 0
@@ -5263,8 +5404,7 @@ def main():
         if TR.get(key): t['tr'] = TR[key]
     print(' the other cars\' lanes: %d, %.0f km' % (len(LN), sum(l.L for l in LN) / 1000), dict(st), flush=True)
     for (i, j), t in sorted(tiles.items()):
-        homes = sum(1 for b in t['b'] if b[1] in (0, 1, 9))
-        body = json.dumps(dict(v=1, i=i, j=j, g=1 if homes * 2 > len(t['b']) and len(t['b']) > 20 else 0, **{k: t[k] for k in sorted(t)}), separators=(',', ':'))
+        body = json.dumps(dict(v=1, i=i, j=j, g=1 if of_homes(t) else 0, **{k: t[k] for k in sorted(t)}), separators=(',', ':'))
         with open(os.path.join(out, 'tiles', f'{i}_{j}.json'), 'w') as f: f.write(body)
         index.append([i, j, len(body), len(t['b'])]); total += len(body)
     # (round 7, streets) the streets' audits, each over the whole map and the corridor of the two routes (60 m round the

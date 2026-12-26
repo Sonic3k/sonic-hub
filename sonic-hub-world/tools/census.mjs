@@ -81,7 +81,7 @@ export function census(dir, { streets = JSON.parse(fs.readFileSync(FILES.streets
     for (const c of t.c || []) { const P = steps(c, 1); run('kerb, m', P.slice(0, c[0])); poly('walk, m2', P); }
     for (const w of t.w || []) { const P = steps(w, 2 + 2 * w[1]); if (P.length < 3) continue; if (AREA[w[0]]) poly(AREA[w[0]], P); for (let r = 0; r < w[1]; r++) { const K = []; for (let k = 0; k <= w[3 + 2 * r]; k++) K.push(P[(w[2 + 2 * r] + k) % P.length]); run('kerb, m', K); } }
     for (const o of t.o || []) poly('roadway, m2', dm(o, 1));
-    for (const m of t.m || []) { const P = []; for (let i = 2; i + 1 < m.length; i += 2) P.push([ox + m[i] / 100, oz + m[i + 1] / 100]); run(m[0] === 3 ? 'crosswalks, m' : [0, 4, 6].includes(m[0]) ? 'centre lines, m' : 'white lines, m', P); }
+    for (const m of t.m || []) { const P = []; for (let i = 2; i + 1 < m.length; i += 2) P.push([ox + m[i] / 100, oz + m[i + 1] / 100]); run(m[0] === 3 || m[0] === 7 ? 'crosswalks, m' : [0, 4, 6].includes(m[0]) && m[1] < 30 ? 'centre lines, m' : 'white lines, m', P); }   // (w18: a crosswalk painted yellow, by a school, is one still: its bars are 7, its two lines, 30 cm wide, count with the white ones as they did when they were white)
     for (const y of t.y || []) add(y[0] === 8 ? 'yellow pads at corners' : 'arrows and words on the road', 1, ox + y[1] / 100, oz + y[2] / 100);
     const mine = new Map();
     for (const b of t.b || []) { const P = dm(b, 2), m = mid(P); add('buildings', 1, m[0], m[1]); add('building ground, m2', area(P), m[0], m[1]); }

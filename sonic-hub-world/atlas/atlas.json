@@ -93,10 +93,10 @@
       "spots": [
         { "id": "sau-nha", "name": "sau nhà", "foot": [3091.15, 8844.85, 351.3], "car": [3090.15, 8838.35, 0, -0.015],
           "src": "route att-anza-1a park (data/world.py PARK['a']: the stall under the south wing, which stall is guessed there)" },
-        { "id": "spencer-earl", "name": "Spencer St", "foot": [3375.8, 8623.9, 60.4], "car": [3379.6, 8621.74, 89.9, -0.02],
-          "src": "car: route att-anza-1b park (his photograph of 14/12/2022: by the kerb of Spencer St at Earl St); foot: on the walk beside it (z 8623.0…8624.5 on the tiles)" },
-        { "id": "emerald", "name": "Emerald St", "foot": [3296.5, 9008.5, 241.8], "car": [3292.7, 9010.54, 270.1, -0.02],
-          "src": "car: route att-anza-1c park (his photographs of 14/12/2022: by the kerb of Emerald St at the church's grounds); foot: on the walk beside it (z 9007.75…9009.25 on the tiles)" }
+        { "id": "spencer-earl", "name": "Spencer St", "foot": [3375.8, 8625.85, 60.4], "car": [3379.6, 8621.74, 89.9, -0.02],
+          "src": "car: route att-anza-1b park (his photograph of 14/12/2022: by the kerb of Spencer St at Earl St); foot: on the walk beside it (z 8625.1…8626.5 on the tiles: a grass strip lies between it and the kerb)" },
+        { "id": "emerald", "name": "Emerald St", "foot": [3296.5, 9006.85, 241.8], "car": [3292.7, 9010.54, 270.1, -0.02],
+          "src": "car: route att-anza-1c park (his photographs of 14/12/2022: by the kerb of Emerald St at the church's grounds); foot: on the walk beside it (z 9006.2…9007.6 on the tiles: a grass strip lies between it and the kerb)" }
       ],
       "inside": [
         { "scene": "anza-20606", "name": "Căn 19", "from": "2019-04-28", "to": "2022-03-31", "door": [3056.05, 1.6, 8835.62], "out": [3056.05, 8834.35, 0],
@@ -250,7 +250,7 @@
      "short": "Plaza Tozai",
      "address": "Western Ave & Redondo Beach Blvd, Gardena",
      "kind": "quán ăn",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.88968,
@@ -330,7 +330,7 @@
      "short": "Hawthorne & 154th",
      "address": "Lawndale",
      "kind": "ghé qua",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.89086,
@@ -410,7 +410,7 @@
      "short": "Bưu điện Gardena",
      "address": "Gardena",
      "kind": "bưu điện",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.89132,
@@ -436,7 +436,7 @@
      "short": "Green Farm Market",
      "address": "2301 Rosecrans Ave, Gardena",
      "kind": "chợ",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.90243,
@@ -463,15 +463,19 @@
      "short": "Tea Station",
      "address": "1610 W Redondo Beach Blvd, Gardena",
      "kind": "quán trà",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
+      33.88874,
+      -118.30424
+     ],
+     "kerb_at": [
       33.8899,
       -118.305
      ],
      "street": "West Redondo Beach Boulevard",
      "routes": "homes",
-     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "src": "name: read off his pictures of these days; address: by that name (24/12/2026); at: its own front, unit 3 of Pacific Square's east row, its name on it in Street View of 12/2020 (looked at on 26/12/2026); kerb: on the street the car park opens to, by the rule for every place on a street, guessed",
      "times": [
       {
        "from": "2019-12-28",
@@ -494,7 +498,7 @@
      "short": "831 N Douglas",
      "address": "831 N Douglas St, El Segundo",
      "kind": "dãy quán ăn",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.92777,
@@ -525,7 +529,7 @@
      "short": "KyoDong",
      "address": "15410 S Western Ave, Gardena",
      "kind": "quán ăn",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.89131,
@@ -556,7 +560,7 @@
      "short": "Shin-Sen-Gumi Yakitori",
      "address": "18517 S Western Ave, Gardena",
      "kind": "quán ăn",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.86307,
@@ -582,7 +586,7 @@
      "short": "Tofu Village",
      "address": "15128 S Western Ave, Gardena",
      "kind": "quán ăn",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.89361,
@@ -608,7 +612,7 @@
      "short": "99 Ranch",
      "address": "1340 W Artesia Blvd, Gardena",
      "kind": "siêu thị",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.87202,
@@ -648,7 +652,7 @@
      "short": "Mom's Touch",
      "address": "1400 W Redondo Beach Blvd, Gardena",
      "kind": "quán ăn",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.89105,
@@ -677,7 +681,7 @@
      "short": "Gong Cha",
      "address": "18203 S Western Ave, Gardena",
      "kind": "quán trà",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.86527,
@@ -703,7 +707,7 @@
      "short": "R&B Tea",
      "address": "1847 W Redondo Beach Blvd, Gardena",
      "kind": "quán trà",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.88831,
@@ -729,7 +733,7 @@
      "short": "Shin-Sen-Gumi",
      "address": "2015 W Redondo Beach Blvd, Gardena",
      "kind": "quán ăn",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.88719,
@@ -755,15 +759,15 @@
      "short": "Lee's Tofu",
      "address": "1743 W Redondo Beach Blvd, Gardena",
      "kind": "quán ăn",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
-      33.88915,
-      -118.30749
+      33.88888,
+      -118.30858
      ],
      "street": "West Redondo Beach Boulevard",
      "routes": "homes",
-     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "src": "name: read off his pictures of these days; address: by that name (24/12/2026); at: its own front in Tozai Plaza, its name on it in Street View of 7/2022 (looked at on 26/12/2026); kerb: by the rule for every place on a street, guessed",
      "times": [
       {
        "from": "2022-04-17",
@@ -781,7 +785,7 @@
      "short": "Black Angus",
      "address": "3405 W Carson St, Torrance",
      "kind": "quán ăn",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.83168,
@@ -810,7 +814,7 @@
      "short": "Mo-Mo-Paradise",
      "address": "21641 S Western Ave, Torrance",
      "kind": "quán ăn",
-     "level": 1,
+     "level": 2,
      "site": null,
      "at": [
       33.83207,
@@ -844,6 +848,27 @@
         { "scene": "gardena-2112", "name": "Phòng của anh", "from": "2022-03-30", "to": "2022-12-29", "door": [7270.62, 1.5, 3882.54], "out": [7270.62, 3881.14, 0],
           "guess": "mặt nhà và sân trước dựng theo ảnh phố 1/2022; cửa phòng nằm đâu thì không thấy từ phố: điểm sáng vẫn đặt ở mép vỉa hè phía nhà, cạnh chỗ đậu xe; phòng thì dựng từ ảnh" }
       ]
+    },
+    {
+      "id": "w157-phuong-tim", "region": "south-bay", "name": "W 157th St, Gardena", "short": "W 157th St", "address": "Gardena", "kind": "phố", "level": 2, "site": "gardena-jacarandas",
+      "times": [
+        { "from": "2022-04-29", "to": "2022-04-29", "what": "chụp hàng phượng tím trước nhà" },
+        { "from": "2022-05-02", "to": "2022-05-02", "what": "chụp hàng phượng tím trước nhà" }
+      ],
+      "spots": [
+        { "id": "via-he-nam", "name": "vỉa hè trước nhà, nhìn sang hàng cây", "foot": [7312, 3881.7, 325], "car": null, "src": "the south walk, where IMG_0198 to 0207 were taken from: the row of trees across the street, the sun low at its west end" }
+      ],
+      "src": "times: the clock of his pictures IMG_0196-0224 (29/4/2022 18:50-18:57) and IMG_0229-0233 (2/5/2022 13:07-13:08). place: the flats and the trees in them, against Street View of W 157th St (looked at on 26/12/2026)"
+    },
+    {
+      "id": "cimarron-phuong-tim", "region": "south-bay", "name": "Cimarron Ave & W 154th St, Gardena", "short": "Cimarron Ave", "address": "Gardena", "kind": "phố", "level": 2, "site": "gardena-jacarandas",
+      "times": [
+        { "from": "2022-05-03", "to": "2022-05-03", "what": "chụp phố phượng tím lúc chập tối" }
+      ],
+      "spots": [
+        { "id": "goc-w-154th", "name": "góc W 154th St, nhìn lên phố", "foot": [7292.6, 3430.8, 0], "car": null, "src": "the walk across W 154th St from Cimarron Ave's mouth, where IMG_0244 to 0248 look up the street from (he stood a few metres nearer, in the road)" }
+      ],
+      "src": "times: the clock of his pictures IMG_0244-0266 (3/5/2022 19:17-19:23). place: the street sign in IMG_0244 (154th St 2100, Cimarron Av), the yellow hydrant and the leaning tree, against Street View of 15325 Cimarron Ave (looked at on 26/12/2026)"
     },
     {
       "id": "van-bao-507", "region": "ha-noi", "name": "Nhà Vạn Bảo · căn 507", "short": "Nhà Vạn Bảo", "address": "Khu tập thể 32 Vạn Bảo, Ba Đình, Hà Nội",

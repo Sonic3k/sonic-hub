@@ -9,6 +9,15 @@
    "lanes": "bbcff",
    "src": "seen",
    "seen": "w7/ref/SEEN.md F (satellite, 8/12/2026; by eye, in lane widths of 3.66 m): straight parallel kerbs, about 18 m, two lanes each way and a painted middle turn lane"
+  },
+  {
+   "street": "West Carson Street",
+   "lat": 33.8312,
+   "lon": -118.3425,
+   "kerb_to_kerb": 21.7,
+   "lanes": "qbbcff",
+   "src": "seen",
+   "seen": "the satellite picture, 26/12/2026 (at x 4850, 6.35 px to a metre): east of Madrona Ave two lanes each way and a middle lane, cars parked along the south kerb, 21.7 m from kerb to kerb; beyond the north kerb a planted strip of 4 m and a frontage road of 7 m. The rule had given it the width it has at Madrona, 31.8 m, over the strip and the frontage road"
   }
  ],
  "pairs_note": "(round 8, lines2) a DIVIDED street seen across both roadways (the conductor, SEEN.md G, satellite 9/12/2026, calibrated by coordinates, ± 0.4 m): outer kerb to outer kerb, the median, and each roadway by the way its traffic goes (NB/SB/EB/WB): its width kerb to median edge and its lanes from the median outward, as seen at that point (L a left-turn lane, T through, R right-turn, K a kerbside lane or pad behind a solid line), with their widths between line centres where read. Not yet read by the layout (lines2's report says how far it got). `holds`: over what stretch the conductor saw the width hold (SEEN.md I); null: not looked at.",

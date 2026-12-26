@@ -122,7 +122,7 @@ export function setupFoot(o) {
   /** the site he may walk round at (x, z) — also when he stands just beside its area — and the point to stand at */
   function walkAt(x, z) {
     let best = null;
-    for (const s of sites) { if (!s.walk || !s.walk.area || !s.walk.area.length) continue; const n = nearestIn(s.walk.area, x, z); if (n.d > 0.3 && zone && zone.free(x, z) && s.walk.area.some(a => a.has)) continue; if (n.d < 4 && (!best || n.d < best.n.d)) best = { site: s, n }; }      // (a building with a net of its own, he on the open pavement before its fence: the pavement has him)
+    for (const s of sites) { if (!s.walk || !s.walk.area || !s.walk.area.length) continue; const n = nearestIn(s.walk.area, x, z); if (n.d > 0.3 && zone && zone.free(x, z) && s.walk.area.some(a => a.has)) continue; const own = s.at ? Math.hypot(x - s.at[0], z - s.at[1]) : 1e9; if (n.d < 4 && (!best || n.d < best.n.d || (n.d === best.n.d && s.kerb && best.site.kerb && own < best.own))) best = { site: s, n, own }; }      // (a building with a net of its own, he on the open pavement before its fence: the pavement has him; two kerbs the bake found whose pieces of walk lie over one another — Sushi Sumo's and R&B Tea's, in one block —: the one whose own point he is nearer to)
     if (!best && zone && zone.free(x, z)) return { site: null, x, z, zone: true };   // (run 10: out in the walk zone, on ground a person may stand on — a site's area within 4 m still takes him, as before)
     if (!best && zone && zone.nearest) { const n = zone.nearest(x, z); if (n) return { site: null, x: n[0], z: n[1], zone: true }; }              // (a spot that came to lie against a wall: the open ground beside it)
     return best ? { site: best.site, x: best.n.x, z: best.n.z, zone: !!(zone && zone.has(best.n.x, best.n.z)) } : null;
@@ -183,7 +183,10 @@ export function setupFoot(o) {
     if (!zone.free(p.x, p.z, nav.feet)) { const w = walkAt(p.x, p.z); if (w) nav.setPose(w.x, zone.floor(w.x, w.z, nav.feet) + EYE, w.z, nav.heading, nav.pitch); }
   }
   /** beside the car a drive ended at (a route's park: { x, z, a, eye, at }) */
-  function stand(P) { standAt(P.eye[0], P.eye[1], deg(Math.atan2(P.at[1] - P.eye[1], P.at[0] - P.eye[0])) + 90, -9, Math.abs(P.y || 0) < 0.1 ? 0 : P.y); }
+  function stand(P) {                                                             // (his eye goes to what he looks at from where he really stands: a strip of grass along the kerb puts him on the walk behind it)
+    const w = walkAt(P.eye[0], P.eye[1]), x = w ? w.x : P.eye[0], z = w ? w.z : P.eye[1];
+    standAt(P.eye[0], P.eye[1], deg(Math.atan2(P.at[1] - z, P.at[0] - x)) + 90, -9, Math.abs(P.y || 0) < 0.1 ? 0 : P.y);
+  }
   /** back at the wheel (or wherever the page takes him): the walker's hands are let go */
   function off() {
     if (mode === 'inside') quit();

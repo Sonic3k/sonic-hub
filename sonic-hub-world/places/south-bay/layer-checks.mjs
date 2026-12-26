@@ -5,6 +5,7 @@
 //   - on the page: in 2015 the buildings that came later are not there and the ground lies open, in 2019 they stand; the date moved to and fro on one
 //     page changes them, each time in one frame, with the squares round him in place; no error, no tile failed
 //   - on foot in 2015 the fences stop him, the walks beside them stay free
+//   - the ground before the two towers on Imperial Highway (att.js) and the words over the garage's mouths (garage.js) are the date's
 // Run from the module's folder after a build: node places/south-bay/layer-checks.mjs
 import fs from 'fs';
 import { launch, open as openPage } from '../../tools/lib.mjs';
@@ -26,10 +27,11 @@ for (const r of LAYERS) {
     if (hit.length !== 1) lost.push(`${r.id} (${x}, ${z}): ${hit.length} buildings`); else gone.push({ id: r.id, x, z, h: hit[0][1][0] / 10, k });
   }
   const told = []; for (const k of L.keys) L.alter(k, tile(k), r.from, told);
-  const mine = told.filter(n => n.id === r.id), sum = f => mine.reduce((a, n) => a + f(n), 0), want = Object.values(r.add || {}).reduce((a, l) => a + l.length, 0);
-  if (sum(n => n.b) !== ((r.off && r.off.b) || []).length || sum(n => Object.values(n.add).reduce((a, v) => a + v, 0)) !== want) idle.push(`${r.id}: ${JSON.stringify(mine)}`);
+  const mine = told.filter(n => n.id === r.id), sum = f => mine.reduce((a, n) => a + f(n), 0), want = Object.values(r.add || {}).reduce((a, l) => a + l.length, 0), painted = ((r.set && r.set.b) || []).length + ((r.set && r.set.on) || []).length;
+  if (sum(n => n.b) !== ((r.off && r.off.b) || []).length || sum(n => Object.values(n.add).reduce((a, v) => a + v, 0)) !== want || sum(n => n.set) < painted) idle.push(`${r.id}: ${JSON.stringify(mine)}`);
+  if (r.off && (r.off.box || []).some(b => b.includes('bars')) && !(sum(n => n.box.bars || 0) > 0)) idle.push(`${r.id}: no crosswalk's bars in its boxes`);
 }
-ok('each building a row takes away is one building of the tiles, and everything it adds lies in a tile that is there', !lost.length && !idle.length && gone.length > 0, [...lost, ...idle].join(' · ') || gone.map(g => `${g.id}: ${g.h} m high at (${g.x}, ${g.z})`).join(' · '));
+ok('each building a row takes away is one building of the tiles, everything it adds lies in a tile that is there, and every colour and crosswalk it changes is found', !lost.length && !idle.length && gone.length > 0, [...lost, ...idle].join(' · ') || gone.map(g => `${g.id}: ${g.h} m high at (${g.x}, ${g.z})`).join(' · '));
 {
   const bad = [];
   for (const k of L.keys) {
@@ -39,7 +41,17 @@ ok('each building a row takes away is one building of the tiles, and everything 
   }
   ok('what a row adds stands on no street and no walk', !bad.length, bad.slice(0, 6).join(' · ') || 'none');
 }
-{ const k = [...L.keys].find(q => !L.say(q, '2019-04-10')), a = JSON.stringify(tile(k)), b = JSON.stringify(L.alter(k, tile(k), '2019-04-10')); ok('on a date no row holds, a tile is handed on as it was', k && a === b, k); }
+{
+  // a building taken away takes with it what hangs on its faces (glass, boards, letters, chimneys): none is left in the air, in its own tile or the next
+  const HUNG = new Set([12, 14, 15, 21, 25, 26, 27, 28, 31, 32, 33, 34, 35]), left = []; let hung = 0;
+  for (const g of gone) {
+    const r = LAYERS.find(q => q.id === g.id), t = tile(g.k), P = t.b.map(b => { const Q = []; for (let q = 2; q + 1 < b.length; q += 2) Q.push([b[q] / 10 + t.i * T, b[q + 1] / 10 + t.j * T]); return Q; }).find(Q => inside(g.x, g.z, Q)), near = (t2, list) => (list || []).filter(q => HUNG.has(q[0]) && (inside(q[1] / 10 + t2.i * T, q[2] / 10 + t2.j * T, P) || far(q[1] / 10 + t2.i * T, q[2] / 10 + t2.j * T, P) < 0.8)).length;
+    const xs = P.map(p => p[0]), zs = P.map(p => p[1]);
+    for (let i = Math.floor((Math.min(...xs) - 1) / T); i <= Math.floor((Math.max(...xs) + 1) / T); i++) for (let j = Math.floor((Math.min(...zs) - 1) / T); j <= Math.floor((Math.max(...zs) + 1) / T); j++) { const k = i + '_' + j; if (!fs.existsSync(new URL(k + '.json', W))) continue; const t2 = tile(k); hung += near(t2, t2.sk); const n = near(t2, L.alter(k, t2, r.from).sk); if (n) left.push(`${g.id}: ${n} in ${k}`); }
+  }
+  ok('what hung on a building that is not there yet is not there either', !left.length && hung > 0, left.join(' · ') || `${hung} things on the faces of ${gone.length} buildings, none left`);
+}
+{ const k = [...L.keys].find(q => !L.say(q, '2021-10-10')), a = JSON.stringify(tile(k)), b = JSON.stringify(L.alter(k, tile(k), '2021-10-10')); ok('on a date no row holds, a tile is handed on as it was', k && a === b, k); }
 
 /* ── on the page ── */
 const browser = await launch();
@@ -52,9 +64,11 @@ const at = (x, z, when) => page.evaluate(async ([x, z, when]) => {
   const f = there.indexOf(true), hole = f >= 0 && there.slice(f).includes(false);
   return { y: hit ? +hit.point.y.toFixed(2) : null, when: W.when(), hole, failed: W.tiles().failed };
 }, [x, z, when]);
+/* a day the row holds, and one when the building stands (no row takes any of them away then) */
+const IN = id => { const f = LAYERS.find(r => r.id === id).from; return f === '2015' ? '2015-08-20' : f.length > 7 ? f.slice(0, 8) + '20' : f + '-04-10'; }, OUT = '2021-06-10';
 for (const g of gone) {
-  const a = await at(g.x, g.z, '2015-08-20'), b = await at(g.x, g.z, '2019-04-10'), c = await at(g.x, g.z, '2015-08-20');
-  ok(`${g.id}: at (${g.x}, ${g.z}) open ground in 2015, a building in 2019, open ground again in 2015, on one page`, a.y !== null && a.y < 0.3 && b.y > g.h - 1.5 && c.y < 0.3 && !b.hole && !c.hole, `${a.y} m · ${b.y} m · ${c.y} m${b.hole || c.hole ? '; the ground was GONE for a frame' : ''}`);
+  const a = await at(g.x, g.z, IN(g.id)), b = await at(g.x, g.z, OUT), c = await at(g.x, g.z, IN(g.id));
+  ok(`${g.id}: at (${g.x}, ${g.z}) open ground on ${IN(g.id)}, a building on ${OUT}, open ground again, on one page`, a.y !== null && a.y < 0.3 && b.y > g.h - 1.5 && c.y < 0.3 && !b.hole && !c.hole, `${a.y} m · ${b.y} m · ${c.y} m${b.hole || c.hole ? '; the ground was GONE for a frame' : ''}`);
 }
 {
   // on foot in 2015, against the lot's fence and the building site's, from the walk before each
@@ -70,8 +84,14 @@ for (const g of gone) {
 {
   // the walk zone's ground is baked with today's buildings closed: where a row takes one away he walks on, and on a later date it stops him again
   const free = async (g, when) => { await at(g.x, g.z, when); return page.evaluate(([x, z]) => { const W = window.__world, o = []; for (const [u, v] of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]]) o.push(W.zoneFree(x + u, z + v)); return o; }, [g.x, g.z]); }, out = []; await page.evaluate(() => window.__world.loadZones());
-  for (const g of gone) { const a = await free(g, '2015-08-20'), b = await free(g, '2019-04-10'), c = await free(g, '2015-08-20'); out.push([g.id, b.filter(q => !q).length, a.every((q, i) => q || b[i]) && a.filter(Boolean).length, c.every((q, i) => q || b[i]) && c.filter(Boolean).length]); }
-  ok('on foot: open where a building did not stand yet, closed on the dates it stands there', out.length > 0 && out.every(o => o[1] >= 3 && o[2] === 5 && o[3] === 5), out.map(o => `${o[0]}: of five points ${o[1]} closed in 2019, ${o[2]} and ${o[3]} open in 2015`).join(' · '));
+  for (const g of gone) { const a = await free(g, IN(g.id)), b = await free(g, OUT), c = await free(g, IN(g.id)); out.push([g.id, b.filter(q => !q).length, a.every((q, i) => q || b[i]) && a.filter(Boolean).length, c.every((q, i) => q || b[i]) && c.filter(Boolean).length]); }
+  ok('on foot: open where a building did not stand yet, closed on the dates it stands there', out.length > 0 && out.every(o => o[1] >= 3 && o[2] === 5 && o[3] === 5), out.map(o => `${o[0]}: of five points ${o[1]} closed on ${OUT}, ${o[2]} and ${o[3]} open on ${IN(o[0])}`).join(' · '));
+}
+{
+  // the ground before the two towers (att.js) and the words over the parking structure's mouths (garage.js), by the date
+  const S = await page.evaluate(() => { const W = window.__world, out = {}; for (const d of ['2015-08-20', '2019-05-10', '2019-10-10', '2021-02-10', '2022-06-10']) { W.setWhen(d); const g = W.scene().getObjectByName('garage signs of the date'); out[d] = [W.site('att-imperial').shown(), g ? g.children.filter(c => c.visible).map(c => c.name).join() : '?']; } return out; });
+  const want = { '2015-08-20': '', '2019-05-10': 'site frame', '2019-10-10': 'site sheathed', '2021-02-10': 'done named young', '2022-06-10': 'done named grown' };
+  ok('the ground before the two towers is the one of the date: a building site in 2019, its frame bare in May and sheathed in October, finished in 2021, the trees grown in 2022, none of it in 2015; the garage\'s words with it', Object.entries(want).every(([d, w]) => S[d][0] === w && S[d][1] === (d < '2020-06' ? 'garage bars' : 'garage signs')), JSON.stringify(S));
 }
 ok('no errors, no tile failed', logs.length === 0 && (await page.evaluate(() => window.__world.tiles().failed)) === 0, logs.slice(0, 3).join(' | '));
 await browser.close(); const bad = results.filter(r => !r).length;

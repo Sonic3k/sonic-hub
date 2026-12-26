@@ -25,6 +25,7 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
 const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id => !ONLY.length || ONLY.includes(id);
 // PART=arrivals with ROUTES=…: of those routes only where each ends — the car parked, he beside it, the ground under both — without driving them
 const ARRIVALS = process.env.PART === 'arrivals';
+const WALKS = (process.env.WALKS || '').split(',').filter(Boolean);      // (WALKS=walk-rb-tea-gardena-le-duong: on foot, these areas alone — after a change that touches only them; the last line says so)
 
 /* ── a wide screen: the routes, driven ── */
 const AT_FS = await import('fs');
@@ -62,9 +63,11 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
     && strs.every(([, q]) => q.by === (q.total > 400 ? 'all' : q.longest >= 120 ? 'longest' : 'none') && q.on.length === (q.by === 'all' ? q.on.length : q.by === 'longest' ? 1 : 0)), `${strs.length - few.length} on all their straights${few.map(([i, q]) => ` · ${i}: ${q.by === 'longest' ? 'its longest,' : 'NOT measured: longest'} ${Math.round(q.longest)} m`).join('')}`);
   // (B2) no drive turns round on a street: nowhere does its line point back the way it came (150° and more) within 40 m of itself; the parking structure's own aisles, behind its gate, are no street
   const roundAt = q => { const J = JSON.parse(fsx.readFileSync(new URL(`./world/routes/${q.id}.json`, import.meta.url))), p = J.pts, gate = J.ctl.find(c => c[1] === 2), inside = s => gate && (gate[0] > J.length / 2 ? s > gate[0] - 5 : s < gate[0] + 5), n = p.length / 2, S = [0], H = []; for (let i = 1; i < n; i++) { const dx = p[2 * i] - p[2 * i - 2], dz = p[2 * i + 1] - p[2 * i - 1]; S.push(S[i - 1] + Math.hypot(dx, dz) / 1000); H.push(Math.atan2(dz, dx)); }
-    for (let i = 0, j = 0; i < H.length; i += 4) { while (j < H.length - 1 && S[j + 1] - S[i] <= 40) j++; if (inside(S[i])) continue; for (let k = i + 1; k <= j; k += 2) if (Math.cos(H[k] - H[i]) < -0.866) return [Math.round(S[i]), Math.round(p[2 * i] / 1000), Math.round(p[2 * i + 1] / 1000)]; } return null; };
+    const lot = s => { if (!(q.toSpot === 'bai-xe' && s > J.length / 2) && !(q.fromSpot === 'bai-xe' && s < J.length / 2)) return false; return !named(s); }, named = s => { let n = ''; for (const [a, v] of J.names) if (a <= s + 0.01) n = v; return n; };   // (E: in a place's own car park, where the way has no street's name: in from the street and back up an aisle is no turning round on a street)
+    const byLight = (a, b) => named((a + b) / 2) !== named(a) && named((a + b) / 2) !== named(b) && J.ctl.some(c => c[1] === 0 && c[0] > a - 12 && c[0] < b);   // (E: from one roadway of a wide divided road into the other by the cross street's own piece between them, at its light: out of the plaza at Hawthorne Blvd and 154th St that is the way south)
+    for (let i = 0, j = 0; i < H.length; i += 4) { while (j < H.length - 1 && S[j + 1] - S[i] <= 40) j++; if (inside(S[i])) continue; for (let k = i + 1; k <= j; k += 2) if (Math.cos(H[k] - H[i]) < -0.866 && !lot(S[i]) && !lot(S[k]) && !byLight(S[i], S[k])) return [Math.round(S[i]), Math.round(p[2 * i] / 1000), Math.round(p[2 * i + 1] / 1000)]; } return null; };
   const rounds = listed.map(q => [q.id, roundAt(q)]).filter(([, v]) => v);
-  ok('no drive turns round on a street: its line never points back the way it came within 40 m', !rounds.length, `${listed.length} routes; ${rounds.map(([i, v]) => `${i} at ${v[0]} m (${v[1]}, ${v[2]})`).join(' · ') || 'none'}; ${((JSON.parse(fsx.readFileSync(new URL('./world/index.json', import.meta.url))).route_lines || {}).no_turning_round || []).length} ways across a divided road's middle not taken`);
+  ok('no drive turns round on a street: its line never points back the way it came within 40 m, but in a car park or by a cross street at its light', !rounds.length, `${listed.length} routes; ${rounds.map(([i, v]) => `${i} at ${v[0]} m (${v[1]}, ${v[2]})`).join(' · ') || 'none'}; ${((JSON.parse(fsx.readFileSync(new URL('./world/index.json', import.meta.url))).route_lines || {}).no_turning_round || []).length} ways across a divided road's middle not taken`);
   for (const r of routes) {
     if (!wanted(r.id) || ARRIVALS) continue;
     const str = straightOf(JSON.parse(fsx.readFileSync(new URL(`./world/routes/${r.id}.json`, import.meta.url))).straight);
@@ -408,6 +411,7 @@ if (process.env.PART === 'routes' || ARRIVALS) {
     const r = await page.evaluate(async ({ id, when }) => {
       const W = window.__world; await W.goTo(id, { when });
       for (let k = 0; k < 600 && (document.getElementById('fade').classList.contains('on') || !W.settled(1)); k++) { W.step(1 / 30); await new Promise(f => setTimeout(f, 20)); }   // (the ground streams as the world steps)
+      for (let k = 0; k < 300 && W.mode() === 'foot' && W.foot() && !W.foot().site && !W.foot().zone; k++) { W.step(1 / 30); await new Promise(f => setTimeout(f, 20)); }   // (E: in a car park the zone's ground takes him when it has come)
       for (let k = 0; k < 4; k++) W.step(1 / 30);
       const Th = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), ray = new Th.Raycaster(); ray.far = 6;
       const solid = W.scene().children.filter(o => o.name === 'tiles'), down = (x, z) => { ray.set(new Th.Vector3(x, 3, z), new Th.Vector3(0, -1, 0)); const h = ray.intersectObjects(solid, true).find(h => !h.object.isSprite && !h.object.isInstancedMesh); return h ? h.point.y : null; };
@@ -425,8 +429,24 @@ if (process.env.PART === 'routes' || ARRIVALS) {
       if (kerb !== null) for (const sg of [1, -1]) { let e = null; for (let d = 2.42; d < 80; d += 0.25) { const x = cx + dx * sg * d + nx * side * (kerb + 0.4), z = cz + dz * sg * d + nz * side * (kerb + 0.4), y = down(x, z); if (y === null || y < road + 0.08) { e = d - 2.42; break; } } ends.push(e); }
       const under = down(f.x, f.z);
       document.getElementById('b-where').click(); const P = W.panelState(); W.panel(false);
-      return { mode: W.mode(), here: W.atlas().here, walk: f && f.walk, inA, under: under === null ? null : +(under - (f.feet ?? f.y - 1.6)).toFixed(3), feet: f.feet, car: car.visible, road, kerb, gap: kerb === null ? null : +(kerb - 0.915).toFixed(3), ends, open: P.open, ways: P.rows.reduce((n, q) => n + q.buttons.length, 0) };
+      return { mode: W.mode(), here: W.atlas().here, walk: f && f.walk, zone: !!(f && f.zone), at: [f.x, f.z], inA, under: under === null ? null : +(under - (f.feet ?? f.y - 1.6)).toFixed(3), feet: f.feet, car: car.visible, road, kerb, gap: kerb === null ? null : +(kerb - 0.915).toFixed(3), ends, open: P.open, ways: P.rows.reduce((n, q) => n + q.buttons.length, 0) };
     }, { id: p.id, when });
+    const sp = BK.places[p.id].spots[0];
+    if (sp.lot) {                                                                  // (E) a stall in the place's own car park (world.py lot_spot, data/lots.json)
+      const T5 = 500, tl = (i, j) => { const f = new URL(`./world/tiles/${i}_${j}.json`, import.meta.url); return AT_FS.existsSync(f) ? { ...rd(`./world/tiles/${i}_${j}.json`), ox: i * T5, oz: j * T5 } : null; }, [cx, cz, h] = sp.car, near = [];
+      for (let i = Math.floor((cx - 20) / T5); i <= Math.floor((cx + 20) / T5); i++) for (let j = Math.floor((cz - 20) / T5); j <= Math.floor((cz + 20) / T5); j++) { const t = tl(i, j); if (t) near.push(t); }
+      let stall = 9, askew = 90, other = 99;                                          // from the car's middle to the nearest stall the tiles paint, how its nose lies to that stall's lines, and to the nearest parked car
+      for (const t of near) {
+        for (const q of t.sl || []) for (let k = 0; k + 1 < q[6]; k++) { const x = t.ox + (q[0] + q[2] * (k + 0.5) + q[4] / 2) / 100, z = t.oz + (q[1] + q[3] * (k + 0.5) + q[5] / 2) / 100, d = Math.hypot(x - cx, z - cz); if (d < stall) { stall = d; const n = h * Math.PI / 180, l = Math.hypot(q[4], q[5]); askew = Math.acos(Math.min(1, Math.abs((Math.sin(n) * q[4] - Math.cos(n) * q[5]) / l))) * 180 / Math.PI; } }
+        for (const q of t.p || []) if (q[0] === 5) other = Math.min(other, Math.hypot(t.ox + q[1] / 10 - cx, t.oz + q[2] / 10 - cz));
+      }
+      ok(`places · ${p.id} (its own car park), on foot: on the lot's ground, free to walk`, r.mode === 'foot' && r.here === p.id && r.walk && r.zone && r.under !== null && Math.abs(r.under) < 0.08, `here ${r.here}, ${r.mode}, in a walk zone ${r.zone}, ground ${r.under} m from his feet`);
+      ok(`places · ${p.id}: the car stands in a stall the tiles paint, along its lines, and nobody else's in it`, r.car && stall < 0.3 && askew < 3 && other > 2.4, `${stall.toFixed(2)} m from the stall's middle, ${askew.toFixed(1)}° off its lines; the next car ${other.toFixed(1)} m off`);
+      ok(`places · ${p.id}: he gets out by it, his face to the door`, Math.hypot(r.at[0] - cx, r.at[1] - cz) < 4.6 && sp.door && Math.abs(((Math.atan2(sp.door[0] - r.at[0], r.at[1] - sp.door[1]) * 180 / Math.PI - sp.foot[2]) % 360 + 540) % 360 - 180) < 8, `${Math.hypot(r.at[0] - cx, r.at[1] - cz).toFixed(1)} m from the car's middle; the door ${Math.hypot(sp.door[0] - r.at[0], sp.door[1] - r.at[1]).toFixed(0)} m on`);
+      ok(`places · ${p.id}: never shut in — the panel opens and offers a way on`, r.open && r.ways > 0, `${r.ways} ways`);
+      ok(`places · ${p.id}: no errors`, logs.length === 0, logs.slice(0, 3).join(' | '));
+      await page.context().close(); continue;
+    }
     ok(`places · ${p.id} (bake's kerb spot), on foot: walk under his feet, inside its piece of walk`, r.mode === 'foot' && r.here === p.id && r.walk && r.inA && r.under !== null && Math.abs(r.under) < 0.08, `here ${r.here}, ${r.mode}, in its walk ${r.inA}, ground ${r.under} m from his feet`);
     ok(`places · ${p.id}: the car on the roadway at the kerb, 0.3–0.6 m from it, 6 m and more from where the kerb ends`, r.car && r.gap !== null && r.gap >= 0.3 && r.gap <= 0.6 && r.ends.every(e => e === null || e >= 6), `kerb ${r.kerb} m from its middle: ${r.gap} m from its side; the walk runs on ${r.ends.map(e => e === null ? '80+ m' : e.toFixed(1) + ' m').join(' and ')} past its ends`);
     ok(`places · ${p.id}: never shut in — the panel opens and offers a way on`, r.open && r.ways > 0, `${r.ways} ways`);
@@ -531,10 +551,12 @@ const footHelpers = () => {
   T.touch = (type, id, x, y) => document.getElementById('scene').dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0 }));
   /** the ground streams in as the world is stepped (a square a step at most): step until the squares round him are all there */
   T.settle = async (reach = 2) => { for (let w = 0; w < 500; w++) { W.step(1 / 60); if (w > 4 && W.settled(reach)) break; await new Promise(f => setTimeout(f, 20)); } W.step(1 / 60); W.draw(); };
-  /** stand somewhere of a walk area: at the end of a drive that ends there, else in the middle of its biggest rectangle */
+  /** stand somewhere of a walk area: at the end of a drive that ends there, else in the middle of its biggest rectangle (a kerb's piece of walk: its own
+      place's drive — Sushi Sumo's and R&B Tea's lie side by side, ten metres apart, and the first drive found by where it ends was the other's) */
   T.arrive = async w => {
     await W.loadAll(); await W.loadZones();
-    const r = W.routes().find(r => r.park && T.inArea(w.area, r.park.eye[0], r.park.eye[1], 4));
+    const own = T.own || (T.own = await fetch(new URL('../world/' + W.place + '/routes.json', location.href)).then(r => r.json()).then(l => new Map(l.map(r => [r.id, `walk-${r.toPlace}-${r.toSpot}`]))));
+    const all = W.routes().filter(r => r.park), r = all.find(r => own.get(r.id) === w.id) || all.find(r => T.inArea(w.area, r.park.eye[0], r.park.eye[1], 4));
     if (r) { W.route(r.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
     else { const a = [...w.area].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0]; if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); } W.footTo((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, 0, -4); }
     await T.settle(); return r ? r.id : null;
@@ -547,7 +569,7 @@ const footHelpers = () => {
   const W0 = await page.evaluate(async () => { const W = window.__world; await W.loadAll(); W.go(); W.setHour('sang'); return { walks: W.walks(), doors: W.doors(), hours: [...document.querySelectorAll('#hours button')].map(b => b.id.slice(2)) }; });
   ok('on foot: the world says where he may walk and which doors lead into a place', W0.walks.length > 0 && W0.walks.every(w => w.area.length && w.area.every(a => a[2] >= a[0] && a[3] >= a[1])) && W0.doors.every(d => d.door.length === 3 && d.cua.length === 5),
     `${W0.walks.map(w => `${w.id}: ${w.area.length} rectangle(s), ${w.solids} solid(s)`).join(' · ')}; doors: ${W0.doors.map(d => d.id).join(', ') || 'none'}`);
-  for (const w of W0.walks) {
+  for (const w of W0.walks.filter(w => !WALKS.length || WALKS.includes(w.id))) {
     const a = await page.evaluate(async ([w, F]) => {
       const W = window.__world, T = window.__t, by = await T.arrive(w), f0 = W.foot(), R = W.walker().radius, _f = (T.feet = f0 ? f0.feet : 0), out = { by, site: f0 && f0.site, walk: f0 && f0.walk, eye0: f0 && f0.y - f0.feet, said: document.getElementById('arrive-b').textContent, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], view: document.documentElement.dataset.view };
       // what a frame costs there, looking every way
@@ -573,8 +595,8 @@ const footHelpers = () => {
       for (const r of w.area.slice(0, 6)) {
         const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2; if (hard.some(s => T.gap(cx, cz, s) < R + 0.05)) continue;
         for (let h = 0; h < 360; h += 45) {
-          W.footTo(cx, cz, h, -4, window.__t.feet);
-          for (const q of T.run(['KeyW', 'ShiftLeft'], 300)) { steps++; if (!T.inArea(w.area, q[0], q[2]) && !(zoned && W.zoneFree(q[0], q[2]))) worstOut = Math.max(worstOut, 1);   /* (run 10: a site in the walk zone joins it — out of its area he is on the zone's free ground, or he is out) */ for (const s of hard) worstIn = Math.min(worstIn, T.gap(q[0], q[2], s)); }
+          W.footTo(cx, cz, h, -4, window.__t.feet); const its = (W.walks().find(q => q.id === (W.foot() || {}).site) || w).area;   // (two kerbs' pieces of walk may lie over one another: he is held in the one the page has him in there)
+          for (const q of T.run(['KeyW', 'ShiftLeft'], 300)) { steps++; if (!T.inArea(its, q[0], q[2]) && !(zoned && W.zoneFree(q[0], q[2]))) worstOut = Math.max(worstOut, 1);   /* (run 10: a site in the walk zone joins it — out of its area he is on the zone's free ground, or he is out) */ for (const s of hard) worstIn = Math.min(worstIn, T.gap(q[0], q[2], s)); }
         }
       }
       out.held = { steps, worstOut, nearest: worstIn, R };
@@ -785,9 +807,11 @@ const footHelpers = () => {
     for (const ride of [false, true]) { const m = met.filter(q => q.ride === ride), bad = m.filter(q => !q.ok);
       ok(`${ride ? 'scooter' : 'walk zone'}: what is drawn solid stops him — ${Object.keys(STAND).join(', ')}: he stands before it; ${Object.keys(ROUND).join(', ').replace(/\|/g, ' / ')}: he goes round it; three places each, his body in none`, m.length === 45 && bad.length === 0,
         bad.length ? bad.map(q => `${q.kind} (${q.x}, ${q.z}): nearest ${q.near} m to ${q.what}, ${q.far} m on`).join(' · ') : `${m.length} places; nearest to what is drawn ${Math.min(...m.map(q => q.near)).toFixed(3)} m from his middle (his body ${0.19})`); }
-    const all = linesOf(zb), swept = {};
+    /* (which lines: by where they lie, not by their number in the list — the zone's box grew by 11 m to the south when more of the map lay beside it, one line came to the list, and
+       every other line after it was the other half's) */
+    const all = linesOf(zb), swept = {}, pick = every => all.filter(l => (Math.floor(l.c / 50) + (l.axis === 'x' ? 1 : 0)) % every === 0);
     for (const [how, ride, every] of [['on foot', false, 2], ['on the scooter', true, 3]]) {
-      const done = []; for (let k = 0; k < all.length; k += every) done.push(await page.evaluate(l => window.__sweep.line(l), { ...all[k], ride }));
+      const done = []; for (const l of pick(every)) done.push(await page.evaluate(l => window.__sweep.line(l), { ...l, ride }));
       const t = swept[how] = tally(done);
       ok(`walk zone, the machine's walk ${how}: ${t.lines} straight lines across it, ${t.km.toFixed(1)} km — into nothing drawn solid, stopped by nothing unseen, never wedged where a way lies open within a metre`, t.km > (ride ? 15 : 25) && t.passes === 0 && t.unseen.length === 0 && t.wedged.length === 0 && t.stops > 100,
         `through ${t.passes} ${JSON.stringify(t.through)}, unseen ${t.unseen.length}, wedged ${t.wedged.length}${[...t.unseen, ...t.wedged].slice(0, 4).map(q => ` (${q.x}, ${q.z})`).join('')}; stopped by what is drawn ${t.stops}; the edge ${t.edge}, water ${t.water}, a drop ${t.drop}; a step ${(t.ms / t.steps).toFixed(3)} ms`);
@@ -942,12 +966,12 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
    office. The same rule and the same code as round Anza, one more row of data/walkzones.json; the same proofs, and his two walks
    themselves, door to door along the sidewalks. The page opens as the address gives it: at the hotel, on foot, 10/9/2015. ── */
 {
-  const rdj = f => JSON.parse(AT_FS.readFileSync(new URL(f, import.meta.url))), ZI = rdj('./world/zones.json'), zi = ZI.find(z => z.id === 'el-segundo'), ZJ = { ...zi, ...rdj('./world/' + zi.file) }, crypto = await import('crypto');
+  const rdj = f => JSON.parse(AT_FS.readFileSync(new URL(f, import.meta.url))), ZI = rdj('./world/zones.json'), zi = ZI.find(z => z.id === 'el-segundo'), ZJ = { ...zi, ...rdj('./world/' + zi.file) }, crypto = await import('crypto'), RINGS = new Set(rdj('./data/walkzones.json').zones.filter(z => z.ring).map(z => z.id));   // (rings: small ones, drawn round a place's car park and its door)
   const { page, logs } = await open({ width: 390, height: 743 }, true, { query: ZONES_AT['el-segundo'] }); page.setDefaultTimeout(0);
   const asked = () => page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name).filter(n => /zones/.test(n)).map(n => n.split('/world/south-bay/')[1]));
   await page.evaluate(footHelpers); const at0 = await page.evaluate(async () => { const W = window.__world; await window.__t.settle(); const f = W.foot(); return { f, when: W.atlas().when, zones: W.zones().map(z => [z.id, z.loaded]), ride: !document.getElementById('f-ride').hidden && document.getElementById('f-ride').textContent }; }), net0 = await asked();
   ok('El Segundo 2015: opened at the hotel on foot he stands in its walk zone; of the zones\' ground only this one is fetched', at0.f.zone && at0.f.walk && net0.includes('zones.json') && net0.includes('zones/el-segundo.json') && !net0.includes('zones/anza.json') && at0.zones.every(([id, on]) => on === (id === 'el-segundo')), `fetched: ${net0.join(', ')}`);
-  for (const z of ZI) { const fp = crypto.createHash('sha1'); for (const f of z.tile_list) fp.update(Buffer.concat([Buffer.from(f), AT_FS.readFileSync(new URL('./world/tiles/' + f, import.meta.url))])); const g = rdj('./world/' + z.file); ok(`walk zones · ${z.id}: written from the tiles as they are (its fingerprint)`, fp.digest('hex') === g.tiles && g.counts.cells > 500, `${z.tile_list.length} tiles, ${g.counts.cells} cells, ${g.counts.buildings} outlines`); }
+  for (const z of ZI) { const fp = crypto.createHash('sha1'); for (const f of z.tile_list) fp.update(Buffer.concat([Buffer.from(f), AT_FS.readFileSync(new URL('./world/tiles/' + f, import.meta.url))])); const g = rdj('./world/' + z.file); ok(`walk zones · ${z.id}: written from the tiles as they are (its fingerprint)`, fp.digest('hex') === g.tiles && g.counts.cells > (RINGS.has(z.id) ? 3 : 500), `${z.tile_list.length} tiles, ${g.counts.cells} cells, ${g.counts.buildings} outlines`); }
   await page.evaluate(SWEEP); const xs = ZJ.ring.filter((_, i) => i % 2 === 0), zs = ZJ.ring.filter((_, i) => i % 2), all = linesOf([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]);
   for (const [how, ride, every] of [['on foot', false, 2], ['on the scooter', true, 3]]) {
     const done = []; for (let k = 0; k < all.length; k += every) done.push(await page.evaluate(l => window.__sweep.line(l), { ...all[k], ride })); const t = tally(done);
@@ -1008,7 +1032,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
 }
 if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telephone's block and this one alone — the doors' times are wall-clock here, and are read again on a quiet machine)
   await browser.close(); const bad = results.filter(r => !r).length;
-  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ' (PART=foot)'); process.exit(bad ? 1 : 0);
+  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ` (PART=foot${WALKS.length ? ': of the areas only ' + WALKS.join(', ') : ''})`); process.exit(bad ? 1 : 0);
 }
 
 /* ── the streets themselves: what the tiles hold, read here as the page's worker reads it ── */
@@ -1037,6 +1061,17 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   ok('no bed or kerb across a marked crosswalk: a median or island it crosses is open for it, as in mid-block',
     A['marked crosswalks with a bed or a kerb across them'] === 0,
     `${A['marked crosswalks with a bed or a kerb across them']} crosswalks blocked; ${A['medians opened for a crosswalk across them'] || 0} medians opened, ${A['medians and islands cut for a crosswalk across them'] || 0} outlines cut for one`);
+  // ── (26/12) a car park is paved: no stall of the tiles lies on yard ground or on a green (world.py lot_ground) ──
+  {
+    const inP = (x, z, P) => { let c = false; for (let i = 0, n = P.length, j = n - 1; i < n; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; }, ring = q => { const P = []; for (let k = 1; k + 1 < q.length; k += 2) P.push([q[k] / 10, q[k + 1] / 10]); return P; };
+    let all = 0, over = 0; const grass = [], land = new Map(), runs = [];
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) { const t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))); land.set(t.i + '_' + t.j, [!!t.g, (t.u || []).map(q => [q[0], ring(q)]), (t.a || []).map(q => [q[0], ring(q)])]); for (const s of t.sl || []) { const n = s[6] - 1; runs.push([n, t.i * 500 + (s[0] + s[2] * n / 2 + s[4] / 2) / 100, t.j * 500 + (s[1] + s[3] * n / 2 + s[5] / 2) / 100]); } }
+    for (const [n, x, z] of runs) {                                                // (each by its middle, on the ground of the square that lies in)
+      const i = Math.floor(x / 500), j = Math.floor(z / 500), L = land.get(i + '_' + j); all += n; if (!L) continue; let [yard, U, A_] = L, lot = false;
+      for (const [k, P] of U) if (inP(x - i * 500, z - j * 500, P)) yard = k === 1; for (const [k, P] of A_) if (inP(x - i * 500, z - j * 500, P)) { if (k & 32) lot = true; else yard = (k & 15) === 1; } if (lot) over += n; else if (yard) grass.push([Math.round(x), Math.round(z)]);
+    }
+    ok('a car park is paved: no stall lies on grass, whatever the ground round it', all > 1e5 && !grass.length, `${all} stalls, ${over} of them on a lot's ground laid over yards or a green` + (grass.length ? `; on grass: ${grass.length} runs, ${JSON.stringify(grass.slice(0, 5))}` : ''));
+  }
   // ── worker streets (round 6): two yellow lines never cross (streets.py: the left edge open where the median is,
   // edges_meet, a crossover's centre line; the bake's audit counts each kind over the whole map, the faults at 0). And,
   // read from the tiles themselves: no two yellow lines cross each other (an X, each going on past the other) anywhere ──
@@ -1909,8 +1944,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const L = await read(); await page.evaluate(() => { const W = window.__world; W.panel(false); W.panel(true, 'memories'); W.panel(true, 'near'); W.panel(true, 'memories'); });
     const A = L.rows.find(r => r.name === 'Sự kiện thử A'), B = L.rows.find(r => r.name === 'Sự kiện thử B');
     ok('Ký ức: an event that was at a place says it and has "Tới đó"; one that is tied to none stays the link to the hub it was', !!A && A.m === ev.id && A.line.includes('Phở Huế Ơi') && A.act.length === 1 && A.act[0][0] === 'Tới đó' && !!B && !B.m && B.act.length === 0 && [A, B].every(r => /\/memories\/events\/[0-9a-f-]{36}$/.test(r.href)), JSON.stringify([A, B]));
-    const others = here.filter(m => m.hub !== 'event' && memoryDay(m).startsWith('2021')), shown = L.rows.filter(r => r.m && r.m !== ev.id);
-    ok('Ký ức: a tied episode or album that no event tells is a row by its place\'s name and its day, with "Tới đó" and its link; the rows stand by date', others.length > 0 && others.every(m => { const r = shown.find(q => q.m === m.id); return r && r.name === placeOf(m.place).short && r.line === memoryDay(m).split('-').reverse().join('/') && r.act.length === 1 && r.act[0][0] === 'Tới đó'; }) && L.rows.map(r => r.line.slice(0, 10).split('/').reverse().join('-')).every((d, i, a) => !i || a[i - 1] <= d), JSON.stringify(shown).slice(0, 400));
+    const others = here.filter(m => m.hub !== 'event' && memoryDay(m).startsWith('2021')), shown = L.rows.filter(r => r.m && r.m !== ev.id);   // (an album of several days may have been at two places: a row for each)
+    ok('Ký ức: a tied episode or album that no event tells is a row by its place\'s name and its day, with "Tới đó" and its link; the rows stand by date', others.length > 0 && others.every(m => { const r = shown.find(q => q.m === m.id && q.name === placeOf(m.place).short); return r && r.line === memoryDay(m).split('-').reverse().join('/') && r.act.length === 1 && r.act[0][0] === 'Tới đó'; }) && L.rows.map(r => r.line.slice(0, 10).split('/').reverse().join('-')).every((d, i, a) => !i || a[i - 1] <= d), `${others.length} tied, ${shown.length} rows shown: ` + JSON.stringify(shown).slice(0, 400));
     ok('Ký ức: the line over the list is true and has no new word; the only buttons are "Ngẫu nhiên" and "Tới đó"; nothing of an event but its title, kind and day is shown', L.lead === 'Bấm để mở trong Sonic Hub' && L.buttons.every(b => b === 'Ngẫu nhiên' || b === 'Tới đó') && !L.text.includes('KHÔNG ĐƯỢC HIỆN'), L.lead);
     ok('Ký ức: the hub is asked for the list once, and only when the tab is opened; nothing else is asked of it', before === 0 && asked === 1 && other.length === 0, `before ${before}, after ${asked}; other ${other.slice(0, 2).join(' ')}`);
     const land = async tap => { await page.evaluate(tap); await page.waitForTimeout(1500); return page.evaluate(() => { const W = window.__world; return { mode: W.mode(), here: W.atlas().here, when: W.when(), hour: W.moment(), open: W.panelState().open, pressed: [...document.querySelectorAll('#hours button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.id) }; }); };
@@ -2106,5 +2141,5 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
 await CARS.onPage(ok, open);
 await browser.close(); CARS.offPage(ok);
 const bad = results.filter(r => !r).length;
-console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + (ONLY.length ? ` (only the routes ${ONLY.join(', ')} were driven)` : ''));
+console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + (ONLY.length ? ` (only the routes ${ONLY.join(', ')} were driven)` : '') + (WALKS.length ? ` (on foot only: ${WALKS.join(', ')})` : ''));
 process.exit(bad ? 1 : 0);

@@ -32,8 +32,8 @@ export function makeBuilder() {
   const RIB = [[1, 1, 1], [1.34, 1.34, 1.32], [3.4, 3.4, 3.3], [3.1, 2.25, 1.85]];   // (run 8: 3 a drive in tan-pink brick pavers — a drives row's `surface`)
   /* painted lines: 0 yellow · 1 white · 2 white, broken 12 ft in 48 (fast roads) · 3 a crosswalk's bars · 4 yellow, broken likewise
      · 5 white, broken 7 ft in 24 (city streets) · 6 yellow, broken likewise */
-  const MARK = [hex('#d9b030'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#d9b030'), hex('#e8e6dd'), hex('#d9b030')];
-  const DASH = { 2: [3.66, 10.97], 3: [0.6, 0.6], 4: [3.66, 10.97], 5: [2.13, 5.18], 6: [2.13, 5.18] };
+  const MARK = [hex('#d9b030'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#d9b030'), hex('#e8e6dd'), hex('#d9b030'), hex('#d9b030')];   // (7: a crosswalk's bars in yellow, by a school)
+  const DASH = { 2: [3.66, 10.97], 3: [0.6, 0.6], 7: [0.6, 0.6], 4: [3.66, 10.97], 5: [2.13, 5.18], 6: [2.13, 5.18] };
   const PAINT = { white: hex('#e8e6dd'), pad: hex('#d8b23a'), yellow: hex('#d9a92b') };
   const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.62, 0.62, 0.63], pier: [0.55, 0.55, 0.56], fwy: [0.74, 0.74, 0.73], asph: [0.36, 0.36, 0.37], median: [0.84, 0.84, 0.82], earth: [0.42, 0.5, 0.3], metal: [0.78, 0.79, 0.8], rail: [0.86, 0.86, 0.84], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.45, 0.66 * 0.45, 0.65 * 0.45] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
   const CUSH = [1.15, 0.92, 0.32];                                                  // (a crash cushion's barrels: yellow, the concrete's texture multiplied — world.py rails_on_outer_edges)
@@ -232,7 +232,7 @@ export function makeBuilder() {
   /** One tile → { tile: buffers and lists, transfer: their ArrayBuffers }. */
   function build(t, zone = false) {
     const t0 = now(), ox = t.i * T, oz = t.j * T;
-    const flat = Acc(false), road = Acc(true), marks = Acc(false), conc = Acc(true), walls = Acc(true), wires = Acc(false), wireWay = [], roofs = flat, metal = flat;   // roofs, poles and the flat ground share one mesh
+    const flat = Acc(false), road = Acc(true), marks = Acc(false), conc = Acc(true), walls = Acc(true), wires = Acc(false), wireWay = [], roofs = flat, metal = flat, shops = Acc(false);   // roofs, poles and the flat ground share one mesh; shops: what of a shop's front is lit after dark (tiles.js: drawn at night alone, over what is there)
     SOLID = []; ON = zone; KIND = 0; const gates = [], cuts = [];                       // (zone: a walk zone touches this tile — only then are solids noted. gates [x0, z0, x1, z1, kind of fence], cuts [x, z, metres, kind])
     const trees = [], palms = [], lamps = [], stops = [], heads = [], cars = [], blades = [], tlamps = [];
 
@@ -240,7 +240,7 @@ export function makeBuilder() {
     if (!t.n && t.h) for (const g of t.h) flat.up(Y.base, BASE[t.g ? 1 : 0], g.map(v => v / 10), ox, oz, 1);   // (h: the tile's square with the open cuts taken out of it — world.py ground_with_cuts —, as triangles in decimetres)
     else if (!t.n) flat.up(Y.base, BASE[t.g ? 1 : 0], [0, 0, T, 0, T, T, 0, T], ox, oz, 1);          // (n: nothing under — a place that lays its own ground and takes only the streets)
     for (const u of t.u || []) poly(flat, Y.use, USE[u[0]], u, 1, ox, oz, 1);
-    for (const a of t.a || []) poly(flat, a[0] & 16 ? -0.012 : Y.area + (a[0] === 1 ? 0.01 : 0), AREA[a[0] & 15], a, 1, ox, oz, 1);   // (B2: + 16, a lot's front on the ground the hotel place lays under itself: over that place's asphalt, −0.018, under its drives)
+    for (const a of t.a || []) poly(flat, a[0] & 16 ? -0.012 : a[0] & 32 ? Y.area + 0.022 : Y.area + (a[0] === 1 ? 0.01 : 0), AREA[a[0] & 15], a, 1, ox, oz, 1);   // (+ 32: a car park's ground laid over the yards and the greens round it, world.py lot_ground) (B2: + 16, a lot's front on the ground the hotel place lays under itself: over that place's asphalt, −0.018, under its drives)
 
     /* paved ribbons: service ways, runways */
     for (const r of t.r || []) {
@@ -823,17 +823,17 @@ export function makeBuilder() {
       if (a1 - a0 < 1) return null; const am = (a0 + a1) / 2, bm = (b0 + b1) / 2;
       return { cx: am * ux - bm * uz, cz: am * uz + bm * ux, l: a1 - a0, w: b1 - b0, ux, uz, vx: -uz, vz: ux };
     }
-    /** plain capitals (STROKE) centred at c on a face looking along o, ym its middle's height, ch the letters' height; maxW: the most it may be wide */
-    function letters(txt, c, o, ym, ch, maxW, col) {
-      const wide = l => NARROW[l] ?? 4, T = [...txt].filter(l => STROKE[l]), all = T.reduce((a, l) => a + wide(l) + THICK + APART, -APART), u = Math.min(ch / (6 + THICK), maxW / all), rx = o[1], rz = -o[0], y0 = ym - 3 * u, h = THICK / 2; if (!T.length) return;
-      let at = (THICK - all) * u / 2; const P = [0, 0, 0, 0, 0, 0, 0, 0];
+    /** plain capitals (STROKE) centred at c on a face looking along o, ym its middle's height, ch the letters' height; maxW: the most it may be wide; TK: how thick their strokes are, in sixths of their height */
+    function letters(txt, c, o, ym, ch, maxW, col, TK = THICK, into = flat) {
+      const wide = l => NARROW[l] ?? 4, T = [...txt].filter(l => STROKE[l]), all = T.reduce((a, l) => a + wide(l) + TK + APART, -APART), u = Math.min(ch / (6 + TK), maxW / all), rx = o[1], rz = -o[0], y0 = ym - 3 * u, h = TK / 2; if (!T.length) return;
+      let at = (TK - all) * u / 2; const P = [0, 0, 0, 0, 0, 0, 0, 0];
       for (const l of T) {
         for (const run of STROKE[l]) for (let k = 0; k + 1 < run.length; k++) {
           const [ax, ay] = run[k], [bx, by] = run[k + 1], L = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / L * h, dy = (by - ay) / L * h, e0 = k ? 0.45 : 1, e1 = k + 2 < run.length ? 0.45 : 1;   // (a free end as square as the stroke is thick; at a bend a little over, so that no notch shows)
           P[0] = ax - dx * e0 + dy; P[1] = ay - dy * e0 - dx; P[2] = bx + dx * e1 + dy; P[3] = by + dy * e1 - dx; P[4] = bx + dx * e1 - dy; P[5] = by + dy * e1 + dx; P[6] = ax - dx * e0 - dy; P[7] = ay - dy * e0 + dx;
-          for (const m of [0, 1, 2, 0, 2, 3]) { const w = at + P[2 * m] * u; flat.v(c[0] + rx * w, y0 + P[2 * m + 1] * u, c[1] + rz * w, o[0], 0, o[1], col); }
+          for (const m of [0, 1, 2, 0, 2, 3]) { const w = at + P[2 * m] * u; into.v(c[0] + rx * w, y0 + P[2 * m + 1] * u, c[1] + rz * w, o[0], 0, o[1], col); }
         }
-        at += (wide(l) + THICK + APART) * u;
+        at += (wide(l) + TK + APART) * u;
       }
     }
     /* buildings — each by its KIND (world.py / frontage.py: b[1]; 0–8 as before round 7, then 9 terraced home, 10 strip
@@ -1194,7 +1194,7 @@ export function makeBuilder() {
     // (run 4, sides) a closing a row lays along a walk's back (frontage.py closes): kind 7 a stucco wall with its cap, 8 a split-face
     // block wall, 9 a breeze-block screen, 10 a cable railing; bits 5–9 its colour (CLOSE_COL, 0 the kind's own), bits 10– how high
     // its foot stands (dm: a fence on a retaining wall)
-    const CLOSE_COL = [null, '#cdb58f', '#d4b29a', '#202020', '#ecebe4', '#c7aa80', '#4b3527', '#e9dfc6', '#8c3f2e', '#c4ae88', '#8fb5ad', '#33482c', '#2f4a2a', '#e6cdb8', '#5a7088', '#9ea2a2'].map(c => c && hex(c));   // (run 5: 13 a smooth light pinkish-tan stucco — the conductor 18:08)   // (run 4: 11 red-tipped — a dark green body, its top rust-red; 12 dark green, a clipped hedge)
+    const CLOSE_COL = [null, '#cdb58f', '#d4b29a', '#202020', '#ecebe4', '#c7aa80', '#4b3527', '#e9dfc6', '#8c3f2e', '#c4ae88', '#8fb5ad', '#33482c', '#2f4a2a', '#e6cdb8', '#5a7088', '#9ea2a2', '#2f7fc6'].map(c => c && hex(c));   // (16 the bright blue screens of a building site)   // (run 5: 13 a smooth light pinkish-tan stucco — the conductor 18:08)   // (run 4: 11 red-tipped — a dark green body, its top rust-red; 12 dark green, a clipped hedge)
     /* (A1) each piece of a wall or fence stops a walker with the thickness it is drawn by (FENCE_HW, half of it; FENCE_EXT how
        far it is drawn past its ends). (A1e) What is drawn is what is walked, where a piece lies over a way of this tile:
          · over a drive (a service way) for half its length or more it is a GATE, drawn shut, and shut (noted in `gates`);
@@ -1284,6 +1284,28 @@ export function makeBuilder() {
     const SKCOL = [null, hex('#6f7f72'), hex('#d9d8d0'), hex('#f0efe8'), hex('#2d4a7a'), hex('#e9e1cc'), hex('#2b2b2b'), hex('#7a7d78'), hex('#3f6f6a'), hex('#b8986e'), hex('#c4ae88'), hex('#8c3f2e'), hex('#b8946a'), hex('#b5a38a'), hex('#d2b48c'), hex('#8e9294'), hex('#4b3527'), hex('#e3b32a'), hex('#2f6b3a')];   // (… 17 yellow, 18 street-sign green: run 9)   // (run 8: 14 tan stucco, 15 grey siding, 16 dark brown wood)   // (… 10 tan block, 11 brick red, 12 brown tan, 13 tan stone: run 7)   // (… 9 tan brick: run 6, a closing's piers)
     KIND = 3;   // (A1: h and w are metres from the line below on; the kinds of run 9 — 14 … 18, 20, 21 — divided by a hundred once more, and stood a hundredth as high: street-name blades lay on the pavement, wall letters were 3 mm)
     const quad2 = (P, c) => { both([P[0], P[1], P[2]], c); both([P[0], P[2], P[3]], c); };   // (four points, seen from either side)
+    /* (26/12) A SHOP AFTER DARK: light, not paint — each corner with its own colour, laid over what is there where it is the brighter (tiles.js `shops`, drawn at night alone). lit: a pane, brighter above than below; spill: what falls
+       from the front on the ground before it. Which panes are dark, and whether the light is warm or white, is chance by the front's place: no picture says */
+    const WARM = hex('#ffcf8f'), WHITE_ = hex('#e9eedf'), lit = (A, B, D, E, cA, cD, N) => { for (const [p, c] of [[A, cA], [B, cA], [D, cD], [A, cA], [D, cD], [E, cD]]) shops.v(p[0], p[1], p[2], N[0], N[1], N[2], c); };   // (A B below, D E above, seen from the front)
+    const spill = (at, hw, o1, o2, c) => { const p = (s, o) => { const q = at(s, o); return [q[0], 0.03, q[1]]; }, N = [0, 1, 0], O = [0, 0, 0], tri = (A, B, D, cA, cB, cD) => { for (const [q, k_] of [[A, cA], [B, cB], [D, cD]]) shops.v(q[0], q[1], q[2], 0, 1, 0, k_); };
+      lit(p(hw, o1), p(-hw, o1), p(-hw, o2), p(hw, o2), c, O, N); for (const e of [-1, 1]) tri(p(e * hw, o1), p(e * (hw + 2.6), o1), p(e * hw, o2), c, O, O); };   // (to nothing 4.6 m out and 2.6 m aside)
+    const glass = (at, hw, w, y0, h, m, o, seed, k_) => { const c = seed % 5 < 3 ? WARM : WHITE_;   // the bays between a front's mullions, each its own strength
+      for (let q = 0; q < m; q++) { const r = hash(seed, q, 7) % 100 / 100; if (r < 0.1) continue; const s0 = -hw + w * q / m + 0.035, s1 = -hw + w * (q + 1) / m - 0.035, f = (0.62 + 0.38 * r) * k_, a = at(s1, o), b = at(s0, o); lit([a[0], y0 + 0.04, a[1]], [b[0], y0 + 0.04, b[1]], [b[0], h - 0.04, b[1]], [a[0], h - 0.04, a[1]], c.map(v => v * f * 0.45), c.map(v => v * f), [0, 0, 1]); }
+      if (y0 < 1.2) spill(at, hw, 0.12, 4.6, c.map(v => v * 0.1 * k_)); };
+    /* (i6) boards or stones laid in level courses on a face: `at` (along it, out of it), every piece its own shade of one colour; only those that differ are drawn over the sheet */
+    const courses = (at, s0, s1, y0, y1, o, c, rh, len, spread, seed) => {
+      let r = seed >>> 0; const rnd = () => { r = Math.imul(r ^ (r >>> 15), 0x2c1b3c6d) >>> 0; r = Math.imul(r ^ (r >>> 12), 0x297a2d39) >>> 0; r = (r ^ (r >>> 15)) >>> 0; return r / 4294967296; };
+      const sheet = (a0, a1, b0, b1, c_) => { const p = at(a1, o), q0 = at(a0, o); flatW(p[0], p[1], q0[0], q0[1], b0, b1, c_); }, n = Math.max(1, Math.round((y1 - y0) / rh));
+      for (let i = 0; i < n; i++) { const ya = y0 + (y1 - y0) * i / n, yb = y0 + (y1 - y0) * (i + 1) / n; let s = s0 - rnd() * len;
+        while (s < s1) { const e = s + len * (0.5 + rnd()), f = 1 + (rnd() - 0.55) * 2 * spread, g = (rnd() - 0.5) * 0.12; const a0 = Math.max(s, s0), a1 = Math.min(e, s1); if (a1 - a0 > 0.03 && Math.abs(f - 1) > 0.05) sheet(a0 + 0.006, a1 - 0.006, ya + 0.006, yb - 0.006, c.map((v, j) => Math.max(0, v * (f + (j - 1) * g)))); s = e; } }
+    };
+    /* (i6) a pillar: s along, o out of the face it stands before; r its half width (d: its half depth); square (s), round (r) or of coursed stone (t) */
+    const pillar = (at, s, o, r, y0, y1, c, make, seed, side, d = r) => {
+      const [px, pz] = at(s, o);
+      if (make === 'r') { const n = 12, P = (j, y) => { const t_ = 2 * Math.PI * j / n; return [px + Math.cos(t_) * r, y, pz + Math.sin(t_) * r]; }; for (let j = 0; j < n; j++) quad2([P(j, y0), P(j + 1, y0), P(j + 1, y1), P(j, y1)], c.map(v => v * (0.86 + 0.14 * Math.abs(Math.cos(Math.PI * (j + 0.5) / n))))); solidBox(KIND, px, pz, 1, 0, r, r, r, y0, y1); return; }
+      conc.box(px, pz, side, r, d, y0, y1, c);
+      if (make === 't') for (const [q0, w_, off] of [[0, r, d], [1, d, r], [2, r, d], [3, d, r]]) { const ca = [[1, 0], [0, 1], [-1, 0], [0, -1]][q0], o_ = [[0, 1], [-1, 0], [0, -1], [1, 0]][q0]; courses((u, v) => at(s + ca[0] * u + o_[0] * v, o + ca[1] * u + o_[1] * v), -w_, w_, y0, y1, off + 0.012, c, 0.13, 0.38, 0.22, seed + q0 * 97); }
+    };
     for (const q of t.sk || []) {
       const k = q[0], x = q[1] / 10, z = q[2] / 10, a = q[3] * Math.PI / 180, h = q[4] / 100, w = q[5] / 100, txt = q[6] || '', C = SKCOL[q[7]] || null, fx = Math.cos(a), fz = Math.sin(a), side = a + Math.PI / 2;
       if (k === 0) { metal.box(x, z, side, 0.025, 0.025, 0, 2.4, METAL.post); metal.box(x, z, side, 0.15, 0.012, 1.9, 2.35, SIGNW); }
@@ -1320,6 +1342,85 @@ export function makeBuilder() {
         for (let j = 0; j < n; j++) { const t_ = 2 * Math.PI * j / n; for (const [r, f] of [[0, 1], [1, 0.52]]) { const u = 0.82 + ((hv >>> ((j * 3 + r * 5) % 24)) % 9) / 26; P[r].push([x + Math.cos(t_) * R_ * f * u, r ? h * (0.7 + ((hv >>> ((j * 2) % 20)) % 7) / 24) : -0.05, z + Math.sin(t_) * R_ * f * u]); } }
         for (let j = 0; j < n; j++) { const m = (j + 1) % n, d_ = 0.86 + ((hv >>> (j % 16)) % 6) / 30; quad2([P[0][j], P[0][m], P[1][m], P[1][j]], E.map(v => v * d_)); both([P[1][j], P[1][m], [x, h, z]], E.map(v => v * (d_ + 0.05))); }
         solidBox(4, x, z, 1, 0, R_ * 0.55, R_ * 0.55, 0.3, 0, h);
+      }
+      else if (k === 29) {                                                            // (the years' layers) a STEEL FRAME going up: w by txt's depth (cm), its floors, its colour; no floors: a row of bare columns only
+        const [d_, n_, hx] = txt.split(';'), D = (d_ | 0) / 100, nf = n_ | 0, FC = hex(hx || '#7a3f2e'), ca = Math.cos(a), sa = Math.sin(a), nx = Math.max(1, Math.round(w / 9)), nz = Math.max(1, Math.round(D / 9)), pt = (u, v) => [x + ca * u - sa * v, z + sa * u + ca * v];
+        for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const [px, pz] = pt(-w / 2 + w * i / nx, -D / 2 + D * j / nz); metal.box(px, pz, a, nf ? 0.17 : 0.32, nf ? 0.17 : 0.32, 0, nf ? h : h * (0.8 + ((i * 3 + j * 5) % 4) * 0.07), FC); if (!nf) metal.box(px, pz, a, 0.16, 0.16, h * 0.8, h * 1.12, [0.2, 0.1, 0.07]); }
+        for (let f = 1; f <= nf; f++) { const y = h * f / nf; for (let i = 0; i <= nx; i++) { const [px, pz] = pt(-w / 2 + w * i / nx, 0); metal.box(px, pz, a + Math.PI / 2, D / 2, 0.11, y - 0.42, y, FC); } for (let j = 0; j <= nz; j++) { const [px, pz] = pt(0, -D / 2 + D * j / nz); metal.box(px, pz, a, w / 2, 0.11, y - 0.42, y, FC); } }
+      }
+      else if (k === 30) {                                                            // … an ARCHED SIGN over a way in, on two posts: h to the band's middle, w between the posts, its word on both faces
+        const ca = Math.cos(a), sa = Math.sin(a), BL = C || SKCOL[4], n = 10, y = t => h - 0.9 + 1.1 * (1 - (2 * t - 1) ** 2), P = t => [x + ca * w * (t - 0.5), z + sa * w * (t - 0.5)];
+        for (const t of [0, 1]) { const [px, pz] = P(t); metal.box(px, pz, a, 0.28, 0.28, 0, h - 0.55, [0.6, 0.61, 0.62]); }
+        for (let q = -1; q < n + 1; q++) { const t0 = q / n, t1 = (q + 1) / n, A_ = P(t0), B_ = P(t1); for (const [lo, hi, c, o] of [[-0.42, 0.42, BL, 0], [0.42, 0.5, [0.75, 0.76, 0.77], 0], [-0.5, -0.42, [0.75, 0.76, 0.77], 0]]) quad2([[A_[0], y(t0) + lo, A_[1]], [B_[0], y(t1) + lo, B_[1]], [B_[0], y(t1) + hi, B_[1]], [A_[0], y(t0) + hi, A_[1]]], c); }
+        for (const sd of [1, -1]) [...txt].forEach((ch, i, l) => { const t = 0.5 - (i - (l.length - 1) / 2) / (l.length + 0.6) * 0.95 * sd, [px, pz] = P(t); letters(ch, [px - sa * 0.05 * -sd, pz + ca * 0.05 * -sd], [sa * sd, -ca * sd], y(t), 0.56, 0.7, LETTER_LIGHT); });
+      }
+      else if (k >= 25 && k <= 28) {                                                  // (the years) what stands ON a building's face, as SEEN (a row's `on_face`: frontage.py building_parts); at the face, `facing` out of it, w along it; the rest in txt, cm and #rrggbb
+        const v = txt.split(';'), ux = -fz, uz = fx, hw = w / 2, at = (s, o) => [x + ux * s + fx * o, z + uz * s + fz * o];
+        const sheet = (s0, s1, y0, y1, o, c) => { const p = at(s1, o), q0 = at(s0, o); flatW(p[0], p[1], q0[0], q0[1], y0, y1, c); };
+        const slab = (s0, s1, o0, o1, y0, y1, c) => { const [px, pz] = at((s0 + s1) / 2, (o0 + o1) / 2); conc.box(px, pz, side, Math.abs(s1 - s0) / 2, Math.abs(o1 - o0) / 2, y0, y1, c); };
+        if (k === 25) {                                                               // a PANEL from v[0] up to h: upright boards (b), glass in dark mullions (g), standing seams (s), a plain colour (p)
+          const y0 = (v[0] | 0) / 100, mk = v[1], PC = hex(v[2] || '#8a8c8e'), DK = mk === 'g' ? [0.12, 0.12, 0.125] : PC.map(c => c * 0.62), m = Math.max(1, Math.round(w / (mk === 'b' ? 0.3 : mk === 's' ? 0.45 : 1.25)));
+          sheet(-hw, hw, y0, h, 0.045, PC);
+          if (mk === 'l') {                                                           // (i6) a paper screen: white panes in a grid of thin bars (the second colour), a stouter frame round it
+            const BR = hex(v[3] || '#5a3524'), cl = (v[4] | 0) / 100 || 0.27, nu = Math.max(1, Math.round(w / cl)), nv = Math.max(1, Math.round((h - y0) / (cl * 1.07)));
+            for (let q = 0; q <= nu; q++) { const s = -hw + w * q / nu, t_ = q === 0 || q === nu ? 0.05 : 0.018; sheet(Math.max(-hw, s - t_), Math.min(hw, s + t_), y0, h, 0.055, BR); }
+            for (let q = 0; q <= nv; q++) { const y = y0 + (h - y0) * q / nv, t_ = q === 0 || q === nv ? 0.05 : 0.018; sheet(-hw, hw, y - t_, y + t_, 0.056, BR); }
+          } else if (mk === 'h' || mk === 't') courses(at, -hw, hw, y0, h, 0.05, PC, mk === 'h' ? 0.19 : 0.13, mk === 'h' ? 1.7 : 0.42, mk === 'h' ? 0.34 : 0.2, hash(q[1], q[2], 25));   // (i6) long boards laid level, every one its own shade; thin courses of stone
+          else if (mk !== 'p') for (let q = mk === 'g' ? 0 : 1; q <= (mk === 'g' ? m : m - 1); q++) { const s = -hw + w * q / m, t_ = mk === 'g' ? 0.03 : 0.013; sheet(s - t_, s + t_, y0, h, 0.052, DK); }
+          if (mk === 'g') for (const y of [y0, h]) sheet(-hw, hw, y - 0.04, y + 0.04, 0.055, DK);
+          if ((mk === 'g' || mk === 'l') && h - y0 > 1.2) glass(at, hw, w, y0, h, mk === 'g' ? m : Math.max(1, Math.round(w / 0.9)), 0.049, hash(q[1], q[2], 25), mk === 'g' ? 0.8 : 0.28);
+        } else if (k === 26) {                                                        // a SCREEN OF TALL ARCHES, v[0] of them, v[1] before the face: slim posts, the wall over the arches to h, a roof out to it, a tile edge
+          const n = Math.max(1, v[0] | 0), o = (v[1] | 0) / 100, WC = hex(v[2] || '#f1efe8'), a1 = w / n, r = a1 / 2 - 0.14, rise = Math.min(r, 1.6), ys = h - 0.45 - rise;
+          for (let q = 0; q <= n; q++) { const s = -hw + q * a1; slab(s - 0.14, s + 0.14, o - 0.14, o + 0.14, 0, h - 0.45, WC); }
+          for (let q = 0; q < n; q++) for (let j = 0; j < 10; j++) { const c = -hw + (q + 0.5) * a1, t0 = -r + 2 * r * j / 10, t1 = -r + 2 * r * (j + 1) / 10, y = u => ys + rise * Math.sqrt(Math.max(0, 1 - (u / r) ** 2));
+            for (const d of [0.1, -0.1]) { const A = at(c + t0, o + d), B = at(c + t1, o + d); quad2([[A[0], y(t0), A[1]], [B[0], y(t1), B[1]], [B[0], h, B[1]], [A[0], h, A[1]]], WC); } }
+          slab(-hw - 0.14, hw + 0.14, 0, o + 0.14, h, h + 0.12, WC.map(c => c * 0.92)); slab(-hw - 0.3, hw + 0.3, o - 0.25, o + 0.4, h + 0.12, h + 0.34, hex(v[3] || '#a5523a'));
+        } else if (k === 27) {                                                        // a round corner TURRET, corbelled out of the wall: from v[0] to h, windows round it, a cone v[1] high over it
+          const y0 = (v[0] | 0) / 100, cone = (v[1] | 0) / 100, WC = hex(v[2] || '#efe9da'), RC = hex(v[3] || '#5d534c'), n = 10, P = (j, r, y) => { const t_ = 2 * Math.PI * (j + 0.5) / n; return [x + Math.cos(t_) * r, y, z + Math.sin(t_) * r]; };
+          for (let j = 0; j < n; j++) { const sh = 0.86 + 0.14 * Math.abs(Math.cos(Math.PI * j / n));
+            quad2([P(j, hw, y0), P(j + 1, hw, y0), P(j + 1, hw, h), P(j, hw, h)], WC.map(c => c * sh)); quad2([P(j, hw * 0.35, y0 - 0.8), P(j + 1, hw * 0.35, y0 - 0.8), P(j + 1, hw, y0), P(j, hw, y0)], WC.map(c => c * 0.8));
+            const wy = y0 + (h - y0) * 0.3, wt = h - 0.25, g = (a_, b_, q) => a_.map((c, i) => c + (b_[i] - c) * q), A = P(j, hw + 0.03, wy), B = P(j + 1, hw + 0.03, wy), D = P(j, hw + 0.03, wt), E = P(j + 1, hw + 0.03, wt); quad2([g(A, B, 0.16), g(A, B, 0.84), g(D, E, 0.84), g(D, E, 0.16)], GLASS);
+            both([P(j, hw + 0.28, h - 0.05), P(j + 1, hw + 0.28, h - 0.05), [x, h + cone, z]], RC.map(c => c * sh)); }
+        } else {                                                                      // a LONG BALCONY: its floor at h, a solid parapet v[0] high, v[1] deep
+          const rl = (v[0] | 0) / 100, d = (v[1] | 0) / 100, WC = hex(v[2] || '#e9e9e4'); slab(-hw, hw, 0, d, h - 0.16, h, WC.map(c => c * 0.82)); slab(-hw, hw, d - 0.12, d, h - 0.2, h + rl, WC);
+          for (const e of [-1, 1]) slab(e * hw, e * (hw - 0.12), 0, d, h - 0.16, h + rl, WC.map(c => c * 0.95));
+        }
+      }
+      else if (k >= 31 && k <= 35) {                                                  // (i6: the places he ate and shopped at) a SHOP'S FRONT part by part, as SEEN (a row's `on_face`: frontage.py building_parts); at the face, `facing` out of it, w along it; the rest in txt, cm and #rrggbb ('-': none)
+        const v = txt.split(';'), ux = -fz, uz = fx, hw = w / 2, at = (s, o) => [x + ux * s + fx * o, z + uz * s + fz * o], cm = i => (v[i] | 0) / 100, hx = (i, d) => (v[i] && v[i] !== '-' ? hex(v[i]) : d);
+        const pt = (s, o, y) => { const p = at(s, o); return [p[0], y, p[1]]; }, sheet = (s0, s1, y0, y1, o, c) => { const p = at(s1, o), q0 = at(s0, o); flatW(p[0], p[1], q0[0], q0[1], y0, y1, c); };
+        const slab = (A, s0, s1, o0, o1, y0, y1, c) => { const [px, pz] = at((s0 + s1) / 2, (o0 + o1) / 2); A.box(px, pz, side, Math.abs(s1 - s0) / 2, Math.abs(o1 - o0) / 2, y0, y1, c); };
+        if (k === 31) {                                                               // a SIGN: its board v[0] high (none: bare letters), its letters' colour, its words; h its middle
+          const bh = cm(0), BC = hx(1, null), IC = hx(2, LETTER_DARK), T = v.slice(3).join(';').split('|'), n = T.length;
+          if (BC) slab(flat, -hw, hw, 0.02, 0.16, h - bh / 2, h + bh / 2, BC);
+          T.forEach((tl, i) => letters(tl, at(0, BC ? 0.175 : 0.09), [fx, fz], h + bh / 2 - bh * (i + 0.5) / n, bh * (BC ? 0.6 : 0.86) / n, w - (BC ? Math.min(0.3, w * 0.12) : 0), IC, 1.3));   // (a shop's letters: heavier than a street's)
+          const lum = c => 0.2 * c[0] + 0.7 * c[1] + 0.1 * c[2];                       // after dark: a light board shines behind its dark letters; else the letters do, in their own colour, a dark one's as white
+          if (BC && lum(BC) > 0.3) { const a = at(hw - 0.05, 0.166), b = at(-hw + 0.05, 0.166), c = BC.map(v => v * 0.6); lit([a[0], h - bh / 2 + 0.05, a[1]], [b[0], h - bh / 2 + 0.05, b[1]], [b[0], h + bh / 2 - 0.05, b[1]], [a[0], h + bh / 2 - 0.05, a[1]], c, c, [0, 0, 1]); }
+          else { const L_ = lum(IC), c = L_ < 0.08 ? WHITE_.map(v => v * 0.75) : IC.map(v => Math.min(1, v * Math.min(3, 0.55 / Math.max(0.12, L_)))); T.forEach((tl, i) => letters(tl, at(0, BC ? 0.18 : 0.095), [fx, fz], h + bh / 2 - bh * (i + 0.5) / n, bh * (BC ? 0.6 : 0.86) / n, w - (BC ? Math.min(0.3, w * 0.12) : 0), c, 1.3, shops)); }
+        } else if (k === 32) {                                                        // a PENT ROOF of tiles along the wall: h its eave, v[0] its top at the wall, v[1] how far out; its tiles, its fascia (v[4] high) in a frame (v[9]), v[5] posts under it
+          const yt = cm(0), o = cm(1), TC = hx(2, hex('#6b4a3a')), FC = hx(3, hex('#e9e4d8')), fh = cm(4), n = v[5] | 0, r = cm(6) || 0.15, PC = hx(7, FC), rd = v[8] || 's', FR = hx(9, null), DK = TC.map(c => c * 0.66), yb = h - 0.1 - fh, c0 = cm(10), c1 = cm(11), i0 = -hw + c0, i1 = hw - c1;   // (v[10], v[11]: how much shorter its top is than its eave at either end: mitred at a corner, let in at an inner one)
+          face([pt(-hw, o, h), pt(hw, o, h), pt(i1, 0, yt), pt(i0, 0, yt)], TC); quad2([pt(i0, -0.02, yt), pt(i1, -0.02, yt), pt(i1, -0.02, h - 0.1), pt(i0, -0.02, h - 0.1)], FC.map(c => c * 0.8));
+          const m = Math.max(2, Math.round(w / 0.32)), ny_ = o / Math.hypot(o, yt - h) * 0.03, no = (yt - h) / Math.hypot(o, yt - h) * 0.03;
+          for (let q = 0; q <= m; q++) { const s = -hw + w * q / m, f = s < i0 && c0 > 0 ? (s + hw) / c0 : s > i1 && c1 > 0 ? (hw - s) / c1 : 1; if (f < 0.04) continue;   // its ribs (at a mitre they stop at the hip)
+            face([pt(s - 0.035, o + no, h + ny_), pt(s + 0.035, o + no, h + ny_), pt(s + 0.035, o * (1 - f) + no, h + (yt - h) * f + ny_), pt(s - 0.035, o * (1 - f) + no, h + (yt - h) * f + ny_)], DK); }
+          for (const e of [-1, 1]) if (!(e < 0 ? c0 : c1)) both([pt(e * hw, o, h), pt(e * hw, 0, yt), pt(e * hw, 0, h - 0.1)], FC), both([pt(e * hw, o, h), pt(e * hw, 0, h - 0.1), pt(e * hw, o, h - 0.1)], FC);
+          slab(flat, -hw - 0.02, hw + 0.02, o - 0.05, o + 0.06, h - 0.1, h + 0.02, FR || DK);
+          if (fh > 0) { slab(flat, -hw, hw, o - 0.12, o, yb, h - 0.1, FC); if (FR) { for (const y of [yb, h - 0.1 - 0.14]) sheet(-hw, hw, y, y + 0.14, o + 0.02, FR); const bay = cm(12), b1 = cm(13), at_ = [-hw + 0.08, hw - 0.08]; if (bay > 0) { for (let s = b1 >= 0 ? -hw + b1 : hw + b1; Math.abs(s) < hw - 0.3; s += b1 >= 0 ? bay : -bay) at_.push(s); } else for (let q = 1, b_ = Math.max(1, Math.round(w / 5.2)); q < b_; q++) at_.push(-hw + w * q / b_); for (const s of at_) sheet(s - 0.08, s + 0.08, yb, h - 0.1, o + 0.022, FR); } }   // (its posts: v[12] m apart, the first v[13] m from the one end, less than 0: from the other)
+          quad2([pt(-hw, 0, yb + 0.02), pt(hw, 0, yb + 0.02), pt(hw, o - 0.1, yb + 0.02), pt(-hw, o - 0.1, yb + 0.02)], FC.map(c => c * 0.62));   // (its underside)
+          { const c = WARM.map(v => v * 0.2), z_ = yb + 0.012; lit(pt(i0, 0.05, z_), pt(i1, 0.05, z_), pt(hw, o - 0.12, z_), pt(-hw, o - 0.12, z_), c, c.map(v => v * 0.45), [0, -1, 0]); }   // (after dark: the lamps under it)
+          for (let i = 0; i < n; i++) { const s = n === 1 ? 0 : -hw + r + (w - 2 * r) * i / (n - 1); pillar(at, s, o - r - 0.12, r, 0.06, yb + 0.02, PC, rd, hash(q[1] + i, q[2], 32), side); }
+        } else if (k === 33) {                                                        // an AWNING of cloth or sheet: h its top at the wall, v[0] how far it falls, v[1] how far out, v[3] the strip that hangs from its edge
+          const dr = cm(0), o = cm(1), AC = hx(2, hex('#7a2a2e')), vl = cm(3);
+          face([pt(-hw, o, h - dr), pt(hw, o, h - dr), pt(hw, 0.05, h), pt(-hw, 0.05, h)], AC); quad2([pt(-hw, o, h - dr), pt(hw, o, h - dr), pt(hw, o, h - dr - vl), pt(-hw, o, h - dr - vl)], AC.map(c => c * 0.9));
+          for (const e of [-1, 1]) both([pt(e * hw, o, h - dr), pt(e * hw, 0.05, h), pt(e * hw, 0.05, h - dr)], AC.map(c => c * 0.8)), quad2([pt(e * hw, o, h - dr), pt(e * hw, 0.05, h - dr), pt(e * hw, 0.05, h - dr - vl), pt(e * hw, o, h - dr - vl)], AC.map(c => c * 0.8));
+          if (v[4] === 's') { const m = Math.max(2, Math.round(w / 0.45)); for (let q = 0; q <= m; q++) { const s = -hw + w * q / m; face([pt(s - 0.02, o, h - dr + 0.02), pt(s + 0.02, o, h - dr + 0.02), pt(s + 0.02, 0.05, h + 0.02), pt(s - 0.02, 0.05, h + 0.02)], AC.map(c => c * 0.75)); } }   // (standing seams: metal)
+        } else if (k === 34) {                                                        // a front that stands up over the roof with leaning ends: from v[0] to h, its top v[1] % as wide as its foot, an edge band
+          const y0 = cm(0), f = (v[1] | 0) / 100, GC = hx(2, hex('#d9d8d2')), EC = hx(3, null), th = 0.3, T = (s, y, o) => pt(s * (1 + (f - 1) * (y - y0) / (h - y0)), o, y);
+          quad2([T(-hw, y0, th), T(hw, y0, th), T(hw, h, th), T(-hw, h, th)], GC); face([T(-hw, h, th), T(hw, h, th), T(hw, h, -0.6), T(-hw, h, -0.6)], GC.map(c => c * 0.9));
+          for (const e of [-1, 1]) quad2([T(e * hw, y0, th), T(e * hw, h, th), T(e * hw, h, -0.6), T(e * hw, y0, -0.6)], GC.map(c => c * 0.82));
+          if (EC) { const E = 0.16, L_ = (s0, y_0, s1, y_1, wd) => { const p0 = T(s0, y_0, th + 0.02), p1 = T(s1, y_1, th + 0.02), dx = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], l = Math.hypot(...dx) || 1, up = [-(dx[1]) * ux * Math.sign(s1 - s0 || 1), Math.hypot(dx[0], dx[2]), -(dx[1]) * uz * Math.sign(s1 - s0 || 1)].map(c => c / l * wd); quad2([p0, p1, p1.map((c, i) => c - up[i]), p0.map((c, i) => c - up[i])], EC); };
+            L_(-hw * 0.99, h, hw * 0.99, h, E); for (const e of [-1, 1]) { const A = T(e * hw, y0, th + 0.02), B = T(e * hw, h, th + 0.02), i_ = -e * E; quad2([A, B, [B[0] + ux * i_, B[1], B[2] + uz * i_], [A[0] + ux * i_, A[1], A[2] + uz * i_]], EC); } }
+        } else pillar(at, 0, 0, hw, 0, h, hx(1, hex('#b99a7c')), v[0] || 's', hash(q[1], q[2], 35), side, cm(2) || hw);   // a PILLAR of its own: square, round or of coursed stone
       }
       else if (k === 17) { const B_ = C || [0.9, 0.9, 0.88]; metal.box(x, z, a, 0.08, 0.08, 0, h || 1, B_); metal.box(x, z, a, 0.085, 0.085, 0, 0.15, SKCOL[17]); }   // (run 9) a BOLLARD: a short post, a yellow foot
       else if (k === 18) {                                                            // (run 9) a STREET-NAME POST: a slim post, two green blades crossing at its top, their names in pale letters
@@ -1425,12 +1526,12 @@ export function makeBuilder() {
     }
 
     KIND = 0;
-    const out = { i: t.i, j: t.j, buildings: nb, solid: new Float32Array(SOLID), gates: new Float32Array(gates), cuts: new Float32Array(cuts), plain: flat.done(), road: road.done(), marks: marks.done(), conc: conc.done(), walls: walls.done(), wires: Object.assign(wires.done(), { way: new Float32Array(wireWay) }),
+    const out = { i: t.i, j: t.j, buildings: nb, solid: new Float32Array(SOLID), gates: new Float32Array(gates), cuts: new Float32Array(cuts), plain: flat.done(), road: road.done(), marks: marks.done(), conc: conc.done(), walls: walls.done(), shops: shops.done(), wires: Object.assign(wires.done(), { way: new Float32Array(wireWay) }),
       trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), blades: new Float32Array(blades), sn: t.sn || [], tlamps: new Float32Array(tlamps), fs: t.fs || [], tx: t.tx, tr: t.tr || null };   // (tr: the lanes, for the other cars — traffic.js) (fs: the freeway's signs — tiles.js draws them, data/paint.py)
-    out.tris = (out.plain.n + out.road.n + out.marks.n + out.conc.n + out.walls.n + out.wires.n) / 3;
+    out.tris = (out.plain.n + out.road.n + out.marks.n + out.conc.n + out.walls.n + out.wires.n + out.shops.n) / 3;
     out.ms = now() - t0;
     const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.blades.buffer, out.tlamps.buffer, out.solid.buffer, out.gates.buffer, out.cuts.buffer];
-    for (const k of ['plain', 'road', 'marks', 'conc', 'walls', 'wires']) for (const a of ['pos', 'nor', 'col', 'uv', 'way']) if (out[k][a]) transfer.push(out[k][a].buffer);
+    for (const k of ['plain', 'road', 'marks', 'conc', 'walls', 'wires', 'shops']) for (const a of ['pos', 'nor', 'col', 'uv', 'way']) if (out[k][a]) transfer.push(out[k][a].buffer);
     return { tile: out, transfer };
   }
   return { build, T };

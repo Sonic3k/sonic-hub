@@ -24,8 +24,14 @@ function stopRoom(v, a, A) {
   return v * tr + a * tr * tr / 2 - J_BRAKE * tr * tr * tr / 6 + v1 * v1 / (2 * A);
 }
 /** (A3) the most he drives behind a car g metres before his bumper that goes at u: he stops 2.1 m from it, follows 1.4 s behind it,
-    and slows for it as he slows for a line (most: … and one he only lets by has him there no sooner than that) */
-export const behind = ({ g, v: u, most }, v) => { const room = g - 2.1; if (most !== undefined) return most; return room <= 0.02 ? Math.max(0, Math.min(u, v) - 0.6 - (room < 0 ? 0.6 : 0)) : Math.min(Math.sqrt(u * u + 2 * A_EASE * 0.9 * room), Math.max(0, u + (room - 1.4 * u) / 1.6 + (u < 1 ? 0.25 : 0))); };
+    and slows for it as he slows for a line (most: … and one he only lets by has him there no sooner than that). Where one has come
+    in close before him he lets it go ahead at 2.2 m/s less than its speed, no slower, as long as there is a quarter of a second
+    and a metre and a half between them: the gap opens by itself (it took him from 20 m/s to 9 behind a car that went on at 20) */
+export const behind = ({ g, v: u, most }, v) => {
+  const room = g - 2.1; if (most !== undefined) return most; if (room <= 0.02) return Math.max(0, Math.min(u, v) - 0.6 - (room < 0 ? 0.6 : 0));
+  const follow = u + (room - 1.4 * u) / 1.6 + (u < 1 ? 0.25 : 0), ease = u - 2.2 - 2 * Math.max(0, 0.25 * u + 1.5 - room);
+  return Math.min(Math.sqrt(u * u + 2 * A_EASE * 0.9 * room), Math.max(0, follow, u > 3 ? ease : 0));
+};
 /** (A3f) the braking (m/s²) that keeps him off one g metres before him that goes at u and is braking at b itself: b, and what
     takes the difference of their speeds off in the room there is; if it stands before they are even, what stands him behind it.
     No more than what has him at its speed at the place where it is now: that alone (the rule before) takes a car that goes on

@@ -343,14 +343,14 @@ export function buildAnza({ scene, shared, ctx }) {
     for (const z of [s0 + 1.6, s1 - 1.6]) { for (const dz of [-0.22, 0.22]) metal.bar([sx, 2.58, z + dz], [sx, 0.55, z + dz], 0.015, GALV); metal.box(sx - 0.12, 0.5, z - 0.25, sx + 0.12, 0.55, z + 0.25, IRON); }
   }
   /* the poles along Emerald's north side and their wires */
-  const ptops = []; for (const x of P.poles) { const z = 9007.2; wood.post(x, z, 0.15, 0.11, 0.07, 11.4, WOOD, 10); wood.box(x - 0.06, 10.55, z - 1.25, x + 0.06, 10.7, z + 1.25, WOOD); ptops.push([x, z]); }
+  const ptops = []; for (const x of P.poles) { const z = 9008.5; wood.post(x, z, 0.15, 0.11, 0.07, 11.4, WOOD, 10); wood.box(x - 0.06, 10.55, z - 1.25, x + 0.06, 10.7, z + 1.25, WOOD); ptops.push([x, z]); }
   for (let i = 0; i + 1 < ptops.length; i++) { const [ax, az] = ptops[i], [bx, bz] = ptops[i + 1]; for (const dz of [-1.1, 0, 1.1]) wire([ax, 10.82, az + dz], [bx, 10.82, bz + dz], 0.55); wire([ax, 8.9, az], [bx, 8.9, bz], 0.7); }
 
   /* ── across Emerald from the lawn: the self storage's wall, its band, the gravel bed before it ── */
   { const T = A.storage, z = T.z - 0.05;
     walls.quad([T.x1, 0, z], [T.x0, 0, z], [T.x0, T.h - 0.55, z], [T.x1, T.h - 0.55, z], C(T.wall));
     walls.quad([T.x1, T.h - 0.55, z - 0.04], [T.x0, T.h - 0.55, z - 0.04], [T.x0, T.h + 0.02, z - 0.04], [T.x1, T.h + 0.02, z - 0.04], C(T.band));
-    gravel.poly(T.gravel, 0.06, WHITE);
+    (T.ground === 'lawn' ? lawn : gravel).poly(T.gravel, 0.06, WHITE);
     T.plants.forEach(([x, gz, r], i) => plants.push(shrubAt({ r, seed: 160 + i, at: [x, 0.06, gz], tint: '#7e8f4c' })));
   }
 

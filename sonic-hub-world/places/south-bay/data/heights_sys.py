@@ -215,6 +215,7 @@ def solve(roads, rails=(), report=None, _above=None):
     Ug = _spread_up(N, seeds, edges)
     for ri, r in enumerate(roads):
         if r['bridge'] and (r['cls'] in FWY or r['cls'] == RAIL):
+            if r.get('water') and max(Ug[s] for _, s in rs[ri]) < H.BRIDGE_MIN / 2: audit['bridges over a watercourse left level: a way on the ground too near'] += 1; continue   # (a hump of a metre and a half over a drain, 20 m from the light its freeway begins at: Gardena Freeway at S Vermont Ave)
             for d, s in rs[ri]: lo_b[s] = max(lo_b[s], min(H.BRIDGE_MIN, Ug[s]))
     over_rail = [(sample(ur, ud), rails[lo[1]][3] + c) for ur, ud, lo, c in cross if ur is not None and lo[0] == 't']
     # ── parts that touch nothing of each other ──

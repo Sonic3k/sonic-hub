@@ -94,10 +94,10 @@ function drawAtlas() {
 /* The smaller copies. Each texel of a level is the mean of the four under it (their colours weighted by how much leaf
    each is; a box of four never straddles two cells). Then, in every cell that has air in it, the alpha is scaled until
    as much of the cell passes the cut as does in the full picture: the spray keeps its cover. */
-const cover = (d, w, cs, k, scale = 1) => { const x0 = (k % COLS) * cs, y0 = ((k / COLS) | 0) * cs; let n = 0; for (let y = 0; y < cs; y++) for (let x = 0; x < cs; x++) if (d[((y0 + y) * w + x0 + x) * 4 + 3] * scale >= CUT * 255) n++; return n / (cs * cs); };
-function mipChain(top) {
+const cover = (d, w, cs, k, scale = 1, cols = COLS) => { const x0 = (k % cols) * cs, y0 = ((k / cols) | 0) * cs; let n = 0; for (let y = 0; y < cs; y++) for (let x = 0; x < cs; x++) if (d[((y0 + y) * w + x0 + x) * 4 + 3] * scale >= CUT * 255) n++; return n / (cs * cs); };
+function mipChain(top, airy = SPRAYS.map(name => CELLS[name]), cols = COLS) {
   const chain = [top];
-  const want = SPRAYS.map(name => cover(top.data, top.width, CELL, CELLS[name], 1));
+  const want = airy.map(k => cover(top.data, top.width, CELL, k, 1, cols));
   let src = top.data, w = top.width, h = top.height, cs = CELL;
   for (let l = 1; l < LEVELS; l++) {
     const nw = w >> 1, nh = h >> 1, dst = new Uint8Array(nw * nh * 4);
@@ -107,10 +107,10 @@ function mipChain(top) {
       const o = (y * nw + x) * 4; dst[o] = r / ws; dst[o + 1] = g / ws; dst[o + 2] = b / ws; dst[o + 3] = a / 4;
     }
     cs >>= 1;
-    SPRAYS.forEach((name, j) => {
-      const k = CELLS[name]; let lo = 0.4, hi = 8;
-      for (let it = 0; it < 14; it++) { const mid = (lo + hi) / 2; if (cover(dst, nw, cs, k, mid) < want[j]) lo = mid; else hi = mid; }
-      const s = (lo + hi) / 2, x0 = (k % COLS) * cs, y0 = ((k / COLS) | 0) * cs;
+    airy.forEach((k, j) => {
+      let lo = 0.4, hi = 8;
+      for (let it = 0; it < 14; it++) { const mid = (lo + hi) / 2; if (cover(dst, nw, cs, k, mid, cols) < want[j]) lo = mid; else hi = mid; }
+      const s = (lo + hi) / 2, x0 = (k % cols) * cs, y0 = ((k / cols) | 0) * cs;
       for (let y = 0; y < cs; y++) for (let x = 0; x < cs; x++) { const i = ((y0 + y) * nw + x0 + x) * 4 + 3; dst[i] = Math.min(255, dst[i] * s); }
     });
     chain.push({ data: dst, width: nw, height: nh }); src = dst; w = nw; h = nh;
@@ -121,18 +121,21 @@ function mipChain(top) {
 let sheet = null, material = null;
 export function plantAtlas() {
   if (sheet) return sheet;
-  const chain = mipChain(drawAtlas());
-  sheet = new THREE.DataTexture(chain[0].data, chain[0].width, chain[0].height, THREE.RGBAFormat, THREE.UnsignedByteType);
-  sheet.mipmaps = chain; sheet.generateMipmaps = false; sheet.minFilter = THREE.LinearMipmapLinearFilter; sheet.magFilter = THREE.LinearFilter;
-  sheet.colorSpace = THREE.SRGBColorSpace; sheet.anisotropy = 4; sheet.needsUpdate = true;
-  return sheet;
+  return (sheet = sheetOf(mipChain(drawAtlas())));
+}
+function sheetOf(chain) {
+  const t = new THREE.DataTexture(chain[0].data, chain[0].width, chain[0].height, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.mipmaps = chain; t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true;
+  return t;
 }
 /** how much of each spray passes the cut at each of the sheet's levels (for the checks: it must hold from far) */
 export function plantCover() { const chain = plantAtlas().mipmaps; return Object.fromEntries(SPRAYS.map(name => [name, chain.map((m, l) => +cover(m.data, m.width, CELL >> l, CELLS[name]).toFixed(3))])); }
 /** the one material every plant wears */
-export function plantMaterial() {
-  if (material) return material;
-  material = new THREE.MeshStandardMaterial({ map: plantAtlas(), vertexColors: true, alphaTest: CUT, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.86, emissive: '#e6ecc0', emissiveIntensity: 0.1 });
+export function plantMaterial() { return material || (material = leavesOf(plantAtlas())); }
+/** a material of cards cut out by a sheet's alpha and lit as one crown. through: what light comes through them; back: how the crown's far side looks (its light × this) */
+function leavesOf(map, o = {}) {
+  const material = new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: CUT, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.86, emissive: o.through || '#e6ecc0', emissiveIntensity: o.glow ?? 0.1 }), back = (o.back || [0.4, 0.5, 0.27]).map(v => v.toFixed(3)).join(', ');
   material.onBeforeCompile = s => {
     s.uniforms.uPlantTime = plantTime;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float sway;\nuniform float uPlantTime;')
@@ -152,15 +155,39 @@ export function plantMaterial() {
       // both sides of a card are lit by the crown's dome. And the leaves on the crown's far side — the dome there turns
       // away from the eye — are seen through the crown: what comes through is less, and yellower (with no lump inside to
       // hide them they would stand round a tree as a pale rim against the sun)
-      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\n\tvec3 normal = normalize( vNormal );\n\tvec3 nonPerturbedNormal = normal;\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.4, 0.5, 0.27 ), smoothstep( 0.2, -0.6, dot( normal, normalize( vViewPosition ) ) ) );')
+      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\n\tvec3 normal = normalize( vNormal );\n\tvec3 nonPerturbedNormal = normal;\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ' + back + ' ), smoothstep( 0.2, -0.6, dot( normal, normalize( vViewPosition ) ) ) );')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= diffuseColor.rgb;')   // the light that comes through a leaf has the leaf's colour
       // no mirror of the sky in the leaves: a card whose dome normal turns from the eye is "seen at a glancing angle" to
       // the shader, and would wear the sky's sheen — pale grey sprays at the back of every crown, against the light
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectSpecular = vec3( 0.0 );\n\treflectedLight.directSpecular *= 0.3;');
   };
-  material.userData.plants = true;
+  material.userData.plants = true; material.customProgramCacheKey = () => 'leaves ' + back;
   return material;
 }
+
+/* ── flowers: a jacaranda's, two pictures of its heads side by side (each a few loose clumps of small bells on thin dark twigs), and one of bells fallen on the ground ── */
+let bells = null, bellsMat = null;
+function drawBells() {
+  const N = 3, W = CELL * 4, H = CELL, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d', { willReadFrequently: true }); }, gc = mk(), gm = mk(), R = rng(29);
+  gm.fillStyle = '#000'; gm.fillRect(0, 0, W, H); gc.fillStyle = 'rgb(150,150,158)'; gc.fillRect(0, 0, W, H);
+  const both = draw => { draw(gc, false); draw(gm, true); }, tone = (l, w) => `rgb(${Math.round(255 * Math.min(1, l * (1 + 0.1 * w)))},${Math.round(255 * Math.min(1, l * 0.97))},${Math.round(255 * Math.min(1, l * (1 - 0.05 * w)))})`;
+  /** a bell seen from the side or from its mouth: a tube that opens to a rim of lobes, its throat paler */
+  const bell = (x, y, s, a, l, w) => both((g, mask) => {
+    g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = mask ? '#fff' : tone(l * 0.86, w); g.beginPath(); g.moveTo(-s * 0.95, -s * 0.14); g.quadraticCurveTo(-s * 0.2, -s * 0.34, s * 0.35, -s * 0.42); g.lineTo(s * 0.35, s * 0.42); g.quadraticCurveTo(-s * 0.2, s * 0.34, -s * 0.95, s * 0.14); g.fill();
+    g.fillStyle = mask ? '#fff' : tone(l, w); for (let k = 0; k < 5; k++) { const b = k / 5 * 6.2832; g.beginPath(); g.ellipse(s * 0.42 + Math.cos(b) * s * 0.17, Math.sin(b) * s * 0.36, s * 0.26, s * 0.24, 0, 0, 7); g.fill(); }
+    if (!mask) { g.fillStyle = tone(Math.min(1, l * 1.22), w); g.beginPath(); g.ellipse(s * 0.44, 0, s * 0.13, s * 0.2, 0, 0, 7); g.fill(); } g.restore(); });
+  for (let c = 0; c < N; c++) {
+    const x0 = c * CELL, heads = []; const n = 9 + c * 2; for (let i = 0; i < n; i++) { const a = i * 2.39996 + R() * 0.8, d = CELL * 0.36 * Math.sqrt((i + 0.4) / n); heads.push([x0 + CELL / 2 + Math.cos(a) * d, CELL / 2 + Math.sin(a) * d * 0.94, CELL * (0.075 + R() * 0.045)]); }
+    both((g, mask) => { g.strokeStyle = mask ? '#fff' : 'rgb(92,80,84)'; g.lineCap = 'round'; for (const [x, y] of heads) { g.lineWidth = 2.6 * PX; g.beginPath(); g.moveTo(x0 + CELL / 2, CELL / 2 + CELL * 0.1); g.quadraticCurveTo((x0 + CELL / 2 + x) / 2 + (x - x0 - CELL / 2) * 0.1, (CELL / 2 + y) / 2 + 14 * PX, x, y); g.stroke(); } });
+    for (let layer = 0; layer < 3; layer++) for (const [x, y, r] of heads) for (let i = 0, m = [17, 13, 9][layer]; i < m; i++) { const a = R() * 6.2832, d = r * Math.sqrt(R()) * [1.15, 0.95, 0.75][layer]; bell(x + Math.cos(a) * d, y + Math.sin(a) * d - layer * 1.5 * PX, (6.2 + R() * 2.6) * PX, R() * 6.2832, [0.5, 0.74, 0.96][layer] * (0.88 + R() * 0.2), R() * 2 - 1); }
+  }
+  for (let i = 0; i < 230; i++) bell(N * CELL + 12 + R() * (CELL - 24), 12 + R() * (CELL - 24), (3.6 + R() * 2.2) * PX, R() * 6.2832, 0.72 + R() * 0.3, R() * 2 - 1);   // on the ground: strewn, one by one
+  const c = gc.getImageData(0, 0, W, H).data, m = gm.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4);
+  for (let i = 0; i < W * H * 4; i += 4) { out[i] = c[i]; out[i + 1] = c[i + 1]; out[i + 2] = c[i + 2]; out[i + 3] = m[i]; }
+  return { data: out, width: W, height: H };
+}
+export const bellSheet = () => bells || (bells = sheetOf(mipChain(drawBells(), [0, 1, 2, 3], 4)));
+export const bellMaterial = () => bellsMat || (bellsMat = leavesOf(bellSheet(), { through: '#d9ccff', glow: 0.16, back: [0.62, 0.55, 0.66] }));
 
 /* ── building: vertices with a colour and a sway each ── */
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -182,6 +209,16 @@ function Acc() {
       for (const [p, r, c, s, v] of [[p0, r0, c0, s0, 0], [p1, r1, c1, s1, 1]]) for (let i = 0; i <= seg; i++) { const a = i / seg * 6.2832, n = add(mul(u, Math.cos(a)), mul(w, Math.sin(a))); ring.push(this.v(add(p, mul(n, r)), n, uvOf(cell, i / seg, v, 2), c, s)); }
       for (let i = 0; i < seg; i++) this.quad(ring[i], ring[i + 1], ring[seg + 2 + i], ring[seg + 1 + i]);
     },
+    /** a limb through many points, its skin unbroken at the joints (one ring of corners at each) */
+    pipe(P, rad, seg, cell, colour, sway) {
+      let u = null, was = null, run = 0; const m = P.length;
+      for (let k = 0; k < m; k++) {
+        const d = unit(sub(P[Math.min(m - 1, k + 1)], P[Math.max(0, k - 1)])); if (!u) u = unit(cross(d, Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])); u = unit(sub(u, mul(d, u[0] * d[0] + u[1] * d[1] + u[2] * d[2]))); const w = cross(d, u), ring = []; if (k) run += Math.hypot(...sub(P[k], P[k - 1]));
+        for (let i = 0; i <= seg; i++) { const a = i / seg * 6.2832, n = add(mul(u, Math.cos(a)), mul(w, Math.sin(a))); ring.push(this.v(add(P[k], mul(n, rad(k / (m - 1)))), n, uvOf(cell, i / seg, 0.06 + 0.88 * (k % 2), 6), colour(k / (m - 1)), sway(P[k]))); }
+        if (was) for (let i = 0; i < seg; i++) this.quad(was[i], was[i + 1], ring[i + 1], ring[i]);
+        was = ring;
+      }
+    },
     /** a lump of leaves with no air in it: an ellipsoid a little out of true. flat: nothing of it hangs below that height */
     blob(C, R, detail, colour, s, seed, flat = null) {
       const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position;
@@ -198,8 +235,8 @@ function Acc() {
     },
     /** a card: centre c, half-sizes hw × hh along ex and ey; colour, normal and sway asked of each corner */
     card(c, ex, ey, hw, hh, cell, flip, colour, normal, sway) {
-      const ids = [];
-      for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = add(c, add(mul(ex, hw * i), mul(ey, hh * j))); ids.push(this.v(p, normal(p), uvOf(cell, flip ? (1 - i) / 2 : (i + 1) / 2, (j + 1) / 2), colour(p, j), sway(p))); }
+      const ids = [], uvAt = typeof cell === 'number' ? (u, v) => [(cell + u) / 4, 1 - v] : (u, v) => uvOf(cell, u, v);   // (a number: a cell of the bells' sheet)
+      for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = add(c, add(mul(ex, hw * i), mul(ey, hh * j))); ids.push(this.v(p, normal(p), uvAt(flip ? (1 - i) / 2 : (i + 1) / 2, (j + 1) / 2), colour(p, j), sway(p))); }
       this.quad(ids[0], ids[1], ids[2], ids[3]);
     },
     geometry() {
@@ -212,8 +249,8 @@ function Acc() {
 }
 
 /* ── the kinds ── */
-const TINT = { pollard: lin('#6a8f44'), weeping: lin('#8fae5c'), glossy: lin('#3d5f30'), pine: lin('#2c4226'), umbrella: lin('#46613a'), lollipop: lin('#55803a'), queen: lin('#7a9a48'), upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#5a2630'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
-const BARK = { glossy: lin('#b4aea4'), pine: lin('#8a5a40'), queen: lin('#a7a39b'), fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d') };
+const TINT = { pollard: lin('#6a8f44'), weeping: lin('#8fae5c'), glossy: lin('#3d5f30'), pine: lin('#46593a'), umbrella: lin('#46613a'), lollipop: lin('#55803a'), queen: lin('#7a9a48'), upright: lin('#5f8a3e'), cypress: lin('#3d5a2f'), flowering: lin('#5a2630'), fig: lin('#4f7433'), round: lin('#6d9247'), gum: lin('#8b9f7a'), frond: lin('#74953f'), dead: lin('#a08c64'), shrub: lin('#5d853b'), hedge: lin('#4c7334') };
+const BARK = { glossy: lin('#b4aea4'), pine: lin('#765440'), queen: lin('#a7a39b'), fig: lin('#98959b'), round: lin('#7f6f64'), gum: lin('#c4bdb4'), palm: lin('#84735d') };
 
 /** a tree with one crown: a trunk, limbs into the leaves, and leaves all the way in — sprays on the crown's skin, sprays
     in its shade behind them (fewer, bigger, darker), under a fig a ceiling of them. Nothing solid stands inside: a lump
@@ -311,6 +348,23 @@ function fanHead(A, o) {
   for (let i = 0; i < 12; i++) frond(-1.18 - R() * 0.3, i * 2.39996 + R() * 0.6, (1.45 + R() * 0.5) * s, 0.55 * s, 'dead', o.dead, [0, -(0.15 + R() * 0.6) * s, 0], 0, 0.6 + R() * 0.3);   // the skirt
 }
 
+/** (w18) a tall pine: one straight trunk to the top, short boughs going out and a little up from it all the way round, a
+    tuft of needles at the end of each — lit on top, dark below — wide low down and drawing in to the point, air between
+    the tufts. (An oval of leaves on four limbs stood here: a row of them was a row of broadleaf trees on red legs.)
+    o: h, r, tint, bark, seed, sway */
+function pine(A, o) {
+  const R = rng(o.seed), K = o.sway, { h, r } = o, tr = r * 0.075, y0 = h * 0.19, N = 52, bend = [(R() - 0.5) * r * 0.16, (R() - 0.5) * r * 0.16], at = y => [bend[0] * y / h, y, bend[1] * y / h];
+  A.tube([0, 0, 0], at(h * 0.5), tr * 1.25, tr * 0.8, 7, 'bark', mul(o.bark, 0.72), o.bark, 0, K * 0.1); A.tube(at(h * 0.5), at(h * 0.95), tr * 0.8, tr * 0.18, 5, 'bark', o.bark, o.bark, K * 0.1, K * 0.5);
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1), y = y0 + (h * 0.955 - y0) * Math.pow(t, 1.12), w = r * (1 - 0.74 * Math.pow(t, 1.35)) * (t < 0.1 ? 0.74 + 2.6 * t : 1), a = i * 2.39996 + (R() - 0.5) * 0.7, c = Math.cos(a), z = Math.sin(a);
+    const d = i > N - 3 ? 0 : w * (i % 4 === 3 ? 0.3 + R() * 0.1 : 0.6 + R() * 0.22), rc = r * (0.5 - 0.18 * t) * (0.85 + R() * 0.35), rv = rc * 0.74, p0 = at(y), C = [p0[0] + c * d, y + (R() - 0.5) * h * 0.02, p0[2] + z * d];
+    if (i % 2 === 0 && t < 0.7) A.tube(at(y - d * 0.34), [C[0] * 0.94, C[1] - rv * 0.2, C[2] * 0.94], tr * 0.34, tr * 0.12, 3, 'bark', mul(o.bark, 0.7), mul(o.bark, 0.7), K * 0.1, K * 0.4);
+    const own = 0.82 + R() * 0.34, warm = (R() - 0.35) * 0.16, tint = [o.tint[0] * (own + warm), o.tint[1] * own, o.tint[2] * (own - warm * 0.6)], swayOf = p => K * (0.25 + 0.6 * t) * clamp(Math.hypot(p[0], p[2]) / r + 0.25);
+    const shade = p => 0.3 + 0.7 * clamp(0.36 + 0.55 * (p[1] - C[1]) / rv + 0.34 * Math.hypot(p[0], p[2]) / w), normal = p => unit([(p[0] - C[0]) / rc + c * 0.7, (p[1] - C[1]) / rv + 0.55, (p[2] - C[2]) / rc + z * 0.7]);
+    for (let k = 0; k < 2; k++) { const q = a + 0.785 + k * 1.5708 + (R() - 0.5) * 0.5, light = 0.88 + R() * 0.2; A.card(C, [Math.cos(q), (R() - 0.5) * 0.4, Math.sin(q)], unit([c * 0.35 + (R() - 0.5) * 0.4, 1, z * 0.35 + (R() - 0.5) * 0.4]), rc, rv * 1.05, 'fig', R() < 0.5, p => mul(tint, light * shade(p)), normal, swayOf); }   // standing crosswise
+    A.card([C[0], C[1] + rv * 0.1, C[2]], [-z, (R() - 0.5) * 0.3, c], unit([c, 0.25 + R() * 0.35, z]), rc, rc * 0.92, 'fig', R() < 0.5, p => mul(tint, shade(p)), normal, swayOf);                                            // and one lying on the bough
+  }
+}
 /** (run 4, sides) an umbrella pine: a short trunk that forks, the crown a broad flat-topped canopy of tufts; o as pine's */
 function umbrella(A, o) {
   const R = rng(o.seed), K = o.sway, h = o.h, r = o.r, tr = r * 0.07, fork = h * 0.48;
@@ -363,21 +417,22 @@ function shrub(A, o) {
   }
 }
 /** (run 4, sides) a queen palm's head, at the top of its trunk (the origin), metres: feather fronds — a long rachis arching
-    out and down, its leaflets the gum's long hanging sprays laid along it in four cards — the young ones up, the old ones
-    hanging. o: s its size (1: fronds about 3.6 m), seed, tint, sway */
+    out and down, leaflets along the whole of it: three lengths of the fan's blades drawn out along the arc, one over the next, each folded
+    down along its rib so that a frond seen from the side is still leaves (w18: four flat cards of the gum's spray stood here, and from
+    the street a head was a few leaves floating round a stub) — the young ones up, the old ones hanging. o: s its size (1: fronds about
+    3.6 m), seed, tint, sway */
 function featherHead(A, o) {
-  const R = rng(o.seed), s = o.s || 1, K = o.sway;
+  const R = rng(o.seed), s = o.s || 1, K = o.sway, BEND = 1.25;
   A.blob([0, -0.1 * s, 0], [0.28 * s, 0.45 * s, 0.28 * s], 0, () => mul(o.tint, 0.35), K * 0.1, o.seed);
   const n = 18;
   for (let i = 0; i < n; i++) {
     const t = i / (n - 1), el = 1.15 - t * 1.75, az = i * 2.39996 + R() * 0.3, L = (3.2 + R() * 0.8) * s * (t > 0.85 ? 0.8 : 1), d = [Math.cos(az), 0, Math.sin(az)], side = [-Math.sin(az), 0, Math.cos(az)];
-    let p = [0, 0.05 * s, 0];
-    for (let k = 0; k < 4; k++) {
-      const f0 = k / 4, f1 = (k + 1) / 4, e0 = el - f0 * 1.25, e1 = el - f1 * 1.25, seg = L / 4;
-      const q = add(p, add(mul(d, Math.cos((e0 + e1) / 2) * seg), [0, Math.sin((e0 + e1) / 2) * seg, 0])), mid = mul(add(p, q), 0.5), along = unit(sub(q, p));
-      const up = unit(cross(side, along)), hw = (0.42 - 0.12 * f1) * s, light = (0.82 + 0.25 * (1 - t) + R() * 0.08) * (k === 0 ? 0.85 : 1), tint = mix(o.tint, o.dead, clamp((t - 0.82) * 2.5, 0, 0.6));
-      A.card(add(mid, mul(up, -hw * 0.18)), along, side, seg * 0.56, hw, 'gum', R() < 0.5, () => mul(tint, light), () => unit(add(up, [0, 0.6, 0])), () => K * (0.2 + 0.8 * f1));
-      p = q;
+    const at = f => add([0, 0.05 * s + L / BEND * (Math.cos(el - BEND * f) - Math.cos(el)), 0], mul(d, L / BEND * (Math.sin(el) - Math.sin(el - BEND * f)))), tint = mix(o.tint, o.dead, clamp((t - 0.82) * 2.5, 0, 0.6)), light = 0.8 + 0.25 * (1 - t) + R() * 0.08;
+    for (const [f0, f1, hw, k0] of [[0, 0.62, 0.5, 0.62], [0.16, 0.84, 0.62, 0.8], [0.4, 1.06, 0.5, 0.95]]) {
+      const p0 = at(f0), p1 = at(f1), al = unit(sub(p1, p0)); let up = unit(cross(side, al)); if (up[1] < 0) up = mul(up, -1);
+      const nn = unit(add(up, [0, 0.6, 0])), ids = [];
+      for (const [p, v, f, k] of [[p0, 0, f0, k0], [p1, 1, f1, 1]]) for (const [u, e] of [[0, -1], [0.5, 0], [1, 1]]) ids.push(A.v(add(add(p, mul(side, hw * s * e)), mul(up, -Math.abs(e) * hw * s * 0.6)), nn, uvOf('frond', u, v), mul(tint, light * k), K * (0.15 + 0.85 * f)));
+      A.quad(ids[0], ids[1], ids[4], ids[3]); A.quad(ids[1], ids[2], ids[5], ids[4]);
     }
   }
 }
@@ -399,7 +454,7 @@ const UNIT = {
   upright: (A, seed) => broadleaf(A, { h: 3.4, r: 0.55, rv: 1.35, cards: 52, half: 0.29, limbs: 2, trunk: 0.05, tint: TINT.upright, bark: BARK.round, cell: 'round', seed, sway: 1 }),
   cypress: (A, seed) => broadleaf(A, { h: 4.4, r: 0.34, rv: 1.95, cards: 50, half: 0.22, limbs: 1, trunk: 0.04, tint: TINT.cypress, bark: BARK.round, cell: 'round', seed, sway: 0.5 }),
   flowering: (A, seed) => broadleaf(A, { h: 1.9, r: 0.95, rv: 0.66, flat: true, cards: 60, half: 0.36, limbs: 4, trunk: 0.055, tint: TINT.flowering, bark: BARK.round, cell: 'round', seed, sway: 1 }),
-  pine: (A, seed) => broadleaf(A, { h: 5.0, r: 1, rv: 1.7, cards: 96, half: 0.44, limbs: 4, trunk: 0.085, tint: TINT.pine, bark: BARK.pine, cell: 'fig', seed, sway: 0.5 }),   // (run 4, the conductor 16:37: a tall pine is a DENSE dark crown, oval-columnar, from a third of its height, 0.4 × it wide)
+  pine: (A, seed) => pine(A, { h: 5.0, r: 1, tint: TINT.pine, bark: BARK.pine, seed, sway: 0.5 }),
   umbrella: (A, seed) => umbrella(A, { h: 2.2, r: 1, tint: TINT.umbrella, bark: BARK.pine, seed, sway: 0.7 }),
   lollipop: (A, seed) => lollipop(A, { h: 3.33, r: 1, tint: TINT.lollipop, bark: BARK.round, seed }),
   shrub: (A, seed) => shrub(A, { r: 1, tint: TINT.shrub, seed }),
@@ -436,11 +491,43 @@ export function treeAt(kind, o) {
   const A = Acc(), seed = o.seed ?? 1, r = o.r, h = o.h;
   if (kind === 'gum') gum(A, { h, r, tint: tintOf(o, TINT.gum), bark: o.bark ? lin(o.bark) : BARK.gum, seed, sway: r * 1.2 });
   else if (kind === 'weeping') gum(A, { h, r, tint: tintOf(o, TINT.weeping), bark: o.bark ? lin(o.bark) : BARK.round, seed, sway: r * 1.2 });   // (run 5)
-  else if (kind === 'pine') broadleaf(A, { h, r, rv: h / 3, cards: o.cards ?? 110, half: r * 0.44, limbs: 4, trunk: r * 0.085, tint: tintOf(o, TINT.pine), bark: o.bark ? lin(o.bark) : BARK.pine, cell: 'fig', seed, sway: r * 0.4 });   // (run 4, sides: a dense dark crown from a third of its height)
+  else if (kind === 'pine') pine(A, { h, r, tint: tintOf(o, TINT.pine), bark: o.bark ? lin(o.bark) : BARK.pine, seed, sway: r * 0.4 });
   else if (kind === 'umbrella') umbrella(A, { h, r, tint: tintOf(o, TINT.umbrella), bark: o.bark ? lin(o.bark) : BARK.pine, seed, sway: r * 0.5 });
   else if (kind === 'fig') broadleaf(A, { h, r, rv: Math.min(h * 0.36, r * 0.74), flat: true, cards: o.cards ?? 84, half: r * 0.33, limbs: 5, trunk: r * 0.085, tint: tintOf(o, TINT.fig), bark: o.bark ? lin(o.bark) : BARK.fig, cell: 'fig', seed, sway: r });
   else broadleaf(A, { h, r, rv: clamp(h * 0.33, r * 0.8, r * 1.2), cards: o.cards ?? (r < 1.3 ? 44 : 62), half: r * (r < 1.3 ? 0.46 : 0.37), limbs: 3, trunk: 0.06 + h * 0.014, tint: tintOf(o, TINT.round), bark: o.bark ? lin(o.bark) : BARK.round, cell: 'round', seed, sway: r });
   return placed(A, { ry: (seed * 2.1) % 6.2832, at: o.at });
+}
+/** a jacaranda, grown limb by limb (a street of them stood in flower by his home in Gardena, 4–5/2022): a leaning trunk that forks low into three to
+    five crooked limbs, each parting again and again into thin twigs, and at the twigs' ends the flowers — an airy dome of them, the dark limbs and the
+    sky seen through it. → { wood, bloom }: two shapes, the first in plantMaterial, the second in bellMaterial. o: at, h the dome's top, r its radius,
+    lean [x, z] how far the dome's middle lies from the trunk's foot, fork (m, where it parts), trunk (its radius), limbs, seed, tint / tint2 (the
+    flowers', from one to the other), bark, full 0…1 (how much of the dome is in flower), leaf (true: green leaves, in the plants' own sheet, where the flowers would be), far (true: the few big heads that stand for it from far) */
+export function jacarandaAt(o) {
+  const A = Acc(), B = Acc(), R = rng(o.seed ?? 1), h = o.h, r = o.r, L = o.lean || [0, 0], hf = o.fork ?? 2, tr = o.trunk ?? 0.28, n = o.limbs ?? 4, BK = o.bark ? lin(o.bark) : lin('#8a7f76'), T1 = lin(o.tint || (o.leaf ? '#5d7f3c' : '#7f6fbd')), T2 = lin(o.tint2 || (o.leaf ? '#8aa85a' : '#ab9bd8')), K = 1.6, full = o.full ?? 1;
+  const y0 = Math.max(hf + 0.9, h - r * 0.72), dome = rho => y0 + (h - y0) * Math.sqrt(Math.max(0, 1 - rho * rho)), C = [L[0], y0, L[1]], J = k => (R() - 0.5) * k, sw = p => K * clamp((p[1] - hf) / (h - hf)) * 0.7;
+  /** a crooked limb through the points */
+  const limb = (P, ra, rb, seg) => { if (o.far && seg < 5) return; A.pipe(P, t => ra + (rb - ra) * t, o.far ? 4 : seg, 'bark', t => mul(BK, 0.74 + 0.26 * t), sw); };
+  /** from p to q in m steps, rising first and bending over, each joint thrown off the line by k metres */
+  const way = (p, q, m, k, up) => { const P = [p]; for (let i = 1; i < m; i++) { const t = i / m, e = Math.sin(t * Math.PI); P.push([p[0] + (q[0] - p[0]) * t + J(k), p[1] + (q[1] - p[1]) * t + e * up + J(k * 0.7), p[2] + (q[2] - p[2]) * t + J(k)]); } P.push(q); return P; };
+  const F = [L[0] * 0.3, hf, L[1] * 0.3]; limb([[0, -0.12, 0], [L[0] * 0.04 + J(0.1), 0.35, L[1] * 0.04 + J(0.1)], [L[0] * 0.13 + J(0.14), hf * 0.55, L[1] * 0.13 + J(0.14)], F], tr * 1.35, tr * 0.88, 9);
+  /** a head of flowers at p, s its half size: k cards through it, crosswise; it hangs together as the dome does */
+  const head = (p, s, k) => {
+    const d = [(p[0] - C[0]) / r, (p[1] - y0) / Math.max(1, h - y0), (p[2] - C[2]) / r], out = Math.min(1.2, Math.hypot(d[0], d[2])), own = 0.82 + R() * 0.36, tint = mul(mix(T1, T2, R() * R() * 0.6 + R() * 0.4), own), nr = unit([d[0] * 1.1, 0.5 + 0.8 * Math.max(0, d[1]), d[2] * 1.1]);
+    const shade = q => 0.56 + 0.44 * clamp(0.42 + 0.5 * (q[1] - p[1]) / s + 0.3 * d[1] + 0.12 * out);
+    for (let i = 0; i < k; i++) { const a = R() * 3.1416, e = unit([Math.cos(a), J(0.7), Math.sin(a)]), f = unit([J(0.9), 1, J(0.9)]), up = unit(sub(f, mul(e, f[0] * e[0] + f[1] * e[1] + f[2] * e[2]))), z = s * (0.86 + R() * 0.32); B.card(add(p, [J(s * 0.5), J(s * 0.35), J(s * 0.5)]), e, up, z, z, o.leaf ? 'fig' : (R() * 3) | 0, R() < 0.5, q => mul(tint, shade(q)), () => nr, sw); }
+  };
+  for (let i = 0; i < n; i++) {
+    const a = (i + J(0.5)) / n * 6.2832 + (o.turn || 0), rho = 0.4 + R() * 0.2, q = [C[0] + Math.cos(a) * r * rho, dome(rho) - r * (0.16 + R() * 0.08), C[2] + Math.sin(a) * r * rho], P = way(F, q, 5, r * 0.13, r * 0.07); limb(P, tr * 0.62, tr * 0.24, 6);
+    for (const [p, m] of [[P[2], 2], [P[3], 3], [P[4], 2], [q, 3]]) for (let k = 0; k < m; k++) {
+      const b = a + (k - (m - 1) / 2) * (0.95 + R() * 0.3) + J(0.5), ro = clamp((p === q ? 0.8 : 0.55 + R() * 0.35) + J(0.3), 0.12, 1), e = [C[0] + Math.cos(b) * r * ro, dome(ro) - r * 0.08, C[2] + Math.sin(b) * r * ro], Q = way(p, e, 3, r * 0.07, r * 0.04); limb(Q, tr * 0.22, tr * 0.075, 4);
+      if (o.far) { if (R() < full + 0.1) head(e, r * 0.27, 2); continue; }
+      for (const [g, m2] of [[Q[1], 1], [Q[2], 2], [e, 3]]) for (let j = 0; j < m2; j++) {
+        const c = b + (j - (m2 - 1) / 2) * 1.1 + J(0.9), l = r * (0.12 + R() * 0.11), gx = [g[0] + Math.cos(c) * l, 0, g[2] + Math.sin(c) * l], rg = Math.hypot(gx[0] - C[0], gx[2] - C[2]) / r; gx[1] = Math.min(g[1] + l * 1.2, Math.max(g[1] - l * 0.75, rg > 0.92 ? y0 - r * 1.3 * (rg - 0.92) + J(r * 0.1) : dome(rg) + J(r * 0.07))); limb([g, gx], tr * 0.07, tr * 0.026, 3);
+        if (R() < full) head(gx, r * (0.095 + R() * 0.03), 2); if (R() < full * 0.75) head(add(mix(g, gx, 0.4), [J(r * 0.08), r * 0.03, J(r * 0.08)]), r * 0.085, 2);
+      }
+    }
+  }
+  return { wood: placed(A, { at: o.at }), bloom: placed(B, { at: o.at }) };
 }
 /** a Mexican fan palm standing at o.at: h tall, leaning `lean` radians towards +x before it is turned */
 export function palmAt(o) {
