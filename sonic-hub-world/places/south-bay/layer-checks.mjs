@@ -67,7 +67,9 @@ const at = (x, z, when) => page.evaluate(async ([x, z, when]) => {
 }, [x, z, when]);
 /* a day the row holds, and one when the building stands (no row takes any of them away then) */
 const IN = id => { const f = LAYERS.find(r => r.id === id).from; return f === '2015' ? '2015-08-20' : f.length > 7 ? f.slice(0, 8) + '20' : f + '-04-10'; }, OUT = '2021-06-10';
+const byHand = g => LAYERS.find(r => r.id === g.id).hand;                          // (a building a site has built by hand: the tiles' own makes way for it on every day, and the ground under it stays closed)
 for (const g of gone) {
+  if (byHand(g)) { const a = await at(g.x, g.z, '2015-08-20'), b = await at(g.x, g.z, OUT), s = await page.evaluate(id => !!window.__world.site(id), byHand(g)); ok(`${g.id}: at (${g.x}, ${g.z}) the tiles have no building on any day: the site ${byHand(g)} has it by hand`, s && a.y !== null && a.y < 0.3 && b.y < 0.3, `${a.y} m · ${b.y} m`); continue; }
   const a = await at(g.x, g.z, IN(g.id)), b = await at(g.x, g.z, OUT), c = await at(g.x, g.z, IN(g.id));
   ok(`${g.id}: at (${g.x}, ${g.z}) open ground on ${IN(g.id)}, a building on ${OUT}, open ground again, on one page`, a.y !== null && a.y < 0.3 && b.y > g.h - 1.5 && c.y < 0.3 && !b.hole && !c.hole, `${a.y} m · ${b.y} m · ${c.y} m${b.hole || c.hole ? '; the ground was GONE for a frame' : ''}`);
 }
@@ -85,7 +87,9 @@ for (const g of gone) {
 {
   // the walk zone's ground is baked with today's buildings closed: where a row takes one away he walks on, and on a later date it stops him again
   const free = async (g, when) => { await at(g.x, g.z, when); return page.evaluate(([x, z]) => { const W = window.__world, o = []; for (const [u, v] of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]]) o.push(W.zoneFree(x + u, z + v)); return o; }, [g.x, g.z]); }, out = []; await page.evaluate(() => window.__world.loadZones());
-  for (const g of gone) { const a = await free(g, IN(g.id)), b = await free(g, OUT), c = await free(g, IN(g.id)); out.push([g.id, b.filter(q => !q).length, a.every((q, i) => q || b[i]) && a.filter(Boolean).length, c.every((q, i) => q || b[i]) && c.filter(Boolean).length]); }
+  const shut = []; for (const g of gone.filter(byHand)) for (const d of ['2015-08-20', OUT]) shut.push([g.id, d, (await free(g, d)).filter(q => !q).length]);
+  ok('on foot: where a building is built by hand in the tiles\' stead the ground under it is closed on every day', shut.length > 0 && shut.every(q => q[2] >= 3), shut.map(q => `${q[0]} ${q[1]}: ${q[2]} of five points`).join(' · '));
+  for (const g of gone.filter(q => !byHand(q))) { const a = await free(g, IN(g.id)), b = await free(g, OUT), c = await free(g, IN(g.id)); out.push([g.id, b.filter(q => !q).length, a.every((q, i) => q || b[i]) && a.filter(Boolean).length, c.every((q, i) => q || b[i]) && c.filter(Boolean).length]); }
   ok('on foot: open where a building did not stand yet, closed on the dates it stands there', out.length > 0 && out.every(o => o[1] >= 3 && o[2] === 5 && o[3] === 5), out.map(o => `${o[0]}: of five points ${o[1]} closed on ${OUT}, ${o[2]} and ${o[3]} open on ${IN(o[0])}`).join(' · '));
 }
 {
@@ -94,6 +98,15 @@ for (const g of gone) {
   const want = { '2015-08-20': '', '2019-05-10': 'site frame', '2019-10-10': 'site sheathed', '2021-02-10': 'done named young', '2022-06-10': 'done named grown' };
   ok('and so it is as the page opens on a day of 2015: nothing of the later years stands before the towers', first === '', first || 'nothing');
   ok('the ground before the two towers is the one of the date: a building site in 2019, its frame bare in May and sheathed in October, finished in 2021, the trees grown in 2022, none of it in 2015; the garage\'s words with it', Object.entries(want).every(([d, w]) => S[d][0] === w && S[d][1] === (d < '2020-06' ? 'garage bars' : 'garage signs')), JSON.stringify(S));
+}
+{
+  /* the towers and what stands before them stop him, each on its own days: he walks south at them from the street's side, the key held (att.json: the fence at z -869.4, the towers' feet at -841.7, the hall between them) */
+  const T = await page.evaluate(async () => {
+    const W = window.__world, wait = ms => new Promise(f => setTimeout(f, ms)), out = {}, key = d => dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: 'KeyW', key: 'w', bubbles: true })); W.from(null); await W.loadZones();
+    for (const [name, x, z, day] of [['fence 2019', 760, -871.8, '2019-05-10'], ['fence 2015', 760, -871.8, '2015-08-20'], ['fence 2021', 759.5, -871.8, '2021-02-10'], ['tower 2015', 739.6, -846, '2015-08-20'], ['tower 2021', 739.6, -846, '2021-02-10'], ['hall 2021', 791, -846, '2021-02-10'], ['hall 2015', 791, -846, '2015-08-20']]) {
+      W.setWhen(day); W.footTo(x, z, 180, -3); for (let k = 0; k < 200 && !W.settledWithin(60); k++) { W.step(0.02); await wait(20); } W.footTo(x, z, 180, -3); W.step(0.02); key(true); for (let k = 0; k < 200; k++) W.step(0.03); key(false); W.step(0.02); out[name] = +W.walker().at()[2].toFixed(2);
+    } return out; });
+  const at = (v, w) => Math.abs(v - w) < 0.09; ok('on foot: the towers\' feet stop him on every day, the building site\'s fence and the finished hall on their own', at(T['fence 2019'], -869.65) && T['fence 2015'] > -866 && T['fence 2021'] > -866 && at(T['tower 2015'], -841.93) && at(T['tower 2021'], -841.93) && at(T['hall 2021'], -842.01) && T['hall 2015'] > -838, JSON.stringify(T));
 }
 ok('no errors, no tile failed', logs.length === 0 && (await page.evaluate(() => window.__world.tiles().failed)) === 0, logs.slice(0, 3).join(' | '));
 await browser.close(); const bad = results.filter(r => !r).length;

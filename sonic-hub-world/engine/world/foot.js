@@ -135,7 +135,9 @@ export function setupFoot(o) {
   let zid = null;                                                                // the zone he is in
   const siteAt = (x, z) => { for (const s of zoneSites) for (const a of s.walk.area) if (inPiece(a, x, z)) return s; return null; };
   const drawnSites = new Set();
-  const zoneWorld = () => { if (o.solids && !(zone && zone.own) && !drawnSites.has(zid)) { drawnSites.add(zid); for (const s of sitesOf(zid)) o.solids.addSite(s.group, (x, z) => s.walk.area.some(a => inPiece(a, x, z))); } return zoneOf(); };   // (A1: once, the first time he is out there)
+  /** a hand-built site with no walk of its own that stands in a zone (`stands`: the two towers, and before them a building site or a garden, by the day): what it draws there on this day stops him */
+  const standing = zone && !zone.own ? sites.filter(s => s.stands && !s.walk) : [], standAgain = id => { for (const s of standing) { const z = zone.at(...s.at); if (z && z.id === id && s.group) o.solids.addSite(s.group, () => false, s.id); } };
+  const zoneWorld = () => { if (o.solids && !(zone && zone.own) && !drawnSites.has(zid)) { drawnSites.add(zid); for (const s of sitesOf(zid)) o.solids.addSite(s.group, (x, z) => s.walk.area.some(a => inPiece(a, x, z))); standAgain(zid); } return zoneOf(); };   // (A1: once, the first time he is out there)
   /** (A2) of a site's own solids those that touch its walk area: they are boxes square to the map, and round a building that stands
       aslant beyond it one is metres wider than the wall — out there what the site draws stops him (addSite). `core`: the
       inside of a thing drawn hollow (a pier), within its faces: that is no ground either */
@@ -377,7 +379,7 @@ export function setupFoot(o) {
     /** the place he is in is still fetching what it shows (live.waiting): the page's black waits for it */
     get waiting() { return !!(here && here.live.waiting); },
     /** what stops him out there may be another on another day or at another hour (the sites have just been told): he takes it up anew where he stands */
-    afresh() { if (mode === 'foot' && out && out.zone && zone && zone.own) nav.setWorld(zoneWorld()); },
+    afresh() { for (const id of drawnSites) standAgain(id); if (mode === 'foot' && out && out.zone && zone && zone.own) nav.setWorld(zoneWorld()); },
     /** the day changed while he is inside: the place takes its year (within its own years), or is built anew when that day is in another phase of it */
     setWhen(day) {
       if (!here) return; const M = here.place.meta, Y = M.years;

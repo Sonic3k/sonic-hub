@@ -97,7 +97,7 @@ export default {
       near: { at: [(G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2], reach: 300, far: /^garage shell/ } },
     /* the two dark towers of the campus on Imperial Highway: their glass, their feet, the ground before them as it was on
        the date shown (a building site to the spring of 2020, finished after): the towers from afar, the rest from within 420 m */
-    { id: 'att-imperial', at: [790, -840], reach: 1400, build: o => buildAtt(o), near: { at: [790, -850], reach: 420, far: /^att towers/ } },
+    { id: 'att-imperial', at: [790, -840], reach: 1400, stands: true, build: o => buildAtt(o), near: { at: [790, -850], reach: 420, far: /^att towers/ } },
     /* the row of places to eat on N Douglas St where he ate in the court behind its hedges (27 and 29/4/2021): its ground, walls and
        trees from afar, the tables, the umbrellas, the lamps' glass and the stalls' paint only from within 260 m; he can walk there */
     { id: 'douglas-831', name: '831 N Douglas', at: [1035, -515], reach: 1100, build: o => buildEdge(o), walk: { area: EDGE.walk.area, floor: () => EDGE.paving.y },

@@ -800,11 +800,14 @@ South Bay has nineteen rows: seven on or beside his walk of 8–9/2015, two roun
 his homes and on his way to work. What changes too much for a row changes in a site built by hand: `att.js`, the two towers on
 Imperial Highway, clothes the tiles' two blocks in their glass and shows the ground before them as it was on the date (`setWhen`):
 a building site to the spring of 2020, finished after, its trees grown by 2022; `garage.js` changes the words over its mouths.
+A site with no walk of its own that stands in a walk zone says so (`stands` in `place.js`): what it draws there on the day stops him, read again when the day moves
+(`solids.js`: `addSite(group, inside, id)`).
 `gardena-streets.js` stands the jacarandas of W 157th St and S Cimarron Ave tree by tree, in flower in their weeks of spring and in leaf
 the rest of the year; what has fallen lies on the road, the walks and the grass.
 `edge.js` is the row of places to eat at 831 N Douglas St with the court he ate in, by his three pictures of 29/4/2021 (`edge.json`: every number
 with the picture, the map's way or the street's view it comes from): both rows' fronts, the olives (`engine/plants.js`: `oliveAt`), the lamps, the
-tables, his bowl on its day; the tiles' blocks, hedge, board and first row of stalls there are taken out by a row of the layers. `node
+tables, his bowl on its day; the tiles' blocks, hedge, board and first row of stalls there are taken out by a row of the layers (`hand`: the site that has built in their stead,
+so on foot the ground under them stays closed). `node
 places/south-bay/edge-checks.mjs` sends a ray through each thing read in his pictures and asks what of the place it meets, and walks the court.
 `node places/south-bay/layer-checks.mjs` checks them all.
 

@@ -5,7 +5,7 @@
    as it is read, before it is built (tiles.js), so what is drawn, what stops a walker and what a frame costs all follow; on
    dates no layer holds, nothing is read or changed. Data only: no three.js here, so the checks and the build may ask it.
 
-   A row: { id, from, to, src, guess?,
+   A row: { id, from, to, src, guess?, hand?   (hand: the site that has built by hand what the row takes away: on foot the ground under it stays closed)
      off: { b: [[x, z], …]                       the buildings these points lie in (or nearest, within 3 m), and what hangs on their faces with them
             box: [[x0, z0, x1, z1, 'p', …], …] } the things of those kinds whose point (a line: every point of it) lies in the box
                                                 ('bars': a crosswalk's bars alone, its two lines left)
@@ -42,7 +42,7 @@ export function makeLayers(rows) {
     /** which layers hold on a tile on that date, in a word ('': none) */
     say: (key, when) => of(key, when).map(r => r.id).join('|'),
     /** did a building stand here that was not there on that date? (a walk zone's ground is baked with today's buildings closed, grown by the walker's radius: zone.js) */
-    gone: (x, z, when) => { for (const { r, P } of gone.values()) if (holds(r, when) && (inside(x, z, P) || off2(x, z, P) < 0.0625)) return true; return false; },
+    gone: (x, z, when) => { for (const { r, P } of gone.values()) if (!r.hand && holds(r, when) && (inside(x, z, P) || off2(x, z, P) < 0.0625)) return true; return false; },
     /** the tile as it was on that date (the one handed in is altered and handed back). told: what each row took out and put in, for the checks */
     alter(key, t, when, told) {
       const ox = t.i * T, oz = t.j * T, L = v => [dm(v[0] - ox), dm(v[1] - oz)];
