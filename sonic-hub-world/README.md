@@ -658,7 +658,8 @@ load, and what a frame may cost is checked.
   on its side, where the streets' own kerbside parking may stand (a stretch of kerb with walk behind it, its ends 6 m
   and more from a crossing's kerb), he on the walk beside the car, looking at the place — written to
   `world/places.json` in the atlas's shape of a spot, with `walk` (the piece of walk he may walk on there); the page
-  and the list read it where the atlas gives no spot. A route's id is
+  and the list read it where the atlas gives no spot (two places in one block, their pieces of walk over one another:
+  he is at the one whose own point he is nearer to — `foot.js` `walkAt`). A route's id is
   `<from>-<to>[-<via>][-<spot>]` (the place's `key` in driving.json, else its id; the via's first word only where more
   than one named way joins the two, the spot only where the place has more than one; the eleven made first keep theirs), and it says what it joins: `fromPlace`, `fromSpot`, `toPlace`, `toSpot`, `via` (the
   words he reads), `park` (the stall at its end, for every destination) and `start` (the car's pose at the spot it

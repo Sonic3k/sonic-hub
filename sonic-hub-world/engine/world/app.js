@@ -76,7 +76,7 @@ async function start(world) {
   // the spots the bake found for the places the atlas gives only a point (level 1): their kerb; he may walk on its piece of walk
   try { const r = await take(base + 'places.json'); if (r.ok) { const baked = await r.json(); withBaked(baked);
     for (const [id, b] of Object.entries(baked.places || {})) for (const sp of b.spots || []) if (sp.walk) { const area = walkRects(sp), p = placeOf(id);
-      world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
+      world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, kerb: true, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
   // (B3) an inside with no door of its own in the atlas, of a place whose kerb the bake found: the bake's door leads to its own page (foot.js `page`)
   world.interiors = [...(world.interiors || []).filter(i => !i.page), ...ATLAS.places.flatMap(p => (p.inside || []).filter(i => i.page && i.door).map(i => ({ id: i.scene, page: true, door: i.door, out: i.out, name: p.short || p.name, from: i.from, to: i.to, of: p.id })))];
   // (run 10; A2: a list of them) the walk zones, if the world has any (world/zones.json: the place's data/walkzone.py): out of doors

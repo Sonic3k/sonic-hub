@@ -25,6 +25,7 @@ const open = (vp, mobile, more = {}) => openPage(browser, { ...vp, mobile, place
 const ONLY = (process.env.ROUTES || '').split(',').filter(Boolean), wanted = id => !ONLY.length || ONLY.includes(id);
 // PART=arrivals with ROUTES=…: of those routes only where each ends — the car parked, he beside it, the ground under both — without driving them
 const ARRIVALS = process.env.PART === 'arrivals';
+const WALKS = (process.env.WALKS || '').split(',').filter(Boolean);      // (WALKS=walk-rb-tea-gardena-le-duong: on foot, these areas alone — after a change that touches only them; the last line says so)
 
 /* ── a wide screen: the routes, driven ── */
 const AT_FS = await import('fs');
@@ -531,10 +532,12 @@ const footHelpers = () => {
   T.touch = (type, id, x, y) => document.getElementById('scene').dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0 }));
   /** the ground streams in as the world is stepped (a square a step at most): step until the squares round him are all there */
   T.settle = async (reach = 2) => { for (let w = 0; w < 500; w++) { W.step(1 / 60); if (w > 4 && W.settled(reach)) break; await new Promise(f => setTimeout(f, 20)); } W.step(1 / 60); W.draw(); };
-  /** stand somewhere of a walk area: at the end of a drive that ends there, else in the middle of its biggest rectangle */
+  /** stand somewhere of a walk area: at the end of a drive that ends there, else in the middle of its biggest rectangle (a kerb's piece of walk: its own
+      place's drive — Sushi Sumo's and R&B Tea's lie side by side, ten metres apart, and the first drive found by where it ends was the other's) */
   T.arrive = async w => {
     await W.loadAll(); await W.loadZones();
-    const r = W.routes().find(r => r.park && T.inArea(w.area, r.park.eye[0], r.park.eye[1], 4));
+    const own = T.own || (T.own = await fetch(new URL('../world/' + W.place + '/routes.json', location.href)).then(r => r.json()).then(l => new Map(l.map(r => [r.id, `walk-${r.toPlace}-${r.toSpot}`]))));
+    const all = W.routes().filter(r => r.park), r = all.find(r => own.get(r.id) === w.id) || all.find(r => T.inArea(w.area, r.park.eye[0], r.park.eye[1], 4));
     if (r) { W.route(r.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
     else { const a = [...w.area].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0]; if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); } W.footTo((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, 0, -4); }
     await T.settle(); return r ? r.id : null;
@@ -547,7 +550,7 @@ const footHelpers = () => {
   const W0 = await page.evaluate(async () => { const W = window.__world; await W.loadAll(); W.go(); W.setHour('sang'); return { walks: W.walks(), doors: W.doors(), hours: [...document.querySelectorAll('#hours button')].map(b => b.id.slice(2)) }; });
   ok('on foot: the world says where he may walk and which doors lead into a place', W0.walks.length > 0 && W0.walks.every(w => w.area.length && w.area.every(a => a[2] >= a[0] && a[3] >= a[1])) && W0.doors.every(d => d.door.length === 3 && d.cua.length === 5),
     `${W0.walks.map(w => `${w.id}: ${w.area.length} rectangle(s), ${w.solids} solid(s)`).join(' · ')}; doors: ${W0.doors.map(d => d.id).join(', ') || 'none'}`);
-  for (const w of W0.walks) {
+  for (const w of W0.walks.filter(w => !WALKS.length || WALKS.includes(w.id))) {
     const a = await page.evaluate(async ([w, F]) => {
       const W = window.__world, T = window.__t, by = await T.arrive(w), f0 = W.foot(), R = W.walker().radius, _f = (T.feet = f0 ? f0.feet : 0), out = { by, site: f0 && f0.site, walk: f0 && f0.walk, eye0: f0 && f0.y - f0.feet, said: document.getElementById('arrive-b').textContent, line: [document.getElementById('street').textContent, document.getElementById('say').textContent], view: document.documentElement.dataset.view };
       // what a frame costs there, looking every way
@@ -785,9 +788,11 @@ const footHelpers = () => {
     for (const ride of [false, true]) { const m = met.filter(q => q.ride === ride), bad = m.filter(q => !q.ok);
       ok(`${ride ? 'scooter' : 'walk zone'}: what is drawn solid stops him — ${Object.keys(STAND).join(', ')}: he stands before it; ${Object.keys(ROUND).join(', ').replace(/\|/g, ' / ')}: he goes round it; three places each, his body in none`, m.length === 45 && bad.length === 0,
         bad.length ? bad.map(q => `${q.kind} (${q.x}, ${q.z}): nearest ${q.near} m to ${q.what}, ${q.far} m on`).join(' · ') : `${m.length} places; nearest to what is drawn ${Math.min(...m.map(q => q.near)).toFixed(3)} m from his middle (his body ${0.19})`); }
-    const all = linesOf(zb), swept = {};
+    /* (which lines: by where they lie, not by their number in the list — the zone's box grew by 11 m to the south when more of the map lay beside it, one line came to the list, and
+       every other line after it was the other half's) */
+    const all = linesOf(zb), swept = {}, pick = every => all.filter(l => (Math.floor(l.c / 50) + (l.axis === 'x' ? 1 : 0)) % every === 0);
     for (const [how, ride, every] of [['on foot', false, 2], ['on the scooter', true, 3]]) {
-      const done = []; for (let k = 0; k < all.length; k += every) done.push(await page.evaluate(l => window.__sweep.line(l), { ...all[k], ride }));
+      const done = []; for (const l of pick(every)) done.push(await page.evaluate(l => window.__sweep.line(l), { ...l, ride }));
       const t = swept[how] = tally(done);
       ok(`walk zone, the machine's walk ${how}: ${t.lines} straight lines across it, ${t.km.toFixed(1)} km — into nothing drawn solid, stopped by nothing unseen, never wedged where a way lies open within a metre`, t.km > (ride ? 15 : 25) && t.passes === 0 && t.unseen.length === 0 && t.wedged.length === 0 && t.stops > 100,
         `through ${t.passes} ${JSON.stringify(t.through)}, unseen ${t.unseen.length}, wedged ${t.wedged.length}${[...t.unseen, ...t.wedged].slice(0, 4).map(q => ` (${q.x}, ${q.z})`).join('')}; stopped by what is drawn ${t.stops}; the edge ${t.edge}, water ${t.water}, a drop ${t.drop}; a step ${(t.ms / t.steps).toFixed(3)} ms`);
@@ -1008,7 +1013,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
 }
 if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telephone's block and this one alone — the doors' times are wall-clock here, and are read again on a quiet machine)
   await browser.close(); const bad = results.filter(r => !r).length;
-  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ' (PART=foot)'); process.exit(bad ? 1 : 0);
+  console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + ` (PART=foot${WALKS.length ? ': of the areas only ' + WALKS.join(', ') : ''})`); process.exit(bad ? 1 : 0);
 }
 
 /* ── the streets themselves: what the tiles hold, read here as the page's worker reads it ── */
@@ -1909,8 +1914,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const L = await read(); await page.evaluate(() => { const W = window.__world; W.panel(false); W.panel(true, 'memories'); W.panel(true, 'near'); W.panel(true, 'memories'); });
     const A = L.rows.find(r => r.name === 'Sự kiện thử A'), B = L.rows.find(r => r.name === 'Sự kiện thử B');
     ok('Ký ức: an event that was at a place says it and has "Tới đó"; one that is tied to none stays the link to the hub it was', !!A && A.m === ev.id && A.line.includes('Phở Huế Ơi') && A.act.length === 1 && A.act[0][0] === 'Tới đó' && !!B && !B.m && B.act.length === 0 && [A, B].every(r => /\/memories\/events\/[0-9a-f-]{36}$/.test(r.href)), JSON.stringify([A, B]));
-    const others = here.filter(m => m.hub !== 'event' && memoryDay(m).startsWith('2021')), shown = L.rows.filter(r => r.m && r.m !== ev.id);
-    ok('Ký ức: a tied episode or album that no event tells is a row by its place\'s name and its day, with "Tới đó" and its link; the rows stand by date', others.length > 0 && others.every(m => { const r = shown.find(q => q.m === m.id); return r && r.name === placeOf(m.place).short && r.line === memoryDay(m).split('-').reverse().join('/') && r.act.length === 1 && r.act[0][0] === 'Tới đó'; }) && L.rows.map(r => r.line.slice(0, 10).split('/').reverse().join('-')).every((d, i, a) => !i || a[i - 1] <= d), JSON.stringify(shown).slice(0, 400));
+    const others = here.filter(m => m.hub !== 'event' && memoryDay(m).startsWith('2021')), shown = L.rows.filter(r => r.m && r.m !== ev.id);   // (an album of several days may have been at two places: a row for each)
+    ok('Ký ức: a tied episode or album that no event tells is a row by its place\'s name and its day, with "Tới đó" and its link; the rows stand by date', others.length > 0 && others.every(m => { const r = shown.find(q => q.m === m.id && q.name === placeOf(m.place).short); return r && r.line === memoryDay(m).split('-').reverse().join('/') && r.act.length === 1 && r.act[0][0] === 'Tới đó'; }) && L.rows.map(r => r.line.slice(0, 10).split('/').reverse().join('-')).every((d, i, a) => !i || a[i - 1] <= d), `${others.length} tied, ${shown.length} rows shown: ` + JSON.stringify(shown).slice(0, 400));
     ok('Ký ức: the line over the list is true and has no new word; the only buttons are "Ngẫu nhiên" and "Tới đó"; nothing of an event but its title, kind and day is shown', L.lead === 'Bấm để mở trong Sonic Hub' && L.buttons.every(b => b === 'Ngẫu nhiên' || b === 'Tới đó') && !L.text.includes('KHÔNG ĐƯỢC HIỆN'), L.lead);
     ok('Ký ức: the hub is asked for the list once, and only when the tab is opened; nothing else is asked of it', before === 0 && asked === 1 && other.length === 0, `before ${before}, after ${asked}; other ${other.slice(0, 2).join(' ')}`);
     const land = async tap => { await page.evaluate(tap); await page.waitForTimeout(1500); return page.evaluate(() => { const W = window.__world; return { mode: W.mode(), here: W.atlas().here, when: W.when(), hour: W.moment(), open: W.panelState().open, pressed: [...document.querySelectorAll('#hours button')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.id) }; }); };
@@ -2106,5 +2111,5 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
 await CARS.onPage(ok, open);
 await browser.close(); CARS.offPage(ok);
 const bad = results.filter(r => !r).length;
-console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + (ONLY.length ? ` (only the routes ${ONLY.join(', ')} were driven)` : ''));
+console.log((bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`) + (ONLY.length ? ` (only the routes ${ONLY.join(', ')} were driven)` : '') + (WALKS.length ? ` (on foot only: ${WALKS.join(', ')})` : ''));
 process.exit(bad ? 1 : 0);
