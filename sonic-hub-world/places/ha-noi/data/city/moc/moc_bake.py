@@ -1,9 +1,9 @@
 """python3 moc_bake.py <sets> <hours> <spp> <out> [second spp] : the landmarks' shapes and light, each in its own axes among what belongs to it; the street's lamps near it are taken from the city's own poles (/tmp/squares.json: make/squares.mjs)"""
 import sys, os, json, math, time; sys.path[:0] = ['/home/claude/moc/make', '/home/claude/sch/make']
 import light, grime, moc; from glowpack import *; from moc_see import ground; from kit import Kit; import cv2
-grime.WALLS = grime.WALLS + ('cy', 'cy2', 'ashlar', 'rubble', 'oldbrick', 'gran', 'grey', 'white', 'cream', 'pink'); grime.FLATS = grime.FLATS + ('slabs', 'roofA', 'roofold', 'terracotta')
-WITH = {'cb': ('cb-lau',), 'cb-lau': ('cb',), 'nt': (), 'bn': ('bn-kem',), 'bn-nau': ('bn',), 'bn-trang': ('bn',), 'bn-kem': ('bn',), 'qt': ('qt-tuong',), 'qt-tuong': ('qt',), 'ls': (), 'qh-cu': (), 'qh-xay': (), 'qh': ()}
-PAGE = {'cb': 2048, 'cb-lau': 1024, 'nt': 2048, 'bn': 2048, 'qt': 2048, 'qt-tuong': 1024, 'ls': 1024, 'qh-cu': 512, 'qh-xay': 1024, 'qh': 1024}; EXPO = dict(sang=22., chieu=34., toi=60.); LAMP = np.array([1., .86, .62]) * 22
+grime.WALLS = grime.WALLS + ('cy', 'cy2', 'ashlar', 'rubble', 'oldbrick', 'gran', 'grey', 'white', 'cream', 'pink', 'soot', 'wash'); grime.FLATS = grime.FLATS + ('slabs', 'roofA', 'roofold', 'terracotta')
+WITH = {'nl': ('nl-hoa',), 'nl-hoa': ('nl',), 'cb': ('cb-lau',), 'cb-lau': ('cb',), 'nt': (), 'bn': ('bn-kem',), 'bn-nau': ('bn',), 'bn-trang': ('bn',), 'bn-kem': ('bn',), 'qt': ('qt-tuong',), 'qt-tuong': ('qt',), 'ls': (), 'qh-cu': (), 'qh-xay': (), 'qh': ()}
+PAGE = {'nl': 2048, 'nl-hoa': 512, 'cb': 2048, 'cb-lau': 1024, 'nt': 2048, 'bn': 2048, 'qt': 2048, 'qt-tuong': 1024, 'ls': 1024, 'qh-cu': 512, 'qh-xay': 1024, 'qh': 1024}; EXPO = dict(sang=22., chieu=34., toi=60.); LAMP = np.array([1., .86, .62]) * 22
 def lamps(place):
     x0, z0, t = moc.PLACE[place]; c, s = math.cos(math.radians(t)), math.sin(math.radians(t)); k = Kit()
     for p in json.load(open('/tmp/squares.json'))['poles']:

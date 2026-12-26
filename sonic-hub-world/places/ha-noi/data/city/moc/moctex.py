@@ -51,4 +51,27 @@ def tablet(W=768, H=320):
     c = 196 + 8 * cloud(1024, 30, 14)[:H, :W] + 9 * cloud(1024, 5, 15)[:H, :W]; a = Image.fromarray(np.stack([c, c * .98, c * .93], -1).clip(0, 255).astype(np.uint8)); d = ImageDraw.Draw(a); f = ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc', 188, index=3)
     for i, ch in enumerate('門北正'): d.text((130 + i * 254, H / 2 - 12), ch, font=f, fill=(122, 114, 100), anchor='mm'); 
     d.rectangle((10, 10, W - 11, H - 11), outline=(140, 132, 118), width=6); save('tablet', np.asarray(a.convert('RGB')))
-bricks(); rubble(); ashlar(); openwork(); rose(); tablet()
+def soot(n=1024):
+    """a century of soot, rain and lime on plaster (Nhà thờ Lớn's front): dark, run down in streaks, pale where it has flaked. 'soot': its upper storeys, 'wash': its foot and the body behind, which are paler"""
+    fine, mid, low = cloud(n, 90, 31), cloud(n, 22, 32), cloud(n, 4, 33); r = np.random.default_rng(34)
+    def runs(w, h, seed): q = np.random.default_rng(seed).random((h, w)).astype(np.float32); q = np.tile(q, (3, 3)); q = cv2.resize(q, (3 * n, 3 * n), interpolation=cv2.INTER_CUBIC)[n:2 * n, n:2 * n]; q -= q.mean(); return q / q.std()
+    a, b, c = runs(150, 4, 35), runs(60, 3, 36), runs(24, 2, 39); st = .5 * a + .6 * b + .6 * c; k = lambda x, e0, e1: np.clip((x - e0) / (e1 - e0), 0, 1)[..., None]; speck = cloud(n, 70, 37) + .5 * cloud(n, 150, 40); where = cloud(n, 5, 41)
+    base = np.array([124, 117, 105.])[None, None] * (1 + .05 * fine + .09 * mid + .09 * st + .07 * low)[..., None]; base = base * (1 - .55 * k(st + .7 * low, .2, 2.5)); flake = k(speck + .9 * where + .3 * mid, 1.5, 2.8); base = base * (1 - .3 * flake) + np.array([170, 163, 149.]) * .3 * flake; save('soot', base.clip(0, 255).astype(np.uint8))
+    base = np.array([192, 186, 173.])[None, None] * (1 + .03 * fine + .04 * mid + .05 * low + .035 * st)[..., None]; dark = k(st + .8 * low + .3 * mid, .2, 3.2); base = base * (1 - .6 * dark); warm = k(cloud(n, 7, 38), .7, 2.4); base = base * (1 - .3 * warm) + np.array([196, 172, 134.]) * .3 * warm; save('wash', base.clip(0, 255).astype(np.uint8))
+def bush(n=512, k=5200):
+    """clipped leaves, a metre of them ('bush'), and the same with small heads of flowers in between ('blooms')"""
+    r = np.random.default_rng(51)
+    for name in ('bush', 'blooms'):
+        a = np.zeros((n, n, 3), np.uint8); a[:] = (34, 48, 20)
+        for i in range(k):
+            x, y = r.integers(0, n, 2); f = i / k; c = np.array([58, 84, 32.]) * (.45 + .75 * f) * r.uniform(.8, 1.25) + np.array([30, 26, 6]) * (f > .8) * r.random(); e = (int(r.integers(4, 8)), int(r.integers(2, 4))); t = float(r.uniform(0, 180))
+            for dx in (-n, 0, n):
+                for dy in (-n, 0, n):
+                    if -9 < x + dx < n + 9 and -9 < y + dy < n + 9: cv2.ellipse(a, (int(x + dx), int(y + dy)), e, t, 0, 360, c.clip(0, 255).tolist(), -1, cv2.LINE_AA)
+        if name == 'blooms':
+            for i in range(420):
+                x, y = r.integers(8, n - 8, 2); c = np.array([(178, 50, 44), (214, 172, 58), (146, 74, 138), (226, 214, 200), (190, 62, 70)][r.integers(5)], float)
+                for q in range(6): t = q * math.pi / 3; cv2.circle(a, (int(x + 4.5 * math.cos(t)), int(y + 4.5 * math.sin(t))), 4, (c * r.uniform(.8, 1.1)).clip(0, 255).tolist(), -1, cv2.LINE_AA)
+                cv2.circle(a, (int(x), int(y)), 2, (206, 168, 70), -1, cv2.LINE_AA)
+        save(name, a, 86)
+bricks(); rubble(); ashlar(); openwork(); rose(); tablet(); soot(); bush()

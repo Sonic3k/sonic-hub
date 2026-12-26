@@ -1,0 +1,61 @@
+# The square before Nhà thờ Lớn, at the end of Phố Nhà Thờ. s: metres along the cathedral's own axis, from behind its far end out to the street: its front stands at s 70, the middle of Phố Nhà Chung at 114 to 120. v: metres to the right as one walks out of the church, the cafés' side; left (minus) is Phố Ấu Triệu's
+# The cathedral with its steps, the light railing at their foot, the gates beside it, the garden with Our Lady and the boxes of flowers along the street are a building of their own (buildings/moc-ba-dinh; data/city/moc: README.md there says what they were read from). Here is what lies round it.
+# Read off one of Google's all-round pictures of 1/2017 from the edge of the square, looked at in its own page and solved by the cathedral's front (it lies 43.5 m before it, 9 m to the south of its axis; what is seen from there meets the picture to 6 pixels of 1280), and a photograph of 9/2013 taken in the
+# square itself. Known: asphalt from the railing to the boxes, and beyond them to the street without a kerb; the south walk with its kerb 15.4 m from the axis, a very tall old tree on it and its lesser neighbours; the row of cafés behind them, a low yellow house at the corner, a narrow one, a white one of three
+# floors; the school's yellow house farther in. Guessed: the houses hidden by the old tree (s 79 to 90), the school's tiled gate, the trees past s 80 (the map has a row there), each one's kind; that the cafés looked so in 2013.
+
+# ── the ground ──
+area road 70.2:-14.3 70.2:15.4 111:15.4 116:17 121.4:16 125.6:5 124:-6 121:-14.3
+lay road 2:-14.3:-10.8 70.4:-14.3:-10.8
+lay road 2:10.8:15.4 70.4:10.8:15.4
+lay walk 34:-23:-14.3 54:-21.8:-14.3 79:-19.4:-14.3 102:-18.1:-14.3 114:-17.6:-14.3
+lay walk 58:15.4:18.6 78.4:15.4:18.6 79:15.4:21 108.4:15.4:21 110.4:15.4:20
+quiet 60:-20 60:20 124:20 128:-20
+
+# ── what the city had guessed before the front, and what stands in for the cathedral until it comes ──
+side left 0
+clear 70.6-90 @15
+side right 0
+clear 70.6-90 @4
+side right 10
+4.6-70      2/18.6 #9d978b h_win       h_win         t_hip   ring=70:-10.2,70:10.2,14.8:10.2,14.8:7.5,9.6:7,4.6:3,4.6:-4,10:-7.4,14.8:-7.7,14.8:-10.2 r=clay around
+
+# ── the south side: cafés under the trees, then the school ──
+side right 21
+100.7-108.4 1/6.9  #c6ae78 g_cafe      u_win         t_parapet @21-31 b=cafe around
+97.9-100.7  2/10.3 #b3aa9c g_cafe      u_glass       t_flat    @21-31 b=cafe
+90.1-97.9   2/12   #dedbd1 g_cafe      u_balus       t_tin     @21-32 b=cafe
+84.8-90.1   2/10   #cdbf9f g_shop      u_alu         t_flat    @21-32 b=cafe
+79.4-84.8   1/7    #c9b98f g_shop      u_win         t_hip     @21-31 b=shop r=clay
+side right 18.6
+gate 74-78.4 w_gate2 #cfa04a @18.6
+65.8-72.6   1/7.3  #cfa04a i_plain     i_win         t_flat    @18.6-26 around
+
+# ── trees: a row on either side, as the map and the pictures have them ──
+felled 20-118 -21:-13
+felled 60-112 13:21
+side right 16.8
+tree 105.7  sau        10.5 @16.4
+tree 95.2   xa-cu-cao  25   @17.8
+tree 83.8   xa-cu      17   @17
+tree 73.4   xa-cu      16   @16.8
+tree 64.8   sau        15   @16.6
+tree 55.5   xa-cu      15   @16.6
+tree 46     sau        12   @16.6
+side left 16.4
+tree 109    phuong     8    @16.3
+tree 102.3  bang-lang  7    @16.5
+tree 95.5   phuong     8.5  @16.5
+tree 88.9   bang-lang  7.5  @16.6
+tree 82.6   sau        11   @16.8
+tree 73.8   phuong     9    @17
+tree 64.5   sau        12   @17.4
+tree 54.8   xa-cu      13   @17.8
+tree 45     sau        11   @18.2
+
+# ── lamps with five white globes by the gates, the motorbikes along the walks ──
+lamps globe 75.2:14.7 67.4:14.7 78.6:-14.8 70.8:-14.8
+lamps arm 108.6:16.1
+bikes 81-106 -16 90 step=.72 p=.7
+bikes 80-94 18.8 -90 step=.72 p=.35
+bikes 97-104 18.4 -90 step=.72 p=.5

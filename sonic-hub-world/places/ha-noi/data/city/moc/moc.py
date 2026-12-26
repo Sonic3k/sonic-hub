@@ -4,9 +4,10 @@ import sys, math, numpy as np; sys.path.insert(0, '/home/claude/sch/make')
 from sk import *; import smats; M = smats.M; P = smats.P
 M.update(oldbrick=P('oldbrick', '#b5a59b', 1.62, .95, nmap='concrete_n', nk=.8), rubble=P('rubble', '#e8e2d6', 1.7, .95, nmap='concrete_n', nk=.9), ashlar=P('ashlar', '#ece8de', 1.7, .9, nmap='concrete_n', nk=.4), openwork=dict(map='openwork', color='#ffffff', tile=[1, 1], clamp=True, rough=.9, alpha='cut', two=True),
  rose=dict(map='rose', color='#ffffff', tile=[1, 1], clamp=True, rough=.3), tablet=dict(map='tablet', color='#ffffff', tile=[1, 1], clamp=True, rough=.85), cy=P('limefresh', '#f0d694', 3, nmap='lime_n', nk=.35), cy2=P('limefresh', '#e2b75c', 3, nmap='lime_n', nk=.35), grass=dict(map='leaves', color='#5f7f3f', tile=[1.6, 1.6], rough=.95) if False else P('oldcement', '#5d7a3c', 1.2, .98), bronze=dict(color='#8a6a34', rough=.4, metal=.5), pink=P('ashlar', '#d9a493', 1.7, .5), gran=P('ashlar', '#f1ece2', 1.7, .6), glassb=dict(color='#3b4d58', rough=.08, shine=1), cone=dict(map='tin', nmap='tin_n', color='#ffffff', tile=[1.5, 1.5], rough=.6, nk=.5))
+M.update(soot=P('soot', '#ffffff', 7., .95, nmap='concrete_n', nk=.6), wash=P('wash', '#ffffff', 6., .95, nmap='concrete_n', nk=.45), bush=P('bush', '#ffffff', 1., .95), blooms=P('blooms', '#ffffff', 1.1, .95))
 DARK = 'mt#171513'; WOOD = 'plank#5a3c30'
 PLACE = {                                                            # x, z in the region, and how far the axes are turned (degrees, against the clock from above)
- 'cua-bac': (1894.6, -1744.95, 196.4), 'nha-tho': (1811.4, -1799.0, 24.9), 'bot-nuoc': (2510.7, -1996.7, 0.), 'den-quan-thanh': (1313.65, -1743.6, -66.4), 'liet-si': (1908.0, -1182.0, 110.), 'quoc-hoi': (1745.6, -1230.9, 106.1)}
+ 'cua-bac': (1894.6, -1744.95, 196.4), 'nha-tho': (1811.4, -1799.0, 24.9), 'bot-nuoc': (2510.7, -1996.7, 0.), 'den-quan-thanh': (1313.65, -1743.6, -66.4), 'liet-si': (1908.0, -1182.0, 110.), 'quoc-hoi': (1745.6, -1230.9, 106.1), 'nha-tho-lon': (3240.9, -961.9, 148.)}
 
 # ── what several of them have ──
 def ring(k, X, Z, y0, y1, out, mat, lm=8):
@@ -276,10 +277,190 @@ def quoc_hoi(k, bare=False):
         for x, z, h, r in ((-24, 30, 58, 30), (34, -20, 64, 200)):
             [k.cyl((x + a, 0, z + b), (x + a, h, z + b), .09, 'mt#d9a52a', n=4) for a in (-.8, .8) for b in (-.8, .8)]; [k.box(x - .85, y, z - .85, x + .85, y + .1, z + .85, 'mt#d9a52a', lm=0) for y in np.arange(2, h, 3)]
             with k.at(x, h, z, ry=r): k.box(-14, 0, -.5, 46, .25, .5, 'mt#d9a52a', lm=0); k.box(-14, 1.3, -.08, 46, 1.45, .08, 'mt#d9a52a', lm=0); [k.cyl((q, .2, 0), (q + 1.5, 1.4, 0), .06, 'mt#d9a52a', n=4) for q in np.arange(-13, 45, 3)]; k.box(-14, -1.8, -.9, -11, 0, .9, 'concrete', lm=0); k.box(-1, -1.5, -1, 1, 1.2, 1, 'mt#d9a52a', lm=0)
+# ── Nhà thờ Lớn, 1886, at the end of Phố Nhà Thờ (way 28912942). Its front read off a picture of 29/8/2010 and one of 9/2013, the body behind it off one taken from a tall building: README.md. y is up from the street; the front stands on its steps, 1.45 m over it ──
+def lancet(c, w, y0, y1, n=5, lean=2.05):
+    """a pointed opening's outline: half as wide as w, its point at y1, upright to lean times w under it"""
+    h = lean * w; R = (h * h + w * w) / (2 * w); a = math.acos((R - w) / R); r = [(c + w - R + R * math.cos(t), y1 - h + R * math.sin(t)) for t in np.linspace(0, a, n + 1)]; return [(c - w, y0), (c + w, y0)] + r + [(2 * c - x, y) for x, y in r[-2::-1]]
+def splay(k, a, b, z0, z1, mat, lm=0):
+    """the slanting sides between an opening's outline on the wall and a smaller one behind it"""
+    A, B = np.c_[np.array(a), np.full(len(a), z0)], np.c_[np.array(b), np.full(len(b), z1)]
+    for i in range(len(a)):
+        j = (i + 1) % len(a); q = [A[i], A[j], B[j], B[i]]; k.quad(*map(tuple, q), mat, lm=lm)
+def pier(k, x0, y0, x1, y1, d, mat, lm=6):
+    """a buttress against a wall: its face and two sides, what ran down it upright"""
+    k.quad((x0, y0, d), (x1, y0, d), (x1, y1, d), (x0, y1, d), mat, lm=lm); k.quad((x0, y0, 0), (x0, y0, d), (x0, y1, d), (x0, y1, 0), mat, lm=lm); k.quad((x1, y0, d), (x1, y0, 0), (x1, y1, 0), (x1, y1, d), mat, lm=lm)
+def ledge(k, pts, x0, x1, mat, m=2):
+    """a small moulding along a wall, from its outline in (z, y): m stretches, however long, and a hand's breadth at either end, where it runs into what stands before it and is dark"""
+    X = np.r_[x0, np.linspace(x0 + .14, x1 - .14, m + 1), x1]; P = np.array(pts, float); A = (P[:, 0] * np.roll(P[:, 1], -1) - np.roll(P[:, 0], -1) * P[:, 1]).sum(); P = P if A > 0 else P[::-1]
+    for (za, ya), (zb, yb) in zip(P, np.roll(P, -1, 0)):
+        if abs(za) + abs(zb) < 1e-6: continue                                                 # (what lies on the wall)
+        for a, b in zip(X[:-1], X[1:]): k.quad((b, ya, za), (a, ya, za), (a, yb, zb), (b, yb, zb), mat, lm=0)
+def bar(k, x0, x1, y0, y1, d, mat):
+    """a flat bar, its two faces only"""
+    k.quad((x0, y0, d), (x1, y0, d), (x1, y1, d), (x0, y1, d), mat, lm=0); k.quad((x1, y0, -d), (x0, y0, -d), (x0, y1, -d), (x1, y1, -d), mat, lm=0)
+def stick(k, x, z, r, y0, y1, mat, cap=False):
+    """a square upright: four faces, whatever its height"""
+    c = [(x - r, z + r), (x + r, z + r), (x + r, z - r), (x - r, z - r)]
+    for (xa, za), (xb, zb) in zip(c, c[1:] + c[:1]): k.quad((xa, y0, za), (xb, y0, zb), (xb, y1, zb), (xa, y1, za), mat, lm=0)
+    if cap: k.quad(*[(a, y1, b) for a, b in c], mat, lm=0)
+def coping(k, X, Z, w, y0, y1, mat):
+    """a rail round an oblong: outer sides, inner sides, top"""
+    o, i = [(-X, Z), (X, Z), (X, -Z), (-X, -Z)], [(-X + w, Z - w), (X - w, Z - w), (X - w, -Z + w), (-X + w, -Z + w)]
+    for q in range(4):
+        A, B, C, D = (np.array(v) for v in (o[q], o[(q + 1) % 4], i[(q + 1) % 4], i[q])); L = np.linalg.norm(B - A); T = [0, .5 / L, .5, 1 - .5 / L, 1]                    # (half a metre at either end lies in the posts and is dark)
+        for u, v in zip(T[:-1], T[1:]): (a, b), (c, d), (e, f), (g, h) = A + (B - A) * u, A + (B - A) * v, D + (C - D) * v, D + (C - D) * u; k.quad((a, y0, b), (c, y0, d), (c, y1, d), (a, y1, b), mat, lm=0); k.quad((e, y0, f), (g, y0, h), (g, y1, h), (e, y1, f), mat, lm=0); k.quad((a, y1, b), (c, y1, d), (e, y1, f), (g, y1, h), mat, lm=0)
+P_, TI, TO, TD = 1.45, 3.65, 9.6, 6.6; ST = (6.95, 12.6, 18.15, 23.85, 28.85); ROW = ((7.2, 10.1), (12.8, 15.85), (18.4, 21.55), (24.05, 27.2)); LX = (5.1, 6.55, 8.0)
+def cathedral(k):
+    S_, L_, W_, F_, G_ = 'soot', 'wash#e2d6c1', 'wash', 'wash#aaa196', 'wash#b4aa9b'                 # soot; the pale sides of openings; the body; the front's foot; the spires over its windows
+    def window(c, y0, y1, W=.45, w=.25, blind=False, sl=None):
+        """an opening of the front: pale slanting sides, and louvres at their end, or (blind) a pale wall"""
+        o, i = lancet(c, W, y0, y1), lancet(c, w, y0 + .1, y1 - (W - w) * 1.5); splay(k, o, i, 0, -.3, L_); poly(k, i, [], L_ if blind else DARK, -.3 if blind else -.40, lm=0)
+        if not blind:
+            t = y1 - (W - w) * 1.5 - 2.05 * w; m = sl or max(3, int((t - y0) / .4)); d = (t - y0 - .1) / m
+            for q in range(m + 1): u = w if q < m else w * .72; a = y0 + .1 + q * d; k.quad((c - u, a, -.28), (c + u, a, -.28), (c + u, a + d * .62, -.38), (c - u, a + d * .62, -.38), 'mt#453e35', lm=0)
+        return o
+    def spire(c, y, h, w=.25, z=.02): k.add([(c - w, y, z), (c + w, y, z), (c, y + h, z)], np.tile((0, 0, 1.), (3, 1)), [(0, 0), (.6, 0), (.3, h)], [(0, 1, 2)], G_)
+    def stepped(x0, x1, out, y=0., top=5, base=None):
+        """a buttress that draws in a little at every storey; on each step a sloping stone, in each storey a pale niche under its little spire"""
+        c = (x0 + x1) / 2
+        for i in range(top):
+            d, e = out * (1 - i * .19), out * (1 - (i + 1) * .19) if i < top - 1 else 0.; pier(k, x0, y, x1, ST[i] - .1, d, F_ if i == 0 else S_, 7); prism(k, [(0, ST[i] - .1), (d + .08, ST[i] - .1), (d + .08, ST[i] + .04), (e, ST[i] + .62), (0, ST[i] + .62)], x0 - .05, x1 + .05, S_, 0)
+            a = max(y, P_) + (1.75 if i == 0 else 1.0); b = a + 2.0; poly(k, lancet(c, .23, a, b, 3), [], L_, d + .012, lm=0); spire(c, b - .1, 1.75, .22, d + .012); y = ST[i] - .1
+    def courses(x0, x1, which=range(5)): [ledge(k, [(0, ST[i] - .16), (.16, ST[i] - .12), (.22, ST[i] + .06), (0, ST[i] + .16)], x0, x1, S_) for i in which]
+    def storeys(x0, x1, H, y0, lm, door=()):
+        """a tower's wall: paler to the first course, dark over it"""
+        if y0 < ST[0]: poly(k, rect(x0, y0, x1, ST[0]), [h for h in H if h[0][1] < ST[0]] + list(door), F_, 0, lm=lm)
+        a = max(y0, ST[0]); poly(k, rect(x0, a, x1, ST[4]), [h for h in H if h[0][1] > a], S_, 0, lm=lm)
+    zig = lambda x0, x1, y, n: [k.add([(x0 + (x1 - x0) * (i + a) / n, y + b, .14) for a, b in ((.1, 0), (.9, 0), (.5, .22))], np.tile((0, 0, 1.), (3, 1)), [(0, 0), (.3, 0), (.15, .2)], [(0, 1, 2)], L_) for i in range(n)]
+    # the two towers: the front, the outer side, and the inner side and the back where they rise over the roof
+    for s in (-1, 1):
+        a, b = sorted((s * TI, s * TO)); X = [s * x for x in LX]; c = X[1]; w = b - a
+        with k.at(0, 0, 0):
+            door, din = lancet(c, .88, P_, 5.85, 7), lancet(c, .56, P_, 5.2, 7); H = [window(x, *ROW[i]) for i in range(4) for x in X] + [window(c + o, 3., 5.65, .33, .2) for o in (-1.55, 1.55)]; storeys(a, b, H, 0, 10, [door]); splay(k, door, din, 0, -.45, L_); poly(k, din, [], WOOD, -.45, lm=4); k.box(c - .02, P_, -.45, c + .02, 5.1, -.42, DARK, lm=0, skip='zyY')
+            band(k, [(c - .98, P_)] + [(c + (x - c) * 1.12, y + .08) for x, y in door[2:][::-1]] + [(c + .98, P_)], .14, .12, L_); [spire(x, ROW[i][1] - .12, 1.6) for i in range(4) for x in X]; courses(a + .87, b - .87); stepped(min(s * TI, s * (TI + .85)), max(s * TI, s * (TI + .85)), .75); stepped(min(s * 8.75, s * TO), max(s * 8.75, s * TO), .75)
+        with k.at(s * TO, 0, 0, ry=90 * s):                                                      # (blind here, and buttresses out to the body's full width)
+            u0, u1 = (0, TD) if s > 0 else (-TD, 0); m = (u0 + u1) / 2; H = [window(m + o, *ROW[i], blind=True) for i in range(4) for o in (-1.4, 0, 1.4)]; storeys(u0, u1, H, 0, 7); courses(u0 + .87, u1 - .87); stepped(u0, u0 + .85, .8); stepped(u1 - .85, u1, .8); [spire(m + o, ROW[i][1] - .12, 1.6) for i in range(4) for o in (-1.4, 0, 1.4)]
+        with k.at(s * TI, 0, 0, ry=-90 * s): u0, u1 = (-TD, 0) if s > 0 else (0, TD); m = (u0 + u1) / 2; H = [window(m + o, *ROW[3]) for o in (-1.4, 0, 1.4)]; storeys(u0, u1, H, 18.2, 6); courses(u0, u1, (3, 4)); [spire(m + o, ROW[3][1] - .12, 1.4) for o in (-1.4, 0, 1.4)]
+        with k.at(0, 0, -TD, ry=180): H = [window(-x, *ROW[i], sl=4) for i in (2, 3) for x in X] + [window(-x, *ROW[1], sl=4) for x in X]; storeys(-b, -a, H, 7., 6); courses(-b, -a, (1, 2, 3, 4)); [spire(-x, ROW[i][1] - .12, 1.6) for i in (1, 2, 3) for x in X]
+        with k.at((a + b) / 2, 0, -TD / 2):                                                      # the open parapet, a post on every corner
+            X_, Z = w / 2 + .08, TD / 2 + .08; k.box(-X_, ST[4] - .1, -Z, X_, ST[4] + .12, Z, S_, lm=4); coping(k, X_, Z, .3, ST[4] + .12, ST[4] + .34, S_); coping(k, X_ + .04, Z + .04, .34, 30.25, 30.55, S_)
+            for q, along, at in ((X_, 1, Z - .15), (X_, 1, -Z + .15), (Z, 0, X_ - .15), (Z, 0, -X_ + .15)):
+                for u in np.linspace(-q + .16, q - .16, 9)[1:-1]: stick(k, *((u, at) if along else (at, u)), .1, ST[4] + .34, 30.25, 'wash#cfc6b6')
+            for x in (-X_ + .1, X_ - .1):
+                for z in (-Z + .1, Z - .1): stick(k, x, z, .24, ST[4], 31.2, S_, True); stick(k, x, z, .13, 31.2, 31.5, S_, True)
+    # the middle: the great door, a row of five small lancets, the rose, the saint in his niche among pairs of lancets, the clock under the gable, the cross
+    with k.at(0, 0, -.35):
+        big, door = lancet(0, 1.95, P_, 7.95, 9, 1.65), lancet(0, 1.36, P_, 7.15, 9, 1.75); disc = lambda x, y, r, n=24: [(x + r * math.cos(t), y + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, n + 1)[:-1]]; ro, ri = disc(0, 13.35, 1.5), disc(0, 13.35, 1.06); no, ni = lancet(0, .62, 15.9, 19.35), lancet(0, .44, 16.0, 19.05)
+        side = [window(x, *q, .36, .2) for x in (-3.17, 3.17) for q in ((9.55, 11.9), (12.7, 15.0), (15.95, 18.4))] + [window(x, 9.6, 11.3, .3, .15, sl=3) for x in (-1.5, -.75, 0, .75, 1.5)] + [window(x, *q, .24, .13, sl=3) for x in (-1.6, -1.02, 1.02, 1.6) for q in ((15.9, 17.3), (17.75, 19.15))]
+        top = [(-TI, 20.35), (-TI, 6.95), (TI, 6.95), (TI, 20.35), (0, 22.7)]; arch_ = [q for q in big[2:] if q[1] > 6.951]; xa = np.interp(6.95, *zip(*sorted((y, x) for x, y in big[2:12]))); poly(k, [(-TI, 0), (TI, 0), (TI, 6.95), (xa, 6.95)] + [q for q in big[2:12] if q[1] < 6.95][::-1] + [(1.95, P_), (-1.95, P_)] + [(-x, y) for x, y in big[2:12] if y < 6.95] + [(-xa, 6.95), (-TI, 6.95)], [], F_, 0, lm=10)
+        poly(k, [(-TI, 6.95), (-xa, 6.95)] + [(-x, y) for x, y in big[2:12] if y > 6.95] + [(x, y) for x, y in big[2:11][::-1] if y > 6.95] + [(xa, 6.95), (TI, 6.95), (TI, 20.35), (0, 22.7), (-TI, 20.35)], [ro, no] + side, S_, 0, lm=10)
+        mid = [((a + c) / 2, (b + d) / 2) for (a, b), (c, d) in zip(big, door)]; splay(k, big, mid, 0, -.22, L_); splay(k, mid, door, -.30, -.6, L_); poly(k, mid, [door], L_, -.22, lm=0) if False else splay(k, mid, mid, -.22, -.30, S_)
+        poly(k, door, [], WOOD, -.6, lm=5); k.box(-.03, P_, -.6, .03, 4.75, -.55, DARK, lm=0, skip='yYz'); k.box(-1.36, 4.72, -.6, 1.36, 4.95, -.42, 'mt#3b2620', lm=0, skip='z')
+        for t in range(6): a = math.pi / 6 + t * math.pi / 3; e = np.array([math.cos(a), math.sin(a)]); n = np.array([-e[1], e[0]]); o = np.array([0, 5.75]); q = [o + e * .16, o + e * .42 - n * .15, o + e * .70, o + e * .42 + n * .15]; k.quad(*[(x, y, -.58) for x, y in q], 'mt#8f8779', lm=0)
+        splay(k, ro, ri, 0, -.35, L_); poly(k, ri, [], 'mt#6f7480', -.36, lm=0); rg = lambda r, w, d, z, n=16: band(k, [(r * math.cos(t), 13.35 + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, n + 1)], w, d, 'mt#3c3833', z); rg(.2, .08, .06, -.36, 8); rg(.62, .05, .05, -.36)
+        for t in np.arange(12) * math.pi / 6: band(k, [(.2 * math.cos(t), 13.35 + .2 * math.sin(t)), (1.06 * math.cos(t), 13.35 + 1.06 * math.sin(t))], .05, .05, 'mt#3c3833', -.36)
+        [poly(k, disc(x, y, .2, 8), [], 'wash#d9b98c', .012, lm=0) for x in (-1.55, 1.55) for y in (11.9, 14.85)]
+        for y, z in ((9.3, 0), (15.45, 0)): ledge(k, [(0, y - .3), (.14, y - .28), (.14, y), (.24, y + .05), (.24, y + .16), (0, y + .24)], -TI, TI, S_, 4); zig(-TI + .05, TI - .05, y - .27, 22)
+        splay(k, no, ni, 0, -.45, L_); poly(k, ni, [], L_, -.45, lm=0)
+        with k.at(0, 16.05, -.18): k.lathe([(.25, 0), (.22, .8), (.18, 1.35), (.11, 1.75), (.13, 1.9), (.10, 2.1), (.01, 2.18)], 'white', 8, 0)
+        poly(k, disc(0, 20.65, .92), [disc(0, 20.65, .74)], 'mt#3a3834', .10, lm=0); poly(k, disc(0, 20.65, .74), [], 'mt#e9e6da', .08, lm=0); [k.quad(*[(x * math.cos(t) - y * math.sin(t), 20.65 + x * math.sin(t) + y * math.cos(t), .10) for x, y in ((.52, -.04), (.68, -.04), (.68, .04), (.52, .04))], DARK, lm=0) for t in np.arange(12) * math.pi / 6]; [k.quad(*[(x * math.cos(t) - y * math.sin(t), 20.65 + x * math.sin(t) + y * math.cos(t), .11) for x, y in ((-.08, -.035), (r, -.02), (r, .02), (-.08, .035))], DARK, lm=0) for r, t in ((.42, 1.15), (.62, -.35))]
+        band(k, [(TI, 20.4), (0, 22.85)], .3, .4, S_, -.2); band(k, [(0, 22.85), (-TI, 20.4)], .3, .4, S_, -.2); k.box(-.18, 22.7, -.18, .18, 25.9, .18, 'wash#cfc6b6', lm=0, skip='y'); k.box(-1.2, 24.3, -.17, 1.2, 24.65, .17, 'wash#cfc6b6', lm=0)
+        for x in (-2.33, 2.33): pier(k, x - .33, 0, x + .33, 9.0, .42, F_); pier(k, x - .3, 9.0, x + .3, 21.0, .32, S_); k.box(x - .24, 21.0, -.2, x + .24, 21.9, .28, S_, lm=0, skip='y'); k.add([(x - .3, 21.9, .34), (x + .3, 21.9, .34), (x + .3, 21.9, -.26), (x - .3, 21.9, -.26), (x, 22.75, .04)], [(0, .3, 1), (.6, .3, .5), (0, .3, -1), (-.6, .3, -.5), (0, 1, 0)], np.zeros((5, 2)), [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], S_)
+        [(poly(k, lancet(x, .3, 3.4, 6.2, 4), [], L_, .012, lm=0), spire(x, 6.1, 1.5, .3)) for x in (-3.17, 3.17)]
+    # the body: aisles under tiles with a stepped rib over every buttress, the nave's tall pairs of lancets over them, a short arm on either side, and the end with its three
+    XN, XA, EN, RI, TA, EA, Z1 = 4.8, 9.97, 19.7, 23.4, 13.6, 6.9, -55.2; U = [8.2 + 5.6 * i for i in range(10)]; C1, C2 = 31.9, 38.5
+    for s in (-1, 1):
+        f = (lambda z: z) if s > 0 else (lambda z: -z)                                           # how far back → along the wall in the wall's own axes
+        def run(x, y0, y1, a, b, H, mat, lm): p, q = sorted((f(a), f(b))); poly(k, rect(p, y0, q, y1), H, mat, 0, lm=lm)
+        def lights(c, y0, y1, W=.4, w=.26, d=.22): o, i = lancet(c, W, y0, y1, 4), lancet(c, w, y0 + .1, y1 - .2, 4); splay(k, o, i, 0, -d, L_); poly(k, i, [], 'glassb', -d, lm=0); return o
+        with k.at(s * XN, 0, 0, ry=90 * s):
+            H = [lights(f(a + 2.8 + o), 14.0, 18.1) for a in U[:9] for o in (-.9, .9) if not C1 - .5 < a + 2.8 + o < C2 + .5]; run(XN, TA - .5, EN, TD, U[9] + 1.7, H, W_, 6); run(XN, 5.8, TA - .4, -Z1 - .1, U[9] + 1.7, [], W_, 4)
+            for a in U: u = f(a); pier(k, u - .25, TA - .4, u + .25, EN - .5, .42, W_, 5); prism(k, [(0, EN - .5), (.42, EN - .5), (0, EN - .1)], u - .25, u + .25, W_, 0)
+            p, q = sorted((f(TD), f(U[9] + 1.7))); ledge(k, [(0, EN - .3), (.3, EN - .2), (.36, EN), (0, EN + .05)], p, q, W_, 12)
+        with k.at(s * XA, 0, 0, ry=90 * s):
+            H = [lights(f(a + 2.8 + o), 1.9, 4.6) for a in U[:8] for o in (-.95, .95) if not C1 - .6 < a + 2.8 + o < C2 + .6]; run(XA, 0, EA, TD, -Z1, H, 'wash#fff4de', 6); p, q = sorted((f(TD), f(-Z1))); ledge(k, [(0, EA - .3), (.3, EA - .2), (.36, EA), (0, EA + .05)], p, q, W_, 12)
+            for a in U[:9]:
+                if C1 < a < C2: continue
+                u = f(a); pier(k, u - .3, 0, u + .3, 6.4, .75, W_, 5); g = (TA - EA) / (XA - XN); prism(k, [(.8, 6.4), (.8, 7.5), (.35, 8.0), (.1, 7.6)] + [q for i in range(6) for q in ((-.75 * i, 7.75 + g * (.75 * i + .1)), (-.75 * i - .55, 7.75 + g * (.75 * i + .65)))] + [(-(XA - XN) + .1, TA + .75), (-(XA - XN) + .1, TA - .2), (0, EA - .3)], u - .2, u + .2, W_, 0)
+        q = [(s * (XA + .4), EA - .15, -TD), (s * (XA + .4), EA - .15, Z1), (s * XN, TA, Z1), (s * XN, TA, -TD)]; k.quad(*(q if s > 0 else (q[1], q[0], q[3], q[2])), 'roofA', lm=3)
+        # the arm: its gable outward, two tall lancets and a round over them
+        with k.at(s * 10.25, 0, 0, ry=90 * s): a, b = sorted((f(C1), f(C2))); m = (a + b) / 2; H = [lights(m + o, 4.6, 9.6, .5, .34) for o in (-.8, .8)]; r = disc(m, 12.6, .75, 14); poly(k, [(a, 0), (b, 0), (b, 15.2), (m, 18.1), (a, 15.2)], H + [r], W_, 0, lm=6); poly(k, r, [], 'glassb', -.15, lm=0); band(k, [(b + .1, 15.2), (m, 18.35)], .3, .35, S_, -.1); band(k, [(m, 18.35), (a - .1, 15.2)], .3, .35, S_, -.1)
+        for z, sg in ((-C1, 1), (-C2, -1)):
+            with k.at(0, 0, z, ry=0 if sg > 0 else 180): a, b = sorted((s * sg * XN, s * sg * 10.25)); poly(k, rect(a, 5, b, 15.2), [], W_, 0, lm=5)
+        with k.at(0, 0, -(C1 + C2) / 2):
+            h = (C2 - C1) / 2 + .15
+            for sg in (1, -1): q = [(s * 2.6, 15.1, sg * h), (s * 10.2, 15.1, sg * h), (s * 10.2, 18.1, 0), (s * 2.6, 18.1, 0)]; k.quad(*(q if s * sg > 0 else (q[1], q[0], q[3], q[2])), 'roofA', lm=4)
+        # the aisle's far end, under its sloping coping; past it a low ring round the end, as the map has it
+        with k.at(0, 0, Z1, ry=180): a, b = -s * XN, -s * XA; q = [(a, 0), (b, 0), (b, EA + .5), (a, TA + .5)]; poly(k, q if a < b else [q[1], q[0], q[3], q[2]], [], W_, 0, lm=4); pier(k, min(-s * XA, -s * XA + .5 * s), 0, max(-s * XA, -s * XA + .5 * s), 7.8, .5, W_, 5)
+        R = [(7.45, Z1), (6.96, -60.4), (3.2, -65.4)]; T_ = [(4.8, Z1), (4.8, -60.3), (2.95, -65.3)]
+        for (a, b), (c, d) in zip(zip(R[:-1], R[1:]), zip(T_[:-1], T_[1:])):
+            q = [(s * a[0], 0, a[1]), (s * b[0], 0, b[1]), (s * b[0], 4.4, b[1]), (s * a[0], 4.4, a[1])]; k.quad(*(q if s > 0 else (q[1], q[0], q[3], q[2])), W_, lm=4); q = [(s * a[0] * 1.03, 4.3, a[1]), (s * b[0] * 1.03, 4.3, b[1]), (s * d[0], 6.6, d[1]), (s * c[0], 6.6, c[1])]; k.quad(*(q if s > 0 else (q[1], q[0], q[3], q[2])), 'roofA', lm=3)
+        L = math.hypot(4.8 - 2.95, 5.0); an = math.degrees(math.atan2(5.0, 4.8 - 2.95))                            # its slanting faces, a lancet over a lancet
+        with k.at(s * (4.8 + 2.95) / 2, 0, -62.8, ry=s * (90 + (90 - an))): H = [lights(0, 7.4, 10.3, .42, .3), lights(0, 13.0, 16.2, .42, .3)]; poly(k, rect(-L / 2, 5.5, L / 2, EN), H, W_, 0, lm=5)
+    with k.at(0, 0, -65.3, ry=180): H = [lights(0, 7.0, 17.8, .58, .44, .3), lights(-1.75, 7.0, 15.2, .44, .32, .3), lights(1.75, 7.0, 15.2, .44, .32, .3)]; poly(k, rect(-2.95, 0, 2.95, EN), H, W_, 0, lm=6)
+    e = .4; k.quad((XN + e, EN - .1, -2.8), (XN + e, EN - .1, -60.3), (0, RI, -59.6), (0, RI, -2.8), 'roofA', lm=4); k.quad((-XN - e, EN - .1, -60.3), (-XN - e, EN - .1, -2.8), (0, RI, -2.8), (0, RI, -59.6), 'roofA', lm=4); k.box(-.14, RI - .1, -59.6, .14, RI + .14, -2.8, W_, lm=0); k.add([(-XN - e, EN - .1, -2.8), (XN + e, EN - .1, -2.8), (0, RI, -2.8)], np.tile((0, 0, 1.), (3, 1)), [(0, 0), (10, 0), (5, 3.5)], [(0, 1, 2)], S_)
+    for a, b in (((XN + e, -60.3), (3.2, -65.7)), ((3.2, -65.7), (-3.2, -65.7)), ((-3.2, -65.7), (-XN - e, -60.3))): V = np.array([(a[0], EN - .1, a[1]), (b[0], EN - .1, b[1]), (0, RI, -59.6)]); N = np.cross(V[1] - V[0], V[2] - V[0]); k.add(V, np.tile(nrm(N), (3, 1)), np.array([(0, 0), (np.hypot(*(np.array(a) - b)), 0), (np.hypot(*(np.array(a) - b)) / 2, 6.)]), [(0, 1, 2)], 'roofA')
+    k.quad((-TI, 19.4, -.4), (TI, 19.4, -.4), (TI, 19.4, -TD), (-TI, 19.4, -TD), S_, lm=2)                      # (what lies between the towers behind the gable)
+    # nine steps up to the front, light iron at their foot, small trees in pots before the doors
+    n, t, z0 = 9, .33, 13.3; pr = [(0, 0)]
+    for i in range(n): pr += [(z0 - i * t, P_ * i / n), (z0 - i * t, P_ * (i + 1) / n)]
+    prism(k, pr[1:] + [(0, P_), (0, 0)], -9.7, 9.7, 'slabs#b7b3aa', 8); R_ = 'mt#8e918c'; zf = 13.7
+    def irons(at, x0, x1):
+        with k.at(*at):
+            [bar(k, x0, x1, y, y + .045, .02, R_) for y in (.12, .75, 1.32)]
+            for x in np.arange(x0 + .07, x1, .14): bar(k, x - .014, x + .014, .05, 1.5, .012, R_)
+            for x in np.linspace(x0, x1, max(2, round((x1 - x0) / 2.7) + 1)): stick(k, x, 0, .035, 0, 1.45, R_)
+    irons((0, 0, zf), -10.4, 10.4); irons((10.4, 0, zf, 90), 0, 5.5); irons((-10.4, 0, zf, 90), 0, 5.5)
+    for x in (-5.6, -2.75, 2.75, 5.6):
+        with k.at(x, P_, 1.7):
+            k.lathe([(.24, 0), (.36, .42), (.38, .48), (.30, .48)], 'mt#8a8578', 10, 0); k.tube([(0, .4, 0), (.10, .8, .03), (-.05, 1.2, 0), (.03, 1.65, 0)], .05, 'mt#4b3d30', 5, 0)
+            for a, b, r in ((.30, 1.0, .32), (-.34, 1.25, .30), (.05, 1.72, .28)): 
+                with k.at(a, b, 0): k.lathe([(r * .8, -.05), (r, .02), (r * .55, .15), (.01, .18)], 'bush#cfe0a0', 8, 0)
+    # the garden in the square, inside its dark railing: the mast, and before it Our Lady of bronze on her stone
+    GR = 'mt#1f4638'; Q_ = 'wash#f6f2ea'
+    for x, z, s in ((13.85, 7.3, 1), (-13.85, 4.2, -1)):
+        for px, f in ((x, True), (x - s * 3.1, False)):
+            stick(k, px, z, .29, 0, 2.0, Q_); stick(k, px, z, .37, 2.0, 2.12, Q_, True); prism(k, [(z - .34, 2.12), (z + .34, 2.12), (z, 2.55)], px - .30, px + .30, Q_, 0); [k.quad((px - s * .291, a, z - .17), (px - s * .291, a, z + .17), (px - s * .291, b, z + .17), (px - s * .291, b, z - .17), 'wash#cfc9bd', lm=0) for a, b in ()]
+            if f: stick(k, px, z, .035, 2.5, 2.95, Q_); bar(k, px - .16, px + .16, 2.72, 2.79, z + .03, Q_) if False else k.box(px - .16, 2.72, z - .035, px + .16, 2.79, z + .035, Q_, lm=0)
+        for hx, turn in ((x - s * .3, 90 - s * 14), (x - s * 2.8, 90 + s * 11)):                    # (both leaves pushed back)
+            with k.at(hx, 0, z - .1, ry=turn):
+                stick(k, 0, 0, .03, .06, 1.75, GR); stick(k, 1.25, 0, .03, .06, 2.0, GR); [bar(k, 0, 1.25, y, y + .045, .02, GR) for y in (.12, .95, 1.45)]; [bar(k, u - .011, u + .011, .12, 1.45, .011, GR) for u in np.arange(.13, 1.2, .125)]
+                q = [(0, 1.6), (.3, 1.62), (.6, 1.78), (.9, 1.95), (1.25, 1.98)]; band(k, q, .05, .02, GR, -.01); [bar(k, u - .009, u + .009, 1.48, np.interp(u, *zip(*q)), .009, GR) for u in (.25, .5, .75, 1.0)]
+    E = lambda t, k_=1.: (.1 + 4.8 * k_ * math.cos(t), 29.8 + 7.3 * k_ * math.sin(t))
+    for x, z, r, c in ((-2.0, 31.4, 1.02, ''), (2.4, 32.0, 1.05, ''), (-2.9, 26.4, .42, '#e6efb8'), (2.9, 26.6, .4, '#e6efb8'), (-.2, 34.6, .36, '#eef3c0'), (3.6, 29.2, .34, '#eef3c0'), (-3.5, 29.6, .34, '#eef3c0')):
+        with k.at(x, .1, z): k.lathe([(r * .62, 0), (r * .86, r * .22), (r * .98, r * .56), (r, r * .92), (r * .92, r * 1.28), (r * .70, r * 1.6), (r * .38, r * 1.8), (.01, r * 1.87)], 'bush' + c, 16 if r > 1 else 9, 0)                  # (two balls as high as a man, clipped; small ones)
+    for i in range(22):                                                                       # low leaves and flowers along the railing
+        a, b = i * 2 * math.pi / 22, (i + 1) * 2 * math.pi / 22; p, q, u, v = E(a, .93), E(b, .93), E(b, .76), E(a, .76); m = 'blooms' if i % 3 else 'bush#d8e2ac'; h = .34 + .07 * (i % 2)
+        k.quad((q[0], .1, q[1]), (p[0], .1, p[1]), (p[0] * .985 + .0015, h, 29.8 + (p[1] - 29.8) * .985), (q[0] * .985 + .0015, h, 29.8 + (q[1] - 29.8) * .985), m, lm=0); k.quad((v[0], .1, v[1]), (u[0], .1, u[1]), (u[0], h - .05, u[1]), (v[0], h - .05, v[1]), m, lm=0)
+        k.quad((q[0] * .985 + .0015, h, 29.8 + (q[1] - 29.8) * .985), (p[0] * .985 + .0015, h, 29.8 + (p[1] - 29.8) * .985), (v[0], h - .05, v[1]), (u[0], h - .05, u[1]), m, lm=0)
+    I_ = 'mt#23272a'; V = [E(t) for t in np.linspace(0, 2 * math.pi, 17)]; G = [E(t, .97) for t in np.linspace(0, 2 * math.pi, 25)]
+    k.add([(.1, .16, 29.8)] + [(x, .14, z) for x, z in G[:-1]], np.tile((0, 1., 0), (25, 1)), [(.1, 29.8)] + G[:-1], [(0, i + 1, (i % 24) or 24) if i else (0, 1, 24) for i in range(24)], 'bush#c4cf9a')
+    for (x0, z0_), (x1, z1) in zip(V[:-1], V[1:]):
+        l = math.hypot(x1 - x0, z1 - z0_)
+        with k.at(x0, 0, z0_, ry=-math.degrees(math.atan2(z1 - z0_, x1 - x0))):
+            bar(k, 0, l, 0, .2, .09, 'grey'); k.quad((0, .2, .09), (l, .2, .09), (l, .2, -.09), (0, .2, -.09), 'grey', lm=0); [bar(k, 0, l, y, y + .04, .018, I_) for y in (.3, .92, 1.08)]; stick(k, 0, 0, .045, .2, 1.32, I_); stick(k, 0, 0, .075, 1.32, 1.42, I_, True)
+            for x in np.arange(.14, l - .05, .14): bar(k, x - .011, x + .011, .22, 1.24, .008, I_)
+    with k.at(0, 0, 25.6): k.box(-.36, .1, -.36, .36, 1.9, .36, 'mt#28423a', lm=0, skip='y'); k.tube([(0, 1.9, 0), (0, 7, 0), (0, 13.2, 0)], .07, 'mt#7f8a84', 7, 0)
+    with k.at(0, 0, 29.2):
+        for r, a, b in ((1.25, .1, .5), (.95, .5, .8), (.62, .8, 2.35), (.76, 2.35, 2.6), (.64, 2.6, 2.85), (.52, 2.85, 3.1)): k.box(-r, a, -r, r, b, r, 'wash#e6e0d4', lm=6 if b - a > 1 else 0, skip='y')
+        with k.at(0, 3.1, 0):
+            k.lathe([(.50, 0), (.47, .18), (.37, .55), (.33, 1.05), (.30, 1.45), (.34, 1.75), (.31, 1.95), (.15, 2.1), (.16, 2.22), (.17, 2.38), (.13, 2.5), (.17, 2.62), (.01, 2.6)], 'mt#5f4f39', 16, 0); k.tube([(-.36, 1.25, .16), (-.30, 1.5, .30), (-.13, 1.62, .33)], .09, 'mt#5f4f39', 6, 0)
+            with k.at(.22, 1.62, .18): k.lathe([(.10, 0), (.15, .15), (.13, .38), (.07, .44), (.10, .54), (.09, .64), (.01, .69)], 'mt#5f4f39', 8, 0)
+            k.tube([(-.28, .35, .36), (-.22, 3.0, .30)], .018, 'mt#5f4f39', 5, 0); k.box(-.40, 2.72, .29, -.05, 2.76, .32, 'mt#5f4f39', lm=0)
+def flowers(k):
+    """the boxes of flowers that close the square to cars along the street: of white cement, their corners cut"""
+    for i, (x, z) in enumerate(((-9.1, 39.6), (-7.0, 39.9), (-5.0, 40.2), (-2.8, 40.5), (-.5, 40.8), (1.6, 41.1), (3.9, 41.4), (6.6, 41.7), (9.2, 42.1))):
+        with k.at(x, 0, z, ry=-8 + (i * 37) % 11 - 5):
+            c = [(-.72, .20), (-.62, .32), (.62, .32), (.72, .20), (.72, -.20), (.62, -.32), (-.62, -.32), (-.72, -.20)]; Q = 'wash#f4f1ea'
+            for (a, b), (e, f) in zip(c, c[1:] + c[:1]): k.quad((a, .06, b), (e, .06, f), (e * 1.06, .74, f * 1.08), (a * 1.06, .74, b * 1.08), Q, lm=12)
+            q = [(-.66, .26), (.66, .26), (.66, -.26), (-.66, -.26)]; u = [(-.56, .18), (.56, .18), (.56, -.18), (-.56, -.18)]; m = ('blooms', 'bush#dfe8b4', 'blooms')[i % 3]; h = .98 + .05 * (i % 2)
+            for (a, b), (e, f), (g, o), (c_, d) in zip(q, q[1:] + q[:1], u[1:] + u[:1], u): k.quad((a, .68, b), (e, .68, f), (g, h, o), (c_, h, d), m, lm=0)
+            k.quad(*[(a, h, b) for a, b in u], m, lm=0)
+
 def one(f, *a, seed=5, lm=12):
     def g(): k = Kit(lm=lm, seed=seed); f(k, *a); return k
     return g
-SETS = {'cb': ('cua-bac', one(cua_bac)), 'cb-lau': ('cua-bac', one(cua_bac_lau)), 'nt': ('nha-tho', one(church, lm=8)), 'bn': ('bot-nuoc', one(bot_nuoc, lm=8)), 'bn-nau': ('bot-nuoc', one(bot_mai, '#8a6656')), 'bn-trang': ('bot-nuoc', one(bot_mai, '#eceeec')), 'bn-kem': ('bot-nuoc', one(bot_mai, '#d9c4a0')),
+SETS = {'nl': ('nha-tho-lon', one(cathedral, lm=8)), 'nl-hoa': ('nha-tho-lon', one(flowers, lm=8)), 'cb': ('cua-bac', one(cua_bac)), 'cb-lau': ('cua-bac', one(cua_bac_lau)), 'nt': ('nha-tho', one(church, lm=8)), 'bn': ('bot-nuoc', one(bot_nuoc, lm=8)), 'bn-nau': ('bot-nuoc', one(bot_mai, '#8a6656')), 'bn-trang': ('bot-nuoc', one(bot_mai, '#eceeec')), 'bn-kem': ('bot-nuoc', one(bot_mai, '#d9c4a0')),
  'qt': ('den-quan-thanh', one(den_quan_thanh, lm=8)), 'qt-tuong': ('den-quan-thanh', one(den_tuong, lm=6)), 'ls': ('liet-si', one(liet_si, lm=6)), 'qh-cu': ('quoc-hoi', one(hoi_truong, lm=2)), 'qh-xay': ('quoc-hoi', one(quoc_hoi, True, lm=2)), 'qh': ('quoc-hoi', one(quoc_hoi, lm=2))}
 if __name__ == '__main__':
     for n, (p, f) in SETS.items(): m = f().done(); print(n, len(m['T']), 'triangles', len(m['P']), 'corners', len(m['charts']), 'charts', 'y', round(float(m['P'][:, 1].min()), 2), round(float(m['P'][:, 1].max()), 2), sorted({q.split('#')[0] for q in m['mats']} - set(M)))
