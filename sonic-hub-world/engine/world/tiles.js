@@ -3,7 +3,7 @@
    the eye has gone 1.5 km on. What a square holds is worked out beforehand (a place's data/world.py). */
 import * as THREE from 'three';
 import { setupFleet, NEAR as CARS_NEAR } from './fleet.js';
-import { CAR_SHAPES, CAR_COLOURS, carKindAt, carBody, carMaterial } from './cars.js';
+import { CAR_SHAPES, CAR_COLOURS, carKindAt, carBody, carDot, carMaterial } from './cars.js';
 export { CAR_COLOURS };
 export { carShape } from './plaincar.js';           // (Cebu's far cars)
 import { plantMaterial, plantTime, treeUnit, treeFarUnit, palmHead, TREE_KINDS, TREE_BLOB, TREE_FAR, PALM_KINDS } from '../plants.js';
@@ -173,7 +173,7 @@ export function setupTiles(scene, o) {
   };
   for (const k of ['road', 'marks']) M[k].userData.noCast = true;
   M.wire.userData.thin = 0.025;                                                        // (half a wire's thickness, as tilework.js draws it)
-  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carLo: carBody(0, 2), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
+  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8', '#8d9a88', '#7f8a78'].map(c => new THREE.Color(c));   // (run 4: 6, 7 a row's dark glossy / dark crown — SEEN-9 B2's big street trees)
   /* Near the eye a tree is drawn leaf by leaf and a palm gets its head of leaves (engine/plants.js): one pool of
      instances for each kind, filled from the squares' own lists with what stands within NEAR metres; a tree taken into
@@ -242,15 +242,20 @@ export function setupTiles(scene, o) {
   }
   const CAR_TINT = CAR_COLOURS.map(c => new THREE.Color(c));
 
-  /* (A3) the cars round the eye, whole: the parked ones taken out of their squares' plain ones while they are near, as the trees are */
-  const fleet = setupFleet(root, M.car), carsAt = { x: 1e9, z: 1e9 };
+  /* (A3) the parked cars by how far each is from the eye: whole within CARS_NEAR (the pool the moving ones share), its own kind's plain shape within CARS_MID, beyond
+     that the one plainest shape for all of them. Car by car, not square by square: a square near the eye holds three hundred, and all of them were drawn as the near ones are. */
+  const fleet = setupFleet(root, M.car), carsAt = { x: 1e9, z: 1e9 }, CARS_MID = 90;
   function refreshCars(x, z) {
     carsAt.x = x; carsAt.z = z; const list = [];
     for (const t of tiles.values()) {
-      if (t.state !== 'live' || !t.carData) continue; const ox = t.i * T, oz = t.j * T, close = Math.hypot(Math.max(ox - x, 0, x - ox - T), Math.max(oz - z, 0, z - oz - T)) < CARS_NEAR; if (!close && !t.carsHid) continue;
-      const cr = t.carData; let hid = false;
-      for (const q of t.carsNear) { q.userData.ks.forEach((k, i) => { const wx = ox + cr[4 * k], wz = oz + cr[4 * k + 1], on = close && Math.hypot(wx - x, wz - z) < CARS_NEAR; if (on) { list.push({ x: wx, z: wz, a: cr[4 * k + 2], colour: cr[4 * k + 3], kind: q.userData.kind }); q.setMatrixAt(i, ZERO); hid = true; } else { t.carAt(k); dummy.updateMatrix(); q.setMatrixAt(i, dummy.matrix); } }); q.instanceMatrix.needsUpdate = true; }
-      t.carsHid = hid;
+      if (t.state !== 'live' || !t.carData || !t.cars) continue; const ox = t.i * T, oz = t.j * T, close = Math.hypot(Math.max(ox - x, 0, x - ox - T), Math.max(oz - z, 0, z - oz - T)) < CARS_MID; if (!close && !t.carsMixed) continue;
+      const cr = t.carData, sets = [t.cars, ...t.carsNear.filter(Boolean)], n = new Map(sets.map(m => [m, 0]));
+      for (let k = 0; k < cr.length / 4; k++) {
+        const wx = ox + cr[4 * k], wz = oz + cr[4 * k + 1], e = close ? Math.hypot(wx - x, wz - z) : 1e9, kind = t.carKinds[k]; if (e < CARS_NEAR) { list.push({ x: wx, z: wz, a: cr[4 * k + 2], colour: cr[4 * k + 3], kind }); continue; }
+        const m = e < CARS_MID ? t.carsNear[kind] : t.cars, q = n.get(m); n.set(m, q + 1); t.carAt(k); dummy.updateMatrix(); m.setMatrixAt(q, dummy.matrix); m.setColorAt(q, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length]);
+      }
+      for (const [m, q] of n) { m.count = q; m.visible = q > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+      t.carsMixed = close;
     }
     fleet.stand(list);
   }
@@ -384,9 +389,9 @@ export function setupTiles(scene, o) {
     const cr = d.cars, nc = cr.length / 4, carAt = k => { dummy.position.set(cr[4 * k], 0, cr[4 * k + 1]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -Math.PI / 2 - cr[4 * k + 2], 0); };
     t.cars = inst(G.carLo, M.car, nc, carAt, false);
     if (t.cars) { for (let k = 0; k < nc; k++) t.cars.setColorAt(k, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length]); t.cars.name = 'parked cars'; }
-    // (round 9, sides; A3) in the squares near the eye each parked car its own shape (four instanced meshes); within CARS_NEAR of it the whole car, from the pool the moving ones share (refreshCars); beyond, the one plain shape above
-    t.carsNear = [0, 1, 2, 3].map(kind => { const ks = []; for (let k = 0; k < nc; k++) if (carKindAt(cr[4 * k], cr[4 * k + 1]) === kind) ks.push(k);
-      const m = inst(G.carMid[kind], M.car, ks.length, q => carAt(ks[q]), true); if (m) { m.userData.ks = ks; m.userData.kind = kind; ks.forEach((k, q) => m.setColorAt(q, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length])); m.name = 'parked cars near'; m.visible = false; } return m; }).filter(Boolean);
+    // (round 9, sides; A3) and the four kinds' plain shapes, for those near the eye (refreshCars says which)
+    t.carKinds = Array.from({ length: nc }, (_, k) => carKindAt(cr[4 * k], cr[4 * k + 1]));
+    t.carsNear = [0, 1, 2, 3].map(kind => { const ks = []; t.carKinds.forEach((q, k) => { if (q === kind) ks.push(k); }); const m = inst(G.carMid[kind], M.car, ks.length, q => carAt(ks[q]), true); if (m) { ks.forEach((k, q) => m.setColorAt(q, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length])); m.name = 'parked cars near'; m.count = 0; m.visible = false; } return m; });
     if (nc) { t.carData = cr; t.carAt = carAt; carsAt.x = 1e9; } t.tr = d.tr || null; t.tx = d.tx || null;
     const sp = d.stops, ns = sp.length / 4;
     const stops = inst(G.stop, M.stop, ns, k => { dummy.position.set(sp[4 * k], sp[4 * k + 1], sp[4 * k + 2]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, Math.PI / 2 - sp[4 * k + 3], 0); }, false);
@@ -471,7 +476,7 @@ export function setupTiles(scene, o) {
         if (t.marks) t.marks.visible = d < Math.min(330, FLAT);
         if (FLAT < Infinity) { if (t.road) t.road.visible = d < FLAT; if (t.conc) t.conc.visible = d < FLAT; if (t.glow) t.glow.visible = night && d < 1.6 * FLAT; }
         if (t.trees) { const g = d < 140 ? G.treeHi : G.treeLo; if (t.trees.geometry !== g) t.trees.geometry = g; }
-        if (t.cars) { const near = d < 90 && t.carsNear && t.carsNear.length; t.cars.visible = d < Math.min(620, 1.4 * FLAT) && !near; if (t.carsNear) for (const m of t.carsNear) m.visible = !!near; }
+        if (t.cars) { t.cars.visible = d < Math.min(620, 1.4 * FLAT) && t.cars.count > 0; const g = d < 160 ? G.carLo : G.carFar; if (t.cars.geometry !== g) t.cars.geometry = g; }
         if (t.heads) { t.heads.visible = d < 420; if (sig !== lastSig && d < 420) paintSignals(t); }
       }
       lastSig = sig;
