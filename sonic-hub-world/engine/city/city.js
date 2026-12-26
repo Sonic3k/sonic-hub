@@ -136,7 +136,10 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
       underLeaves(vW, n);
       #endif
       vec3 c, L = lightOf(l, n); if (uGlow > 0.0) L += vec3(1.0, 0.98, 0.92) * (texture(tSpill, vP.xz / 200.0).r * 0.64 * uGlow * 3.0) * uWhite;                // (0.64: 255 / 400, work.js spillOf)
-      if (vLay > 3.5 && vLay < 4.5) {                                          // water: green-grey, and the sky in it
+      if (vLay > 99.5) {                                                        // a canal of the town: black-green, thick, hardly a ripple; what it gives back is its own banks, and far along it a dull sky
+        vec3 v = normalize(cameraPosition - vW); float rp = texture(tGround, vec3(vW.xz * vec2(0.31, 0.22) + vec2(uTime * 0.004, uTime * 0.002), 11.0)).r + texture(tGround, vec3(vW.zx * vec2(0.83, 0.57) - vec2(uTime * 0.003, 0.0), 11.0)).r - 1.0, scum = smoothstep(0.52, 0.80, 0.6 * texture(tGround, vec3(vW.xz * 0.11 + uTime * 0.0008, 11.0)).r + 0.4 * texture(tGround, vec3(vW.zx * 0.47, 11.0)).r);
+        float f = 0.025 + 0.80 * pow(1.0 - clamp(v.y + rp * 0.030, 0.0, 1.0), 5.0), hz = v.y + rp * 0.03; vec3 sky = (uUp * 0.45 + (uN + uE + uS + uW) * 0.25) * uWhite * vec3(0.46, 0.47, 0.42); c = mix(vec3(0.026, 0.031, 0.016), vec3(0.052, 0.058, 0.030), scum) * L + mix(vec3(0.055, 0.062, 0.038) * L, sky, 0.62 * smoothstep(0.03, 0.30, hz)) * f;
+      } else if (vLay > 3.5 && vLay < 4.5) {                                   // water: green-grey, and the sky in it
         vec3 v = normalize(cameraPosition - vW); float w = sin(vW.x * 1.7 + uTime * 0.9 + sin(vW.z * 0.9 + uTime * 0.5) * 1.3) * 0.5 + sin(vW.z * 2.3 - uTime * 0.7 + vW.x * 0.6) * 0.5;
         float rp = texture(tGround, vec3(vW.xz * vec2(0.42, 0.27) + vec2(uTime * 0.016, uTime * 0.007), 11.0)).r + texture(tGround, vec3(vW.zx * vec2(0.71, 1.13) + vec2(uTime * 0.012, -uTime * 0.021), 11.0)).r - 1.0;          // (the small ripples the air draws on it: a picture of nothing in particular, twice over itself)
         float f = 0.03 + 0.97 * pow(1.0 - clamp(v.y + w * 0.02 + rp * 0.07, 0.0, 1.0), 5.0); float hz = v.y + w * 0.012 + rp * 0.075; vec3 far_ = vec3(0.070, 0.098, 0.060) * L, sky = (uUp * 0.6 + (uN + uE + uS + uW) * 0.25) * uWhite * vec3(0.50, 0.54, 0.52); c = vec3(0.050, 0.086, 0.054) * L + mix(far_, sky, smoothstep(0.02, 0.19, hz)) * f * (0.96 + 0.08 * w);                // (close along the water it gives back the other bank and its trees, not the sky; the lakes here are green)
@@ -326,7 +329,8 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
     const my = {}; planting.set(id, my); if (!what || !what.length) { planted.delete(id); return; } let rows;
     if (typeof what === 'string') { const r = await fetch(what); if (!r.ok) throw new Error(what + ' ' + r.status); rows = new Float32Array((await r.json()).flat()); }
     else {
-      const pts = new Float32Array(what.length * 6); what.forEach(([x, z, , h], i) => pts.set([x, GROUND + h * 0.7, z, 0, 1, 0], 6 * i)); const { lit } = await ask({ do: 'light', pts, id, ring: plot && plot.ring, solid: plot && plot.solid });
+      const n = what.length, pts = new Float32Array(n * 12); what.forEach(([x, z, , h], i) => { pts.set([x, GROUND + h * 0.7, z, 0, 1, 0], 6 * i); pts.set([x, GROUND + h * 0.95, z, 0, 1, 0], 6 * (n + i)); }); const { lit } = await ask({ do: 'light', pts, id, ring: plot && plot.ring, solid: plot && plot.solid });
+      for (let i = 0; i < 4 * n; i += 4) if (lit[i] < 64) for (let k = 0; k < 4; k++) lit[i + k] = Math.max(lit[i + k], lit[4 * n + i + k] * 0.8);      // (one that stands hard by a house, its middle within the house's bulk: it has the light of its top)
       rows = new Float32Array(what.length * 8); what.forEach(([x, z, kind, h, u], i) => rows.set([x, z, kind, h, u, lit[4 * i] / 255, Math.max(lit[4 * i + 1], lit[4 * i + 2]) / 255, lit[4 * i + 3] / 255], 8 * i));
     }
     for (let i = 7; i < rows.length; i += 8) rows[i] = Math.min(0.98, rows[i]);           // (the lamps' share stays under one: whole numbers there say how deep in a grove a tree stands, things.js)

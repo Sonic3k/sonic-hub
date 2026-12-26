@@ -15,6 +15,7 @@ export function cityWork(earcut) {
   const TS = 200, BLOCK = 4, M = 150, CS = 2, N = (TS + 2 * M) / CS, GROUND = -13.4, CELL = 20, CN = TS / CELL, cellOf = (x, z) => Math.max(0, Math.min(CN - 1, Math.floor(x / CELL))) + CN * Math.max(0, Math.min(CN - 1, Math.floor(z / CELL)));
   const HID = 0, SIDE = 1, STREET = 2, LANE = 3;
   const RISE = [0, 0.13, 0.02, 0.16, -0.75, 0.05, 0.1, 0.05, -0.03];              // how high the ground of each sort lies: roadway, walk, alley, median, water, green, square, rails; what lies under all
+  const CANAL = -1.25, FOUL = 100;                                                  // (a canal of the town, own ground 63 of the water's sort: how low it lies, and the picture its sheet wears: city.js draws it, dark and nearly still)
   let base = '', K = null, S = null, NEAR = null, suns = [], index = null; const blocks = new Map(), raw = new Map(), plans = new Map(), nets = new Map();
 
   /* ── reading ── */
@@ -442,7 +443,7 @@ export function cityWork(earcut) {
     const b = new Uint8Array(TS * TS); for (let r = 0; r < TS; r++) for (let c = 0; c < TS; c++) b[r * TS + c] = Math.min(255, Math.max(0, o[r * TS + c]) * Math.min(1, (Math.min(r, c, TS - 1 - r, TS - 1 - c)) / 4) * 400); return b;
   }
   let said = -1;                                                                  // (the last board hung: the next door does not hang the same)
-  function board(m, row, r) { const own = K.mods[m].t.trade, cats = row && row.boards && !row.boards.includes(own) && (own === 'shop' || own === 'glass' || own === 'work') ? row.boards : null, s = K.mods[m].sign, tall = s[3] - s[1] > (s[2] - s[0]) * 0.8, L = tall ? K.boards.tall : cats ? cats.flatMap(c => K.boards.wide[c] || []) : (K.boards.wide[K.mods[m].t.trade] || K.boards.any); if (!L.length) return -1; let k = Math.floor(r() * L.length); if (L[k] === said) k = (k + 1) % L.length; return (said = L[k]); }
+  function board(m, row, r) { if (row && row.boards && row.boards[0] === 'none') return -1; const own = K.mods[m].t.trade, cats = row && row.boards && !row.boards.includes(own) && (own === 'shop' || own === 'glass' || own === 'work') ? row.boards : null, s = K.mods[m].sign, tall = s[3] - s[1] > (s[2] - s[0]) * 0.8, L = tall ? K.boards.tall : cats ? cats.flatMap(c => K.boards.wide[c] || []) : (K.boards.wide[K.mods[m].t.trade] || K.boards.any); if (!L.length) return -1; let k = Math.floor(r() * L.length); if (L[k] === said) k = (k + 1) % L.length; return (said = L[k]); }
 
   /* ── arrays that grow ── */
   class Buf { constructor(C, n) { this.C = C; this.a = new C(n); this.n = 0; } need(k) { if (this.n + k > this.a.length) { const b = new this.C(Math.max(this.a.length * 2, this.n + k)); b.set(this.a.subarray(0, this.n)); this.a = b; } } done() { return this.a.slice(0, this.n); } }
@@ -524,13 +525,13 @@ export function cityWork(earcut) {
     const mine = groundAt(key(t.i, t.j)); let holed = !!mine; for (let k = 0; k < t.gt.length; k += 2) if ((t.gt[k] & 15) === 8) holed = true;                                                     // (where there is water the square brings its own, with the hole in it)
     if (!holed) { const q = [put(0, -0.03, 0, 8, 0, 1, 0), put(TS, -0.03, 0, 8, 0, 1, 0), put(TS, -0.03, TS, 8, 0, 1, 0), put(0, -0.03, TS, 8, 0, 1, 0)]; tri(q[0], q[2], q[1]); tri(q[0], q[3], q[2]); }
     const rim = (x, z) => x < 0.03 || z < 0.03 || x > TS - 0.03 || z > TS - 0.03, onRim = (x0, z0, x1, z1) => (x0 < 0.03 && x1 < 0.03) || (z0 < 0.03 && z1 < 0.03) || (x0 > TS - 0.03 && x1 > TS - 0.03) || (z0 > TS - 0.03 && z1 > TS - 0.03);
-    /** a bank round a sheet of water: a wall of stone down into it and a coping 45 cm wide on it */
-    const bank = (Q, s0, e, first) => {
-      let A = 0; for (let i = s0; i < e; i++) { const j = i + 1 < e ? i + 1 : s0; A += Q[2 * i] * Q[2 * j + 1] - Q[2 * j] * Q[2 * i + 1]; } const sg = (A > 0 ? 1 : -1) * (first ? 1 : -1), n = e - s0, N = [], hi = 0.15, W = 0.45;
+    /** a bank round a sheet of water: a wall of stone down into it and a coping 45 cm wide on it; round a canal of the town (CANAL) both of old cement, a hand wide on top and deeper down */
+    const bank = (Q, s0, e, first, foul) => {
+      let A = 0; for (let i = s0; i < e; i++) { const j = i + 1 < e ? i + 1 : s0; A += Q[2 * i] * Q[2 * j + 1] - Q[2 * j] * Q[2 * i + 1]; } const sg = (A > 0 ? 1 : -1) * (first ? 1 : -1), n = e - s0, N = [], hi = foul ? 0.07 : 0.15, W = foul ? 0.24 : 0.45, low = foul ? CANAL : RISE[4], pic = foul ? 37 : 9;
       for (let i = 0; i < n; i++) { const a = s0 + i, b = s0 + (i + 1) % n, dx = Q[2 * b] - Q[2 * a], dz = Q[2 * b + 1] - Q[2 * a + 1], l = Math.hypot(dx, dz) || 1; N.push([dz / l * sg, -dx / l * sg, l, onRim(Q[2 * a], Q[2 * a + 1], Q[2 * b], Q[2 * b + 1])]); }
       const out = i => { const p = N[(i + n - 1) % n], q = N[i], u = p[3] ? q : p, v_ = q[3] ? p : q; let x = u[0] + v_[0], z = u[1] + v_[1]; const l = Math.hypot(x, z); if (l < 0.3) return [v_[0] * W, v_[1] * W]; x /= l; z /= l; const c = Math.max(0.5, x * v_[0] + z * v_[1]); return [x * W / c, z * W / c]; };
-      for (let i = 0; i < n; i++) { const [nx, nz, l, r_] = N[i]; if (r_ || l < 0.02) continue; const a = s0 + i, b = s0 + (i + 1) % n, x0 = Q[2 * a], z0 = Q[2 * a + 1], x1 = Q[2 * b], z1 = Q[2 * b + 1], [ax, az] = out(i), [bx, bz] = out((i + 1) % n), q = (P4, m) => { const c = P4.map(p => put(p[0], p[1], p[2], 9, ...m)); tri(c[0], c[2], c[1]); tri(c[0], c[3], c[2]); tri(c[0], c[1], c[2]); tri(c[0], c[2], c[3]); };
-        q([[x0, RISE[4], z0], [x1, RISE[4], z1], [x1, hi, z1], [x0, hi, z0]], [-nx, 0, -nz]); q([[x0, hi, z0], [x1, hi, z1], [x1 + bx, hi, z1 + bz], [x0 + ax, hi, z0 + az]], [0, 1, 0]); q([[x0 + ax, -0.03, z0 + az], [x1 + bx, -0.03, z1 + bz], [x1 + bx, hi, z1 + bz], [x0 + ax, hi, z0 + az]], [nx, 0, nz]); }
+      for (let i = 0; i < n; i++) { const [nx, nz, l, r_] = N[i]; if (r_ || l < 0.02) continue; const a = s0 + i, b = s0 + (i + 1) % n, x0 = Q[2 * a], z0 = Q[2 * a + 1], x1 = Q[2 * b], z1 = Q[2 * b + 1], [ax, az] = out(i), [bx, bz] = out((i + 1) % n), q = (P4, m) => { const c = P4.map(p => put(p[0], p[1], p[2], pic, ...m)); tri(c[0], c[2], c[1]); tri(c[0], c[3], c[2]); tri(c[0], c[1], c[2]); tri(c[0], c[2], c[3]); };
+        q([[x0, low, z0], [x1, low, z1], [x1, hi, z1], [x0, hi, z0]], [-nx, 0, -nz]); q([[x0, hi, z0], [x1, hi, z1], [x1 + bx, hi, z1 + bz], [x0 + ax, hi, z0 + az]], [0, 1, 0]); q([[x0 + ax, -0.03, z0 + az], [x1 + bx, -0.03, z1 + bz], [x1 + bx, hi, z1 + bz], [x0 + ax, hi, z0 + az]], [nx, 0, nz]); }
     };
     /* what a walk has towards the roadway: kerbstones a hand and a half broad, their edge taken off, the dust that gathers on the roadway at their foot, here and there a ramp for the motorbikes, and along the greater streets
        a white line. Each piece's normal says too which way the kerb runs (city.js: the ground's shader, 17 and 18) */
@@ -554,7 +555,7 @@ export function cityWork(earcut) {
       const T = earcut(Q, Hh.length ? Hh : null, 2), b = v; for (let i = 0; i < Q.length; i += 2) put(Q[i], y, Q[i + 1], lay, 0, 1, 0);
       for (let i = 0; i < T.length; i += 3) { const p = T[i], q = T[i + 1], s = T[i + 2], w = (Q[2 * q] - Q[2 * p]) * (Q[2 * s + 1] - Q[2 * p + 1]) - (Q[2 * s] - Q[2 * p]) * (Q[2 * q + 1] - Q[2 * p + 1]); if (w > 0) tri(b + p, b + s, b + q); else tri(b + p, b + q, b + s); }
       if (!edge) return;
-      if (ty === 4) { let s0 = 0; ends.forEach((e, q) => { bank(Q, s0, e, q === 0); s0 = e; }); }
+      if (ty === 4) { let s0 = 0; ends.forEach((e, q) => { bank(Q, s0, e, q === 0, lay === FOUL); s0 = e; }); }
       else if (Math.abs(y) > 0.06) {
         let s0 = 0, first = true;
         for (const e of ends) {
@@ -580,9 +581,9 @@ export function cityWork(earcut) {
     if (mine) for (const l of mine) if (l[0] === 9 && l.length === 7 && l[3] > 1) coping(...l.slice(1));
     if (mine) for (const [ty, lay, y, edge, w, ...rings] of mine) { if (ty === 9 && rings.length === 2 && edge > 1) continue; const Q = [], Hh = [], ends = []; for (const r of rings) { if (Q.length) Hh.push(Q.length / 2); for (const v_ of r) Q.push(v_ / 100); ends.push(Q.length / 2); } polys.push([ty, Q, ends, w]); sheet(ty, lay, y / 100, edge, Q, Hh, ends); }
     else for (let k = 0, pa = 0, ra = 0; k < t.gt.length; k += 2) {
-      const ty = t.gt[k] & 15, own = laidOn(t, t.gt[k] >> 4, 2 * pa, ty), lay = own ? (own < 5 ? 11 + own : own === 5 ? 6 : 10 + own) : ty, m = t.gt[k + 1], Q = [], Hh = [], ends = []; for (let r = 0; r < m; r++) { if (r) Hh.push(Q.length / 2); const n = t.gn[ra++]; for (let i = 0; i < n; i++) Q.push(t.gp[2 * (pa + i)] / 100, t.gp[2 * (pa + i) + 1] / 100); pa += n; ends.push(Q.length / 2); }
+      const ty = t.gt[k] & 15, own = laidOn(t, t.gt[k] >> 4, 2 * pa, ty), foul = ty === 4 && own > 0, lay = foul ? FOUL : own ? (own < 5 ? 11 + own : own === 5 ? 6 : 10 + own) : ty, m = t.gt[k + 1], Q = [], Hh = [], ends = []; for (let r = 0; r < m; r++) { if (r) Hh.push(Q.length / 2); const n = t.gn[ra++]; for (let i = 0; i < n; i++) Q.push(t.gp[2 * (pa + i)] / 100, t.gp[2 * (pa + i) + 1] / 100); pa += n; ends.push(Q.length / 2); }
       if (ty === 3 && plots.some(q => q.street && inRing(q.street, Q[0] + t.i * TS, Q[1] + t.j * TS))) continue;                                               // (what divides a street that is somebody's own, he brings himself)
-      polys.push([ty, Q, ends, ty === 0 || ty === 2 || ty === 7 ? 1 : ty === 1 || ty === 3 || ty === 6 ? 2 : ty === 5 ? 3 : 0]); sheet(ty, lay, RISE[ty], true, Q, Hh, ends);
+      polys.push([ty, Q, ends, ty === 0 || ty === 2 || ty === 7 ? 1 : ty === 1 || ty === 3 || ty === 6 ? 2 : ty === 5 ? 3 : 0]); sheet(ty, lay, foul ? CANAL : RISE[ty], true, Q, Hh, ends);
     }
     // the lines on the roadway: broken white ones up the middle of the wider streets
     { let a = 0; for (let k = 0; k < t.wn.length; k++) { const n = t.wn[k], kd = t.wk[k], w = t.ww[k] / 20; if ((kd & 3) <= 1 && !(kd & 16) && w > 3.4 && !(t.told && t.told.has(k))) { let s = 0; for (let i = 0; i + 1 < n; i++) { const x0 = t.wp[2 * (a + i)] / 100, z0 = t.wp[2 * (a + i) + 1] / 100, x1 = t.wp[2 * (a + i) + 2] / 100, z1 = t.wp[2 * (a + i) + 3] / 100, l = Math.hypot(x1 - x0, z1 - z0); if (l < 0.1) continue; if (mine && cleared((x0 + x1) / 2 + t.i * TS, (z0 + z1) / 2 + t.j * TS)) { s += l; continue; } const dx = (x1 - x0) / l, dz = (z1 - z0) / l, lanes = kd & 4 ? Math.max(1, Math.round(w * 2 / 3.6)) : 2; for (let u = Math.ceil(s / 6) * 6 - s; u + 2.4 < l; u += 6) for (let q = 1; q < lanes; q++) { const o = (q / lanes - 0.5) * 2 * w, cx = x0 + dx * u - dz * o, cz = z0 + dz * u + dx * o, h = 0.075; const c = [put(cx - dz * h, 0.012, cz + dx * h, 10, 0, 1, 0), put(cx + dz * h, 0.012, cz - dx * h, 10, 0, 1, 0), put(cx + dx * 2.4 + dz * h, 0.012, cz + dz * 2.4 - dx * h, 10, 0, 1, 0), put(cx + dx * 2.4 - dz * h, 0.012, cz + dz * 2.4 + dx * h, 10, 0, 1, 0)]; tri(c[0], c[2], c[1]); tri(c[0], c[3], c[2]); tri(c[0], c[1], c[2]); tri(c[0], c[2], c[3]); } s += l; } } a += n; } }

@@ -61,6 +61,9 @@ const heads = () => {
 const paces = q => { const o = []; let left = 0; for (let i = 0; i + 3 < q.length; i += 2) { const x = q[i], z = q[i + 1], dx = q[i + 2] - x, dz = q[i + 3] - z, l = Math.hypot(dx, dz); let s = left; for (; s < l; s += 1) o.push([x + dx * s / l, z + dz * s / l]); left = s - l; } return o; };
 /** a name as one types it in haste: no tones, no capitals */
 const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9/]+/g, ' ').trim();
+/** where today's map names a street that was none in the years shown (data/city/drawn has what was there): a round [x, z, r], or a box a street of that name crosses → what one says instead */
+const SAID = [{ round: [446.2, -98.2, 6], say: 'cầu qua mương, ngách 294/2 Kim Mã' }, { box: [436, -210, 612, -86], name: 'Phố Vạn Phúc', say: 'bờ mương sau trường Thống Nhất' }];
+const said = (n, x, z) => { for (const q of SAID) if (q.round ? Math.hypot(x - q.round[0], z - q.round[1]) < q.round[2] : n === q.name && x > q.box[0] && z > q.box[1] && x < q.box[2] && z < q.box[3]) return q.say; return n; };
 /** made once, when the page first wants it: the kit and the list of squares; the squares come as he goes */
 export function city() {
   asked = asked || (async () => {
@@ -109,7 +112,7 @@ export const zones = {
     return out.sort((a, b) => a.rank - b.rank || a.d - b.d).slice(0, 8);
   },
   /** what the street under his feet is called; in an alley without a name of its own, the street it lies by */
-  nameAt(x, z) { if (!C) return ''; const n = C.nameAt(x, z); if (n) return n; const by = C.nameAt(x, z, 160); return by ? `ngõ gần ${by.replace(/^(Phố|Đường) /, m => m.toLowerCase())}` : ''; },
+  nameAt(x, z) { if (!C) return ''; const n = said(C.nameAt(x, z), x, z); if (n) return n; const by = C.nameAt(x, z, 160); return by ? `ngõ gần ${by.replace(/^(Phố|Đường) /, m => m.toLowerCase())}` : ''; },
 };
 
 /** the streets as a site: always there, wherever he stands */

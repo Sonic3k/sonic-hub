@@ -1,0 +1,40 @@
+# Ngách 294/2 Kim Mã along the western wall of the Swedish embassy, from its northern corner (s 0) south to ngõ 294 (s 74). Left is east, the embassy; right west
+# Read off all-round pictures of 9 and 10/2018 at both ends, the map's outlines. Seen: six metres of asphalt, the embassy's wall of rust-red plaster with posts, an iron fence and creepers on it, the transformer between its poles, cars along the wall, a hotel's hall and houses with gardens opposite.
+# The embassy stood here all these years (its roofs are on the air pictures of 2000 and 2002). Guessed: the hotel before 2008, that the houses opposite looked so before 2018.
+lay alley -6:-2.6:2.8 1:-3:2.9 74:-3:3.4 78:-3:4
+lay road 0:-2.9:2.2 77:-2.9:2.6
+way 1:-2.6:2 75:-2.6:2
+poles heavy 5:-2.55 27.4:-2.55 50:-2.55 70:-2.55
+trans 6.4:-2.4 9.4:-2.4
+lamps arm 13:-2.6 43:-2.6
+cars 16-26 -1.95 0 step=5.4 p=.8
+cars 30-68 -1.95 0 step=5.6 p=.55
+side left 3.1
+wall 1.6-72 w_wall #b8694c @3.05 h=2.2
+wall 1.6-72 w_iron #7a3f2c @3.2 foot=2.05 h=1.6
+hedge 2:-3.7 71:-3.7
+tree 4 bang-lang 6.4 @4.6
+tree 13 xa-cu 11 @5
+tree 24.6 muong 9 @4.8
+tree 36 xa-cu 12 @4.9
+tree 47 cau 8 @5
+tree 57 muong 10 @5
+tree 67 xa-cu 12 @4.8
+side right 3
+-3.4-7      1/6.8   #ddd3b0 g_gate+g_house          u_shut          t_hip   @5-13 r=clay
+wall -5-7 w_tiled #ddd3b0 @3
+7.4-26      5/19.6  #dedad0 g_hotel+g_hotel+g_glass+g_roller u_glass+u_win,u_hotel+u_win t_rail @3.4-20 2008- b=hotel
+7.4-26      1/7.2   #d3c8a4 g_house+g_house+g_gate  u_shut+u_balus  t_hip   @5-16 -2007 r=clay
+wall 7.4-26 w_iron #cfc4a2 @3.2 -2007
+wall 26.2-44 w_villa #ddd2b4 @3.6
+27-43.6     2/9.8   #d9d1b8 g_house+g_house+g_house u_balus+u_shut+u_win,u_win+u_balus+u_shut t_villa @8-18 r=clay
+44-51       2/10.4  #d2d0c5 g_house+g_sheet         u_balus,u_iron  t_tin   @5-19
+51-55.8     2/9     #d6c390 g_folding               u_cage,u_win    t_tin   @5-20 b=none
+55.8-59.6   2/10.2  #c7ccc9 g_roller                u_alu,u_balus   t_flat  @5-20 b=none
+59.6-64.4   2/10.6  #d8d3c2 g_sheet                 u_balus,u_cage  t_tin   @5.2-17
+64.4-68.4   2/9.8   #cdbf9b g_house                 u_shut,u_win    t_tin   @5.4-17
+tree 30 cau 8 @5.4
+tree 39 hoa-sua 8 @5.6
+tree 50 bang-lang 6 @3.6
+tree 62 bang-lang 6.4 @3.6
+thing pot3 53:3.3:0 57.6:3.4:0

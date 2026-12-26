@@ -142,7 +142,7 @@ wall 213-232 w_screen #ddc27c @13                  gate 232-236 w_gate #ddc27c @
 
 A house: from-to, floors above the ground one / metres to the eaves, colour, ground floor (a part of the kit for each bay, along the street), upper floors (from the
 second up, the last for all above it; `+` between bays), top; then, where needed, `@from-to` its depth, `2004-` `-2010` `2011-2012` its years, `r=` its roof, `around`: it stands free and
-has a face on every side (and a real roof with four slopes), `b=` what its boards sell. `clear`: what the city guessed there goes and nothing comes (`@100`: as far as that from the street's middle; `temples`: but those; `walk`: the walk goes as far as that). `dry 296-402 @48-72`: the map's
+has a face on every side (and a real roof with four slopes), `b=` what its boards sell (`b=none`: no board hangs there, though the part has one). `clear`: what the city guessed there goes and nothing comes (`@100`: as far as that from the street's middle; `temples`: but those; `walk`: the walk goes as far as that). `dry 296-402 @48-72`: the map's
 water there is of later years, a lawn lies in its place. `turn=40`: it stands round the corner, on another street, its front turned by so many degrees away from this one. The walk goes to the front of whatever stands there. `tree 535 cau-vua 12 @20`.
 The parts and their names: `make/mods.py`.
 

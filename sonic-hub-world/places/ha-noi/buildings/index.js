@@ -11,6 +11,7 @@ import { vanMieu, hoVan } from './van-mieu/index.js';
 import { LAKE } from '../bo-ho/index.js';
 import daeha from './daeha/index.js';
 import school from './nguyen-ba-ngoc/index.js';
+import { school as thongNhat, embassy } from './truong-thong-nhat/index.js';
 import { LIEU_GIAI } from './lieu-giai/index.js';
 
-export const BUILDINGS = [detech, lotte, ground, ngo34, nangHuong, phanDinhPhung, ...baDinh, vanMieu, hoVan, daeha, school, ...LIEU_GIAI, ...LAKE];
+export const BUILDINGS = [detech, lotte, ground, ngo34, nangHuong, phanDinhPhung, ...baDinh, vanMieu, hoVan, daeha, school, thongNhat, embassy, ...LIEU_GIAI, ...LAKE];

@@ -1,0 +1,54 @@
+# Ngõ 210 Đội Cấn, the way to his school (THCS Thống Nhất, 2001 to 2005): its first stretch, from the street south to the bend. s: metres from the middle of Đội Cấn; left is east, right west
+# Read off Google's all-round pictures of 10/2018 (four of them stand in this stretch and at the bend), the outlines and heights of the map, and the roofs from the air of 30/3/2000 and 5/11/2002. The mouth lies where the street's own pictures of 10/2014 have it, a metre and a half west of the map's.
+# Seen in 2018: the lane's width (4 m), the asphalt with a strip of drain slabs on the west side, which door and which balcony is where, the garden with its palms and the gate under a little tiled roof, the white house with brown shutters at the bend, the bundles of cables.
+# From the air of 2002: which roofs were tile then and which flat. Guessed: every front before 2008, one storey less where the roof of 2002 lay lower; since when a house looked as in 2018 (2008 here, or the year in its line). No shop's name is copied.
+lay alley 4:-2.1:2.05 56:-2.1:2.05
+lay road 4:-2.05:1.2 53:-2.05:1.2
+way 6:-1.6:1.2 52:-1.6:1.2
+poles heavy 17.4:1.85 50.4:1.8
+bikes 25-43 -1.62 84 step=2.6 p=.5
+bikes 18-27 1.45 86 step=3 p=.4
+
+side left 2.1
+17-21.4     2/10.4  #d8d9d5 g_roller+g_sheet        u_win,u_alu     t_rail  @2.1-12.9 2008- b=none
+17-21.4     1/7     #cbc4ae g_folding+g_sheet       u_shut          t_tin   @2.1-12.9 -2007 b=none
+21.4-25.2   2/11.2  #cdcfc8 g_roller                u_alu,u_balus   t_tin   @2.1-11.2 2008- b=shop
+21.4-25.2   1/7.2   #bfc5c0 g_sheet                 u_iron          t_flat  @2.1-11.2 -2007
+25.2-28.3   2/10.8  #a3bcc0 g_lattice               u_shut,u_iron   t_tin   @2.1-12.9 b=none
+28.3-31.8   2/10.4  #cbc6bb g_sheet                 u_balus,u_alu   t_balus @2.1-12.9 2008-
+28.3-31.8   1/6.8   #c9bd9c g_house                u_shut          t_hip   @2.1-12.9 -2007 r=clay
+31.8-34.9   2/10.4  #dcc388 g_folding               u_balus,u_balus t_flat  @2.1-9.2 b=none
+34.9-38.8   1/7.2   #dcc58e g_lattice               u_cage          t_tin   @2.1-9.4 2006- b=silk
+34.9-38.8   0/3.6   #cdb27c g_house                -               t_tile  @2.1-9.4 -2005 r=clay
+38.8-43     3/13.4  #cbc5cd g_sheet                 u_balus,u_cage,u_win t_tin @2.1-11.4 2008-
+43-48.6     2/10.2  #cdc1a8 g_sheet+g_house         u_cage,u_iron   t_rail  @2.1-11.4 2008-
+wall 38.8-44.4 w_old #c6b27c -2007
+gate 44.4-48.6 w_gate2 #b9a068 -2007
+39.2-47.6   0/4.2   #cdb98c g_house+g_house        -               t_hip   @5.4-12 -2007 r=clay
+tree 41.6 nhan 6.4 @4 -2007
+tree 46.6 cau 7 @3.4 -2007
+
+side right 2.05
+17-22.8     2/9.4   #d3d1c8 g_lattice+g_house       u_balus,u_iron  t_tin   @2.05-10.2 2008- b=none
+17-22.8     1/6.8   #c4bfae g_folding+g_house       u_win           t_tin   @2.05-10.2 -2007 b=none
+22.8-28.2   2/9.4   #45464a g_glass+g_glass         u_alu,u_balus   t_flat  @2.05-9 2012- b=silk
+22.8-28.2   2/9.2   #cfc9b6 g_sheet+g_house         u_balus,u_shut  t_flat  @2.05-9 2008-2011
+22.8-28.2   1/6.8   #cbc09c g_sheet+g_house         u_shut          t_hip   @2.05-9 -2007 r=clay
+# the garden of one house: a low wall of bare blocks with bars on it, betel palms, a house set back behind them, beside it the gate under a small roof of dark tiles
+wall 28.2-31.4 w_iron #bdb9ae
+gate 31.4-34.2 w_gate2 #6f6a60
+28.4-35     2/10    #d9d7cf g_house+g_house         u_balus,u_win   t_flat  @6.2-13.2 2004-
+28.4-35     1/6.8   #d3cdb8 g_house+g_house         u_shut          t_hip   @6.2-13.2 -2003 r=clay
+tree 28.9 cau 7.4 @3.1
+tree 30 cau 6.4 @3.7
+tree 30.9 cau 7.8 @2.9
+tree 35 nhan 5.6 @3.6
+34.2-37.9   1/7     #cbc6ba g_house                 u_shut          t_hip   @2.05-7.4 r=clay
+37.9-42.1   1/7.6   #bdae92 g_house                u_balus         t_tin   @2.05-7.2
+42.1-46.2   1/6.6   #cfcabb g_folding               u_shut          t_hip   @2.05-7.1 r=clay b=none
+46.2-50.6   1/6.4   #e4e2da g_house                 u_shut          t_flat  @2.05-9.6
+thing pot2 19.4:1.5:0 26.2:-1.7:0 34.6:1.6:0
+thing pot1 32.4:-1.7:0 32.8:-1.75:40 48.8:1.6:0
+thing tea 2016- 36.4:1.3:90
+thing stool 2016- 35.6:1.2:0 37.4:1.1:0
+thing horns 50.4:1.75:200
