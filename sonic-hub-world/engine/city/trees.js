@@ -107,10 +107,10 @@ export async function trees(C, base) {
   // two draws a shape: all of it near by, from FEW metres on what is left of it
   const shapes = meta.trees.map((t, i) => {
     const T = A[i], of = { p: new THREE.BufferAttribute(T.p, 4), nor: new THREE.BufferAttribute(T.nor, 4, true), pic: new THREE.BufferAttribute(T.uv, 2), col: new THREE.BufferAttribute(T.col, 4, true), vis: new THREE.BufferAttribute(T.vis, 4, true) };
-    return { h: t.h, lots: [T.full, T.lite].map(ix => { const g = new THREE.InstancedBufferGeometry(); for (const [k, a] of Object.entries(of)) g.setAttribute(k, a); g.setIndex(new THREE.BufferAttribute(ix, 1)); const a = new Float32Array(MAX * 4), b = new Float32Array(MAX * 4); g.setAttribute('iA', inst(a, 4)); g.setAttribute('iB', inst(b, 4)); g.instanceCount = 0; const m = new THREE.Mesh(g, near); m.frustumCulled = false; m.visible = false; m.matrixAutoUpdate = false; m.name = 'tree'; m.onBeforeRender = () => { const [k, r, v, w] = meta.barks[t.k]; U.uBark.value = k; U.uGrey.value.set(r, v, w); near.uniformsNeedUpdate = true; }; group.add(m); return { m, g, a, b, n: 0, size: ix.length / 3 }; }) };
+    return { h: t.h, of, lots: [T.full, T.lite].map(ix => { const g = new THREE.InstancedBufferGeometry(); for (const [k, a] of Object.entries(of)) g.setAttribute(k, a); g.setIndex(new THREE.BufferAttribute(ix, 1)); const a = new Float32Array(MAX * 4), b = new Float32Array(MAX * 4); g.setAttribute('iA', inst(a, 4)); g.setAttribute('iB', inst(b, 4)); g.instanceCount = 0; const m = new THREE.Mesh(g, near); m.frustumCulled = false; m.visible = false; m.matrixAutoUpdate = false; m.name = 'tree'; m.onBeforeRender = () => { const [k, r, v, w] = meta.barks[t.k]; U.uBark.value = k; U.uGrey.value.set(r, v, w); near.uniformsNeedUpdate = true; }; group.add(m); return { m, g, a, b, n: 0, size: ix.length / 3 }; }) };
   }), lots = shapes.flatMap(S => S.lots);
   const quad = new THREE.PlaneGeometry(1, 1, 2, 1).translate(0, 0.5, 0);                    /* (two halves: one side of a crown may be narrower than the other) */ let was = null, dirty = true, reach = NEAR, aim = NEAR;
-  const of = []; meta.trees.forEach((t, i) => { (of[t.k] = of[t.k] || []).push(i); }); const variant = (k, u) => { const q = of[k & 31] || of[1]; return q[Math.min(q.length - 1, Math.floor(u * 5.3 % 1 * q.length))]; }, own = new Map(), stale = () => { dirty = true; if (C.shade) C.shade.stale(); };    // (own: what a building planted on its own ground (city.js: plant): one more lot, that lies at no square)
+  const of = []; meta.trees.forEach((t, i) => { (of[t.k] = of[t.k] || []).push(i); }); const variant = (k, u) => { const q = of[k & 31] || of[1]; return q[Math.min(q.length - 1, Math.floor(u * 5.3 % 1 * q.length))]; }, own = new Map(), stale = T => { dirty = true; if (C.shade) C.shade.stale(T && [T.i * 200, T.j * 200, T.i * 200 + 200, T.j * 200 + 200]); };    // (own: what a building planted on its own ground (city.js: plant): one more lot, that lies at no square)
   function sow() { for (const [id, t] of C.planted || []) if (!own.has(id) || own.get(id).rows !== t) { fell(id); own.set(id, { rows: t, far: afar(t, group) }); stale(); } for (const id of [...own.keys()]) if (!C.planted.has(id)) fell(id); }
   function fell(id) { const q = own.get(id); if (!q) return; own.delete(id); if (q.far) { q.far.removeFromParent(); q.far.geometry.dispose(); } stale(); }
   /** the pictures of a lot of them, as they show from farther off */
@@ -121,12 +121,18 @@ export async function trees(C, base) {
       g.boundingSphere = to === group ? new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, GROUND + 8, (z0 + z1) / 2), Math.hypot(x1 - x0, z1 - z0) / 2 + 20) : new THREE.Sphere(new THREE.Vector3(100, GROUND + 8, 100), 160); const e = new THREE.Mesh(g, far); e.name = 'trees far'; e.matrixAutoUpdate = false; to.add(e); e.updateMatrixWorld(true); return e;
   }
   return {
+    /** for their shade (shade.js): each shape's corners and faces, all of them and the fewer; the sheet of leaves; how a crown is narrowed. And where they stand: put(shape, x, z, how large, how it is narrowed, its turn, height, radius, kind) for every one within r */
+    casters: { shapes: shapes.map(S => ({ of: S.of, full: S.lots[0].g.index, lite: S.lots[1].g.index })), leaf, ROOMY },
+    cast(x, z, r, put) {
+      const lot = (t, ox, oz) => { for (let i = 0; i < t.length; i += 8) { const X = t[i] + ox, Z = t[i + 1] + oz; if (Math.abs(X - x) > r || Math.abs(Z - z) > r) continue; const v = variant(t[i + 2], t[i + 4]), q = meta.trees[v]; if (q) put(v, X, Z, t[i + 3] / q.h, t[i + 2] >> 5, t[i + 4], t[i + 3], q.r * t[i + 3] / q.h, t[i + 2] & 31); } };
+      for (const T of C.tiles.values()) { const t = T.treeRows, ox = T.i * 200, oz = T.j * 200; if (t && !(x < ox - r || x > ox + 200 + r || z < oz - r || z > oz + 200 + r)) lot(t, ox, oz); } for (const q of own.values()) lot(q.rows, 0, 0);
+    },
     /** only their pictures, however near they stand (in the water's mirror) */
     plain(on) { if (on) { U.uEye.value.x += 1e6; for (const L of lots) L.m.visible = false; } else { U.uEye.value.x -= 1e6; for (const L of lots) L.m.visible = L.n > 0; } },
     /** in flower: May to July */
     bloom(on) { U.uBloom.value = on ? 1 : 0; },
-    add(T) { T.treeRows = T.items.trees; T.treeFar = afar(T.treeRows, T.g); T.treeLime = null; stale(); },
-    drop(T) { if (T.treeFar) T.treeFar.geometry.dispose(); T.treeRows = null; stale(); },
+    add(T) { T.treeRows = T.items.trees; T.treeFar = afar(T.treeRows, T.g); T.treeLime = null; stale(T); },
+    drop(T) { if (T.treeFar) T.treeFar.geometry.dispose(); T.treeRows = null; stale(T); },
     /** every crown within r of a point: put(x, z, kind, height, radius) (shade.js) */
     crowns(x, z, r, put) {
       const lot = (t, ox, oz) => { for (let i = 0; i < t.length; i += 8) { const X = t[i] + ox, Z = t[i + 1] + oz; if (Math.abs(X - x) > r || Math.abs(Z - z) > r) continue; const q = meta.trees[variant(t[i + 2], t[i + 4])]; if (!q) continue; const k = t[i + 2] | 0, less = (k >> 5 & 7) / 12, on = k & 8192 ? less * 0.35 : less, wide = q.r * t[i + 3] / q.h, a = (k >> 8 & 31) / 16 * Math.PI, out = wide * (less - on) / 2; put(X - Math.cos(a) * out, Z - Math.sin(a) * out, k & 31, t[i + 3], wide * (1 - (less + on) / 2)); } };

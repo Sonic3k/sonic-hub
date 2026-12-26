@@ -6,18 +6,27 @@
      map    a picture of that (north up): red worn (on a roof: how old it looks), green fallen leaves, blue damp and moss
      soil   the earth's picture, leaf: a mass of small leaves (clipped hedges wear the lawn's own number; they get this), floor: what lies above this height is no lawn
      mats   { the number of a material: 'turf' | 'yard' | 'roof' | 'stone' } } */
+/** The two pictures of the trees' own shadow (city/shade.js) and how they are read: red how much of the sun is kept off, green the same times how high that hangs (in TALL metres). leafSpot: where on level ground the sunbeam through w would come down, and how high w is. leafDark: how much of the
+    sun leaves and boughs keep from there, 0 to 1, those that hang higher than it; rough: what it is where no picture is yet; soft: by so many halvings coarser (0: as fine as the screen shows it) */
+export const TALL = 32, LEAVES = /* glsl */`
+uniform sampler2D tLeafNear, tLeafFar; uniform vec4 uNearAt, uFarAt; uniform vec2 uLeafWayA, uLeafWayB;
+float leafRim(vec2 u) { vec2 e = smoothstep(vec2(0.0), vec2(0.06), u) * smoothstep(vec2(1.0), vec2(0.94), u); return e.x * e.y; }
+float leafOver(vec2 t, float y) { return t.r * smoothstep(y - 1.6, y - 0.1, t.g * ${TALL.toFixed(1)} / max(t.r, 0.004)); }
+vec3 leafSpot(vec3 w, vec2 way) { float y = w.y + 13.4; return vec3(w.xz + way * y, y); }
+float leafDark(vec3 g, float rough, float soft) { vec2 f = (g.xy - uFarAt.xy) * uFarAt.z, n = (g.xy - uNearAt.xy) * uNearAt.z; return mix(mix(rough, leafOver(texture(tLeafFar, f, max(0.0, soft - 2.0)).rg, g.z), leafRim(f) * uFarAt.w), leafOver(texture(tLeafNear, n, soft).rg, g.z), leafRim(n) * uNearAt.w); }
+`;
 export const LIES = ['turf', 'yard', 'roof', 'stone'];
 export const HEAD = /* glsl */`
 uniform sampler2D tPlan, tSoil, tMass; uniform vec4 uPlan; uniform float uFloor;
 #ifdef DAPPLED
-uniform sampler2D tGaps; uniform vec3 uSunA, uSunB, uUp, uWayA, uWayB;
-/* The traced light keeps the sun under a tree as a dim even patch: its points lie too far apart for the flecks. How much sun there is in it shows in its colour (red against the sky's blue); that much is laid out again as flecks, each a round
-   picture of the sun across its beam, so many of them that the ground gets what it got. g: the light read; w: where; n: the way the face looks */
+${LEAVES}
+uniform vec3 uSunA, uSunB, uUp, uWayA, uWayB;
+/* The traced light keeps the sun under a tree as a dim even patch: its points lie too far apart for the leaves. How much sun there is in it shows in its colour (red against the sky's blue); that much is laid out again by the picture of the trees' own
+   shadow (city/shade.js): what the picture has round about says how much of the sun leaves keep off here, the rest of what is missing walls do. g: the light read; w: where; n: the way the face looks */
 vec3 dappled(vec3 g, vec3 w, vec3 n) {
-  bool am = uSunA.r > 0.0; vec3 way = am ? uWayA : uWayB, a = normalize(vec3(way.z, 1e-5, -way.x)), b = cross(way, a), sun = (am ? uSunA : uSunB) * max(dot(n, way), 0.0); vec2 p = vec2(dot(w, a), dot(w, b)), x = dFdx(p), y = dFdy(p); if (sun.r < 0.10) return g;
-  float s = clamp((uUp.b * g.r - uUp.r * g.b) / (uUp.b * sun.r - uUp.r * sun.b), 0.0, 1.0), k = smoothstep(0.03, 0.16, s) * smoothstep(0.99, 0.78, s) * (1.0 - smoothstep(0.05, 0.24, max(length(x), length(y)))), c = 1.0 - s; if (k <= 0.0) return g;
-  vec2 q = p / 2.1 + (vec2(textureGrad(tGaps, p / 23.0, x / 23.0, y / 23.0).g, textureGrad(tGaps, p.yx / 19.0 + 0.37, x.yx / 19.0, y.yx / 19.0).g) - 0.5) * 0.34; float e = smoothstep(c - 0.24, c + 0.26, textureGrad(tGaps, q, x / 2.1, y / 2.1).r);
-  return max(g + sun * (e - s) * k, g * 0.25);
+  bool am = uSunA.r > 0.0; vec3 way = am ? uWayA : uWayB, sun = (am ? uSunA : uSunB) * max(dot(n, way), 0.0); 
+  float s = clamp((uUp.b * g.r - uUp.r * g.b) / max(uUp.b * sun.r - uUp.r * sun.b, 1e-5), 0.0, 1.0); vec3 at = leafSpot(w, am ? uLeafWayA : uLeafWayB); float all = leafDark(at, 1.0 - s, 5.0), here = leafDark(at, 1.0 - s, 0.0);      // (read before anything is decided: a picture is read by how it changes from dot to dot)
+  if (sun.r < 0.10) return g; float e = min(1.0, s / max(1.0 - all, 0.12)) * (1.0 - here); return max(g + sun * (e - s), g * 0.25);
 }
 #endif
 float gH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
