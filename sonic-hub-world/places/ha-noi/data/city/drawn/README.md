@@ -5,8 +5,8 @@ them that a picture shows is written down here, one file a street, with the year
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
 
-The first four are fronts only: the ground, the kerbs and what stands on the walks are the city's own there. Trần Nhân Tông along Thống Nhất park came later and has a paragraph of its own at the end. In the five round his home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the
-middle, trees, poles, lamps, signs, where motorbikes and cars stand. They are the pattern for the next streets: see *A street from its pictures* below.
+Quán Thánh, Cửa Bắc and Hoàng Diệu are fronts only: the ground, the kerbs and what stands on the walks are the city's own there. Phan Đình Phùng was that too, and has since been given its ground, trees, lamps and lines (*Phan Đình Phùng* below). Trần Nhân Tông along Thống Nhất park came later and has a paragraph of its own at the end. In the five round his
+home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the middle, trees, poles, lamps, signs, where motorbikes and cars stand. They are the pattern for the next streets: see *A street from its pictures* below.
 
 ## What the first four were read from
 
@@ -17,6 +17,23 @@ None of these pictures is kept in the repository.
 - **Pictures from the air** (Google Earth, historical imagery: 30/3/2000, 5/11/2002, 24/5/2004, 13/10/2008 for the north-east only, 22/6/2009, 9/2/2010, 19/6/2012 for the eastern half,
   3/11/2013 but for the south-east, 1/6/2017), the streets laid out straight from above, a row a day: which roof is there on which day.
 - **The city's own data** (../README.md): where the building line runs, how deep the lots are.
+
+## Phan Đình Phùng
+
+He went to school here. What the street is, is its trees: sấu a century old at both kerbs, their feet whitewashed, their limbs thrown out until the crowns meet over the roadway; behind them on the north side a second row, and villas in gardens behind walls with cream pillars.
+Read from 39 all-round pictures of 6 and 7/2022 (two of 6/2024) by three people, a picture every twenty metres to 1000, then none. Each picture's own ground was laid flat with the street's two kerbs run parallel, ten metres apart (`make/panos.py kerbs`): that gave the way it looks, how it leans and where across the street
+it stood, better than matching neighbours did, whose errors add up to a bow of eight metres in three hundred. Along the street the noted places were good to a metre or two, but for the two of 2024: 34 m behind.
+
+| what | how sure |
+|---|---|
+| the roadway: 10 m from kerb to kerb all the way, dashes at 1.4 m left and 2.5 m right of the middle, a white line at each edge | ± 0.2 m; 1/2017 shows the same |
+| trees at the kerbs as far as 1000 | ± 0.5 m near a picture, ± 1.5 m between two; those marked `guessed` stand where no picture is, at the others' distance; their heights ± 2 m, nobody knows which of the four shapes stands where |
+| walls | 12 to 13 m from the middle on the south side (10.4 before Hùng Vương), 17 ± 1.5 on the north side |
+| past 1005 | trees and lamps guessed at the rhythm of the rest; the kerbs taken to run on |
+| the walks' tiles | six-sided, red with lozenges of ochre, worn: 1/2017, at three places |
+| that it was so in 2005 to 2013 | the trees surely; tiles, lines and lamps guessed |
+
+The tree is a kind of its own (`sau-gia`, `make/trees/trees.py` 20), and so are its bed of earth in a row of bricks (`pitg`) and the tiles (`make/groundhex.py`, `ground-42.webp`).
 
 ## How sure (the first four)
 

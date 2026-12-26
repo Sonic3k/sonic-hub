@@ -295,6 +295,18 @@ def pitq(k, q):
 def pitc(k, q):
     """on Vạn Phúc (4/2017): a ring of concrete a hand's breadth thick, 1.15 m across, red earth in it"""
     n = 20 if q else 9; a = np.arange(n) / n * 2 * np.pi; k.lathe([(.575, 0), (.575, .035), (.565, .045), (.505, .045), (.495, .010)], 'concrete#b4afa4', n, sharp=(1, 2, 3)); soil(k, np.cos(a) * .50, np.sin(a) * .50, .014)
+@shape('pitg', 30, 110)
+def pitg(k, q):
+    """where the old sấu stand on Phan Đình Phùng (1/2017, 6/2022): a long bed of trodden earth, heaped a little toward the trunk, a single row of bricks laid end to end round it, sunk and shifted by the roots, some gone. 2.4 m along the kerb, 1.44 m deep"""
+    g = np.random.default_rng(97); X, Z, w = 1.2, .72, .105
+    for z, l, turn in ((Z, X, 0), (-Z, X, 0), (X, Z - w, 1), (-X, Z - w, 1)):
+        n = round(2 * l / .215) if q else 1; s = 1 if z > 0 else -1
+        for i in range(n):
+            if q and g.random() < .10: continue
+            c, h = -l + 2 * l * (i + .5) / n, .030 + (g.uniform(-.020, .022) if q else 0); d = l / n - (.004 if q else 0); o = g.uniform(-.012, .012) if q else 0; a, b = sorted((z + o, z + o - s * w)); k.box(*((a, 0, c - d, b, h, c + d) if turn else (c - d, 0, a, c + d, h, b)), BRICK[int(g.integers(4))], lm=0, skip='y')
+    if not q: soil(k, [-X + w, X - w, X - w, -X + w], [Z - w, Z - w, -Z + w, -Z + w], .012); return
+    n = 14; a = np.arange(n) / n * 2 * np.pi; rim = np.stack([np.clip(np.cos(a) * 1.45, -1, 1) * (X - w), np.clip(np.sin(a) * 1.45, -1, 1) * (Z - w)], 1); P = [(0, .085, 0)]; [P.append((x * f, y + (g.uniform(-.008, .012) if f < 1 else 0), z * f)) for f, y in ((.5, .058), (1., .008)) for x, z in rim]; P = np.array(P)
+    k.add(P, np.tile((0, 1., 0), (len(P), 1)), np.c_[P[:, 0], P[:, 2]] / 1.2 * .49 + .5, [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)] + [t for i in range(n) for j in [(i + 1) % n] for t in ((1 + i, 1 + j, 1 + n + j), (1 + i, 1 + n + j, 1 + n + i))], 'pic:earth')
 def pigeon(k, q, body, neck, pose=0):
     """a pigeon on the pavement, 30 cm from beak to tail, looking along +z; pose 1: it pecks"""
     n, m = (9, 6) if q else (5, 4); up = .115; hx = (.018, .205, .098) if not pose else (.0, .050, .150); ne = (0, .150, .062) if not pose else (0, .105, .085); legs = 'mt#a8574c'

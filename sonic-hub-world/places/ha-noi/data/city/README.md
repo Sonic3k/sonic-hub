@@ -27,7 +27,7 @@ The city stands as of June 2013. The map and the heights are later; these files,
 
 Not looked at: small houses under 48 m that were rebuilt between 2013 and 2016 (they stand as in 2016).
 
-Ten streets are not guessed but read off photographs, front by front, and change with the year (`drawn/README.md`); the five round his home with their ground, kerbs, trees, poles and signs too: the pattern for the next. `make/panos.py` puts all-round pictures whose places are noted badly where they really stood, and lays a street out from them. Landmarks are buildings of their own (`moc/README.md`).
+Ten streets are not guessed but read off photographs, front by front, and change with the year (`drawn/README.md`); the five round his home and Phan Đình Phùng with their ground, kerbs, trees, poles and signs too: the pattern for the next. `make/panos.py` puts all-round pictures whose places are noted badly where they really stood, and lays a street out from them. Landmarks are buildings of their own (`moc/README.md`).
 
 ## In what order
 
