@@ -5,7 +5,7 @@ them that a picture shows is written down here, one file a street, with the year
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
 
-Hoàng Diệu is fronts only: the ground, the kerbs and what stands on the walks are the city's own there. Phan Đình Phùng, Cửa Bắc and Quán Thánh were that too, and have since been given their ground, trees, lamps and lines (chapters of their own below). Trần Nhân Tông along Thống Nhất park came later and has a paragraph of its own at the end. In the five round his
+Phan Đình Phùng, Cửa Bắc, Quán Thánh and Hoàng Diệu were fronts only at first; all four have since been given their ground, trees, lamps and lines (chapters of their own below). Trần Nhân Tông along Thống Nhất park came later and has a paragraph of its own at the end. In the five round his
 home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the middle, trees, poles, lamps, signs, where motorbikes and cars stand. They are the pattern for the next streets: see *A street from its pictures* below.
 
 ## What the first four were read from
@@ -70,6 +70,19 @@ agree with each other: there the pictures were set by the south side and the roo
 | that it was so in 2005 to 2013 | the trees surely, the rest guessed |
 
 East of Hàng Cót (s 64) and west of 1230, at the lake, the ground is the city's own.
+
+## Hoàng Diệu
+
+Read from end to end off 128 all-round pictures somebody took from the saddle on 30/9/2014, down the western roadway; the east side also off 41 of 30/7/2023, up the eastern one, and off the roofs from the air. What was looked at and measured is not kept here.
+
+- **Two roadways and a belt.** The western one is 7.5 m between its kerbs, the eastern 7.4, the belt between them 3.4, in nine pieces whose round ends have kerbstones in red and white. Belt and walks are laid with pressed cement tiles, a round in a round (`moons`), the trees stand in long beds edged with bricks on end.
+- **Trees.** 299 in three rows (90 on the belt, 91 before the west walls, 118 along the east kerb): old xà cừ first of all, sấu between them, some with fine feathered leaves on limbs like a vase, sưa most likely (they stand here as `muong`). Those of belt and west walk were looked at one by one with a scale of height beside them, but for three found late (941.7, 951.4 and 1151.3 on the west walk, their heights by eye); those of the east kerb across the belt. No trunk is whitewashed. No picture shows the belt at 1080 to 1112, 1138 to 1148 and past 1236: a tree may be missing there.
+- **The east side** is open: north of the citadel a pavement as wide as a square with walls that lie aslant to the street, then a lawn as deep as a house before the citadel's old wall, two gardens, forecourts with rows of small trees, at last the park of Lê Nin behind its railing.
+- **Taken off again** as what stood there for some weeks only: the hoardings of a book fair (650 to 830 on the east side) and the flags on the lamps.
+
+How sure: kerbs, lines, belt and the trees of belt and west walk to half a metre along the street and two decimetres across; the east kerb by its white line from the air; walls of the east side to a metre. **Guessed**: the trees behind the walls (that crowns stand there is seen, how many, what kind and how high is not), six poles that no picture shows (75, 149, 700, 772, 1012 and 1160), the lamp at 576, which years before 2014 the ground and the trees looked like this, the years of the green sheet at 541 to 591. The hall at 827 to 855, the row of notice cases before the visa office and the café at 846 to 874 are the kit's nearest parts, not their own shapes.
+
+The stone gate at 995 (`stonegate`), the sign that forbids parking (`nopark`) and the board that tells the way (`wayboard`) were added to the street's kit for it. The state's emblem on the gate and all words on boards are left out.
 
 ## How sure (the first four)
 
@@ -173,6 +186,14 @@ as they are, kerbs jump and houses come twice. For `doi-can-dong.txt` they were 
 Pictures taken from a motorbike lag behind: the place noted is where it was two or three seconds before. On Cửa Bắc that is 7 to 10 m where it slowed before a red light and 25 where it ran, so neither the noted places nor the steps between them will do. What tied them: the bearings of three or four trunks in two neighbouring pictures (one shift
 fits all of them within a metre, a wrong one only one), a house's two edges seen from both, and the gaps the lanes leave in the map's rows of houses, which are right along the street even where the rows stand too near its middle.
 
+On Hoàng Diệu the same person's pictures were set by what is painted on the road, and that serves wherever there are two white lines:
+
+1. **How high the eye was** comes first, for every width hangs on it. Three things of known size agreed on 1.90 m: the cement tiles (40 cm), the bars of a crossing (a metre from one to the next), the wheelbase of cars. 2.3, taken before, made everything a fifth too wide.
+2. **Lean** from edges that stand upright (walls, posts); **bearing and place across** from the two white lines.
+3. **Steps** from the ground two neighbours lay out: between pictures 6 to 14 m apart it matches clearly, at 18 it is ambiguous, so the pictures between are worth fetching. The noted places are up to 16 m wrong, but he rode evenly: the number of pictures passed is the better guide, once those missing in the row are found.
+4. **What stands fast** (gates in this file already, kerb corners and roofs from the air) anchors the whole.
+5. **An upright plane laid out of every picture along it, one strip under the other**: what stands in that plane keeps its column from strip to strip, all else slides. That finds a row of trees or a wall behind traffic, and tells how far out it stands.
+
 ## What the five have besides houses and walls
 
 `s:v` is a place: metres along the street's line, metres to its right (left with a minus). A run of places is a line, or a strip where each has two distances (`40:-2.7:5.8`: from 2.7 left to 5.8 right).
@@ -188,7 +209,7 @@ fits all of them within a metre, a wrong one only one), a house's two edges seen
 | `without 738-1262 4:20`, `go one 4.6 s:v …`, `go two 4 s:v …` | the map's ways that run wholly in there are none (`any`: whatever they are called); a roadway the map has not, half as wide as that, one way as it is written or both |
 | `step 761-1117 @8.72 h=.42 w=.3`, `stairs 1123.6-1119.4 @8.7-10.3` | the ground to the right lies lower (`make/relief.py`): the wall that holds the left, the stone on it (`h=0`: no stone, the ground only breaks off there, `w` how high over it lies what is on it: at a gap, at the wall's ends); a flight along it, from its foot to its head |
 | `rail` `hedge` `shrubs` `rim` (a hedge a foot high) `kerb` (red and white) `bed` (red leaves) `bedg` (green, red flowers over it) `trans` (a transformer between two poles) | what runs along a line |
-| `poles s:v …`, `lamps two s:v …` | concrete poles with their cables, in the order they are wired; lamps: `arm` `two` `globe` `mast` |
+| `poles s:v …`, `poles light s:v …`, `lamps two s:v …` | concrete poles with their cables, in the order they are wired (`light`: two or three thin ones only, where most lie in the ground; `heavy`: a whole bundle); lamps: `arm` `two` `globe` `mast` |
 | `tree 45.6 bang-non 7 @2 2016-`, `felled 33-48 v:v`, `round s v r` | a tree: kind, height, distance (`lime`: its foot whitewashed, `lime=-2015`: until then); where the city's own go; a ring round a trunk |
 | `cars 32-42 34.6 0 step=5.4 p=.7`, `bikes …` | rows of what is parked: from-to, distance, which way it looks, how close, how full |
 | `thing <shape> [years] s:v:heading …`, `names s:v Phố_X@90 …` | signs, boxes, barriers of the street's own kit; a post with the streets' names |

@@ -13,7 +13,7 @@ STREETS = {  # file: its name on the map, where it begins, which side is to the 
 PAVING = dict(slate=10, dark=15, rosemoons=17, moons=16, bricks=18, zigzag=19, redzig=26, oldcement=27, palezig=30, ochre=11, slabs=5)                # pavements that are not what the rest of their street is laid with: slabs of pale granite, eight-sided blocks gone dark, cement tiles with a round in a round (pink; grey), small bricks, blocks with a wavy edge (grey-brown; red; pale with dust), cement laid by hand long ago, patched and cracked; small dark squares, and small ochre ones (the first lie on top of the last)
 LAID = dict(road=0, walk=1, alley=2, belt=3, green=5, tiles=1, stars=1, site=2, works=3, blocks=1, setts=3, lawn=5, **{w: 1 for w in PAVING}); OWN_ = dict(tiles=3, stars=12, site=13, works=13, blocks=6, setts=21, lawn=28, **PAVING)                                               # what the ground of a street may be: the numbers of its sorts (engine/city/work.js: RISE)
 TREES = dict(zip('xa-cu sau bang bang-lang phuong hoa-sua sao-den lieu loc-vung cau-vua muong da bang-non co tung xoai nhan dai cau xa-cu-cao sau-gia'.split(), range(21)))      # (bang-non: the small-leaved sort, newly planted, on three stakes; co: the fan palm; tung: the pine of tiers)
-PAVED = {'phan-dinh-phung': 32, 'quan-thanh': 25, 'cua-bac': 33, 'hoang-dieu': 3, 'van-bao': 6, 'van-phuc': 14, 'doi-can': 24, 'doi-can-dong': 24, 'kim-ma': 25, 'lieu-giai': 10, 'doi-can-tay': 24, 'nga-tu-lieu-giai': 10, 'nga-tu-kim-ma': 10, 'tran-nhan-tong': 10}                             # their walks, as the pictures of 2014 and 2017 have them (tiles.py: PAVE; 6: eight-sided blocks with a small square between every four, a dull mauve, 14 the same in red, 24 grey, 25 a brown rose, 10: small grey squares, 32: red six-sided ones with lozenges of ochre, 33: small ochre ones)
+PAVED = {'phan-dinh-phung': 32, 'quan-thanh': 25, 'cua-bac': 33, 'hoang-dieu': 16, 'van-bao': 6, 'van-phuc': 14, 'doi-can': 24, 'doi-can-dong': 24, 'kim-ma': 25, 'lieu-giai': 10, 'doi-can-tay': 24, 'nga-tu-lieu-giai': 10, 'nga-tu-kim-ma': 10, 'tran-nhan-tong': 10}                             # their walks, as the pictures of 2014 and 2017 have them (tiles.py: PAVE; 6: eight-sided blocks with a small square between every four, a dull mauve, 14 the same in red, 24 grey, 25 a brown rose, 10: small grey squares, 32: red six-sided ones with lozenges of ochre, 33: small ochre ones)
 ROOF = dict(t_villa='steep', t_hip='tin', t_tile='old', t_temple='old')
 STREETS = {f: v for f, v in STREETS.items() if os.path.exists(SRC + f + '.txt')}; tmp = '/tmp/squares.json'; C = {}
 for b in BOXES:
@@ -473,9 +473,9 @@ if LAYS:
     HF = [(e, LineString([e['ring'][0], e['ring'][1]])) for e in items if e['kind'] == 'house' and not e['around']]; HT = STRtree([l for _, l in HF]); hung = 0
     for f in LAYS:
         for e in POSTS[f]:
-            P = [S[f].p(s, v) for s, v in e['at']]; heavy = e['how'] == 'heavy'
+            P = [S[f].p(s, v) for s, v in e['at']]; heavy = e['how'] == 'heavy'; sort_ = lambda u: 'heavy' if (u * .37) % 1 > .86 else 'light' if (u * .37) % 1 < .06 else ''      # (things.js: slack; a run's number says how many cables it carries)
             if e['kind'] == 'poles':
-                m = np.mean(P, 0); busy = {t['u'] for t in C['poles'] if math.dist(t['at'], m) < 420} | {q[4] for c in sq.values() for q in c['poles']}; u = next(u for u in sorted(range(256), key=lambda u: ((u * 53 + e['n'] * 17) % 256)) if u not in busy and ((u * .37) % 1 > .86) == heavy)
+                m = np.mean(P, 0); busy = {t['u'] for t in C['poles'] if math.dist(t['at'], m) < 420} | {q[4] for c in sq.values() for q in c['poles']}; u = next(u for u in sorted(range(256), key=lambda u: ((u * 53 + e['n'] * 17) % 256)) if u not in busy and sort_(u) == e['how'])
             else: u = 0
             for (s, v), q in zip(e['at'], P):
                 R = lanes(f, s); c = min((abs(v - (a + b) / 2), (a + b) / 2) for a, b in R)[1] if R else 0; dx, dz = S[f].at(s)[2:]; g = 1 if c > v else -1; ax, az = -dz * g, dx * g; k = key(*q)                           # (across, toward the roadway's middle)
@@ -485,7 +485,7 @@ if LAYS:
                     near_ = sorted((HF[i][1].distance(Point(q)), int(i)) for i in HT.query(Point(q).buffer(17))); dice = random.Random(round(s * 10)); seen_ = 0
                     for d, i in near_:
                         h_, l = HF[i]
-                        if d < 1.6 or h_['h'] < 4.4 or seen_ >= (5 if heavy else 4) or dice.random() < .25: continue
+                        if d < 1.6 or h_['h'] < 4.4 or seen_ >= (5 if heavy else 1 if e['how'] == 'light' else 4) or dice.random() < .25: continue
                         a = l.interpolate(max(.4, min(l.length - .4, l.project(Point(q)) + dice.uniform(-2.5, 2.5)))); cell(k)['drops'].append([*cm([q, (a.x, a.y)], k), round(100 * (5.2 + dice.random() * .9)), round(100 * min(h_['h'] - .5, 3.6 + dice.random() * 2.4))]); seen_ += 1; hung += 1
     print(f"{sum(len(e['at']) for v in POSTS.values() for e in v)} poles and lamps written down, {hung} cables to houses")
     print(f"ground as measured: {K.area:.0f} m2 ({ROADS.area:.0f} roadway), {len(swept)} pieces of the map's taken away or cut, {bent} ways bent, {moved} poles moved")
