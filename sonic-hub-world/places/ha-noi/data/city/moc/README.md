@@ -1,6 +1,6 @@
-# The landmarks of four streets
+# The landmarks
 
-`places/ha-noi/buildings/moc-ba-dinh` stands them in the city; here is what makes their shapes and their light (`places/ha-noi/world/b/`: `cb*`, `nt*`, `bn*`, `qt*`, `ls*`, `qh*`), over the
+`places/ha-noi/buildings/moc-ba-dinh` stands them in the city; here is what makes their shapes and their light (`places/ha-noi/world/b/`: `cb*`, `nt*`, `bn*`, `qt*`, `ls*`, `qh*`, `nl*`), over the
 school's helpers (`places/phan-dinh-phung/data/make`: `sk.py`, `smats.py`, `glowpack.py`) and the flat's kit and tracer.
 
 | set | what | outline | faces and heights | when |
@@ -10,6 +10,8 @@ school's helpers (`places/phan-dinh-phung/data/make`: `sk.py`, `smats.py`, `glow
 | `bn`, `bn-nau`, `bn-trang`, `bn-kem` | the water tower at Hàng Đậu, 1894: eighteen bays, three storeys of windows | map | seen in 1/2017; walls to 17.5 m by angle, top 21 m (map) | its roof brown until 9/2/2010, white on 19/6/2012, cream from 3/11/2013 (from the air) |
 | `qt`, `qt-tuong` | the front of the Quán Thánh temple: four pillars, the gate with the bell over it, the openwork wall | map | the wall seen in 1/2017; gate and pillars seen from afar, their detail guessed | the same in all years |
 | `ls` | the monument in Bắc Sơn | from the air | seen in 1/2017 from the street, 96 m off | the same in all years |
+| `nl` | Nhà thờ Lớn, 1886, with its nine steps, the light railing at their foot, the gates on either side, and the garden with Our Lady before it | map: the church and the garden's oval; its axis turned by half a degree to stand as Google's picture has it | the front solved from four photographs at once (29/8/2010, 9/2013, two of 1 and 2/2017): every line of it to 0.3 m, towers 31.3 m over the street, the cross 25.4, the clock 19.75, the rose 12.45; the towers' own sides like their front; the long body from one photograph taken from a tall house and the map (roofs ± 1.5 m), the low parts behind it guessed; the garden's balls, beds and mast from 1/2017, Our Lady's figure from photographs, much simplified | the same in all years, its stone black with soot as in all four |
+| `nl-hoa` | nine white boxes of flowers along the street | 1/2017 | seen in 1/2017 | since when is a guess: from 2014 here |
 | `qh-cu`, `qh-xay`, `qh` | the hall of Ba Đình; the National Assembly going up; done | from the air; map | the hall: a plain block, its face guessed; the new house seen over the monument in 1/2017, heights from the map | the hall stands on 24/5/2004 and was pulled down in 2008; the new house was begun on 12/10/2009, raw to its roof on 3/11/2013, opened on 20/10/2014. 2012: a guess |
 
 ```

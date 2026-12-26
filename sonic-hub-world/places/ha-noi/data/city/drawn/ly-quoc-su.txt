@@ -1,0 +1,181 @@
+# Phố Lý Quốc Sư, from the corner of the lemon-tea seller before the cathedral (s 5) north to Hàng Bông (s 238). s: metres along the middle of the roadway; right is the odd side, east, left the even one, with the temple
+# Read off twenty-one of Google's all-round pictures of 1/2017, five to sixteen metres apart, looked at in its own page. They lie in the map's frame to a metre or two; the map's own line of the street runs up to 2.6 m too far east at the square's end, and there its roadway covered the walk where people sit.
+# As far as s 56 the fronts were read from pictures that face them (± 0.5 m); beyond, and on the west side beyond the temple, from views along the street only: where a front ends ± 1 m, its height ± 2 m. Trunks, lamps, cabinets ± 1 m. Known: kerbs 5.5 to 5.8 m apart, walks of 2.3 m,
+# the gate of the temple with its old fig behind the sheds, the ward's yellow post, the three old khayas that lean over the roadway, the mouths of Ngõ Huyện and Chân Cầm. Guessed: that it was so in 2013 (houses rebuilt since the pictures' day surely not, those of glass and black sheet may be younger than 2013), what lies
+# behind leaves, kinds of the smaller trees. No name of a shop is copied.
+
+# ── the ground ──
+lay road 10:-3:2.65 28:-2.75:2.65 60:-2.9:2.8 236.5:-2.9:2.9
+lay walk front 9 236
+line dash .12 168:0 222:0
+mouth left 88.4-93 to=24 r=1.6
+mouth left 180-186.4 to=24 r=3
+mouth right 35.1-37.2 to=20 r=.3 alley
+
+# ── the east side: one long old house with a balcony all along to s 25, then house by house ──
+side right 5.2
+front 4.6:4.1 9:4.8 13.2:5.6 17:5.3 24:4.9 26.2:5.6 30.6:5.2 51:5.1 238:5.2
+4.6-9       1/8.2  #d6b873 g_cafe       u_cage        t_flat    @4.5-11 b=cafe
+9-13.2      1/8.2  #c9bda2 g_silk       u_tin         t_flat    @5.2-13 b=silk
+13.2-16.5   1/8.6  #cdc6b4 g_cafe       u_balus       t_flat    b=cafe
+16.5-19.5   1/8.8  #d2b98e g_shop       u_balus       t_flat    b=shop
+19.5-25     1/9    #cf9f6a g_pho        u_arch        t_parapet b=pho
+26.2-30.6   2/11.4 #c6c3b8 g_house      u_iron        t_rail
+30.6-34.9   2/12.6 #d9c794 g_cafe       u_shut        t_hip     r=clay b=cafe
+37.4-40.2   1/6.2  #d3d2c8 g_shop       u_bare        t_tin     b=shop
+40.2-46.3   4/16.4 #4c4f52 g_glass      u_glass       t_rail    b=cafe
+46.3-50.9   3/13.8 #9d9a90 g_cafe       u_glass       t_flat    b=cafe
+50.9-55.6   3/13.4 #b9b4a5 g_shop       u_alu         t_tin     b=silk
+55.6-59.9   3/13   #c4c6bb g_cafe       u_cage,u_alu  t_tin     b=cafe
+59.9-62.2   2/9.8  #8fb0a0 g_shop       u_win         t_tin     b=shop
+62.2-66.5   3/13.8 #cbc7b6 g_shop       u_iron        t_tin     b=shop
+66.5-71.1   2/11   #d8cfae g_shop       u_iron        t_balus   b=shop
+71.1-77     4/16   #e0ddc6 g_silk       u_alu         t_tin     b=silk
+77-80.9     4/16   #3d7d62 g_glass      u_inox        t_rail    b=shop
+80.9-84.4   4/17   #d9d6c9 g_roller     u_balus       t_flat
+84.4-90     3/12.6 #d8c79c g_roller+g_pho u_shut      t_hip     r=clay b=pho
+90-98.7     2/11.6 #e6d8bd g_cafe       u_balus       t_balus   b=cafe
+98.7-100.8  2/9.6  #b5b2a6 g_glass      u_cage        t_tin     b=silk
+100.8-104.7 2/9.8  #a9a79c g_roller     u_cage2       t_tin
+104.7-111   2/10.4 #b7ad98 g_shop       u_balus       t_tin     b=shop
+111-117.4   3/13   #c9cdd0 g_glass      u_alu         t_flat    b=glass
+117.4-120.4 1/7.4  #d2a33c g_shop       u_iron        t_tin     b=shop
+120.4-123.1 1/6.6  #c9b98e g_cafe       u_small       t_hip     r=clay b=cafe
+123.1-127.3 1/6.8  #b9ab8c g_pho        u_small       t_hip     r=clay b=pho
+127.3-129.7 1/7.6  #c8c3b4 g_shop       u_bare        t_tin     b=shop
+129.7-131.6 2/10.4 #8e4a3c g_house      u_alu         t_tin
+131.6-135.8 2/10.4 #cfcdc4 g_shop       u_alu         t_tin     b=shop
+135.8-139.2 2/10   #8c7a60 g_shop       u_cage        t_tin     b=shop
+139.2-143.5 2/10.6 #4d6b60 g_cafe       u_tin         t_tin     b=cafe
+143.5-147.6 1/7.8  #7fb8aa g_shop       u_win         t_tin     b=shop
+147.6-152   2/10   #b6b1a2 g_silk       u_cage        t_tin     b=silk
+152-157     2/10.2 #c7bda3 g_shop       u_balus       t_tin     b=shop
+157-160.3   1/7.4  #9fb0a2 g_roller     u_bare        t_tin
+160.3-163.4 1/7.2  #d9cfb6 g_shop       u_bare        t_tin     b=silk
+163.4-165.9 1/7.4  #b08a62 g_shop       u_tin         t_tin     b=silk
+165.9-168.6 2/9.8  #8a9a8c g_silk       u_cage2       t_tin     b=silk
+168.6-171   2/10.4 #c3bfae g_silk       u_cage        t_tin     b=silk
+171-175.1   3/12.6 #e2ded1 g_glass      u_cage2       t_tin     b=silk
+175.1-179.3 2/10.4 #cfc7b2 g_shop       u_alu         t_flat    b=shop
+179.3-181.5 2/10.2 #8f8f84 g_roller     u_cage        t_tin
+181.5-183.3 2/10   #b9b3a4 g_silk       u_balus       t_tin     b=silk
+183.3-187.4 4/15.6 #dfb08e g_shop       u_balus       t_flat    b=shop
+187.4-190.2 2/9.4  #d4d2c8 g_glass      u_win         t_tin     b=silk
+190.2-195   2/10   #b1ab9c g_shop       u_cage        t_tin     b=shop
+195-199     1/7    #c2a878 g_pho        u_small       t_hip     r=clay b=pho
+199-201.8   1/7.6  #a9a496 g_pho        u_iron        t_tin     b=pho
+201.8-204.6 1/6.4  #8b8579 g_roller     u_bare        t_tin
+204.6-209.5 2/10.6 #c8c6ba g_roller     u_balus       t_flat
+209.5-212.2 2/11   #d6c9a2 g_roller2    u_shut        t_parapet
+212.2-215.8 1/6.4  #a8a18f g_cafe       u_tin         t_tin     b=cafe
+215.8-219.3 2/9.8  #c9c7bc g_folding    u_alu         t_tin
+219.3-224   4/15.2 #dedbce g_shop       u_iron        t_rail    b=shop
+224-232.1   4/15.6 #e8dfc6 g_glass      u_french      t_balus   b=silk
+232.1-235.6 1/6.2  #b7b09d g_silk       u_bare        t_tin     b=silk
+
+# ── the west side: the eatery under its sheet at the corner of Ấu Triệu, two white houses, sheds under the fig, the temple, the ward's post ──
+side left 5.5
+front 28.2:6.3 33:5.5 238:5.5
+28.2-33     0/3.7  #9a4038 g_pho        -             t_hip     @6.2-9.7 r=tin b=pho
+33.3-37.3   2/12   #e9e7e1 g_silk       u_balus       t_rail    @5.45-14 b=silk
+38.6-45.7   3/13   #e4e3de i_win+g_glass i_win+u_inox  t_flat    @5.45-14
+45.9-48.2   0/3.4  #8c8374 g_tin        -             t_hip     @5.8-11 r=tin
+46.6-52.4   3/13   #d8b98c g_house      u_alu         t_tin     @12-20
+49.9-55     0/3.3  #8f3a34 g_pho        -             t_hip     @5.6-9.6 r=tin b=pho
+wall 55.2-61.3 w_old #c9b487 @5.8
+wall 69.3-77.6 w_tiled #d9c08a @5.6
+77.8-87.8   1/8.8  #dcc07a i_win        i_win         t_hip     @5.6-14 r=clay around
+93.4-113.8  0/4.6  #e0b23a g_glass      -             t_rail    b=glass
+113.8-117.5 1/7    #4a494a g_roller     u_bare        t_tin
+117.5-129.4 0/5.2  #a5745a g_glass      -             t_parapet b=silk
+129.4-131   1/7    #3f7f62 g_cafe       u_win         t_tin     b=cafe
+131-136.9   2/10.4 #aaa599 g_shop       u_cage        t_tin     b=shop
+136.9-140.7 1/7.2  #8a4a42 g_shop       u_bare        t_tin     b=shop
+140.7-144.8 2/10.6 #b9c2ae g_shop       u_board,u_win t_tin     b=silk
+144.8-149.4 2/10.2 #93a893 g_cafe       u_iron        t_tin     b=cafe
+149.4-153   2/10   #cfc8b3 g_shop       u_balus       t_flat    b=shop
+153-156.2   1/7.2  #b8a98a g_pho        u_small       t_hip     r=clay b=pho
+156.2-161.3 3/13   #d8cdb8 g_shop       u_board_y,u_alu t_tin   b=shop
+161.3-163.4 3/13.2 #d9d4c8 g_glass      u_win         t_flat    b=hotel
+163.4-168.8 2/10.4 #b9ad93 g_silk       u_cage        t_tin     b=silk
+168.8-174.9 2/10.6 #c9c3b0 g_pho        u_alu         t_tin     b=pho
+174.9-178.8 1/6.8  #c7b183 g_pho        u_win         t_hip     r=clay b=pho
+189-196     3/13.6 #e9e8e3 g_cafe       u_iron        t_flat    b=cafe
+196-200.8   3/13.4 #ece9e0 g_shop       u_french      t_balus   b=shop
+200.8-206.2 2/11.6 #dfe0da g_silk       u_balus       t_flat    b=silk
+206.2-214.1 3/13.6 #eff0ee g_glass      u_alu         t_parapet b=silk
+214.1-219   3/13   #bdb6a4 g_cafe       u_cage        t_tin     b=cafe
+219-223.5   3/12.4 #cbbf9e g_shop       u_cage        t_tin     b=shop
+223.5-229.2 1/7    #b1946a g_shop       u_win         t_hip     r=clay b=shop
+229.2-231.6 1/6.6  #cfcdc0 g_shop       u_bare        t_tin     b=shop
+231.6-235.6 1/6.8  #a99f8a g_silk       u_tin         t_tin     b=silk
+thing archway 64.8:-6:90
+
+# ── trees at both kerbs: bàng and sấu, three old khayas; the temple's fig ──
+felled 4-236 -13:4.9
+side right 3.9
+tree 8.4    xa-cu     15  @2.9
+tree 24.2   bang      9   @3.9
+tree 39.1   bang      10  @3.9
+tree 70     sau       8   @3.8
+tree 79     sau       6   @3.7
+tree 97.4   xa-cu     18  @3.8
+tree 102.6  sau       12  @3.9
+tree 106    sau       11  @3.6
+tree 112.2  muong     12  @4
+tree 128    xa-cu     18  @3.8
+tree 139    sau       13  @3.9
+tree 148.6  sau       11  @4
+tree 151.8  sau       12  @3.8
+tree 157.5  bang      9   @4
+tree 164.6  bang      9   @4
+tree 185.6  bang      8.5 @4
+tree 201.2  xa-cu     17  @4.1
+tree 212    bang      11  @3.8
+tree 220    bang      9   @3.8
+side left 3.9
+tree 43.5   bang      8.5 @4.1
+tree 53     da        17  @11.4
+tree 71.5   nhan      8   @8.2
+tree 74.6   cau       11  @8.6
+tree 76.4   cau       10  @9.4
+tree 120.8  sau       8   @3.7
+tree 132    bang      9   @3.9
+tree 138    bang-non  5   @3.7
+tree 150.5  sau       12  @4
+tree 166.8  phuong    12  @4.1
+tree 172.7  sau       9   @3.7
+tree 218.3  bang      12  @3.9
+tree 222    sau       11  @3.7
+tree 229.4  bang      11  @4
+
+# ── lamps on the west walk, the electric company's cabinets, posts with names ──
+lamps arm 48.9:-3.5 76.2:-3.5 107.8:-3.5 133.2:-3.5 165:-3.5 197.5:-3.5 232:-3.5
+thing cab1 34.5:3.9:-90
+thing cab2 73.4:4:-90
+thing cab1 159:3.7:-90
+thing cab2 172.4:3.9:-90
+thing cab1 187.6:3.8:-90
+thing cab1 214.6:4:-90
+thing cab2 39.6:-4.2:90
+thing cab1 129.6:-4.1:90
+thing cab2 217:-4.2:90
+thing nopark 189.4:3.6:180
+names 16.7:3.1 Phố_Lý_Quốc_Sư@0
+names 94.4:-3.6 Phố_Lý_Quốc_Sư@0 Ngõ_Huyện@-90
+names 190.4:-5 Phố_Lý_Quốc_Sư@0 Phố_Chân_Cầm@-90
+
+# ── motorbikes on the walks ──
+bikes 26-34 4.3 88 step=.74 p=.5
+bikes 40-70 4.2 88 step=.74 p=.5
+bikes 81-96 4.2 88 step=.74 p=.5
+bikes 107-127 4.2 88 step=.74 p=.65
+bikes 130-160 4.2 88 step=.74 p=.5
+bikes 166-184 4.2 88 step=.74 p=.65
+bikes 190-232 4.2 88 step=.74 p=.5
+bikes 34-47 -4.3 -88 step=.74 p=.6
+bikes 56-61 -4.3 -88 step=.74 p=.6
+bikes 70-88 -4.3 -88 step=.74 p=.45
+bikes 95-128 -4.3 -88 step=.74 p=.75
+bikes 134-178 -4.3 -88 step=.74 p=.55
+bikes 192-233 -4.3 -88 step=.74 p=.6

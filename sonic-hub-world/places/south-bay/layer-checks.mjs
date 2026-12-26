@@ -56,6 +56,7 @@ ok('each building a row takes away is one building of the tiles, everything it a
 /* ── on the page ── */
 const browser = await launch();
 const { page, logs } = await openPage(browser, { width: 640, height: 400, mobile: false, place: 'south-bay', query: '?at=2015-08-20T23:00&to=att&spot=cua-toa-nha' });
+const first = await page.evaluate(() => window.__world.site('att-imperial').shown());                // (as the page opens, before any date is asked for: what stands there is the date's from the first)
 const at = (x, z, when) => page.evaluate(async ([x, z, when]) => {
   const W = window.__world, wait = ms => new Promise(f => setTimeout(f, ms)); if (when) W.setWhen(when); W.from([x, 40, z + 60], [x, 0, z]);
   const there = [], seen = () => W.scene().getObjectByName('tiles').children.some(c => c.name === `tile ${Math.floor(x / 500)} ${Math.floor(z / 500)}`);
@@ -91,6 +92,7 @@ for (const g of gone) {
   // the ground before the two towers (att.js) and the words over the parking structure's mouths (garage.js), by the date
   const S = await page.evaluate(() => { const W = window.__world, out = {}; for (const d of ['2015-08-20', '2019-05-10', '2019-10-10', '2021-02-10', '2022-06-10']) { W.setWhen(d); const g = W.scene().getObjectByName('garage signs of the date'); out[d] = [W.site('att-imperial').shown(), g ? g.children.filter(c => c.visible).map(c => c.name).join() : '?']; } return out; });
   const want = { '2015-08-20': '', '2019-05-10': 'site frame', '2019-10-10': 'site sheathed', '2021-02-10': 'done named young', '2022-06-10': 'done named grown' };
+  ok('and so it is as the page opens on a day of 2015: nothing of the later years stands before the towers', first === '', first || 'nothing');
   ok('the ground before the two towers is the one of the date: a building site in 2019, its frame bare in May and sheathed in October, finished in 2021, the trees grown in 2022, none of it in 2015; the garage\'s words with it', Object.entries(want).every(([d, w]) => S[d][0] === w && S[d][1] === (d < '2020-06' ? 'garage bars' : 'garage signs')), JSON.stringify(S));
 }
 ok('no errors, no tile failed', logs.length === 0 && (await page.evaluate(() => window.__world.tiles().failed)) === 0, logs.slice(0, 3).join(' | '));
