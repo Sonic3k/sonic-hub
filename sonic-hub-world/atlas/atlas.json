@@ -463,7 +463,7 @@
      "short": "Tea Station",
      "address": "1610 W Redondo Beach Blvd, Gardena",
      "kind": "quán trà",
-     "level": 2,
+     "level": 3,
      "site": null,
      "at": [
       33.88874,
@@ -480,16 +480,18 @@
       {
        "from": "2019-12-28",
        "to": "2019-12-28",
-       "what": "ghé quán"
+       "what": "uống trà buổi tối"
       },
       {
        "from": "2020-02-09",
        "to": "2020-02-09",
-       "what": "ghé quán"
+       "what": "uống trà buổi tối"
       }
      ],
      "spots": [],
-     "inside": []
+     "inside": [
+      { "scene": "tea-station-gardena", "name": "Chỗ ngồi trong quán", "from": "2019-12-28", "to": "2019-12-28", "door": null, "out": null, "guess": "cửa: theo Street View; bên trong chỉ có những gì một tấm ảnh nhìn thấy; bàn hôm 9/2/2020 chưa dựng" }
+     ]
     },
     {
      "id": "douglas-st-el-segundo",
@@ -529,7 +531,7 @@
      "short": "KyoDong",
      "address": "15410 S Western Ave, Gardena",
      "kind": "quán ăn",
-     "level": 2,
+     "level": 3,
      "site": null,
      "at": [
       33.89131,
@@ -542,16 +544,18 @@
       {
        "from": "2021-05-02",
        "to": "2021-05-02",
-       "what": "ghé quán"
+       "what": "ăn cơm hộp buổi chiều"
       },
       {
        "from": "2021-05-27",
        "to": "2021-05-27",
-       "what": "ghé quán"
+       "what": "ăn mì tương đen buổi tối"
       }
      ],
      "spots": [],
-     "inside": []
+     "inside": [
+      { "scene": "kyodong-gardena", "name": "Khay ăn trên bàn", "from": "2021-05-02", "to": "2021-05-27", "door": null, "out": null, "guess": "cửa: theo Street View; ảnh chỉ thấy khay ăn nên phòng ăn không dựng" }
+     ]
     },
     {
      "id": "shin-sen-gumi-yakitori",
@@ -560,7 +564,7 @@
      "short": "Shin-Sen-Gumi Yakitori",
      "address": "18517 S Western Ave, Gardena",
      "kind": "quán ăn",
-     "level": 2,
+     "level": 3,
      "site": null,
      "at": [
       33.86307,
@@ -573,11 +577,13 @@
       {
        "from": "2021-05-06",
        "to": "2021-05-06",
-       "what": "ghé quán"
+       "what": "ăn trưa"
       }
      ],
      "spots": [],
-     "inside": []
+     "inside": [
+      { "scene": "shin-sen-gumi-yakitori", "name": "Bàn ngoài trời", "from": "2021-05-06", "to": "2021-05-06", "door": null, "out": null, "guess": "cửa: theo Street View; bàn đặt chỗ nào ngoài quán thì không ảnh nào cho biết" }
+     ]
     },
     {
      "id": "tofu-village-gardena",
@@ -586,7 +592,7 @@
      "short": "Tofu Village",
      "address": "15128 S Western Ave, Gardena",
      "kind": "quán ăn",
-     "level": 2,
+     "level": 3,
      "site": null,
      "at": [
       33.89361,
@@ -599,11 +605,13 @@
       {
        "from": "2021-05-10",
        "to": "2021-05-10",
-       "what": "ghé quán"
+       "what": "ăn trưa"
       }
      ],
      "spots": [],
-     "inside": []
+     "inside": [
+      { "scene": "tofu-village-gardena", "name": "Chỗ ngồi trong quán", "from": "2021-05-10", "to": "2021-05-10", "door": null, "out": null, "guess": "cửa là đoán; bên trong chỉ có những gì hai tấm ảnh nhìn thấy" }
+     ]
     },
     {
      "id": "ranch99-gardena",
@@ -681,7 +689,7 @@
      "short": "Gong Cha",
      "address": "18203 S Western Ave, Gardena",
      "kind": "quán trà",
-     "level": 2,
+     "level": 3,
      "site": null,
      "at": [
       33.86527,
@@ -694,11 +702,13 @@
       {
        "from": "2022-04-05",
        "to": "2022-04-05",
-       "what": "ghé quán"
+       "what": "ghé quán lúc nắng chiều"
       }
      ],
      "spots": [],
-     "inside": []
+     "inside": [
+      { "scene": "gong-cha-gardena", "name": "Trong quán", "from": "2022-04-05", "to": "2022-04-05", "door": null, "out": null, "guess": "cửa: theo Street View; bên trong dựng từ hai tấm ảnh, mặt trước quán suy từ bóng nắng trên sàn" }
+     ]
     },
     {
      "id": "rb-tea-gardena",
@@ -707,7 +717,7 @@
      "short": "R&B Tea",
      "address": "1847 W Redondo Beach Blvd, Gardena",
      "kind": "quán trà",
-     "level": 2,
+     "level": 3,
      "site": null,
      "at": [
       33.88831,
@@ -720,11 +730,13 @@
       {
        "from": "2022-04-06",
        "to": "2022-04-06",
-       "what": "ghé quán"
+       "what": "ghé quán buổi trưa"
       }
      ],
      "spots": [],
-     "inside": []
+     "inside": [
+      { "scene": "rb-tea-gardena", "name": "Trong quán", "from": "2022-04-06", "to": "2022-04-06", "door": null, "out": null, "guess": "cửa: theo Street View; bên trong dựng từ hai tấm ảnh, phía sau lưng chỗ đứng chụp thì ảnh không thấy" }
+     ]
     },
     {
      "id": "shin-sen-gumi-gardena",
@@ -733,7 +745,7 @@
      "short": "Shin-Sen-Gumi",
      "address": "2015 W Redondo Beach Blvd, Gardena",
      "kind": "quán ăn",
-     "level": 2,
+     "level": 3,
      "site": null,
      "at": [
       33.88719,
@@ -746,11 +758,13 @@
       {
        "from": "2022-04-11",
        "to": "2022-04-11",
-       "what": "ghé quán"
+       "what": "ăn ramen buổi tối"
       }
      ],
      "spots": [],
-     "inside": []
+     "inside": [
+      { "scene": "shin-sen-gumi-gardena", "name": "Chỗ ngồi trong quán", "from": "2022-04-11", "to": "2022-04-11", "door": null, "out": null, "guess": "cửa: theo Street View; bên trong chỉ có những gì hai tấm ảnh nhìn thấy" }
+     ]
     },
     {
      "id": "lees-tofu-gardena",
@@ -759,7 +773,7 @@
      "short": "Lee's Tofu",
      "address": "1743 W Redondo Beach Blvd, Gardena",
      "kind": "quán ăn",
-     "level": 2,
+     "level": 3,
      "site": null,
      "at": [
       33.88888,
@@ -772,11 +786,13 @@
       {
        "from": "2022-04-17",
        "to": "2022-04-17",
-       "what": "ghé quán"
+       "what": "ăn tối"
       }
      ],
      "spots": [],
-     "inside": []
+     "inside": [
+      { "scene": "lees-tofu-gardena", "name": "Bàn ăn trong quán", "from": "2022-04-17", "to": "2022-04-17", "door": null, "out": null, "guess": "cửa: theo Street View; ảnh chỉ nhìn xuống bàn nên phòng ăn không dựng" }
+     ]
     },
     {
      "id": "black-angus-torrance",
@@ -785,7 +801,7 @@
      "short": "Black Angus",
      "address": "3405 W Carson St, Torrance",
      "kind": "quán ăn",
-     "level": 2,
+     "level": 3,
      "site": null,
      "at": [
       33.83168,
@@ -801,11 +817,13 @@
       {
        "from": "2022-05-28",
        "to": "2022-05-28",
-       "what": "ghé quán"
+       "what": "ăn bít tết buổi tối"
       }
      ],
      "spots": [],
-     "inside": []
+     "inside": [
+      { "scene": "black-angus-torrance", "name": "Chỗ ngồi trong quán", "from": "2022-05-28", "to": "2022-05-28", "door": null, "out": null, "guess": "không ảnh nào chụp cửa quán: chấm sáng ở mặt nhà phía Madrona Ave là đoán" }
+     ]
     },
     {
      "id": "momo-paradise-torrance",
@@ -814,7 +832,7 @@
      "short": "Mo-Mo-Paradise",
      "address": "21641 S Western Ave, Torrance",
      "kind": "quán ăn",
-     "level": 2,
+     "level": 3,
      "site": null,
      "at": [
       33.83207,
@@ -827,11 +845,13 @@
       {
        "from": "2022-08-21",
        "to": "2022-08-21",
-       "what": "ghé quán"
+       "what": "ăn lẩu buổi trưa"
       }
      ],
      "spots": [],
-     "inside": []
+     "inside": [
+      { "scene": "momo-paradise-torrance", "name": "Bàn lẩu và quầy nước", "from": "2022-08-21", "to": "2022-08-21", "door": null, "out": null, "guess": "cửa: theo Street View; quầy nước nằm phía nào so với bàn thì không ảnh nào cho biết" }
+     ]
     },
     {
       "id": "gardena-2112", "region": "south-bay", "name": "2112 W 157th St, Gardena", "short": "2112 W 157th St", "address": "Gardena",

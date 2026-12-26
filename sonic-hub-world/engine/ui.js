@@ -111,6 +111,7 @@ export function setupUI(place, api) {
     if (state.cardId) showCard(state.cardId);
   }
   for (const h of hours) $('h-' + h.id).addEventListener('click', () => setHour(h.id));
+  if (PH && PH.every(p => p.hours && p.hours.length === 1)) $('hours').hidden = true;   // (each phase at an hour of its own: the phase's button says it all)
 
   // look: how the place is drawn (engine/look.js). The first of the list is the plain way.
   const looks = api.looks || [], lk = $('looks'), lid = l => 'l-' + (l.id || 'plain');
