@@ -1,6 +1,231 @@
 # Phố Cửa Bắc, front by front, from Phan Đình Phùng north to Yên Phụ. s: metres along the street's middle from its south end.
-# (the school on the east side, s 12 to 146, is a building of its own, with its wall on the street: buildings/truong-phan-dinh-phung)
+# (the school on the east side, s 22 to 146, is a building of its own, with its wall on the street: buildings/truong-phan-dinh-phung)
+# Under and before the fronts: from 17 all-round pictures of 12/2022 taken from the saddle, set by the two kerbs they show, 17 of 9/2025 from both walks as far as Nguyễn Trường Tộ, and eight of 10/2014, which say how it was nearest to the time the city stands in: small ochre six-sided blocks, a white line in
+# the middle and none at the edges, poles of concrete, trees thinner than now. Their places were wrong by up to 25 m along the street and by 5 across (the saddle's lag behind: most where it ran fastest, 7 to 10 m before a red light); tied to each other by trunks and posts that two of them show, to the school's gate
+# (s 83 to 89), the corner of its main building, the lanes between the map's houses and the crossings. Along the street good to a metre or two as far as Phạm Hồng Thái, to five beyond; across it to 0.3 m from kerb to kerb, but where the roadway lies between the houses only to a metre or two: the map has the school's wall
+# nearer to its own middle line toward the north than any picture does (the walk there is 3.2 m wide here, 4 in truth), and north of Quán Thánh its houses 12 to 14 m from each other where the pictures have 16.
+lay road 21:-3:4.7 26:-3.25:4.45 33:-3.55:4.15 42:-3.85:3.85 54:-4.15:3.55 75:-4.45:3.25 86:-4.65:3.05 98:-4.85:2.85 120:-5.2:2.5 146:-5.55:2.15 165:-5.45:2.25 185:-5.05:2.65 193:-4.75:2.95 207:-4.05:3.65 215:-3.65:4.05 240:-3.45:4.25 300:-3.45:4.25 424:-3.45:4.25 560:-3.45:4.25 682:-3.45:4.25
+lay walk front 21 682
+mouth left 194.7-205.2 195.9-203.9 to=22 r=5
+mouth right 194.7-205.2 195.9-203.9 to=22 r=5
+mouth left 307-314.8 307.7-314.1 to=20 r=4
+mouth right 307-314.8 307.7-314.1 to=20 r=4
+mouth left 114.2-118.8 to=24 r=.8 alley
+mouth right 264.3-268.7 to=26 r=1 alley
+mouth left 266.6-271.6 to=26 r=1.6
+mouth right 424.4-431 421.2-427.8 to=22 r=5
+mouth left 428-435.6 430.6-437.8 to=22 r=4
+mouth right 557.5-564.3 547.7-554.5 to=22 r=4
+mouth left 562.4-572.4 584.7-594.7 to=22 r=4
+mouth right 476.4-481.6 to=13 r=.8 alley
+# the map's way, moved to where the roadway is
+move 22.2:0 22.2:.79
+move 60.3:0 60.3:-.39
+move 85.9:0 85.9:-.8
+move 146.7:0 146.7:-1.7
+move 189.1:0 189.1:-1.05
+# before the two towers, from 2013 on: slabs of pale granite, and a lawn behind a kerb of granite with a hedge on it
+area 2013- slabs 435.2:4.27 549:4.27 549:10.55 429.9:10.55 430.3:8.4 430.9:6.8 432:5.45 433.5:4.58
+area 2013- lawn 443:9.9 475.6:9.9 475.6:21 443:21
+area 2013- lawn 482.4:9.9 548:9.9 548:21 482.4:21
+# the ground before the new school beyond, opened in 9/2014: ochre slabs with crosses of dark ones
+area 2014- ochre 147:2.18 156:2.22 165:2.27 177:2.51 185:2.67 190.5:2.88 190.5:6.6 177.5:6.6 177.4:7.7 147:7.7
+area 2014- slate 148.65:4.65 150.15:4.65 150.15:5.09 148.65:5.09
+area 2014- slate 149.18:4.12 149.62:4.12 149.62:5.62 149.18:5.62
+area 2014- slate 151.8:4.66 153.3:4.66 153.3:5.1 151.8:5.1
+area 2014- slate 152.33:4.13 152.77:4.13 152.77:5.63 152.33:5.63
+area 2014- slate 154.95:4.68 156.45:4.68 156.45:5.12 154.95:5.12
+area 2014- slate 155.48:4.15 155.92:4.15 155.92:5.65 155.48:5.65
+area 2014- slate 158.1:4.7 159.6:4.7 159.6:5.14 158.1:5.14
+area 2014- slate 158.63:4.17 159.07:4.17 159.07:5.67 158.63:5.67
+area 2014- slate 161.25:4.71 162.75:4.71 162.75:5.15 161.25:5.15
+area 2014- slate 161.78:4.18 162.22:4.18 162.22:5.68 161.78:5.68
+area 2014- slate 164.4:4.73 165.9:4.73 165.9:5.17 164.4:5.17
+area 2014- slate 164.93:4.2 165.37:4.2 165.37:5.7 164.93:5.7
+area 2014- slate 167.55:4.8 169.05:4.8 169.05:5.24 167.55:5.24
+area 2014- slate 168.08:4.27 168.52:4.27 168.52:5.77 168.08:5.77
+area 2014- slate 170.7:4.86 172.2:4.86 172.2:5.3 170.7:5.3
+area 2014- slate 171.23:4.33 171.67:4.33 171.67:5.83 171.23:5.83
+area 2014- slate 173.85:4.92 175.35:4.92 175.35:5.36 173.85:5.36
+area 2014- slate 174.38:4.39 174.82:4.39 174.82:5.89 174.38:5.89
+area 2014- slate 177:4.64 178.5:4.64 178.5:5.08 177:5.08
+area 2014- slate 177.53:4.11 177.97:4.11 177.97:5.61 177.53:5.61
+area 2014- slate 180.15:4.7 181.65:4.7 181.65:5.14 180.15:5.14
+area 2014- slate 180.68:4.17 181.12:4.17 181.12:5.67 180.68:5.67
+area 2014- slate 183.3:4.76 184.8:4.76 184.8:5.2 183.3:5.2
+area 2014- slate 183.83:4.23 184.27:4.23 184.27:5.73 183.83:5.73
+area 2014- slate 186.45:4.86 187.95:4.86 187.95:5.3 186.45:5.3
+area 2014- slate 186.98:4.33 187.42:4.33 187.42:5.83 186.98:5.83
+# lines as in 10/2014
+line dash .13 24:.7 33:.3 42:0 54:-.3 75:-.6 86:-.8 98:-1 120:-1.35 146:-1.7 166:-1.58
+line solid .14 168:-1.54 185:-1.2 189.2:-1.04
+line solid .3 189.2:-1 189.24:2.45
+zebra 191.2-194 -4.44:2.56
+zebra 206.4-209.4 -3.65:3.35
+line solid .3 210.8:-3.5 210.84:-.05
+line solid .14 210.8:-.01 215:.2 228:.3
+line dash .13 231:.33 240:.4 278:.4
+line solid .14 280:.4 295.8:.4
+line solid .3 295.8:.45 295.84:3.9
+zebra 297-300.4 -3.1:3.9
+zebra 319.8-323.4 -3.1:3.9
+line solid .3 326.4:-3.1 326.44:.35
+line solid .14 326.4:.4 342:.4
+line dash .13 345:.4 404:.4
+line solid .14 406:.4 421:.4
+line dash .13 440:.4 553:.4
+line dash .13 580:.4 666:.4
+zebra 417.6-420.8 -3.1:3.9
+zebra 438.4-441.6 -3.1:3.9
+bare 186:-12 214:-12 214:12 186:12
+bare 292:-12 330:-12 330:12 292:12
+bare 414:-12 446:-12 446:12 414:12
+bare 536:-12 590:-12 590:12 536:12
+# poles of concrete (10/2014 and 1/2017: 59, 63, 158, 191, 292, 301, 320 on the right, 56, 69, 280, 316 on the left; the others by their spacing), lamps where they stand now
+poles 26:5.1 62.7:4.18 94:3.67 128.8:3.13 158.4:2.97 190.9:3.42
+poles 28:-4.09 56.3:-4.93 68.9:-5.11 96.8:-5.68 135.7:-6.26 166:-6.18 192.4:-5.72
+poles 213:-4.7 246.6:-4.4 280.2:-4.4 300.6:-7.5 316.4:-5.5 343:-4.4 372:-4.4 401:-4.4 438:-6.2 470:-4.4 500:-4.4 531:-4.4 560:-4.4 598:-4.4 630:-4.4 662:-4.4
+poles 291.9:5.1 300.9:5.5 320.2:5.1 350:5.1 381:5.1 420.6:6.6
+lamps arm 20.2:5.59 57.6:4.25 90.6:3.72 124.4:3.19 152.6:3.03 189.2:3.56 230.4:4.92 272.5:5.1 296:5 328:5 363:5.1 399.6:5.1 438.4:5.8 470:5.1 498:5.1 527:5.1 560:5.8 592:5.1 624:5.1 655:5.1
+thing cab1 70.6:4.46:180 182.8:3.71:180 178.2:5.96:180 171.9:-6.56:0 90.6:-5.68:0 237.4:5.98:180 301.6:6.7:180 277.2:-4.4:0 214.8:-5.01:0 616.4:6:180
+trans 94.6:-5.95 97.4:-5.98
+thing xing 188.7:3.74:180 207.6:-5.77:0 297.6:5.1:180 321.7:5:180 323.2:-4.2:0 297.7:-4.3:0
+thing noentry 185.5:3.6:180 218.7:-4.68:0
+thing bin 48:6.45:180 108.6:-6.17:0 258:5.8:180 456:5.4:180 508:5.4:180
+thing busstop 284.2:-4.8:0
+names 192.2:4.06 Phố_Cửa_Bắc@0 Phố_Quán_Thánh@90
+names 302.2:-6.7 Phố_Cửa_Bắc@0 Phố_Nguyễn_Trường_Tộ@90
+names 314.8:6.8 Phố_Cửa_Bắc@0 Phố_Nguyễn_Trường_Tộ@90
+names 269.6:5.1 Ngõ_Yên_Thành@90
+names 433.6:8.8 Phố_Cửa_Bắc@0 Phố_Phạm_Hồng_Thái@90
+names 438.8:-5.8 Phố_Cửa_Bắc@0
+# where people sit and what is parked: as the pictures of 2014 have it, thinned
+thing s_tea 26.6:6.87:180 176:-7.98:0 188.2:-7.58:0 300:-7:0 271.6:7:180 318.8:6.8:180 319.4:-5.8:0
+thing tea 25.4:6.63:180 58:-6.56:0 59.6:-6.78:0 175:-7.6:0 187.2:-7.22:0 299:-6.4:0 301.2:-6.6:0 270.6:6.8:180 320:-5.5:0 364.6:-6:0 394:-5.8:0
+thing parasol 26:6.8:0 187.6:-7.5:0 336.8:-6:0 320:-5.8:0
+thing ptable 61:-6.8:0 152.4:-7.97:0 255:6.8:180 296:6.8:180 318:7.2:180
+thing barber 330.4:7.8:180
+thing pitc 317.6:5.5:0
+thing pump 303.4:-8.8:0
+bikes 30-56 6.27 88 step=0.8 p=0.35
+bikes 74-82 5.25 88 step=0.72 p=0.8
+bikes 90-112 4.85 88 step=0.76 p=0.5
+bikes 126-144 4.15 88 step=0.8 p=0.35
+bikes 178-190 5.38 88 step=0.8 p=0.2
+bikes 226-250 6.78 88 step=0.74 p=0.6
+bikes 252-262 6.8 88 step=0.74 p=0.6
+bikes 273-295 6.8 88 step=0.74 p=0.6
+bikes 323-329 6.8 88 step=0.74 p=0.7
+bikes 334-366 6.8 88 step=0.74 p=0.6
+bikes 379-418 7 88 step=0.74 p=0.4
+bikes 486-496 7.3 92 step=0.72 p=0.7
+bikes 531-540 7.3 92 step=0.72 p=0.6
+bikes 34-54 -6.05 268 step=0.74 p=0.6
+bikes 62-96 -6.87 268 step=0.74 p=0.6
+bikes 98-113 -7.42 268 step=0.74 p=0.6
+bikes 120-150 -7.85 268 step=0.74 p=0.6
+bikes 217-226 -5.55 268 step=0.76 p=0.6
+bikes 238-256 -6.8 268 step=0.76 p=0.5
+bikes 274-298 -6.6 268 step=0.74 p=0.75
+bikes 323-344 -5.5 268 step=0.74 p=0.6
+bikes 346-374 -6 268 step=0.74 p=0.6
+bikes 377-402 -6 268 step=0.74 p=0.6
+bikes 441-480 -5.8 268 step=0.74 p=0.6
+bikes 484-514 -5.8 268 step=0.74 p=0.6
+bikes 520-556 -5.8 268 step=0.74 p=0.6
+bikes 592-646 -5.8 268 step=0.74 p=0.45
+cars 90-104 5.02 0 step=6.2 p=0.5
+cars 130-142 4.13 0 step=6.2 p=0.5
+cars 212-224 6.42 0 step=6.2 p=0.5
+cars 272-290 -2.1 0 step=6 p=0.5
+cars 404-416 -6 0 step=6 p=0.5
+felled 14-682 -9.4:9.6
 side west 8
+front 22:7.7 33:7.8 60:8.1 84.5:8.3 102:8.5 114.2:8.6 126:8.7 144:8.8 156:8.9 173:8.7 190:8.4 206.6:8.2 207.6:6.9 219:6.6 223.4:7.4 228:8.2 243:9.2 257:10.2 266.4:10.6 271.8:9.2 280.6:9.2 283:8.6 303:8.4 316:8.2 345:8.2 376:8.6 402:8.2 476:8 714:8
+# (what stands now between Yên Ninh's side and the crossing was read off 12/2022, 9/2025 and 10/2014; the rest off 2014 and 2017)
+tree 32.9 bang-lang 8.6 @5.8
+tree 39.6 bang-lang 7.6 @4.82
+tree 48.6 bang-lang 4.2 @5.76
+tree 59.2 sau 10.4 @5.17
+tree 66 bang-lang 8.2 @5.32
+tree 77.1 bang-lang 5.2 @5.44
+tree 84 phuong 6.6 @5.76
+tree 87 phuong 6 @5.42
+tree 100.2 sau 8 @5.94
+tree 107.8 sau 9 @6.16
+tree 112.4 bang-lang 7.6 @6.23
+tree 123.4 phuong 7.4 @6.3
+tree 131 sau 8.6 @6.5
+tree 134 bang-lang 7.4 @6.74
+tree 145 bang-lang 7.6 @6.69
+tree 157.4 da 11 @8.04
+tree 174.8 phuong 9.4 @7.8
+tree 181.1 phuong 9.6 @7.88
+tree 187 bang-lang 6.4 @8.12
+tree 190.4 phuong 8.4 @7
+tree 217 sau 11.4 @4.88
+tree 237.9 bang-lang 8.4 @4.82
+tree 241.6 bang-lang 7.6 @4.6
+tree 249.4 sau 9.6 @4.7
+tree 260.4 sau 9.4 @6.2
+tree 277.8 bang-lang 7.8 @4.4
+tree 282.1 bang-lang 8.2 @4.5
+tree 287.3 sau 12.2 @5
+tree 291.1 bang-lang 8.4 @4.6
+tree 296.4 sau 13 @4.5
+tree 302.3 bang-lang 6.4 @10.8
+tree 322.2 phuong 8.6 @4.3
+tree 334.3 sau 11 @4.5
+tree 346.8 sau 9.4 @4.3
+tree 350.6 bang-lang 7.8 @4.5
+tree 361 sau 11 @4.5
+tree 371 sau 8.8 @4.5
+tree 377.6 bang-lang 9 @4.6
+tree 385 sau 9.6 @4.5
+tree 396.2 sau 12.6 @4.8
+tree 440.4 bang 10.4 @4.8
+tree 445 sau 12 @4.5
+tree 452.6 sau 12.4 @4.5
+tree 457.6 bang-lang 9 @4.4
+tree 462.6 sau 10.6 @4.4
+tree 469.4 sau 10 @4.4
+tree 478 sau 11 @4.4
+tree 486.4 sau 10.4 @4.4
+tree 497.8 sau 11.6 @4.4
+tree 503.6 sau 12.4 @4.4
+tree 510 sau 12.8 @4.4
+tree 527.6 bang-lang 9.6 @4.4
+tree 533.2 xa-cu 14 @4.5
+tree 539.6 sau 12.4 @4.4
+tree 547 sau 11 @4.4
+tree 555 bang-lang 9 @4.4
+tree 596.6 sau 10.6 @4.4
+tree 607 sau 10 @4.4
+tree 613.2 sau 11.4 @4.4
+tree 627.6 sau 12 @4.4
+tree 634 sau 11.6 @4.4
+tree 641 xa-cu 15 @4.6
+tree 653 sau 11 @4.4
+tree 666 xa-cu 17 @4.8
+clear 88-196 @26
+86.4-90 1/7.4 #c9b58d g_house       u_win         t_hip   r=tin
+90-95.4 0/4   #8f9a72 g_shop        -             t_hip   r=tin
+95.6-102 1/8.2 #b8aa8c g_shop+g_shop u_balus      t_hip   r=clay
+118.8-126 4/17 #e3c78a g_shop+g_glass u_balus     t_parapet
+126-132.4 1/7.2 #a9ab92 g_shop+g_glass u_win      t_hip   r=green
+132.4-138 1/7 #d3cfc2 g_glass       u_board       t_hip   r=tin
+138-144.3 2/10.4 #c9b38c g_shop+g_shop u_balus    t_parapet
+144.3-150 1/6.8 #d6d1c4 g_shop      u_win         t_tin
+150-156.2 3/13.4 #c7ab88 g_shop     u_glass       t_parapet
+# the noodle shop and its neighbour under the old fig, sheds that stand out as far as the kerb leaves room
+158.2-162 0/3.8 #9c9384 g_pho       -             t_hip   @7-13 r=tin b=pho
+162-165 0/3.8 #8b8274 g_shop        -             t_hip   @7-13 r=tin
+164.8-169 2/9.4 #d8b877 h_win       h_win         t_hip   @10-19 r=clay around
+wall 168.8-171.4 w_old #cdbf9f @8.6
+171.4-173 0/3.2 #bfa878 g_house     -             t_flat  @8.4-10.4
+# the old villa at the corner, on two floors, behind a low wall with a railing (its other half, with the shops on Quán Thánh, is in that street's file)
+173-179.4 1/9.8 #cba04c i_win       u_shut        t_hip   @10-21 r=clay around
+wall 173-190.2 w_iron #c4a35a @8.4
 26-34.6    0/3.8  #8f8a82 g_shop+g_pho  -             t_hip   r=tin
 34.6-38    2/10   #d6b860 g_cafe        u_arch        t_neo   b=cafe
 38-41      0/4.6  #8c7a65 g_pho         -             t_hip   r=tin b=pho
@@ -16,15 +241,55 @@ side west 8
 76.2-83    4/15   #c9cbc8 g_shop+g_glass u_balus      t_parapet
 83-86.4    4/15.4 #d9a05a g_glass       u_balus       t_tin
 86.6-93    4/17   #e0c88f i_win         i_win         t_flat  @22-42 around
-94-100.4   4/17   #e3c78a g_shop+g_glass u_balus      t_parapet
-104-108.4  5/21   #d9c394 g_pho         u_balus       t_hip   r=tin b=pho
-108.4-116.6 3/13.6 #b9b8b2 g_lattice+g_cafe u_deco    t_parapet
-wall 116.6-118.8 w_gate #9fb8a0 @8
-keep 119-274
-wall 275-283 w_wall #ddb965 @8
-wall 283-301 w_state #ddb965 @8
-283-301    2/13.4 #e0b256 i_win         i_win         t_hip   @11-22 r=clay around
-keep 302-476
+103.4-107.7 5/21  #d9c394 g_pho         u_balus       t_hip   r=tin b=pho
+107.7-114.2 3/13.6 #b9b8b2 g_lattice+g_cafe u_deco    t_parapet
+# north of Quán Thánh as far as the crossing after next: read off 12/2022, 10/2014 and (the yellow offices and their wall) 1/2017
+207.9-212.6 3/12.6 #d8ccb0 g_shop+g_shop u_board_r,u_win t_tin    @7-15 around
+212.6-215.5 3/13.4 #e2ddd0 g_shop       u_balus       t_parapet
+215.5-219.2 3/14   #b6b2a2 g_shop       u_tin,u_balus,u_balus t_tin
+219.2-223.4 3/13.8 #b7995e g_shop+g_shop u_win       t_parapet
+223.4-227.4 3/12.4 #cbc0a4 g_house+g_roller u_small,u_glass,u_balus t_tin
+# (under scaffolds in 12/2022; what stood there before was not seen: two houses of the street's own sort, a guess)
+227.4-235  1/7.2  #c4b080 g_shop+g_shop u_win         t_hip   r=clay
+235-242.6  2/10.6 #bdb39a g_shop+g_pho  u_bare,u_win  t_hip   r=tin b=pho
+242.6-247.2 8/31  #e4dcc4 g_lattice+g_house u_balus   t_ped
+247.2-252  2/10.4 #d6cdbc g_shop        u_balus       t_tin
+252-256.2  3/14.2 #e6e5df g_shop        u_balus       t_parapet
+256.2-266.3 3/15.4 #d6cdb8 g_glass+g_shop u_glass     t_parapet around b=glass
+# the transformers' house on the lane's other corner, and the wall of the yellow offices with a low roof of sheet behind it
+271.8-280.5 0/4.9 #d9c089 i_plain+i_door -          t_flat  @9.3-15.4 around
+wall 280.5-283 w_wall #ddb965 @8.8
+wall 283-303.4 w_state #ddb965 @8.5
+285.4-297.6 0/3.1 #d8b862 i_plain       -             t_hip   @8.9-12.2 r=tin
+282.8-303  2/13.4 #e0b256 i_win         i_win         t_flat  @12.4-23.4 around
+# the old block of flats at the corner of Nguyễn Trường Tộ, cages and a room of sheet on it, sheds of the noodle shop and others before it
+317.4-332  3/14.8 #d6c18c h_win         u_cage,u_win,u_cage2 t_tin @9.8-22 r=green around
+316.6-322.4 0/3.4 #8c7f6c g_pho         -             t_hip   @6.7-9.7 r=tin b=pho
+322.4-327.4 0/3.4 #7d8a93 g_shop        -             t_hip   @6.9-9.7 r=tin
+327.4-332  0/3.2  #6f7d62 g_shop        -             t_hip   @7-9.7 r=green
+332-336    1/7.4  #dcddd6 g_shop        u_win         t_hip   r=tin
+336-343.6  2/10.6 #e3e6e1 g_glass+g_shop u_win        t_parapet b=glass
+343.6-350.4 3/13.6 #c4908a g_lattice+g_shop u_win     t_parapet
+350.9-355.4 1/6.4 #a39d8c g_shop        u_bare        t_hip   @8.5-20 r=clay around
+# a row of the French time: the first of it with a parapet of balusters and a round window
+356.6-363.2 1/10.2 #d59d5c g_shop+g_pho u_arch        t_neo   b=pho
+363.2-374  1/9    #d8aa60 g_shop+g_cafe+g_shop u_win  t_hip   r=clay b=cafe
+374-377.6  4/18   #a9b5bc g_shop        u_balus       t_tin
+377.6-381  3/14   #e0dacc g_shop        u_arch        t_parapet
+381-391    1/9.2  #dfcf9f g_roller+g_lattice u_balus  t_hip   r=clay
+391-396    2/10   #7c7468 g_cafe        u_bare        t_tin   b=cafe
+396-399.6  3/13   #b7c2c2 g_pho         u_glass       t_parapet b=pho
+399.6-403.5 3/14  #ebede7 g_glass       u_balus       t_ped
+# the corner of Phạm Hồng Thái: on 10/2014 a new house of the state under roof there, before it an old one (not seen: a guess)
+403.5-425.6 1/8.4 #d3b26a i_win         i_win         t_hip   @8.6-20 -2013 r=clay around
+403.5-425.6 3/13.6 #b0a690 b_foot       b_frame       b_top   @9-22 2014-2014 r=bare around
+403.5-425.6 3/13.6 #c0a28b i_win        i_win         t_flat  @9-22 2015- around
+439.4-447.2 3/14.6 #d9d5c4 g_roller+g_house u_balus   t_hip   @7.6-18 r=clay around
+447.2-451.2 3/14 #e3e5e1 g_lattice      u_win         t_parapet
+451.2-459.4 3/13.2 #a3b6cc g_shop+g_glass u_alu       t_parapet b=glass
+459.4-467.6 4/17.6 #d5ae82 g_shop+g_cafe u_iron       t_hip   r=clay b=cafe
+467.6-472.6 3/12.6 #aeb2ac g_glass      u_glass       t_parapet b=glass
+472.6-477 2/10  #c6bfab g_shop         u_win         t_hip   r=tin
 477-489    2/9.4  #cfcabf g_shop+g_shop+g_pho u_win   t_hip   r=clay
 489-497    1/7    #c9b58a g_shop        u_bare        t_hip   r=clay
 497-504    1/7.4  #e6e6e0 g_roller+g_shop u_board     t_parapet
@@ -57,32 +322,127 @@ keep 302-476
 658-677    2/10   #d5a64e g_pho+g_shop+g_shop+g_pho u_board+u_win,u_win t_hip r=clay b=pho
 680.9-690.9 0/4   #c8876f g_pho         -             t_hip     @17.5-25.5 turn=65 r=tin b=pho
 side east 8.8
+front 0:9.4 22:9.8 26:8.8 33:8.3 42:8 54.5:7.6 75:7.5 88:6.7 146.4:5.4 146.6:7.7 177.4:7.7 177.6:6.6 190.6:6.6 206:8.4 250:8.7 345:8.8 436:8.8 437:10.2 549:10.2 550:8.8 714:8.8
+tree 21.6 bang-lang 7.8 @6.42
+tree 31.7 bang-lang 8.6 @5.46
+tree 41 bang-lang 7.4 @4.93
+tree 51 sau 13.6 @4.68
+tree 71.4 bang-lang 5.2 @4.15
+tree 78.4 bang-lang 9.4 @4.54
+tree 88.2 bang-lang 8.6 @4.16
+tree 103.4 sau 11.4 @3.81
+tree 113 bang-lang 9 @3.76
+tree 121.5 bang-lang 9.4 @3.73
+tree 129.7 bang-lang 8.2 @3.72
+tree 137.9 sau 12.6 @3.11
+tree 149.4 bang-lang 9 @3.22
+tree 153.6 bang-lang 8.4 @3.24
+tree 178.8 bang-lang 7.2 @3.48
+tree 186.7 bang-lang 7.4 @3.76
+tree 221.6 bang-lang 7.2 @5.15
+tree 225.3 bang-lang 6.8 @5.18
+tree 239.6 sau 9.8 @5.2
+tree 250.2 sau 10.4 @5.3
+tree 263.2 bang-lang 5.4 @5.4
+tree 270.6 sau 9 @5.6
+tree 274.6 sau 9.6 @5.1
+tree 280.7 bang-lang 8 @5.1
+tree 284.8 bang-lang 7.6 @5.4
+tree 303.1 sau 10 @7
+tree 317.6 sau 11.6 @5.5
+tree 326 sau 9.4 @5.4
+tree 331 sau 10.4 @5.3
+tree 337.8 sau 9 @5.3
+tree 343.8 bang-lang 7.8 @5
+tree 359.8 sau 10 @5.4
+tree 368.4 sau 9.4 @5.3
+tree 375.6 bang-lang 8.4 @5.3
+tree 385 sau 9.4 @5.3
+tree 390.2 bang-lang 8.4 @5.2
+tree 394.2 bang-lang 8.6 @5.2
+tree 401.8 sau 9.4 @5.3
+tree 409 sau 9.2 @5.3
+tree 416.6 sau 9.6 @5.3
+tree 448 sau 9.2 @5.3
+tree 457.4 sau 9.6 @5.3
+tree 467 sau 8.8 @5.3
+tree 488 sau 8.6 @5.3
+tree 499 sau 9.4 @5.3
+tree 518.6 xa-cu 14 @5.3
+tree 535 sau 9.4 @5.3
+tree 540.6 sau 10 @5.3
+tree 548.4 sau 10.4 @5.3
+tree 576 sau 9.4 @5.3
+tree 588 sau 9.8 @5.3
+tree 600 sau 9.6 @5.3
+tree 609.4 sau 9 @5.3
+tree 622 sau 10.4 @5.3
+tree 637.8 sau 10.6 @5.3
+tree 647 sau 9.6 @5.3
+tree 653.6 xa-cu 14 @5.6
+# what stands on the lawn before the towers
+tree 452 sau 9.4 @15 2013-
+tree 459 muong 6.4 @12.8 2013-
+tree 466 sau 10 @16.4 2013-
+tree 485.4 cau-vua 9.6 @12.8 2013-
+tree 489 cau-vua 10.4 @15.6 2013-
+tree 492.6 cau-vua 9.8 @13.2 2013-
+tree 503 co 4.2 @13.4 2013-
+tree 506.4 co 3.8 @15.8 2013-
+tree 526.4 sau 11 @14.2 2013-
+tree 533.6 tung 6.4 @15.8 2013-
+tree 541.6 sau 10.4 @14 2013-
 # the school's wall: seen from afar only, near by the school draws it itself
 clear 4-20 @22
 wall 20-76 w_iron #d9b45c @9.4
 # the school's neighbour, seen over its wall
 134-149    3/14   #dfb55c i_win         i_win         t_hip   @10-60 r=clay around
 # the corner of Quán Thánh: an old school on two sides of a yard until 2012 (its walls on Quán Thánh are in that street's file), cleared on 3/11/2013, the new school in use in 9/2014. The house behind the yard stands since 2004
-wall 150-190 w_wall #d9a94e @9 -2012
+wall 147-190.4 w_wall #d9a94e @6.8 -2012
 152-182    2/11.4 #d9a94e i_gal         i_gal         t_hip   @10.5-18.5 -2012 r=clay around
 182-190.5  2/11.4 #d9a94e i_win         i_win         t_hip   @10.5-48 -2012 r=clay around
 150-160    1/6    #d8bd84 i_win         i_win         t_hip   @24-50 -2003 r=old around
-wall 150-190 w_sheet #5f8f86 @9 h=2.6 2013-2013
-wall 150-190 w_wall #d39a3e @9 h=2.6 2014-
+wall 147-190.4 w_sheet #5f8f86 @6.8 h=2.6 2013-2013
+150.6-156 0/3.2 #d8a24a g_booth       -             t_flat  @7.7-11 2014-
+wall 156.5-177.4 w_iron #35493f @7.8 2014-
+wall 177.6-190.6 w_wall #c99a38 @6.6 h=2.6 2014-
 150-170    2/12   #e3b24e i_win         u_alu         t_hip   @11.5-20 2014- r=clay around
 170-190    4/18.6 #e3b24e i_win         u_alu         t_hip   @11.5-50 2014- r=clay around
 150-160    2/11.5 #d8b066 i_win         i_win         t_hip   @22-45 2004- r=clay around
 150-171    2/11.5 #d8b066 i_win         i_win         t_hip   @46-60 2004-2013 r=clay around
 150-168    2/11.5 #d8b066 i_win         i_win         t_hip   @51.5-62 2014- r=clay around
-keep 246-281
+# north of Quán Thánh (its corner, a hotel on blue columns, is in that street's file): read off 12/2022 and, about Nguyễn Trường Tộ, 10/2014
+226.6-231  5/19.6 #c08a68 g_glass       u_win         t_parapet b=glass
+231-237.6  6/22.6 #e0c49a g_hotel       u_glass,u_balus,u_glass t_parapet b=hotel
+237.6-242.8 5/18.6 #d5d8d9 g_shop       u_iron        t_parapet
+242.8-249.4 5/18  #dfc2a6 g_shop+g_shop u_win         t_parapet
+249.4-254  4/16   #d3ccbf g_shop        u_balus       t_tin
+254-258.4  4/16.6 #dcdad3 g_shop        u_iron        t_parapet
+258.4-264  3/13.4 #e3e3de g_cafe        u_glass       t_parapet around b=cafe
+269-272.6  3/13.6 #8f8a7b g_shop        u_balus       t_hip   around r=tin b=work
+272.6-276.4 3/13.2 #b7b5a9 g_shop       u_board_b,u_win t_parapet
+276.4-282  4/16   #ccc09d g_pho         u_board_g,u_balus t_parapet b=pho
 282-283.3  3/13   #c9b8a4 g_shop        u_balus       t_tin
 283.3-285.5 3/13.4 #a98a68 g_shop       u_balus       t_tin
 285.5-288.2 4/16  #bfe0d4 g_glass       u_cage,u_win  t_parapet
 288.2-293.2 3/12.4 #e3e6e0 g_glass      u_balus       t_hip   b=glass r=tin
 293.2-295.8 5/20  #6f665c g_cafe        u_glass       t_parapet b=cafe
-295.8-298.8 5/19  #d5d8d4 g_hotel       u_win         t_parapet b=hotel
-323.4-332  5/21   #cfd6d2 g_shop+g_pho  u_blue        t_parapet b=pho
-keep 332-394
+295.8-299.4 3/13  #dcdfdd g_pho         u_glass       t_parapet b=pho
+299.4-304.2 2/10.4 #b58b7e g_glass+g_shop u_balus     t_hip   r=clay around b=shop
+316.9-321.6 2/11  #dde0df g_cafe        u_win         t_hip   r=clay around b=cafe
+321.6-328.4 4/17  #cbd2ce g_lattice+g_roller u_win    t_parapet
+328.4-332.6 3/13  #d5d0c3 g_shop        u_board_r,u_win t_parapet
+332.6-337.8 2/9.6 #b7ac96 g_pho         u_win         t_hip   r=tin b=pho
+337.8-342.6 4/16.8 #dbd0ba g_shop       u_iron        t_parapet
+342.6-346.2 4/17.4 #e5e6e3 g_glass      u_balus       t_parapet b=glass
+346.2-350  1/7.4  #dcdfdc g_glass       u_balus       t_hip   r=green b=glass
+350-361    2/10.4 #c6af7a g_glass+g_shop+g_glass u_win t_hip  r=tin b=glass
+361-364.4  1/7    #b68a7f g_pho         u_bare        t_tin   b=pho
+364.4-371  2/10   #d6a54e g_shop+g_house u_board_y,u_win t_parapet
+371-379.2  3/13.4 #d6d1c1 g_shop+g_shop u_board_b,u_balus t_parapet
+379.2-385.4 4/16  #d28c5c g_shop        u_win         t_parapet
+385.4-390.4 4/17  #b4ada1 g_shop        u_cage2       t_tin
+390.4-393.8 2/9   #a79f92 g_shop        u_board_r,u_win t_tin
 395-430    4/19   #e6cf8c g_lattice+u_arch u_balus+u_win t_parapet @9-36 2003- around
 395-430    1/8    #cdb58a g_shop+g_folding+g_roller u_win t_hip -2002 r=clay
 # the power company's plot: an old switchyard behind a long low house until 2002, bare ground on 24/5/2004, a pit on 13/10/2008, the first floors on 9/2/2010, two towers of glass on 19/6/2012 (from the air; how high they were in 2011: a guess)
@@ -97,8 +457,8 @@ wall 436-548 w_sheet #5f86a8 @10 h=2.6 2004-2012
 424-474    26/116 #4f7f86 b_foot        b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_net,b_frame b_top @68-98 2011-2011 r=bare around
 474-512    32/147 #a9bfc9 o_lobby       u_glass       t_parapet @23-75 2012- around
 424-474    28/129 #a9bfc9 o_lobby       u_glass       t_parapet @68-98 2012- around
-wall 444-476 w_hedge #cfcabb @10.5 h=.9 2013-
-wall 482-548 w_hedge #cfcabb @10.5 h=.9 2013-
+wall 443-475.6 w_hedge #cfcabb @9.6 h=.9 2013-
+wall 482.4-548 w_hedge #cfcabb @9.6 h=.9 2013-
 # (along the lane there, Nguyễn Khắc Nhu)
 wall 538-577 w_old #d3b26a @43 turn=-53
 # the pale blue school
