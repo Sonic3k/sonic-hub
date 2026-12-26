@@ -42,7 +42,7 @@ const KEEP = placesOf('ha-noi').flatMap(p => (p.spots || []).filter(s => s.foot)
 const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, SPARE = PHONE ? { reach: 460, nearReach: 26 } : {};
 
 /** the city's files, all of them wanted before a street stands: asked for together, the ones that are read first in front (engine/ahead.js) */
-const FILES = ['index.json', 'kit.json', 'relief.bin', 'ghost.json', 'fronts.json', 'strolls.json', 'drawn.json', 'kit.webp', 'kit-mask.webp', 'kit-night.webp', 'boards.webp', 'ground.webp', 'ground-42.webp', 'kit.bin', 'kit-mats.webp', 'kit-light.webp', 'trees.json', 'trees.bin', 'trees.webp', 'trees-side.webp', 'trees-leaves.webp', 'trees-bark.webp', 'far.bin', 'street.json', 'street-kit.bin', 'street.bin', 'street.webp', 'traffic.json', 'traffic.bin'];
+const FILES = ['index.json', 'kit.json', 'relief.bin', 'ghost.json', 'fronts.json', 'strolls.json', 'drawn.json', 'kit.webp', 'kit-mask.webp', 'kit-night.webp', 'boards.webp', 'ground.webp', 'ground-42.webp', 'ground-43.webp', 'kit.bin', 'kit-mats.webp', 'kit-light.webp', 'trees.json', 'trees.bin', 'trees.webp', 'trees-side.webp', 'trees-leaves.webp', 'trees-bark.webp', 'far.bin', 'street.json', 'street-kit.bin', 'street.bin', 'street.webp', 'traffic.json', 'traffic.bin'];
 
 export const files = () => { const base = filesOf('ha-noi') + 'city/'; return FILES.map(f => base + f); };
 
