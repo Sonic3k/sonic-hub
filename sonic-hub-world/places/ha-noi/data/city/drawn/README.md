@@ -53,6 +53,10 @@ A front is read from its own street, by the metre. At a corner that is not enoug
 
 `python3 make/drawn.py` after any change here, and whenever the squares are packed anew. It says which houses stand in each other or on a roadway.
 
+`upto.json`: whoever brings the ground behind a wall himself (Văn Miếu, Hồ Văn) leaves the strip between that wall and the end of the map's walk to the city: a ring for each, `wide`: how far off it the walk may end, `only`: but within this box, `laid`: boxes in which the strip is
+laid with a sort of tiles of their own (`[x0, z0, x1, z1, sort]`), for the rest it takes the sort of the walk it carries on. `drawn.py` lays it; no set of shapes for it is needed beside the city's (a second pavement beside the first showed: another
+grey, another light, a seam).
+
 ## The five round his home
 
 | file | what | pictures |

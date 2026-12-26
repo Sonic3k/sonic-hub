@@ -3,7 +3,7 @@ Each line there says where along the street a house or a wall stands, what it lo
 Run again whenever the squares are packed anew (tiles.py, pack.py): what is left out goes by its number in its square."""
 import shapely, json, math, os, re, subprocess, sys, collections, statistics, numpy as np; from scipy.spatial import cKDTree; from shapely.geometry import Polygon, LineString, Point, box; from shapely.ops import unary_union; from shapely.prepared import prep; from shapely.strtree import STRtree
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = HERE + '/../drawn/'; ONLY = [a[7:] for a in sys.argv[1:] if a.startswith('--only=')]; ARGS = [a for a in sys.argv[1:] if a[:2] != '--']; OUT = ARGS[0] if ARGS else HERE + '/../../../world/city/drawn.json'; TS = 200; Y0, Y1 = 2000, 2017
-BOXES = ((1050, -2700, 2800, -300), (-1000, -600, 1400, 1400), (2820, 40, 3980, 720))               # the squares round the four streets of the old town's west, round the five of Vạn Bảo's quarter, and round Trần Nhân Tông
+BOXES = ((1050, -2700, 2800, -300), (-1000, -600, 1400, 1400), (2820, 40, 3980, 720), (1801, -199, 2199, -1))               # the squares round the four streets of the old town's west, round the five of Vạn Bảo's quarter, round Trần Nhân Tông, and before Văn Miếu
 RL = dict(right=1, left=-1); MID = json.load(open(SRC + 'middles.json'))                           # (streets whose middle was measured off the pictures themselves, a point every 4 m: middles.json)
 STREETS = {  # file: its name on the map, where it begins, which side is to the right of one's way along it
     'phan-dinh-phung': ('Phố Phan Đình Phùng', (1284, -1580), dict(south=1, north=-1)), 'quan-thanh': ('Phố Quán Thánh', (2521, -2026), dict(north=1, south=-1)), 'cua-bac': ('Phố Cửa Bắc', (1985, -1789), dict(east=1, west=-1)), 'hoang-dieu': ('Đường Hoàng Diệu', None, dict(west=1, east=-1)),
@@ -207,7 +207,8 @@ K = unary_union([*WALKS.values(), ROADS, ALLEYS, *[LAID_[w] for w in ('belt', 'g
 for w in PAVING: PAV[w] = LAID_[w].difference(unary_union([ROADS, ALLEYS, GREEN, LAWN, BELT, SETTS, *PAV.values()]))
 # ── at the corners ──
 # a front is read from its own street; where it would stand in another (on a roadway of the map, or before the building line of another of the four) it ends short of that
-ROAD = [q for q in (Polygon(g['rings'][0], g['rings'][1:]).buffer(0).difference(K) for g in C['ground'] if g['ty'] == 0) if not q.is_empty] + [q for q in getattr(ROADS, 'geoms', [ROADS]) if not q.is_empty]; RT = STRtree(ROAD); LINE = {}
+K = shapely.set_precision(K.buffer(0), 1e-4); off_K = lambda q: q.difference(K) if q.intersects(K) else q                                    # (a tenth of a millimetre: unions of many strips leave edges that cross each other by less than that)
+ROAD = [q for q in (off_K(Polygon(g['rings'][0], g['rings'][1:]).buffer(0)) for g in C['ground'] if g['ty'] == 0) if not q.is_empty] + [q for q in getattr(ROADS, 'geoms', [ROADS]) if not q.is_empty]; RT = STRtree(ROAD); LINE = {}
 for f, st in S.items():
     d = {e['side']: e['front'] - .3 for e in ALL[f] if e['side']}; Q = range(-min(40, int(min([LineString(o.l).distance(Point(st.p(0, 0))) for g, o in S.items() if g != f]))) if f == 'hoang-dieu' else 0, int(st.len), 2); far = lambda s, v: st.p(s, v) if s >= 0 else tuple(p + s * q for p, q in zip(st.p(0, v), st.at(0)[2:])); LINE[f] = Polygon([far(q, d[1]) for q in Q] + [far(q, -d[-1]) for q in reversed(Q)]).buffer(0)
 OWN = {f: laid_('road', [f]).buffer(2.5) for f in LAYS}
@@ -486,6 +487,23 @@ for f, a in walks:
                 c = p.intersection(box(i * TS, j * TS, i * TS + TS, j * TS + TS)); k = f'{i}_{j}'
                 for q in getattr(c, 'geoms', [c]):
                     if q.geom_type == 'Polygon' and q.area > .5 and k in C['n']: laid += q.area; cell(k)['land'].append([PAVED[f], *[cm(list(r.coords)[:-1], k) for r in (q.exterior, *q.interiors)]])
+# … and up to the walls of whoever brings the ground behind them himself (../drawn/upto.json: his ring, how far off it the map's walk may end), laid with what the walk it carries on is laid with (laid: boxes where the page lays that anew, fronts.js: LAID)
+UPTO = [(u, Polygon(np.reshape(u['ring'], (-1, 2))).buffer(0)) for u in json.load(open(SRC + 'upto.json'))]; WG = [(g, p) for g, p in ground if g['ty'] == 1]
+for u, R in UPTO:
+    a = R.buffer(u['wide'], join_style=2).difference(unary_union([R.buffer(-.15), *[q.buffer(.1) for v, q in UPTO if v is not u], *[ground[i][1].buffer(.35 if ground[i][0]['ty'] in (0, 2) else -.05) for i in GT.query(R.buffer(u['wide'] + 1), 'intersects') if ground[i][0]['ty'] != 8]])).difference(unary_union([PH[i] for i in T.query(R.buffer(u['wide']), 'intersects') if i not in gone]).difference(R.buffer(1.5)))
+    if 'only' in u: a = a.intersection(box(*u['only']))
+    for p in polys_of(a.buffer(-.12).buffer(.12, join_style=2).simplify(.03)):
+        by = max(((p.buffer(.6).intersection(q).area, g['own']) for g, q in WG if q.distance(p) < .6), default=None)
+        if p.area < 3 or not by: continue
+        parts = [(p.intersection(box(*b[:4])), b[4]) for b in u.get('laid', [])]; parts.append((p.difference(unary_union([box(*b[:4]) for b in u.get('laid', [])])), by[1]))
+        for r, own in parts:
+            if r.is_empty: continue
+            x0, z0, x1, z1 = r.bounds
+            for i in range(math.floor(x0 / TS), math.floor(x1 / TS) + 1):
+                for j in range(math.floor(z0 / TS), math.floor(z1 / TS) + 1):
+                    k = f'{i}_{j}'
+                    for q in polys_of(r.intersection(box(i * TS, j * TS, i * TS + TS, j * TS + TS))) if k in C['n'] else []:
+                        if q.area > .5: laid += q.area; print(f"  before {u['id']}: {q.area:.0f} m2 of {own} in {k}"); cell(k)['land'].append([own, *[cm(list(c.coords)[:-1], k) for c in (q.exterior, *q.interiors)]])
 for f in S:      # (what was seen to stand at its spot; the corners' posts with the streets' names)
     for e in ALL[f]:
         if e['kind'] in ('quiet', 'bare'):
