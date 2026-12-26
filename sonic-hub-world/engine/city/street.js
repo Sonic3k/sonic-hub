@@ -265,7 +265,7 @@ export async function street(C, base) {
     /* what the map knows */
     const [oP, oA, oX, oL, oH, oB, oM, oQ, oW, oK] = rec.o, [nP, nA, nX, nL, nH, nB, nM] = rec.n, U5 = 0.05; let q = oQ;
     for (let i = oP; i < oP + nP; i++) {
-      const at_ = ashore(D.P[2 * i] * U5, D.P[2 * i + 1] * U5); if (!at_ || (T.posts && T.posts.some(p => Math.hypot(p[0] - at_[0], p[1] - at_[1]) < 42))) { q += D.Pn[i]; continue; } const [x, z] = at_; put('post', x, z, 0.13, 0); lie(3, x, z, 0.142, 0, 0.4, 0.4, 0.5); shut(x, z); const had = [];
+      const at_ = ashore(D.P[2 * i] * U5, D.P[2 * i + 1] * U5); if (!at_ || (T.posted && T.posted.some(p => Math.hypot(p[0] - at_[0], p[1] - at_[1]) < 42))) { q += D.Pn[i]; continue; } const [x, z] = at_; put('post', x, z, 0.13, 0); lie(3, x, z, 0.142, 0, 0.4, 0.4, 0.5); shut(x, z); const had = [];
       for (let k = 0; k < D.Pn[i]; k++, q++) { const h = D.ph[q] * TAU / 256, dx = Math.sin(h), dz = -Math.cos(h), low = had.filter(p => dx * p[0] + dz * p[1] > 0.6).length; had.push([dx, dz]); plate(0, x + dx * 0.42, z + dz * 0.42, 2.42 - 0.43 * low, h - Math.PI / 2, 0.75, 0.40, D.pn[q]); }
     }
     for (let i = oA; i < oA + nA; i++) plate(0, D.A[2 * i] * U5, D.A[2 * i + 1] * U5, D.Ak[i] ? 2.46 : 1.84, D.Ah[i] * TAU / 256 + Math.PI, 0.60, 0.32, D.An[i]);

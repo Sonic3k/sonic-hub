@@ -1,14 +1,14 @@
 /* The landmarks along Phan Đình Phùng, Quán Thánh and Hoàng Diệu: the citadel's north gate, the church of Cửa Bắc, the water tower
    at Hàng Đậu, the front of the Quán Thánh temple, the monument in Bắc Sơn, and the National Assembly behind the dig, with the hall
-   that stood there before it. Shapes and light come from data/city/moc (moc.py says how each was read off its photographs, and from
+   that stood there before it; and Nhà thờ Lớn by the lake of Hoàn Kiếm. Shapes and light come from data/city/moc (moc.py says how each was read off its photographs, and from
    which day a thing is known); here each gets its ground, its place, and what of it stood when.
 
    Outlines: OpenStreetMap, the ways named below, in the region's metres. */
 const place = (x, z, deg) => ({ at: [x, -13.4, z], turn: deg * Math.PI / 180 });
-const site = (id, name, at, reach, ring, glow, stand) => ({ id, name, at, reach, ring: ring.flat(), glow, stand, waited: 160 });
+const site = (id, name, at, reach, ring, glow, stand, more) => ({ id, name, at, reach, ring: ring.flat(), glow, stand, waited: 160, ...more });
 /** a corner of a place's own plan → the region's */
 const lay = ({ at, turn }, pts) => pts.map(([u, v]) => [at[0] + u * Math.cos(turn) + v * Math.sin(turn), at[2] - u * Math.sin(turn) + v * Math.cos(turn)]);
-const BS = place(1908, -1182, 110), QH = place(1745.6, -1230.9, 106.1);
+const BS = place(1908, -1182, 110), QH = place(1745.6, -1230.9, 106.1), NL = place(3240.9, -961.9, 148);
 const round = (x, z, r, n = 16) => Array.from({ length: n }, (_, k) => [x + r * Math.cos(k / n * 2 * Math.PI), z + r * Math.sin(k / n * 2 * Math.PI)]);
 
 export default [
@@ -24,4 +24,6 @@ export default [
   site('dai-liet-si-bac-son', 'Đài tưởng niệm các anh hùng liệt sĩ', [1915, -1180], 320, lay(BS, [[-24.5, -19.5], [24.5, -19.5], [24.5, 22], [27.5, 22], [27.5, 52.2], [-27.5, 52.2], [-27.5, 22], [-24.5, 22]]), ['ls'], BS),
   // ways 695966191, 695966192, 695966197. The hall of Ba Đình, which was pulled down in 2008, stands on 24/5/2004; its ground is an open dig on 22/6/2009 and a pit on 9/2/2010; the new house was begun on 12/10/2009 and opened on 20/10/2014, and is raw up to its round roof on 3/11/2013. How far it had come in 2011 and 2012: a guess
   site('nha-quoc-hoi', 'Nhà Quốc hội', [1746, -1231], 480, lay(QH, [[-51.5, -51.5], [51.5, -51.5], [51.5, 51.5], [-51.5, 51.5]]), [{ set: 'qh-cu', to: '2007-12-31' }, { set: 'qh-xay', from: '2012-01-01', to: '2014-02-28' }, { set: 'qh', from: '2014-03-01' }], QH),
+  // way 28912942 and, in the square, 30 m before the front, the garden with Our Lady (the map's green there, and a picture of 1/2017); the ring takes in the steps, their railing, the gates on either side. The boxes of flowers along the street are there in 1/2017: since when is a guess
+  site('nha-tho-lon', 'Nhà thờ Lớn', [3246, -972], 380, lay(NL, [[-10.5, 2.8], [-10.2, -55.3], [-7.6, -55.4], [-7.1, -60.5], [-3, -65.7], [4.4, -65.3], [7.6, -59.9], [7.8, -54.9], [10.8, -54.8], [10.5, 2.8], [14.2, 2.8], [14.2, 14.4], [5.4, 14.4], [5.4, 30], [4.4, 34.6], [2, 37.2], [-2, 37.2], [-4.2, 34.6], [-5.2, 30], [-5.2, 14.4], [-14.2, 14.4], [-14.2, 2.8]]), ['nl', { set: 'nl-hoa', from: '2014-01-01' }], NL, { shut: [[[-10.4, 0], [10.4, 0], [10.4, 13.7], [-10.4, 13.7]], round(0, 0, 1).map(([x, z]) => [0.1 + x * 4.9, 29.8 + z * 7.4])].map(p => lay(NL, p).flat()) }),
 ];
