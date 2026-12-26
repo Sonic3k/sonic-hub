@@ -1,11 +1,11 @@
 # Phố Nhà Thờ, front by front, from the square before the cathedral (s 4) east to Hàng Trống (s 100). s: metres along the middle of the roadway, which is the dashed line of the pictures; south is the odd side (Chùa Bà Đá), north the even one
 # Read off ten of Google's all-round pictures of 2/2017, a picture every ten metres, looked at in its own page: each front's edges as the angle they are seen at, from two or three pictures, brought to one distance (the walls 9.7 m from the middle on the south side, 10.3 on the north: at those the pictures agree to
 # half a metre). The pictures lie in the map's frame to a metre: the one in the square was solved by the cathedral itself. The map's own houses here stand up to 5 m too far south on the north side; they go. Known: kerbs 10.2 m apart, fronts, floors, colours, the two old figs with their hanging roots, the other trunks,
-# lamps, the two crossings. Guessed: that it was so in 2013 (the figs, the row of pointed arches and the hotel surely; the grey house at 18 stood bare in 2017 and wears here what its neighbours wear; what stood behind the green hoarding at 4 to 7), what lies above the leaves, the hours the parked ones come and go.
+# lamps, the two crossings. The corner of the square (s 0 to 7 north), where people sat over lemon tea, was solved from three pictures together: a low house whose front looks aslant at the cathedral, a walk that bulges round it, two thin trees, a lamp. Guessed: that it was so in 2013 (the figs, the row of pointed arches and the hotel surely; the grey house at 18 stood bare in 2017 and wears here what its neighbours wear; what stood behind the green hoarding at 4 to 7), what lies above the leaves, the hours the parked ones come and go.
 
 # ── the ground ──
-lay road 2.6:-5.1:5.1 98.5:-5.1:5.1
-lay walk front 5.6 97.5
+lay road 6:-5.1:5.1 98.5:-5.1:5.1
+lay walk front 7.4 97.5
 line dash .12 12:0 96:0
 line solid .1 26:-3.4 94:-3.4
 zebra 7.4-10.4 -4.6:4.6
@@ -33,10 +33,11 @@ gate 71.8-73.8 w_gate2 #cbbd9a @9.7
 
 # ── the north side: six houses of one row, two floors under pointed arches; a tall one set on the third ──
 side north 10.3
-front 5.6:10.3 98:10.3
-5.6-10.9    1/7.6  #b8a37c g_shop       u_cage        t_tin     b=cafe
-10.9-15.8   1/8.6  #d5ab52 g_shop       u_arch        t_parapet b=shop
-15.8-21     1/8.6  #dfe3e2 g_glass      u_arch        t_parapet b=silk
+front 7.25:9.5 15.2:9.6 21:10.3 98:10.3
+0.4-7.2     1/7    #d9b56c g_cafe       u_cage        t_flat    ring=4.8:9.9,0.4:13.9,7.2:14.3,7.25:9.5 among b=cafe
+7.25-10.2   1/7.8  #8fae9a g_cafe       u_win         t_tin     @9.5-16 b=cafe
+10.2-15.2   1/8.6  #d5ab52 g_shop       u_arch        t_parapet b=shop
+15.2-21     1/8.6  #dfe3e2 g_glass      u_arch        t_parapet b=silk
 21-26.1     2/13   #d6d4cb g_shop       u_arch,u_win  t_flat    b=silk
 26.1-31     1/8.8  #dad8cf g_cafe       u_arch        t_parapet b=cafe
 31-35.5     1/8.8  #d3d1c9 g_cafe       u_arch        t_parapet b=cafe
@@ -66,6 +67,9 @@ tree 85     loc-vung  7   @5.7
 tree 91     sau       11  @5.9
 tree 96.2   da        10  @6.2
 side north 6.5
+tree -.6     bang      7   @10.8
+tree -2.1    sau       9   @11.9
+tree 7.1     sau       7   @5.9
 tree 17.4   da        14  @7.1
 tree 25     sau       7   @6.2
 tree 32.2   da        15  @7
@@ -82,7 +86,7 @@ round 32.2 -7 1.6
 
 # ── lamps on one arm, by turns on either side ──
 lamps arm 31:5.4 62:5.4 93:5.4
-lamps arm 13.2:-5.4 46.2:-5.4 81.6:-5.4
+lamps arm 10:-6 46.2:-5.4 81.6:-5.4 -1.7:-14.5
 
 # ── what is parked: cars along both kerbs, motorbikes on the walks ──
 cars 28-61 -4.3 0 step=5.6 p=.55
@@ -96,3 +100,5 @@ bikes 11-30 -8.6 -88 step=.74 p=.55
 bikes 35-54 -8 -88 step=.74 p=.6
 bikes 56-63 -8 -88 step=.74 p=.6
 names 5.6:6.6 Phố_Nhà_Thờ@90 Phố_Nhà_Chung@0
+thing cab1 4.2:-6.6:-60
+thing nopark -1.9:-11.6:150

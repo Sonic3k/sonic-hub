@@ -11,7 +11,7 @@ const P = (...h) => h.map(c => { const l = [1, 3, 5].map(i => parseInt(c.slice(i
 export const RULES = {
   // what the trees of a street stand in, where it was seen (Street View, 4 and 6/2017, laid out flat): a shape of the street's kit, and how far from the trunk it reaches (metres)
   pits: { 'Phố Kim Mã': ['pitr', 0.8], 'Phố Vạn Bảo': ['pitb', 0.72], 'Phố Đội Cấn': ['pitb', 0.72], 'Phố Vạn Phúc': ['pitc', 0.58], 'Phố Liễu Giai': ['pitq', 0.65], 'Đường Văn Cao': ['pitq', 0.65], 'Phố Phan Đình Phùng': ['pitg', 1.2, 0.72], 'Đường Hoàng Diệu': ['pitg', 1.2, 0.72], 'Phố Cửa Bắc': ['pitq', 0.65], 'Phố Quán Thánh': ['pitq', 0.65] },
-  unlimed: ['Phố Cửa Bắc', 'Phố Quán Thánh', 'Đường Hoàng Diệu'],                                     // where no tree has its foot whitewashed (9 and 10/2014, 12/2022)
+  unlimed: ['Phố Cửa Bắc', 'Phố Quán Thánh', 'Đường Hoàng Diệu', 'Phố Nhà Thờ', 'Phố Nhà Chung', 'Phố Ấu Triệu', 'Phố Lý Quốc Sư'],     // where no tree has its foot whitewashed (9 and 10/2014, 1 and 2/2017, 12/2022)
   rows: ROWS,
   grounds: { 42: 'ground-42.webp', 43: 'ground-43.webp' },                       // Phan Đình Phùng's walks: red six-sided blocks with lozenges of ochre ones; Cửa Bắc's: small ochre ones (data/city/make/groundhex.py)
   kinds: [
