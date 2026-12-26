@@ -151,6 +151,7 @@ function net(under = () => false) {
   const fits = [e => e.w >= 2.4 && e.k < 3, e => e.w >= 3.6 && e.k < 2, () => true];
   /* streets given to those on foot: the ring of ground closed to wheels, [x, z, …], or null */
   let closed = null; const within = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
+  let stale = false;                                                             // (a square went, or made way for another: what was a dead end beside it need be none any longer, and that is said nowhere but by looking at them all again)
   function prune(E) {
     const Q = E.slice(); while (Q.length) { const e = Q.pop(); if (e.gone) continue; for (let c = 0; c < 3; c++) for (let d = 0; d < 2; d++) { const q = 2 * c + d; if (e.no[q]) continue; const n = d ? e.a : e.b; let ok = fits[c](e) && !e.shut && !(d && e.one); if (ok && !n.open) { ok = false; for (const m of n.arms) if (m.e !== e && !(m.d && m.e.one) && !m.e.no[2 * c + m.d]) { ok = true; break; } } if (!ok) { e.no[q] = 1; for (const m of (d ? e.b : e.a).arms) if (m.e !== e) Q.push(m.e); } } }
   }
@@ -165,13 +166,13 @@ function net(under = () => false) {
       const E = new Set(q.edges); for (const n0 of touched) { const n = root(n0); if (!n.arms.length) continue; n.open = false; for (const a of n.arms) { E.add(a.e); if (n.arms.length === 1) for (const x of [a.x - 1.7, a.x + 1.7]) for (const z of [a.z - 1.7, a.z + 1.7]) if (!squares.has(Math.floor(x / TS) + '_' + Math.floor(z / TS))) n.open = true; } }
       for (let turn = 0; turn < 3; turn++) { let same = true; const N = new Set(); for (const n0 of touched) { const n = root(n0); if (n.arms.length) N.add(n); } for (const n of N) if (!n.into && !n.m) { knit(n); same = false; } if (same) break; for (const n of N) if (!n.into && n.arms.length > 2) gather(n); }
       if (closed) for (const e of q.edges) e.shut = within(closed, e.mx, e.mz);
-      prune([...E]);
+      if (stale) { stale = false; E.clear(); for (const N of squares.values()) for (const e of N.net.edges) { e.no.fill(0); E.add(e); } } prune([...E]);
     },
     /** closes the ground within a ring to all that drives (null: opens it again): what leads only there leads nowhere */
     close(r) { closed = r; const E = []; for (const T of squares.values()) for (const e of T.net.edges) { e.shut = !!r && within(r, e.mx, e.mz); e.no.fill(0); E.push(e); } prune(E); },
     /** is that point on ground closed to wheels */
     closed: (x, z) => !!closed && within(closed, x, z),
-    drop(T) { const q = T.net; if (!q) return; if (squares.get(T.i + '_' + T.j) === T) squares.delete(T.i + '_' + T.j); const at = new Set(); for (const e of q.edges) if (!e.gone) { at.add(e.a); at.add(e.b); off(e); } for (const n of at) if (n.arms.length) { n.open = n.arms.length === 1; knit(n); } T.net = null; for (const [k, r] of rim) if (!root(r.node).arms.length) rim.delete(k); },
+    drop(T) { const q = T.net; if (!q) return; stale = true; if (squares.get(T.i + '_' + T.j) === T) squares.delete(T.i + '_' + T.j); const at = new Set(); for (const e of q.edges) if (!e.gone) { at.add(e.a); at.add(e.b); off(e); } for (const n of at) if (n.arms.length) { n.open = n.arms.length === 1; knit(n); } T.net = null; for (const [k, r] of rim) if (!root(r.node).arms.length) rim.delete(k); },
   };
 }
 
