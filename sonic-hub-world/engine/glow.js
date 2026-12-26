@@ -109,7 +109,7 @@ vec3 glowHere() {
 const F_BODY = `
 {
 #ifdef DAPPLED
-  vec3 gl = glowHere(); if (vWp.y < uFloor || DAPPLED > 1) gl = dappled(gl, vWp, inverseTransformDirection(normalize(vNormal), viewMatrix)); gl = min(gl * uWhite, vec3(uCap));
+  vec3 gl = glowHere(), gd = dappled(gl, vWp, inverseTransformDirection(normalize(vNormal), viewMatrix)); if (vWp.y < uFloor || DAPPLED > 1) gl = gd; gl = min(gl * uWhite, vec3(uCap));
 #else
   vec3 gl = min(glowHere() * uWhite, vec3(uCap));
 #endif

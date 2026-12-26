@@ -47,6 +47,11 @@ def paint():
     h = fbm(512, 512, 40, 40, 21, 4, .6) * .7 + fbm(512, 512, 7, 7, 25, 3) * .6; save('paint_n', normal(h * 3.2, .5), 88); s = 1 - (fbm(512, 512, 3, 3, 31, 5) - .5) * .05; save('paint', np.stack([s * 255] * 3, 2) * .985)
     old = fbm(1024, 1024, 5, 5, 41, 6, .6); d = np.clip((old - .5) * 2.2, -.6, .6); st = noise(1024, 1024, 3, 90, 43); st = np.clip((st - .62) * 2.6, 0, 1) * fbm(1024, 1024, 4, 6, 47, 3); a = 1 - d * .10 - st * .22; save('oldpaint', np.stack([a * 250, a * 250 - st * 8, a * 250 - st * 20], 2)); save('oldpaint_n', normal(cv2.GaussianBlur(old, (0, 0), 1) * 26, .5), 86)
     c = fbm(1024, 1024, 6, 6, 51, 6, .62); f = noise(1024, 1024, 300, 300, 57); a = .80 + (c - .5) * .5 + (f - .5) * .12; save('concrete', np.stack([a * 240, a * 238, a * 232], 2)); save('concrete_n', normal(c * 24 + f * 1.6, .6), 86)
+def yard():
+    """the same cement out of doors, for places/ha-noi/world/concrete.webp (pavements, kerbs, yards, posts): on level ground the clouds of the one above looked like the shade of trees. A third of them, and in their place what is seen from close by: grain and small pits (saved beside it, as concrete_ngoai)"""
+    c = fbm(1024, 1024, 6, 6, 51, 6, .62); f = noise(1024, 1024, 300, 300, 57); m = fbm(1024, 1024, 34, 34, 151, 3, .6); g = noise(1024, 1024, 480, 480, 157); r = np.random.default_rng(9); pit = np.zeros((1024, 1024), np.float32)
+    for _ in range(900): x, y = r.integers(0, 1024, 2); cv2.circle(pit, (int(x), int(y)), int(r.integers(1, 3)), float(r.uniform(.2, 1)), -1, cv2.LINE_AA)
+    a = .80 + (c - .5) * .17 + (m - .5) * .12 + (f - .5) * .12 + (g - .5) * .07 - cv2.GaussianBlur(pit, (0, 0), .8) * .10; a += (.80 + (c - .5) * .5 + (f - .5) * .12).mean() - a.mean(); save('concrete_ngoai', np.stack([a * 240, a * 238, a * 232], 2))      # (as light as it was: the light was traced with that)
 def terracotta(n=2, seed=5, S=1024):
     """the kitchen's floor: fired-clay squares, 0.5 m, dark joints"""
     k, e, r, u, v = tiles(S, S, n, n, 7, seed); f = fbm(S, S, 9, 9, seed, 5, .6); g = noise(S, S, 260, 260, seed + 3); c = mix(hexc('#9a4a2c'), hexc('#bf6a42'), np.clip(f * .9 + (r[..., 0] - .5) * .35 + (g - .5) * .2, 0, 1)); j = np.clip(e / 1.6, 0, 1); c = mix(hexc('#5d4a40'), c, j); save('terracotta', c); save('terracotta_n', normal(np.clip(e, 0, 5) * .9 + f * 3, .5), 88)
@@ -78,4 +83,4 @@ def bamboo():
     for q in (60, 188, 316, 444): im[:, q:q + 4, :3] = hexc('#7d6c58'); im[:, q:q + 4, 3] = 255
     save('bamboo', im)
 if __name__ == '__main__':
-    laminate(); woods(); paint(); terracotta(); walltile('kitchentile', 2, 4, '#e8dfc4', '#f2ead4', '#cfc4a8', 7); walltile('bathtile', 2, 2, '#dfe6e6', '#f0f4f3', '#b9c0be', 8); walltile('whitetile', 2, 4, '#eceae2', '#f6f5ef', '#c9c6bb', 9); cement(); stone(); cloths(); granite(); bamboo(); print(sorted(os.listdir(OUT)))
+    laminate(); woods(); paint(); yard(); terracotta(); walltile('kitchentile', 2, 4, '#e8dfc4', '#f2ead4', '#cfc4a8', 7); walltile('bathtile', 2, 2, '#dfe6e6', '#f0f4f3', '#b9c0be', 8); walltile('whitetile', 2, 4, '#eceae2', '#f6f5ef', '#c9c6bb', 9); cement(); stone(); cloths(); granite(); bamboo(); print(sorted(os.listdir(OUT)))

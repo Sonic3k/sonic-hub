@@ -91,7 +91,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
   /* ── what it all wears ── */
   const V3 = () => ({ value: new THREE.Vector3() }), U = { ...riseUniforms(high), uUp: V3(), uN: V3(), uE: V3(), uS: V3(), uW: V3(), uSunA: V3(), uSunB: V3(), uLamp: V3(), uGlow: { value: 0 }, uWet: { value: 0 }, uDry: { value: 0 }, uWhite: WHITE, uTime: { value: 0 }, tSkin: { value: tSkin }, tNight: { value: tNight }, tBoards: { value: tBoards }, tGround: { value: tGround }, uNear: { value: new Int32Array(4) }, uFade: { value: 1 }, uPlain: { value: Math.max(0, kit.mods.findIndex(m => m.k === 'x')) }, fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1e4 } };
   /* the trees' shade: whoever draws the trees (things.js) says where they stand */
-  const shade = leafShade(suns, (x, z, r, put) => { for (const t of things) if (t.crowns) t.crowns(x, z, r, put); }); Object.assign(U, shade.U);
+  const shade = leafShade(suns, (x, z, r, put) => { for (const t of things) if (t.crowns) t.crowns(x, z, r, put); }, { woods: () => things.find(t => t.casters) || null, which: () => (U.uSunA.value.x > 0 ? 0 : U.uSunB.value.x > 0 ? 1 : -1), rise }); Object.assign(U, shade.U); group.add(shade.beat);
   const farMat = new THREE.ShaderMaterial({ name: 'city far', glslVersion: THREE.GLSL3, fog: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, uniforms: U, vertexShader: V_TOP + /* glsl */`
     in vec4 at; in vec2 pic; in vec4 lit, col, nor; out vec2 vUv; out vec4 vLit; out vec3 vTint, vN, vW; flat out float vLay, vGlow; uniform highp int uNear[4];
     void main() {
@@ -130,7 +130,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
       vec4 l = texture(tLight, (vP.xz / 4.0 + 0.5) / 51.0);
       #ifdef SHADE
       { // under trees: less of the sky, and of the sun only what finds its way through the leaves
-        vec2 s = texture(tShade, vP.xz / 200.0).rg; float g = texture(tGround, vec3(vW.xz / 4.6 + 0.37, 11.0)).r + 0.55 * texture(tGround, vec3(vW.zx / 1.35, 11.0)).r - 0.775, k = smoothstep(0.02, 0.98, s.g + (s.g > 0.985 ? 0.0 : g * 1.5)); l.x *= s.r; l.y *= mix(k, s.g, 0.35); l.z *= mix(1.0, s.r, 0.8);
+        vec2 s = texture(tShade, vP.xz / 200.0).rg; leafRough = 1.0 - s.g; underLeaves(vW, n); leafSun.z = 1.0; l.x *= s.r; l.z *= mix(1.0, s.r, 0.8);
       }
       #else
       underLeaves(vW, n);
