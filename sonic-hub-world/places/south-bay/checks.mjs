@@ -493,7 +493,8 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
    world's ceiling on foot and under a place's inside; in by a door and out again with the hour, the car and the drive
    as they were, the place given back to the card, nothing of the world drawn or stepped meanwhile. ── */
 const FOOT = { pace: 1.75, hurry: 2.6, eye: 1.52, place: { calls: 300, tris: 0.9e6 } };
-const footHelpers = () => {
+const STANDS = Object.fromEntries(ATL.places.filter(p => p.site && p.afoot).map(p => [p.site, p.afoot[0].foot]));      // (a site no drive ends at: where he stands there on foot)
+const footHelpers = STANDS => {
   const W = window.__world, T = {};
   T.key = (code, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code.replace(/^Key/, '').toLowerCase(), bubbles: true }));
   T.at = () => { const a = W.walker().at(); return [a[0], a[1], a[2]]; };
@@ -551,21 +552,22 @@ const footHelpers = () => {
   T.touch = (type, id, x, y) => document.getElementById('scene').dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0 }));
   /** the ground streams in as the world is stepped (a square a step at most): step until the squares round him are all there */
   T.settle = async (reach = 2) => { for (let w = 0; w < 500; w++) { W.step(1 / 60); if (w > 4 && W.settled(reach)) break; await new Promise(f => setTimeout(f, 20)); } W.step(1 / 60); W.draw(); };
-  /** stand somewhere of a walk area: at the end of a drive that ends there, else in the middle of its biggest rectangle (a kerb's piece of walk: its own
+  /** stand somewhere of a walk area: at the end of a drive that ends there, else where the atlas puts him on foot (a spot of its place, `T.stands`), else in the middle of its biggest rectangle (a kerb's piece of walk: its own
       place's drive — Sushi Sumo's and R&B Tea's lie side by side, ten metres apart, and the first drive found by where it ends was the other's) */
   T.arrive = async w => {
     await W.loadAll(); await W.loadZones();
     const own = T.own || (T.own = await fetch(new URL('../world/' + W.place + '/routes.json', location.href)).then(r => r.json()).then(l => new Map(l.map(r => [r.id, `walk-${r.toPlace}-${r.toSpot}`]))));
     const all = W.routes().filter(r => r.park), r = all.find(r => own.get(r.id) === w.id) || all.find(r => T.inArea(w.area, r.park.eye[0], r.park.eye[1], 4));
     if (r) { W.route(r.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
+    else if (T.stands && T.stands[w.id]) { if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); } W.footTo(...T.stands[w.id], -4); }
     else { const a = [...w.area].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0]; if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); } W.footTo((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, 0, -4); }
     await T.settle(); return r ? r.id : null;
   };
-  window.__t = T;
+  T.stands = STANDS; window.__t = T;
 };
 {
   const { page, logs } = await open({ width: 1280, height: 720 }, false);
-  await page.evaluate(footHelpers);
+  await page.evaluate(footHelpers, STANDS);
   const W0 = await page.evaluate(async () => { const W = window.__world; await W.loadAll(); W.go(); W.setHour('sang'); return { walks: W.walks(), doors: W.doors(), hours: [...document.querySelectorAll('#hours button')].map(b => b.id.slice(2)) }; });
   ok('on foot: the world says where he may walk and which doors lead into a place', W0.walks.length > 0 && W0.walks.every(w => w.area.length && w.area.every(a => a[2] >= a[0] && a[3] >= a[1])) && W0.doors.every(d => d.door.length === 3 && d.cua.length === 5),
     `${W0.walks.map(w => `${w.id}: ${w.area.length} rectangle(s), ${w.solids} solid(s)`).join(' · ')}; doors: ${W0.doors.map(d => d.id).join(', ') || 'none'}`);
@@ -931,7 +933,7 @@ const footHelpers = () => {
 /* a telephone, upright and on its side: the left thumb's ring, a card and the buttons keep clear of one another */
 for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its side', { width: 844, height: 390 }]]) {
   const { page, logs } = await open(vp, true);
-  await page.evaluate(footHelpers);
+  await page.evaluate(footHelpers, STANDS);
   const r = await page.evaluate(async () => {
     const W = window.__world, T = window.__t; await W.loadAll(); W.go(); const w = W.walks()[0], d = W.doors().find(x => x.open); if (!w) return null;   // (round 5: a door there in this year)
     await T.arrive(w); const out = { slip: !!T.box('arrive') && document.getElementById('arrive').classList.contains('on'), w: innerWidth, h: innerHeight };
@@ -969,7 +971,7 @@ for (const [name, vp] of [['upright', { width: 390, height: 743 }], ['on its sid
   const rdj = f => JSON.parse(AT_FS.readFileSync(new URL(f, import.meta.url))), ZI = rdj('./world/zones.json'), zi = ZI.find(z => z.id === 'el-segundo'), ZJ = { ...zi, ...rdj('./world/' + zi.file) }, crypto = await import('crypto'), ground = r => { let a = 0; for (let i = 0, n = r.length; i < n; i += 2) a += r[i] * r[(i + 3) % n] - r[(i + 2) % n] * r[i + 1]; return Math.abs(a) / 2; };   // (m² within a ring)
   const { page, logs } = await open({ width: 390, height: 743 }, true, { query: ZONES_AT['el-segundo'] }); page.setDefaultTimeout(0);
   const asked = () => page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name).filter(n => /zones/.test(n)).map(n => n.split('/world/south-bay/')[1]));
-  await page.evaluate(footHelpers); const at0 = await page.evaluate(async () => { const W = window.__world; await window.__t.settle(); const f = W.foot(); return { f, when: W.atlas().when, zones: W.zones().map(z => [z.id, z.loaded]), ride: !document.getElementById('f-ride').hidden && document.getElementById('f-ride').textContent }; }), net0 = await asked();
+  await page.evaluate(footHelpers, STANDS); const at0 = await page.evaluate(async () => { const W = window.__world; await window.__t.settle(); const f = W.foot(); return { f, when: W.atlas().when, zones: W.zones().map(z => [z.id, z.loaded]), ride: !document.getElementById('f-ride').hidden && document.getElementById('f-ride').textContent }; }), net0 = await asked();
   ok('El Segundo 2015: opened at the hotel on foot he stands in its walk zone; of the zones\' ground only this one is fetched', at0.f.zone && at0.f.walk && net0.includes('zones.json') && net0.includes('zones/el-segundo.json') && !net0.includes('zones/anza.json') && at0.zones.every(([id, on]) => on === (id === 'el-segundo')), `fetched: ${net0.join(', ')}`);
   for (const z of ZI) { const fp = crypto.createHash('sha1'); for (const f of z.tile_list) fp.update(Buffer.concat([Buffer.from(f), AT_FS.readFileSync(new URL('./world/tiles/' + f, import.meta.url))])); const g = rdj('./world/' + z.file); ok(`walk zones · ${z.id}: written from the tiles as they are (its fingerprint)`, fp.digest('hex') === g.tiles && g.counts.cells >= Math.floor(ground(z.ring) / 2500), `${z.tile_list.length} tiles, ${g.counts.cells} cells of 50 m on ${(ground(z.ring) / 1e4).toFixed(1)} ha, ${g.counts.buildings} outlines`); }
   await page.evaluate(SWEEP); const xs = ZJ.ring.filter((_, i) => i % 2 === 0), zs = ZJ.ring.filter((_, i) => i % 2), all = linesOf([Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]);
@@ -1861,7 +1863,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   }
   const JUMP = { acc: 3.0, sideJerk: 3.0, secs: 5 }, WORDS = /^(Lái tới|Tới ngay|Tới nơi|Mốc|Sang năm \d{4} ở đó|Vào .+|Ra ngoài|Sang .+)$/;
   const { page, logs } = await open({ width: 390, height: 844 }, true);
-  await page.evaluate(footHelpers);
+  await page.evaluate(footHelpers, STANDS);
   const { insideOnly } = await import('../../engine/atlas.js'), INNER0 = ATL.places.filter(p => p.region === 'south-bay' && insideOnly(p)).map(p => ({ id: p.id, scene: p.inside[0].scene, visits: [p.times[0], p.times[p.times.length - 1]].map(t => t.from) }));   // (its first visit and its last: asked for two days after each)
   const A = await page.evaluate(async inner => {
     const W = window.__world, T = window.__t, out = {}; await W.loadAll();

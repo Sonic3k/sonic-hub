@@ -804,6 +804,19 @@
       }
      ],
      "spots": [],
+     "afoot": [
+      {
+       "id": "truoc-quan",
+       "name": "trước quán",
+       "foot": [
+        7989.0,
+        3766.4,
+        303
+       ],
+       "car": null,
+       "src": "its front and its door look on the street, its car park lies behind the row (Street View of W Redondo Beach Blvd, 3/2022, 7/2022 and 10/2026, looked at on 27/12/2026): on the walk before its steps, where the name and the door are seen"
+      }
+     ],
      "inside": [
       { "scene": "lees-tofu-gardena", "name": "Bàn ăn trong quán", "from": "2022-04-17", "to": "2022-04-17", "door": null, "out": null, "guess": "cửa: theo Street View; ảnh chỉ nhìn xuống bàn nên phòng ăn không dựng" }
      ]
