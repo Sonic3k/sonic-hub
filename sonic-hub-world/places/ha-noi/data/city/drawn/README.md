@@ -5,7 +5,7 @@ them that a picture shows is written down here, one file a street, with the year
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
 
-Quán Thánh and Hoàng Diệu are fronts only: the ground, the kerbs and what stands on the walks are the city's own there. Phan Đình Phùng and Cửa Bắc were that too, and have since been given their ground, trees, lamps and lines (*Phan Đình Phùng* and *Cửa Bắc* below). Trần Nhân Tông along Thống Nhất park came later and has a paragraph of its own at the end. In the five round his
+Hoàng Diệu is fronts only: the ground, the kerbs and what stands on the walks are the city's own there. Phan Đình Phùng, Cửa Bắc and Quán Thánh were that too, and have since been given their ground, trees, lamps and lines (chapters of their own below). Trần Nhân Tông along Thống Nhất park came later and has a paragraph of its own at the end. In the five round his
 home **all of it** is measured: the ground by its sorts, kerbs, mouths of lanes, painted lines, the green in the middle, trees, poles, lamps, signs, where motorbikes and cars stand. They are the pattern for the next streets: see *A street from its pictures* below.
 
 ## What the first four were read from
@@ -52,6 +52,25 @@ lane are those of 2014 and 2017. The city stands in June 2013 when one comes, so
 
 Its blocks are a pavement of their own (`make/groundhex.py`, `ground-43.webp`). The trees here have no whitewash (`rules.js`: `unlimed`): no picture of the street shows any.
 
+## Quán Thánh
+
+The long shopping street behind his school's, from the water tower to the temple at the lake: 7.1 m of roadway with a white line along each edge, walks of brown-rose eight-sided blocks, shops under trees of every kind, tall straight sao đen along Vạn Xuân park, a few old bàng and xà cừ whose trunks take half the walk.
+Read from 45 all-round pictures of one sunny morning in 9/2014, taken from the saddle, 7 to 60 m apart, none between s 455 and 540. Each was set by the two white lines (`make/panos.py kerbs`, 6.3 m between them): that gives where across the street it stood to a decimetre or two. Along the street the noted places lag 5 to 35 m behind; what was
+written here already served to set them: the outline of every house of this file was drawn over the picture where it would stand, and the picture moved until they met. It did so within a metre or two nearly everywhere; between s 500 and 560 on the south side it was the file that lay 10 m too far east (the roofs from the air say so too), and that is mended. Round Đặng Dung (695 to 795) both sides did not
+agree with each other: there the pictures were set by the south side and the roofs from the air, and the houses, the trees and the crossing read again from them; so were the four before the crossing of Cửa Bắc, by the school's gate, the hotel's edge and the kerbs of that crossing: the school's wall and its new house of 2014 turn that corner aslant.
+
+| what | how sure |
+|---|---|
+| the roadway between its lines | 6.3 m ± 0.4: the cars' wheelbases say 5.9, the map's rows of houses 6.6 |
+| how far the fronts stand from the middle | ± 0.5 m near a picture: 7 to 8 m on the north side, 6.5 to 9 on the south (this file had 8.7 and 9.8 for all of them) |
+| trees, poles, lamps, crossings, mouths of the side streets | ± 1 m near a picture, ± 2 m at 550 to 616 and 695 to 770; between two pictures they go on in the others' rhythm, a guess |
+| kinds of the trees | looked at one by one for those within 15 m of a picture, two in three; hoa sữa, sao đen, phượng and sấu above all |
+| the houses at 411 to 478, 546 to 585 and 695 to 785 on the north side, 410 to 468, 664 to 678 and 701 to 795 on the south | read from single pictures, ± 1.5 m; two at 480 to 490 are guessed |
+| the four royal palms in the garden at 788 to 808 | seen from two pictures, how far in is guessed (11 m) |
+| that it was so in 2005 to 2013 | the trees surely, the rest guessed |
+
+East of Hàng Cót (s 64) and west of 1230, at the lake, the ground is the city's own.
+
 ## How sure (the first four)
 
 | what | how sure |
@@ -83,7 +102,8 @@ has a face on every side (and a real roof with four slopes), `b=` what its board
 water there is of later years, a lawn lies in its place. `turn=40`: it stands round the corner, on another street, its front turned by so many degrees away from this one. The walk goes to the front of whatever stands there. `tree 535 cau-vua 12 @20`.
 The parts and their names: `make/mods.py`.
 
-A front is read from its own street, by the metre. At a corner that is not enough: `drawn.py` ends a house or a wall where another street's roadway or building line begins, and says by how much.
+A front is read from its own street, by the metre. At a corner that is not enough: `drawn.py` ends a house or a wall where another street's roadway or building line begins, and says by how much. It also finds which other side of a house has a roadway or a lane before it and no house between (`looks`; one house in eight): there the page gives it plain windows,
+a shutter, now and then its shop's second opening (`engine/city/work.js`: asWritten, `rules.js`: flank), not the blind wall that a neighbour would hide. Nothing need be written for it; `around` is for what stands free.
 
 `python3 make/drawn.py` after any change here, and whenever the squares are packed anew. It says which houses stand in each other or on a roadway.
 

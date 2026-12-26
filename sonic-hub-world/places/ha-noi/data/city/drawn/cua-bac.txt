@@ -6,8 +6,6 @@
 # nearer to its own middle line toward the north than any picture does (the walk there is 3.2 m wide here, 4 in truth), and north of Quán Thánh its houses 12 to 14 m from each other where the pictures have 16.
 lay road 21:-3:4.7 26:-3.25:4.45 33:-3.55:4.15 42:-3.85:3.85 54:-4.15:3.55 75:-4.45:3.25 86:-4.65:3.05 98:-4.85:2.85 120:-5.2:2.5 146:-5.55:2.15 165:-5.45:2.25 185:-5.05:2.65 193:-4.75:2.95 207:-4.05:3.65 215:-3.65:4.05 240:-3.45:4.25 300:-3.45:4.25 424:-3.45:4.25 560:-3.45:4.25 682:-3.45:4.25
 lay walk front 21 682
-mouth left 194.7-205.2 195.9-203.9 to=22 r=5
-mouth right 194.7-205.2 195.9-203.9 to=22 r=5
 mouth left 307-314.8 307.7-314.1 to=20 r=4
 mouth right 307-314.8 307.7-314.1 to=20 r=4
 mouth left 114.2-118.8 to=24 r=.8 alley
@@ -405,9 +403,8 @@ wall 147-190.4 w_wall #d9a94e @6.8 -2012
 wall 147-190.4 w_sheet #5f8f86 @6.8 h=2.6 2013-2013
 150.6-156 0/3.2 #d8a24a g_booth       -             t_flat  @7.7-11 2014-
 wall 156.5-177.4 w_iron #35493f @7.8 2014-
-wall 177.6-190.6 w_wall #c99a38 @6.6 h=2.6 2014-
-150-170    2/12   #e3b24e i_win         u_alu         t_hip   @11.5-20 2014- r=clay around
-170-190    4/18.6 #e3b24e i_win         u_alu         t_hip   @11.5-50 2014- r=clay around
+wall 177.6-183.2 w_wall #c99a38 @6.7 h=2.6 2014-
+150-171    2/12   #e3b24e i_win         u_alu         t_hip   @11.5-20 2014- r=clay around     # (its main house, on Quán Thánh, is in that street's file)
 150-160    2/11.5 #d8b066 i_win         i_win         t_hip   @22-45 2004- r=clay around
 150-171    2/11.5 #d8b066 i_win         i_win         t_hip   @46-60 2004-2013 r=clay around
 150-168    2/11.5 #d8b066 i_win         i_win         t_hip   @51.5-62 2014- r=clay around
