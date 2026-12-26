@@ -193,6 +193,19 @@
       ]
     },
     {
+      "id": "golden-cove", "region": "south-bay", "name": "Golden Cove", "short": "Golden Cove", "address": "Calle Entradero, Rancho Palos Verdes",
+      "kind": "bãi cỏ trên vách đá", "level": 3, "site": null,
+      "times": [
+        { "from": "2019-12-28", "to": "2019-12-28", "what": "ngắm mặt trời lặn" }
+      ],
+      "src": "times: the clock of his pictures IMG_3475-3492 (28/12/2019 16:29-16:52). name: the cove under the lawn, as the park's own board in IMG_3476 has it; the board's own mark says which car park. place: solved from the pictures (places/golden-cove/EVIDENCE.md)",
+      "far": { "point": [33.7548, -118.4146], "from": "anza-20606", "note": "outside the baked South Bay, 1.2 km up the coast from Point Vicente, where he had been an hour before: a drive there ends in a cut to this scene, as there. `point`: the lawn; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "golden-cove", "name": "Bãi cỏ", "from": "2019-12-28", "to": "2019-12-28", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "manhattan-village", "region": "south-bay", "name": "Manhattan Village", "short": "Manhattan Village", "address": "3200 N Sepulveda Blvd, Manhattan Beach",
       "kind": "trung tâm mua sắm", "level": 3, "site": null,
       "at": [33.8992, -118.3936], "street": "North Sepulveda Boulevard", "reach": 260, "routes": "homes",

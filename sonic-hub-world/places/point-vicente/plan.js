@@ -2,18 +2,10 @@
    there on 23/12/2026), and where he stood, solved from his pictures (EVIDENCE.md). Here places are written [E, N]: metres east and north of the lighthouse's mapped point; the engine's own axes are
    x = E, z = −N, y = metres above the sea. */
 import { RELIEF } from './relief.js';
+import { reliefOf } from '../../engine/coast.js';
 
 /* ── the ground ── */
-const got = new Map();
-/** a grid of relief.js, read once: { x, n, step, w, h, at(i, j) metres } */
-export function grid(id) {
-  if (!got.has(id)) { const g = RELIEF.find(r => r.id === id), s = atob(g.data), a = new Int16Array(s.length / 2); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(2 * i) | (s.charCodeAt(2 * i + 1) << 8); got.set(id, { ...g, data: null, at: (i, j) => a[j * g.w + i] * g.unit }); }
-  return got.get(id);
-}
-export const inGrid = (g, E, N, m = 0) => E >= g.x + m && N >= g.n + m && E <= g.x + (g.w - 1) * g.step - m && N <= g.n + (g.h - 1) * g.step - m;
-const lerp = (g, E, N) => { const a = (E - g.x) / g.step, b = (N - g.n) / g.step, i = Math.min(g.w - 2, Math.max(0, Math.floor(a))), j = Math.min(g.h - 2, Math.max(0, Math.floor(b))), u = a - i, v = b - j; return (g.at(i, j) * (1 - u) + g.at(i + 1, j) * u) * (1 - v) + (g.at(i, j + 1) * (1 - u) + g.at(i + 1, j + 1) * u) * v; };
-/** the ground's height above the sea at [E, N], from the finest grid that has it */
-export const ground = (E, N) => { for (const id of ['near', 'head', 'coast', 'hills']) { const g = grid(id); if (inGrid(g, E, N)) return lerp(g, E, N); } return -2; };
+export const { grid, inGrid, ground } = reliefOf(RELIEF, ['near', 'head', 'coast', 'hills']);   // (ground: the height above the sea at [E, N], from the finest grid that has it)
 
 export const LIGHT = { at: [-1, 5], foot: 39.5, top: 60 };          // the lighthouse: its mapped place; 67 feet tall, 197 above the sea (its own panel)
 export const SEA = 0.95;                                             // the water's level in the same heights (the model has the water between 0 and 1 m; his pictures' stones are bare to about here)

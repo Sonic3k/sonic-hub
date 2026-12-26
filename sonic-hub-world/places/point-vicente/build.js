@@ -5,7 +5,7 @@ import { part } from '../../engine/kit.js';
 import { plantMaterial, shrubAt } from '../../engine/plants.js';
 import { crown } from '../../engine/palm.js';
 import { ground, walk, inside, near, LIGHT, TRAIL, GARDEN_PATHS, SPURS, TERRACE, STEPS, CENTRE, GARDEN, FENCE, PALMS, LIFT } from './plan.js';
-import { fbm, noise } from './land.js';
+import { fbm, noise } from '../../engine/coast.js';
 import { THINGS } from './things.js';
 
 const std = o => new THREE.MeshStandardMaterial(o), nc = { cast: false };

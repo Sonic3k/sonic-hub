@@ -52,7 +52,9 @@
     "phuoc-loc-tho": { "edge": "i405",
       "src": "guess: no picture of his says which way he took. Interstate 405 south, as for Long Beach: it runs on to Westminster" },
     "point-vicente": { "edge": "hawthorne",
-      "src": "guess: no picture of his says which way he took. Hawthorne Boulevard runs on over the hills and ends at Palos Verdes Drive West, beside the lighthouse's park" }
+      "src": "guess: no picture of his says which way he took. Hawthorne Boulevard runs on over the hills and ends at Palos Verdes Drive West, beside the lighthouse's park" },
+    "golden-cove": { "edge": "hawthorne",
+      "src": "guess: no picture of his says which way he took. He came to it from Point Vicente, which stands where Hawthorne Boulevard ends" }
   },
   "ways": [
     { "id": "esa-att", "from": "extended-stay", "to": "att", "via": "Mariposa, Nash St", "by": null, "name": "Extended Stay → nhà để xe 940 N Nash",

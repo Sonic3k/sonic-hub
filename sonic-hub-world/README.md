@@ -35,6 +35,7 @@ sonic-hub-world/
     seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (only its inside for now: reached by its own page)
     manhattan-village/   the hall of a shopping mall in Manhattan Beach, the afternoon of 18/9/2022 (only its inside for now)
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
+    golden-cove/         the lawn on the cliff where he watched the sun go down, Rancho Palos Verdes, 28/12/2019, 16:29 to 16:50: out of doors, a page of its own
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
     phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
     main-street-garden-grove/  a block of Main Street, Garden Grove, by night: the terrace of 9/10/2021, the lit trees of 5/12/2021, the old cars of 23/12/2022: out of doors, a page of its own
@@ -1228,6 +1229,20 @@ map's (`plan.js`, in metres east and north of the lighthouse), and where he stoo
 13 km so that its edge stands as low as the round earth's) and what is far at its own distance; `build.js` what stands on it. `floor` says where he may walk: the trail, the garden's paths, the terrace,
 the steps. The two days are `phases` with a sky each (`lightOf`); the page and "Tới đó" put him where he stood that day (`start`, `arrive`). In the atlas it is only its inside, like the mall, with its
 point under `far`: a drive there will end in a cut, not in a road. `EVIDENCE.md` has the measures and the guesses.
+
+The land, the sea and what is far are made by `engine/coast.js`, which golden-cove uses too: a place hands it its grids, the colour of its ground (`colour`), what is levelled in it (`level`), where the sea's sheet stands,
+and, if it has one, a picture of what lies on the ground close to (`skin`).
+
+## golden-cove: what it rests on
+
+An ordinary place out of doors, on measured ground like Point Vicente (`relief.js`, `plan.js`, `land.js`, `build.js`), of one afternoon with three hours: the minutes of his own pictures, 16:29, 16:37 and 16:50. Where he
+stood is solved from the line where the lawn ends against the sea; the readings are in `standpoints.js` (`EDGES`), and `checks.mjs` holds the ground to them.
+
+- **The sky is his pictures' own** (`engine/measuredsky.js`): the colours they have at each height over the horizon, beside the sun, to its side and away from it, laid down as they are; the sun's disc and its glow over
+  them. The colours are carried back through the page's curve (`beforeCurve`), so that the screen shows what was read. The ruled sky of `engine/light.js` stays under it and gives the light.
+- **The sea** takes its colours the same way, with a ripple (`uRip`) and the warm side of a low sun (`uWarm`) that Point Vicente leaves at nothing.
+- He may walk from his car to the walk, over the lawns and along the trail at the edge (`walk` in `plan.js`): not over the rail, into the shrubs, out on the road or over the cliff.
+- In the atlas it is only its inside, with its point under `far`, as Point Vicente is; both drives leave the ground by Hawthorne Boulevard.
 
 ## long-beach: what it rests on
 
