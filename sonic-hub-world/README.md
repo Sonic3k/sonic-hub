@@ -983,6 +983,8 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
 - **Walking**: wherever the map has a street, an alley or a square; the net of half metres comes with each square (`walk`); stalls, pots and parked motorbikes close
   their own cells in it. A street's name stands under the page's title; *Đi nhanh* goes at a motorbike's pace. The panel *Đi đâu* finds any street by its name
   (`zones.find`, `names.json`: no tones needed) and lists the region's places at every date (`stands` in the atlas): when he was there is said beside each.
+- **What the street has done to its ground**: a pace of dust along every kerb, thick at its foot and damp in places, a film of it on the walks where nobody treads, kerbstones gone grey (`city.js`: the ground's shader, pictures 17 and 18, and the pavements). New asphalt against white kerbs is what a drawing has, not
+  a street here in 2013.
 - **By night** the shops of trades that shut early are shut (`rules.js: shutters`, a part's `late`): the squares are laid again when the evening comes or goes. The lamps of the streets
   shine into the estate's ground too, and the estate's three lamps onto the houses beside it (`data/city/make/seam.py`, `LAMPS` in `streets.js`).
 - **Trees** (`data/city/make/trees/`): twenty kinds, two or three of each: a trunk that parts into boughs, in the bark of its kind (`trees-bark.webp`, drawn by `make/barks.py`; `barks` in `trees.json` says which, and its mean colour), some fifteen lumps of leaves, each a dark mass under sprays drawn leaf by leaf at their true size. Every point carries how much of the sky it sees and, in four
