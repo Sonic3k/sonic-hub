@@ -27,7 +27,7 @@ The city stands as of June 2013. The map and the heights are later; these files,
 
 Not looked at: small houses under 48 m that were rebuilt between 2013 and 2016 (they stand as in 2016).
 
-Nine streets are not guessed but read off photographs, front by front, and change with the year (`drawn/README.md`); the five round his home with their ground, kerbs, trees, poles and signs too: the pattern for the next. Landmarks are buildings of their own (`moc/README.md`).
+Ten streets are not guessed but read off photographs, front by front, and change with the year (`drawn/README.md`); the five round his home and Phan Đình Phùng with their ground, kerbs, trees, poles and signs too: the pattern for the next. `make/panos.py` puts all-round pictures whose places are noted badly where they really stood, and lays a street out from them. Landmarks are buildings of their own (`moc/README.md`).
 
 ## In what order
 
@@ -71,8 +71,10 @@ estate's own quarter; nothing of it is written into the squares but which alleys
 - **Which face a house has.** The map gives an outline and a height, no picture. A kind (`lots.py`: tube house, block of flats, office, school or office
   of state, shed, tower, old quarter, temple, one going up, a hall) comes from size, height, the ground it stands on and the map's own words; its face, paint and shop
   are thrown like dice by `rules.js`, the same every time. A street of its own habits has a row in `rows.js`, with what says so: a few rest on a picture, most on what the city knows the street for.
+- **Lights.** An arm holds them out over the lanes only where the roadway is wider than eight metres or one half of a street with a belt in its middle; on a narrower one they hang on their post (`engine/city/street.js`), as on Quán Thánh in 9/2014.
 - **Lots.** A footprint that spans several houses is cut into lots of 3.7 to 4.7 m along its street, each as high as the net of heights has it there.
-- **Trees.** How many stand along a street follows the shade it had; which kind, `stands.py: KIND` and `species.json`; where each one stands is a throw of the dice.
+- **Trees.** How many stand along a street follows the shade it had; which kind, `stands.py: KIND` and `species.json`; where each one stands is a throw of the dice. How wide one grows is told by the walls about it, for these and for those written down by hand: toward a house that is higher than where
+  its leaves begin it is up to five twelfths narrower than one that stands free. Sấu, hoa sữa, sao đen, bàng, bằng lăng stay slender all round then; phượng, muồng, xà cừ, đa throw their boughs out over the roadway instead (`engine/city/work.js`: roomFor, `trees.js`: roomy), as they do in every picture of the narrow streets.
 - **Walls** (`walls.py`) close a pavement where the map has a school, an office of state, a yard or nothing at all: there is hardly an open plot in this city. Which kind of wall is a guess.
 - **On the pavements** crossings, lights and stops are the map's of 2026 (the stops of the later rapid bus are left out); which of them were there in June 2013 was not looked into. House numbers are the map's where it has any, counted on between them. Stalls,
   pots, parked motorbikes and people are dice.

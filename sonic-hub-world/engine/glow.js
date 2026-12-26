@@ -189,8 +189,12 @@ export function glow(base, name, o = {}) {
     const box = new THREE.Box3(), v = new THREE.Vector3(); m.geometry = piece(0); for (let i = 1; i < count.length; i++) { const p = new THREE.Mesh(piece(i), m.material); p.name = m.name; p.userData.q = m.userData.q; if (of) { p.userData.rooms = [room[i]]; roomed.push(p); } p.matrixAutoUpdate = m.matrixAutoUpdate; m.parent.add(p); }
     function piece(i) { const c = new THREE.BufferGeometry(), a = J.subarray(3 * from[i], 3 * (from[i] + count[i])); for (const [k, w] of Object.entries(g.attributes)) c.setAttribute(k, w); c.setIndex(new THREE.BufferAttribute(a, 1)); box.makeEmpty(); for (const q of a) box.expandByPoint(v.fromArray(P, 3 * q)); c.boundingBox = box.clone(); c.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); geos.push(c); return c; }
   }
+  const opened = open(base + name + '.glow').then(read); opened.catch(() => {});
+  /** the pictures a material of its head wears: [where it wears it, its name, is it a colour] */
+  const worn = d => [['map', d.map, true], ...(o.flat ? [] : [['normalMap', d.nmap, false]]), ['roughnessMap', d.rmap, false], ['emissiveMap', d.emap, true]].filter(w => w[1]);
   async function build() {
-    const { head: h, buf, at } = read(await open(base + name + '.glow')); if (dead) return; head = h;
+    const { head: h, buf, at } = await opened; if (dead) return; head = h;
+    for (const i of new Set(h.meshes.filter(q => !o.only || o.only(q, h)).map(q => q.mat))) for (const [, f, srgb] of worn(h.mats[i])) pic(f, { srgb, repeat: !h.mats[i].clamp }).catch(() => {});      // (asked for before the shapes are unpacked, which takes the machine a while)
     const made = new Map(), of = (q, k, T, c, n = q.nv) => (q.z || '').includes(k) ? unstep(buf, at + q[k], T, n, c) : new T(buf, at + q[k], n * c);
     for (const n of h.nodes) { const g = new THREE.Group(); g.name = n.name; g.position.set(...n.at); g.userData.node = n; group.add(g); nodes.push(g); }
     for (const q of h.meshes) {
@@ -210,8 +214,8 @@ export function glow(base, name, o = {}) {
     if (S && h.mats.some(liesAs)) await Promise.all([['tPlan', S.map, { srgb: false, repeat: false, flip: false }], ['tSoil', S.soil, {}], ['tMass', S.leaf, {}]].map(([k, f, opt]) => pic(f, opt).then(t => { soil[k].value = t; }).catch(e => console.warn('glow', e.message))));
     await Promise.all(mats.map(async m => {
       const d = m.userData.glow, t = d.tile || [1, 1], w = [];
-      const set = (slot, f, srgb) => { if (f) w.push(pic(f, { srgb, repeat: !d.clamp }).then(x => { let y = x; if (t[0] !== 1 || t[1] !== 1) { y = x.clone(); y.repeat.set(1 / t[0], 1 / t[1]); y.needsUpdate = true; geos.push(y); } m[slot] = y; }).catch(e => console.warn('glow', e.message))); };
-      set('map', d.map, true); if (!o.flat) set('normalMap', d.nmap, false); set('roughnessMap', d.rmap, false); set('emissiveMap', d.emap, true); if (d.nmap && !o.flat) m.normalScale.set(d.nk ?? 1, d.nk ?? 1);
+      const set = (slot, f, srgb) => { w.push(pic(f, { srgb, repeat: !d.clamp }).then(x => { let y = x; if (t[0] !== 1 || t[1] !== 1) { y = x.clone(); y.repeat.set(1 / t[0], 1 / t[1]); y.needsUpdate = true; geos.push(y); } m[slot] = y; }).catch(e => console.warn('glow', e.message))); };
+      for (const [slot, f, srgb] of worn(d)) set(slot, f, srgb); if (d.nmap && !o.flat) m.normalScale.set(d.nk ?? 1, d.nk ?? 1);
       await Promise.all(w); m.needsUpdate = true;
     }));
   }
@@ -223,7 +227,7 @@ export function glow(base, name, o = {}) {
   }
   const sheet = f => { const get = () => picture(base + f + '.webp', { srgb: false, repeat: false, aniso: 1, flip: false }); if (!o.pages) return get(); if (!o.pages.has(f)) o.pages.set(f, get()); return o.pages.get(f); };
   function lightOf(id) {
-    if (!lights.has(id)) lights.set(id, built.then(() => Promise.all([sheet(((head && head.page) || name) + '-' + id), open(base + name + '-' + id + '.glow').then(read)])).then(([page, v]) => { page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; return { page, v, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
+    if (!lights.has(id)) lights.set(id, Promise.all([opened.then(({ head: h }) => sheet((h.page || name) + '-' + id)), open(base + name + '-' + id + '.glow').then(read), built]).then(([page, v]) => { page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; return { page, v, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
     return lights.get(id);
   }
   let wait = Promise.resolve(), scale = 1, share = 1;

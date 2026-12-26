@@ -10,8 +10,10 @@ import { ROWS } from './rows.js';
 const P = (...h) => h.map(c => { const l = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return l.map(v => Math.round(Math.sqrt(v) * 255)); });   // (colours are written as the square root of the light they give back)
 export const RULES = {
   // what the trees of a street stand in, where it was seen (Street View, 4 and 6/2017, laid out flat): a shape of the street's kit, and how far from the trunk it reaches (metres)
-  pits: { 'Phố Kim Mã': ['pitr', 0.8], 'Phố Vạn Bảo': ['pitb', 0.72], 'Phố Đội Cấn': ['pitb', 0.72], 'Phố Vạn Phúc': ['pitc', 0.58], 'Phố Liễu Giai': ['pitq', 0.65], 'Đường Văn Cao': ['pitq', 0.65] },
+  pits: { 'Phố Kim Mã': ['pitr', 0.8], 'Phố Vạn Bảo': ['pitb', 0.72], 'Phố Đội Cấn': ['pitb', 0.72], 'Phố Vạn Phúc': ['pitc', 0.58], 'Phố Liễu Giai': ['pitq', 0.65], 'Đường Văn Cao': ['pitq', 0.65], 'Phố Phan Đình Phùng': ['pitg', 1.2, 0.72], 'Phố Cửa Bắc': ['pitq', 0.65], 'Phố Quán Thánh': ['pitq', 0.65] },
+  unlimed: ['Phố Cửa Bắc', 'Phố Quán Thánh'],                                     // where no tree has its foot whitewashed (9 and 10/2014, 12/2022)
   rows: ROWS,
+  grounds: { 42: 'ground-42.webp', 43: 'ground-43.webp' },                       // Phan Đình Phùng's walks: red six-sided blocks with lozenges of ochre ones; Cửa Bắc's: small ochre ones (data/city/make/groundhex.py)
   kinds: [
     { styles: { new: 34, old: 30, neo: 11, shop: 11, bare: 9, hotel: 2 }, low: { old: 42, bare: 26, new: 22, shop: 10 }, high: { new: 40, old: 16, neo: 20, shop: 13, hotel: 8, bare: 3 }, ground: 3.7, floor: 3.25, top: 1.0, bay: 4.5, row: true },   // 0 a tube house
     { styles: { flats: 5, gallery: 1 }, ground: 3.3, floor: 3.2, top: 0.5, bay: 3.3, around: true },             // 1 a block of flats of the seventies, eighties
@@ -49,6 +51,7 @@ export const RULES = {
   },
   /* what an open shop is shut with once its lamps are out in the evening (which ones: a part's own tag `late`) */
   shutters: { g_roller: 5, g_roller2: 1, g_lattice: 2, g_folding: 1 },
+  flank: { u_win: 6, u_cage2: 1, u_shut: 2, u_tin: 1, u_tile: 1 },                          // what windows a corner house has on its other street (work.js: asWritten)
   paints: {
     fresh: P('#e4d8b8', '#e8cf92', '#dcd8cc', '#c6d6c4', '#e6c2a2', '#c3d1da', '#ecd6a0', '#d2c3a8', '#e6e2d4', '#bfcfae', '#dbb497', '#cfc6dc', '#e9c777', '#a9c3cf', '#d8a98d', '#e3ddd0', '#ddd2ba'),
     worn: P('#c8ba94', '#b9ad92', '#cbb074', '#a9b49c', '#b3a68c', '#a3aea8', '#c6b89c', '#bba380', '#b3baaf', '#c0b288', '#ab9b82', '#cfc7b4', '#c3bcab'),
@@ -91,6 +94,6 @@ export function resolve(R, kit) {
   const fronts = {}, id = n => (no.has(n) ? no.get(n) : null), bays = (s, f) => (s && s !== '-' ? s.split(',').map(f) : null);
   for (const [x, z, ...l] of R.fronts || []) { const k = Math.floor(x / 200) + '_' + Math.floor(z / 200); (fronts[k] = fronts[k] || []).push({ x, z, at: l.map(([from, n, c, up, g, t, b, kind, st]) => ({ from, n: n === '-' ? null : n, c: bays(c, q => P(q)[0]), up: bays(up, q => q.split('/').map(id).filter(v => v != null)), g: bays(g, id), t: bays(t, id), boards: b && b !== '-' ? b.split(',') : null, b: !!(b && b !== '-'), k: kind, st })) }); }
   const more = {}; for (const h of R.more || []) { const k = Math.floor(h[0] / 200) + '_' + Math.floor(h[1] / 200); (more[k] = more[k] || []).push(h); }      // (houses the map has not: fill.js)
-  const walls = R.walls.map(w => ({ ...w, parts: some(w.parts), gates: some(w.gates) })), shutters = list(R.shutters).flatMap(([m, w]) => Array(w).fill(m));
-  return { ...R, rows, fronts, more, walls, styles, roofs, shutters, kinds: R.kinds.map(k => ({ ...k, styles: open(k.styles), low: open(k.low), high: open(k.high) })), plain: no.get(R.names.plain), hatch: no.get(R.names.hatch), steel: no.get(R.names.steel), raw: no.get(R.names.raw), paint: no.get(R.names.paint), board: 250 };
+  const walls = R.walls.map(w => ({ ...w, parts: some(w.parts), gates: some(w.gates) })), shutters = list(R.shutters).flatMap(([m, w]) => Array(w).fill(m)), flank = list(R.flank).flatMap(([m, w]) => Array(w).fill(m));
+  return { ...R, rows, fronts, more, walls, styles, roofs, shutters, flank, kinds: R.kinds.map(k => ({ ...k, styles: open(k.styles), low: open(k.low), high: open(k.high) })), plain: no.get(R.names.plain), hatch: no.get(R.names.hatch), steel: no.get(R.names.steel), raw: no.get(R.names.raw), paint: no.get(R.names.paint), board: 250 };
 }

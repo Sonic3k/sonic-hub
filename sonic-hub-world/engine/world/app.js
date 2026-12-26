@@ -15,6 +15,7 @@
      paving()  → { road, walk }: the materials the tiles' streets and sidewalks wear
      layers    [{ id, from, to, off, add }] — what of the ground stood there on some dates only (layers.js)
      music     { api, prefer, fallback } for the head unit
+     first?    (place he is set down at, or null) → addresses the page asks for at once, before anything is there to read them (engine/ahead.js)
      start     { route, hour } — the region's start: in the car at that route's beginning, when a car is his on the
                moment's date and the route's first place is of it; else on foot at the first place of it (README: Atlas).
                A world walked on foot only has no route (route: null, routes.json []): he starts on foot.
@@ -46,6 +47,7 @@ import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt
 import { TAP_MS, heldMs } from '../nav.js';
 import { eraOf } from '../eras.js';
 import { API as API_DEFAULT } from '../hub.js';
+import { ahead, take } from '../ahead.js';
 
 export function run(world) { requestAnimationFrame(() => setTimeout(() => start(world).catch(e => { fail(e); throw e; }), 20)); }
 const $ = id => document.getElementById(id);
@@ -53,6 +55,7 @@ function fail(e) { const f = $('fail'); if (f) { f.classList.add('err'); f.style
 
 async function start(world) {
   const meta = world.meta, canvas = $('scene');
+  { const b = new URL(world.data, location.href).href, to = placeOf(new URLSearchParams(location.search).get('to')); if (to) $('soon-name').textContent = to.short || to.name; ahead(...['index.json', 'places.json', 'routes.json'].map(f => b + f), ...(world.first ? world.first(to) : [])); }      // (the line is not to lie idle while the machine makes its canvas ready, nor to carry these one after another)
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { fail(e); throw e; }
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.autoClear = false;
@@ -66,12 +69,12 @@ async function start(world) {
   let base = null, index = null;
   for (const rel of [world.data, world.data.replace(/^(\.\.\/)+/, '')]) {
     const b = new URL(rel, location.href).href;
-    try { const r = await fetch(b + 'index.json'); if (r.ok) { index = await r.json(); base = b; break; } } catch { /* try the next */ }
+    try { const r = await take(b + 'index.json'); if (r.ok) { index = await r.json(); base = b; break; } } catch { /* try the next */ }
   }
   if (!index) throw new Error('index.json: not found');
   setYellows(index.yellow);                                                       // (each signal's yellow, timed by the bake)
   // the spots the bake found for the places the atlas gives only a point (level 1): their kerb; he may walk on its piece of walk
-  try { const r = await fetch(base + 'places.json'); if (r.ok) { const baked = await r.json(); withBaked(baked);
+  try { const r = await take(base + 'places.json'); if (r.ok) { const baked = await r.json(); withBaked(baked);
     for (const [id, b] of Object.entries(baked.places || {})) for (const sp of b.spots || []) if (sp.walk) { const area = walkRects(sp), p = placeOf(id);
       world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, kerb: true, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
   // (B3) an inside with no door of its own in the atlas, of a place whose kerb the bake found: the bake's door leads to its own page (foot.js `page`)
@@ -98,7 +101,7 @@ async function start(world) {
   const ROUTE_DRIVERS = { car: true };                                         // the kinds of baked route the engine can drive (drive.js)
   // which places a route joins, and by what: routes.json says so once the baker writes it from the atlas; until then the atlas's own map.
   // Its kind (which way of going drives it): the baked file's `kind`, else a car's (the builder writes it later)
-  const routes = new Map((await fetch(base + 'routes.json').then(r => r.json())).map(r => { const a = (ATLAS.routes || {})[r.id] || {};
+  const routes = new Map((await take(base + 'routes.json').then(r => r.json())).map(r => { const a = (ATLAS.routes || {})[r.id] || {};
     return [r.id, { id: r.id, name: r.name, from: r.frm, to: r.to, length: r.length, home: r.home, by: r.by, kind: r.kind || a.kind || 'car', fromPlace: r.fromPlace || a.from || null, toPlace: r.toPlace || a.to || null, toSpot: r.toSpot || a.spot || null, fromSpot: r.fromSpot || null, via: r.via || a.via || '', edge: r.edge || null }]; }));
   /** a spot of a place → the stall and where he stands, as a route's park ({ x, z, a, eye, at, y }) */
   const parkOf = (p, sp) => { if (!sp || !sp.car) return null; const [x, z, h, y] = sp.car; return { x, z, a: headingToA(h), y: y ?? -0.02, eye: [sp.foot[0], sp.foot[1]], at: [x, z] }; };
@@ -188,12 +191,17 @@ async function start(world) {
   const LIFT_MIN = 420, LIFT_MAX = 6000, LIFT_NEAR = 150;
   /** is he in the dark about something: a site near him, or the place behind the door, may say it is still fetching its shapes and its light (live.waiting) */
   const waitedFor = () => (walker.mode === 'inside' ? !!walker.waiting : sites.some(s => s.live.waiting && Math.hypot(eyeWorld.x - s.at[0], eyeWorld.z - s.at[1]) < s.reach));
+  /** … or he could stand there, but the picture is not whole: what is laid over the ground is still to come (live.due: a city's trees, its traffic, the shapes near by). The page keeps him in the dark for that too, DUE at the most: a street
+      shown bare that has its trees two seconds later is two pictures, one after the other */
+  const DUE = 12000, dueYet = () => walker.mode !== 'inside' && sites.some(s => s.live.due);
+  /** how far it has come, 0 to 1 (live.share: [so much, of so much]) */
+  const shareOf = () => { let a = 0, b = 0; for (const s of sites) { const q = s.live.share; if (q) { a += q[0]; b += q[1]; } if (s.live.waiting) b += 1; } return b ? a / b : 0; };
   let lifting = null;                                                            // { t: when the scene was set behind the black, min, then } while it waits to lift
   function liftFade(inFrame) {                                                    // (inFrame: called by a frame that has just stepped — only then is the eye where he now is)
     if (!lifting || cutting) return;                                              // (cutting: the black stays down till the next page is there)
     const t = performance.now() - lifting.t;
     if (t < lifting.min) return;
-    if (waitedFor() && t < LIFT_MAX && !paused && !document.hidden) return;        // (what stands there is still being fetched: a site's or an inside's `waiting`)
+    if ((waitedFor() || dueYet()) && t < LIFT_MAX && !paused && !document.hidden) return;        // (what stands there is still being fetched: a site's or an inside's `waiting`, a site's `due`)
     const still = paused || document.hidden || walker.mode === 'inside' || (panel.state.open && walker.mode);
     if (still || t >= LIFT_MAX || (inFrame === true && tiles.settledWithin(eyeWorld.x, eyeWorld.z, LIFT_NEAR) && (!zones || walker.mode !== 'foot' || zones.ready(eyeWorld.x, eyeWorld.z)))) { const then = lifting.then; lifting = null; $('fade').classList.remove('on'); if (then) then(); }
   }
@@ -523,14 +531,14 @@ async function start(world) {
     const to = placeOf(Q.get('to')), startFrom = startRoute ? placeOf(routes.get(startRoute).fromPlace) : null, deep = to && to.region === REG.id && standable(to);
     if (deep && zones && !zones.own) { const sp = pickSpot(to, Q.get('spot')), z = sp && zones.at(sp.foot[0], sp.foot[1]); if (z) await zones.load(z.id); }   // (he opens the page standing there: on the zone's ground from the first)
     const from = placeOf(Q.get('from')), ins = farOff(from) && carNow() ? [...routes.values()].filter(r => r.edge === 'in' && r.fromPlace === from.id) : [], wayIn = ins.find(r => openAt(placeOf(r.toPlace), when)) || null;
-    if (wayIn) { await takeRoute(wayIn.id, false); coming = true; document.documentElement.classList.add('deep'); }   // (from a place outside the ground: at the wheel, on his way in)
+    if (wayIn || !deep) $('soon-name').textContent = ''; if (wayIn) { await takeRoute(wayIn.id, false); coming = true; $('soon-name').textContent = placeOf(wayIn.toPlace).short || placeOf(wayIn.toPlace).name; document.documentElement.classList.add('deep'); }   // (from a place outside the ground: at the wheel, on his way in)
     else if (deep) { standAt(to, Q.get('spot'), Q.get('by') === 'foot' ? 'foot' : null); document.documentElement.classList.add('deep'); }
     else if (!(carNow() && startFrom && openAt(startFrom, when))) {             // no car his then, or the start's place is not of then: on foot at the first place of then
       const p = placesOf(REG.id).find(x => standable(x) && openAt(x, when)) || placesOf(REG.id).find(standable); if (p) standAt(p, null, null);
     }
-    if (askedAt) writeAt();
+    document.documentElement.classList.remove('bound'); if (askedAt) writeAt();      // (bound: page.html's own guess, by the address, that he goes somewhere)
   }
-  let last = performance.now(), slow = 0, frames = 0, readyAt = 0;
+  let last = performance.now(), slow = 0, frames = 0, readyAt = 0, stoodAt = 0, come = 0;          // (stoodAt: since when he could stand there; come: how far the page had come when that was last said)
   const hours = world.light.hours;
   function step(dt) {
     clock += dt;
@@ -599,7 +607,9 @@ async function start(world) {
     const raw = Math.max(0, (now - last) / 1000), dt = Math.min(0.05, raw); last = now;   // (a frame's own clock may read earlier than the moment the building ended)
     step(dt); draw();
     if (lifting) liftFade(true);
-    if (!readyAt && tiles.settled(eyeWorld.x, eyeWorld.z, 1) && !waitedFor()) { readyAt = now; const b = $('go'); b.disabled = false; b.textContent = walker.mode ? 'Bắt đầu' : 'Lên xe'; $('load').hidden = true; if (document.documentElement.classList.contains('deep')) document.documentElement.classList.remove('intro'); if (coming) { coming = false; running = true; drive.go(); here = null; } hud(true); window.__world.ready = true; document.documentElement.classList.add('ready'); }
+    if (!readyAt) { const k = Math.min(0.97, shareOf()); if (k > come + 0.01) { come = k; $('soon-way').hidden = false; $('soon-bar').style.transform = `scaleX(${k.toFixed(2)})`; } }
+    if (!readyAt && !stoodAt && tiles.settled(eyeWorld.x, eyeWorld.z, 1) && !waitedFor()) stoodAt = now;
+    if (!readyAt && stoodAt && tiles.settled(eyeWorld.x, eyeWorld.z, 1) && !waitedFor() && (!dueYet() || now - stoodAt > DUE)) { readyAt = now; const b = $('go'); b.disabled = false; b.textContent = walker.mode ? 'Bắt đầu' : 'Lên xe'; $('load').hidden = true; if (document.documentElement.classList.contains('deep')) document.documentElement.classList.remove('intro'); if (coming) { coming = false; running = true; drive.go(); here = null; } hud(true); window.__world.ready = true; document.documentElement.classList.add('ready'); }
     if (!idle) { frames++; if (raw > 0.034) slow++; }
     if (frames >= 90) { if (slow > 55 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); resize(); } frames = slow = 0; }
   }

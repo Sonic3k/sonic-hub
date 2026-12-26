@@ -3,10 +3,11 @@
    ready from the first; a square that is built (city.js) puts its own part of it away. Numbers: far.bin (data/city/make/far.py).
    And the tower cranes over what was going up then: they stand near and far alike. */
 import * as THREE from 'three';
+import { take } from '../ahead.js';
 
 const GROUND = -13.4, OUT = 3300, LOTS = 1600;
 export async function belt(C, base) {
-  const r = await fetch(base + 'far.bin'); if (!r.ok) throw new Error('far.bin ' + r.status);
+  const r = await take(base + 'far.bin'); if (!r.ok) throw new Error('far.bin ' + r.status);
   const buf = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), get = (k, T) => new T(buf.slice(8 + n + h.at[k][0], 8 + n + h.at[k][0] + h.at[k][1] * T.BYTES_PER_ELEMENT));
   const N = h.n, S = h.cell, LO = h.lo, share = get('share', Uint8Array), mean = get('mean', Uint8Array), high = get('high', Uint8Array), green = get('green', Uint8Array), tn = get('tn', Uint8Array), th = get('th', Uint16Array), tk = get('tk', Uint8Array), tp = get('tp', Int16Array), lay = q => Math.max(0, C.kit.mods.findIndex(m => m.n === q)), L = { town: lay('x_town'), roofs: lay('x_roofs'), grove: lay('x_grove'), flat: lay('x_flat') };
   const faces = ['o_flat', 'o_band', 'u_glass', 'o_pier'].map(q => { const i = lay(q), m = C.kit.mods[i]; return [i, m.w, m.h]; }), group = new THREE.Group(); group.name = 'belt'; group.matrixAutoUpdate = false; C.group.add(group);

@@ -19,6 +19,7 @@
    signal(x, z, heading) → 'green' | 'yellow' | 'red' of the light ahead of whoever is at x, z and goes that way (degrees
    clockwise from the frame's north), or null; ahead() gives { state, d }: how far it still is to the stop line. */
 import * as THREE from 'three';
+import { take } from '../ahead.js';
 
 const TS = 200, GROUND = -13.4, LOT = 24, WIDE = 2048, REACH = 250, CROWD = 18, LAYERS = 32, PW = 300, PH = 160;
 const RISE = [-0.03, 0.02, 0.13, 0.05];                                                      // (how high the ground lies by the net's numbers: where there is none, roadway or alley, walk, grass)
@@ -28,7 +29,7 @@ const RAD = Math.PI / 180, TAU = Math.PI * 2, key = (i, j) => i + '_' + j, clamp
 const facing = (dx, dz) => Math.atan2(dx, -dz);
 /** does a place lie in one of these rings? (T.quiet: the city puts no railings of its own there; T.bare: no crossings) */
 const within = (rings, x, z) => !!rings && rings.some(q => { let on = false; for (let a = 0, b = q.length - 2; a < q.length; b = a, a += 2) if ((q[a + 1] > z) !== (q[b + 1] > z) && x < (q[b] - q[a]) * (z - q[a + 1]) / (q[b + 1] - q[a + 1]) + q[a]) on = !on; return on; });
-async function file(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r; }
+async function file(url) { const r = await take(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r; }
 const json = url => file(url).then(r => r.json());
 /** a file of numbers: gzip of four letters, the head's length, a JSON head, the numbers → { h, b, n } */
 async function unzip(url) { const r = await file(url), b = await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(b).getUint32(4, true); return { h: JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))), b, n: 8 + n }; }
@@ -273,8 +274,8 @@ export async function street(C, base) {
       const h = D.Lh[i] * TAU / 256, x = D.L[2 * i] * U5, z = D.L[2 * i + 1] * U5, nx = Math.cos(h), nz = Math.sin(h), l0 = (D.Ll[i] - 20) / 10, l = l0 > 1 ? Math.min(l0 + 3, shore(x, z, -nx, -nz, 14) - 0.3) : l0, r = Math.min(D.Lr[i] / 10 + 3, shore(x, z, nx, nz, 14) - 0.3); if (net(x + nx, z + nz) !== 1 || l + r < 1.5) continue; const m = (r - l) / 2, w = l + r, lanes = Math.round(w / 3.5), t = dice(x + ox, z + oz, 4); lie(1, x + nx * m, z + nz * m, 0.019, h, w, 0.4, 0.4 + 0.5 * t());
       if (lanes > 1) for (let k = 0; k < lanes; k++) { const a = -l + (k + 0.5) * w / lanes, X = x + nx * a - nz * -6, Z = z + nz * a + nx * -6; if (net(X, Z) === 1 && net(X + nz * 2, Z - nx * 2) === 1) lie(2, X, Z, 0.019, h, 1.35, 4.05, 0.82, k === 0 ? 4 : k === lanes - 1 ? 6 : 3); }
     }
-    for (let i = oH; i < oH + nH; i++) {
-      const at_ = ashore(D.H[2 * i] * U5, D.H[2 * i + 1] * U5); if (!at_) continue; const [x, z] = at_, h = D.Hh[i] * TAU / 256, dx = Math.sin(h), dz = -Math.cos(h), reach = D.Ha[i] / 10, code = (D.Hs[i] | D.Hg[i] << 8 | D.Ht[i] << 16 | D.Ho[i] << 24) >>> 0, counts = D.Ho[i] % 5 < 3; put(reach ? 'mast' : 'signal', x, z, 0.13, h, { tint: code }); lie(6, x - dx * 0.2, z - dz * 0.2, 3.15, h, 0.62, 0.22, 1, 0, ALL, code); if (reach) lie(6, x + dz * reach - dx * 0.16, z - dx * reach - dz * 0.16, 5.75, h, 0.86, 0.30, 1, 0, ALL, code); lie(3, x, z, 0.142, 0, 0.6, 0.6, 0.5); shut(x, z);
+    for (let i = oH; i < oH + nH; i++) {                                                    // (over a street of eight metres and less no arm reaches: there the lights hang on their post alone, as on Quán Thánh, 9/2014; `two`: it is but one half of a street with a belt in its middle)
+      const at_ = ashore(D.H[2 * i] * U5, D.H[2 * i + 1] * U5); if (!at_) continue; const [x, z] = at_, h = D.Hh[i] * TAU / 256, dx = Math.sin(h), dz = -Math.cos(h), wide = Math.min(...[0, 6, 11, 16].map(b => { const X = x - dx * b, Z = z - dz * b, on = [0.8, 1.6, 2.4, 3.2].find(l => net(X + dz * l, Z - dx * l) === 1); return on ? shore(X + dz * on, Z - dx * on, dz, -dx, 14) : 99; })), half = segs.reduce((b, c) => { const q = off(c, x, z); return q < 16 && Math.abs(c[2] * dx + c[3] * dz) > 0.8 && (!b || q < b[0]) ? [q, c] : b; }, null), two = half && half[1][8] & 4 && segs.some(c => c[5] !== half[1][5] && c[8] & 4 && T.ways[c[5]][2] === T.ways[half[1][5]][2] && off(c, x, z) < 34 && c[2] * half[1][2] + c[3] * half[1][3] < 0), reach = wide < 7.6 && !two ? 0 : D.Ha[i] / 10, code = (D.Hs[i] | D.Hg[i] << 8 | D.Ht[i] << 16 | D.Ho[i] << 24) >>> 0, counts = D.Ho[i] % 5 < 3; put(reach ? 'mast' : 'signal', x, z, 0.13, h, { tint: code }); lie(6, x - dx * 0.2, z - dz * 0.2, 3.15, h, 0.62, 0.22, 1, 0, ALL, code); if (reach) lie(6, x + dz * reach - dx * 0.16, z - dx * reach - dz * 0.16, 5.75, h, 0.86, 0.30, 1, 0, ALL, code); lie(3, x, z, 0.142, 0, 0.6, 0.6, 0.5); shut(x, z);
       const at = (l, y) => { const X = x + dz * l, Z = z - dx * l; if (counts) { put('count', X, Z, y, h); plate(2, X - dx * 0.08, Z - dz * 0.08, y, h, 0.38, 0.32, code); } };                                               // (left of whoever comes: out over the lanes)
       if (reach) { put('arm', x, z, 0.13, h, { along: reach, tint: code }); put('head', x + dz * reach, z - dx * reach, 0.13, h, { tint: code }); at(reach - 0.66, 5.76); } else at(0, 3.88);
     }
@@ -297,13 +298,13 @@ export async function street(C, base) {
       } next -= l; }
 
     /* the trees: earth in a kerb where they stand on a walk, lime on the trunk where that street has it */
-    const t = T.items.trees, limed = T.limed = new Uint8Array(t.length / 8), white = new Set(T.limes || []), pits = (C.rules && C.rules.pits) || {};
+    const t = T.items.trees, limed = T.limed = new Uint8Array(t.length / 8), white = new Set(T.limes || []), pits = (C.rules && C.rules.pits) || {}, plain = new Set((C.rules && C.rules.unlimed) || []);
     for (let i = 0; i < t.length; i += 8) {
-      const x = t[i], z = t[i + 1], k = t[i + 2]; if (white.size && white.has(Math.round(x * 100) + '_' + Math.round(z * 100))) limed[i / 8] = 2;      // (written down with the tree: white and nothing more, as his pictures have it)
+      const x = t[i], z = t[i + 1], k = t[i + 2] & 31; if (white.size && white.has(Math.round(x * 100) + '_' + Math.round(z * 100))) limed[i / 8] = 2;      // (written down with the tree: white and nothing more, as his pictures have it)
       if ((net(x + 1.3, z) === 2) + (net(x - 1.3, z) === 2) + (net(x, z + 1.3) === 2) + (net(x, z - 1.3) === 2) < 2) continue; let g = null, d = 9; for (const c of about(x, z)) { if (x < c[9] || z < c[10] || x > c[11] || z > c[12]) continue; const q = off(c, x, z) - c[7]; if (q < d) { d = q; g = c; } } if (!g || (g[8] & 3) === 3) continue;
-      const strip = g[8] & 4 && side(g, x, z) < 0 && segs.some(c => c[5] !== g[5] && c[8] & 4 && T.ways[c[5]][2] === T.ways[g[5]][2] && off(c, x, z) < 34 && side(c, x, z) < 0 && c[2] * g[2] + c[3] * g[3] < 0), name = T.ways[g[5]][2]; if (k !== 7 && k !== 9 && k < 12 && (T.told && T.told.has(g[5]) ? dice(x + ox, z + oz, 13)() < (k === 0 ? 0.85 : 0.38) : seed(name + 'v') < (k < 2 || k === 6 ? 0.55 : 0.3))) limed[i / 8] = 1;      // (the page's trees wear it: things.js. Along a street read off pictures some have it, the old khayas nearly all)
-      const own = pits[name], room = own && !over(x, z, g[2], g[3], own[1], own[1], (p, q) => net(p, q) === 1); if (room) { put(own[0], x, z, 0.13, Math.atan2(g[2], -g[3]) - Math.PI / 2, {}); continue; }      // (pits: what a tree of that street stands in, where it was seen)
-      if (strip) continue; const want = k === 0 || k === 11 ? 1.65 : k === 1 || k === 4 || k === 6 ? 1.2 : 0.86, half = [1.65, 1.2, 0.86, 0.7].find(s => s <= want && !over(x, z, g[2], g[3], s / 2, s / 2, (p, q) => net(p, q) === 1)); if (half) put('pit', x, z, 0.13, Math.atan2(g[3], g[2]), { size: half });
+      const strip = g[8] & 4 && side(g, x, z) < 0 && segs.some(c => c[5] !== g[5] && c[8] & 4 && T.ways[c[5]][2] === T.ways[g[5]][2] && off(c, x, z) < 34 && side(c, x, z) < 0 && c[2] * g[2] + c[3] * g[3] < 0), name = T.ways[g[5]][2]; if (!plain.has(name) && k !== 7 && k !== 9 && (k < 12 || k === 20) && (T.told && T.told.has(g[5]) ? dice(x + ox, z + oz, 13)() < (k === 0 || k === 20 ? 0.85 : 0.38) : seed(name + 'v') < (k < 2 || k === 6 ? 0.55 : 0.3))) limed[i / 8] = 1;      // (the page's trees wear it: things.js. Along a street read off pictures some have it, the old khayas nearly all)
+      const own = pits[name], room = own && !over(x, z, g[2], g[3], own[1], own[2] || own[1], (p, q) => net(p, q) === 1); if (room) { put(own[0], x, z, 0.13, Math.atan2(g[2], -g[3]) - Math.PI / 2, {}); continue; }      // (pits: what a tree of that street stands in, where it was seen: its shape, half its length along the street, half its depth)
+      if (strip) continue; const want = k === 0 || k === 11 || k === 20 ? 1.65 : k === 1 || k === 4 || k === 6 ? 1.2 : 0.86, half = [1.65, 1.2, 0.86, 0.7].find(s => s <= want && !over(x, z, g[2], g[3], s / 2, s / 2, (p, q) => net(p, q) === 1)); if (half) put('pit', x, z, 0.13, Math.atan2(g[3], g[2]), { size: half });
     }
     const po = T.items.poles; for (let i = 0; i < po.length; i += 8) if ((po[i + 2] === 0 || po[i + 2] === 5) && dice(po[i] + ox, po[i + 1] + oz, 6)() < 0.10) put('horns', po[i], po[i + 1], 0, po[i + 3]);
 

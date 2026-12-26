@@ -48,7 +48,8 @@ for r in range(-1, ny + 1):
         dx, dy = np.abs(x - (c + .5 * (r % 2) + .25) * hx) / hx, np.abs(y - (r + .5) * hy) / hy; d = np.maximum(dx * 2, dx + dy * 1.5); k = d < best; sec = np.where(k, best, np.minimum(sec, d)); who = np.where(k, (r % ny) * nx + c % nx, who); best = np.where(k, d, best)
 C['hex'] = mix(flat('#8b8178', (grain, .07), (fine, .06), (wide, .09)) * (1 + g.normal(0, .08, nx * ny)[who])[..., None], col('#4d453d') * np.ones((S, S, 1), np.float32), np.clip((.05 - (sec - best)) / .035, 0, 1) * .85 + spots(33, 1.1, 3, 12) * .35)
 C['rubble'] = scatter(scatter(flat('#9c8a76', (grain, .12), (mid, .14), (wide, .1)), 420, 35, (3, 10), ['#a89f92', '#8d857a', '#b5674a', '#a4553c', '#c2b8a8']), 160, 36, (8, 20), ['#b9b1a4', '#a65a40', '#9c948a', '#d0c7b8'], .6)
-C['asphalt'] = mix(flat('#67666a', (grain, .11), (fine, .04), (mid, .03), (wide, .04)), col('#4a494c') * np.ones((S, S, 1), np.float32), np.clip(1 - np.abs(noise(2, 9, 37, 1.4)) * 30, 0, 1) * (noise(1, 4, 40) > .7) * .6 + spots(39, 1.3, 2, 8) * .25)
+# (the roadways of the rest of the city, world/city/ground.webp 0: a worn even grey, warm rather than blue, with next to no marks on it; of one that has more the eye makes a pattern when it lies over and over)
+C['asphalt'] = mix(flat('#8b8986', (grain, .05), (fine, .018), (mid, .008), (wide, .014)), col('#6f6d6b') * np.ones((S, S, 1), np.float32), np.clip(1 - np.abs(noise(2, 9, 37, 1.4)) * 30, 0, 1) * (noise(1, 4, 40) > .7) * .5)
 C['road'] = scatter(mix(flat('#75726f', (grain, .09), (mid, .03), (wide, .04)), flat('#a3927f', (grain, .07), (mid, .04)), .34 + .17 * noise(1, 5, 38) + .06 * noise(5, 20, 39)), 260, 34, (.8, 1.9), ['#8d8a86', '#5f5d5b', '#b5a793'])
 # ── walls
 st = np.zeros((S, S), np.float32); r = np.random.default_rng(41)

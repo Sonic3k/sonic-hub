@@ -2,52 +2,376 @@
 # a house: s0-s1  floors above the ground one / metres to the eaves  colour  ground floor (a part a bay)  upper floors (from below)  top  [@from-to: metres from the street's middle]  [years]  [r=roof]  [around]  [b=what its boards sell]
 # a wall:  wall s0-s1  part  colour  [@metres]  [h=height]  [years]     gate: the same with a gate's part
 # keep s0-s1: no picture of this stretch was found: the city's own houses stay
+# Under and before the fronts: from 39 all-round pictures of 6 and 7/2022 (and 6/2024), taken by three people from the saddle and from a car's roof, about every twenty metres as far as 1000. Their places were good to a metre or two along the street and out by up to five across it, so each was set by the two kerbs it shows
+# (ten metres apart all the way: make/panos.py kerbs) and what stands on the walks read off its own ground, 0.3 m near by, a metre at ten. Google's of 1/2017 (looked at in place) have the same trees, lamps, lines and tiles. GUESSED: that they stood so in 2005 to 2013 (the trees are a hundred years old); all that is
+# marked so below, where no picture is: 35-47, 93-107, 214-226, 273-330, 356-406, 735-767 and everything on the walks past 1005.
+lay road 0:-10:12.4 1.5:-8.4:11.8 3:-7.1:11.2 5:-6:10.4 6.5:-5.6:9.4 8:-5.3:7.4 9.5:-5.1:6.3 11.5:-5:5.4 15:-5:5 1262:-5:5
+lay walk front 0 1262
+mouth left 106.5-126 109.8-124.2 to=30 r=8
+mouth right 107-127.6 109.8-124.2 to=30 r=8
+mouth left 302-309.2 to=26 r=4.5
+mouth right 303.6-310.4 to=26 r=4.5
+mouth left 518.6-526.2 518.8-527 to=26 r=6.5
+mouth right 512-531 514-532 to=28 r=6
+mouth left 625.6-638.4 627.8-636 to=26 r=4
+mouth left 725.4-741 735-743 to=25.5 r=5
+mouth right 717-737.4 720-737 to=26 r=4.5
+mouth left 922.6-932 927.4-936.4 to=22 r=4
+mouth left 1088-1095.6 to=20 r=4
+mouth right 1148.4-1155.8 to=22 r=4
+mouth right 1227.4-1235 to=22 r=4
+mouth right 606.8-613.4 to=15.4 r=2.6 alley
+mouth right 838.7-842.3 to=24 r=.6 alley
+mouth right 1021.2-1025.2 to=24 r=.6 alley
+mouth right 1056.4-1060.6 to=24 r=.6 alley
+mouth left 432.6-438.5 to=26 r=.8 alley
+# before the old gate of the citadel: grass between the walk and its wall
+area green 641.6:12.9 716:12.9 714:17.6 641.6:17.6
+area green 616:13.4 625:13.4 625:15.6 616:15.6
+# three lanes, the right one narrow; a white line at each edge
+line dash .13 22:-1.4 104:-1.4
+line dash .13 143:-1.4 299:-1.4
+line dash .13 313:-1.4 504:-1.4
+line dash .13 541:-1.4 616:-1.4
+line dash .13 642:-1.3 708:-1.3
+line dash .13 750:-1.3 920:-1.3
+line dash .13 936:-1.2 1086:-1.2
+line dash .13 1100:-1.2 1146:-1.2
+line dash .13 1158:-1.2 1225:-1.2
+line dash .13 22:2.5 104:2.5
+line dash .13 143:2.5 299:2.5
+line dash .13 313:2.5 504:2.5
+line dash .13 541:2.6 616:2.6
+line dash .13 642:2.7 708:2.7
+line dash .13 750:2.8 920:2.8
+line dash .13 936:2.8 1086:2.8
+line dash .13 1100:2.8 1146:2.8
+line dash .13 1158:2.8 1225:2.8
+line solid .14 20:-4.55 98:-4.55
+line solid .14 136:-4.55 296:-4.55
+line solid .14 316:-4.55 512:-4.55
+line solid .14 536:-4.55 620:-4.55
+line solid .14 644:-4.55 718:-4.55
+line solid .14 748:-4.55 917:-4.55
+line solid .14 938:-4.55 1083:-4.55
+line solid .14 1101:-4.55 1258:-4.55
+line solid .14 20:4.55 98:4.55
+line solid .14 144:4.55 298:4.55
+line solid .14 316:4.55 504:4.55
+line solid .14 539:4.55 603:4.55
+line solid .14 617:4.55 711:4.55
+line solid .14 743:4.55 1143:4.55
+line solid .14 1161:4.55 1222:4.55
+line solid .14 1240:4.55 1258:4.55
+zebra 138.2-141.6 -4.8:4.8
+zebra 506.2-509.4 -4.8:4.8
+zebra 536.4-539.4 -4.8:4.8
+zebra 617.6-621.4 -4.8:4.8
+zebra 710-713.2 -4.8:4.8
+zebra 744.6-747.8 -4.8:4.8     # (by the school: guessed)
+bare 503:-16 534:-16 534:18 503:18
+bare 615:-14 645:-14 645:7 615:7
+bare 707:-18 750:-18 750:18 707:18
+# those over the arms of the side streets, bar by bar: Nguyễn Biểu, Hoàng Diệu, Đặng Dung as the pictures have them, Cửa Bắc and Nguyễn Tri Phương guessed
+line solid .46 519.69:-13.2 519.72:-10.4
+line solid .46 520.66:-13.2 520.69:-10.4
+line solid .46 521.63:-13.2 521.66:-10.4
+line solid .46 522.60:-13.2 522.63:-10.4
+line solid .46 523.57:-13.2 523.60:-10.4
+line solid .46 524.54:-13.2 524.57:-10.4
+line solid .46 525.51:-13.2 525.54:-10.4
+line solid .46 513.89:12.2 513.92:14.8
+line solid .46 514.87:12.2 514.90:14.8
+line solid .46 515.84:12.2 515.87:14.8
+line solid .46 516.82:12.2 516.85:14.8
+line solid .46 517.80:12.2 517.83:14.8
+line solid .46 518.78:12.2 518.81:14.8
+line solid .46 519.76:12.2 519.79:14.8
+line solid .46 520.73:12.2 520.76:14.8
+line solid .46 521.71:12.2 521.74:14.8
+line solid .46 522.69:12.2 522.72:14.8
+line solid .46 523.67:12.2 523.70:14.8
+line solid .46 524.64:12.2 524.67:14.8
+line solid .46 525.62:12.2 525.65:14.8
+line solid .46 526.60:12.2 526.63:14.8
+line solid .46 527.58:12.2 527.61:14.8
+line solid .46 528.56:12.2 528.59:14.8
+line solid .46 529.53:12.2 529.56:14.8
+line solid .46 530.51:12.2 530.54:14.8
+line solid .46 627.50:-9.6 627.53:-7.2
+line solid .46 628.50:-9.6 628.53:-7.2
+line solid .46 629.50:-9.6 629.53:-7.2
+line solid .46 630.50:-9.6 630.53:-7.2
+line solid .46 631.50:-9.6 631.53:-7.2
+line solid .46 632.50:-9.6 632.53:-7.2
+line solid .46 633.50:-9.6 633.53:-7.2
+line solid .46 634.50:-9.6 634.53:-7.2
+line solid .46 635.50:-9.6 635.53:-7.2
+line solid .46 636.50:-9.6 636.53:-7.2
+line solid .46 727.91:-13.4 727.94:-10.6
+line solid .46 728.92:-13.4 728.95:-10.6
+line solid .46 729.94:-13.4 729.97:-10.6
+line solid .46 730.95:-13.4 730.98:-10.6
+line solid .46 731.97:-13.4 732.00:-10.6
+line solid .46 732.98:-13.4 733.01:-10.6
+line solid .46 734.00:-13.4 734.03:-10.6
+line solid .46 735.02:-13.4 735.05:-10.6
+line solid .46 736.03:-13.4 736.06:-10.6
+line solid .46 737.05:-13.4 737.08:-10.6
+line solid .46 738.06:-13.4 738.09:-10.6
+line solid .46 739.08:-13.4 739.11:-10.6
+line solid .46 740.09:-13.4 740.12:-10.6
+line solid .46 719.11:11 719.14:13.8
+line solid .46 720.13:11 720.16:13.8
+line solid .46 721.16:11 721.19:13.8
+line solid .46 722.18:11 722.21:13.8
+line solid .46 723.20:11 723.23:13.8
+line solid .46 724.22:11 724.25:13.8
+line solid .46 725.24:11 725.27:13.8
+line solid .46 726.27:11 726.30:13.8
+line solid .46 727.29:11 727.32:13.8
+line solid .46 728.31:11 728.34:13.8
+line solid .46 729.33:11 729.36:13.8
+line solid .46 730.36:11 730.39:13.8
+line solid .46 731.38:11 731.41:13.8
+line solid .46 732.40:11 732.43:13.8
+line solid .46 733.42:11 733.45:13.8
+line solid .46 734.44:11 734.47:13.8
+line solid .46 735.47:11 735.50:13.8
+line solid .46 736.49:11 736.52:13.8
+# the lamps: tall ones at the kerbs, one side and the other by turns; low ones of cast iron with three globes far back on the walks
+lamps arm 8:-6.4 53.6:-6 97:-6.2 142.6:-8 172.8:-5.9 217:-6 257.6:-6 330:-6 373:-6 416.8:-5.9 461.6:-6 545:-6.4 578.3:-6.5 660:-6 704:-6.2 752:-6.4 795:-6.4 829:-6.4 868.2:-6.5 905:-6.4 943.3:-7 997.3:-6.6 1040:-6.5 1080:-6.5 1120:-6.5 1165:-6.5 1210:-6.5 1250:-6.5     # 97, 217, 330, 373, 660 to 829 and past 997: by the spacing of the others
+lamps arm 30:6 76:6 194.6:6 233.5:6 280:6 339.2:6.4 394:6 441.9:6.2 486:6 558.5:6 591.7:7 639.5:7 676:6.5 762:6.6 806:6.6 850:6.6 886:6.6 924:6.6 966:6.6 1008:6.6 1050:6.6 1092:6.6 1134:6.6 1180:6.6 1218:6.6     # 30, 76, 194, 280, 394, 486 and past 676: by the spacing of the others
+lamps globe 24:-10.4 44:-10.4 64:-10.4 84:-10.4 158:-13.4 178:-13.6 197.8:-13.2 224:-13.4 249:-13.2 272:-13.6 338:-13.2 361:-13.4 384:-13.4 407:-13.2 432.4:-13.4 455:-14.4 477:-14.4 497:-14 548:-12.6 566:-12.8 584.6:-12.2     # by twos and threes from the pictures, the rest by their spacing
+lamps globe 162:11.4 184:11.4 204:11.6 226:11.6 250:11.6 274:11.4 330:11.2 354:11.2 378:11.2 402:11 426:10.8 449:10.6 472:10.8 494:11 550:11.6 572:12.6 596:12.4 648:11.4 668:11.4 690:9.4
+thing cab1 342.4:-9.4:0 440.6:-9.4:0 412.8:10.8:180 497.2:11.2:180 898:-6.8:0
+thing cab2 505.6:10.9:180 702:-9:0
+thing bin 193:9.8:180 192.2:9.8:180 283.4:9.6:180 455:-9.8:0 650.6:6.2:180 754.4:-7.2:0
+thing xing 137.6:-5.7:0 142.2:6.9:180 505.4:5.7:180 540.2:-5.8:0 622:5.7:180 709.4:5.7:180
+hedge 636:12.6 716:12.6
+hedge 614.6:6.4 614.6:11
+hedge 618.8:6.4 618.8:11
+# what stands on the walks for a while. By the school, before the shops: motorbikes, tea; before the villas a car or two
+cars 324-338 -14.6 0 step=6.4 p=.6
+cars 364-382 8.7 0 step=6.4 p=.5
+cars 410-420 -15.4 0 step=6 p=.7
+cars 752-790 9.6 90 step=2.9 p=.45
+cars 798-822 9.4 90 step=2.8 p=.5
+bikes 596-622 -10.4 268 step=.8 p=.6
+bikes 643-668 -10.2 268 step=.8 p=.65
+bikes 694-719 -10.4 268 step=.8 p=.65
+bikes 798-835 -10.6 92 step=.7 p=.6
+bikes 843-906 9.4 88 step=.78 p=.6
+bikes 910-952 9.6 88 step=.8 p=.55
+bikes 954-1019 9.6 88 step=.78 p=.6
+bikes 1026-1055 9.4 88 step=.8 p=.55
+bikes 1062-1144 9.4 88 step=.8 p=.5
+bikes 852-918 -10.2 268 step=.76 p=.6
+bikes 938-976 -10 268 step=.8 p=.55
+bikes 1019-1084 -10 268 step=.76 p=.6
+thing s_tea 806.4:-9.4:180 770.4:-10.6:0
+thing tea 805.6:-9:0 771.6:-10.2:180 884.4:-9.2:0 648.4:-8.6:0 1004:-9.4:0
+thing parasol 770.8:-10:0 884.8:-9.4:0 663.4:-8.8:0
+thing ptable 881.6:-9:0 886.8:-9.2:0 654.8:-8.6:0
 side south 11.7
-wall 0-6 w_iron #e2d2a0 @13
-gate 6-11 w_gate #e2d2a0 @13
-wall 11-96 w_iron #e2d2a0 @13 -2015
-wall 11-96 w_sheet #5f9a92 @13 2016-
-wall 137-158 w_screen #ddc27c @13
-wall 158-168 w_screen #ddc27c @13
-gate 168-172 w_gate #ddc27c @13
-wall 172-178 w_screen #ddc27c @13
-wall 178-196 w_state #dcb96c @13
-gate 196-200 w_gate #ddc27c @13
-wall 200-213 w_state #dcb96c @13
-wall 213-232 w_screen #ddc27c @13
-gate 232-236 w_gate #ddc27c @13
-wall 236-274 w_screen #ddc27c @13
-gate 274-279 w_gate #ddc27c @13
-wall 279-292 w_screen #ddc27c @13
-wall 318-357 w_state #e0c47c @13
-gate 357-361.5 w_gate2 #ddc27c @13
-wall 361.5-372 w_state #e0c47c @13
-wall 372-383 w_screen #ddc27c @13
-gate 383-388 w_gate #ddc27c @13
-wall 388-436 w_screen #ddc27c @13
-gate 436-440 w_gate #ddc27c @13
-wall 440-487 w_screen #ddc27c @13
-gate 487-491 w_gate #ddc27c @13
-wall 491-506 w_screen #ddc27c @13
+front 0:10.4 97:10.4 106:14 128:14 136.5:12.6 213:12.6 213.1:12.8 237.6:12.8 237.7:13.2 242:13.2 242.1:12.8 274:12.8 274.1:12.6 388:12.6 388.1:12.2 432:12.2 432.1:12.4 435.4:12.4 435.5:11.8 457.4:11.8 457.5:12.6 461.4:12.6 461.5:12 487:12 487.1:12.6 507:12.6 530:15 592:15 605.6:15 606:15.4 614:15.4 614.1:14.6 641:14.6 641.1:12.9 716:12.9 740:12.2 820:12.2 820.1:12.1 1145:12.1 1156:11.4 1262:11.4
+# the old trees at the kerb, whitewashed to the height of a man's hip; every one from the pictures but those marked
+tree 18.2 sau-gia 15 @6.1 lime
+tree 24.9 sau-gia 13.6 @6 lime
+tree 31.9 sau-gia 15.4 @6.2 lime
+tree 40.6 sau-gia 14.6 @6.1 lime      # guessed
+tree 50.2 sau-gia 14.2 @6.3 lime
+tree 57.3 nhan 9.4 @6.2 lime
+tree 59.2 sau-gia 16.6 @6.4 lime
+tree 66.7 sau-gia 14 @6.1 lime
+tree 73.4 sau-gia 15.8 @6.2 lime
+tree 82.3 sau-gia 14.8 @6.2 lime
+tree 143.4 sau-gia 14.6 @6.8 lime
+tree 152 sau-gia 16 @6.4 lime
+tree 159.8 sau-gia 14.4 @6.2 lime      # guessed
+tree 167.6 sau-gia 17.4 @6.5 lime
+tree 176 sau-gia 15.2 @6.1 lime
+tree 183.4 sau-gia 16.2 @6.1 lime
+tree 190 sau 11.4 @6.1 lime
+tree 202 sau-gia 17.2 @6.1 lime
+tree 208.6 sau-gia 17.8 @6.6 lime
+tree 218.8 sau-gia 14.8 @6.2 lime      # guessed
+tree 229.7 sau-gia 16 @6.2 lime
+tree 237.8 sau 11.6 @6.2 lime
+tree 245 sau-gia 14.6 @6.2 lime
+tree 255.2 sau-gia 17.6 @6.6 lime
+tree 263.6 sau 12 @6.4 lime
+tree 272.2 sau-gia 15.4 @6.3 lime
+tree 281.4 sau-gia 14.4 @6.2 lime      # guessed, and the next two
+tree 290.6 sau-gia 15.8 @6.4 lime
+tree 324.6 sau-gia 15 @6.2 lime
+tree 335.6 sau-gia 17 @6.8 lime
+tree 348.6 sau-gia 17.6 @6.8 lime
+tree 358 sau-gia 14.6 @6.2 lime      # guessed, to 404
+tree 367.2 sau-gia 16.2 @6.3 lime
+tree 376 sau-gia 14.2 @6.1 lime
+tree 385.4 sau-gia 15.6 @6.3 lime
+tree 394.8 sau-gia 16.8 @6.4 lime
+tree 404 sau-gia 14.8 @6.2 lime
+tree 414 sau-gia 17.4 @6.3 lime
+tree 422.6 sau 12 @6 lime
+tree 431.4 sau-gia 16.8 @6.3 lime
+tree 439.5 sau 12.4 @6 lime
+tree 448.6 sau-gia 15.6 @6.3 lime
+tree 456 sau-gia 16.4 @6.3 lime
+tree 464.4 sau-gia 15 @6.2 lime
+tree 470.4 sau-gia 16.4 @6.4 lime
+tree 477.6 sau 12.2 @6.2 lime
+tree 484.8 sau-gia 17.8 @6.4 lime
+tree 495.8 sau 12.6 @6.3 lime
+tree 504.6 sau-gia 16.2 @6.5 lime
+tree 551.6 sau-gia 14.8 @6.6 lime      # guessed
+tree 560.2 sau 11.8 @7.2 lime
+tree 567.4 sau-gia 15.6 @6.5 lime
+tree 574.6 sau-gia 14.6 @6.6 lime
+tree 585.6 sau-gia 15.4 @6.9 lime
+tree 594.2 sau 11 @6.6 lime      # guessed
+tree 601.8 sau-gia 15.8 @6.6 lime
+tree 616.6 muong 8 @9
+tree 627.6 sau-gia 15 @7.6 lime
+tree 632.2 sau-gia 16.6 @7.4 lime
+tree 642 sau-gia 16 @6.8 lime
+tree 655 sau-gia 18 @7 lime
+tree 664.6 sau-gia 15 @6.6 lime
+tree 674.2 sau-gia 15.6 @6.6 lime      # guessed, and the next two
+tree 684.6 sau 12.4 @6.8 lime
+tree 694.6 sau-gia 16.4 @6.8 lime
+tree 705.2 sau-gia 17.4 @7.2 lime
+tree 712.6 sau-gia 16 @8.4 lime
+tree 752.2 sau-gia 15.4 @6.6 lime      # guessed, and the next
+tree 762 sau-gia 14.6 @6.8 lime
+tree 772 sau 10.6 @7 lime
+tree 790.4 sau-gia 15.8 @7.4 lime
+tree 808.4 sau 12 @7 lime      # guessed, and the next
+tree 819.6 sau-gia 15 @7 lime
+tree 831.2 sau-gia 14.8 @6.8 lime
+tree 848.8 sau-gia 15.4 @6.7 lime      # guessed
+tree 859 sau-gia 16.6 @6.8      # wound round with ivy, and the next two
+tree 869 sau-gia 16 @7
+tree 877.6 muong 8.6 @6.8
+tree 888.2 sau-gia 15.2 @6.6
+tree 894.2 sau 11.8 @6.4 lime
+tree 903.2 sau 12.4 @7 lime
+tree 912.6 sau-gia 15 @6.8 lime      # guessed, and the next
+tree 922.4 sau-gia 16 @7 lime
+tree 931.6 sau 12 @6.8 lime      # guessed
+tree 940.8 sau-gia 17.6 @7.4 lime
+tree 951.4 sau-gia 15 @6.8 lime      # guessed
+tree 961 sau-gia 16 @6.8 lime      # guessed
+tree 975.6 sau 12.4 @6.8 lime
+tree 985.2 sau-gia 16.4 @7.6 lime
+tree 994.2 sau-gia 15.4 @7 lime
+# the gardens behind the walls: how thick the green stands there is seen in every picture, which tree and where is guessed
+tree 183.3 nhan 10.0 @16.3
+tree 192.3 nhan 8.8 @16.0
+tree 208.2 xoai 10.4 @17.1
+tree 214.4 sau 11.0 @16.1
+tree 232.9 nhan 8.7 @17.1
+tree 231.3 bang 9.0 @20.2
+tree 262.8 hoa-sua 11.0 @17.4
+tree 285.6 nhan 6.9 @15.7
+tree 320.5 nhan 9.6 @19.9
+tree 344.1 xoai 9.6 @15.7
+tree 345.1 cau 7.0 @25.6
+tree 356.2 hoa-sua 12.1 @17.6
+tree 354.6 cau-vua 11.4 @22.0
+tree 386.1 hoa-sua 10.2 @15.3
+tree 392.3 cau 9.0 @15.4
+tree 397.8 bang 9.2 @15.5
+tree 422.9 bang 8.5 @16.0
+tree 445.4 sau 12.2 @15.8
+tree 465.5 sau 12.8 @16.2
+tree 472.6 cau-vua 9.2 @28.4
+tree 483.6 cau-vua 9.5 @16.0
+tree 482.1 cau 8.4 @25.0
+tree 492.5 nhan 9.4 @16.3
+tree 492.6 sau 12.4 @27.7
+tree 496.8 hoa-sua 11.9 @28.1
+tree 539.9 hoa-sua 9.9 @17.8
+tree 540.5 sau 13.3 @22.1
+tree 548.0 sau 12.7 @19.8
+tree 555.6 xoai 11.6 @19.4
+tree 562.0 sau 11.5 @19.0
+tree 563.0 cau-vua 11.5 @23.0
+tree 570.0 sau 10.9 @19.5
+tree 576.8 cau-vua 10.4 @18.7
+tree 585.5 hoa-sua 9.6 @18.2
+tree 601.3 sau 11.4 @22.9
+# past 1005: guessed, as far apart as the others
+tree 1006.9 sau 12.3 @7.3 lime
+tree 1016.9 sau 12.0 @7.1 lime
+tree 1036.5 sau-gia 16.7 @7.2 lime
+tree 1046.7 sau-gia 14.5 @7.2 lime
+tree 1064.2 sau-gia 15.2 @6.7 lime
+tree 1073.8 sau 12.4 @6.9 lime
+tree 1083.0 sau 12.5 @7.0 lime
+tree 1091.9 sau 12.5 @7.3 lime
+tree 1100.9 sau-gia 15.7 @6.9 lime
+tree 1111.6 sau-gia 17.2 @7.3 lime
+tree 1119.7 sau-gia 15.2 @7.2 lime
+tree 1130.5 sau-gia 17.0 @7.0 lime
+tree 1141.3 sau-gia 14.8 @7.0 lime
+tree 1167.5 sau-gia 16.9 @7.0 lime
+tree 1176.1 sau-gia 15.0 @6.8 lime
+tree 1185.4 sau-gia 15.7 @7.4 lime
+tree 1193.5 sau-gia 15.1 @7.3 lime
+tree 1202.7 sau-gia 16.8 @6.8 lime
+tree 1212.7 sau-gia 17.0 @6.9 lime
+tree 1251.2 sau 12.9 @6.7 lime
+wall 0-6 w_iron #e2d2a0 @10.4
+gate 6-11 w_gate #e2d2a0 @10.4
+wall 11-96 w_iron #e2d2a0 @10.4 -2015
+wall 11-96 w_sheet #5f9a92 @10.4 2016-
+wall 137-158 w_screen #d3c6a0 @12.6
+wall 158-168 w_screen #d3c6a0 @12.6
+gate 168-172 w_gate #d3c6a0 @12.6
+wall 172-178 w_screen #d3c6a0 @12.6
+wall 178-196 w_state #dcb96c @12.6
+gate 196-200 w_gate #d3c6a0 @12.6
+wall 200-213 w_state #dcb96c @12.6
+wall 213-237.6 w_screen #d3c6a0 @12.8
+gate 237.6-242 w_gate #d3c6a0 @13.2
+wall 242-274 w_screen #d3c6a0 @12.8
+gate 274-279 w_gate #d3c6a0 @12.6
+wall 279-292 w_screen #d3c6a0 @12.6
+wall 318-357 w_state #e0c47c @12.6
+gate 357-361.5 w_gate2 #d3c6a0 @12.6
+wall 361.5-372 w_state #e0c47c @12.6
+wall 372-383 w_screen #d3c6a0 @12.6
+gate 383-388 w_gate #d3c6a0 @12.6
+wall 388-432 w_screen #d3c6a0 @12.2
+gate 432-435.4 w_gate #d3c6a0 @12.4
+wall 435.4-457.4 w_screen #d3c6a0 @11.8
+gate 457.4-461.4 w_gate #d3c6a0 @12.6
+wall 461.4-487 w_screen #d3c6a0 @12
+gate 487-491 w_gate #d3c6a0 @12.6
+wall 491-506 w_screen #d3c6a0 @12.6
 144-158    1/9    #eceee8 i_french      i_french      t_villa @19-36 r=steep around
-160-178    1/9    #e3c98a i_french      i_french      t_villa @20-32 r=steep around
+160-178    1/9    #e3d0a1 i_french      i_french      t_villa @20-32 r=steep around
 187-205    1/8    #ead9ac i_french      i_french      t_villa @19-29 r=steep around
 214-228    1/8    #eadfb8 i_french      i_french      t_villa @19-29 r=steep around
 236-254    1/7.6  #d5cfbe i_french      i_french      t_villa @17-29 r=steep around
 269-286    1/8    #e9ebe2 i_french      i_french      t_villa @19-35 r=steep around
 323-340    1/8.4  #eee2bf i_french      i_french      t_villa @18-34 r=steep around
-326-332    0/3    #e6d3a0 k_door        -             t_hip   @13.5-16.5 r=tin
+326-332    0/3    #e6d3a0 k_door        -             t_hip   @12.9-16.5 r=tin
 360-368    1/8    #d9b39a i_win         i_win         t_hip   @18-31 r=clay around
 370-385    1/8    #e2e5ea i_french      i_french      t_villa @19-29 r=steep around
 396-411    1/8    #d2cbd2 i_french      i_french      t_villa @19-29 r=steep around
-422-437    1/8    #d9a858 i_french      i_french      t_villa @19-29 r=steep around
-438-443    0/3    #e6d3a0 k_door        -             t_hip   @13.5-17 r=tin
-449-463    1/9    #dc9a4a i_french      i_french      t_parapet @19-29 around
+422-437    1/8    #d9b57a i_french      i_french      t_villa @19-29 r=steep around
+177.2-179.4 0/2.5  #cfc394 k_door        -             t_hip   @10-12.2 r=tin around      # a sentry's box
+440.2-445.8 0/2.8  #d9cfa8 k_door        -             t_hip  @9.9-13.4 around r=tin      # the guards' hut, half of it on the walk
+449-463    1/9    #dcab70 i_french      i_french      t_parapet @19-29 around
+466.8-470.2 0/2.6  #d9cfa8 k_door        -             t_hip  @9-11.6 around r=tin      # and one more
 500-510    0/3    #b9b7ae h_gate        -             t_hip   @13.5-17 r=tin
 wall 533-562 w_iron #cfc6ae @15
 wall 562-592 w_screen #c9a878 @15
 548-562    1/10   #f0efe8 i_french      i_french      t_villa @26-40 r=steep around
-566-592    1/9    #c8954e i_state       i_state       t_villa @24-38 r=clay around
+566-592    1/9    #c8a26e i_state       i_state       t_villa @24-38 r=clay around
 592-605    0/3.4  #c9a061 g_roller2     -             t_hip   @15-18.5 r=tin
 gate 606.5-612.5 w_slide #d7b866 @15
 wall 612.5-625 w_wall #e6d08a @16
@@ -56,13 +380,13 @@ clear 625-641 @14
 wall 641-648 w_old #cba75c @18
 gate 648-655 w_gate2 #cba75c @18
 wall 655-707 w_old #cba75c @18
-655-683    0/5    #cdb98c i_win         -             t_hip   @24-38 r=clay around
-686-712    1/8    #dda94c i_state       i_state       t_villa @23-35 r=clay around
+655-683    0/5    #cdbe9d i_win         -             t_hip   @24-38 r=clay around
+686-712    1/8    #ddb772 i_state       i_state       t_villa @23-35 r=clay around
 711-717    0/4    #d3ab58 g_house       -             t_hip   @18-25 r=clay
 # 752-820: a long low house of the army behind its wall until 2008, a pit in 2009, going up until 2012, then an office of glass and cream piers
 wall 746-820 w_state #d6b05c @12 -2008
 752-765    0/6    #b9bab6 h_win         -             t_hip   @14-40 -2008 r=sheet around
-770-815    0/5    #c9a35a i_win         -             t_hip   @16-25 -2008 r=clay around
+770-815    0/5    #c9ad77 i_win         -             t_hip   @16-25 -2008 r=clay around
 wall 746-820 w_sheet #4f8f78 @11 h=2.6 2009-2012
 756-818    4/18   #b0ab9f b_foot        b_frame       b_top   @16-44 2011-2011 r=bare around
 756-818    8/32   #4f7f6a b_foot        b_net,b_net,b_net,b_net,b_frame b_top @16-44 2012-2012 r=bare around
@@ -124,42 +448,215 @@ wall 1173-1177 w_iron #e2d9c2 @11.5
 1216-1222  4/18   #7fa2ba g_glass       u_glass       t_parapet @10-28 2012- b=glass
 1241-1260  5/22   #f0f1ee g_glass+g_hotel u_alu       t_parapet @14-42 around b=hotel r=tin
 side north 12.8
-wall 0-94 w_hedge #cfcabb @15 h=1.1
-wall 128-153 w_screen #e5c67c @14
-gate 153-157 w_gate #e5c67c @14
-wall 157-197 w_screen #e5c67c @14
-gate 197-203 w_gate #e5c67c @14
-wall 203-212 w_screen #e5c67c @14
-gate 212-217 w_gate #e5c67c @14
-wall 217-234 w_screen #ddc27c @14
-gate 234-238 w_gate #ddc27c @14
-wall 238-254 w_screen #ddc27c @14
-gate 254-260 w_gate2 #ddc27c @14
-wall 260-290 w_screen #ddc27c @14
-wall 311-327 w_screen #ddc27c @14
-gate 327-331 w_gate2 #ddc27c @14
-wall 331-346 w_screen #ddc27c @14
-wall 346-355 w_state #ece7d6 @14
-gate 355-359 w_gate #ece7d6 @14
-wall 359-376 w_state #ece7d6 @14
-wall 376-398 w_screen #ddc27c @14
-gate 398-404 w_gate #ddc27c @14
-wall 404-427 w_screen #ddc27c @14
-gate 441-445 w_gate #ddc27c @14
-wall 445-508 w_screen #ddc27c @14
-130-195    1/8    #d9c48f i_state       i_state       t_villa @26-46 -2001 r=clay around
+front 0:11.6 97:11.6 107:14 126:14 128:17 508:17 512:15 592:15 593.9:15 594:18 605.4:18 605.5:15 622.5:15 633:14 728:14 734:17 749:18.3 836:18.3 836.1:17 852:17 852.1:12.8 954:12.8 955:15 966:15 966.1:12.8 982:12.8 982.1:14 1018:14 1018.1:12.8 1082:12.8 1092:16 1262:16
+# the old trees at the kerb, and behind them a second row before the walls
+tree 9.6 sau-gia 14.6 @6.5
+tree 17.6 da 17 @6.6
+tree 28.6 sau-gia 15.4 @6.4
+tree 39.6 sau-gia 14.8 @6.3      # guessed
+tree 49.6 sau-gia 16 @6.6
+tree 60.6 sau-gia 14.8 @6.2
+tree 67.2 da 16.2 @6.4
+tree 71.6 sau-gia 14 @6.8
+tree 74.8 sau 12.4 @6.4
+tree 83.4 sau-gia 15 @6.7
+tree 91.6 sau-gia 15.4 @6.6      # guessed
+tree 134.2 sau-gia 17.6 @7 lime
+tree 144.8 sau-gia 16.4 @6.6 lime
+tree 155 sau-gia 15.2 @6.4 lime      # guessed
+tree 165.8 sau-gia 16.2 @6.4 lime
+tree 175.4 sau-gia 15 @6.1 lime
+tree 184.6 sau-gia 17.6 @6.4 lime
+tree 190.8 sau-gia 15 @6.3 lime
+tree 196.3 nhan 6.4 @6.7 lime
+tree 206.2 sau-gia 17 @6.2 lime
+tree 216.8 sau-gia 15.6 @6.3 lime      # guessed, and the next
+tree 227.4 sau-gia 14.8 @6.3 lime
+tree 237.9 sau-gia 16.6 @6.2 lime
+tree 245.4 sau-gia 17.2 @6.2 lime
+tree 254.8 sau-gia 15.8 @7 lime
+tree 263.6 sau 12 @6.8 lime
+tree 272 sau-gia 15.6 @6.8 lime
+tree 281 sau-gia 16.2 @6.5 lime      # guessed, and the next two
+tree 291 sau-gia 14.8 @6.5 lime
+tree 321.8 sau-gia 15.4 @6.4 lime
+tree 333.6 sau-gia 17.4 @7.2 lime
+tree 339.4 sau 12.4 @6.1 lime
+tree 340.8 sau-gia 18 @8.6 lime
+tree 345.2 sau-gia 16.8 @8.2 lime
+tree 347.2 sau 11.8 @6.1 lime
+tree 351.4 sau-gia 14.8 @6.3 lime
+tree 360.4 sau-gia 16 @6.4 lime      # guessed, to 404
+tree 368.8 sau-gia 14.6 @6.2 lime
+tree 377.4 sau-gia 16.6 @6.4 lime
+tree 386 sau-gia 15.2 @6.2 lime
+tree 394.6 sau-gia 15.8 @6.4 lime
+tree 404 sau-gia 14.6 @6.3 lime
+tree 414.2 sau-gia 17.8 @6.3 lime
+tree 421.2 sau-gia 16.6 @6.3 lime
+tree 429.2 sau-gia 14.8 @6.4 lime
+tree 447.6 sau-gia 15.4 @6 lime
+tree 455.6 sau-gia 16.4 @6.7 lime
+tree 463.4 sau-gia 15.4 @6.1 lime
+tree 471.6 sau-gia 17.6 @6.4 lime
+tree 487 sau-gia 15.6 @6.4 lime      # guessed, and the next
+tree 497.4 sau-gia 16 @6.4 lime
+tree 510.2 sau-gia 15.8 @7.4 lime
+tree 538.6 sau-gia 14.6 @8 lime
+tree 543.6 sau-gia 16 @7.4 lime
+tree 549 sau 12.6 @7.2 lime
+tree 558.8 sau-gia 17.6 @6.5 lime
+tree 567.2 sau-gia 15.2 @6.7 lime      # guessed
+tree 575.4 sau-gia 17 @7.4 lime
+tree 585.6 sau-gia 16.4 @7.2 lime
+tree 593.2 sau-gia 14.6 @7 lime
+tree 601.6 sau-gia 15.4 @7 lime      # guessed
+tree 609.8 sau-gia 17 @7.2 lime
+tree 617 sau 12 @7.4 lime
+tree 642.2 sau-gia 16 @8 lime
+tree 650.8 sau-gia 15.4 @6.8 lime
+tree 658 sau 12.4 @6.8 lime      # guessed
+tree 665.4 sau-gia 16.2 @6.9 lime
+tree 674.6 sau-gia 14.8 @6.8 lime      # guessed
+tree 683.6 sau-gia 16.6 @7 lime
+tree 695.8 sau 12.2 @7.8 lime
+tree 703.8 sau-gia 15.6 @7 lime      # guessed
+tree 711.6 sau-gia 16.2 @7.4 lime
+tree 749.4 sau-gia 16 @7.4 lime      # guessed, and the next
+tree 760.6 sau-gia 15.2 @7.2 lime
+tree 773.4 sau-gia 16.8 @7.4 lime
+tree 789 sau-gia 17.4 @7 lime
+tree 801.4 sau-gia 15.4 @7 lime
+tree 814 sau-gia 16.4 @7 lime
+tree 824.6 sau 12.6 @7.2 lime
+tree 836.4 sau-gia 15.4 @7 lime      # guessed, and the next
+tree 844.8 sau-gia 16 @7 lime
+tree 852.4 sau-gia 14.8 @7 lime
+tree 860.6 sau 11.6 @6.4 lime
+tree 878.8 sau 12.4 @6.5 lime
+tree 887.6 sau-gia 15.8 @7 lime      # guessed, and the next two
+tree 897 sau-gia 16.6 @7.2 lime
+tree 910.4 sau-gia 15 @7 lime
+tree 940 sau-gia 15.6 @7 lime      # guessed, and the next
+tree 949.6 sau-gia 14.8 @6.8 lime
+tree 957 sau 11.4 @7.7 lime
+tree 966.4 sau-gia 15.4 @7 lime      # guessed
+tree 975.8 sau-gia 15.8 @6.8 lime
+tree 984 sau-gia 16 @6.7 lime
+tree 990.6 sau 12 @8 lime
+tree 999.6 sau-gia 18 @6.8 lime
+# the second row
+tree 175.6 sau 12.6 @14 lime
+tree 184 sau 11.8 @13.4 lime
+tree 191.8 sau-gia 14.6 @13.4 lime
+tree 199.6 nhan 9.4 @14.2 lime
+tree 208 sau-gia 14.8 @13 lime
+tree 229 sau 12.4 @13.2 lime
+tree 238 sau 13 @12.4 lime
+tree 245.8 nhan 10 @13 lime
+tree 254 sau 12.8 @13.2 lime
+tree 264 sau 12 @13.2 lime
+tree 413.8 sau 13 @14.4 lime
+tree 421.6 sau 12.2 @12.6 lime
+tree 428.6 sau-gia 15 @15 lime
+tree 440.4 da 15.4 @14.2
+tree 456 sau 12.6 @13 lime
+tree 464.2 sau 13.4 @13 lime
+tree 469.4 sau 12 @13.6 lime
+tree 477.8 sau-gia 14.6 @13.4 lime
+tree 488 sau 12.4 @13.4 lime
+# the gardens behind the walls: how thick the green stands there is seen in every picture, which tree and where is guessed
+tree 140.2 bang 9.6 @20.9
+tree 146.7 nhan 7.0 @21.3
+tree 161.2 cau-vua 11.3 @21.5
+tree 169.6 muong 8.0 @19.8
+tree 177.6 sau 10.7 @20.6
+tree 190.8 nhan 7.8 @21.1
+tree 226.3 hoa-sua 10.6 @29.8
+tree 233.2 hoa-sua 10.0 @21.8
+tree 240.0 hoa-sua 10.1 @22.0
+tree 264.8 muong 8.2 @21.4
+tree 276.3 bang 7.9 @20.6
+tree 318.2 sau 11.2 @20.5
+tree 318.5 nhan 6.8 @31.4
+tree 325.9 xoai 8.6 @21.3
+tree 333.6 sau 10.3 @21.9
+tree 348.9 hoa-sua 9.6 @21.1
+tree 357.6 sau 13.1 @20.3
+tree 372.7 sau 10.1 @20.6
+tree 381.9 muong 9.9 @19.7
+tree 396.0 nhan 9.6 @20.7
+tree 405.6 cau 9.0 @19.6
+tree 413.4 cau-vua 10.7 @19.7
+tree 449.4 cau 8.4 @21.5
+tree 457.1 muong 8.2 @20.8
+tree 487.3 cau 7.7 @20.2
+tree 495.5 hoa-sua 11.0 @21.8
+tree 505.3 nhan 9.0 @19.7
+# past 1005: guessed, as far apart as the others
+tree 1005.1 sau-gia 16.4 @7.1 lime
+tree 1015.2 sau 12.0 @7.1 lime
+tree 1026.0 sau-gia 15.6 @7.3 lime
+tree 1035.1 sau-gia 14.9 @7.2 lime
+tree 1045.9 sau-gia 16.4 @7.4 lime
+tree 1055.7 sau-gia 15.9 @7.3 lime
+tree 1065.8 sau-gia 16.2 @6.9 lime
+tree 1076.9 sau-gia 16.7 @6.8 lime
+tree 1105.7 sau-gia 16.3 @7.1 lime
+tree 1115.2 sau-gia 15.9 @7.3 lime
+tree 1123.4 sau-gia 15.5 @7.1 lime
+tree 1131.4 sau-gia 15.5 @6.7 lime
+tree 1139.6 sau-gia 15.8 @7.0 lime
+tree 1149.7 sau-gia 16.3 @7.3 lime
+tree 1160.7 sau-gia 16.3 @6.7 lime
+tree 1171.6 sau 12.3 @6.9 lime
+tree 1181.6 sau-gia 16.7 @6.7 lime
+tree 1191.5 sau-gia 14.9 @6.9 lime
+tree 1201.3 sau-gia 16.8 @7.2 lime
+tree 1212.7 sau 12.1 @7.3 lime
+tree 1222.1 sau-gia 16.3 @6.7 lime
+tree 1230.3 sau 11.7 @7.0 lime
+tree 1239.9 sau-gia 16.8 @7.3 lime
+tree 1248.6 sau-gia 15.9 @7.1 lime
+wall 0-94 w_hedge #cfcabb @11.6 h=1.1
+wall 128-153 w_screen #e5c67c @17
+gate 153-157 w_gate #e5c67c @17
+wall 157-197 w_screen #e5c67c @17
+gate 197-203 w_gate #e5c67c @17
+wall 203-212 w_screen #e5c67c @17
+gate 212-217 w_gate #e5c67c @17
+wall 217-234 w_screen #d3c6a0 @17
+gate 234-238 w_gate #d3c6a0 @17
+wall 238-254 w_screen #d3c6a0 @17
+gate 254-260 w_gate2 #d3c6a0 @17
+wall 260-290 w_screen #d3c6a0 @17
+wall 311-327 w_screen #d3c6a0 @17
+gate 327-331 w_gate2 #d3c6a0 @17
+wall 331-346 w_screen #d3c6a0 @17
+wall 346-355 w_state #ece7d6 @17
+gate 355-359 w_gate #ece7d6 @17
+wall 359-376 w_state #ece7d6 @17
+wall 376-398 w_screen #d3c6a0 @17
+gate 398-404 w_gate #d3c6a0 @17
+wall 404-425.6 w_screen #d3c6a0 @17
+gate 425.6-429.8 w_gate #d3c6a0 @17.2
+wall 429.8-431.8 w_screen #d3c6a0 @17
+clear 431.8-440.4 @17
+gate 441-445 w_gate #d3c6a0 @17
+wall 445-508 w_screen #d3c6a0 @17
+130-195    1/8    #d9c9a2 i_state       i_state       t_villa @26-46 -2001 r=clay around
 127-150    3/15   #e8c391 o_lobby+u_alu u_alu         t_parapet @24-45 2002- around
 150-197    2/12.6 #efe2c2 i_french      i_french      t_parapet @26-44 2002- around
-203-215    3/14   #d9a652 i_win         i_win         t_flat  @16-42 2002- around
+203-215    3/14   #d9b375 i_win         i_win         t_flat  @19-42 2002- around
 218-223    2/11   #eadfbe i_french      i_french      t_flat  @20-44 around
 229-246    2/9.6  #ecdfb4 i_french      i_french      t_villa @25-38 r=steep around
-248-262    0/3.6  #e6dcc0 i_win         -             t_hip   @17-24 r=clay around
+248-262    0/3.6  #e6dcc0 i_win         -             t_hip   @18-24 r=clay around
 268-284    1/8.5  #d3d2c9 i_french      i_french      t_villa @26-40 r=steep around
 322-342    3/14   #efece0 i_french      i_french      t_parapet @30-48 around
-341-346    0/3    #e8dcb8 k_door        -             t_hip   @14.5-18 r=tin
-350-364    1/9    #d9a25a i_french      i_french      t_villa @27-43 r=steep around
-378-392    1/9    #e0b65a i_french      i_french      t_villa @25-40 r=steep around
-401-418    1/8.5  #dfb556 i_french      i_french      t_villa @25-41 r=steep around
+341-346    0/3    #e8dcb8 k_door        -             t_hip   @17.3-21 r=tin
+350-364    1/9    #d9b07b i_french      i_french      t_villa @27-43 r=steep around
+378-392    1/9    #e0c17d i_french      i_french      t_villa @25-40 r=steep around
+401-418    1/8.5  #dfc07a i_french      i_french      t_villa @25-41 r=steep around
 436-444    1/8.5  #eeede6 i_french      i_french      t_villa @25-38 r=steep around
 446-463    1/9.5  #eeeee8 i_french      i_french      t_villa @25-45 r=steep around
 484-506    1/9    #e5e3da i_french      i_french      t_villa @26-42 r=steep around
@@ -180,8 +677,8 @@ wall 575-592 w_iron #3f4a46 @15
 594-605.4  1/8.6  #c58f3c g_cafe        u_shut        t_villa @18-37 r=steep b=cafe
 605.5-612.5 1/9   #cf9a41 g_cafe        u_shut        t_hip   @15-32 r=clay b=cafe
 612.5-622  1/7.8  #c9c3b5 g_cafe+g_shop u_balus       t_hip   @15-32 r=clay b=cafe
-633-641    1/9.5  #e7ebea g_pho         u_arch        t_balus @14-30 b=pho
-641-650    1/10   #ece7d6 g_gate+g_house u_arch       t_balus @14-38
+636.6-642.8 1/9.5  #e7ebea g_pho         u_arch        t_balus @14-30 b=pho
+642.8-650  1/10   #ece7d6 g_gate+g_house u_arch       t_balus @14-38
 650-653.2  1/8    #c9a45e g_house       u_shut        t_hip   @14-26 -2008 r=clay
 650-653.2  3/15   #6b625a g_cafe        u_glass,u_alu,u_tin t_parapet @14-26 2009- b=cafe
 653.2-661  1/9    #d6a43e g_glass+g_shop u_shut       t_hip   @14-32 r=clay
@@ -192,7 +689,7 @@ wall 669-694 w_iron #9fae9a @14
 700.5-705.5 1/8.6 #dcb456 g_glass       u_shut        t_hip   @14-28 r=clay
 705.5-712.5 1/9.4 #dfb95c g_cafe        u_arch        t_hip   @16-32 r=clay b=cafe
 712.5-717.5 1/9   #dbb04e g_cafe        u_shut        t_hip   @14-28 r=clay b=cafe
-717.5-728  1/9    #d9b94e g_roller+g_pho+g_pho u_board t_parapet @13-24 b=pho
+717.5-728  1/9    #d9b94e g_roller+g_pho+g_pho u_board,u_shut t_parapet @13-24 b=pho around
 # the school's wall and its gate: seen from afar only, near by the school draws them itself (buildings/truong-phan-dinh-phung)
 clear 735-749 @17 walk
 wall 749-811 w_iron #d9b45c @18.3
@@ -206,8 +703,8 @@ keep 852-954
 955-966    4/16.5 #e2dcc6 g_glass+g_shop u_balus      t_parapet @15-36 2004- b=glass
 966-969    0/3.6  #5a5550 g_shop        -             -       b=glass
 969-976    0/4.4  #dcc884 g_roller2     -             t_hip   r=clay
-979-982    2/9    #e3c566 i_win         i_win         t_flat  @19-30
-986-1000   2/9.6  #e6cf7e i_state       i_state       t_flat  @20-31 around
+979-982    2/9    #e3cd86 i_win         i_win         t_flat  @19-30
+986-1000   2/9.6  #e6d599 i_state       i_state       t_flat  @20-31 around
 wall 982-994 w_iron #dcc46e @14
 gate 994-1003 w_gate #dcc46e @14
 wall 1003-1018 w_wall #d9d2ba @14

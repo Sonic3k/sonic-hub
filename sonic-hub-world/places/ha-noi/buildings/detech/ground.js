@@ -61,9 +61,9 @@ export function street(M, R, X, stage) {
 }
 /** a shrub clipped round: a dark ball, leaves standing out of it */
 function ball(M, X, u, v, q, r) {
-  const o = { k: 'scrub', c: '#9fb58a', div: 9, z: 0.25 }, N = 9, L = 5, at = (i, j) => { const a = i / N * 2 * Math.PI, b = -0.45 + (Math.PI / 2 + 0.45) * j / L; return [u + Math.cos(a) * Math.cos(b) * q, v + Math.sin(a) * Math.cos(b) * q, 0.18 + q * 0.62 + Math.sin(b) * q]; };
-  for (let j = 0; j < L; j++) for (let i = 0; i < N; i++) M.quad([at(i + 1, j), at(i, j), at(i, j + 1), at(i + 1, j + 1)], [[0, 0], [0.3, 0], [0.3, 0.2], [0, 0.2]].map(([p, s]) => [p + i * 0.3, s + j * 0.2]), { ...o, s: 0.45 + 0.5 * j / L });
-  for (let k = 0; k < 9; k++) { const a = r() * 6.28, b = r() * 1.3, x = u + Math.cos(a) * Math.cos(b) * q * 0.97, z = v + Math.sin(a) * Math.cos(b) * q * 0.97, y = 0.18 + q * 0.62 + Math.sin(b) * q * 0.97, s = 0.17, t = a + Math.PI / 2; X.put([x - Math.cos(t) * s, z - Math.sin(t) * s], [x + Math.cos(t) * s, z + Math.sin(t) * s], y - s, y + s, 2, { nx: 0.42, ny: 0.42, c: '#b9cf9c', s0: 0.7 }); }
+  const o = { k: 'scrub', c: '#edf7d6', div: 9, z: 0.25 }, N = 9, L = 5, at = (i, j) => { const a = i / N * 2 * Math.PI, b = -0.45 + (Math.PI / 2 + 0.45) * j / L; return [u + Math.cos(a) * Math.cos(b) * q, v + Math.sin(a) * Math.cos(b) * q, 0.18 + q * 0.62 + Math.sin(b) * q]; };
+  for (let j = 0; j < L; j++) for (let i = 0; i < N; i++) M.quad([at(i + 1, j), at(i, j), at(i, j + 1), at(i + 1, j + 1)], [[0, 0], [0.3, 0], [0.3, 0.2], [0, 0.2]].map(([p, s]) => [p + i * 0.3, s + j * 0.2]), { ...o, s: 0.62 + 0.38 * j / L, up: j > 2 });
+  for (let k = 0; k < 24; k++) { const a = r() * 6.28, b = r() * 1.35 - 0.1, x = u + Math.cos(a) * Math.cos(b) * q * 0.97, z = v + Math.sin(a) * Math.cos(b) * q * 0.97, y = 0.18 + q * 0.62 + Math.sin(b) * q * 0.97, s = 0.15 + 0.06 * r(), t = a + Math.PI / 2; X.put([x - Math.cos(t) * s, z - Math.sin(t) * s], [x + Math.cos(t) * s, z + Math.sin(t) * s], y - s, y + s, 2, { nx: 0.42, ny: 0.42, c: '#a9c184', s0: 0.75 }); }
 }
 /** a lamp of two arms, which rise from the pole's head and bend out over both roadways */
 function lamp(M, u) {

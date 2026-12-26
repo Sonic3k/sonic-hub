@@ -10,16 +10,17 @@ import * as THREE from 'three';
 
 const GROUND = -13.4, SIZE = 512, SPAN = 256, PX = SIZE / SPAN, STEP = 24;
 /* how close a crown is (what it takes of the light that goes through it), and from which share of the height it begins, by kind (data/city/make/trees/trees.py) */
-const CLOSE = [0.84, 0.90, 0.82, 0.74, 0.60, 0.82, 0.78, 0.58, 0.80, 0.36, 0.62, 0.92, 0.45, 0.60, 0.55, 0.90, 0.80, 0.45, 0.30, 0.80], BARE = [0.36, 0.34, 0.34, 0.34, 0.50, 0.28, 0.45, 0.25, 0.30, 0.72, 0.50, 0.28, 0.40, 0.55, 0.16, 0.26, 0.40, 0.45, 0.80, 0.42];
+const CLOSE = [0.84, 0.90, 0.82, 0.74, 0.60, 0.82, 0.78, 0.58, 0.80, 0.36, 0.62, 0.92, 0.45, 0.60, 0.55, 0.90, 0.80, 0.45, 0.30, 0.80, 0.80], BARE = [0.36, 0.34, 0.34, 0.34, 0.50, 0.28, 0.45, 0.25, 0.30, 0.72, 0.50, 0.28, 0.40, 0.55, 0.16, 0.26, 0.40, 0.45, 0.80, 0.42, 0.42];
 
 export const SHADE = /* glsl */`
 uniform sampler2D tLeafMap, tLeafGaps; uniform vec4 uLeafAt; uniform vec2 uLeafWayA, uLeafWayB; vec3 leafSun = vec3(1.0), leafGlow = vec3(0.0);
 vec4 leafShare(vec2 g) { vec2 u = (g - uLeafAt.xy) * uLeafAt.z, e = smoothstep(vec2(0.0), vec2(0.05), u) * smoothstep(vec2(1.0), vec2(0.95), u); return texture(tLeafMap, u) * (e.x * e.y); }
 /** the sun on a spot of which the leaves keep the share c: 1 in a fleck, 0 between; from afar what that comes to */
 float leafFleck(vec2 g, float c, float even) {
-  vec2 q = g / 2.1 + (vec2(texture(tLeafGaps, g / 23.0).g, texture(tLeafGaps, g.yx / 19.0 + 0.37).g) - 0.5) * 0.34; float f = max(length(dFdx(g)), length(dFdy(g))), n = texture(tLeafGaps, q).r;
-  float open = clamp(c + (texture(tLeafGaps, g / 11.0 + 0.71).g - 0.5) * 0.9 * c * (1.6 - c), 0.0, 1.0);                       // (a crown is not as thick everywhere: here a place in the shade, there one where much comes through)
-  return mix(1.0, mix(smoothstep(open - 0.24, open + 0.26, n) * 0.92, 1.0 - open, max(even, smoothstep(0.04, 0.22, f))), smoothstep(0.0, 0.16, c));                       // (no leaves above: no flecks)
+  vec2 bend = (vec2(texture(tLeafGaps, g / 23.0).g, texture(tLeafGaps, g.yx / 19.0 + 0.37).g) - 0.5) * 0.34; float f = max(length(dFdx(g)), length(dFdy(g))), n = texture(tLeafGaps, g / 2.1 + bend).r, m = texture(tLeafGaps, mat2(0.80, 0.60, -0.60, 0.80) * g / 4.7 - bend).r;
+  float open = clamp(c + (texture(tLeafGaps, g / 11.0 + 0.71).g - 0.5) * 0.9 * c * (1.6 - c), 0.0, 1.0), o = sqrt(open);        // (a crown is not as thick everywhere: here a place in the shade, there one where much comes through)
+  float lit = 1.0 - (1.0 - smoothstep(o - 0.20, o + 0.18, n)) * (1.0 - 0.88 * smoothstep(o - 0.30, o + 0.24, m));                 // (two sorts of them, each over its share of the ground: small ones with an edge, from the leaves low down, and broad soft ones from holes high up)
+  return mix(1.0, mix(lit * 0.92, 1.0 - open, max(even, smoothstep(0.04, 0.22, f))), smoothstep(0.0, 0.16, c));                       // (no leaves above: no flecks)
 }
 void underLeaves(vec3 w, vec3 n) {
   if (uLeafAt.w < 0.5) return; float y = w.y - (${GROUND.toFixed(1)}), a = 1.0, b = 1.0, up = smoothstep(12.0, 5.0, y), even = (1.0 - smoothstep(0.2, 0.6, n.y)) * smoothstep(0.55, 0.30, y); vec4 s = leafShare(w.xz + n.xz * 1.6);      // (even: on a kerb's upright face the flecks would be drawn out to slanting streaks)

@@ -997,6 +997,15 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
 | `places/ha-noi/streets.js` | the city as a site of this region and as the zone he walks in (`own`: `engine/world/foot.js`) |
 | `places/ha-noi/world/city/` | the squares, the kit, the pictures |
 
+- **It comes up as one picture.** A cover with the place's name (*Đang dựng…*, `page.html`: `#soon`) stays over the page until what is round him stands: the city's squares, the shapes near by and whatever is laid over them, twelve
+  seconds at the most (`engine/world/app.js`: `DUE`). A site says so itself: `live.due` (what I give is seen from where he stands and is not there yet), `live.share` ([done, of so many], for the bar under the name). Lifted earlier, the
+  same street stood there first with the city's guessed houses, then with its own.
+- **Nothing is built to be taken down again.** A building, a plot or a quarter whose files are on their way gives the city its ground at once (`city.js`: `give`; `expect`, `hold` and `unmade` say what is still to come and which squares nobody
+  has asked for yet), so that a square is made once, with the ground already given up; only one that was made before that is made anew, once, and changes in the same frame as what is set into it. Whoever writes a new building gets this from
+  `building.js`, `plot.js` and `quarter.js` by itself; a new kind of site has to say the same three things.
+- **What is wanted is asked for early, what is not seen not at all.** `engine/ahead.js`: `ahead(…urls)` asks for a file before whoever reads it is ready, `take(url)` hands over the answer, once; a place's `first(to)` names the files for
+  the spot the address asks for. The estate's sets are fetched only where they are seen, and when he is within 380 m of them (`place.js`: `NEAR`) only once the street he stands in is whole.
+- **Vehicles of a building's own** that stand along it are the city's vehicles: rows from `parked(date)`, drawn with the rest (`city.js`: `park`), not shapes of its own.
 - **Light.** Every corner carries four numbers made by the Worker from the heights round it: how much of the sky it sees, how squarely the
   morning's sun and the evening's reach it, the street lamps. The hour's colours are uniforms, in the scale of the estate's traced light, and the few
   numbers in `lightOf` were fitted to it (`data/city/make/lightfit.py`), so that the one runs on into the other. In the evening the open shops throw
@@ -1011,6 +1020,8 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
 - **Walking**: wherever the map has a street, an alley or a square; the net of half metres comes with each square (`walk`); stalls, pots and parked motorbikes close
   their own cells in it. A street's name stands under the page's title; *Đi nhanh* goes at a motorbike's pace. The panel *Đi đâu* finds any street by its name
   (`zones.find`, `names.json`: no tones needed) and lists the region's places at every date (`stands` in the atlas): when he was there is said beside each.
+- **What the street has done to its ground**: a pace of dust along every kerb, thick at its foot and damp in places, a film of it on the walks where nobody treads, kerbstones gone grey (`city.js`: the ground's shader, pictures 17 and 18, and the pavements). New asphalt against white kerbs is what a drawing has, not
+  a street here in 2013.
 - **By night** the shops of trades that shut early are shut (`rules.js: shutters`, a part's `late`): the squares are laid again when the evening comes or goes. The lamps of the streets
   shine into the estate's ground too, and the estate's three lamps onto the houses beside it (`data/city/make/seam.py`, `LAMPS` in `streets.js`).
 - **Trees** (`data/city/make/trees/`): twenty kinds, two or three of each: a trunk that parts into boughs, in the bark of its kind (`trees-bark.webp`, drawn by `make/barks.py`; `barks` in `trees.json` says which, and its mean colour), some fifteen lumps of leaves, each a dark mass under sprays drawn leaf by leaf at their true size. Every point carries how much of the sky it sees and, in four
