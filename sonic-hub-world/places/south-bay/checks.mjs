@@ -576,8 +576,8 @@ const footHelpers = () => {
       for (const r of w.area.slice(0, 6)) {
         const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2; if (hard.some(s => T.gap(cx, cz, s) < R + 0.05)) continue;
         for (let h = 0; h < 360; h += 45) {
-          W.footTo(cx, cz, h, -4, window.__t.feet);
-          for (const q of T.run(['KeyW', 'ShiftLeft'], 300)) { steps++; if (!T.inArea(w.area, q[0], q[2]) && !(zoned && W.zoneFree(q[0], q[2]))) worstOut = Math.max(worstOut, 1);   /* (run 10: a site in the walk zone joins it — out of its area he is on the zone's free ground, or he is out) */ for (const s of hard) worstIn = Math.min(worstIn, T.gap(q[0], q[2], s)); }
+          W.footTo(cx, cz, h, -4, window.__t.feet); const its = (W.walks().find(q => q.id === (W.foot() || {}).site) || w).area;   // (two kerbs' pieces of walk may lie over one another: he is held in the one the page has him in there)
+          for (const q of T.run(['KeyW', 'ShiftLeft'], 300)) { steps++; if (!T.inArea(its, q[0], q[2]) && !(zoned && W.zoneFree(q[0], q[2]))) worstOut = Math.max(worstOut, 1);   /* (run 10: a site in the walk zone joins it — out of its area he is on the zone's free ground, or he is out) */ for (const s of hard) worstIn = Math.min(worstIn, T.gap(q[0], q[2], s)); }
         }
       }
       out.held = { steps, worstOut, nearest: worstIn, R };
