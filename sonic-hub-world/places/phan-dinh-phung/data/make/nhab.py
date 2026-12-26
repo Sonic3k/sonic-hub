@@ -108,7 +108,7 @@ def Cold(k):
         k.tube([(xa, yr + .04, zr), (xb, yr + .04, zr)], .10, 'mt#8d7566', n=7); k.tube([(.40, y0 + .05, z0), (.40, yr + .05, zr)], .075, 'mt#b9b0a0', n=7); k.tube([(xa, y0 + .03, z0), (xa, yr + .04, zr), (xa, y0 + .03, z1)], .07, 'mt#9a8776', n=6)
         g = [(z0 + .10, y0 - .36), (z0 + .10, y0 + .10), (zr, yr + .30), (z1 - .15, y0 + .10), (z1 - .15, y0 - .36), (z1 + .35, y0 - .36)]; prism(k, g + [(0, y0 - .38)], W + .05, W + .28, 'oldyel#b7ad94', 6)      # the coping of the west gable
         poly_side(k, W, 1, [(0, 0), (-8.6, 0), (-8.6, y0 + .1), (zr, yr - .12), (0, y0 + .1)], 'oldyel'); poly_side(k, -E + .25, -1, [(-D, 0), (-8.6, 0), (-8.6, y0 + .1), (zr, yr - .12), (-D, yq + .05)], 'oldyel')
-        with k.at(0, 0, -D): poly(k, rect(-E + .25, 0, 0, yq), [], 'yel#d9bd7c', 0, lm=6); k.box(-E + .25, 0, 0, 0, .20, .02, 'footing', skip='z', lm=0)
+        with k.at(0, 0, -D): poly(k, rect(-E + .25, 0, 0, yq), [], 'yel#d9bd7c', 0, lm=6); k.box(-E + .25, 0, 0, 0, .20, .02, 'footing#dcc272', skip='z', lm=0)
         k.quad((0, 0, 0), (0, 0, -D), (0, y0 - .02, -D), (0, y0 - .02, 0), 'oldyel', lm=6)
         with k.at(0, 0, -8.6, ry=180):                                  # its back, on the bicycles' side: old wash, shut windows high in it
             poly(k, rect(-W, 0, E - .25, y0 + .1), [rect(-q - .6, fl + .85, -q + .6, fl + 2.0) for q in ((i + .5) * w for i in range(n))], 'oldyel#c9bd9c', 0, lm=7); [([pic(k, a, fl + .85, a + .6, fl + 2.0, 'clouv', -.05, 0, True) for a in (-q - .6, -q)], k.box(-q - .72, fl + .72, 0, -q + .72, fl + .83, .10, 'oldyel', skip='z', lm=0)) for q in ((i + .5) * w for i in range(n))]
@@ -125,7 +125,7 @@ def southwall(k, tiles=True, rubble=False):
     """the yellow wall that closed the yard on the south, west of the old classrooms and three metres before them: panels between shallow piers, three crossed vents to a panel in white rings, two green shutters with a lip of sheet; the old tiled shed behind it, higher than it, until it was pulled down (photographs of 2006 to 2008; its place and its parts from that of 10/9/2006, whose camera the ball court gives)"""
     x0, z0 = SW; W = x0 - 3.2; h = 2.42
     with k.at(x0, 0, z0, ry=180):                                       # (x runs west)
-        G = [(16.82, 19.57), (23.47, 26.36)]; H = [rect(a, .02, b, 2.18) for a, b in G]; wall(k, rect(0, 0, W, h), H, 'oldyel', .22, 'oldyel', 11, lmr=6); k.box(-.04, h, -.27, W, h + .07, .06, 'grey', lm=5); k.box(0, 0, 0, W, .20, .035, 'footing', skip='z', lm=6); whole(k) and [k.quad(*q, 'oldyel', lm=8) for q in ([(-.02, 0, -.22), (-.02, 0, 0), (-.02, h, 0), (-.02, h, -.22)], [(W, 0, 0), (W, 0, -.22), (W, h, -.22), (W, h, 0)])]
+        G = [(16.82, 19.57), (23.47, 26.36)]; H = [rect(a, .02, b, 2.18) for a, b in G]; wall(k, rect(0, 0, W, h), H, 'oldyel', .22, 'oldyel', 11, lmr=6); k.box(-.04, h, -.27, W, h + .07, .06, 'grey', lm=5); k.box(0, 0, 0, W, .20, .035, 'footing#dcc272', skip='z', lm=6); whole(k) and [k.quad(*q, 'oldyel', lm=8) for q in ([(-.02, 0, -.22), (-.02, 0, 0), (-.02, h, 0), (-.02, h, -.22)], [(W, 0, 0), (W, 0, -.22), (W, h, -.22), (W, h, 0)])]
         for x in (.13, 3.23, 6.38, 9.62, 13.1, 16.55, 19.86, 23.18, 26.62, W - .15): k.box(x - .15, 0, 0, x + .15, h, .07, 'oldyel', skip='z', lm=8)
         for x in (1.73, 5.07, 8.27, 11.64, 14.86): vents(k, x, 1.54, 'xvent', 3, .24, .18, .024); [ringbox(k, x + q - .155, 1.505, x + q + .155, 1.815, .028, .035, 'white') for q in (-.42, 0, .42)]
         k.box(14.54, 1.91, .0, 15.32, 2.21, .015, 'mt#d8d4c8', skip='z', lm=0); pic(k, 14.56, 1.93, 15.30, 2.19, 'signvp', .021 if whole(k) else .016, 0)
@@ -152,7 +152,7 @@ def row(k):
     """the row along Cửa Bắc: what opened out of it, from the gate northward, as the photographs of 5/9/2007 show it (six of them solved together for where each thing is), that of the stall (12/5/2008), and from the stairs' foot (19/5/2008)"""
     y0, t = rowhouse(k); g = np.random.default_rng(9); X1 = ROWX[1]; L = ROWZ[1] - ROWZ[0]
     with k.at(X1, 0, ROWZ[1], ry=90):                                  # facing the yard; x runs north from the end by the gate
-        [k.box(x - .15, 0, 0, x + .15, 3.2, .09, 'oldyel', skip='yz', lm=7) for x in (.15, 3.1, 7.35, 11.4, 15.1, 17.62, 18.74, 23.6, 26.15, 29.2, L - .15)]; [k.box(a, 0, 0, b, .24, .05, 'footing', skip='z', lm=6) for a, b in (((0, .35), (2.8, 7.55), (8.42, 15.35), (17.5, 17.8), (18.56, 24.12), (24.97, 26.60), (28.65, 30.4), (31.4, L)) if whole(k) else ((0, L),))]; V = 'xvent#7a7264'      # (its dark foot stops at what opens)
+        [k.box(x - .15, 0, 0, x + .15, 3.2, .09, 'oldyel', skip='yz', lm=7) for x in (.15, 3.1, 7.35, 11.4, 15.1, 17.62, 18.74, 23.6, 26.15, 29.2, L - .15)]; [k.box(a, 0, 0, b, .24, .05, 'footing#dcc272', skip='z', lm=6) for a, b in (((0, .35), (2.8, 7.55), (8.42, 15.35), (17.5, 17.8), (18.56, 24.12), (24.97, 26.60), (28.65, 30.4), (31.4, L)) if whole(k) else ((0, L),))]; V = 'xvent#7a7264'      # (its dark foot stops at what opens)
         shutter(k, .35, 2.8, .05, 2.2, 'tin#dcdcd4'); vents(k, 1.55, 2.56, V, 5, .26, .10)
         frame(k, 4.43, .95, 7.03, 2.19, .07, .06, 'mt#2a2320', .05); k.box(4.50, 1.0, -.02, 6.96, 2.14, .01, 'mt#1c1a18', skip='zxXyY', lm=0); [k.box(4.50 + i * .147, 1.0, .02, 4.515 + i * .147, 2.14, .035, 'mt#5d5a50', lm=0) for i in range(17)]; vents(k, 5.5, 2.45, V, 5, .30, .11)
         k.box(7.66, 2.08, .04, 8.30, 2.33, .06, 'mt#d8d4c8', skip='zZ', lm=0); pic(k, 7.66, 2.08, 8.30, 2.33, 'signtc', .061, 0); frame(k, 7.55, 0, 8.42, 2.02, .06, .05, 'mt#2f463c', .05, False); pic(k, 7.61, .02, 8.36, 1.98, 'olddoor', .03, 0); vents(k, 9.7, 2.52, V, 3, .26, .10)
@@ -231,7 +231,7 @@ def westwall(k, x=-7.1, spans=((-14.6, 43.3), (49.1, 58)), new=False):
 def southwest(k):
     """the shed in the corner by the gate, its wide door"""
     W = 3.95; zf = SW[1] + 1.5
-    with k.at(3.15, 0, zf, ry=180): poly(k, rect(0, 0, W, 2.9), [], 'oldyel', 0, lm=9); k.box(0, 0, 0, W, .22, .04, 'footing', skip='z', lm=5); shutter(k, .8, 3.1, .05, 2.3, 'tin#b9b7ac'); slope(k, [(.0, 2.75, .6), (W + .4, 2.75, .6), (W + .4, 4.7, -3.2), (.0, 4.7, -3.2)], 'roofred#d8c2b4', 6); whole(k) and k.quad((0, 4.67, -3.2), (W + .4, 4.67, -3.2), (W + .4, 2.72, .6), (0, 2.72, .6), 'pine#6d5a48', lm=4); vents(k, 1.95, 2.5, 'xvent#7a7264', n=4, s=.2); k.solid((0, 0, -.4), (W, 3, .05))
+    with k.at(3.15, 0, zf, ry=180): poly(k, rect(0, 0, W, 2.9), [], 'oldyel', 0, lm=9); k.box(0, 0, 0, W, .22, .04, 'footing#dcc272', skip='z', lm=5); shutter(k, .8, 3.1, .05, 2.3, 'tin#b9b7ac'); slope(k, [(.0, 2.75, .6), (W + .4, 2.75, .6), (W + .4, 4.7, -3.2), (.0, 4.7, -3.2)], 'roofred#d8c2b4', 6); whole(k) and k.quad((0, 4.67, -3.2), (W + .4, 4.67, -3.2), (W + .4, 2.72, .6), (0, 2.72, .6), 'pine#6d5a48', lm=4); vents(k, 1.95, 2.5, 'xvent#7a7264', n=4, s=.2); k.solid((0, 0, -.4), (W, 3, .05))
     k.box(3.05, 0, SW[1], 3.25, 2.8, zf + .06, 'oldyel', skip='y', lm=5); k.solid((3.0, 0, SW[1] - .1), (3.3, 2.8, zf + .1))        # (where the shed meets the yellow wall)
     k.box(-.8, 0, zf, -.6, 2.6, 62, 'oldyel', skip='y', lm=5); k.box(-7.1, 0, 57.9, -.6, 2.6, 58.1, 'oldyel', skip='y', lm=6); k.solid((-7.1, 0, 57.8), (-.6, 2.6, 58.2))
 # ── 2008 and after ──
@@ -326,7 +326,7 @@ def fence(k, path, h0, h1, gap, sheet=-1e9):
     for m, ((xa, za), (xb, zb)) in enumerate(zip(path[:-1], path[1:])):
         L = math.hypot(xb - xa, zb - za); n = max(1, round(L / gap)); w = L / n
         with k.at(xa, 0, za, ry=math.degrees(math.atan2(-(zb - za), xb - xa))):
-            k.box(0, 0, -.12, L, h0, .12, 'footing', skip='xXy', lm=4); k.box(0, h0, -.06, L, h1, .06, 'oldyel#e2cda0', skip='xXyY', lm=4); k.box(-.02, h1, -.13, L + .02, h1 + .08, .13, 'grey', skip='xX', lm=3)
+            k.box(0, 0, -.12, L, h0, .12, 'footing#dcc272', skip='xXy', lm=4); k.box(0, h0, -.06, L, h1, .06, 'oldyel#e2cda0', skip='xXyY', lm=4); k.box(-.02, h1, -.13, L + .02, h1 + .08, .13, 'grey', skip='xX', lm=3)
             for i in range(n + (m == len(path) - 2)): k.box(i * w - .15, 0, -.17, i * w + .15, 2.74, .17, 'cream#d8ccb0', skip='y', lm=4)
             for i in range(n):
                 x = i * w
@@ -410,7 +410,7 @@ def bikecourt(k):
     for xa, za, xb, zb, w in COURT:                                        # each wall in a frame of its own: x along it to the right hand, the court before it
         L = math.hypot(xb - xa, zb - za)
         with k.at(xa, 0, za, ry=math.degrees(math.atan2(-(zb - za), xb - xa))):
-            D = [rect(4.2, 0, 6.3, 2.35)] if w == 's' else []; poly(k, rect(0, 0, L, H), D, 'barebrick', 0, lm=12); poly(k, rect(0, 0, L, H), D, 'oldwall', -.22, True, 5); [reveal(k, h, 0, -.22, 'oldwall', 6) for h in D]; k.box(-.02, H, -.28, L + .02, H + .08, .06, 'grey', lm=6); k.box(0, 0, 0, L, .18, .05, 'footing', skip='z', lm=6); m = max(1, round(L / 2.95)); 
+            D = [rect(4.2, 0, 6.3, 2.35)] if w == 's' else []; poly(k, rect(0, 0, L, H), D, 'barebrick', 0, lm=12); poly(k, rect(0, 0, L, H), D, 'oldwall', -.22, True, 5); [reveal(k, h, 0, -.22, 'oldwall', 6) for h in D]; k.box(-.02, H, -.28, L + .02, H + .08, .06, 'grey', lm=6); k.box(0, 0, 0, L, .18, .05, 'footing#dcc272', skip='z', lm=6); m = max(1, round(L / 2.95)); 
             for i in range(m + 1):
                 x = i * L / m
                 if D and 3.9 < x < 6.6: continue
