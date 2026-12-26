@@ -501,7 +501,7 @@
      "address": "831 N Douglas St, El Segundo",
      "kind": "dãy quán ăn",
      "level": 2,
-     "site": null,
+     "site": "douglas-831",
      "at": [
       33.92777,
       -118.38358
@@ -518,10 +518,24 @@
       {
        "from": "2021-04-29",
        "to": "2021-04-29",
-       "what": "ghé dãy quán cạnh AT&T"
+       "what": "ăn tô poke ở bàn ngoài sân, dãy quán cạnh AT&T",
+       "guess": "ngồi bàn nào là đoán"
       }
      ],
      "spots": [],
+     "afoot": [
+      {
+       "id": "san-trong",
+       "name": "sân trong",
+       "foot": [
+        1044.96,
+        -499.88,
+        134.6
+       ],
+       "car": null,
+       "src": "where his picture of the court was taken from (IMG_6758, 29/4/2021 16:36:47), solved in the world's metres on the map's planter, paving and buildings: edge.json"
+      }
+     ],
      "inside": []
     },
     {

@@ -21,6 +21,8 @@ import { buildAnza } from './anza.js';
 import { buildGardenaStreets } from './gardena-streets.js';
 import { buildAtt } from './att.js';
 import { buildAmie, amieFloor } from './amie.js';
+import { buildEdge } from './edge.js';
+import EDGE from './edge.json';
 import AM from './amie.json';
 import { buildHueOi } from './hueoi.js';
 import HUEOI from './hueoi.json';
@@ -96,6 +98,10 @@ export default {
     /* the two dark towers of the campus on Imperial Highway: their glass, their feet, the ground before them as it was on
        the date shown (a building site to the spring of 2020, finished after): the towers from afar, the rest from within 420 m */
     { id: 'att-imperial', at: [790, -840], reach: 1400, build: o => buildAtt(o), near: { at: [790, -850], reach: 420, far: /^att towers/ } },
+    /* the row of places to eat on N Douglas St where he ate in the court behind its hedges (27 and 29/4/2021): its ground, walls and
+       trees from afar, the tables, the umbrellas, the lamps' glass and the stalls' paint only from within 260 m; he can walk there */
+    { id: 'douglas-831', name: '831 N Douglas', at: [1035, -515], reach: 1100, build: o => buildEdge(o), walk: { area: EDGE.walk.area, floor: () => EDGE.paving.y },
+      near: { at: [1045, -505], reach: 260, far: /^edge (ground|walls|trees)/ } },
     /* the jacarandas of the two streets by his home in Gardena, in flower in their weeks (gardena-streets.json) */
     { id: 'gardena-jacarandas', at: [7300, 3530], reach: 900, build: o => buildGardenaStreets(o) },
     /* round home: the wall, the buildings' backs and the trees show from a kilometre off; the gates, the bins, the poles'

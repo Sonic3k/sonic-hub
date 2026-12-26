@@ -113,6 +113,7 @@ The fields (add one where the work needs it, and say so here):
 | `places[].stages[]` | the states a place was built in, where it changes with the date: `from`, `to`, `what` (what stood then, in his language), `say` (its name where months are too coarse: `Tết 2011`), `at` (the day one is taken to, where that is not the first), `guess` (as for the times), `spot` (the id of the spot where he is put on such a day when none is asked for; none: the first). The panel lists them under *Lúc khác*, apart from his own times; on foot within 430 m of its spots the page has them as a strip at its foot (`engine/world/years.js`: a tap, and he stands on the same spot in that year); the region's years take them in |
 | `places[].at`, `.street`, `.kerb_at`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on, or a list of names, the first that has a kerb within `reach` metres (80 if not said) taken (`kerb_at`: the point the kerb is looked for from, where the place's own lies in the middle of a centre between two streets; `note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
 | `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading, y]` (where he stands; `y`, the floor's height, only where it is not the ground's), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `address` (only where it is another than the place's: the line under the title says it when he was put there), `guess`, `src` |
+| `places[].afoot[]` | spots of the same shape, `car: null`, for a place whose first spot the bake finds (level 1 and 2: its kerb or its car park): they come after the baked ones, and the panel offers *Sang …* |
 | `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to` (its door is there on the dates between), `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
 | `routes{}` | (the eleven routes made first, for the checks that hold their ends to their spots; the baker writes the same and more into `routes.json` for every route) per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`), `kind` (optional; default `car`) — kept here until the baker writes the same into `routes.json` from the atlas |
 
@@ -795,12 +796,16 @@ crosswalk's bars alone), what was seen and when (`src`) and what in it is a gues
 altered as it is read, before it is built, so what is drawn, what stops a walker and what a frame costs all follow; a building
 taken away takes with it what hangs on its faces; when the
 moment moves over a row's edge the tiles it touches are built anew, and on a date no row holds nothing is read or changed.
-South Bay has seventeen rows: seven on or beside his walk of 8–9/2015, the rest what changed between 2019 and 2022 round
+South Bay has nineteen rows: seven on or beside his walk of 8–9/2015, two round the court on N Douglas St, the rest what changed between 2019 and 2022 round
 his homes and on his way to work. What changes too much for a row changes in a site built by hand: `att.js`, the two towers on
 Imperial Highway, clothes the tiles' two blocks in their glass and shows the ground before them as it was on the date (`setWhen`):
 a building site to the spring of 2020, finished after, its trees grown by 2022; `garage.js` changes the words over its mouths.
 `gardena-streets.js` stands the jacarandas of W 157th St and S Cimarron Ave tree by tree, in flower in their weeks of spring and in leaf
 the rest of the year; what has fallen lies on the road, the walks and the grass.
+`edge.js` is the row of places to eat at 831 N Douglas St with the court he ate in, by his three pictures of 29/4/2021 (`edge.json`: every number
+with the picture, the map's way or the street's view it comes from): both rows' fronts, the olives (`engine/plants.js`: `oliveAt`), the lamps, the
+tables, his bowl on its day; the tiles' blocks, hedge, board and first row of stalls there are taken out by a row of the layers. `node
+places/south-bay/edge-checks.mjs` sends a ray through each thing read in his pictures and asks what of the place it meets, and walks the court.
 `node places/south-bay/layer-checks.mjs` checks them all.
 
 Not there yet: more routes and sites, more of the years' layers. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute

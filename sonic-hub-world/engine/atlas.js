@@ -16,9 +16,9 @@ for (const p of ATLAS.places) p.spots = p.spots || [];                          
 /** a place the atlas gives no spot (level 1: its point and its times) takes the spots its region's bake found for it
     (world/<region>/places.json, written by data/world.py: the kerb of its street) — the same shape as an atlas spot; and
     its inside with no door of its own takes the bake's (on its building's front, over against that kerb): a door that
-    leads to the inside's own page (`page`) */
+    leads to the inside's own page (`page`). `afoot`: the spots a place of this kind has by hand besides — where he stands on foot, no car's — come after the baked ones */
 export function withBaked(baked, A = ATLAS) {
-  for (const [id, b] of Object.entries((baked && baked.places) || {})) { const p = A.places.find(q => q.id === id); if (p && !p.spots.length) p.spots = (b.spots || []).map(s => ({ ...s, baked: true })); if (p && b.door) for (const i of p.inside || []) if (!i.door) Object.assign(i, { door: b.door, out: b.out, page: true }); }
+  for (const [id, b] of Object.entries((baked && baked.places) || {})) { const p = A.places.find(q => q.id === id); if (p && !p.spots.length) p.spots = (b.spots || []).map(s => ({ ...s, baked: true })); if (p && p.afoot && !p.spots.some(s => s.id === p.afoot[0].id)) p.spots = p.spots.concat(p.afoot); if (p && b.door) for (const i of p.inside || []) if (!i.door) Object.assign(i, { door: b.door, out: b.out, page: true }); }
 }
 /** a baked spot's piece of walk as the walker's areas take it (rectangles x0, z0, x1, z1): the walk's polygon cut every 2 m,
     the pieces joined while their box is no wider across than a piece (a straight walk along x or z is one rectangle) */

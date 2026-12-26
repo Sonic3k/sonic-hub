@@ -86,6 +86,18 @@ export const LAYERS = [
            bl: [{ kind: 4, colour: 12, h: 0.7, at: [[4.6, -95.6], [9, -95.6], [13.8, -95.6]] }],
            sk: [{ kind: 30, at: [-1.1, -103.9], facing: -63, h: 7.0, w: 7.0, text: 'PARKING', colour: 4 }, { kind: 2, at: [-1.6, -97.2], facing: 0, h: 0.8, colour: 11 }, { kind: 2, at: [-0.7, -97.0], facing: 0, h: 0.8, colour: 11 }] } },
 
+  { id: 'edge-by-hand', from: '2015', to: '2022',
+    src: 'seen in his own pictures of 29/4/2021: the row of places to eat at 831 N Douglas St and the court in it, built by hand from them (edge.js); the map\'s two blocks (ways 424945810, 424945774) with what hung on them, the board of names and the hedge of the tiles make way for them; so does the row of stalls before the main row, whose lines and cars his picture shows elsewhere',
+    guess: 'that all of it stood so in 2015 too; what cars stood there, but for the third stall\'s',
+    off: { b: [[1055, -530], [1020, -487]], box: [[1048, -502, 1069.5, -474, 'bl'], [1060, -496, 1064, -492.5, 'sk'], [1034.5, -546.6, 1041, -544.8, 'sl'], [1036.5, -546, 1039, -506, 'p']] },
+    add: { p: [[-534.35, 4, 0], [-529.2, 9, 180], [-524.1, 2, 0], [-518.95, 7, 0], [-513.9, 0, 180]].map(([z, s, a]) => ({ kind: 5, at: [1037.65, z], a, s })) } },
+
+  { id: 'maple-no-palms', from: '2015', to: '2022',
+    src: 'seen in his picture of 29/4/2021, which looks south over the court and across Maple Ave, Street View 8/2025 along it: small round trees by the walks on both its sides, no palm (those on the row\'s side: edge.js)',
+    guess: 'that it was so in the other years; where across the street the trees stand',
+    off: { box: [[1000, -472.7, 1067, -471.5, 'p'], [1000, -454.6, 1067, -453.5, 'p']] },
+    add: { p: [[1041.5, -453.2, 22], [1051.0, -453.0, 24], [1060.6, -453.1, 21], [1031.4, -453.2, 23], [1012.6, -453.3, 22]].map(([x, z, s]) => ({ kind: 0, at: [x, z], a: 1, s })) } },
+
   { id: 'spencer-pines', from: '2019', to: '2021-12-31',
     src: 'seen 3/2019 and 2/2021: two tall pines behind the brick wall on Spencer\'s south side, by the walk gate; gone by 7/2022',
     guess: 'when they were felled (between 2/2021 and 7/2022); their height, 15 m',
