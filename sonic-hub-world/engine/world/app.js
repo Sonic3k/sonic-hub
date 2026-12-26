@@ -76,7 +76,7 @@ async function start(world) {
   // the spots the bake found for the places the atlas gives only a point (level 1): their kerb; he may walk on its piece of walk
   try { const r = await take(base + 'places.json'); if (r.ok) { const baked = await r.json(); withBaked(baked);
     for (const [id, b] of Object.entries(baked.places || {})) for (const sp of b.spots || []) if (sp.walk) { const area = walkRects(sp), p = placeOf(id);
-      world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
+      world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, kerb: true, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
   // (B3) an inside with no door of its own in the atlas, of a place whose kerb the bake found: the bake's door leads to its own page (foot.js `page`)
   world.interiors = [...(world.interiors || []).filter(i => !i.page), ...ATLAS.places.flatMap(p => (p.inside || []).filter(i => i.page && i.door).map(i => ({ id: i.scene, page: true, door: i.door, out: i.out, name: p.short || p.name, from: i.from, to: i.to, of: p.id })))];
   // (run 10; A2: a list of them) the walk zones, if the world has any (world/zones.json: the place's data/walkzone.py): out of doors
@@ -148,7 +148,7 @@ async function start(world) {
     if (clock - T_.look > 0.4 || T_.look > clock) { T_.look = clock; const now = new Set(); T_.came = new Set(); for (const [key, i, j, tr, tx] of tiles.lanes()) { now.add(key); if (!traffic.has(key)) { traffic.addTile(key, i, j, tr); traffic.addLaps(key, tx); T_.came.add(key); } } for (const key of traffic.keys()) if (!now.has(key)) traffic.dropTile(key); } else T_.came = null;
     const jumped = !T_.eye || Math.hypot(eyeWorld.x - T_.eye[0], eyeWorld.z - T_.eye[1]) > 60; T_.eye = [eyeWorld.x, eyeWorld.z]; if (jumped) T_.fresh = clock;
     const cam = walker.mode === 'foot' ? walker.cam : camera, half = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) + 0.2, dl = Math.hypot(dirWorld.x, dirWorld.z) || 1, him = [], way = walker.mode ? [] : hisWay();
-    if (!walker.mode) him.push({ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, ahead: way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)).map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) });
+    if (!walker.mode) him.push({ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, parked: st.phase === 'parked', ahead: way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)).map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) });
     else {
       if (myCar.visible) him.push({ x: myCar.position.x, z: myCar.position.z, y: myCar.position.y, a: -myCar.rotation.y, v: 0, half: 2.42, wide: 1.83, parked: true });
       const f = walker.state(); if (f) { const w = T_.foot, vx = w && dt > 0 ? (f.x - w[0]) / dt : 0, vz = w && dt > 0 ? (f.z - w[1]) / dt : 0, v = Math.hypot(vx, vz); T_.foot = [f.x, f.z]; him.push({ x: f.x, z: f.z, y: f.feet, a: Math.atan2(vz, vx), v: v < 14 ? v : 0, half: 0.3, wide: 0.6, foot: true, ahead: v > 0.3 && v < 14 ? [0.5, 1, 1.5, 2].map(t => [f.x + vx * t, f.z + vz * t, t]) : [] }); }
@@ -221,7 +221,7 @@ async function start(world) {
   function carAt(x, z, a, y = -0.02) { myCar.position.set(x, y, z); myCar.rotation.set(0, -a, 0); myCar.visible = true; }
   function toFoot(P) {
     carAt(P.x, P.z, P.a, P.y ?? -0.02);   // (y: the ground where it stands, when that is not the street's)
-    walker.stand(P);
+    walker.stand(P); T_.eye = null;       // (the black is down: the other cars are put on the streets anew round where it stands. Whoever had come behind him to the kerb stood behind his empty car for as long as he was there)
   }
   /** back at the wheel of the car where it stands: still on the route it came by if it stands at that route's end,
       else parked with no route — and the panel open on the places to go to */
@@ -240,7 +240,7 @@ async function start(world) {
     fadeThen(() => {
       running = false; const P = { x: st.x, z: st.z, a: st.heading, y: st.y };
       const p = placeOf(here), sp = p && p.spots.find(s => s.car && Math.hypot(s.car[0] - P.x, s.car[1] - P.z) < 15);
-      if (sp) { carAt(P.x, P.z, P.a, P.y); walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6, spotY(sp)); }
+      if (sp) { carAt(P.x, P.z, P.a, P.y); walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6, spotY(sp)); T_.eye = null; }
       else { const rx = -Math.sin(P.a), rz = Math.cos(P.a); toFoot({ ...P, eye: [P.x + rx * 3.2 - Math.cos(P.a) * 2, P.z + rz * 3.2 - Math.sin(P.a) * 2], at: [P.x, P.z] }); }
       if (drive.route && st.phase !== 'arrived') drive.park(P.x, P.z, P.a, P.y);
       hud(true);
@@ -260,7 +260,7 @@ async function start(world) {
     const cs = carNow() && by !== 'foot' ? (sp.car ? sp : p.spots.find(s => s.car)) : null;
     if (cs) { const P = parkOf(p, cs); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); }
     else { myCar.visible = false; drive.park(sp.foot[0], sp.foot[1], headingToA(sp.foot[2]), 0); }
-    here = p.id; hereSpot = sp.id; walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6, spotY(sp));
+    here = p.id; hereSpot = sp.id; walker.standAt(sp.foot[0], sp.foot[1], sp.foot[2], -6, spotY(sp)); T_.eye = null;
     pose(0); hud(true); panel.refresh(); writeAt();
   }
   /** goTo(placeId, { spot, by: 'now' | 'drive', via, kind, when, year }) — now: the page fades and he stands there; drive:

@@ -47,10 +47,14 @@
       "src": "hueoi.json (the centre's way in and out at the signal opposite W 152nd St; the map has no way for it)" },
     "long-beach": { "edge": "i405",
       "src": "guess: no picture of his says which way he took. The road is the one the map gives: the quickest streets to Interstate 405 south, on at Crenshaw Boulevard, the freeway that leads there" },
+    "main-street-garden-grove": { "edge": "i405",
+      "src": "guess: no picture of his says which way he took. Interstate 405 south, as for Phước Lộc Thọ four kilometres from it" },
     "phuoc-loc-tho": { "edge": "i405",
       "src": "guess: no picture of his says which way he took. Interstate 405 south, as for Long Beach: it runs on to Westminster" },
     "point-vicente": { "edge": "hawthorne",
-      "src": "guess: no picture of his says which way he took. Hawthorne Boulevard runs on over the hills and ends at Palos Verdes Drive West, beside the lighthouse's park" }
+      "src": "guess: no picture of his says which way he took. Hawthorne Boulevard runs on over the hills and ends at Palos Verdes Drive West, beside the lighthouse's park" },
+    "golden-cove": { "edge": "hawthorne",
+      "src": "guess: no picture of his says which way he took. He came to it from Point Vicente, which stands where Hawthorne Boulevard ends" }
   },
   "ways": [
     { "id": "esa-att", "from": "extended-stay", "to": "att", "via": "Mariposa, Nash St", "by": null, "name": "Extended Stay → nhà để xe 940 N Nash",

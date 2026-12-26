@@ -35,8 +35,10 @@ sonic-hub-world/
     seven-leaves-torrance/  the seating room of a tea café in Torrance, July 2020 and May 2021 (only its inside for now: reached by its own page)
     manhattan-village/   the hall of a shopping mall in Manhattan Beach, the afternoon of 18/9/2022 (only its inside for now)
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
+    golden-cove/         the lawn on the cliff where he watched the sun go down, Rancho Palos Verdes, 28/12/2019, 16:29 to 16:50: out of doors, a page of its own
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
     phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
+    main-street-garden-grove/  a block of Main Street, Garden Grove, by night: the terrace of 9/10/2021, the lit trees of 5/12/2021, the old cars of 23/12/2022: out of doors, a page of its own
     sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
     triple-t-gardena/    one seat in a tea house and restaurant in Gardena, the afternoon of 14/1/2022, and the spot in the car park its front was taken from (only its inside; a seat: `still`)
   site/                  the list of places (index.html), favicon
@@ -107,7 +109,7 @@ The fields (add one where the work needs it, and say so here):
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
 | `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
 | `places[].stages[]` | the states a place was built in, where it changes with the date: `from`, `to`, `what` (what stood then, in his language), `say` (its name where months are too coarse: `Tết 2011`), `at` (the day one is taken to, where that is not the first), `guess` (as for the times), `spot` (the id of the spot where he is put on such a day when none is asked for; none: the first). The panel lists them under *Lúc khác*, apart from his own times; on foot within 430 m of its spots the page has them as a strip at its foot (`engine/world/years.js`: a tap, and he stands on the same spot in that year); the region's years take them in |
-| `places[].at`, `.street`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on, or a list of names, the first that has a kerb within `reach` metres (80 if not said) taken (`note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
+| `places[].at`, `.street`, `.kerb_at`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on, or a list of names, the first that has a kerb within `reach` metres (80 if not said) taken (`kerb_at`: the point the kerb is looked for from, where the place's own lies in the middle of a centre between two streets; `note`: why a place waits, in his language); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
 | `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading, y]` (where he stands; `y`, the floor's height, only where it is not the ground's), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `address` (only where it is another than the place's: the line under the title says it when he was put there), `guess`, `src` |
 | `places[].inside[]` | `scene` (a place's id under `places/`), `name`, `from`, `to` (its door is there on the dates between), `door: [x, y, z]` (its bright dot), `out: [x, z, heading]` (where he stands coming out); `null` for a scene with no outdoors yet |
 | `routes{}` | (the eleven routes made first, for the checks that hold their ends to their spots; the baker writes the same and more into `routes.json` for every route) per baked route: `from`, `to` (places), `spot` (which spot it ends at), `via` (the words he reads: `Inglewood Ave`), `kind` (optional; default `car`) — kept here until the baker writes the same into `routes.json` from the atlas |
@@ -278,7 +280,10 @@ load, and what a frame may cost is checked.
   alone lies across the street's lanes, and which then runs beside the street, is gone over onto, not turned into.
   A drive the audits would hold for a wheel on a kerb, or off a deck, or for a sawn wheel has its line mended there — moved over by what is
   missing, or rounded — and is driven and audited again (`mends_for`, `mended`; `route_lines.mended`: where, by how much);
-  what is still over a limit is held as before.
+  what is still over a limit looks for another way first (B4): the ways it goes by where it fails are left out and the search is made
+  again (`another_way`; `route_lines.another_way`), up to BAR_MOST times, then it is held as before. A turn that is left out is that turn
+  alone (`plan`: from, at, to), so the way straight on across a divided road stays open. Where a street still bends as it leaves a
+  crossing, a turn's arc is laid between the two lines where they really cross (`cornered`).
 - **Where a street opens into two roadways** (`streets.py`, B3). The outer kerb runs straight from the single street's to where the map's V
   has opened (`VEE_FAR`, `DENTS`), with no dent between; where it does on both sides every painted line keeps its place from the middle between the two and goes over
   to the street's own line at the point (`VL`) — or, where the V lies at a crossing and the street has no room for lines of its own, runs straight up to
@@ -306,12 +311,14 @@ load, and what a frame may cost is checked.
   The lanes come from the same plan the streets are painted by (`places/south-bay/data/traffic.py`, called by `world.py`; over a
   built world without a bake: `python3 traffic.py <roads.pkl> ../world`), and what lies on a walk, a median, a building, a parked
   car or against one of his own drives is struck out (`tools/traffic-clear.mjs`). A lane ends at the line that is painted, also where
-  that lies on the way before the map's last piece (`handed`), and a ramp's lanes begin and end where the street's paving does
+  that lies on the way before the map's last piece, and turns there by the arrows at that line (`handed`); a frontage road drawn
+  within an arterial's own paving has no lanes (`under`); and a ramp's lanes begin and end where the street's paving does
   (`off_street`). `engine/world/traffic.js` drives them, and knows
   no three.js, so the checks run it off the page; `engine/world/fleet.js` draws them; `engine/world/cars.js` is the one set of
   shapes for moving and parked cars. Where his own car stands parked at a kerb and juts into a lane they lean past it within the lane
   (`lean`); where it fills the lane, the lane is shut for as long as it is there and the lanes before the crossing lead into the one
-  beside it (`shutLanes`). Who goes first: at a line, by who has the way and who came first (`mayGo`); where two of a freeway's
+  beside it, or, where the street has but that one, another way (`shutLanes`); and when he gets out of his car the streets are filled
+  anew behind the black (`T_.eye` in app.js), so that nobody is left standing behind it. Who goes first: at a line, by who has the way and who came first (`mayGo`); where two of a freeway's
   lanes become one, by the order they come to it, settled while both are far, the hinder one making its room on the way there
   (`fall`, OPENS); where a car comes from behind in the lane another goes over into, it lets that one in if it can slow at its ease,
   else goes by (`letsIn`) — he and they ask the same question, so that they never wait for one another. His own car minds everyone
@@ -651,7 +658,8 @@ load, and what a frame may cost is checked.
   on its side, where the streets' own kerbside parking may stand (a stretch of kerb with walk behind it, its ends 6 m
   and more from a crossing's kerb), he on the walk beside the car, looking at the place — written to
   `world/places.json` in the atlas's shape of a spot, with `walk` (the piece of walk he may walk on there); the page
-  and the list read it where the atlas gives no spot. A route's id is
+  and the list read it where the atlas gives no spot (two places in one block, their pieces of walk over one another:
+  he is at the one whose own point he is nearer to — `foot.js` `walkAt`). A route's id is
   `<from>-<to>[-<via>][-<spot>]` (the place's `key` in driving.json, else its id; the via's first word only where more
   than one named way joins the two, the spot only where the place has more than one; the eleven made first keep theirs), and it says what it joins: `fromPlace`, `fromSpot`, `toPlace`, `toSpot`, `via` (the
   words he reads), `park` (the stall at its end, for every destination) and `start` (the car's pose at the spot it
@@ -1234,6 +1242,20 @@ map's (`plan.js`, in metres east and north of the lighthouse), and where he stoo
 the steps. The two days are `phases` with a sky each (`lightOf`); the page and "Tới đó" put him where he stood that day (`start`, `arrive`). In the atlas it is only its inside, like the mall, with its
 point under `far`: a drive there will end in a cut, not in a road. `EVIDENCE.md` has the measures and the guesses.
 
+The land, the sea and what is far are made by `engine/coast.js`, which golden-cove uses too: a place hands it its grids, the colour of its ground (`colour`), what is levelled in it (`level`), where the sea's sheet stands,
+and, if it has one, a picture of what lies on the ground close to (`skin`).
+
+## golden-cove: what it rests on
+
+An ordinary place out of doors, on measured ground like Point Vicente (`relief.js`, `plan.js`, `land.js`, `build.js`), of one afternoon with three hours: the minutes of his own pictures, 16:29, 16:37 and 16:50. Where he
+stood is solved from the line where the lawn ends against the sea; the readings are in `standpoints.js` (`EDGES`), and `checks.mjs` holds the ground to them.
+
+- **The sky is his pictures' own** (`engine/measuredsky.js`): the colours they have at each height over the horizon, beside the sun, to its side and away from it, laid down as they are; the sun's disc and its glow over
+  them. The colours are carried back through the page's curve (`beforeCurve`), so that the screen shows what was read. The ruled sky of `engine/light.js` stays under it and gives the light.
+- **The sea** takes its colours the same way, with a ripple (`uRip`) and the warm side of a low sun (`uWarm`) that Point Vicente leaves at nothing.
+- He may walk from his car to the walk, over the lawns and along the trail at the edge (`walk` in `plan.js`): not over the rail, into the shrubs, out on the road or over the cliff.
+- In the atlas it is only its inside, with its point under `far`, as Point Vicente is; both drives leave the ground by Hawthorne Boulevard.
+
 ## long-beach: what it rests on
 
 An ordinary place out of doors, of two nights (`phases`), with one hour. `measured.js` is the U.S. Geological Survey's ground and OpenStreetMap's outlines round the lighthouse, written by `data/measured.py`; `plan.js`
@@ -1253,6 +1275,18 @@ from the rows of `things.js`: one function per kind, and instances for what come
 stalls read off a public-domain aerial picture, heights and his own places solved from his pictures. The one thing written on it is the place's own name (`checks.mjs` holds it to that). In the atlas it is only its
 inside, with its point under `far`, as Point Vicente is. `EVIDENCE.md` says which tents are placed and which are guessed. The Canon of 2015 stood on Vietnam's clock: its standpoints carry `hub: 14`, which
 `tools/memories.mjs` reads.
+
+## main-street-garden-grove: what it rests on
+
+An ordinary place out of doors, flat, of three evenings (`phases`) with one hour. `plan.js` has the measures: the houses' outlines of the map, and what stands on the pavement as nine of his pictures, solved at once,
+have it. `shell.js` makes the ground and the houses, `build.js` what stands before them from the rows of `things.js`, one function per kind; a row says which evenings it belongs to, which picture has it and how
+its place was found.
+
+- **Lights that are points** (the bulbs round the trees, the strings, the lamps from afar) are rows given to `engine/points.js`: one draw call for all of them, each as large as it is and no smaller than a few pixels.
+  long-beach draws its far shore with the same. Six lamps are lights to the renderer (`LAMPS` in `place.js`, the same ids as `REAL` in `build.js`); what all the others throw on the ground and on the fronts is
+  laid over them as light once, when the place is built (`poolMesh`, `frontMesh`, `washMesh`).
+- **The planes' crowns** are flat sprays drawn on a canvas for the season and set outward from the crown's middle.
+- Nothing is written anywhere on it: every sign and cloth is blank (`checks.mjs` holds it to that). In the atlas it is only its inside, with its point under `far`, as Phước Lộc Thọ is.
 
 A place's spots are called rooms unless its `meta.js` says otherwise (`spots: 'Chỗ đứng'`): the button and the list's label take that word (`build.mjs`).
 

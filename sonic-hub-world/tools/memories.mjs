@@ -25,6 +25,8 @@ export const PICTURED = [
   { place: 'extended-stay', from: '2015-09-21T19:15', to: '2015-09-21T19:15', hub: 14, src: 'places/esa-el-segundo-2015/EVIDENCE.md' },
   { place: 'extended-stay', from: '2015-09-22T09:47', to: '2015-09-22T09:48', hub: 14, src: 'places/esa-el-segundo-2015/EVIDENCE.md' },
   ...[['2020-11-19T18:58', '2020-11-19T19:01'], ['2020-11-20T09:41'], ['2020-11-22T11:37'], ['2020-11-23T10:38'], ['2020-11-23T12:49'], ['2020-12-12T20:05'], ['2021-01-18T02:01'], ['2021-01-27T00:33'], ['2021-03-03T03:33'], ['2021-03-06T11:02']].map(([from, to]) => ({ place: 'avida-towers-cebu', from, to: to || from, src: 'places/avida-cebu-t2/EVIDENCE.md' })),
+  { place: 'main-street-garden-grove', from: '2021-12-05T19:05', to: '2021-12-05T19:18', src: 'places/main-street-garden-grove/EVIDENCE.md' },
+  { place: 'main-street-garden-grove', from: '2022-12-23T18:31', to: '2022-12-23T18:31', src: 'places/main-street-garden-grove/EVIDENCE.md' },   // (the clip by its file's own minute; the sky in it is an hour younger)
   ...[['2009-01-27T23:47', '2009-01-27T23:50'], ['2009-09-20T14:25', '2009-09-20T14:38'], ['2012-09-22T15:01', '2012-09-22T15:02']].map(([from, to]) => ({ place: 'van-bao-507', from, to, src: 'places/van-bao-507/EVIDENCE.md' })),
 ];
 /* corrections by hand, each with its reason: { hub, id, place, at?, drop?: true, why } */

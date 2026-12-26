@@ -450,7 +450,7 @@ export function palmAt(o) {
   const g = placed(A, {}), hg = head.geometry().translate(top[0], top[1], top[2]), out = mergePlants([g, hg]);
   return placed({ geometry: () => out }, { ry: o.ry ?? (seed * 1.7) % 6.2832, at: o.at });
 }
-/** a shrub at o.at, r its radius: a mound of leaves — sprays all over it, close together, lying on it and standing out of
+/** a shrub at o.at, r its radius (leaf: its sprays that much smaller, for one of small leaves: give it the more of them): a mound of leaves — sprays all over it, close together, lying on it and standing out of
     it. (Inside, a small body keeps the light from shining through; it wears the leaves' own picture and colour and is
     half the mound's size: glimpses of it between the sprays are more leaves, not a ball.) */
 export function shrubAt(o) {
@@ -463,7 +463,7 @@ export function shrubAt(o) {
     let ex, ey;
     if (i % 3 !== 2) { const m = unit(add(dir, mul(rnd, 0.7))); ex = unit(cross(Math.abs(m[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], m)); ey = cross(m, ex); }
     else { ey = unit(add([dir[0], Math.max(0.2, dir[1]), dir[2]], mul(rnd, 0.35))); ex = unit(cross(ey, rnd)); }
-    const size = r * (0.46 + R() * 0.2), light = 0.84 + R() * 0.26;
+    const size = r * (o.leaf ?? 1) * (0.46 + R() * 0.2), light = 0.84 + R() * 0.26;
     A.card(c, ex, ey, size, size, 'round', R() < 0.5, p => mul(tint, light * shade(p)), normal, sway);
   }
   return placed(A, { ry: R() * 6.2832, at: o.at });

@@ -149,6 +149,22 @@
       ]
     },
     {
+      "id": "main-street-garden-grove", "region": "south-bay", "name": "Main Street, Garden Grove", "short": "Main Street · Garden Grove", "address": "Main St, Garden Grove",
+      "kind": "phố", "level": 3, "site": null,
+      "times": [
+        { "from": "2021-10-09", "to": "2021-10-09", "what": "uống trà ở hiên quán lúc chập tối" },
+        { "from": "2021-12-05", "to": "2021-12-05", "what": "đi dạo buổi tối" },
+        { "from": "2022-12-23", "to": "2022-12-23", "what": "đi dạo, xem xe cổ" }
+      ],
+      "src": "times: the clock of his pictures IMG_8212-8215 (9/10/2021 18:28-18:39) and IMG_8595-8609 (5/12/2021 19:05-19:18), the day of his clip IMG_1434 (23/12/2022). place: the clip's own position (33.77499, -117.94090) and the houses on OpenStreetMap; where he stood: places/main-street-garden-grove/EVIDENCE.md",
+      "far": { "point": [33.7750, -117.9409], "from": ["anza-20606", "gardena-2112"],
+        "note": "outside the baked South Bay, in Orange County: a drive there ends in a cut to this scene. In 2021 he lived at Anza, on 23/12/2022 at Gardena. `point`: the pavement he walked; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "main-street-garden-grove", "name": "Vỉa hè", "from": "2021-10-09", "to": "2022-12-23", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "long-beach", "region": "south-bay", "name": "Long Beach", "short": "Long Beach", "address": "Shoreline Aquatic Park, Long Beach",
       "kind": "công viên ven nước", "level": 3, "site": null,
       "times": [
@@ -174,6 +190,19 @@
       "spots": [],
       "inside": [
         { "scene": "point-vicente", "name": "Vách đá", "from": "2019-12-28", "to": "2021-07-03", "door": null, "out": null }
+      ]
+    },
+    {
+      "id": "golden-cove", "region": "south-bay", "name": "Golden Cove", "short": "Golden Cove", "address": "Calle Entradero, Rancho Palos Verdes",
+      "kind": "bãi cỏ trên vách đá", "level": 3, "site": null,
+      "times": [
+        { "from": "2019-12-28", "to": "2019-12-28", "what": "ngắm mặt trời lặn" }
+      ],
+      "src": "times: the clock of his pictures IMG_3475-3492 (28/12/2019 16:29-16:52). name: the cove under the lawn, as the park's own board in IMG_3476 has it; the board's own mark says which car park. place: solved from the pictures (places/golden-cove/EVIDENCE.md)",
+      "far": { "point": [33.7548, -118.4146], "from": "anza-20606", "note": "outside the baked South Bay, 1.2 km up the coast from Point Vicente, where he had been an hour before: a drive there ends in a cut to this scene, as there. `point`: the lawn; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "golden-cove", "name": "Bãi cỏ", "from": "2019-12-28", "to": "2019-12-28", "door": null, "out": null }
       ]
     },
     {
@@ -422,6 +451,379 @@
        "to": "2022-12",
        "say": "4–12/2022",
        "what": "đi chợ, chừng 20 lần"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "tea-station-gardena",
+     "region": "south-bay",
+     "name": "Tea Station · Gardena",
+     "short": "Tea Station",
+     "address": "1610 W Redondo Beach Blvd, Gardena",
+     "kind": "quán trà",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.8899,
+      -118.305
+     ],
+     "street": "West Redondo Beach Boulevard",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2019-12-28",
+       "to": "2019-12-28",
+       "what": "ghé quán"
+      },
+      {
+       "from": "2020-02-09",
+       "to": "2020-02-09",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "douglas-st-el-segundo",
+     "region": "south-bay",
+     "name": "N Douglas St · El Segundo",
+     "short": "831 N Douglas",
+     "address": "831 N Douglas St, El Segundo",
+     "kind": "dãy quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.92777,
+      -118.38358
+     ],
+     "street": "North Douglas Street",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2021-04-27",
+       "to": "2021-04-27",
+       "what": "ghé dãy quán cạnh AT&T"
+      },
+      {
+       "from": "2021-04-29",
+       "to": "2021-04-29",
+       "what": "ghé dãy quán cạnh AT&T"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "kyodong-gardena",
+     "region": "south-bay",
+     "name": "KyoDong Noodles · Gardena",
+     "short": "KyoDong",
+     "address": "15410 S Western Ave, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.89131,
+      -118.30885
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2021-05-02",
+       "to": "2021-05-02",
+       "what": "ghé quán"
+      },
+      {
+       "from": "2021-05-27",
+       "to": "2021-05-27",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "shin-sen-gumi-yakitori",
+     "region": "south-bay",
+     "name": "Shin-Sen-Gumi Yakitori · Gardena",
+     "short": "Shin-Sen-Gumi Yakitori",
+     "address": "18517 S Western Ave, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.86307,
+      -118.30925
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2021-05-06",
+       "to": "2021-05-06",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "tofu-village-gardena",
+     "region": "south-bay",
+     "name": "Tofu Village · Gardena",
+     "short": "Tofu Village",
+     "address": "15128 S Western Ave, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.89361,
+      -118.30903
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2021-05-10",
+       "to": "2021-05-10",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "ranch99-gardena",
+     "region": "south-bay",
+     "name": "99 Ranch Market · Gardena",
+     "short": "99 Ranch",
+     "address": "1340 W Artesia Blvd, Gardena",
+     "kind": "siêu thị",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.87202,
+      -118.29723
+     ],
+     "street": "South Normandie Avenue",
+     "kerb_at": [
+      33.87153,
+      -118.29865
+     ],
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: on the centre's other street, S Normandie Ave (from W Artesia Blvd the way home turns round in the median), by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2021-09-06",
+       "to": "2021-09-06",
+       "what": "đi chợ"
+      },
+      {
+       "from": "2021-09-17",
+       "to": "2021-09-17",
+       "what": "đi chợ"
+      },
+      {
+       "from": "2021-12-10",
+       "to": "2021-12-10",
+       "what": "đi chợ"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "moms-touch-gardena",
+     "region": "south-bay",
+     "name": "Mom's Touch · Gardena",
+     "short": "Mom's Touch",
+     "address": "1400 W Redondo Beach Blvd, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.89105,
+      -118.30035
+     ],
+     "street": [
+      "West Redondo Beach Boulevard",
+      "South Normandie Avenue"
+     ],
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-04-04",
+       "to": "2022-04-04",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "gong-cha-gardena",
+     "region": "south-bay",
+     "name": "Gong Cha · Gardena",
+     "short": "Gong Cha",
+     "address": "18203 S Western Ave, Gardena",
+     "kind": "quán trà",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.86527,
+      -118.30952
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-04-05",
+       "to": "2022-04-05",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "rb-tea-gardena",
+     "region": "south-bay",
+     "name": "R&B Tea · Gardena",
+     "short": "R&B Tea",
+     "address": "1847 W Redondo Beach Blvd, Gardena",
+     "kind": "quán trà",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.88831,
+      -118.31005
+     ],
+     "street": "West Redondo Beach Boulevard",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-04-06",
+       "to": "2022-04-06",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "shin-sen-gumi-gardena",
+     "region": "south-bay",
+     "name": "Shin-Sen-Gumi Ramen · Gardena",
+     "short": "Shin-Sen-Gumi",
+     "address": "2015 W Redondo Beach Blvd, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.88719,
+      -118.31373
+     ],
+     "street": "West Redondo Beach Boulevard",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-04-11",
+       "to": "2022-04-11",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "lees-tofu-gardena",
+     "region": "south-bay",
+     "name": "Lee's Tofu · Gardena",
+     "short": "Lee's Tofu",
+     "address": "1743 W Redondo Beach Blvd, Gardena",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.88915,
+      -118.30749
+     ],
+     "street": "West Redondo Beach Boulevard",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-04-17",
+       "to": "2022-04-17",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "black-angus-torrance",
+     "region": "south-bay",
+     "name": "Black Angus Steakhouse · Torrance",
+     "short": "Black Angus",
+     "address": "3405 W Carson St, Torrance",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.83168,
+      -118.34551
+     ],
+     "street": [
+      "Madrona Avenue",
+      "West Carson Street"
+     ],
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-05-28",
+       "to": "2022-05-28",
+       "what": "ghé quán"
+      }
+     ],
+     "spots": [],
+     "inside": []
+    },
+    {
+     "id": "momo-paradise-torrance",
+     "region": "south-bay",
+     "name": "Mo-Mo-Paradise · Torrance",
+     "short": "Mo-Mo-Paradise",
+     "address": "21641 S Western Ave, Torrance",
+     "kind": "quán ăn",
+     "level": 1,
+     "site": null,
+     "at": [
+      33.83207,
+      -118.30962
+     ],
+     "street": "South Western Avenue",
+     "routes": "homes",
+     "src": "name: read off his pictures of these days; address and at: by that name (24/12/2026); kerb: by the rule for every place on a street, guessed",
+     "times": [
+      {
+       "from": "2022-08-21",
+       "to": "2022-08-21",
+       "what": "ghé quán"
       }
      ],
      "spots": [],

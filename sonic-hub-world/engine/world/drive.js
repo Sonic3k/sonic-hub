@@ -26,6 +26,15 @@ function stopRoom(v, a, A) {
 /** (A3) the most he drives behind a car g metres before his bumper that goes at u: he stops 2.1 m from it, follows 1.4 s behind it,
     and slows for it as he slows for a line (most: … and one he only lets by has him there no sooner than that) */
 export const behind = ({ g, v: u, most }, v) => { const room = g - 2.1; if (most !== undefined) return most; return room <= 0.02 ? Math.max(0, Math.min(u, v) - 0.6 - (room < 0 ? 0.6 : 0)) : Math.min(Math.sqrt(u * u + 2 * A_EASE * 0.9 * room), Math.max(0, u + (room - 1.4 * u) / 1.6 + (u < 1 ? 0.25 : 0))); };
+/** (A3f) the braking (m/s²) that keeps him off one g metres before him that goes at u and is braking at b itself: b, and what
+    takes the difference of their speeds off in the room there is; if it stands before they are even, what stands him behind it.
+    No more than what has him at its speed at the place where it is now: that alone (the rule before) takes a car that goes on
+    for one that stays, and stood him on the brake for one 99 m ahead that went over into his lane at 17 m/s to his 29 */
+export const needs = ({ g, v: u, b = 0 }, v) => {
+  const c = v - u, room = Math.max(0.3, g - 1.2); if (c <= 0) return 0;
+  const there = (v * v - u * u) / (2 * room); if (u < 0.05) return there;
+  return Math.min(there, b * 2 * room / c < u ? b + c * c / (2 * room) : v * v / (2 * (room + u * u / (2 * b))));
+};
 /** (A3e) all he has to mind of them: the one that holds him down most, and the others behind it (traffic.js aheadOf) */
 const leads = l => (l ? [l, ...(l.more || [])] : []);
 const OPEN = 120;                                 // m: a rise in the speed the foot can reach that is narrower than this is not taken (gas, then brake again)
@@ -158,7 +167,7 @@ export function setupDrive() {
         const room = stopAt - st.s, free = want; st.room = why === 'end' || why === 'red' || why === 'stop' || why === 'gate' ? room : 1e9;
         if (room < 160) want = Math.min(want, Math.sqrt(Math.max(0, 2 * A_EASE * 0.92 * Math.max(0, room - 0.35))));
         want = Math.max(want, floor);
-        let after = false, need = 0, sharp = 0, near = 1e9; for (const l of leads(input.lead)) { const w = behind(l, st.v), n = l.most !== undefined ? Math.max(0, st.v - l.most) / 1.5 : st.v > l.v ? (st.v * st.v - l.v * l.v) / (2 * Math.max(0.3, l.g - 1.2)) : 0; if (w < want) { after = true; want = w; } need = Math.max(need, n); near = Math.min(near, l.g); if (!l.cross) sharp = Math.max(sharp, n); }   // (A3: other cars in the way: their distance and their speed; need: the braking that keeps him off them, sharp: off one that is before him on his own way)
+        let after = false, need = 0, sharp = 0, near = 1e9; for (const l of leads(input.lead)) { const w = behind(l, st.v), n = l.most !== undefined ? Math.max(0, st.v - l.most) / 1.5 : st.v > l.v ? (st.v * st.v - l.v * l.v) / (2 * Math.max(0.3, l.g - 1.2)) : 0; if (w < want) { after = true; want = w; } need = Math.max(need, n); near = Math.min(near, l.g); if (!l.cross && l.g > -0.5) sharp = Math.max(sharp, l.most !== undefined ? n : needs(l, st.v)); }   // (A3: other cars in the way: their distance and their speed; need: the braking that keeps him off them, sharp: off one that is before him on his own way — not one at his side, its nose by his door: his brake does not undo that, its own does)
         // let go below the profile (it stood, or the line ahead held it down and now does not): the profile from here
         const holding = want < free - 0.3 || st.v < 0.05;
         if (held && !holding && st.v < free - 0.5) hold = holdFrom(st.s, st.v);
