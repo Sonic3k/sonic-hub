@@ -100,7 +100,7 @@ const stand = (page, x, z, a, r = 300) => page.evaluate(async ([x, z, a, r]) => 
     const W = window.__world, was = W.when(), D = W.site('pho').city.things.find(t => t.driving).driving, out = {};
     for (const y of [2001, 2013]) { W.setYear(y); for (let n = 0; n < 160; n++) { W.step(0.05); if (n % 10 === 0) await new Promise(r => setTimeout(r, 0)); } const c = [0, 0, 0, 0]; for (let i = 0; i < D.on.length; i++) if (D.on[i]) c[D.sort[i]]++; out[y] = c; } W.setWhen(was); return out;
   });
-  { const part = ([m, c, a, b]) => c / (m + c + a + b); ok('a third or more of those on the road ride a bicycle in 2001, next to nobody in 2013', part(rode[2001]) > 0.28 && part(rode[2013]) < 0.1 && rode[2001][2] < rode[2013][2], JSON.stringify(rode)); }
+  { const part = (q, k) => q[k] / (q[0] + q[1] + q[2] + q[3]); ok('a third or more of those on the road ride a bicycle in 2001, next to nobody in 2013, and fewer sit in a car', part(rode[2001], 1) > 0.28 && part(rode[2013], 1) < 0.1 && part(rode[2001], 2) < part(rode[2013], 2), JSON.stringify(rode)); }      // (their shares: how many there are in all is up to the dice)
   const kept = await page.evaluate(() => { const C = window.__world.site('pho').city; return { squares: C.stats.squares, near: C.stats.near }; });
   ok('what lies behind him is given back', kept.squares < 75 && kept.near < 90, JSON.stringify(kept));
   ok('no error on the page', logs.filter(l => !/GPU stall/.test(l)).length === 0, logs.filter(l => !/GPU stall/.test(l)).slice(0, 3).join(' | '));
