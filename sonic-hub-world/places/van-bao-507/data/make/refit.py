@@ -209,6 +209,50 @@ def kerbs(h, b, G=-13.4):
     """the dust along Vạn Bảo's kerbs is the road itself, a little paler, not a strip of another stone; the canvas let down before the tea stall and the towels in the yard are woven"""
     on = lambda P, N: (abs(P[:, 1] - G - .004) < .006) & (N[:, 1] > .9) & (P[:, 0] > 19) & (P[:, 0] < 30.5) & (abs(P[:, 2]) < 64)
     split(h, b, 'concrete', dict(next(m for m in h['mats'] if m['id'] == 'asphalt'), nmap=None, id='dust'), on); tone(h, b, 'dust', on, (2.15, 2.2, 2.4)); paint(h, dict(rag=dict(map='cloth', nmap='weave_n', tile=[.3, .3], nk=.4)))
+    if any(m['id'] == 'hexpave' for m in h['mats']): paint(h, dict(hexpave=dict(map='oldwalk')))      # (the walk was cement until after 2013: oldwalktex.py)
+def pieces(h, b, mats, inside):
+    """takes away whatever hangs together and has its middle where inside(middles) holds"""
+    from scipy.sparse import csr_matrix; from scipy.sparse.csgraph import connected_components; n_ = 0
+    for q in [q for q in h['meshes'] if h['mats'][q['mat']]['id'] in mats and q['node'] < 0]:
+        T = np.uint32 if q['nv'] > 65535 else np.uint16; I = arr(b, q, 'i', T, 1, q['ni']).reshape(-1, 3).astype(np.int64); P = points(b, q); u, v = np.unique(np.round(P * 500).astype(np.int64), axis=0, return_inverse=True); J = v.ravel()[I]; c = connected_components(csr_matrix((np.ones(2 * len(J)), (np.r_[J[:, 0], J[:, 1]], np.r_[J[:, 1], J[:, 2]])), (len(u), len(u))), False)[1][J[:, 0]]
+        k = c.max() + 1; lo, hi = np.full((k, 3), 1e9), np.full((k, 3), -1e9)
+        for a in range(3): np.minimum.at(lo, c, P[I[:, a]]); np.maximum.at(hi, c, P[I[:, a]])
+        w = (inside((lo + hi) / 2) & ((hi - lo).max(1) < 2.4))[c]; n_ += int(w.sum())
+        if w.any(): reindex(b, q, I[~w], T)
+    print('pieces taken away', n_)
+def front(h, b, V, G=-13.4, XB=10.546, XF=11.506):
+    """the yard before the block, for whoever walks in it (frontyard.py): the joints of its cement and its cracks were lines of paint that shone; the damp at the foot of the house's wall stood there in peaks, cut out with a knife; round the posts of the old wall one looked through a
+    crack of seven centimetres; and the wall itself was darker than it is (the street pictures of April 2017: it gives back half of what the pavement does). V as in west()"""
+    from frontyard import level; from streetside import WF; rnd = np.random.default_rng(12)
+    pieces(h, b, ('mt', 'pl', 'me', 'gl', 'rub', 'chrome', 'steel', 'paint'), lambda c: (c[:, 0] > 11.92) & (c[:, 0] < 15.95) & (c[:, 2] > 7.62) & (c[:, 2] < 9.9) & (c[:, 1] > G + .02) & (c[:, 1] < G + 1.25))      # (of the motorbikes along number 34's wall the five across from those at the yard's ledge: between the two rows nobody came through)
+    on = lambda P, N: (P[:, 0] > XF - .1) & (P[:, 0] < 18.3) & (P[:, 2] > -13.7) & (P[:, 2] < 5.8) & (N[:, 1] > .9) & (abs(P[:, 1] - G - level(P[:, 0], P[:, 2]) - .012) < .006)
+    split(h, b, 'mt', dict(id='joint', metal=0, rough=1, map=None, nmap=None), on); tone(h, b, 'joint', lambda P, N: np.ones(len(P), bool), (.42, .42, .42))
+    drop(h, b, 'greywash', lambda P, N: (N[:, 0] > .9) & ((abs(P[:, 0] - XB) < .004) | (abs(P[:, 0] - XF) < .004)) & (P[:, 1] > G + .3) & (P[:, 1] < G + 1.15) & (P[:, 2] > -13.2) & (P[:, 2] < 6.4))
+    wall = lambda P, N: (P[:, 1] > G + .2) & (P[:, 1] < G + 3.75) & (((N[:, 0] > .9) & ((abs(P[:, 0] - XB + .006) < .01) | (abs(P[:, 0] - XF + .006) < .01)) & (P[:, 2] > -13.3) & (P[:, 2] < 6.5)) | ((N[:, 2] > .9) & (abs(P[:, 2] + .11) < .01) & (P[:, 0] > XB - .1) & (P[:, 0] < XF + .1)))
+    m = next(m for m in h['mats'] if m['id'] == 'stucco'); split(h, b, 'stucco', dict(id='frontwall', map='limewhite', nmap='lime_n', nk=.6, tile=[2.9, 2.9], color=[round(c * k, 4) for c, k in zip(m['color'], (.98, .97, 1.06))]), wall)      # (limewash, patched and rubbed, not a coat of paint)
+    m = next(m for m in h['mats'] if m['id'] == 'yardcon'); split(h, b, 'yardcon', dict(id='frontcon', color=[round(c * k, 4) for c, k in zip(m['color'], (1.05, 1., .91))]), lambda P, N: (P[:, 0] > XB - .2) & (P[:, 0] < 18.6) & (P[:, 2] > -14) & (P[:, 2] < 6.5))
+    W3 = {k: (a, s) for k, (a, s, _) in V.items()}; full = lambda: {k: (*W3[k], V[k][2]) for k in V}
+    for (hi, lo, var, tint), d in zip(((.42, .25, .20, (.52, .47, .36)), (.27, .15, .14, (.40, .365, .29)), (.13, .07, .06, (.27, .25, .21))), (.0025, .004, .0055)):      # damp along the foot: three washes, one over the other, their upper edges as the wall drank it
+        new = []
+        for x, runs, foot in ((XB - .006, ((6.32, 6.08), (3.50, 2.79), (1.88, -.11)), .60), (XF - .006, ((-.11, -.55), (-3.05, -3.55), (-4.45, -7.30), (-9.66, -10.35), (-11.2, -13.05)), .56)):
+            for a, c in runs:
+                n = max(2, int((a - c) / .045)); Z = np.linspace(a, c, n + 1); q = np.arange(n + 1); s = sum(np.interp(Z, np.sort(np.linspace(c - .3, a + .3, max(4, int((a - c + .6) / w)))), rnd.normal(0, 1, max(4, int((a - c + .6) / w)))) * g for w, g in ((.9, .55), (.28, .32), (.09, .20))); H = foot + np.clip(lo + (hi - lo) * .5 + var * s * .55, .015, hi * 1.5)
+                m = np.linspace(a, c, max(2, int((a - c) / .5)) + 1); L = light_at(h, b, full(), np.array([[x + .01, G + foot + .22, z] for z in m]), ('stucco', 'frontwall'), (1, 0, 0), .06); l = {k: np.stack([np.interp(-Z, -m, L[k][:, i]) for i in range(3)], 1) for k in V}
+                for i in range(n): p = [(x + d, G + foot - .16, Z[i]), (x + d, G + foot - .16, Z[i + 1]), (x + d, G + H[i + 1], Z[i + 1]), (x + d, G + H[i], Z[i])]; new.append((p, [(-v[2], v[1]) for v in p], {k: l[k][[i, i + 1, i + 1, i]] for k in V}))
+        quads(h, b, W3, 'stucco', new, tint)
+    new = []; L = light_at(h, b, full(), np.array([[XB + .01, G + 3.1, 4.]]), ('stucco', 'frontwall'), (1, 0, 0), .06); day = {k: L[k][0] for k in V}
+    def bar(x0, y0, z0, x1, y1, z1):
+        p = lambda a, b_, c: ((x0, x1)[a], (y0, y1)[b_], (z0, z1)[c]); [new.append((q, [(0, 0)] * 4, {k: np.tile(day[k], (4, 1)) for k in V})) for q in ((p(1, 0, 1), p(1, 0, 0), p(1, 1, 0), p(1, 1, 1)), (p(0, 0, 0), p(1, 0, 0), p(1, 0, 1), p(0, 0, 1)), (p(0, 1, 1), p(1, 1, 1), p(1, 1, 0), p(0, 1, 0)), (p(0, 0, 1), p(1, 0, 1), p(1, 1, 1), p(0, 1, 1)), (p(1, 0, 0), p(0, 0, 0), p(0, 1, 0), p(1, 1, 0)))]
+    bar(XB - .004, G + 3.22, 4.19, XB + .034, G + 3.258, 5.39); bar(XF + .16, G + 3.11, -1.83, XF + .22, G + 3.17, -1.77); bar(16.87, G + 2.42, -1.68, 16.93, G + 2.48, -1.62); quads(h, b, W3, 'bulbg', new)      # (yardlight.py: LIT)
+    new = []; T = G + 1.70; ys = np.linspace(G, T, 5)                                                                  # the posts' cheeks
+    for z0, z1, xi, xo in ((-1.900, -1.630, 17.973, 18.353), (-11.860, -11.620, 17.5795, 17.9595), (-3.770, -3.490, 17.934, 18.314), (-7.710, -7.410, 17.633, 18.013), (-9.720, -9.450, 17.591, 17.971), (0., .170, 18.01, 18.390), (3.260, 3.580, 18.077, 18.457)):
+        for z, s in ((z0, -1), (z1, 1)):
+            for x0, x1, nx in ((xi, xi + .10, -1), (xo - .10, xo, 1)):
+                pts = np.array([[(xi if nx < 0 else xo) - nx * .03 + nx * .035, y, (z0 + z1) / 2] for y in np.clip(ys, G + .06, T - .06)]); L = light_at(h, b, full(), pts, ('oldwall', 'yardwall'), (nx, 0, 0), .2)
+                for i in range(4):
+                    p = [(x0, ys[i], z), (x1, ys[i], z), (x1, ys[i + 1], z), (x0, ys[i + 1], z)]; o = [0, 1, 2, 3] if s > 0 else [1, 0, 3, 2]; new.append(([p[j] for j in o], [(p[j][0], p[j][1]) for j in o], {k: L[k][[i, i, i + 1, i + 1]][o] * .62 for k in V}))
+    quads(h, b, W3, 'oldwall', new, (.40, .35, .28)); near = lambda P, N: (P[:, 0] > 17.4) & (P[:, 0] < 18.75) & (P[:, 2] > -13.8) & (P[:, 2] < 5.3) & (P[:, 1] < G + 2.1)
+    paint(h, dict(yardwall=dict(by=(1.75, 1.72, 1.64)))); m = next(m for m in h['mats'] if m['id'] == 'oldwall'); split(h, b, 'oldwall', dict(id='oldwallin', color=[round(c * 1.5, 4) for c in m['color']]), near); print('the yard', len(new), 'cheeks'); return full()
 def mouth34(h, b, G=-13.4, end=38.35):
     """the pavement of six-sided stones before number 34, and its kerb, had been laid in one piece across the mouth of alley 34 as well: they stop at the corner, where the alley's own ground comes out to the road"""
     n_ = 0
@@ -254,7 +298,7 @@ def estate(src, dst, only=None):
     for n in sorted({k[:-5] for k in f if k.endswith('.glow') and '-' not in k}):
         if only and n not in only: continue
         h, b = load(f[n + '.glow']); hs = [k for k in ('sang', 'chieu', 'toi') if f'{n}-{k}.glow' in f]; H = {k: load(f[f'{n}-{k}.glow']) for k in hs}; V = {k: (dec(H[k][1], h['nv']), H[k][0]['scale'] / (2 ** 16 - 1), cv2.imread(f[f'{n}-{k}.webp'])[:, :, ::-1]) for k in hs}
-        if n == 'far': V = west(h, b, V); gaps(h, b, V); tone(h, b, 'glasswall', lambda P, N: np.ones(len(P), bool), (.40, .54, .64)); kerbs(h, b); mouth34(h, b); evening(h, b, where=lambda m: m[0] < -14); import pickle; E_ = pickle.load(open('/home/claude/vb/out/estate.pkl', 'rb')); apart(h, b, E_['ring'], 'ring'); apart(h, b, E_['beyond'], 'beyond')      # (the Lotte tower's glass, steel blue against the evening: 3110: 78 s)
+        if n == 'far': V = west(h, b, V); V = front(h, b, V); gaps(h, b, V); tone(h, b, 'glasswall', lambda P, N: np.ones(len(P), bool), (.40, .54, .64)); kerbs(h, b); mouth34(h, b); evening(h, b, where=lambda m: m[0] < -14); import pickle; E_ = pickle.load(open('/home/claude/vb/out/estate.pkl', 'rb')); apart(h, b, E_['ring'], 'ring'); apart(h, b, E_['beyond'], 'beyond')      # (the Lotte tower's glass, steel blue against the evening: 3110: 78 s)
         if n in ('fifth', 'lower'): paint(h, PAINT)
         if n == 'lower': moved(h, b)
         if n == 'ngo': evening(h, b)

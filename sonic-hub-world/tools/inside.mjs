@@ -6,6 +6,7 @@ import { launch, open as openPage } from './lib.mjs';
 /**
  * o: { walls: { phase | all: [[from [x, y, z], to [x, z], how far short of it he has to stay], …] },   walked at with the key held
  *      ways: { phase | all: [[from [x, y, z], [[x, z, the floor there], …]], …] },                     walked from point to point
+ *      sights: { phases: [phase, …], from: [[x, y, z], …] },                                          a place drawn by its parts (plan.js: part, seen, sight): looked at from each spot with all of it there and with only those
  *      calls, tris: what a frame may cost, kB: what one phase and hour may weigh with its pictures }
  */
 export async function inside(id, o = {}) {
@@ -36,6 +37,20 @@ export async function inside(id, o = {}) {
     for (const [from, pts] of [...((o.ways || {}).all || []), ...((o.ways || {})[p] || [])]) { const w = await go(from, pts); if (w.length < pts.length || w.some((q, i) => q[0] > 0.3 || Math.abs(q[1] - pts[i][2]) > 0.2)) ways.push([p, w]); }
   }
   ok('a frame costs what it may, in every phase, at every hour, from every view', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris, JSON.stringify(worst)); ok('from every view he can walk on', !stuck.length, stuck.join(' ')); ok('every dot answers with a card', !cards.length, cards.join(' '));
-  if (o.walls) ok('the walls hold him', !through.length, JSON.stringify(through)); if (o.ways) ok('he gets from one end to the other, up and down', !ways.length, JSON.stringify(ways)); ok('no errors on the page', !logs.length, logs.slice(0, 3).join(' | ')); await b.close();
+  if (o.walls) ok('the walls hold him', !through.length, JSON.stringify(through)); if (o.ways) ok('he gets from one end to the other, up and down', !ways.length, JSON.stringify(ways)); if (o.sights) { const { lost, cost } = await unseen(page, id, o.sights); ok('what is left undrawn could not have been seen', !lost.length, JSON.stringify(lost.slice(0, 12))); ok('and from none of those spots does a frame cost more', cost.calls <= CEIL.calls && cost.tris <= CEIL.tris, JSON.stringify(cost)); } ok('no errors on the page', !logs.length, logs.slice(0, 3).join(' | ')); await b.close();
   const failed = results.filter(r => !r).length; console.log(failed ? `${id}: ${failed} FAILED` : `${id}: all ${results.length} passed`); if (failed) process.exit(1);
+}
+
+/** from every spot, eight ways round and a little up or down: the picture with the whole place drawn, beside the one with the parts the plan names; what differs was missing */
+async function unseen(page, id, { phases, from }) {
+  const { seen, sight, room } = await import(`../places/${id}/plan.js`), spots = from.map(([x, y, z]) => [x, y, z, seen((sight || room)(x, y, z))]), lost = [], cost = { calls: 0, tris: 0 }; await page.setViewportSize({ width: 420, height: 280 });
+  for (const p of phases) { const r = await page.evaluate(async ([p, spots]) => {
+    const W = window.__world, out = [], cost = [0, 0, 0, 0], c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), view = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0], all = Array(64).fill(true); if (W.phase() !== p) await W.setPhase(p); if (W.live().settled) await W.live().settled(); const L = W.live(), moves = L.animate;      // (nothing stirs between the two)
+    c.width = 210; c.height = 140; const shot = on => { L.set.rooms(on); W.renderOnce(); g.drawImage(view, 0, 0, 210, 140); return g.getImageData(0, 0, 210, 140).data; };
+    for (const [x, y, z, parts] of spots) { const on = []; for (const n of parts) on[n] = true; let worst = 0, at = 0;
+      for (let h = 0; h < 360; h += 45) { L.animate = moves; W.setPose(x, y, z, h, h % 90 ? 18 : -8); W.step(0.02); L.animate = () => {}; const a = shot(all), b = shot(on), q = W.info(); if (q.tris > cost[1]) { cost[1] = q.tris; cost[3] = [p, x, y, z, h]; } cost[0] = Math.max(cost[0], q.calls); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; if (n > worst) { worst = n; at = h; } }
+      if (worst > 40) out.push([p, x, y, z, at, +(worst / 294).toFixed(1) + ' %']); }
+    L.animate = moves; return { out, cost };
+  }, [p, spots]); lost.push(...r.out); cost.calls = Math.max(cost.calls, r.cost[0]); if (r.cost[1] > cost.tris) { cost.tris = r.cost[1]; cost.at = r.cost[3]; } }
+  return { lost, cost };
 }

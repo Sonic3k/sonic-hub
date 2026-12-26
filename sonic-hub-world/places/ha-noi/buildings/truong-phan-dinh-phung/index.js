@@ -1,5 +1,6 @@
 /* The Phan Đình Phùng high school as the streets round it see it: its main building and its trees over the wall, the gate on Cửa Bắc, and
-   on the south side whatever stood there in the year. The same shapes one walks among behind the gate (places/phan-dinh-phung), without
+   on the south side whatever stood there in the year: until the end of 2009 the ground toward Phan Đình Phùng was another school's, and so was
+   the gate on that street; the board with this school's name hangs there after that. The same shapes one walks among behind the gate (places/phan-dinh-phung), without
    what is thin, small or indoors, made and lit by the same scripts (places/phan-dinh-phung/data/make/sets_out.py) in the school's own
    axes; `stand` lays those down in the region.
 

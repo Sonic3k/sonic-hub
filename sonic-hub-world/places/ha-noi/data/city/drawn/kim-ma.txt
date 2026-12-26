@@ -43,7 +43,7 @@ lay road 640:8:18.2 645:8:19 646.3:8:19.4 652:9.9:23.6 656:9.8:23.9 660:9:24.1 6
 # belts: bare earth under clipped hedges and young trees; west of the crossing worn grey cement tiles
 lay belt 16:1.1:3.4 30:1.1:3.3 60:1.3:3.5 90:1.2:3.5 120:1.2:3.5 145:1.3:3.6 157:1.4:3.6
 lay belt 198.2:1.7:3.3 205:1.6:3.2 230:1.6:3.3 260:1.3:3.2 280:1.3:3.2 298.2:1.4:3
-lay tiles 758:-6.6:-6.4 764:-7.2:-5.9 770:-9.9:-6.2 776:-10.1:-6.4 800:-10.2:-6.4 850:-10.1:-6.4
+lay setts 758:-6.6:-6.4 764:-7.2:-5.9 770:-9.9:-6.2 776:-10.1:-6.4 800:-10.2:-6.4 850:-10.1:-6.4
 # a little island in the north side street's mouth, its kerb painted red and white
 lay road 157:13.8:19 164.6:13.8:19
 lay belt 157.6:14.1:14.7 159:14.1:16.8 162:14.1:18.7 163.8:14.1:15.6
@@ -52,11 +52,27 @@ lay green 329.2:2.5:2.9 331:2.3:3.5 338:2.2:3.5 343:.9:3.2 347:.9:3.2
 lay green 540:1:4.4 560:.9:4.3 598:.3:3.7 615:-.9:2.5 630:-1.9:1.6 640:-4.2:-.4   # guess
 lay green 640:-4.2:-.4 645:-5.5:-1.4 650:-6.7:-2.8 655:-7.5:-3.5 660:-7.8:-3.9 670:-7.9:-4.1 680:-7.9:-4.1 690:-7.9:-4.5 700:-7.9:-5.5 709:-7.9:-6
 lay green 726:28.5:32.3 728:26.9:32.3 734.4:27:32.3 734.6:27:44 737.5:28.2:44 741:31:44 744.5:35.5:44 748:43.5:44
-lay green 759.8:8.7:9.5 761:8.7:12 763.5:8.7:13.6 767:8.7:14.2 850:8.7:14.1
+lay lawn 760.5:8.72:11.6 763.5:8.72:13.6 767:8.72:14.2 850:8.72:14.1
 # the garden strip before the north fence: bushes and fan palms, from 812 on bare earth and leaves
 lay green 776.2:28:29.9 805.5:28:29.9
 lay green 811.5:28:29.9 831:28:29.9
 lay green 842:28:29.9 850:28:29.9
+# pavements (4/2017): the upper walk of eight-sided blocks gone dark with small yellowish squares between; beside and beyond the second street cement tiles with a round in a round, a row of pink ones along its kerb, one before the beds
+lay dark 759:2.5:8.72 850:2.5:8.72
+lay moons 760.5:8.72:17 850:8.72:17
+lay rosemoons 767:15.62:16.8 772:15.62:16.8 850:15.42:16.6 850:15.02:16.2
+lay moons 760:23.6:30 850:23.6:30
+lay rosemoons 776.2:27.55:28.2 850:27.55:28.2
+# before that (pictures of 24/11 and 1/12/2010, 10/6/2011 and 23/1/2012, all his or a friend's): blocks with a wavy edge, red under the lawn, a sandy red along the north side. When they were taken up is not known: before 4/2017
+repave -2014 redzig 759:8.72:17 850:8.72:17
+repave -2014 palezig 759:23.4:30.3 850:23.4:30.3
+# the wall between the two roads: rubble, a stone 42 cm over the upper road on it, a railing
+step 758.3-760.5 @8.72 h=0 w=.02   # at its ends the wall is no more than the edge of the ground, which runs down round it
+step 760.5-850 @8.72 h=.42 w=.3
+# the traffic: the upper road is two roadways, each one way, the belt between them; the second street beside it goes both ways. The map has only one line for the one and the other
+without 738-1262 4:20
+go one 4.6 739.1:-.3 757:.2 764:-1.1 776:-1.5 800:-1.45 850:-1.35
+go two 4 742.1:18 757:18.2 766:20.1 772:20.2 800:20.2 850:20.1
 # side streets
 mouth left 48-52.7 to=15 r=1 alley
 mouth left 174.3-188.6 176.8-187.3 to=30 r=8
@@ -430,7 +446,7 @@ tree 598 xa-cu 22 @2
 tree 615 xa-cu 22 @0.8
 tree 630 xa-cu 22 @0
 # the upper street ends on the right in a wall of rubble stone 1 m high with a railing on it; below it a lawn with old trees, then a lower street
-wall 761-850 w_rubble #8f8c84 @8.6 h=1.9 # a rubble wall that carries the pavement, 1.1 m high on the lawn's side, an iron railing on it
+wall 761-850 w_rings #868c93 @8.57 h=.52 foot=.42 # 4/2017, laid out squarely from the lower road: panels of 2.35 m between square posts
 # west of the crossing, on the north pavement of the upper street (brown tiles, a round pit every 5.8 m)
 tree 773.5 sau 8 @6.1
 tree 779 sau 8 @6.1
@@ -445,18 +461,18 @@ tree 826.4 sau 9 @6.1
 tree 837.9 sau 8 @6.1
 tree 843.8 sau 9.5 @6.1
 # old trees on the lawn between the rubble wall and the lower street, their feet not painted
-tree 761.7 xa-cu 15 @12
-tree 773.4 xa-cu 17.5 @12.6
-tree 786.3 xa-cu 20 @13.2
-tree 794.3 xa-cu 18 @13.2
-tree 798.9 xa-cu 20 @13.2
-tree 808.8 xa-cu 17 @13.2
-tree 815 xa-cu 20 @13.2
-tree 820.2 xa-cu 20 @13.2
-tree 828.4 xa-cu 16 @13.2
-tree 832.5 xa-cu 19 @13.2
-tree 844.6 xa-cu 17 @13.2
-tree 848.4 xa-cu 18 @13.2
+tree 761.7 xa-cu-cao 15 @12 lime=-2015
+tree 773.4 xa-cu-cao 17.5 @12.6 lime=-2015
+tree 786.3 xa-cu 20 @13.2 lime=-2015
+tree 794.3 xa-cu-cao 18 @13.2 lime=-2015
+tree 798.9 xa-cu 20 @13.2 lime=-2015
+tree 808.8 xa-cu-cao 17 @13.2 lime=-2015
+tree 815 xa-cu 20 @13.2 lime=-2015
+tree 820.2 xa-cu 20 @13.2 lime=-2015
+tree 828.4 xa-cu-cao 16 @13.2 lime=-2015
+tree 832.5 xa-cu 19 @13.2 lime=-2015
+tree 844.6 xa-cu-cao 17 @13.2 lime=-2015
+tree 848.4 xa-cu-cao 18 @13.2 lime=-2015
 # the pavement before the long brick-red wall and beyond the side street
 tree 667 bang-lang 7.5 @29
 tree 674 bang-lang 5 @28.6
@@ -732,16 +748,16 @@ lay road 850:15.7:24.2 870:15.6:24.1 890:15.55:23.8 900:15.4:23.65 925:15.2:23.6
 lay road 856:-25.6:-22.1 942:-25.6:-22.1
 lay road 1092:-9.8:-5.9 1111.3:-9.8:-5.9
 lay road 1378.2:7.8:10 1399.2:8.2:10.5
-lay tiles 850:-10:-6.4 970:-10:-6.4 985:-9.85:-6.05 1083:-9.8:-6 1088:-8.4:-6 1092:-7.2:-6.2
-lay tiles 1111.3:-9.5:-6.5 1120:-9.7:-6.2 1126:-10.1:-5.9 1160:-9.9:-5.9 1165:-9.95:-5.9
+lay setts 850:-10:-6.4 970:-10:-6.4 985:-9.85:-6.05 1083:-9.8:-6 1088:-8.4:-6 1092:-7.2:-6.2
+lay setts 1111.3:-9.5:-6.5 1120:-9.7:-6.2 1126:-10.1:-5.9 1160:-9.9:-5.9 1165:-9.95:-5.9
 lay green 1165:-9.95:-5.9 1182:-10.1:-6 1186:-9.2:-6.2 1205:-9.2:-6.4 1222:-9:-6.6 1262:-8.9:-6.7 1290:-8.9:-6.9 1302:-8.8:-6.4 1305.6:-8.4:-6.3 1309:-8.4:-6.4 1314.8:-8.7:-6.5 1317:-8.5:-6.6 1321.7:-7.7:-6 1325.5:-5.6:-4.2 1328.9:-3.6:-2 1333.3:-.8:.9 1336.4:.5:3.2 1339.6:2.3:5.2 1343.9:4.6:7.3 1350:6.7:8.9 1354.5:7.1:9 1362.6:7.15:9.3 1370.8:7.3:9.7 1376.5:7.8:9.8 1378.2:8.4:9.3
 lay green 1399.2:8.9:10 1402:8.5:10.6 1410:9:11.2 1423:9.95:12 1431:10.7:12.7 1440:11.2:13.2 1450:11.85:13.6 1466:11.9:13.6 1490:11.85:13.6 1505:11.55:13.35 1518:11.1:13.05 1530:10.7:12.7 1540:10.4:12.35 1558:9.9:11.9 1577:9.6:11.5 1585:9.4:11.3 1602:9:10.8 1615:8.7:10.6 1618.6:9.2:10.1
 # the lawn; between its pieces a path of red brick (1114.4-1117), steps and a heap of rubble, a pale path (1124-1126), a cement place with a public toilet under a green roof (1153-1157.5, 10 to 13 out), a slab (1223.4-1225.6)
-lay green 850:8.8:13.8 890:8.8:13.75 915:8.8:13.45 950:8.8:13.1 980:8.8:13.1 1000:8.8:13.35 1090:8.8:13.35 1114.4:8.8:13.15
-lay green 1126.2:8.8:12.9 1147:8.8:12.8
-lay green 1164.5:9:12.5 1178:9:12.3 1190.5:9.2:12
-lay green 1213:9:12 1216:8.4:11.8 1223.4:8.4:11.8
-lay green 1225.6:8.4:11.8 1265:8.4:11.8 1285:8.6:11.9 1291.5:9.2:12 1294:9.8:11
+lay lawn 850:8.72:13.8 890:8.72:13.75 915:8.72:13.45 950:8.72:13.1 980:8.72:13.1 1000:8.72:13.35 1090:8.72:13.35 1114.4:8.72:13.15
+lay lawn 1126.2:8.72:12.9 1147:8.72:12.8
+lay lawn 1164.5:8.72:12.5 1178:8.72:12.3 1190.5:8.72:12
+lay lawn 1213:8.32:12 1216:8.32:11.8 1223.4:8.32:11.8
+lay lawn 1225.6:8.32:11.8 1265:8.32:11.8 1285:8.32:11.9 1291.5:8.32:12 1294:8.32:11
 lay green 1312.3:8.6:11 1316.5:8.6:13
 lay green 1322:9.5:16 1324:9.5:21 1330:12.5:22 1335:14.8:20
 # beds between the pavement and the north fence, from drive to drive: earth with dry leaves (belt) or climbers and grass (green), a low cement edge; the one at 1104-1115 and that at 1127-1134 have an edge of red brick
@@ -758,6 +774,45 @@ lay green 1077.5:27.5:29.4 1091.5:27.5:29.3
 lay green 1077.5:27:27.8 1091.5:27:27.8
 lay green 1105.5:26.9:29.3 1115.2:26.9:29.2
 lay green 1130:27.1:29.2 1136.4:27:29.3
+# pavements (4/2017): as east of here; west of Vạn Bảo the strip under the lawn is of grey blocks with a wavy edge
+lay dark 850:2.5:8.72 1191:2.5:8.72 1196.6:2.5:9
+lay dark 1211.2:2.5:8.32 1294:2.5:8.32
+lay moons 850:8.72:17 1191:8.72:16 1196.6:9:16
+lay rosemoons 850:15.42:16.6 850:15.02:16.2 870:14.92:16.1 890:14.87:16.05 900:14.72:15.9 925:14.52:15.7 950:14.37:15.55 985:14.47:15.65 1000:14.47:15.65 1090:14.42:15.6 1110:14.27:15.45 1132:14.02:15.2 1150:13.97:15.15 1162:13.87:15.05 1178:13.67:14.85 1190:13.47:14.65
+lay moons 850:23.2:30 1196:22.6:30
+lay moons 1206:22.2:30 1312:22:30
+lay rosemoons 850:27.05:27.75 886.5:27.25:27.9 899.5:26.85:27.5 925:26.75:27.4 934.5:26.35:27 962.5:26.35:27 973.5:26.55:27.2 1001:26.75:27.4 1016:26.65:27.3 1049.6:26.55:27.2 1077.5:26.55:27.2 1105.5:26.45:27.1 1136.4:26.55:27.2
+lay zigzag 1211.2:8.32:15 1294.6:8.32:15
+lay bricks 1114.4:8.72:13.2 1117:8.72:13.2
+repave -2014 redzig 850:8.72:17 1191:8.72:17 1196.6:9:17
+repave -2014 palezig 850:22.6:30.3 1196:22.4:30.3
+repave -2014 palezig 1206:21.8:30.6 1300:21.4:31
+repave -2014 redzig 1211:8.32:15.2 1294.8:8.32:15.2
+# the wall between the two roads, the stairs that go up to a gap in it from the west, along its face (1/12/2010, 23/1/2012)
+step 850-1117.6 @8.72 h=.42 w=.3
+step 1117.6-1119.4 @8.72 h=0 w=.13
+step 1119.4-1191 @8.72 h=.42 w=.3
+stairs 1123.6-1119.4 @8.74-10.3
+stairs 1117.5-1119.45 @8.74-10.3   # the landing before the gap in the wall
+step 1191-1193.2 @8.72 h=0 w=.02
+step 1209.3-1211.5 @8.32 h=0 w=.02
+step 1211.5-1293 @8.32 h=.42 w=.3
+step 1293-1295.2 @8.32 h=0 w=.02
+# the traffic (km-a has why): the upper road, towards the west and towards the east; the lower one both ways, joined to it past the lawn, then on straight west by itself
+without 1244-1442 -7:23
+without 1207-1246 -11:-6
+without 1340-1424 19:47
+# (the alleys of the south side end at the roadway before them; the map has them run on across the belt)
+without 1445-1452 4:18 any
+without 1461-1476 -.5:62 any
+move 1294.2:2.6 1296:-14.4
+move 1370.1:17.4 1372:1.7
+move 1446:4.6 1446:6.1
+move 1473.8:19.1 1474.6:6.5
+go one 4.6 850:-1.35 970:-1.35 985:-.95 1092:-.9 1126:-.6 1160:-.85 1183:-.9 1200:-1.2 1216:-1.2 1262:-1.5 1284:-1 1303:-.9 1318:-1.2 1322:-.5 1327.5:3.3 1334.5:7.5 1342:11.9 1350:14 1368:14.6 1390:15 1407:16 1423:17.1 1438.5:17.7
+go one 4.8 1445.1:6.1 1431:5.5 1410:3.8 1399:2.9 1388:2.5 1377:2 1362:1.3 1350:.4 1343.9:-1.7 1336.4:-6.1 1328.9:-10.5 1321.7:-13.6 1314.8:-14.4 1300:-14.4 1265:-14 1222:-14.3 1211.7:-14.6
+go two 4 850:20.1 900:19.5 950:19.3 1030:19.4 1090:19.4 1132:19.1 1160:18.9 1178:18.6 1212:18.3 1265:18.2 1290:18 1303:16.6 1313:18.4 1319.3:21.8 1325.1:26 1328.6:32.2 1339.9:36.5 1369.8:38.4 1404:40.6 1422.9:46.2
+go two 3.5 1303:-.9 1303:16.6
 mouth left 855-859.4 deep=8 r=1.5 alley
 mouth left 944-956 deep=60 r=3
 mouth left 1198.3-1208.5 deep=60 r=8
@@ -1313,9 +1368,9 @@ gate 1321.5-1322.3 w_gate2 #8a8d92
 wall 1322.3-1326.7 w_wall #8f8f8b h=3.2
 gate 1326.7-1328.6 w_gate2 #8a8d92
 # rubble-stone wall 1.1 m high under a low iron railing: it carries the main road's pavement; the lawn and the lower street lie that much deeper (nearly level again at the crossings)
-wall 850-1117 w_rubble #8b8780 @8.6 h=1.9
-wall 1124-1191 w_rubble #8b8780 @8.6 h=1.7
-wall 1211.5-1293 w_rubble #8b8780 @8.2 h=1.2
+wall 850-1117.5 w_rings #868c93 @8.57 h=.52 foot=.42
+wall 1119.5-1191 w_rings #868c93 @8.57 h=.52 foot=.42
+wall 1212-1292.6 w_rings #868c93 @8.17 h=.52 foot=.42
 # --- trees on the right. The pavement by the main road: round pits with whitewashed feet every 5.7 m; brown-leaved or bare crape myrtles and dark green round crowns in turn
 tree 850.2 sau 10 @6.2
 tree 856.1 bang-lang 8.5 @6.2
@@ -1381,79 +1436,79 @@ tree 1263.9 sau 12 @6
 tree 1273.3 sau 10.5 @6.2
 tree 1278.9 bang-lang 6 @6.4
 # the lawn below it: old khayas cut back hard, leaf in clumps along upright boughs, dark straight trunks, some of them forked
-tree 852.9 xa-cu 24 @13
-tree 866 xa-cu 26 @12.8
-tree 870 xa-cu 16 @12.8
-tree 877.5 xa-cu 30 @13
-tree 882.1 xa-cu 16 @13
-tree 886.5 xa-cu 10 @12.8
-tree 890.2 xa-cu 28 @13
-tree 898.6 xa-cu 13 @12.8
-tree 902.6 xa-cu 14 @13
-tree 906.3 xa-cu 29 @13
-tree 911 xa-cu 17 @12.5
-tree 915.1 xa-cu 20 @12.5
-tree 919.2 xa-cu 14 @12.5
-tree 927.6 xa-cu 22 @12.4
-tree 931.9 xa-cu 15 @12.5
-tree 936 xa-cu 18 @12.5
-tree 940.4 xa-cu 24 @12.4
-tree 948.5 xa-cu 12 @12.3
-tree 952.2 xa-cu 14 @12.3
-tree 960.4 xa-cu 14 @12.3
-tree 964.4 xa-cu 24 @12.2
-tree 970.3 xa-cu 17 @12
-tree 974.7 xa-cu 16 @12
-tree 982.3 xa-cu 16 @12
-tree 986.5 xa-cu 13 @12
-tree 990.3 xa-cu 19 @12
-tree 994.9 xa-cu 16 @12
-tree 1003.1 xa-cu 13 @12
-tree 1007.3 xa-cu 17 @12
-tree 1011 xa-cu 22 @12
-tree 1015.1 xa-cu 18 @12
-tree 1018.8 xa-cu 20 @12.2
-tree 1024.9 muong 8.5 @11.8
-tree 1030.6 xa-cu 16 @12
-tree 1034.6 xa-cu 16 @12
-tree 1038.8 xa-cu 27 @11.9
-tree 1048.3 xa-cu 17 @11.9
-tree 1052.1 xa-cu 24 @12
-tree 1056.5 xa-cu 19 @11.9
-tree 1064.6 xa-cu 19 @12
-tree 1068.4 xa-cu 14 @12
-tree 1073.8 xa-cu 26 @11.8
-tree 1081.3 xa-cu 9 @11.8
-tree 1086 xa-cu 26 @11.9
-tree 1090.1 xa-cu 10 @11.5
-tree 1093.4 xa-cu 28 @11.8
-tree 1099 xa-cu 19 @12
-tree 1103.7 xa-cu 13 @11.9
-tree 1107 xa-cu 18 @11.8
+tree 852.9 xa-cu-cao 24 @13 lime=-2015
+tree 866 xa-cu-cao 26 @12.8 lime=-2015
+tree 870 xa-cu-cao 16 @12.8 lime=-2015
+tree 877.5 xa-cu-cao 30 @13 lime=-2015
+tree 882.1 xa-cu-cao 16 @13 lime=-2015
+tree 886.5 xa-cu-cao 10 @12.8 lime=-2015
+tree 890.2 xa-cu-cao 28 @13 lime=-2015
+tree 898.6 xa-cu-cao 13 @12.8 lime=-2015
+tree 902.6 xa-cu-cao 14 @13 lime=-2015
+tree 906.3 xa-cu-cao 29 @13 lime=-2015
+tree 911 xa-cu-cao 17 @12.5 lime=-2015
+tree 915.1 xa-cu-cao 20 @12.5 lime=-2015
+tree 919.2 xa-cu-cao 14 @12.5 lime=-2015
+tree 927.6 xa-cu-cao 22 @12.4 lime=-2015
+tree 931.9 xa-cu-cao 15 @12.5 lime=-2015
+tree 936 xa-cu-cao 18 @12.5 lime=-2015
+tree 940.4 xa-cu-cao 24 @12.4 lime=-2015
+tree 948.5 xa-cu-cao 12 @12.3 lime=-2015
+tree 952.2 xa-cu-cao 14 @12.3 lime=-2015
+tree 960.4 xa-cu-cao 14 @12.3 lime=-2015
+tree 964.4 xa-cu-cao 24 @12.2 lime=-2015
+tree 970.3 xa-cu-cao 17 @12 lime=-2015
+tree 974.7 xa-cu-cao 16 @12 lime=-2015
+tree 982.3 xa-cu-cao 16 @12 lime=-2015
+tree 986.5 xa-cu-cao 13 @12 lime=-2015
+tree 990.3 xa-cu-cao 19 @12 lime=-2015
+tree 994.9 xa-cu-cao 16 @12 lime=-2015
+tree 1003.1 xa-cu-cao 13 @12 lime=-2015
+tree 1007.3 xa-cu-cao 17 @12 lime=-2015
+tree 1011 xa-cu-cao 22 @12 lime=-2015
+tree 1015.1 xa-cu-cao 18 @12 lime=-2015
+tree 1018.8 xa-cu-cao 20 @12.2 lime=-2015
+tree 1024.9 muong 8.5 @11.8 lime=-2015
+tree 1030.6 xa-cu-cao 16 @12 lime=-2015
+tree 1034.6 xa-cu-cao 16 @12 lime=-2015
+tree 1038.8 xa-cu-cao 27 @11.9 lime=-2015
+tree 1048.3 xa-cu-cao 17 @11.9 lime=-2015
+tree 1052.1 xa-cu-cao 24 @12 lime=-2015
+tree 1056.5 xa-cu-cao 19 @11.9 lime=-2015
+tree 1064.6 xa-cu-cao 19 @12 lime=-2015
+tree 1068.4 xa-cu-cao 14 @12 lime=-2015
+tree 1073.8 xa-cu-cao 26 @11.8 lime=-2015
+tree 1081.3 xa-cu-cao 9 @11.8 lime=-2015
+tree 1086 xa-cu-cao 26 @11.9 lime=-2015
+tree 1090.1 xa-cu-cao 10 @11.5 lime=-2015
+tree 1093.4 xa-cu-cao 28 @11.8 lime=-2015
+tree 1099 xa-cu-cao 19 @12 lime=-2015
+tree 1103.7 xa-cu-cao 13 @11.9 lime=-2015
+tree 1107 xa-cu-cao 18 @11.8 lime=-2015
 # (a low broad light green tree over a heap of rubble by the steps)
-tree 1116.9 bang-lang 8.5 @11.6
-tree 1127 xa-cu 11 @11.4
-tree 1132 xa-cu 24 @11.3
-tree 1137.2 xa-cu 18 @11.3
-tree 1142.4 xa-cu 14 @11.3
-tree 1149.1 xa-cu 13 @11.2
-tree 1154 xa-cu 11 @12
-tree 1159.3 xa-cu 17 @11.2
-tree 1174 xa-cu 27 @11.5
-tree 1178.2 xa-cu 28 @11.5
-tree 1182 xa-cu 26 @11.5
+tree 1116.9 bang-lang 8.5 @11.6 lime=-2015
+tree 1127 xa-cu-cao 11 @11.4 lime=-2015
+tree 1132 xa-cu-cao 24 @11.3 lime=-2015
+tree 1137.2 xa-cu-cao 18 @11.3 lime=-2015
+tree 1142.4 xa-cu-cao 14 @11.3 lime=-2015
+tree 1149.1 xa-cu-cao 13 @11.2 lime=-2015
+tree 1154 xa-cu-cao 11 @12 lime=-2015
+tree 1159.3 xa-cu-cao 17 @11.2 lime=-2015
+tree 1174 xa-cu-cao 27 @11.5 lime=-2015
+tree 1178.2 xa-cu-cao 28 @11.5 lime=-2015
+tree 1182 xa-cu-cao 26 @11.5 lime=-2015
 # (thin young ones west of the crossing)
-tree 1213.7 muong 7 @10
-tree 1217.4 muong 6 @10
-tree 1233.8 muong 6 @10
-tree 1238.6 muong 6.5 @10
-tree 1246.8 muong 9 @10
-tree 1252.6 sao-den 7.5 @10 2016-
-tree 1259 muong 6.5 @10
-tree 1266.8 muong 7 @10
-tree 1275 muong 8.5 @10
-tree 1287.3 sao-den 8.5 @10 2016-
-tree 1291.4 sao-den 8.5 @10 2016-
+tree 1213.7 muong 7 @10 lime=-2015
+tree 1217.4 muong 6 @10 lime=-2015
+tree 1233.8 muong 6 @10 lime=-2015
+tree 1238.6 muong 6.5 @10 lime=-2015
+tree 1246.8 muong 9 @10 lime=-2015
+tree 1252.6 sao-den 7.5 @10 lime=-2015 2016-
+tree 1259 muong 6.5 @10 lime=-2015
+tree 1266.8 muong 7 @10 lime=-2015
+tree 1275 muong 8.5 @10 lime=-2015
+tree 1287.3 sao-den 8.5 @10 lime=-2015 2016-
+tree 1291.4 sao-den 8.5 @10 lime=-2015 2016-
 # the island beyond the junction
 tree 1313 bang-lang 11.5 @10.5
 tree 1316.7 sau 15 @5.2
@@ -1594,6 +1649,10 @@ tree 1557.5 sao-den 9 @10.9 2016-
 tree 1564.6 sao-den 9 @10.8 2016-
 tree 1571.2 sao-den 10.5 @10.6 2016-
 tree 1581 sao-den 10 @10.4 2016-
+# the pigeons on the red blocks across from the stairs (his pictures of 24/11/2010 and 1/12/2010: six or seven, one white); how long they kept coming nobody wrote down
+thing dove1 2008-2014 1129.2:24.5:-60 1130.6:25.2:150
+thing dove2 2008-2014 1129.8:24.3:20 1130.1:24.9:-110 1131:24.6:80
+thing dove3 2008-2014 1130.3:25.6:-20
 # PICTURES. To s 1890 those of 4/2017. West of it no car went in 2017: the left side there is read off 10/2018, the right side hides behind the metro's hoarding (1935-2352): what stands here for it is a guess, drawn on from what the pictures of 4/2017 show from the crossing.
 # HOW FAR OUT: true distances, not top.py's. Fronts: out of points matched between neighbouring pictures (no camera height needed). The eye of the car of 2017 stands 3.0 m over the road (km-b found 2.86),
 #  that of the motorbike of 2018 1.6 m; with h=3.0 and h=1.6 in top.py the kerbs below lie on the pictures. The two drives of 2017 (one each way) disagree by 0.6 m across the street: belt and kerbs take their middle.

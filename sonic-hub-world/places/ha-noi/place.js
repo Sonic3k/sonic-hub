@@ -14,7 +14,7 @@
    What rests on what, and what is guessed: places/van-bao-507/EVIDENCE.md, README "ha-noi". */
 import * as THREE from 'three';
 import meta from './meta.js';
-import { film, WHITE, filesOf } from '../../engine/glow.js';
+import { film, WHITE, LIFT as SIGHT, filesOf } from '../../engine/glow.js';
 import { placesOf } from '../../engine/atlas.js';
 import { around, openness } from './round.js';
 import { AREA, floor, solids, GROUND } from './walk.js';
@@ -41,10 +41,14 @@ const SCENES = { 'van-bao-507': flat, 'cau-thang-3': stair3, 'fpt-detech': schoo
 /* where he stood last: the pavement before the estate is the street, not the estate */
 const HERE = new THREE.Vector3(), nameAt = () => (HERE.x > 18.6 && HERE.y < GROUND + 3 ? 'Phố Vạn Bảo' : 'Khu tập thể 32 Vạn Bảo');
 /* how the camera balances its white on the galleries and the stair, where the evening's sun comes in, as the film's own did, taken over its views (3110): a little colder than the light on the fifth
-   floor (1-3 s, 24-44 s), more so from the landing down (98-107 s, 139-143 s, 166-206 s). Down in the shade of yard and street it has nothing to balance */
+   floor (1-3 s, 24-44 s), more so from the landing down (98-107 s, 139-143 s, 166-206 s). Down in yard and street most of what one sees lies in the shade, under a blue sky alone: there a camera takes part of the blue out again (his own pictures of
+   Kim Mã and Vạn Bảo have their asphalt and their cement grey): of a morning only where no sun falls, the more the wider it had to open, k; in the evening, whose sun lies on the roofs, everywhere; in a hall, where it opens wider still, nothing */
 const BALANCE = { chieu: { up: [0.97, 1, 1.08], down: [0.9, 1, 1.16] } }, PLAIN = [1, 1, 1];
-const SHADE = { sang: [1.07, 1, 0.87], chieu: [1.03, 1, 0.94] };                                         // (… but in the shade of a morning only the blue of the sky is left: there it takes some of that out, the more the wider it had to open, k; in a hall, where it opens wider still, nothing)
-const white = (hour, y, k = 0) => { const b = y > -9.6 && BALANCE[hour], q = y <= -9.6 && SHADE[hour]; if (q) { const s = Math.max(0, Math.min(1, (k - 0.07) / 0.14, (0.60 - k) / 0.25)); return q.map(v => 1 + (v - 1) * s); } if (!b) return PLAIN; const t = Math.max(0, Math.min(1, (y - 0.1) / 1.3)); return b.down.map((v, i) => v + (b.up[i] - v) * t); };
+const SHADE = { sang: [[1.07, 1, 0.87], 0.07, 0.14], chieu: [[1.09, 1, 0.87], 0, 0.04] };
+const white = (hour, y, k = 0, low = 0) => { const b = y > -9.6 && BALANCE[hour], q = y <= -9.6 && !closed && SHADE[hour]; if (q) { const s = low ? 1 : Math.max(0, Math.min(1, (k - q[1]) / q[2], (0.60 - k) / 0.25)); return q[0].map(v => 1 + (v - 1) * s); } if (!b) return PLAIN; const t = Math.max(0, Math.min(1, (y - 0.1) / 1.3)); return b.down.map((v, i) => v + (b.up[i] - v) * t); };
+
+/* how far an eye down in the yard, in the lane or before the wall sees into the shade of the trees and the roofs (engine/glow.js, LIFT); upstairs it is as the film saw it */
+const DIM = { sang: [0.55, 7], chieu: [0.6, 9], toi: [0.35, 1.2] }, FRONT = 10.2;
 
 /* the years the estate is known in; the lake's moments go further both ways (atlas.json: "stands") */
 const ESTATE = flat.meta.years;
@@ -85,9 +89,9 @@ function build({ scene, shared, ctx, renderer }) {
       const by3 = p.y < GROUND + 4 && Math.hypot(p.x - STAIR3[0], p.z - STAIR3[1]) < 22; if (by3 !== ahead3) { ahead3 = by3; if (by3) stair3.ahead({ hour }); }      // (the same at the third staircase of the block behind)
       // … and those of the flat at Nàng Hương once he is in the passage to its lift
       const up = Math.hypot(p.x - LIFT[0], p.z - LIFT[1]) < 9 && p.y > GROUND + 2; if (up && !lift) { lift = true; nangHuong.ahead({ hour, when: date }); } else if (!up) lift = false;
-      cam.getWorldDirection(d); const own = eyesAt(p), k = ownEye(p, d) || (own && openness(own, p, d)) || STREETS.eyeAt(p, d) || openness(R.eyes, p, d); if (!k) return;                // (own: a building he stands in, whose light says how far an eye opens there)
+      cam.getWorldDirection(d); const low = p.y < GROUND + 5 && p.x > FRONT && p.x < 34 && Math.abs(p.z) < 60 ? 1 : 0, face = low * Math.max(0, -d.x) / (Math.hypot(d.x, d.z) || 1) * Math.max(0, 1 - Math.max(0, Math.abs(p.z + 3) - 12) / 14), own = eyesAt(p), town = STREETS.eyeAt(p, d); let k = ownEye(p, d) || (own && openness(own, p, d)) || (town && town * (1 + 0.55 * face)) || openness(R.eyes, p, d) * (!low || hour === 'toi' ? 1 : p.x < 18.5 && p.z > -13.8 && p.z < 5.75 ? 0.45 : 0.62); if (!k) return;                // (own: a building he stands in, whose light says how far an eye opens there)
       const jump = was.distanceToSquared(p) > 0.6 || R.eyes !== seenBy; seenBy = R.eyes;                              // (put down elsewhere, or another hour's light: seen as it is at once)
-      const w = 1 - Math.exp(-dt * 2.0), b = white(hour, p.y, k); eye = jump ? k : eye * Math.pow(k / eye, w); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w); was.copy(p); renderer.toneMappingExposure = eye;
+      const w = 1 - Math.exp(-dt * 2.0), b = white(hour, p.y, k, low), sh = DIM[hour] || [0, 1]; SIGHT.value.set(jump ? low * sh[0] : SIGHT.value.x + (low * sh[0] - SIGHT.value.x) * w, sh[1]); eye = jump ? k : eye * Math.pow(k / eye, w); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, w); was.copy(p); renderer.toneMappingExposure = eye;
       const top = root(); if (top.userData.openSky) top.userData.openSky(skyFor(hour, eye));
     },
   };
