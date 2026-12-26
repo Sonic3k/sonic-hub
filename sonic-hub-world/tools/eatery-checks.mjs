@@ -1,7 +1,7 @@
 /* What holds for every inside of a place he ate at (README: "insides of the places he ate at"). A place's own checks.mjs calls `eatery` with what only it knows:
      words     every text the shop itself has written on it and that is drawn, in the order of the letters; nothing else may be put on a canvas
      dots      { id: title } the bright dots and what their cards are called
-     gone      { id: [hours] } the dots that are put away at some hours, for what is not on the table then
+     gone      { id: [hours] } the dots that are put away at some hours, for what is not on the table then (a place of several evenings: what the other evenings had)
      same      sizes the pictures gave, held to what such a thing measures: [what, value, expected, by how much it may differ]
      moments   [[a moment as Sonic Hub writes it (Vietnam's clock), the hour it opens on, the phase if it has phases]]
      seats     how many spots he sits or stands at (1; a second one far from the first has its own standpoints, `seat: 1`)
@@ -29,6 +29,7 @@ export async function eatery(PLACE, spec) {
   /* ── in Node: reading the module makes nothing; the pictures, the moment, the sizes ── */
   let P, place, SP;
   try { const before = typeof document; P = await import(`${dir}/plan.js`); place = (await import(`${dir}/place.js`)).default; SP = (await import(`${dir}/standpoints.js`)).STANDPOINTS; ok('the module is read without making anything (no canvas, no document in Node)', before === 'undefined' && typeof document === 'undefined' && !!place.build); } catch (e) { ok('the module is read without making anything (no canvas, no document in Node)', false, String(e.message).split('\n')[0]); process.exit(1); }
+  const viewsOf = ph => Object.entries(place.views).filter(([, v]) => !v.phase || !ph || v.phase === ph);      // (a view can be one phase's alone)
   const M = place.meta, PH = M.phases || null, states = PH ? PH.map(p => ({ phase: p.id, hour: (p.hours || [M.hours[0].id])[0], name: p.label })) : M.hours.map(h => ({ phase: null, hour: h.id, name: h.label })), S = place.views.cua.pose.slice(0, 3), mine = s => (s.seat ?? 0) === 0, B = place.bounds;
   {
     const bad = [], ids = new Set(), hour = Object.fromEntries(M.hours.map(h => [h.id, h]));
@@ -79,12 +80,17 @@ export async function eatery(PLACE, spec) {
     /* ── the dots ── */
     const tapped = []; let hot = [];
     for (const h of states) { await into(page, h); hot = await page.evaluate(() => window.__world.hot()); const have = Object.keys(dots).filter(id => !((spec.gone || {})[id] || []).includes(h.hour)); if (hot.map(d => d.id).sort().join() !== [...have].sort().join()) tapped.push(`${h.name}: the dots are ${hot.map(d => d.id).join(', ')}`); for (const id of have) {
-      const d = hot.find(q => q.id === id); if (!d) continue; const from = walk ? (spec.stand || {})[id] || S : (() => { const s = Object.values(place.views).map(v => v.pose).reduce((a, b) => (Math.hypot(b[0] - d.pos[0], b[2] - d.pos[2]) < Math.hypot(a[0] - d.pos[0], a[2] - d.pos[2]) - 3 ? b : a)); return s.slice(0, 3); })(), [hd, pt] = toward(from, d.pos);
+      const d = hot.find(q => q.id === id); if (!d) continue; const from = walk ? (spec.stand || {})[id] || S : (() => { const s = viewsOf(h.phase).map(([, v]) => v.pose).reduce((a, b) => (Math.hypot(b[0] - d.pos[0], b[2] - d.pos[2]) < Math.hypot(a[0] - d.pos[0], a[2] - d.pos[2]) - 3 ? b : a)); return s.slice(0, 3); })(), [hd, pt] = toward(from, d.pos);
       await page.evaluate(([S, h, p]) => { window.__world.setPose(...S, h, p); window.__world.step(0.05); window.__world.renderOnce(); }, [from, hd, Math.max(-80, Math.min(80, pt))]); const xy = await page.evaluate(p => window.__world.project(...p), d.pos); await page.mouse.click(xy[0], xy[1]); await step(page, 100);
       const c = await page.evaluate(() => ({ on: document.getElementById('card').classList.contains('on'), t: document.getElementById('card-t').textContent, b: document.getElementById('card').textContent })), want = place.card(id, { year: M.years.start, ...h }); if (!c.on || c.t !== want.title) tapped.push(`${h.name} ${id}: ${c.on ? c.t : 'no card'} at ${xy.map(Math.round)}`); else if (!VN.test(c.b)) tapped.push(`${id}: not Vietnamese`); if (c.on) await page.evaluate(() => document.querySelector('#card .x').click());
     } }
     ok(`a tap on each of the ${Object.keys(dots).length} dots opens its card${states.length > 1 ? `, in each of its ${states.length} states` : ''}`, tapped.length === 0, tapped.join(' | ') || Object.keys(dots).join(', '));
 
+    /* ── the views of one evening alone ── */
+    if (PH && Object.values(place.views).some(v => v.phase)) {
+      const lists = []; for (const st of states) { await into(page, st); lists.push(await page.evaluate(() => [...document.querySelectorAll('#room-list li')].filter(li => !li.hidden).map(li => li.textContent).join(', '))); }
+      ok('the list of views has, for each of its days, only what can be looked at then', states.every((st, i) => lists[i] === viewsOf(st.phase).map(([, v]) => v.name).join(', ')), states.map((st, i) => `${st.name}: ${lists[i]}`).join(' · '));
+    }
     /* ── the table by its hour ── */
     if (shows) {
       const on = await page.evaluate(hs => hs.map(h => { const W = window.__world; W.setHour(h); W.step(0.05); const L = W.live().shop, g = L.courses || L.days; return Object.entries(g).filter(([, o]) => o.visible).map(([k]) => k).join(); }), M.hours.map(h => h.id));
@@ -111,7 +117,7 @@ export async function eatery(PLACE, spec) {
     }
 
     /* ── what a frame costs ── */
-    let worst = { calls: 0, tris: 0 }; for (const h of states) { await into(page, h); for (const v of Object.keys(place.views)) { const i = await page.evaluate(n => { const W = window.__world; W.goto(n); for (let k = 0; k < 5; k++) W.step(0.05); W.renderOnce(); return W.info(); }, v); if (i.calls > worst.calls) worst = { ...worst, calls: i.calls, at: v }; worst.tris = Math.max(worst.tris, i.tris); } }
+    let worst = { calls: 0, tris: 0 }; for (const h of states) { await into(page, h); for (const [v] of viewsOf(h.phase)) { const i = await page.evaluate(n => { const W = window.__world; W.goto(n); for (let k = 0; k < 5; k++) W.step(0.05); W.renderOnce(); return W.info(); }, v); if (i.calls > worst.calls) worst = { ...worst, calls: i.calls, at: v }; worst.tris = Math.max(worst.tris, i.tris); } }
     ok('a frame from every view stays under a place\'s ceiling (300 calls, 0.9 M triangles)', worst.calls <= 300 && worst.tris <= 900000, `at most ${worst.calls} calls (${worst.at}), ${worst.tris} triangles`);
 
     /* ── the frames of his pictures, in both looks ── */
@@ -168,11 +174,11 @@ window.__world = { ready: true, pause() {} };
     fs.writeFileSync(`dist/places/${name}.html`, `<!doctype html><meta charset="utf-8"><canvas id="c" width="320" height="200"></canvas>
 <script>window.__canvases = 0; { const make = document.createElement.bind(document); document.createElement = (t, o) => { if (String(t).toLowerCase() === 'canvas') window.__canvases++; return make(t, o); }; }</script>
 <script type="module">${js}</script>`);
-    const { page, ctx, logs } = await openPage(browser, { width: 400, height: 260, place: name }), views = Object.values(place.views).map(v => v.pose);
+    const { page, ctx, logs } = await openPage(browser, { width: 400, height: 260, place: name }), of = ph => viewsOf(ph).map(([, v]) => v.pose);
     for (const st of [states[0], ...(states.length > 1 ? [states[states.length - 1]] : [])]) {
-      const o = await page.evaluate(([h, p, v]) => window.__run(h, p, v), [st.hour, st.phase, views]), worst = o.diffs.reduce((m, d) => Math.max(m, d.mean), 0), far = o.diffs.reduce((m, d) => Math.max(m, d.far), 0), dark = o.diffs.filter(d => d.lum < 8).length;
+      const o = await page.evaluate(([h, p, v]) => window.__run(h, p, v), [st.hour, st.phase, of(st.phase)]), worst = o.diffs.reduce((m, d) => Math.max(m, d.mean), 0), far = o.diffs.reduce((m, d) => Math.max(m, d.far), 0), dark = o.diffs.filter(d => d.lum < 8).length;
       if (st === states[0]) ok('nothing is drawn on a canvas when the page reads the module (only when it builds)', o.atImport === 0, `${o.atImport} canvases before build`);
-      ok(`${st.name}: built, disposed as the world disposes it, built again — the same picture from all ${views.length} views, and no more left on the card the second time`, worst < 0.5 && far < 0.002 && dark === 0 && o.na.join() === o.nb.join() && o.again.geometries <= o.after.geometries && o.again.textures <= o.after.textures, `mean difference ${worst.toFixed(3)} of 255, ${(far * 100).toFixed(2)} % of pixels off, ${dark} black pictures; solids/dots ${o.na} → ${o.nb}; left on the card: ${o.after.geometries} geometries, ${o.after.textures} textures, then ${o.again.geometries}, ${o.again.textures}`);
+      ok(`${st.name}: built, disposed as the world disposes it, built again — the same picture from all ${of(st.phase).length} views, and no more left on the card the second time`, worst < 0.5 && far < 0.002 && dark === 0 && o.na.join() === o.nb.join() && o.again.geometries <= o.after.geometries && o.again.textures <= o.after.textures, `mean difference ${worst.toFixed(3)} of 255, ${(far * 100).toFixed(2)} % of pixels off, ${dark} black pictures; solids/dots ${o.na} → ${o.nb}; left on the card: ${o.after.geometries} geometries, ${o.after.textures} textures, then ${o.again.geometries}, ${o.again.textures}`);
     }
     ok('no errors on the rebuild page', logs.length === 0, logs.join(' | ')); await ctx.close();
   } catch (e) { ok('rebuild run completed', false, String(e.message).split('\n')[0]); }

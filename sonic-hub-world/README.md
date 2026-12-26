@@ -1374,7 +1374,9 @@ waited in (`black-angus-hall`, walked in). They are made alike:
 - **NOT SEEN is dark** (`darkness`): a shell round a seat, clear exactly where one of the solved pictures looked and closing over a hand's breadth beyond their frames. It goes with the eye. `darks` keeps one for
   each of several spots built far apart in one scene (Mo-Mo-Paradise: no picture says which way its two lie from one another). In the two shops he walks in the unseen side is a plain wall.
 - **A table that changed**: Black Angus shows by its hours what was on the table at 17:59, 18:02, 18:06, 18:27 and 19:00 (`hours` with a `from` to the minute: 18.3 is 18:18; `?at=` is read to the minute);
-  KyoDong's two trays are of two days (`phases`).
+  KyoDong's two trays and Tea Station's two tables are of two days (`phases`). A view that only one of the days has says so (`phase` in `place.views`): the list of views leaves it out on the others.
+- **A pane at night** (Tea Station, 9/2/2020: `pane.js`): the lot outside, the frosted film with letters cut out, and the shop given back by the glass, one over the other. What the mirror shows is built where the mirror puts
+  it and drawn in towards his eye each frame, so that it lies just before the pane and behind the cup; the halos of the lamps outside go over the film with his eye; what the table's polish gives back is worked out ray by ray.
 - **The sun in Gong Cha** is that minute's: the bars of shadow on its floor are thrown by the front, whose uprights are where the bars in his pictures ask for them.
 - **A hall before the table** (`black-angus-hall`): measured in two clips. A clip he turned round in is laid on a sphere, frame by frame; what both spheres show gives where he stood and sat and where each thing is
   (the telephone goes round him on his arm: 24 cm). Its checks hold the plan to 70 readings: 3 cm on the average, 10 cm at most. In the atlas the table's row says `through: "black-angus-hall", since: "17:50"`: the

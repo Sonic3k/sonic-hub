@@ -490,7 +490,7 @@
      ],
      "spots": [],
      "inside": [
-      { "scene": "tea-station-gardena", "name": "Chỗ ngồi trong quán", "from": "2019-12-28", "to": "2019-12-28", "door": null, "out": null, "guess": "cửa: theo Street View; bên trong chỉ có những gì một tấm ảnh nhìn thấy; bàn hôm 9/2/2020 chưa dựng" }
+      { "scene": "tea-station-gardena", "name": "Chỗ ngồi trong quán", "from": "2019-12-28", "to": "2020-02-09", "door": null, "out": null, "guess": "cửa: theo Street View; bên trong chỉ có những gì ảnh nhìn thấy, mỗi tối một bàn; bàn ngày 9/2/2020 ở cửa kính nào của quán thì không biết" }
      ]
     },
     {
