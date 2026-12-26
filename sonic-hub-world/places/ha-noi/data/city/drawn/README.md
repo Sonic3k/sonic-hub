@@ -1,6 +1,6 @@
 # The streets that are written down, front by front, from 2000 to 2017
 
-Ten streets: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; and Trần Nhân Tông along Thống Nhất park. They are not guessed by kind as the rest of the city is: every house and wall along
+Eleven streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; and Phố Nhà Thờ with the square before the cathedral. They are not guessed by kind as the rest of the city is: every house and wall along
 them that a picture shows is written down here, one file a street, with the years it stood. `make/drawn.py` lays them into the city's
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
@@ -83,6 +83,24 @@ Read from end to end off 128 all-round pictures somebody took from the saddle on
 How sure: kerbs, lines, belt and the trees of belt and west walk to half a metre along the street and two decimetres across; the east kerb by its white line from the air; walls of the east side to a metre. **Guessed**: the trees behind the walls (that crowns stand there is seen, how many, what kind and how high is not), six poles that no picture shows (75, 149, 700, 772, 1012 and 1160), the lamp at 576, which years before 2014 the ground and the trees looked like this, the years of the green sheet at 541 to 591. The hall at 827 to 855, the row of notice cases before the visa office and the café at 846 to 874 are the kit's nearest parts, not their own shapes.
 
 The stone gate at 995 (`stonegate`), the sign that forbids parking (`nopark`) and the board that tells the way (`wayboard`) were added to the street's kit for it. The state's emblem on the gate and all words on boards are left out.
+
+## Phố Nhà Thờ and the square before the cathedral
+
+A hundred metres of silk shops and cafés under sấu, lộc vừng and three old figs with hanging roots, and at its end the cathedral over an open square of asphalt. Two files: `nha-tho.txt` runs along the street from the square to Hàng Trống, `nha-tho-lon.txt` along the cathedral's own axis from behind it out to the street.
+
+Read from ten of Google's all-round pictures of 2/2017, ten metres apart, and one of 1/2017 at the edge of the square. That one was solved by the cathedral's front (its towers, cross and clock to 6 pixels of 1280), the ten lie in the map's frame to a metre. A front's edge is the angle it is seen at, from two or three of them, brought to the
+one distance at which they agree: 9.7 m from the middle on the south side, 10.3 on the north.
+
+| what | how sure |
+|---|---|
+| kerbs 10.2 m apart, dashes, the two crossings of white bars | ± 0.3 m |
+| where a house begins and ends, its floors, colours, what is at its foot | ± 0.5 m; seen. The map's own houses stood up to 5 m too far south on the north side: they are gone |
+| trunks and lamps | ± 0.7 m; the kinds seen but for the smaller ones; heights ± 2 m |
+| the square: its south kerb 15.4 m from the axis, the row of cafés behind the trees, the school's yellow house | ± 1 m, from one place only |
+| the school's gate, the houses hidden by the old tree (s 79 to 90 of the square), the trees beside the cathedral past the picture | guessed |
+| that it was so in 2013 | the figs, the row with pointed arches, the hotel surely; the rest taken to be as in 2017 |
+
+The cathedral with its steps, railing and gates, and the garden with Our Lady, are a building of their own: `../moc/README.md`.
 
 ## How sure (the first four)
 

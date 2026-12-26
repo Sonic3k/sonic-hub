@@ -1407,7 +1407,7 @@
     },
     {
       "id": "nha-tho-lon", "region": "ha-noi", "name": "Nhà thờ Lớn", "short": "Nhà thờ Lớn", "address": "Nhà Chung, Hoàn Kiếm, Hà Nội",
-      "kind": "nhà thờ", "level": 1, "site": null,
+      "kind": "nhà thờ", "level": 2, "site": null,
       "times": [
         { "from": "2011-02", "to": "2011-02", "what": "khoảng sân và phố trước nhà thờ" },
         { "from": "2011-09", "to": "2012-06", "what": "khoảng sân và phố trước nhà thờ" },
@@ -1416,7 +1416,8 @@
         { "from": "2015-10", "to": "2016-02", "what": "khoảng sân và phố trước nhà thờ" }
       ],
       "spots": [
-        { "id": "pho-nha-tho", "name": "phố Nhà Thờ, nhìn thẳng vào nhà thờ", "foot": [3321.8, -1031.2, 227], "car": null, "src": "on the walk of Phố Nhà Thờ, looking at 3240, -955 (the map), 112 m off" }
+        { "id": "pho-nha-tho", "name": "phố Nhà Thờ, nhìn thẳng vào nhà thờ", "foot": [3280.4, -1011.5, 219], "car": null, "src": "on the north walk of Phố Nhà Thờ, 13 m from the square, looking at the cathedral's front, 62 m off (places/ha-noi/buildings/moc-ba-dinh)" },
+        { "id": "san", "name": "sân trước nhà thờ, cạnh vườn có tượng Đức Mẹ", "foot": [3267.4, -990.2, 223], "car": null, "src": "in the square, south of the garden with Our Lady, 38 m before the cathedral's front" }
       ],
       "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
     },

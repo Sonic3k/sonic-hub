@@ -1,0 +1,98 @@
+# Phố Nhà Thờ, front by front, from the square before the cathedral (s 4) east to Hàng Trống (s 100). s: metres along the middle of the roadway, which is the dashed line of the pictures; south is the odd side (Chùa Bà Đá), north the even one
+# Read off ten of Google's all-round pictures of 2/2017, a picture every ten metres, looked at in its own page: each front's edges as the angle they are seen at, from two or three pictures, brought to one distance (the walls 9.7 m from the middle on the south side, 10.3 on the north: at those the pictures agree to
+# half a metre). The pictures lie in the map's frame to a metre: the one in the square was solved by the cathedral itself. The map's own houses here stand up to 5 m too far south on the north side; they go. Known: kerbs 10.2 m apart, fronts, floors, colours, the two old figs with their hanging roots, the other trunks,
+# lamps, the two crossings. Guessed: that it was so in 2013 (the figs, the row of pointed arches and the hotel surely; the grey house at 18 stood bare in 2017 and wears here what its neighbours wear; what stood behind the green hoarding at 4 to 7), what lies above the leaves, the hours the parked ones come and go.
+
+# ── the ground ──
+lay road 2.6:-5.1:5.1 98.5:-5.1:5.1
+lay walk front 5.6 97.5
+line dash .12 12:0 96:0
+line solid .1 26:-3.4 94:-3.4
+zebra 7.4-10.4 -4.6:4.6
+bare 0:-7 0:7 14:7 14:-7
+
+# ── the south side ──
+side south 9.7
+front 3.8:9.7 98:9.7
+3.8-7.2     1/7.6  #bfae8a g_roller     u_win         t_tin
+7.2-13.4    2/10   #e4ddd2 g_glass      u_balus       t_flat    b=cafe
+13.4-17.9   1/8.2  #d9c9a6 g_cafe       u_iron        t_tin     b=cafe
+17.9-22.7   3/13.6 #c3b8a2 g_shop       u_arch,u_win  t_parapet b=shop
+22.7-27.6   3/13.6 #e6e0d0 g_glass      u_arch,u_balus t_flat   b=pho
+27.6-32.1   3/14.8 #e9e8e2 g_shop       u_french,u_balus t_balus b=pho
+32.1-37.3   1/8.6  #93a0ac g_glass      u_arch        t_parapet b=glass
+37.3-42.6   1/9.4  #4a6168 g_cafe       u_iron        t_flat    b=cafe
+42.6-47.3   3/12.8 #e4c69e g_silk       u_balus       t_flat    b=silk
+47.3-53.1   6/24   #ebe9e2 g_glass      u_arch,u_french t_neo   b=hotel
+53.1-58     3/14   #d2d4cd g_shop       u_arch,u_balus t_flat   b=shop
+58-62       2/12.6 #cfbd90 g_pho        u_arch,u_shut t_balus   b=pho
+62-66.9     1/9.4  #dcddd6 g_silk       u_balus       t_tin     b=silk
+66.9-71.8   2/11   #d9b9c0 g_glass      u_alu         t_flat    b=silk
+gate 71.8-73.8 w_gate2 #cbbd9a @9.7
+73.8-98     1/8.7  #93b5a8 g_cafe       u_shut        t_parapet @9.7-21 b=cafe
+
+# ── the north side: six houses of one row, two floors under pointed arches; a tall one set on the third ──
+side north 10.3
+front 5.6:10.3 98:10.3
+5.6-10.9    1/7.6  #b8a37c g_shop       u_cage        t_tin     b=cafe
+10.9-15.8   1/8.6  #d5ab52 g_shop       u_arch        t_parapet b=shop
+15.8-21     1/8.6  #dfe3e2 g_glass      u_arch        t_parapet b=silk
+21-26.1     2/13   #d6d4cb g_shop       u_arch,u_win  t_flat    b=silk
+26.1-31     1/8.8  #dad8cf g_cafe       u_arch        t_parapet b=cafe
+31-35.5     1/8.8  #d3d1c9 g_cafe       u_arch        t_parapet b=cafe
+35.5-40.6   3/14.2 #cbbd9c g_shop       u_balus       t_rail    b=silk
+40.6-46     4/15.4 #7f7683 g_glass      u_glass       t_tin     b=shop
+46-49.4     4/15.8 #d3bd86 g_shop       u_cage,u_alu  t_tin     b=silk
+49.4-54.2   3/13.6 #dacdac g_shop       u_balus,u_alu,u_win t_tin b=silk
+54.2-63.2   3/15.6 #b9ae9d i_door       i_win         t_flat    @10.3-24
+64.6-95.6   1/9    #e2e6e6 i_french     i_french      t_flat    @10.3-13.3
+64.8-95.4   7/27   #dfe3e4 i_win        i_win         t_flat    @13.3-28 around
+
+# ── trees: sấu and lộc vừng behind the kerb, two old figs on the north walk and one at the corner of Hàng Trống ──
+felled 4-100 -9.6:9.2
+side south 5.7
+tree 25     sau       13  @5.7
+tree 31.6   sau       9   @5.7
+tree 36.6   sau       11  @5.9
+tree 43.2   loc-vung  9   @5.7
+tree 46.7   loc-vung  8.5 @5.7
+tree 57.2   loc-vung  8   @5.7
+tree 60.4   loc-vung  9   @5.7
+tree 66.2   sau       14  @6
+tree 75.3   loc-vung  9   @5.9
+tree 79.8   sau       12  @5.7
+tree 82.4   sau       11  @5.7
+tree 85     loc-vung  7   @5.7
+tree 91     sau       11  @5.9
+tree 96.2   da        10  @6.2
+side north 6.5
+tree 17.4   da        14  @7.1
+tree 25     sau       7   @6.2
+tree 32.2   da        15  @7
+tree 40.2   sau       7   @6.3
+tree 48     loc-vung  7.5 @6.3
+tree 57.4   loc-vung  8.5 @6.2
+tree 67.6   xa-cu     13  @6.6
+tree 72.4   sau       12  @6.7
+tree 76.2   loc-vung  7   @6.5
+tree 82.2   xa-cu     12  @6.7
+tree 88.6   sau       12  @6.6
+round 17.4 -7.1 1.6
+round 32.2 -7 1.6
+
+# ── lamps on one arm, by turns on either side ──
+lamps arm 31:5.4 62:5.4 93:5.4
+lamps arm 13.2:-5.4 46.2:-5.4 81.6:-5.4
+
+# ── what is parked: cars along both kerbs, motorbikes on the walks ──
+cars 28-61 -4.3 0 step=5.6 p=.55
+cars 66-93 -4.3 0 step=5.6 p=.6
+cars 38-66 4.3 180 step=5.6 p=.5
+cars 74-94 4.3 180 step=5.6 p=.55
+bikes 13-30 7.5 88 step=.74 p=.7
+bikes 33-57 7.4 88 step=.74 p=.65
+bikes 60-71 7.4 88 step=.74 p=.5
+bikes 11-30 -8.6 -88 step=.74 p=.55
+bikes 35-54 -8 -88 step=.74 p=.6
+bikes 56-63 -8 -88 step=.74 p=.6
+names 5.6:6.6 Phố_Nhà_Thờ@90 Phố_Nhà_Chung@0

@@ -1020,7 +1020,7 @@ Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu were read off ph
 - **The year** is the moment's own (`city.setWhen`; `work.js`: `aged`): the Worker names the squares in which something differs, and they are laid again; what stood there shows until the new ones do. Before 2000 it is 2000, after 2017 it is 2017.
   The atlas has the four streets at level 2 with a row in `stages` for each of their states: the panel's *Lúc khác* leads from one to the next.
 - **The landmarks** are buildings of their own (`places/ha-noi/buildings/moc-ba-dinh/index.js`): the citadel's north gate, the church, the water tower, the front of the Quán Thánh temple, the monument in Bắc Sơn, the hall of
-  Ba Đình and the National Assembly after it. `data/city/moc/` holds what makes them: the shapes (`moc.py`), their pictures, the baking of their light.
+  Ba Đình and the National Assembly after it, and Nhà thờ Lớn with the garden before it (Phố Nhà Thờ, which leads to it, was read off photographs like the four). `data/city/moc/` holds what makes them: the shapes (`moc.py`), their pictures, the baking of their light.
 - **Another street like them**: a file beside the four, its line in `STREETS` (`drawn.py`: its name on the map, where it begins, which side is which), a row in the atlas. What no picture shows is left to the city: `keep`.
 
 ### A building at its door

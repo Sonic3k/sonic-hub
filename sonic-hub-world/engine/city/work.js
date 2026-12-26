@@ -106,6 +106,8 @@ export function cityWork(earcut) {
       w: q.w.map(([from, to, H, c, m, gate, line]) => ({ from, to, H, c: d.colours[c], m: P[m], gate: !!(gate & 1), y: (gate >> 1) / 100, line })) };      // (gate: 1 a gate; twice how many cm over the ground it begins)
     return { ...d, sq };
   }
+  /** the corners' posts that were written down, in a square and close round it, in its own metres: near one the map has none of its own, whichever square that would stand in */
+  function posted(i, j) { const l = []; if (drawn) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const q of (drawn.sq[key(i + a, j + b)] || {}).posts || []) { const x = q[0] / 100 + a * TS, z = q[1] / 100 + b * TS; if (x > -50 && z > -50 && x < TS + 50 && z < TS + 50) l.push([x, z]); } return l; }
   /** the numbers of a square in the year it is shown in */
   function numbers(i, j) {
     const k = key(i, j), d = drawn && drawn.sq[k]; if (!d) return read(i, j); if (stood.has(k)) return stood.get(k);
@@ -704,7 +706,7 @@ export function cityWork(earcut) {
     },
     /** how many pictures the ground has: said once the sheet is read, before the first square is asked for */
     async grounds(m) { first = m.n || first; return {}; },
-    async square(m) { const q = await lay(m.i, m.j); if (!q) return null; const far = farOf(q.t, q.pl), ground = Object.assign(groundOf(q.t, q.g, q.L), { spill: spillOf(q.pl.shops), shade: quarters.size && groundAt(key(m.i, m.j)) ? (q.shade || (q.shade = shadeOf(q.t, q.near))).slice() : null }), items = itemsOf(q.t, q.L, q.near, q.shade), W = []; let a = 0; for (let k = 0; k < q.t.wn.length; k++) { W.push([q.t.wk[k], q.t.ww[k] / 20, q.t.wi.length ? q.t.names[q.t.wi[k]] || '' : '', Array.from(q.t.wp.slice(2 * a, 2 * (a + q.t.wn[k])), v => v / 100)]); a += q.t.wn[k]; } return { far, ground, items, ways: W, told: q.t.told, rails: q.t.rails, things: q.t.things, limes: q.t.limes, flights: (q.t.steps || []).filter(w => w[0] === 1).map(w => w.slice(3).map(v => v / 100)), posts: q.t.posts, quiet: q.t.quiet, bare: q.t.bare, cars: q.t.cars, drops: q.t.drops }; },
+    async square(m) { const q = await lay(m.i, m.j); if (!q) return null; const far = farOf(q.t, q.pl), ground = Object.assign(groundOf(q.t, q.g, q.L), { spill: spillOf(q.pl.shops), shade: quarters.size && groundAt(key(m.i, m.j)) ? (q.shade || (q.shade = shadeOf(q.t, q.near))).slice() : null }), items = itemsOf(q.t, q.L, q.near, q.shade), W = []; let a = 0; for (let k = 0; k < q.t.wn.length; k++) { W.push([q.t.wk[k], q.t.ww[k] / 20, q.t.wi.length ? q.t.names[q.t.wi[k]] || '' : '', Array.from(q.t.wp.slice(2 * a, 2 * (a + q.t.wn[k])), v => v / 100)]); a += q.t.wn[k]; } return { far, ground, items, ways: W, told: q.t.told, rails: q.t.rails, things: q.t.things, limes: q.t.limes, flights: (q.t.steps || []).filter(w => w[0] === 1).map(w => w.slice(3).map(v => v / 100)), posts: q.t.posts, posted: posted(m.i, m.j), quiet: q.t.quiet, bare: q.t.bare, cars: q.t.cars, drops: q.t.drops }; },
     /** the buildings of their own that stand just now: { id, ring: [x, z, …], ground: whether they bring their own ground } each, and of those that say more (city.js, give): solid, lamps, shut, street, stage;
         own, dark, tall, cut; open: a quarter's own ground (ground, below), where nothing of the city closes the way. Gives back the squares they change */
     async plots(m) {

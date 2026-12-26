@@ -29,6 +29,7 @@
      tints      [{ set, mat, in?, at: [[date, '#colour'], …] }]: a colour that changed (a roof laid anew), from each date on; in(x, z): only what of that material lies there
      open       which of the rooms its light knows lie under trees, half in the sun: there the eye opens less toward the sun, more in the shade
      soil       what time and weather did to its ground, its roofs and its old stone: grass worn and dry in places, fallen leaves, moss, lichen (engine/ground.js)
+     shut       [ring, …]: pieces of its ground where nobody goes though no house stands there (steps behind a railing, a garden inside its fence)
      within     (x, z) → does what its light says of an eye hold there (left out: anywhere its boxes reach)
      eye        or: (p, d, eyes) → how far the eye opens at p looking along d on its ground (null: not here); eyes: what its sets have written down of it for the hour, by names of its own
      mirror     a pattern (/^vm$/): the sets whose water returns what stands round it (engine/city/water.js); other water is even and dark. houses: true: the city's houses too (a lake in the open)
@@ -124,7 +125,7 @@ export function asSite(B, city, base) {
          early: for which of its stages that has been done, while nothing of its own stands there yet: if it does not come after all, the city has its ground back */
       const forestall = (more, k) => { if (!obj && B.ring && (early !== null || C.unmade(B.ring)) && early !== k) { early = k; C.give(B.id, B.ring, more); } }, back = () => { if (early !== null) { early = null; C.give(B.id, null); } }, given = async (more, k) => { const was = early; early = null; if (was !== k) await C.give(B.id, B.ring, more); };
       async function come() {
-        state = 'coming'; if (B.net) fetchNet(); C = C || await city(); if (state !== 'coming') return; let o; const more = { ground: !!B.ground, bare: !!B.bare, ...(B.ways && { ways: B.ways }), ...(B.parked && { bikes: B.parked(date) }) }; forestall(more, '');
+        state = 'coming'; if (B.net) fetchNet(); C = C || await city(); if (state !== 'coming') return; let o; const more = { ground: !!B.ground, bare: !!B.bare, ...(B.ways && { ways: B.ways }), ...(B.shut && { shut: B.shut }), ...(B.parked && { bikes: B.parked(date) }) }; forestall(more, '');
         if (B.glow) { o = obj = new THREE.Group(); if (B.stand) { o.position.set(...B.stand.at); o.rotation.y = B.stand.turn; } while (!await fit()) if (state !== 'coming') break; if (B.net) { await asked; if (net) net.setLayers(wanted()); } }
         else { o = await B.make({ THREE, city: C, hour }); await C.dress(o, B.ring); }
         if (state !== 'coming') { gone(o); back(); return; } o.name = 'building ' + B.id; obj = o; if (B.setHour) B.setHour(hour, o); if (B.setYear && year != null) B.setYear(year, o); if (B.setWhen && date) B.setWhen(date, o, C); if (B.plants && C.plant) await C.plant(B.id, base + 'b/' + B.plants); if (B.guests) await C.invite(B.id, B.guests(date), false); await given(more, ''); if (B.parked) C.park(B.id, B.parked(date)); if (state !== 'coming') { if (B.guests) C.invite(B.id, null, false); C.give(B.id, null); if (C.plant) C.plant(B.id, null); gone(o); return; } scene.add(o); state = 'here'; live = true; o.visible = shows(); if (o.visible) standing.add(B.id);
