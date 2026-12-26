@@ -37,7 +37,8 @@ const guests = d => rowsOf([...ANY, ...(d === '2013-11-16' ? [[22.8, 262.6, G0, 
 const guestsHo = d => rowsOf([[10.2, -58.4, G0, 190, 't_wait'], [11.0, -58.6, G0, 170, 't_arms'], [-14.0, -61.0, G0, 160, 't_hip'], ...(d && fairHo(d) ? crowd(26, -24, -60.4, 30, -60.4, 180, 9) : [])]);
 
 /** cars parked aslant along the wall on Văn Miếu, as the panoramas of 2014 and 2018 have them; since when, no picture says (2007: guessed); not while the calligraphers sat there */
-const CARS = (() => { const o = []; let a = '2007-03-10'; for (const q of FIRST.slice(7)) { o.push({ set: 'vm-xe', from: a, to: day(q, -8) }); a = day(q, 15); } return [...o, { set: 'vm-xe', from: a }]; })();
+const CARS = (() => { const o = []; let k = 0; for (let v = 13; v < 92; k++) { const r = Math.sin(k * 91.7 + 4.1) * 43758.5453, u = r - Math.floor(r); if (u < 0.82) { const a = (232 + 5 * (u - 0.41)) * Math.PI / 180, du = Math.cos(a), dv = Math.sin(a), [x, z] = place(35.95 + v * 0.026, v); o.push([+x.toFixed(2), +z.toFixed(2), +Math.atan2(-du * S - dv * C, du * C - dv * S).toFixed(3), 6 + (u * 7.3) % 1]); } v += 3.35 + 0.35 * ((u * 13.7) % 1); } return o; })();
+const parked = d => (d && d < '2007-03-10' || d && FIRST.some(q => day(q, -7) <= d && d <= day(q, 14)) ? [] : CARS);
 
 /* what each part is called: [name, u0, v0, u1, v1] on the temple's axes, the first that holds the point */
 const PARTS = [
@@ -63,17 +64,17 @@ const front = (x, z) => axes(x, z)[1] < -22;
 const SOIL = { at: [1926, -512, 2130, -28], map: 'vm_nen', soil: 'vm_dat', leaf: 'vm_tan', floor: GROUND + 0.45, mats: { g_vm_co: 'turf', g_vm_gach: 'yard', g_vm_dalat: 'yard', g_vm_ngoi: 'roof', g_vm_voi: 'stone' } };
 
 export const vanMieu = {
-  id: 'van-mieu', name: 'Văn Miếu – Quốc Tử Giám', at: [2020, -330], reach: 430, ground: true, box: [1926, -512, 2087, -153], speed: 1.6, mirror: /^vm$/, nameAt, within: (x, z) => inside(KHU, x, z) || inside(HO, x, z), dots: dots(DOTS), card, guests,
+  id: 'van-mieu', name: 'Văn Miếu – Quốc Tử Giám', at: [2020, -330], reach: 430, ground: true, box: [1926, -512, 2087, -153], speed: 1.6, mirror: /^vm$/, nameAt, within: (x, z) => inside(KHU, x, z) || inside(HO, x, z), dots: dots(DOTS), card, guests, parked,
   ring: KHU,
   net: 'vm-di.bin', plants: 'vm-cay.json', soil: SOIL, open: OUT, tints: [{ set: 'vm', mat: 'g_vm_ngoi', in: bia, at: [['', '#b9a69b'], ['2015', '#ffffff']] }, { set: 'vm', mat: 'g_vm_vo', in: front, at: [['', '#bfd7e3']] }],
   gleam: true,
   glow: [
-    'vm', 'vm-he', { set: 'vm-tham', from: '2000-10', cells: 24, upto: 58 }, { set: 'vm-tham-v', from: '2007', cells: 30, upto: 58 }, { set: 'vm-dung', to: '2000-09' }, { set: 'vm-hoc', from: '2000-10' },
+    'vm', { set: 'vm-tham', from: '2000-10', cells: 24, upto: 58 }, { set: 'vm-tham-v', from: '2007', cells: 30, upto: 58 }, { set: 'vm-dung', to: '2000-09' }, { set: 'vm-hoc', from: '2000-10' },
     { set: 'vm-bia', near: [...place(-1, 134), 48], cells: 30 }, { set: 'vm-do', near: [...place(-0.2, 190), 46] },          // (the steles; what stands in the halls: from close by only)
     { set: 'vm-hocdo', from: '2000-10', near: [...place(-1.5, 273), 50] }, { set: 'vm-hoctuong', from: '2003-10', near: [...place(-1.9, 281), 32] },
     { set: 'vm-vuon-a', to: '2000' }, { set: 'vm-vuon-b', from: '2001', to: '2006' }, { set: 'vm-vuon-c', from: '2007', to: '2008' }, { set: 'vm-vuon-d', from: '2009' },
     { set: 'vm-bay-a', to: '2006' }, { set: 'vm-bay-b', from: '2007', to: '2010' }, { set: 'vm-bay-c', from: '2011', to: '2014' }, { set: 'vm-bay-d', from: '2015' },
-    ...CARS, ...FIRST.map(d => ({ set: 'vm-tet11', from: day(d, -7), to: day(d, 14) })), { set: 'vm-tet13', from: '2013-02-05', to: '2013-02-24' }, { set: 'vm-den11', from: '2011-09-10', to: '2011-10' }, { set: 'vm-cunhan', from: '2013-11-16', to: '2013-11-16' },
+    ...FIRST.map(d => ({ set: 'vm-tet11', from: day(d, -7), to: day(d, 14) })), { set: 'vm-tet13', from: '2013-02-05', to: '2013-02-24' }, { set: 'vm-den11', from: '2011-09-10', to: '2011-10' }, { set: 'vm-cunhan', from: '2013-11-16', to: '2013-11-16' },
   ],
 };
 export const hoVan = {

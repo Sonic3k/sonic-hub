@@ -11,6 +11,7 @@ import { trees, poles } from '../../engine/city/things.js';
 import { belt } from '../../engine/city/belt.js';
 import { street } from '../../engine/city/street.js';
 import { traffic } from '../../engine/city/traffic.js';
+import { ahead, take } from '../../engine/ahead.js';
 import { filesOf } from '../../engine/glow.js';
 import { RULES, resolve } from './rules.js';
 import { ROWS } from './rows.js';
@@ -40,6 +41,11 @@ const KEEP = placesOf('ha-noi').flatMap(p => (p.spots || []).filter(s => s.foot)
 /** what a phone is spared: squares farther off than this, and shapes near by beyond that (what lies past them is drawn plainer) */
 const PHONE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, SPARE = PHONE ? { reach: 460, nearReach: 26 } : {};
 
+/** the city's files, all of them wanted before a street stands: asked for together, the ones that are read first in front (engine/ahead.js) */
+const FILES = ['index.json', 'kit.json', 'relief.bin', 'ghost.json', 'fronts.json', 'strolls.json', 'drawn.json', 'kit.webp', 'kit-mask.webp', 'kit-night.webp', 'boards.webp', 'ground.webp', 'kit.bin', 'kit-mats.webp', 'kit-light.webp', 'trees.json', 'trees.bin', 'trees.webp', 'trees-side.webp', 'trees-leaves.webp', 'trees-bark.webp', 'far.bin', 'street.json', 'street-kit.bin', 'street.bin', 'street.webp', 'traffic.json', 'traffic.bin'];
+
+export const files = () => { const base = filesOf('ha-noi') + 'city/'; return FILES.map(f => base + f); };
+
 let C = null, runs = null, failed = false, asked = null, names = null, day = null;
 /** what changes with the season and the day (with the years: engine/city/traffic.js, habits): in winter sleeves are long; round the lake people stroll; and on some days its streets were theirs alone (bo-ho/days.js) */
 const LANES = { bank: [], foot: [], flowers: [], garden_sang: [], garden_chieu: [], garden_toi: [], garden_nghi: [] }; let rings = {}, walks = null, wood = null, now = null;
@@ -58,14 +64,14 @@ const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[�
 /** made once, when the page first wants it: the kit and the list of squares; the squares come as he goes */
 export function city() {
   asked = asked || (async () => {
-    const base = filesOf('ha-noi') + 'city/', file = f => fetch(base + f).then(r => (r.ok ? r.json() : null)).catch(() => null), [ghost, fronts, strolls] = await Promise.all([file('ghost.json'), file('fronts.json'), file('strolls.json')]);              // (how high the estate stands, for the light of the houses beside it; the houses round Hồ Gươm, stretch by stretch: data/bo-ho)
+    const base = filesOf('ha-noi') + 'city/'; ahead(...files()); const file = f => take(base + f).then(r => (r.ok ? r.json() : null)).catch(() => null), [ghost, fronts, strolls] = await Promise.all([file('ghost.json'), file('fronts.json'), file('strolls.json')]);              // (how high the estate stands, for the light of the houses beside it; the houses round Hồ Gươm, stretch by stretch: data/bo-ho)
     if (strolls) { rings = strolls.rings; for (const k of Object.keys(LANES)) LANES[k] = (strolls.lanes[k] || []).map(paces).filter(l => l.length > 12); }
     // (drawn: four streets that were read off photographs of several years, data/city/drawn: they stand as they did in the year that is shown)
     const c = await makeCity({ base, ghost, rules: { ...RULES, rows: ROWS, fronts: [...FRONTS, ...PHO], more: FILL, laid: LAID, divided: DIVIDED, keep: KEEP, most: PHONE ? 84 : 170 }, resolve, hours: HOURS, lamps: LAMPS, soft: SOFT, fronts, drawn: 'drawn.json', relief: 'relief.bin', when: day, era: day ? eraOf(day) : null, ...SPARE });
     /** one more kind of thing in the streets: what stands there already gets its own; without its file the city does without it */
-    const join = (t, lack) => t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; });
+    const join = (t, lack) => { c.expect(1); return t.then(o => { c.things.push(o); if (o.setWhen && c.day) o.setWhen(c.day); if (o.add) for (const T of c.tiles.values()) if (T.built) o.add(T); return o; }).catch(e => { console.warn(`city: ${lack}:`, e && e.message || e); return null; }).finally(() => c.expect(-1)); };
     join(Promise.resolve(poles(c)), 'no poles'); join(trees(c, base), 'no trees').then(t => { wood = t; heads(); }); join(belt(c, base), 'nothing beyond the squares');
-    join(street(c, base), 'nothing on the pavements').then(s => { walks = s; heads(); return s; }).then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; heads(); });
+    c.expect(1); join(street(c, base), 'nothing on the pavements').then(s => { walks = s; heads(); return s; }).then(s => join(traffic(c, base, s ? { signal: s.signal, ahead: s.ahead } : {}), 'nobody on the road')).then(t => { runs = t; heads(); }).finally(() => c.expect(-1));      // (one more is due all along: the traffic begins when the pavements stand)
     /* beyond the gap the squares leave for the estate its own houses go on: the alleys to the block behind it, with their ground */
     c.give('van-bao: ngõ', PLOT, { ground: true, lamps: ALLEYS }); c.give('van-bao: nhà cao', TALL);
     C = c; return c;
@@ -114,6 +120,9 @@ export function build({ scene, ctx }) {
     get city() { return C; },
     /** on a street he waits in the dark for what stands round him; on the galleries the estate's own set fills the view meanwhile */
     get waiting() { return !failed && at.x < 1e8 && at.y < GROUND + 4 && !held(at.x, at.z) && !(on && C.settled(at.x, at.z, 130)); },
+    /** … and what he sees from there is not whole yet: trees, traffic, the shapes near by are still to come. The page keeps its cover on for that as well, but not for ever (engine/world/app.js: DUE) */
+    get due() { return !failed && at.x < 1e8 && !(on && C.whole(at.x, at.z, 150)); },
+    get share() { if (failed || at.x > 1e8) return null; const [a, b] = C ? C.share(at.x, at.z, 150) : [0, 0]; return C ? [2 + a, 3 + Math.max(b, 1)] : [0, 8]; },
     setHour(id) { hour = now = id; if (C) C.setHour(id); heads(); },
     /** the day: the houses known by the day look as they did then */
     setWhen(d) { day = d; if (on) C.setWhen(d, eraOf(d)); heads(); },
@@ -127,4 +136,6 @@ export const eyeAt = (p, d) => (C && (!held(p.x, p.z) || (p.x > 18 && p.y < GROU
 /** does the city's own traffic run (then the estate's few passers-by stay away) */
 export const running = () => !!runs;
 /** do the streets round a point stand, so that what was drawn there only to fill the view may go */
+/** the picture round a point is whole: squares, trees, traffic, the shapes near by */
+export const whole = (x, z) => failed || (!!C && C.whole(x, z, 150));
 export const stand = (x, z, r = 260) => !!C && C.settled(x, z, r);

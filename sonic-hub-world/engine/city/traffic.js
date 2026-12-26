@@ -10,6 +10,7 @@
    All shapes (data/city/make/bikes.py) are drawn in one go: they are cut in lots of 16 quads whose corners lie in a texture; what is drawn is a list of
    (lot, whose), where each one is and how he looks stands in a second texture. A second go lays the shade and the lamps' light on the ground, and the lamps' glow. */
 import * as THREE from 'three';
+import { take } from '../ahead.js';
 
 const TS = 200, GROUND = -13.4, MAX = 420;
 const BIKE = 0, CYCLE = 1, CAR = 2, BUS = 3;
@@ -150,6 +151,7 @@ function net(under = () => false) {
   const fits = [e => e.w >= 2.4 && e.k < 3, e => e.w >= 3.6 && e.k < 2, () => true];
   /* streets given to those on foot: the ring of ground closed to wheels, [x, z, …], or null */
   let closed = null; const within = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
+  let stale = false;                                                             // (a square went, or made way for another: what was a dead end beside it need be none any longer, and that is said nowhere but by looking at them all again)
   function prune(E) {
     const Q = E.slice(); while (Q.length) { const e = Q.pop(); if (e.gone) continue; for (let c = 0; c < 3; c++) for (let d = 0; d < 2; d++) { const q = 2 * c + d; if (e.no[q]) continue; const n = d ? e.a : e.b; let ok = fits[c](e) && !e.shut && !(d && e.one); if (ok && !n.open) { ok = false; for (const m of n.arms) if (m.e !== e && !(m.d && m.e.one) && !m.e.no[2 * c + m.d]) { ok = true; break; } } if (!ok) { e.no[q] = 1; for (const m of (d ? e.b : e.a).arms) if (m.e !== e) Q.push(m.e); } } }
   }
@@ -164,13 +166,13 @@ function net(under = () => false) {
       const E = new Set(q.edges); for (const n0 of touched) { const n = root(n0); if (!n.arms.length) continue; n.open = false; for (const a of n.arms) { E.add(a.e); if (n.arms.length === 1) for (const x of [a.x - 1.7, a.x + 1.7]) for (const z of [a.z - 1.7, a.z + 1.7]) if (!squares.has(Math.floor(x / TS) + '_' + Math.floor(z / TS))) n.open = true; } }
       for (let turn = 0; turn < 3; turn++) { let same = true; const N = new Set(); for (const n0 of touched) { const n = root(n0); if (n.arms.length) N.add(n); } for (const n of N) if (!n.into && !n.m) { knit(n); same = false; } if (same) break; for (const n of N) if (!n.into && n.arms.length > 2) gather(n); }
       if (closed) for (const e of q.edges) e.shut = within(closed, e.mx, e.mz);
-      prune([...E]);
+      if (stale) { stale = false; E.clear(); for (const N of squares.values()) for (const e of N.net.edges) { e.no.fill(0); E.add(e); } } prune([...E]);
     },
     /** closes the ground within a ring to all that drives (null: opens it again): what leads only there leads nowhere */
     close(r) { closed = r; const E = []; for (const T of squares.values()) for (const e of T.net.edges) { e.shut = !!r && within(r, e.mx, e.mz); e.no.fill(0); E.push(e); } prune(E); },
     /** is that point on ground closed to wheels */
     closed: (x, z) => !!closed && within(closed, x, z),
-    drop(T) { const q = T.net; if (!q) return; if (squares.get(T.i + '_' + T.j) === T) squares.delete(T.i + '_' + T.j); const at = new Set(); for (const e of q.edges) if (!e.gone) { at.add(e.a); at.add(e.b); off(e); } for (const n of at) if (n.arms.length) { n.open = n.arms.length === 1; knit(n); } T.net = null; for (const [k, r] of rim) if (!root(r.node).arms.length) rim.delete(k); },
+    drop(T) { const q = T.net; if (!q) return; stale = true; if (squares.get(T.i + '_' + T.j) === T) squares.delete(T.i + '_' + T.j); const at = new Set(); for (const e of q.edges) if (!e.gone) { at.add(e.a); at.add(e.b); off(e); } for (const n of at) if (n.arms.length) { n.open = n.arms.length === 1; knit(n); } T.net = null; for (const [k, r] of rim) if (!root(r.node).arms.length) rim.delete(k); },
   };
 }
 
@@ -473,7 +475,7 @@ const WEAR = {
 
 const RIDE = MAX, STAND = 360, SLOTS = RIDE + STAND, ROWS = 5, LISTED = 8192, MOST = 2550, NEAR = 32, MID = 80, SPOTS = 640, LAMP = [0.60, 0.95, 0, 0.94, 0.95, 0];   // MOST: lots of 32 triangles there may be in a picture
 export async function traffic(C, base, { ahead = null } = {}) {
-  const [meta, buf] = await Promise.all([fetch(base + 'traffic.json').then(r => { if (!r.ok) throw new Error('traffic.json ' + r.status); return r.json(); }), fetch(base + 'traffic.bin').then(async r => { if (!r.ok) throw new Error('traffic.bin ' + r.status); return new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })]);
+  const [meta, buf] = await Promise.all([take(base + 'traffic.json').then(r => { if (!r.ok) throw new Error('traffic.json ' + r.status); return r.json(); }), take(base + 'traffic.bin').then(async r => { if (!r.ok) throw new Error('traffic.bin ' + r.status); return new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); })]);
   const nh = new DataView(buf).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, nh))), get = (k, A) => new A(buf.slice(8 + nh + H.at[k][0], 8 + nh + H.at[k][0] + H.at[k][1] * A.BYTES_PER_ELEMENT)), pos = get('pos', Int16Array), att = get('att', Uint8Array), quad = get('quad', Uint16Array), nv = meta.corners, nq = meta.quads, looks = meta.looks;
   // every corner of every quad, in the order of the lots: where it is and what it is; which way it looks and how open it lies; its paint
   const TW = 1024, TH = Math.ceil(nq * 4 / TW), place = new Int16Array(TW * TH * 4), way = new Uint8Array(TW * TH * 4), tone = new Uint8Array(TW * TH * 4);

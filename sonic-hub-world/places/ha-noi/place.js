@@ -53,7 +53,7 @@ const DIM = { sang: [0.55, 7], chieu: [0.6, 9], toi: [0.35, 1.2] }, FRONT = 10.2
 /* the years the estate is known in; the lake's moments go further both ways (atlas.json: "stands") */
 const ESTATE = flat.meta.years;
 /* how far round the estate the streets have to stand before its filling goes, and from how far down them the estate no longer shows */
-const GIVES = 230, AWAY = 260, NEAR = 700, STAIR3 = [-38.9, -7.9];                                          // (NEAR: from how far off the estate's own sets are fetched; set down across the city he does without them)
+const GIVES = 230, AWAY = 260, NEAR = 380, IN = 55, STAIR3 = [-38.9, -7.9];                                          // (NEAR: from how far off the estate's outside is fetched, half a minute's walk before it is drawn, once the street he is on stands; IN: its galleries, its stair and the balconies, which show from the yard and from above alone; set down across the city he does without all of them: they are half of what the page weighs)
 
 /* where the lift of tower CT1 is, whose door leads into the flat there */
 const LIFT = placesOf('ha-noi').find(p => p.id === 'nang-huong').inside[0].door.filter((_, i) => i !== 1);
@@ -64,11 +64,13 @@ function build({ scene, shared, ctx, renderer }) {
   const R = around({ hour: ctx.hour, own: true }); scene.add(R.root);
   for (const s of solids()) shared.solids.push(s);
   for (const [id, [x, y, z, r]] of Object.entries(DOTS)) ctx.hot.push({ id, pos: [x, y, z], r });
-  let begun = false, met = false, rest = false, seenBy = null, eye = 1, asked = false, fetched = false, lift = false, date = null, gave = false, tall = false, plain = true, ahead3 = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
-  const begin = p => { if (begun) return; begun = true; R.ready('fifth', 'far', ...(p.y < GROUND + 6 && p.x > 14 ? ['pho'] : [])).then(() => { rest = true; }, () => {}); };      // (the street too, when that is where he sets out)
+  let begun = false, met = false, rest = false, homes = false, deep = false, seenBy = null, eye = 1, asked = false, fetched = false, lift = false, date = null, gave = false, tall = false, plain = true, ahead3 = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
+  const aloft = p => p.y > GROUND + 6, inside = p => aloft(p) || Math.hypot(p.x, p.z) < IN, shows = p => aloft(p) || Math.hypot(p.x, p.z) < AWAY + 20;
+  const begin = p => { if (begun) return; begun = true; R.ready(...(inside(p) ? ['fifth', 'far'] : ['far', 'pho']), ...(!aloft(p) && p.x > 14 ? ['pho'] : [])).then(() => { rest = true; }, () => {}); };      // (the street too, when that is where he sets out)
   return {
     /** the page keeps its cover on until the first two sets stand, if he is anywhere near them (engine/world/app.js) */
-    get waiting() { return begun ? !rest : !met; },
+    get waiting() { return !met || (shows(HERE) && !rest) || (inside(HERE) && !deep); },
+    get share() { return met && shows(HERE) ? [rest ? 6 : 0, 6] : null; },
     round: R, settled: () => R.ready(),
     setHour(id) { if (id !== hour) fetched = lift = false; hour = id; R.setHour(id); },
     setYear(y) { y = Math.min(ESTATE.to, Math.max(ESTATE.from, y)); if (y !== year) fetched = false; year = y; R.setYear(y); },
@@ -76,8 +78,9 @@ function build({ scene, shared, ctx, renderer }) {
     card,
     animate(dt, clock, cam) {
       film(renderer, !root().userData.look); R.dim(null); R.tick(dt, cam && cam.position);
-      if (rest && !asked) { asked = true; R.ready('pho').then(() => R.ready('home', 'lower')).then(() => STREETS.city().catch(() => R.ready('xe'))).catch(() => {}); }      // (its own few passers-by only where the city, with its traffic, cannot be had)
-      if (!cam) return; const p = cam.position; met = true; HERE.copy(p); if (!begun && (p.y > GROUND + 6 || Math.hypot(p.x, p.z) < NEAR)) begin(p);
+      if (rest && !asked && cam && inside(cam.position)) { asked = true; R.ready('fifth').then(() => { deep = true; return R.ready('pho'); }).then(() => R.ready('home', 'lower')).then(() => STREETS.city().catch(() => R.ready('xe'))).catch(() => {}); }      // (its own few passers-by only where the city, with its traffic, cannot be had)
+      if (rest && !homes && cam && Math.hypot(cam.position.x, cam.position.z) < 110) { homes = true; R.ready('home').catch(() => {}); }                                       // (507's balconies are seen from the street before the house)
+      if (!cam) return; const p = cam.position; met = true; HERE.copy(p); if (!begun && (shows(p) || (Math.hypot(p.x, p.z) < NEAR && STREETS.whole(p.x, p.z)))) begin(p);
       // the city's streets stand round the estate: they show in place of its filling; and from far down them the estate itself is left out
       const out = rest && STREETS.stand(0, 0, GIVES); if (out !== gave) { gave = out; R.show('far', 'ring', !out); } R.passing(!(out && STREETS.running())); const by = !(rest && standing.has('ngo-34')); if (by !== plain) { plain = by; R.show('far', 'beyond', plain); } if (standing.has('lotte') !== tall) { tall = !tall; R.tower(!tall); }
       const r = Math.hypot(p.x, p.z), street = p.y < GROUND + 6 && (p.x > 18 || p.x < -14 || r > 90); R.root.visible = p.y > GROUND + 6 || r < AWAY;
@@ -117,6 +120,8 @@ export default {
     ...BUILDINGS.map(b => (b.states ? asPlot({ ...b, sees: sees(b.id) }, STREETS.city, filesOf('ha-noi')) : asSite(b, STREETS.city, filesOf('ha-noi')))),                  // (states: a piece of the city that stood otherwise in other years)
     ...QUARTERS.map(q => asQuarter(q, STREETS.city, filesOf('ha-noi'))),
   ],
+  /** set down on a street, its files come first of all; in the estate his own house does, the streets after it */
+  first: to => { const f = to && to.spots && to.spots[0] && to.spots[0].foot; return f && Math.hypot(f[0], f[1]) > IN ? STREETS.files() : []; },
   zones: STREETS.zones,
   interiors: placesOf('ha-noi').flatMap(p => (p.inside || []).filter(i => i.door && SCENES[i.scene]).map(i => ({
     id: i.scene, place: SCENES[i.scene], door: i.door, gate: i.gate, out: i.out, name: i.name, from: i.from, to: i.to, of: p.id }))),
