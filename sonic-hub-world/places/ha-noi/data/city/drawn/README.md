@@ -1,6 +1,6 @@
 # The streets that are written down, front by front, from 2000 to 2017
 
-Eleven streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; and Phố Nhà Thờ with the square before the cathedral. They are not guessed by kind as the rest of the city is: every house and wall along
+Twelve streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; Phố Nhà Thờ with the square before the cathedral, and Lý Quốc Sư, which leaves it to the north. They are not guessed by kind as the rest of the city is: every house and wall along
 them that a picture shows is written down here, one file a street, with the years it stood. `make/drawn.py` lays them into the city's
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
@@ -97,10 +97,23 @@ one distance at which they agree: 9.7 m from the middle on the south side, 10.3 
 | where a house begins and ends, its floors, colours, what is at its foot | ± 0.5 m; seen. The map's own houses stood up to 5 m too far south on the north side: they are gone |
 | trunks and lamps | ± 0.7 m; the kinds seen but for the smaller ones; heights ± 2 m |
 | the square: its south kerb 15.4 m from the axis, the row of cafés behind the trees, the school's yellow house | ± 1 m, from one place only |
+| the corner where people sat over lemon tea: a low house that looks aslant at the cathedral, the walk that bulges round it | ± 0.5 m: three pictures solved together with the cathedral's front |
+| the north side: the strip of low green and its trees, Phố Ấu Triệu behind it, the old houses across it | ± 1 m along, ± 1.5 m in depth, from two places |
 | the school's gate, the houses hidden by the old tree (s 79 to 90 of the square), the trees beside the cathedral past the picture | guessed |
 | that it was so in 2013 | the figs, the row with pointed arches, the hotel surely; the rest taken to be as in 2017 |
 
 The cathedral with its steps, railing and gates, and the garden with Our Lady, are a building of their own: `../moc/README.md`.
+
+## Lý Quốc Sư
+
+From the corner of the square to Hàng Bông, 240 m between old houses of two and three floors, with the temple of the street's name behind a yellow gate with three arches and an old fig over the sheds beside it. Read from twenty-one of Google's all-round pictures of 1/2017, 5 to 16 m apart.
+
+- **The map's line was wrong at the southern end**: 2.6 m too far east, so that its roadway covered the walk of the tea corner. The kerbs of the pictures give the line now; from s 100 on the two agree to a metre.
+- **To s 56 the fronts were read from pictures that face them** (± 0.5 m). Beyond, only views along the street were looked at: every front's edge is the angle it is seen at, brought to the common line of the fronts (5.2 m from the middle on the east side, 5.5 on the west): ± 1 m along, heights ± 2 m.
+- Trunks, lamps, cabinets: the foot of each on the ground, from one or two pictures: ± 1 m. The kinds of the smaller trees are guessed; three old khayas lean over the roadway at 97, 128 and 201.
+- **Guessed**: that it was so in 2013. Two or three fronts of black glass (40 to 51) may be younger.
+
+The gate is the shape `archway` made for Đội Cấn, which it resembles.
 
 ## How sure (the first four)
 
@@ -235,7 +248,7 @@ On Hoàng Diệu the same person's pictures were set by what is painted on the r
 | `bare s:v …` | the same, and none of the crossings the map has there: only what is written here |
 | `zebra 210.3-213.5 -4:7` | a crossing of white bars: from-to along the street, from edge to edge of the roadway |
 
-For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower); `stay` a wall that is meant to stand in a roadway; `foot=.42` one that begins so high (a railing on a stone); `r=blue`, `r=green` roofs of sheet.
+For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower), with `among` after it where it leans on neighbours (only its front and what looks on a street has openings: at sharp corners the rooms of two faces would run through each other); `stay` a wall that is meant to stand in a roadway; `foot=.42` one that begins so high (a railing on a stone); `r=blue`, `r=green` roofs of sheet.
 
 ## Trần Nhân Tông
 
