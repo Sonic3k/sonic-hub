@@ -12,7 +12,7 @@ mouth right 107-127.6 109.8-124.2 to=30 r=8
 mouth left 302-309.2 to=26 r=4.5
 mouth right 303.6-310.4 to=26 r=4.5
 mouth left 518.6-526.2 518.8-527 to=26 r=6.5
-mouth right 512-531 514-532 to=28 r=6
+mouth right 512-531 512.8-531.4 to=13 r=6     # Hoàng Diệu: its own ground begins there (hoang-dieu.txt)
 mouth left 625.6-638.4 627.8-636 to=26 r=4
 mouth left 725.4-741 735-743 to=25.5 r=5
 mouth right 717-737.4 720-737 to=26 r=4.5

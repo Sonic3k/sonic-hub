@@ -365,7 +365,8 @@ def pierced(k, q, x0, x1, top, holes, d, mat, sole=None, trim=None):
     up = top if callable(top) else (lambda x: top); n = 9 if q else 4; arch = lambda x, h: h[2] + h[3] * math.sqrt(max(0., 1 - ((2 * x - h[0] - h[1]) / (h[1] - h[0])) ** 2)); X = sorted({x0, x1, *[x for h in holes for x in h[0] + (h[1] - h[0]) * (.5 - .5 * np.cos(np.linspace(0, np.pi, n)))], *(np.linspace(x0, x1, 9) if callable(top) else ())})
     for a, b in zip(X, X[1:]):
         if b - a < 1e-6: continue
-        h = next((h for h in holes if h[0] - 1e-6 <= a and b <= h[1] + 1e-6), None); y0, y1 = (arch(a, h), arch(b, h)) if h else (0., 0.); f_ = lambda z, s: k.quad(*[(x, y, z) for x, y in (((b, y1), (a, y0), (a, up(a)), (b, up(b))) if s < 0 else ((a, y0), (b, y1), (b, up(b)), (a, up(a))))], mat); f_(-d / 2, -1); f_(d / 2, 1)
+        h = next((h for h in holes if h[0] - 1e-6 <= a and b <= h[1] + 1e-6), None); y0, y1 = (arch(a, h), arch(b, h)) if h else (0., 0.); w_ = lambda x, y: ((h[0] + h[1]) / 2 + (x - (h[0] + h[1]) / 2) * (1 + .26 / (h[1] - h[0])), y + .11 * (y > h[2])) if h and trim and q else (x, y)      # (over an arch with a moulding the wall begins at the moulding's outer edge: a corner hidden behind it would get no light, and all the wall above it would be black)
+        f_ = lambda z, s: k.quad(*[(x, y, z) for x, y in (((*w_(b, y1),), (*w_(a, y0),), (a, up(a)), (b, up(b))) if s < 0 else ((*w_(a, y0),), (*w_(b, y1),), (b, up(b)), (a, up(a))))], mat); f_(-d / 2, -1); f_(d / 2, 1)
         if h: k.quad((a, y0, d / 2), (a, y0, -d / 2), (b, y1, -d / 2), (b, y1, d / 2), mat)
         k.quad((a, up(a), d / 2), (b, up(b), d / 2), (b, up(b), -d / 2), (a, up(a), -d / 2), sole or mat)
         if h and trim and q: o = lambda x, g=.13: (h[0] + h[1]) / 2 + (x - (h[0] + h[1]) / 2) * (1 + 2 * g / (h[1] - h[0])); [k.quad((o(b), y1 + .11 * (y1 > h[2]), z), (b, y1, z), (a, y0, z), (o(a), y0 + .11 * (y0 > h[2]), z), trim, lm=0) for z in (-d / 2 - .012,)]
@@ -406,6 +407,45 @@ def xing(k, q):
     if q:
         L = lambda a, b, w: (lambda u: k.quad(*[(-p[0], y + p[1], -.064) for p in (np.array(a) + u, np.array(a) - u, np.array(b) - u, np.array(b) + u)], D_, lm=0))(np.array([-(b[1] - a[1]), b[0] - a[0]]) / math.hypot(b[0] - a[0], b[1] - a[1]) * w / 2)
         L((.0, -.05), (.012, .05), .045); L((.0, -.05), (-.06, -.19), .028); L((.004, -.05), (.07, -.18), .028); L((.01, .035), (-.055, -.03), .02); L((.012, .035), (.075, -.02), .02); L((.004, .072), (.026, .072), .036)
+@shape('nopark', 40, 180)
+def nopark(k, q):
+    """a post in red and white with the round blue sign, red its rim and the one bar across it: nobody parks here (Hoàng Diệu 9/2014, a dozen of them; looking to -z)"""
+    n = 8 if q else 4; Y = np.linspace(0, 2.62, 8); [k.cyl((0, a, 0), (0, b, 0), .042, 'pl#e6e4de' if i % 2 else 'pl#c4342e', n=n, caps=False) for i, (a, b) in enumerate(zip(Y[:-1], Y[1:]))]
+    for r, c, z in ((.33, 'pl#b9241f', -.052), (.265, 'pl#1a4a9c', -.056)):
+        with k.at(0, 2.30, z, rx=-90): k.disc(r, 0, c, 20 if q else 9)
+    u, v = np.array([.707, -.707]) * .275, np.array([.707, .707]) * .030; k.quad(*[(-p_[0], 2.30 + p_[1], -.060) for p_ in (-u + v, -u - v, u - v, u + v)], 'pl#b9241f', lm=0); q and k.cyl((0, 2.30, -.050), (0, 2.30, -.04), .33, 'pl#8d9296', n=14)
+@shape('wayboard', 44, 220)
+def wayboard(k, q):
+    """where the way to the next quarters is told: a blue board as wide as two arms on two posts in red and white, a white arrow, lines of white letters too small to read from here (left as strokes)"""
+    n = 7 if q else 4
+    for x in (-.98, .98): Y = np.linspace(0, 3.25, 9); [k.cyl((x, a, 0), (x, b, 0), .05, 'pl#e6e4de' if i % 2 else 'pl#c4342e', n=n, caps=False) for i, (a, b) in enumerate(zip(Y[:-1], Y[1:]))]
+    k.box(-1.16, 2.02, -.088, 1.16, 3.18, -.055, 'pl#1a4a9c', lm=0); W_ = 'pl#eef0f0'
+    if q:
+        F = lambda x0, y0, x1, y1: k.quad((x1, y0, -.091), (x0, y0, -.091), (x0, y1, -.091), (x1, y1, -.091), W_, lm=0); F(-1.10, 2.06, 1.10, 2.08); F(-1.10, 3.12, 1.10, 3.14); F(-1.10, 2.08, -1.08, 3.12); F(1.08, 2.08, 1.10, 3.12)
+        F(-.42, 2.86, .50, 2.91); k.quad((-.40, 2.885, -.091), (-.62, 2.885, -.091), (-.40, 2.99, -.091), (-.40, 2.98, -.091), W_, lm=0); k.quad((-.40, 2.885, -.091), (-.40, 2.78, -.091), (-.62, 2.885, -.091), (-.61, 2.885, -.091), W_, lm=0)
+        for y, L in ((2.52, (.20, .26, .16, .22, .18)), (2.24, (.14, .24, .20, .26, .20))):
+            x = .86
+            for l in L: g = max(1, round(l / .07)); [F(x - .07 * (i + 1) + .016, y, x - .07 * i, y + .115) for i in range(g)]; x -= g * .07 + .07
+@shape('stonegate', 80, 320)
+def stonegate(k, q):
+    """an embassy's gate on Hoàng Diệu (9/2014): pale stone, one round arch over closed leaves of pale iron, a roof of grey-green tiles whose corners turn up, walls beside it that come down in steps to a square pillar on either side, squares pierced through them"""
+    W_, T_, R_, D_ = 'pl#e9e6dc', 'pl#efeeea', 'pl#8f9593', 'pl#8d9296'; pierced(k, q, -3.15, 3.15, 4.02, [(-1.65, 1.65, 2.05, 1.65)], .90, W_, trim=T_); k.box(-3.15, 4.14, -.45, 3.15, 4.95, .45, W_, lm=0); [k.box(-3.27, a, -.57, 3.27, b, .57, T_, lm=0) for a, b in ((4.02, 4.14), (4.95, 5.12))]
+    k.quad((1.65, 0, .12), (-1.65, 0, .12), (-1.65, 2.05, .12), (1.65, 2.05, .12), 'pl#a9aeac', lm=0); t = np.linspace(0, np.pi, 13 if q else 6); k.add(np.array([(0, 2.05, .12)] + [(math.cos(a) * 1.65, 2.05 + math.sin(a) * 1.65, .12) for a in t]), np.tile((0, 0, -1.), (len(t) + 1, 1)), np.zeros((len(t) + 1, 2)), [(0, i + 1, i) for i in range(1, len(t))], 'pl#a9aeac')
+    if q:
+        with k.at(0, 1.72, .10, rx=-90): k.disc(.92, 0, 'pl#8d9296', 24); k.disc(.80, .004, 'pl#c9ccca', 24)
+        k.box(-.03, 0, .06, .03, 3.6, .115, 'pl#8d9296', lm=0, skip='yY'); [k.box(-.62, y, .072, .62, y + .09, .088, 'pl#8d9296', lm=0) for y in (1.33, 1.68, 2.03)]; [k.box(x, 1.02, .072, x + .09, 2.44, .088, 'pl#8d9296', lm=0) for x in (-.42, .33)]; [k.box(x - .36, 4.30, -.475, x + .36, 4.80, -.45, T_, lm=0) for x in (-2.55, -1.65, -.75, .75, 1.65, 2.55)]
+    n = 9 if q else 5; X = np.linspace(-3.62, 3.62, n); lift = np.abs(X / 3.62) ** 4 * .30                                                               # (the roof: two slopes that sag a little, their eaves rising toward the corners)
+    for s in (-1, 1):
+        P = [np.stack([X * w, y + lift * e, np.full(n, s * z)], 1) for w, y, e, z in ((1., 5.12, 1., 1.18), (.97, 5.46, .45, .62), (.93, 6.02, .20, .06))]
+        for A, B in zip(P, P[1:]): [k.quad(*((A[i + 1], A[i], B[i], B[i + 1]) if s < 0 else (A[i], A[i + 1], B[i + 1], B[i])), R_, lm=0) for i in range(n - 1)]
+        [k.quad(*((P[0][i], P[0][i + 1], (X[i + 1] * .9, 5.06, s * .5), (X[i] * .9, 5.06, s * .5))[::1 if s < 0 else -1]), T_, lm=0) for i in range(n - 1)]
+    k.box(-3.36, 5.98, -.10, 3.36, 6.22, .10, D_, lm=0); [k.quad((x * 3.45, 5.10, z0), (x * 3.45, 5.10, z1), (x * 3.40, 6.02, 0), (x * 3.40, 6.01, 0), W_, lm=0) for x, z0, z1 in ((-1, -.8, .8), (1, .8, -.8))]
+    for s in (-1, 1):
+        for a, b, h in ((3.15, 3.75, 3.35), (3.75, 4.35, 2.95), (4.35, 4.92, 2.60)): x0, x1 = sorted((s * a, s * b)); k.box(x0, 0, -.22, x1, h, .22, W_, lm=0); k.box(x0 - .04, h, -.32, x1 + .04, h + .10, .32, R_, lm=0)
+        k.box(s * 5.3 - .42, 0, -.42, s * 5.3 + .42, 3.75, .42, W_, lm=0); [k.box(s * 5.3 - w, y0, -w, s * 5.3 + w, y1, w, m, lm=0) for w, y0, y1, m in ((.54, 3.75, 3.90, T_), (.44, 3.90, 4.20, W_), (.56, 4.20, 4.32, R_), (.30, 4.32, 4.62, W_))]
+        if q:
+            for i in range(4):
+                for j in range(3): x = s * (3.42 + i * .37); k.quad((x + .12, .95 + j * .40, -.226), (x - .12, .95 + j * .40, -.226), (x - .12, 1.21 + j * .40, -.226), (x + .12, 1.21 + j * .40, -.226), D_, lm=0)
 @shape('barriers', 34, 170)
 def barriers(k, q):
     """what stands round the foot of a mast in the middle of a crossing: blocks of concrete painted white, a blue board with an arrow on each, seven of them in a ring"""
