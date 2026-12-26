@@ -370,6 +370,7 @@ async function start(world) {
     driving: () => (drive.route && running && st.phase === 'driving' ? { place: routes.get(drive.route.id).toPlace, to: (placeOf(routes.get(drive.route.id).toPlace) || {}).short || drive.route.to.split(' · ')[0], left: drive.route.open ? null : drive.route.length - st.s } : null),
     routesTo, goNow: (id, spot, d) => goTo(id, { spot, when: d }), findStreet: zones && zones.find ? q => zones.find(q, [eyeWorld.x, eyeWorld.z]) : null, goStreet: s => goStreet(s),
     /* (a moment without a clock time keeps the part of the day he is in) */
+    hourAt: at => { const w = whenOf(at, meta.tz || 0); return w ? w.hour + w.min / 60 : null; },
     goAt: (id, at) => { const w = whenOf(at, meta.tz || 0); return goTo(id, w ? { when: w.when, hour: hourOf(w.hour) } : { when: at }); }, drive: id => driveRoute(id), moment,
     inside: () => (walker.mode === 'inside' && walker.it ? { of: walker.it.of } : null), leave: () => walker.leave(), spot: () => hereSpot,
     enter: id => { if (walker.mode === 'foot') return walker.enter(id); const p = placeOf(here); return p ? new Promise(done => fadeThen(() => { standAt(p, hereSpot); done(); })).then(() => walker.enter(id, true)) : null; },

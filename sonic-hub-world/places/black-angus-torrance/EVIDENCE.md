@@ -13,7 +13,7 @@ The leaflet on the table and the three framed pictures are not transcribed or co
 | IMG_0426 – IMG_0429 | 18:27 | the steak; **IMG_0427** (18:27:18) **solved** but for which way it faced |
 | IMG_0430 – IMG_0436 | 18:59 – 19:00 | the cakes; **IMG_0430** (18:59:08) **solved** but for which way it faced |
 
-Two clips of the waiting hall before (17:34 and 17:42) are of another room, **not built yet**.
+Two clips of the waiting hall before (17:34 and 17:42) are of another room, built as a place of its own: `places/black-angus-hall`. One comes to this table through it (the atlas: `through`, `since`).
 
 **How.** Salt and pepper stand in the first three pictures: the salt cellar, **taken as 11.7 cm high, a guess of a common kind**, gives the size and joins them. The glasses are then 15 cm, the plates 24, 28.6 and
 33 cm long, the telephone 13 to 21 cm over the table; the plate of bread, found from two pictures each by itself, lies within 2 cm of the same spot. In the pictures of the steak and of the cake nothing shows

@@ -836,7 +836,8 @@
      ],
      "spots": [],
      "inside": [
-      { "scene": "black-angus-torrance", "name": "Chỗ ngồi trong quán", "from": "2022-05-28", "to": "2022-05-28", "door": null, "out": null, "guess": "không ảnh nào chụp cửa quán: chấm sáng ở mặt nhà phía Madrona Ave là đoán" }
+      { "scene": "black-angus-hall", "name": "Sảnh chờ", "from": "2022-05-28", "to": "2022-05-28", "door": null, "out": null, "guess": "không ảnh nào chụp cửa quán: chấm sáng ở mặt nhà phía Madrona Ave là đoán; lối từ cửa vào sảnh không thấy trong phim" },
+      { "scene": "black-angus-torrance", "name": "Chỗ ngồi trong quán", "from": "2022-05-28", "to": "2022-05-28", "through": "black-angus-hall", "since": "17:50", "door": null, "out": null, "guess": "vào từ sảnh chờ; bàn nằm đâu trong phòng ăn là đoán" }
      ]
     },
     {

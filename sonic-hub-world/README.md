@@ -42,7 +42,7 @@ sonic-hub-world/
     sushi-sumo-gardena/  one seat at a conveyor sushi counter in Gardena, the evening of 16/4/2022: he looks round, the belt runs (only its inside; a seat: `still`)
     triple-t-gardena/    one seat in a tea house and restaurant in Gardena, the afternoon of 14/1/2022, and the spot in the car park its front was taken from (only its inside; a seat: `still`)
     tea-station-gardena/ · tofu-village-gardena/ · kyodong-gardena/ · shin-sen-gumi-yakitori/ · shin-sen-gumi-gardena/ · lees-tofu-gardena/ · black-angus-torrance/ · momo-paradise-torrance/
-                         a seat each at the tables he ate at, 2019–2022 (`still`); rb-tea-gardena/ · gong-cha-gardena/  two tea shops he walks in: see "insides of the places he ate at"
+                         a seat each at the tables he ate at, 2019–2022 (`still`); rb-tea-gardena/ · gong-cha-gardena/  two tea shops he walks in; black-angus-hall/  the hall he waited in: see "insides of the places he ate at"
   site/                  the list of places (index.html), favicon
   tools/                 photographs and checks, through headless Chrome
   build.mjs
@@ -1356,7 +1356,8 @@ inside, as the café and the sushi seat are. `EVIDENCE.md` has the solve, the sc
 ## insides of the places he ate at
 
 Ten places of the South Bay where he ate or drank tea between 2019 and 2022, each built from what he photographed there and nothing more: R&B Tea and Gong Cha (two tea shops, walked in), Tea Station, Tofu
-Village, KyoDong Noodles, the two houses of Shin-Sen-Gumi, Lee's Tofu, Black Angus, Mo-Mo-Paradise (a seat each: `still`; the last with a second spot at its drinks). They are made alike:
+Village, KyoDong Noodles, the two houses of Shin-Sen-Gumi, Lee's Tofu, Black Angus, Mo-Mo-Paradise (a seat each: `still`; the last with a second spot at its drinks). Black Angus has a second page, the hall he
+waited in (`black-angus-hall`, walked in). They are made alike:
 
 - **A folder each**: `plan.js` has the measures and, in its head, the one length the scale rests on (a floor's tiles, a tray, a table: a guess of a common kind, said so) and what was NOT SEEN; `standpoints.js`
   the pictures that were solved, to the second; `room.js` the building of it; `EVIDENCE.md` how each was solved, what speaks for its scale, what is guessed.
@@ -1367,6 +1368,9 @@ Village, KyoDong Noodles, the two houses of Shin-Sen-Gumi, Lee's Tofu, Black Ang
 - **A table that changed**: Black Angus shows by its hours what was on the table at 17:59, 18:02, 18:06, 18:27 and 19:00 (`hours` with a `from` to the minute: 18.3 is 18:18; `?at=` is read to the minute);
   KyoDong's two trays are of two days (`phases`).
 - **The sun in Gong Cha** is that minute's: the bars of shadow on its floor are thrown by the front, whose uprights are where the bars in his pictures ask for them.
+- **A hall before the table** (`black-angus-hall`): measured in two clips. A clip he turned round in is laid on a sphere, frame by frame; what both spheres show gives where he stood and sat and where each thing is
+  (the telephone goes round him on his arm: 24 cm). Its checks hold the plan to 70 readings: 3 cm on the average, 10 cm at most. In the atlas the table's row says `through: "black-angus-hall", since: "17:50"`: the
+  door in the street leads to the hall, the hall leads on to the table (`gate`, `onward`), and a memory leads to the room he was in at its hour (`engine/atlas.js`: `pageInside(place, hour)`).
 - **The way in**: in the atlas a place's `inside` has `door: null`; the bake puts the bright dot where its door was seen in Street View (`lots.json`: `door`), or by its rule on the front.
 - **`tools/eatery-checks.mjs`** holds what is true of all of them; a place's own `checks.mjs` hands it what only it knows (its words, its dots, the sizes its pictures gave). No other word is drawn than the shops'
   own, in plain letters; people, prices, papers and marks are left out.
