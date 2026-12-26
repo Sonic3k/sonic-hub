@@ -74,6 +74,7 @@ const garageWalk = { area: [[G.x0, G.z0, G.x1, G.zc - 0.5], [G.x0, G.zc - 0.5, G
 const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });
 
 export default {
+  traffic: true,                                                                  // (A3) other cars on its streets: its tiles hold their lanes (data/traffic.py)
   zones: true,                                                                    // (run 10) this world has a walk zone: world/zones.json, a list (data/walkzone.py); engine/world/app.js fetches it only when a place says so
   meta,
   far: 1500,

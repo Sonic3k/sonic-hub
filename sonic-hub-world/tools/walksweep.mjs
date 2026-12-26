@@ -72,7 +72,13 @@ export const SWEEP = () => {
       if (hi < y0 || lo > y1) continue; if (only && !only(a)) continue; F.add(a, what);
     }
   }
-  const pools = {};
+  const pools = {}, carShapes = new Map();
+  /** the triangles of a kind of parked car, in its own axes, filed as a tile's are */
+  function carOf(kind) {
+    if (carShapes.has(kind)) return carShapes.get(kind); const F = filer(), g = W.carShape(kind).attributes.position.array;
+    for (let v = 0; v < g.length; v += 9) { const lo = Math.min(g[v + 1], g[v + 4], g[v + 7]), hi = Math.max(g[v + 1], g[v + 4], g[v + 7]); if (hi >= 0.36 && lo <= 1.5) F.add(g.subarray(v, v + 9), 'parked car'); }
+    carShapes.set(kind, F.seal()); return F;
+  }
   async function tileOf(i, j) {
     const k = i + '_' + j; if (held.has(k)) return held.get(k);
     const grp = W.scene().getObjectByName(`tile ${i} ${j}`); if (!grp) return null;
@@ -82,7 +88,6 @@ export const SWEEP = () => {
       if (m.name === 'plain' || m.name === 'conc') takeMesh(F, m, '', 0.36, 1.5);
       else if (m.name === 'walls') takeMesh(F, m, 'building', 0.36, 1.5);
       else if (m.name === 'palms') takeMesh(F, m, 'palm', 0.36, 1.5);
-      else if (m.name === 'parked cars near') takeMesh(F, m, 'parked car', 0.36, 1.5);
     }
     // a fence of bars is drawn by its posts and rails (its pickets only near a route): between them it is as closed as it looks,
     // its plane from rail to rail — for as far as its top rail is DRAWN (a piece cut at a way's edge has none there)
@@ -98,6 +103,11 @@ export const SWEEP = () => {
       if (!pools[sp]) { const q = g.attributes.position.array; let r = 0; if (sp === 12) r = 0.6; else for (let v = 0; v < 6; v++) r = Math.max(r, Math.hypot(q[3 * v], q[3 * v + 2])); pools[sp] = r; }
       const s = p[4] / 10, r = pools[sp] * s * 0.8, x = i * T + p[1] / 10, z = j * T + p[2] / 10, n = 8;
       for (let v = 0; v < n; v++) { const a0 = v / n * 6.2832, a1 = (v + 1) / n * 6.2832; F.add([x + r * Math.cos(a0), 0, z + r * Math.sin(a0), x + r * Math.cos(a1), 0, z + r * Math.sin(a1), x + r * Math.cos(a0), 2, z + r * Math.sin(a0)], 'tree trunk'); }
+    }
+    F.cars = new Map();                                                             // (A3) a parked car: the whole one, as it is drawn when he is by it (fleet.js), wherever he is now — (A3e) its kind's triangles held ONCE, for every car of that kind: written out car by car they were most of the page's memory on a long walk
+    for (const p of t.p || []) if (p[0] === 5) {
+      const x = i * T + p[1] / 10, z = j * T + p[2] / 10, a = -Math.PI / 2 - p[3] * Math.PI / 180, q = [x, z, Math.cos(a), Math.sin(a), carOf(W.carKindAt(p[1] / 10, p[2] / 10))];
+      const o = key(Math.floor(x / 4), Math.floor(z / 4)); let l = F.cars.get(o); if (!l) F.cars.set(o, l = []); l.push(q);
     }
     held.set(k, F.seal()); return F;
   }
@@ -117,7 +127,7 @@ export const SWEEP = () => {
   const poly = new Float64Array(24);
   function drawn(x, z, feet, far = 0.4) {
     let best = far, F0 = null, id0 = -1; const lo = feet + LO, hi = feet + HI;
-    for (const F of near) {
+    const look = (F, x, z) => {
       const i0 = Math.floor((x - far) / C), i1 = Math.floor((x + far) / C), j0 = Math.floor((z - far) / C), j1 = Math.floor((z + far) / C);
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const r = F.at.get(key(i, j)); if (r !== undefined) for (let u = F.from[r]; u < F.from[r + 1]; u++) { const id = F.ids[u];
         const o = 9 * id, t = F.tri; let n = 0;                                          // the triangle cut to the band, seen from above
@@ -132,6 +142,12 @@ export const SWEEP = () => {
         if (c && n > 2) d = 0;
         if (d < best) { best = d; F0 = F; id0 = id; }
       } }
+    };
+    for (const F of near) {
+      look(F, x, z);
+      if (F.cars) for (let i = Math.floor((x - far) / 4) - 1, n = i + 3; i <= n; i++) for (let j = Math.floor((z - far) / 4) - 1, m = j + 3; j <= m; j++) for (const [cx, cz, c, s, S] of F.cars.get(key(i, j)) || []) {
+        const dx = x - cx, dz = z - cz; if (dx * dx + dz * dz < (far + 4) ** 2) look(S, dx * c - dz * s, dx * s + dz * c);      // (he, in the car's own axes)
+      }
     }
     return { d: best, what: () => { if (!F0) return null; const w = F0.what[id0]; if (w) return w; const o = 9 * id0, t = F0.tri; let bx = 0, bz = 0, bd = 1e9; for (let q = 0; q < 3; q++) for (let f = 0; f <= 10; f++) { const a = o + 3 * q, b = o + 3 * ((q + 1) % 3), px = t[a] + (t[b] - t[a]) * f / 10, pz = t[a + 2] + (t[b + 2] - t[a + 2]) * f / 10, dd = Math.hypot(px - x, pz - z); if (dd < bd) { bd = dd; bx = px; bz = pz; } } return nameOf(F0.info, bx, bz); } };
   }
@@ -167,6 +183,9 @@ export const SWEEP = () => {
         const round = time - mark.t > 8; if (still < 0.5 && !round) { if (Math.abs(lat) > 4) break; continue; }
         /* he stands: what is before him? */
         const x = n[0], z = n[2], f = drawn(x + dx * 0.15, z + dz * 0.15, feet, 0.24), e = { x: +x.toFixed(2), z: +z.toFixed(2), what: f.what(), kind: 'drawn' };
+        /* (A3) one of the other cars before him, which is drawn too but not by the tiles: he waits till it is by; if it stands there for him, it is what stopped him */
+        if (!e.what && W.traffic && W.traffic() && W.traffic().cars.some(c => { const a = x + dx * 0.15 - c.x, b = z + dz * 0.15 - c.z, ca = Math.cos(c.a), sa = Math.sin(c.a); return Math.abs(c.y - feet) < 2 && Math.hypot(Math.max(0, Math.abs(a * ca + b * sa) - c.half), Math.max(0, Math.abs(-a * sa + b * ca) - c.wide / 2)) < 0.45; })) {
+          if (time - mark.t < 20) { still = 0; continue; } e.what = 'one of the other cars'; e.wedged = false; out.stops.push(e); break; }
         if (!e.what) { const ax = x + dx * 0.35, az = z + dz * 0.35; e.kind = !W.zoneHas(ax, az) ? 'edge' : near.some(F => F.info && F.info.water.some(P => { for (let i = 0, n = P.length >> 1, j = n - 1; i < n; j = i++) if (segD(ax, az, P[2 * i], P[2 * i + 1], P[2 * j], P[2 * j + 1]) < 0.35) return true; return inP(P, ax, az); })) ? 'water' : W.zoneFree(ax, az) && feet - W.zoneFloor(ax, az) > 0.6 ? 'drop' : 'unseen'; }
         if (e.kind !== 'edge' && e.kind !== 'drop') for (const sg of [1, -1]) { if (e.way) break; for (let o = 0.1; o <= 1.001; o += 0.1) { const lx = x + dz * sg * o, lz = z + dx * sg * o; if (!clear(lx, lz, feet)) break; let go = true; for (let a = 0.1; a <= 0.8; a += 0.1) if (!clear(lx + dx * a, lz + dz * a, feet)) { go = false; break; } if (go) { e.way = +(sg * o).toFixed(1); break; } } }
         if (!ride) { let most = 0; for (let a = 0; a < 360; a += 45) { W.walker().setPose(n[0], n[1], n[2], HEAD[axis] + a, -4); for (let u = 0; u < 5; u++) W.step(dt); const v = W.walker().at(); most = Math.max(most, Math.hypot(v[0] - n[0], v[2] - n[2])); } if (most < 0.12) e.fast = true; W.walker().setPose(n[0], n[1], n[2], HEAD[axis], -4); }

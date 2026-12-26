@@ -22,6 +22,11 @@ export function untilRed(junction, group, time) {
   const t = (((time + junction * 17.3) % CYCLE) + CYCLE) % CYCLE, u = group ? (t + CYCLE / 2) % CYCLE : t;
   return u >= GO - yellowOf(junction, group) && u < GO ? GO - u : 0;
 }
+/** seconds that group may still go: of its green and yellow together (0 at red) */
+export function untilStop(junction, group, time) {
+  const t = (((time + junction * 17.3) % CYCLE) + CYCLE) % CYCLE, u = group ? (t + CYCLE / 2) % CYCLE : t;
+  return u < GO ? GO - u : 0;
+}
 /** seconds until that group's light next turns green (0 while it is green) */
 export function untilGreen(junction, group, time) {
   const t = (((time + junction * 17.3) % CYCLE) + CYCLE) % CYCLE, u = group ? (t + CYCLE / 2) % CYCLE : t;

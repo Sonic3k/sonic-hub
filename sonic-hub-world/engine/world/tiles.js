@@ -2,6 +2,10 @@
    the frame's time (engine/world/tilework.js in a Worker), put in a mesh or two per material, and dropped again when
    the eye has gone 1.5 km on. What a square holds is worked out beforehand (a place's data/world.py). */
 import * as THREE from 'three';
+import { setupFleet, NEAR as CARS_NEAR } from './fleet.js';
+import { CAR_SHAPES, CAR_COLOURS, carKindAt, carBody, carDot, carMaterial } from './cars.js';
+export { CAR_COLOURS };
+export { carShape } from './plaincar.js';           // (Cebu's far cars)
 import { plantMaterial, plantTime, treeUnit, treeFarUnit, palmHead, TREE_KINDS, TREE_BLOB, TREE_FAR, PALM_KINDS } from '../plants.js';
 import { makeBuilder } from './tilework.js';
 import { makeSolids } from './solids.js';
@@ -129,58 +133,6 @@ function palmGeo() {
   }
   return mergeGeos(parts);
 }
-/* (round 9, sides) the cars that stand at kerbs and in drives (never the car driven on a route, never his own car):
-   four plain shapes with a car's proportions — a saloon, a hatchback, a sport-utility, a pick-up — each a body with a
-   bonnet, a cabin with glass all round and pillars in the body's colour, a boot or a tail or a bed, four wheels under
-   arches, lamps as plain panels (pale in front, red behind). No badge, no grille of a make, no plate. White: each car's
-   own colour tints it. Along z, nose to −z. CAR_SHAPES[kind] = [length, width, sill, belt, roof, bonnet's end, cabin
-   from, cabin to, glass top inset, bed?] (metres; GUESSED from memory of such cars). */
-export const CAR_SHAPES = [
-  [4.75, 1.8, 0.22, 0.86, 1.43, -1.25, -0.75, 1.15, 0.16, 0],    // 0 a saloon
-  [4.15, 1.76, 0.22, 0.88, 1.46, -1.15, -0.6, 1.95, 0.14, 0],    // 1 a hatchback
-  [4.7, 1.88, 0.32, 1.02, 1.75, -1.2, -0.75, 2.2, 0.1, 0],       // 2 a sport-utility
-  [5.35, 1.9, 0.36, 1.06, 1.86, -1.55, -1.05, 0.55, 0.08, 1]     // 3 a pick-up: its cab, then an open bed
-];
-export function carShape(kind, wheels) {
-  const [Ln, Wd, sill, belt, roof, bon, c0, c1, ins, bed] = CAR_SHAPES[kind], hl = Ln / 2, hw = Wd / 2;
-  const pos = [], col = [], body = [1, 1, 1], glass = [0.09, 0.115, 0.135], tyre = [0.035, 0.035, 0.035], arch = [0.06, 0.06, 0.06], lampF = [1.6, 1.58, 1.5], lampR = [0.55, 0.05, 0.04], dark = [0.25, 0.25, 0.26];
-  const quad = (a, b, c, d, k) => { for (const p of [a, b, c, a, c, d]) { pos.push(...p); col.push(...k); } };
-  const hexa = (lo, hi, sides, top) => { for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(lo[i], hi[i], hi[j], lo[j], sides); } quad(hi[0], hi[3], hi[2], hi[1], top); };
-  const ring = (w, z0, z1, y) => [[-w, y, z0], [w, y, z0], [w, y, z1], [-w, y, z1]];
-  // the lower body: nose and tail drop a little from the belt (a bonnet, a boot)
-  hexa(ring(hw, -hl, hl, sill), [[-hw + 0.04, belt - 0.08, -hl], [hw - 0.04, belt - 0.08, -hl], [hw - 0.03, belt - 0.04, hl], [-hw + 0.03, belt - 0.04, hl]], body, body);
-  hexa([[-hw + 0.04, belt - 0.08, -hl], [hw - 0.04, belt - 0.08, -hl], [hw - 0.03, belt - 0.04, hl], [-hw + 0.03, belt - 0.04, hl]], ring(hw, -hl + 0.12, hl - 0.06, belt), body, body);
-  // the cabin: glass all round, sloped at the front (and the back), the roof in the body's colour
-  const w0 = hw - 0.05, w1 = hw - 0.05 - ins, f1 = c0 + (roof - belt) * 0.95, r1 = kind === 0 ? c1 - (roof - belt) * 0.8 : c1 - 0.12;
-  hexa(ring(w0, c0, c1, belt), ring(w1, f1, r1, roof), glass, body);
-  for (const sg of [-1, 1]) {                                                       // pillars: B between the doors, C at the back, in the body's colour
-    const pz = (f1 + r1) / 2 - 0.1; quad([sg * (w0 + 0.006), belt, pz - 0.06], [sg * (w1 + 0.006), roof, pz - 0.06], [sg * (w1 + 0.006), roof, pz + 0.06], [sg * (w0 + 0.006), belt, pz + 0.06], body);
-    quad([sg * (w0 + 0.006), belt, c1 - 0.02], [sg * (w1 + 0.006), roof, r1 - 0.01], [sg * (w1 + 0.006), roof, r1 + 0.02], [sg * (w0 + 0.006), belt, c1 + 0.02], body);
-  }
-  if (bed) {                                                                        // a pick-up's bed: its sides and tailgate, the floor dark
-    const z0b = c1 + 0.08, z1b = hl - 0.02, yb = belt + 0.08;
-    for (const sg of [-1, 1]) hexa([[sg * hw - 0.04, belt, z0b], [sg * hw, belt, z0b], [sg * hw, belt, z1b], [sg * hw - 0.04, belt, z1b]].map(p => [p[0], p[1], p[2]]), [[sg * hw - 0.04, yb, z0b], [sg * hw, yb, z0b], [sg * hw, yb, z1b], [sg * hw - 0.04, yb, z1b]], body, body);
-    quad([-hw, belt + 0.002, z0b], [-hw, belt + 0.002, z1b], [hw, belt + 0.002, z1b], [hw, belt + 0.002, z0b], dark);
-  }
-  // lamps and the bumpers' dark line
-  quad([-hw + 0.1, belt - 0.32, -hl - 0.003], [-hw + 0.1, belt - 0.16, -hl - 0.003], [-hw + 0.42, belt - 0.16, -hl - 0.003], [-hw + 0.42, belt - 0.32, -hl - 0.003], lampF);
-  quad([hw - 0.42, belt - 0.32, -hl - 0.003], [hw - 0.42, belt - 0.16, -hl - 0.003], [hw - 0.1, belt - 0.16, -hl - 0.003], [hw - 0.1, belt - 0.32, -hl - 0.003], lampF);
-  quad([hw - 0.1, belt - 0.3, hl + 0.003], [hw - 0.1, belt - 0.14, hl + 0.003], [hw - 0.4, belt - 0.14, hl + 0.003], [hw - 0.4, belt - 0.3, hl + 0.003], lampR);
-  quad([-hw + 0.4, belt - 0.3, hl + 0.003], [-hw + 0.4, belt - 0.14, hl + 0.003], [-hw + 0.1, belt - 0.14, hl + 0.003], [-hw + 0.1, belt - 0.3, hl + 0.003], lampR);
-  quad([-hw, sill + 0.02, -hl - 0.004], [-hw, sill + 0.16, -hl - 0.004], [hw, sill + 0.16, -hl - 0.004], [hw, sill + 0.02, -hl - 0.004], dark);
-  quad([hw, sill + 0.02, hl + 0.004], [hw, sill + 0.16, hl + 0.004], [-hw, sill + 0.16, hl + 0.004], [-hw, sill + 0.02, hl + 0.004], dark);
-  if (wheels) {
-    const r = kind >= 2 ? 0.38 : 0.32, zf = -hl + (kind === 3 ? 1.05 : 0.95), zr = hl - (kind === 3 ? 1.05 : 0.9);
-    for (const z of [zf, zr]) for (const sg of [-1, 1]) {
-      hexa(ring(0.11, -r, r, 0).map(p => [p[0] + sg * (hw - 0.13), p[1], p[2] + z]), ring(0.11, -r * 0.9, r * 0.9, 2 * r).map(p => [p[0] + sg * (hw - 0.13), p[1], p[2] + z]), tyre, tyre);
-      quad([sg * (hw + 0.004), sill, z + sg * (r + 0.06)], [sg * (hw + 0.004), 2 * r + 0.05, z + sg * (r * 0.6)], [sg * (hw + 0.004), 2 * r + 0.05, z - sg * (r * 0.6)], [sg * (hw + 0.004), sill, z - sg * (r + 0.06)], arch);   // the arch's shadow
-    }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
-}
-/** a parked car's shape by its place (the same at every visit): saloons 40 %, hatchbacks 20, sport-utilities 28, pick-ups 12 */
-export const carKindAt = (x, z) => { const h = (Math.imul(Math.round(x * 10) | 0, 73856093) ^ Math.imul(Math.round(z * 10) | 0, 19349663)) >>> 0, v = h % 100; return v < 40 ? 0 : v < 60 ? 1 : v < 88 ? 2 : 3; };
-export function carGeo(wheels) { return carShape(0, wheels); }   // (the hand-built places' parked cars: a saloon)
 function stopTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   const oct = (r, col) => { g.fillStyle = col; g.beginPath(); for (let k = 0; k < 8; k++) { const a = Math.PI / 8 + k * Math.PI / 4; g[k ? 'lineTo' : 'moveTo'](64 + r * Math.cos(a), 64 + r * Math.sin(a)); } g.closePath(); g.fill(); };
@@ -188,9 +140,6 @@ function stopTexture() {
   g.fillStyle = '#f4f4f0'; g.font = '700 38px Arial, Helvetica, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STOP', 64, 66);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-
-/** the colours cars come in (a parked car's own tints the white body) */
-export const CAR_COLOURS = ['#e9e9e6', '#b9bcc0', '#1b1c1f', '#6d7178', '#243f6e', '#7d1f1f', '#d8d2bd', '#3d4a43', '#8f9296', '#101113'];
 
 /**
  * @param scene   where the squares go
@@ -220,11 +169,11 @@ export function setupTiles(scene, o) {
     stop: new THREE.MeshStandardMaterial({ map: stopTexture(), transparent: true, alphaTest: 0.5, roughness: 0.6 }),
     glow: new THREE.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false }),
     tlamp: new THREE.MeshBasicMaterial({ color: '#ffb54a', toneMapped: false }),
-    car: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25 }),
+    car: carMaterial(),
   };
   for (const k of ['road', 'marks']) M[k].userData.noCast = true;
   M.wire.userData.thin = 0.025;                                                        // (half a wire's thickness, as tilework.js draws it)
-  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carHi: carGeo(true), carLo: carShape(0, false), carNear: [0, 1, 2, 3].map(k => carShape(k, true)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
+  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8', '#8d9a88', '#7f8a78'].map(c => new THREE.Color(c));   // (run 4: 6, 7 a row's dark glossy / dark crown — SEEN-9 B2's big street trees)
   /* Near the eye a tree is drawn leaf by leaf and a palm gets its head of leaves (engine/plants.js): one pool of
      instances for each kind, filled from the squares' own lists with what stands within NEAR metres; a tree taken into
@@ -292,6 +241,24 @@ export function setupTiles(scene, o) {
     nearAt.trees = n.reduce((a, b) => a + b, 0); nearAt.palms = np.reduce((a, b) => a + b, 0);
   }
   const CAR_TINT = CAR_COLOURS.map(c => new THREE.Color(c));
+
+  /* (A3) the parked cars by how far each is from the eye: whole within CARS_NEAR (the pool the moving ones share), its own kind's plain shape within CARS_MID, beyond
+     that the one plainest shape for all of them. Car by car, not square by square: a square near the eye holds three hundred, and all of them were drawn as the near ones are. */
+  const fleet = setupFleet(root, M.car), carsAt = { x: 1e9, z: 1e9 }, CARS_MID = 90;
+  function refreshCars(x, z) {
+    carsAt.x = x; carsAt.z = z; const list = [];
+    for (const t of tiles.values()) {
+      if (t.state !== 'live' || !t.carData || !t.cars) continue; const ox = t.i * T, oz = t.j * T, close = Math.hypot(Math.max(ox - x, 0, x - ox - T), Math.max(oz - z, 0, z - oz - T)) < CARS_MID; if (!close && !t.carsMixed) continue;
+      const cr = t.carData, sets = [t.cars, ...t.carsNear.filter(Boolean)], n = new Map(sets.map(m => [m, 0]));
+      for (let k = 0; k < cr.length / 4; k++) {
+        const wx = ox + cr[4 * k], wz = oz + cr[4 * k + 1], e = close ? Math.hypot(wx - x, wz - z) : 1e9, kind = t.carKinds[k]; if (e < CARS_NEAR) { list.push({ x: wx, z: wz, a: cr[4 * k + 2], colour: cr[4 * k + 3], kind }); continue; }
+        const m = e < CARS_MID ? t.carsNear[kind] : t.cars, q = n.get(m); n.set(m, q + 1); t.carAt(k); dummy.updateMatrix(); m.setMatrixAt(q, dummy.matrix); m.setColorAt(q, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length]);
+      }
+      for (const [m, q] of n) { m.count = q; m.visible = q > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+      t.carsMixed = close;
+    }
+    fleet.stand(list);
+  }
 
   /* the builder: in a Worker where the browser allows one made from the page's own text */
   let worker = null, direct = null; const waiting = new Map(); let seq = 0;
@@ -422,9 +389,10 @@ export function setupTiles(scene, o) {
     const cr = d.cars, nc = cr.length / 4, carAt = k => { dummy.position.set(cr[4 * k], 0, cr[4 * k + 1]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -Math.PI / 2 - cr[4 * k + 2], 0); };
     t.cars = inst(G.carLo, M.car, nc, carAt, false);
     if (t.cars) { for (let k = 0; k < nc; k++) t.cars.setColorAt(k, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length]); t.cars.name = 'parked cars'; }
-    // (round 9, sides) near the eye each parked car its own shape (four instanced meshes); beyond, the one plain shape above
-    t.carsNear = [0, 1, 2, 3].map(kind => { const ks = []; for (let k = 0; k < nc; k++) if (carKindAt(cr[4 * k], cr[4 * k + 1]) === kind) ks.push(k);
-      const m = inst(G.carNear[kind], M.car, ks.length, q => carAt(ks[q]), true); if (m) { ks.forEach((k, q) => m.setColorAt(q, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length])); m.name = 'parked cars near'; m.visible = false; } return m; }).filter(Boolean);
+    // (round 9, sides; A3) and the four kinds' plain shapes, for those near the eye (refreshCars says which)
+    t.carKinds = Array.from({ length: nc }, (_, k) => carKindAt(cr[4 * k], cr[4 * k + 1]));
+    t.carsNear = [0, 1, 2, 3].map(kind => { const ks = []; t.carKinds.forEach((q, k) => { if (q === kind) ks.push(k); }); const m = inst(G.carMid[kind], M.car, ks.length, q => carAt(ks[q]), true); if (m) { ks.forEach((k, q) => m.setColorAt(q, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length])); m.name = 'parked cars near'; m.count = 0; m.visible = false; } return m; });
+    if (nc) { t.carData = cr; t.carAt = carAt; carsAt.x = 1e9; } t.tr = d.tr || null; t.tx = d.tx || null;
     const sp = d.stops, ns = sp.length / 4;
     const stops = inst(G.stop, M.stop, ns, k => { dummy.position.set(sp[4 * k], sp[4 * k + 1], sp[4 * k + 2]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, Math.PI / 2 - sp[4 * k + 3], 0); }, false);
     if (stops) stops.name = 'stop signs';
@@ -508,11 +476,12 @@ export function setupTiles(scene, o) {
         if (t.marks) t.marks.visible = d < Math.min(330, FLAT);
         if (FLAT < Infinity) { if (t.road) t.road.visible = d < FLAT; if (t.conc) t.conc.visible = d < FLAT; if (t.glow) t.glow.visible = night && d < 1.6 * FLAT; }
         if (t.trees) { const g = d < 140 ? G.treeHi : G.treeLo; if (t.trees.geometry !== g) t.trees.geometry = g; }
-        if (t.cars) { const near = d < 90 && t.carsNear && t.carsNear.length; t.cars.visible = d < Math.min(620, 1.4 * FLAT) && !near; if (t.carsNear) for (const m of t.carsNear) m.visible = !!near; }
+        if (t.cars) { t.cars.visible = d < Math.min(620, 1.4 * FLAT) && t.cars.count > 0; const g = d < 160 ? G.carLo : G.carFar; if (t.cars.geometry !== g) t.cars.geometry = g; }
         if (t.heads) { t.heads.visible = d < 420; if (sig !== lastSig && d < 420) paintSignals(t); }
       }
       lastSig = sig;
       if (nearAt.dirty || Math.hypot(x - nearAt.x, z - nearAt.z) > 6) refreshNear(x, z);
+      if (Math.hypot(x - carsAt.x, z - carsAt.z) > 4) refreshCars(x, z);
     },
     /** are the squares round this point all in place (for a start, or a tool that waits) */
     settled(x, z, reach = 1) {
@@ -535,7 +504,9 @@ export function setupTiles(scene, o) {
     setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const t of tiles.values()) if (t.glow) t.glow.visible = v; },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
-    materials: M, root, solids, treeShape: unitOf,
+    materials: M, root, solids, treeShape: unitOf, fleet,
+    /** (A3) the lanes of the squares held: [[key, i, j, tr], …] (traffic.js) */
+    lanes: () => { const out = []; for (const [key, t] of tiles) if (t.state === 'live' && t.tr) out.push([key, t.i, t.j, t.tr, t.tx]); return out; },
     /** (A1e) of the squares held: the gates drawn shut over a drive [{ x0, z0, x1, z1, kind }], and where a fence was cut at a way's edge [{ x, z, m, kind }] */
     gates: () => { const out = []; for (const t of tiles.values()) for (let k = 0, g = t.gates || []; k < g.length; k += 5) out.push({ x0: t.i * T + g[k], z0: t.j * T + g[k + 1], x1: t.i * T + g[k + 2], z1: t.j * T + g[k + 3], kind: g[k + 4] }); return out; },
     cuts: () => { const out = []; for (const t of tiles.values()) for (let k = 0, g = t.cuts || []; k < g.length; k += 4) out.push({ x: t.i * T + g[k], z: t.j * T + g[k + 1], m: g[k + 2], kind: g[k + 3] }); return out; },

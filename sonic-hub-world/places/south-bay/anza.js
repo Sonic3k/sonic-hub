@@ -19,7 +19,7 @@
 import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
 import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
-import { carGeo, CAR_COLOURS } from '../../engine/world/tiles.js';
+import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { solidsAlong } from '../../engine/world/sitekit.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { buildHome, brickTex, sidingTex, shingleTex } from './anza-home.js';
@@ -367,7 +367,7 @@ export function buildAnza({ scene, shared, ctx }) {
     metal.mesh(plainM, 'anza fine metal'), glass.mesh(glassM, 'anza fine glass', false), link.mesh(linkM, 'anza fine fence', false), lamps.mesh(lampM, 'anza fine lamps', false)];
   const pm = new THREE.Mesh(mergePlants(plants), plantMaterial()); pm.name = 'anza trees'; pm.castShadow = true; pm.receiveShadow = false; pm.matrixAutoUpdate = false; out.push(pm);
   if (cars.length) {
-    const cm = new THREE.InstancedMesh(carGeo(true), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25 }), cars.length), d = new THREE.Object3D();
+    const cm = new THREE.InstancedMesh(carBody(0), carMaterial(), cars.length), d = new THREE.Object3D();
     cars.forEach(([x, z, a, c], i) => { d.position.set(x, 0, z); d.rotation.set(0, a, 0); d.updateMatrix(); cm.setMatrixAt(i, d.matrix); cm.setColorAt(i, C(CAR_COLOURS[c])); });
     cm.name = 'anza fine cars'; cm.castShadow = true; cm.receiveShadow = true; cm.computeBoundingSphere(); out.push(cm);
   }

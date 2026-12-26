@@ -117,6 +117,8 @@ export function setupFoot(o) {
     for (const t of [-1.5, -0.75, 0, 0.75, 1.5]) { const x = car.position.x + c * t, z = car.position.z + s * t; list.push({ x0: x - hw, x1: x + hw, z0: z - hw, z1: z + hw, y0: car.position.y, y1: car.position.y + 1.45, car: true }); }
     return list;
   }
+  /** (A3) another car as he meets it, the same way: { x, z, y, a, half, wide } */
+  const boxes = c => { const l = [], h = c.wide / 2, n = 5, r = c.half - h; for (let k = 0; k < n; k++) { const t = -r + 2 * r * k / (n - 1), x = c.x + Math.cos(c.a) * t, z = c.z + Math.sin(c.a) * t; l.push({ x0: x - h, x1: x + h, z0: z - h, z1: z + h, y0: c.y, y1: c.y + 1.5, car: true }); } return l; };
   /** the site he may walk round at (x, z) — also when he stands just beside its area — and the point to stand at */
   function walkAt(x, z) {
     let best = null;
@@ -334,6 +336,7 @@ export function setupFoot(o) {
       const s = siteAt(nav.pos.x, nav.pos.z); if (s && s.walk.floor) { put.on = true; if (Math.hypot(nav.pos.x - put.at[0], nav.pos.z - put.at[1]) < 0.3 && Math.abs(s.walk.floor(nav.pos.x, nav.pos.z, put.ground) - nav.feet) > 0.3) standAt(put.x, put.z, nav.heading, nav.pitch, put.ground); }
     }
     const bx = nav.pos.x, bz = nav.pos.z;
+    if (mode === 'foot' && out.walk && o.others) { const near = o.others(nav.pos.x, nav.pos.z); if (near.length || out.met) nav.setExtra([...carSolids(), ...near.flatMap(boxes)]); out.met = near.length; }   // (A3: a moving car is as solid as one that stands)
     nav.update(dt); cam.updateMatrixWorld();
     through(dt); if (!mode) return;
     if (Math.hypot(nav.pos.x - bx, nav.pos.z - bz) > 1e-4) { lastMove = performance.now(); if (cardId) closeCard(); }   // a card is read standing: it closes when he walks on
@@ -361,7 +364,8 @@ export function setupFoot(o) {
     line() {
       if (mode === 'inside') return [here.it.name || here.place.meta.title, here.phase ? `${here.phase.name} · chấm sáng ở cửa là lối ra` : 'Chấm sáng ở cửa là lối ra'];
       const said = s => (s && ((s.walk && s.walk.nameAt ? s.walk.nameAt(nav.feet) : s.name) || (o.nameOf && o.nameOf(s)))) || null;   // (a site's name; one without its own: the atlas's for the place there)
-      if (mode === 'foot') return [(out.zone && (said(siteAt(nav.pos.x, nav.pos.z)) || (zone.nameAt && zone.nameAt(nav.pos.x, nav.pos.z)))) || said(out.site), out.walk ? (nav.riding ? `${(o.scooter && o.scooter() || {}).name || 'Scooter'} · bấm vào chỗ muốn tới` : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line)
+      if (mode === 'foot' && out.zone) out.last = siteAt(nav.pos.x, nav.pos.z) || out.last;                         // (between sites: the last he was in — the conductor, 22/12)
+      if (mode === 'foot') return [(out.zone && (said(siteAt(nav.pos.x, nav.pos.z)) || (zone.nameAt && zone.nameAt(nav.pos.x, nav.pos.z)))) || said(out.last) || said(out.site), out.walk ? (nav.riding ? `${(o.scooter && o.scooter() || {}).name || 'Scooter'} · bấm vào chỗ muốn tới` : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line; a zone that names its own ground says that first)
       return [null, ''];
     },
     doorsNear(x, z, r = DOOR_REACH) { return interiors.filter(it => open(it) && Math.hypot(it.door[0] - x, it.door[2] - z) < r); },

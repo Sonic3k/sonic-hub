@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { M } from '../../engine/tex.js';
 import { plantMaterial, treeAt, hedgeBox, mergePlants, plantTime } from '../../engine/plants.js';
-import { carGeo, CAR_COLOURS } from '../../engine/world/tiles.js';
+import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { X } from './mat.js';
 import * as P from './plan.js';
 
@@ -85,7 +85,7 @@ export function buildOutside(b, scene, ctx) {
   for (let x = R2.x0 + 1.35; x < R2.x1; x += 2.7) { put(x, R2.z0 + 2.1, 0, 0.5); put(x, R2.z1 - 2.1, Math.PI, 0.5); }
   for (let z = R3.z0 + 1.35; z < R3.z1; z += 2.7) put((R3.x0 + R3.x1) / 2, z, Math.PI / 2, 0.5);
   for (const x of [-12, -27, -42, -57]) for (let z = -18.65; z < 70; z += 2.7) { put(x - 2.7, z, -Math.PI / 2, 0.42); put(x + 2.7, z, Math.PI / 2, 0.42); }
-  const cm = new THREE.InstancedMesh(carGeo(true), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25 }), cars.length), d = new THREE.Object3D(), tint = new THREE.Color();
+  const cm = new THREE.InstancedMesh(carBody(0), carMaterial(), cars.length), d = new THREE.Object3D(), tint = new THREE.Color();
   cars.forEach(([x, z, ry, c], i) => { d.position.set(x, -0.13, z); d.rotation.set(0, ry, 0); d.updateMatrix(); cm.setMatrixAt(i, d.matrix); cm.setColorAt(i, tint.set(CAR_COLOURS[c])); });
   cm.castShadow = true; cm.receiveShadow = true; cm.name = 'cars in the lot'; scene.add(cm);
   const [ix0, iz0, ix1, iz1] = OUT.islands[0], [wx0, wx1, wz0, wz1] = OUT.west.island;
