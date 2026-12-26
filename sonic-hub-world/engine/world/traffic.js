@@ -312,11 +312,12 @@ export function makeTraffic(o = {}) {
       if (best && best[0] < 0.95 + 0.12 + h.wide / 2 - LEAN && Math.abs(Math.cos(best[1] - h.a)) > 0.9) shut.add(l);
     }
     const into = new Map(); for (const l of lanes.values()) for (const [id] of l.next) { if (!into.has(id)) into.set(id, []); into.get(id).push(l); }
-    for (const l of [...shut]) for (let q = l, n = 0; q && n < 6; n++) {                 // (a street is many of the map's pieces: back to the crossing they come from)
+    const todo = [...shut]; for (let k = 0; k < todo.length && k < 40; k++) for (let q = todo[k], n = 0; q && n < 6; n++) {                 // (a street is many of the map's pieces: back to the crossing they come from)
       const F = into.get(q.id) || []; at(q, 0, p0); const x = p0.x, z = p0.z, a = p0.a; let N = null;
       for (const m of lanes.values()) { if (shut.has(m) || m.cls !== q.cls) continue; at(m, 0, p1); const dx = p1.x - x, dz = p1.z - z, on = dx * Math.cos(a) + dz * Math.sin(a), off = Math.abs(-dx * Math.sin(a) + dz * Math.cos(a)); if (Math.abs(on) < 5 && off > 2.3 && off < 5 && Math.cos(p1.a - a) > 0.98 && (!N || off < N[0])) N = [off, m]; }
       if (F.length && F.every(f => !f.J || f.J > 199999)) { const f = F.find(f => Math.cos(at(f, f.len, p1).a - a) > 0.98); if (!f || shut.has(f)) break; shut.add(f); q = f; continue; }
       if (N) for (const f of F) { if (!turned.has(f)) turned.set(f, f.next); f.next = f.next.some(([id]) => id === N[1].id) ? f.next.filter(([id]) => id !== q.id) : f.next.map(([id, t]) => (id === q.id ? [N[1].id, t] : [id, t])); anew(f); }
+      else for (const f of F) { const on = f.next.filter(([id]) => id !== q.id); if (on.length) { if (!turned.has(f)) turned.set(f, f.next); f.next = on; anew(f); } else if (!shut.has(f)) { shut.add(f); todo.push(f); } }      // (the street's one lane that way: whoever comes to the crossing goes another way, and what leads into it alone is shut with it. S Normandie Ave south of W Redondo Beach Blvd: a car stood behind his for ten minutes, and all the crossing with it)
       break;
     }
     nearStamp = -1;

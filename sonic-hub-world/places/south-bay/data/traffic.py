@@ -108,7 +108,7 @@ def lanes(roads, S, height, stats=None):
                     if inn is not None: leaving[id(inn['j'])].append((ln, inn, len(mine)))
                     else: start_at[r['nd'][0 if fwd else -1]].append(ln)
     # a freeway's innermost lane that lies on the other direction's (the map's two lines nearer to one another than their lanes are wide): nobody drives there
-    shut = against(L); stats['freeway lanes lying on the other direction\'s'] = len(shut); L = [ln for ln in L if id(ln) not in shut]
+    shut = against(L); stats['freeway lanes lying on the other direction\'s'] = len(shut); on_ = under(L); stats['lanes of a street drawn within a greater one\'s paving'] = len(on_); shut |= on_; L = [ln for ln in L if id(ln) not in shut]
     for d in (arriving, leaving):
         for k in d: d[k] = [q for q in d[k] if id(q[0]) not in shut]
     for k in [k for k in arriving if not arriving[k]]: del arriving[k]
@@ -225,6 +225,8 @@ def off_street(l, r, streets):
 def handed(L, stats):
     """the map's last way before a crossing may lie within the crossing's own paving, all of it: its limit line is on the way before. Who comes on that one stops at the line that is
     painted and goes on by the turns of the short piece (a lane was laid on the piece, three metres long in the middle of the crossing, and the cars stood there, in everybody's way)"""
+    beside = collections.defaultdict(list); arms = {}
+    for q in L: beside[(q.road, q.fwd, id(q.start), id(q.end))].append(q)
     while True:
         P = [p for p in L if not p.J and p.next and all(q.over is not None and q.J and q is not p for q, _ in p.next)]
         if not P: break
@@ -233,10 +235,28 @@ def handed(L, stats):
             for q, t in Q:
                 for e, u in q.next:
                     if not any(e is f for f, _ in n): n.append((e, u))
+            arms[id(p)] = (p, {(e.road, e.fwd, id(e.start)): (u, e) for q, _ in Q for k in beside[(q.road, q.fwd, id(q.start), id(q.end))] for e, u in k.next}, [q.idx for q, _ in Q])
             p.next = n; p.J, p.kind, p.sig, p.group, p.end = q0.J, q0.kind, q0.sig, q0.group, q0.end; back = q0.over
             if p.L - back >= 3.0: p.p = p.cut(0.0, p.L - back); p.cl = lens([(a[0], a[1]) for a in p.p])
             else: p.over = max(0.0, back - p.L); m = max(1.0, p.L - back); p.p = p.cut(0.0, m) if p.L > m + 0.2 else p.p; p.cl = lens([(a[0], a[1]) for a in p.p])
             stats['lanes that end at a line their own way does not reach'] += 1
+    # (and by the arrows at that line: the short piece has fewer lanes than the approach, or others, and says nothing of who turns. W 190th St at Prairie Ave, two lanes for the left, three on,
+    #  the piece two lanes: four of the five went to the left and four of them on, all into one, and stood in one another's way for two rounds of the lights)
+    G = collections.defaultdict(list)
+    for p, A, _ in arms.values(): G[(p.road, p.fwd, p.J, id(p.end))].append((p, A))
+    for v in G.values():
+        v.sort(key=lambda e: e[0].idx); n = len(v); A = {k: w for _, a in v for k, w in a.items()}; said = [{t for t in (norm(t) for t in p.turns) if t} for p, _ in v]; new = {id(p): [] for p, _ in v}; left_ = any('left' in t for t in said); right_ = any('right' in t for t in said)
+        for (rd, fw, st), (t, e) in A.items():
+            O = sorted((q for q in L if q.road == rd and q.fwd == fw and id(q.start) == st), key=lambda q: q.idx); may = {-1: 'left', 0: 'through', 1: 'right'}[t]
+            W = [p for (p, _), w in zip(v, said) if (may in w if w else t == 0 or t < 0 and p is v[0][0] and not left_ or t > 0 and p is v[-1][0] and not right_)]
+            if t < 0: J = [min(k, len(O) - 1) for k in range(len(W))]
+            elif t > 0: J = [max(0, len(O) - len(W) + k) for k in range(len(W))]
+            else: J = level(W, O)
+            for p, j in zip(W, J): new[id(p)].append((O[j], t))
+        for (p, _), w in zip(v, said):
+            if not new[id(p)]: continue                                              # (its painted turn leads nowhere here: as the short piece says)
+            if {(id(q), t) for q, t in new[id(p)]} != {(id(q), t) for q, t in p.next}: stats['lanes at such a line given the turns of their own arrows'] += 1
+            p.next = new[id(p)]
     into = collections.defaultdict(list)                                             # (and where what comes before it is a crossing too: the piece itself is laid before its line, not behind it)
     for p in L:
         for q, _ in p.next: into[id(q)].append(p)
@@ -247,6 +267,19 @@ def handed(L, stats):
         if k > 0.5: q.p = [(a[0] - math.cos(h) * k, a[1] - math.sin(h) * k, a[2]) for a in q.p]; q.past -= k; q.over = 0.0; stats['short pieces laid before their line'] += 1
         if q.past > 1.0: stats['short pieces left past their line'] += 1
     return L
+
+def level(W, O):
+    """lanes W that go straight on into lanes O, both from left to right: each into the one before it, none across another; more than there are, some two into one → the number in O of each"""
+    if not W: return []
+    (x, z, _), h = O[0].at(0.0); side = lambda p: -(p[0] - x) * math.sin(h) + (p[1] - z) * math.cos(h); I = [side(p.p[-1]) for p in W]; to = [side(q.p[0]) for q in O]; best = {-1: (0.0, [])}
+    for s in I:
+        nx = {}
+        for last, (c, pl) in best.items():
+            for j in range(max(0, last), len(to)):
+                cc = c + abs(to[j] - s) + (30.0 if j == last else 0.0)
+                if j not in nx or cc < nx[j][0]: nx[j] = (cc, pl + [j])
+        best = nx
+    return min(best.values(), key=lambda e: e[0])[1]
 
 def abreast(G, x, z, h, end):
     """the lanes of the roads that meet at a point, from left to right, each with where it stands across the way: the greatest road where it lies, a ramp drawn to its middle beside it"""
@@ -341,6 +374,23 @@ def against(L, room=2.9):
             (x, z, y), h = ln.at(ln.L * k / n)
             if any(abs(wrap(h1 - h)) > math.radians(140) and abs(y1 - y) < 2.5 and abs(-(a - x) * math.sin(h) + (b - z) * math.cos(h)) < room and math.hypot(a - x, b - z) < 6 for i in (-1, 0, 1) for j in (-1, 0, 1) for _, a, b, y1, h1 in G.get((int(x // 6) + i, int(z // 6) + j), ())): bad += 1
         if bad > 0.08 * (n + 1): out.add(id(ln))
+    return out
+
+def under(L, room=2.4, most=0.6):
+    """the lanes of a street that lie, for the most of their length, on the lanes of a greater one going the same way: the map draws a frontage road beside an arterial, and the arterial is laid
+    as wide as from its far kerb to that road's. Its cars drove in the arterial's right lane, beside those that were in it, and came to the crossing at its middle line (Carson Street Frontage
+    Road at Madrona Ave: two stood in one another's way there for four minutes, and the lane behind them)"""
+    G = collections.defaultdict(list); out = set(); lo = [ln for ln in L if ln.cls < 2 and ln.L > 30.0]
+    for q in L:
+        if q.cls == 2:
+            n = max(1, int(q.L / 4.0))
+            for k in range(n + 1): (x, z, y), h = q.at(q.L * k / n); G[(int(x // 6), int(z // 6))].append((q, x, z, y, h))
+    for ln in lo:
+        n = max(3, int(ln.L / 5.0)); on = 0
+        for k in range(n + 1):
+            (x, z, y), h = ln.at(ln.L * k / n)
+            if any(q.road != ln.road and abs(wrap(h1 - h)) < math.radians(20) and abs(y1 - y) < 2.5 and abs(-(a - x) * math.sin(h) + (b - z) * math.cos(h)) < room and math.hypot(a - x, b - z) < 6 for i in (-1, 0, 1) for j in (-1, 0, 1) for q, a, b, y1, h1 in G.get((int(x // 6) + i, int(z // 6) + j), ())): on += 1
+        if on > most * (n + 1): out.add(id(ln))
     return out
 
 def clear_of(L, ln, at_end, most=140.0, room=3.1, any_way=False):
