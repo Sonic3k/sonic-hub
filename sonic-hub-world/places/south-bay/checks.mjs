@@ -796,7 +796,7 @@ const footHelpers = STANDS => {
     const ROUND = {
       'tree trunk': [[4175.8, 9027, 90], [4224.3, 8924.8, 180], [4269, 9026.4, 180]], palm: [[3892.92, 8804.79, 180], [3932.52, 8804.79, 180], [4005.2, 8804.8, 180]],
       'power pole': [[4225.86, 9001.85, 254], [4212.55, 8895.8, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3831.8, 8912.88, 0], [3793.96, 8891.52, 180]],
-      'signal pole': [[3827.96, 9002.1, 90], [3794.04, 9030.38, 272], [3630.07, 9419.66, 86]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
+      'signal pole': [[3827.96, 9002.1, 90], [3794.04, 9030.38, 272], [3602.7, 9419.2, 90]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
       'cabinet|pedestal': [[4212.25, 8779, 270], [4158.5, 9011.45, 0], [3850, 9009.4, 0]], hydrant: [[4212.03, 9031.7, 270], [3669.83, 9009.4, 270], [4065, 9011.4, 0]] };
     await page.evaluate(SWEEP);
     const met = await page.evaluate(async ([stand, round]) => {
@@ -1152,7 +1152,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     for (const c of t.c || []) { let x = 0, z = 0; for (let i = 0; i < c[0]; i++) { x += c[1 + 2 * i]; z += c[2 + 2 * i]; if (i === 0 || i === c[0] - 1) corners.push([x / 100 + ti * 500, z / 100 + tj * 500]); } }
     for (const p of t.p || []) if (p[0] === 5) { const x = p[1] / 10 + ti * 500, z = p[2] / 10 + tj * 500, k = Math.floor(x / 20) + ':' + Math.floor(z / 20); (parked.get(k) || parked.set(k, []).get(k)).push([x, z]); }
     // the freeways' decks (their lines, how wide either side, how high) and what grows or stands by them: trees, palms, lights
-    for (const f of t.f || []) { const n = (f.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) decks.push([f[6 + 4 * i] / 10 + ti * 500, f[7 + 4 * i] / 10 + tj * 500, f[10 + 4 * i] / 10 + ti * 500, f[11 + 4 * i] / 10 + tj * 500, Math.max(f[2], f[3]) / 10, Math.max(f[8 + 4 * i], f[12 + 4 * i]) / 100]); }
+    for (const f of t.f || []) { const n = (f.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) decks.push([f[6 + 4 * i] / 10 + ti * 500, f[7 + 4 * i] / 10 + tj * 500, f[10 + 4 * i] / 10 + ti * 500, f[11 + 4 * i] / 10 + tj * 500, Math.max(f[2], f[3]) / 10, Math.max(f[8 + 4 * i], f[12 + 4 * i]) / 100, f[2] / 10, f[3] / 10]); }
     for (const p of t.p || []) if (p[0] <= 2) growing.push([p[1] / 10 + ti * 500, p[2] / 10 + tj * 500, p[0]]);
     // (round 9, sides) the kit's checks read: the grass strips (`ks`), walks and aprons (`k` 3, 5) as quads, the service ways (`r` kind 1), what stands (`p` 0 1 2 4), the corners' ramp pads (`y` 8)
     for (const [key, dst] of [['ks', KIT.grass], ['k', null]]) for (const k of t[key] || []) { if (key === 'k' && k[0] !== 3 && k[0] !== 5) continue; const n = (k.length - 1) >> 2; let x = 0, z = 0, pa = null;
@@ -1381,7 +1381,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   // nothing grows through a deck: no tree, palm or light within 2 m of a deck's edge (where it is up more than half a metre; the baker keeps 2.5 m)
   const seg = (x, z, a, b, c, d) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, u = Math.max(0, Math.min(1, ((x - a) * (c - a) + (z - b) * (d - b)) / l)); return Math.hypot(x - a - (c - a) * u, z - b - (d - b) * u); };
   const dgrid = new Map(); for (const q of decks) if (q[5] > 0.5) for (let gx = Math.floor((Math.min(q[0], q[2]) - 30) / 50); gx <= Math.floor((Math.max(q[0], q[2]) + 30) / 50); gx++) for (let gz = Math.floor((Math.min(q[1], q[3]) - 30) / 50); gz <= Math.floor((Math.max(q[1], q[3]) + 30) / 50); gz++) (dgrid.get(gx + ':' + gz) || dgrid.set(gx + ':' + gz, []).get(gx + ':' + gz)).push(q);
-  const through = growing.filter(([x, z]) => (dgrid.get(Math.floor(x / 50) + ':' + Math.floor(z / 50)) || []).some(q => seg(x, z, q[0], q[1], q[2], q[3]) < q[4] + 2.0));
+  const through = growing.filter(([x, z]) => (dgrid.get(Math.floor(x / 50) + ':' + Math.floor(z / 50)) || []).some(q => seg(x, z, q[0], q[1], q[2], q[3]) < ((z - q[1]) * (q[2] - q[0]) - (x - q[0]) * (q[3] - q[1]) > 0 ? q[7] : q[6]) + 2.0));   // (each side of a deck as wide as it is: since w25 its lanes lie where the picture has them, the two are not alike)
   ok('nothing grows through the freeways\' decks: no tree, palm or light within 2 m of a raised deck', decks.length > 1000 && through.length === 0,
     `${decks.length} pieces of deck, ${growing.length} trees, palms and lights${through.length ? '; ' + through.slice(0, 4).map(([x, z, k]) => `${['tree', 'palm', 'light'][k]} at ${x.toFixed(0)}, ${z.toFixed(0)}`).join(', ') : ''}`);
   // the car never goes through a parapet: its path crosses none standing at its own height (within 1.2 m)

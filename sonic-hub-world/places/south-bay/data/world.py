@@ -1951,7 +1951,10 @@ def build(W, bounds):
         # stalls on both sides of a lot's aisle, nose in; a little over half of them taken (a working morning)
         p = sv['p']; cl = lens(p)
         for side in (-1, 1):
-            d = 4.0 + (h32('lot', sv['id'], side) % 20) / 10.0
+            d = 4.0 + (h32('lot', sv['id'], side) % 20) / 10.0; his = []
+            for sx, sz in [r_['stall'] for r_ in LOTS.values() if r_['aisle'] == sv['id']]:   # (w26: a stall lots.json names is one of the row's, wherever the aisle's end lies since: the row is laid from it — and it is left empty)
+                (_, t_), k_ = min((ST.seg_dist((sx, sz), p[q], p[q + 1]), q) for q in range(len(p) - 1)); f = unit(p[k_ + 1][0] - p[k_][0], p[k_ + 1][1] - p[k_][1]); s_ = cl[k_] + (cl[k_ + 1] - cl[k_]) * t_; (x, z), _ = at(p, cl, s_)
+                if ((sx - x) * right(f)[0] + (sz - z) * right(f)[1]) * side > 0: d = 4.0 + (s_ - 4.0) % 2.75; his.append((sx, sz))
             run = []                                                               # (round 7: a run of stalls side by side on a straight piece of the aisle — written once, `sl`)
             def flush_stalls():
                 if len(run) >= 2:
@@ -1976,7 +1979,7 @@ def build(W, bounds):
                     run.append((b1, ln_))
                     counts['frontage: lot stalls painted'] += 1
                 else: flush_stalls()
-                if hh % 100 < 58 and stall and not bed(cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) \
+                if hh % 100 < 58 and stall and not any(math.hypot(cx - v_[0], cz - v_[1]) < 2.0 for v_ in his) and not bed(cx, cz, math.degrees(math.atan2(rt[1], rt[0]))) \
                         and clear(cx, cz, math.degrees(math.atan2(rt[1], rt[0])), None, 0):
                     point('p', cx, cz, [int(round(math.degrees(math.atan2(rt[1] * k, rt[0] * k)))), (hh >> 12) % 10], [5]); counts['parked cars'] += 1
                 d += 2.75

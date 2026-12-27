@@ -215,13 +215,32 @@ def kind_of(x, z, r, v):
         if x0 <= x <= x1 and z0 <= z <= z1 and (int(x * 7) * 73856093 ^ int(z * 7) * 19349663) % 100 < share: return k
     return 'gum' if r > 2.4 else 'round'
 SPOTS = [((2190.0, 2262.0, 1380.0, 1780.0), 75, 'pine'), ((2190.0, 2280.0, 2440.0, 2600.0), 45, 'pine')]   # (Street View along I-405 southbound, 8–10/2025: tall pines on the bank at z 1523; figs and pines at z 2513; eucalypts at z 534 and z 863)
+def by_decks(tiles, m=2.0, up=0.5):
+    """→ whether a point lies within m of the edge of a deck that stands more than `up` off the ground (each side of it as wide as it is): a trunk there would come up through its barrier"""
+    g = collections.defaultdict(list)
+    for (i, j), t in tiles.items():
+        for f in t.get('f', []):
+            P = [(i * T + f[6 + 4 * k] / 10, j * T + f[7 + 4 * k] / 10, f[8 + 4 * k] / 100) for k in range((len(f) - 6) >> 2)]
+            for a, b in zip(P, P[1:]):
+                if max(a[2], b[2]) <= up: continue
+                for u in range(int((min(a[0], b[0]) - 25) // 50), int((max(a[0], b[0]) + 25) // 50) + 1):
+                    for v in range(int((min(a[1], b[1]) - 25) // 50), int((max(a[1], b[1]) + 25) // 50) + 1): g[(u, v)].append((a, b, f[2] / 10, f[3] / 10))
+    def near_(x, z):
+        for a, b, l, r in g.get((int(x // 50), int(z // 50)), ()):
+            dx, dz = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dz) or 1e-9; s = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[1]) * dz) / L / L)); d = math.hypot(x - a[0] - dx * s, z - a[1] - dz * s)
+            if d < (r if (z - a[1]) * dx - (x - a[0]) * dz > 0 else l) + m: return True
+        return False
+    return near_
 def plant(tiles, seen, keep_out):
     """the crowns read, a tree each; the trees a rule had stood there are taken away (they were guesses: what stands there is seen)"""
     from shapely.geometry import Polygon, Point
     from shapely.prepared import prep
     KO = [prep(Polygon(q)) for q in keep_out]; A = collections.Counter(); by = collections.defaultdict(list); cells = {tuple(c) for c in seen['cells']}
+    deck = by_decks(tiles, 2.1)                                                    # (the tiles keep decimetres)
     for x, z, r, v in seen['trees']:
-        if not any(k.contains(Point(x, z)) for k in KO) and not shade(x, z): by[(int(x // T), int(z // T))].append((x, z, r, v))
+        if not any(k.contains(Point(x, z)) for k in KO) and not shade(x, z):
+            if deck(x, z): A['too near a raised deck: left out'] += 1; continue
+            by[(int(x // T), int(z // T))].append((x, z, r, v))
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; P = t.get('p', []); P = P[:len(P) - t.pop('pn', 0)]
         bare = lambda q: any(w['box'][0] <= ox + q[1] / 10 <= w['box'][1] and w['box'][2] <= oz + q[2] / 10 <= w['box'][3] for w in BARE)
