@@ -43,4 +43,4 @@ tt_ship.py <places/ha-noi/world/b> [set,set]  # all of it, or these sets only, i
 ```
 
 `tt.py` holds the shapes in the school's own axes: x along the hall's lane side toward the field, z toward the lane, y up from the yard, zero the hall's corner between yard and lane; `PLACE` says where that lies in the region and how it is turned. `tt_crown.py` and `tt_town.py`: crowns and the houses round it for the
-tracer alone. The class-room's tubes are a lamp of their own (`lop`), lit at every hour; the page shows a lamp only if the set's light says how bright it is (`lamps` in the head of `tt-nha-toi.glow`).
+tracer alone. An hour's light holds one value for each corner in the very order the shapes' file has them: after any change that adds, takes away or renames a paint, bake all three hours (`tt_bake.py` says so when it notices). The class-room's tubes are a lamp of their own (`lop`), lit at every hour; the page shows a lamp only if the set's light says how bright it is (`lamps` in the head of `tt-nha-toi.glow`).

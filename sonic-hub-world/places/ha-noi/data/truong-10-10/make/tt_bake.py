@@ -50,11 +50,17 @@ def lift(m, V):
 def calm(pl, im, n=2.2):
     """the colour of the light is evened out over a hand's breadth, its strength left as it is: the page tells sun from sky by its colour (engine/ground.js: dappled), and grain in it would come out as rust and rose"""
     k = (pl.tri >= 0).astype(np.float32); L = np.maximum(im @ np.array([.3, .59, .11], im.dtype), 1e-6); b = lambda q: cv2.GaussianBlur(q, (0, 0), n); w = np.maximum(b(k), 1e-4); m = b((L * k).astype(np.float32)); o = np.stack([b((im[..., i] * k).astype(np.float32)) / np.maximum(m, 1e-9) for i in range(3)], -1); return np.where((w > .02)[..., None], o * L[..., None], im)
+def order(base):
+    """in what order a set's corners lie in its file: an hour's light holds one value a corner in that very order, so a mesh more or less puts it on the wrong ones (the lids in the yard were black at night)"""
+    import gzip, struct, json
+    try: b = gzip.open(base + '.glow').read(); j = json.loads(b[8:8 + struct.unpack('<I', b[4:8])[0]]); return [(j['mats'][q['mat']].get('id'), q['nv'], q['zone']) for q in j['meshes']]
+    except FileNotFoundError: return None
 def main():
     F = [a for a in sys.argv[1:] if a[:2] == '--']; A = [a for a in sys.argv[1:] if a[:2] != '--']; names, hs, spp = A[0].split(','), A[1].split(','), int(A[2]); sec = int(A[3]) if len(A) > 3 else 0; os.makedirs(OUT, exist_ok=True); light.NORTH = 27.3 - tt.PLACE[2]
     if '--boxes' in F: [rebox(n, h) for n in names for h in hs]; return
     for n in names:
-        t = time.time(); f, W, H, sc = SETS[n]; m = done(f); pl = Place(m, M, TEX, W, H, sc, near=.0012); base = f'{OUT}/{n}'; pl.shapes(base + '.glow')
+        t = time.time(); f, W, H, sc = SETS[n]; m = done(f); pl = Place(m, M, TEX, W, H, sc, near=.0012); base = f'{OUT}/{n}'; was = order(base); pl.shapes(base + '.glow'); left = [q for q in ('sang', 'chieu', 'toi') if (q not in hs or '--shapes' in F) and os.path.exists(f'{base}-{q}.webp')]
+        if was != order(base) and left: print(f'!! {n}: its shapes come in another order than before, the light of {left} no longer fits them: bake those hours too', flush=True)
         if '--shapes' in F: continue
         late = n in ('tt-co', 'tt-nhab'); oth = [done(SETS[o][0]) for o in WITH[n]] + [done(lambda k: tt_crown.crowns(k, (tt.NEWT if late else tt.OLDT) + tt.LANET)), done(lambda k: tt_town.town(k, 1. if late else .8))]
         for h in hs:
