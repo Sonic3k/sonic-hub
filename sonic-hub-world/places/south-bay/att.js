@@ -22,13 +22,12 @@ import A from './att.json';
 
 const C = c => new THREE.Color(c), WHITE = C('#f3f2ee');
 
-/** eight panes by eight of dark blue-grey glass in their black frames, no two of one shade · 14.6 m each way; lit: the panes with a light on behind them */
+/** eight panes by eight of dark blue-grey glass in their black frames, no two of one shade · 14.6 m each way (the windows with a light on behind them after dark: imperial.js) */
 const PANES = 8, PANE = 1.826;
-const glassTex = lit => canvasTex(512, 512, (g, w, h) => {
-  const R = rng(71), s = w / PANES; g.fillStyle = lit ? '#000000' : '#15181c'; g.fillRect(0, 0, w, h);
+const glassTex = () => canvasTex(512, 512, (g, w, h) => {
+  const R = rng(71), s = w / PANES; g.fillStyle = '#15181c'; g.fillRect(0, 0, w, h);
   for (let r = 0; r < PANES; r++) for (let c = 0; c < PANES; c++) {
-    const t = R(), v = 0.95 + R() * 0.1, on = R() < 0.2 && r % 2 === 0;
-    if (lit) { if (on) { g.fillStyle = `rgba(255,${214 + R() * 20 | 0},${150 + R() * 40 | 0},${(0.45 + R() * 0.5).toFixed(2)})`; g.fillRect(c * s + 5, r * s + 5, s - 10, s - 10); } continue; }
+    const t = R(), v = 0.95 + R() * 0.1; R();
     const base = t < 0.02 ? [142, 147, 152] : t < 0.035 ? [70, 76, 84] : [104, 111, 121], G = g.createLinearGradient(0, r * s, 0, (r + 1) * s);
     G.addColorStop(0, `rgb(${base.map(k => Math.min(255, k * v * 1.08) | 0)})`); G.addColorStop(1, `rgb(${base.map(k => k * v * 0.9 | 0)})`); g.fillStyle = G; g.fillRect(c * s + 3, r * s + 3, s - 6, s - 6);
   }
@@ -41,10 +40,11 @@ const wordsTex = (lines, ink, ground) => canvasTex(512, 512, (g, w, h) => {
 }, { repeat: false });
 
 export function buildAtt({ scene }) {
-  const glassM = new THREE.MeshStandardMaterial({ map: glassTex(false), emissiveMap: glassTex(true), emissive: '#ffd9a4', emissiveIntensity: 0, roughness: 0.2, metalness: 0.62, envMapIntensity: 1.25 }),
+  const glassM = new THREE.MeshStandardMaterial({ map: glassTex(), roughness: 0.2, metalness: 0.62, envMapIntensity: 1.25 }),
     footM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), plainM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }),
     darkM = new THREE.MeshStandardMaterial({ color: '#20262d', roughness: 0.15, metalness: 0.5 }), lampM = new THREE.MeshStandardMaterial({ color: '#f4f2ea', emissive: '#ffe2b0', emissiveIntensity: 0, roughness: 0.6 });
   /* (a stage's meshes hang in a group of their own inside one more: the world shows and hides a site's near parts by their outer object — app.js `fine` — and the date by the inner) */
+  let named = null;
   const parts = {}, stage = (id, far) => { const k = id + (far ? ' far' : ''); if (!parts[k]) { const o = new THREE.Group(), g = new THREE.Group(); o.name = (far ? 'att towers ' : 'att fine ') + id; o.add(g); scene.add(o); parts[k] = { id, g }; } return parts[k].g; };
   const put = (m, name, cast = true, at = scene) => { m.name = name; m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; at.add(m); return m; };
 
@@ -90,7 +90,7 @@ export function buildAtt({ scene }) {
     const S = D.slab, a = S.a * Math.PI / 180; { const g = new THREE.BoxGeometry(S.w, S.h, 0.5), m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#2f5f86', roughness: 0.5 })); m.position.set(S.x, S.h / 2, S.z); m.rotation.y = a; m.updateMatrix(); put(m, 'att fine slab', true, done); }
     sheet(wordsTex([[S.words[0], 0.17, 0.2], [S.words[1], 0.36, 0.13]], '#eef2f5', '#2f5f86'), S.w - 0.1, S.h - 0.1, S.x + Math.sin(a) * 0.27, S.h / 2, S.z + Math.cos(a) * 0.27, a, 'att fine slab words', { at: done });
     sheet(wordsTex([[S.words[0], 0.5, 0.8]], '#3a4650', null), 9, 3.2, H.x0 + 33, H.h - 1.1, H.z0 - 0.84, Math.PI, 'att fine hall words', { clear: true, at: done });
-    { const T = A.towers[1]; sheet(wordsTex([['AT&T', 0.5, 0.62]], '#eef2f5', null), 13, 5.4, T.x1 - 7.6, T.h - 4.2, T.z0 - 0.18, Math.PI, 'att towers name', { clear: true, at: stage('named', true) }); }
+    { const T = A.towers[1]; named = sheet(wordsTex([['AT&T', 0.5, 0.62]], '#eef2f5', null), 13, 5.4, T.x1 - 7.6, T.h - 4.2, T.z0 - 0.18, Math.PI, 'att towers name', { clear: true, at: stage('named', true) }).material; named.emissiveMap = named.map; named.emissive.set('#46c6ff'); named.emissiveIntensity = 0; }
     for (const [x, z] of D.lamps) { G.post(x, z, 0.07, 0.05, 0, 4.0, C('#3a3f43'), 8); }
     for (const [x, z] of D.racks) for (let k = 0; k < 5; k++) { const q = z + k * 0.75; for (const u of [-0.35, 0.35]) G.box(x + u - 0.025, 0, q - 0.025, x + u + 0.025, 0.85, q + 0.025, C('#c8332b')); G.box(x - 0.375, 0.8, q - 0.025, x + 0.375, 0.85, q + 0.025, C('#c8332b')); }
     { const [x, z] = D.panel, B = ['#e2873a', '#2f74b5', '#efe7d2', '#3b8f7a', '#d9493a'].map(C); for (let k = 0; k < 5; k++) G.box(x - 0.06, 0.5 + k * 0.62, z - 1.3, x + 0.06, 0.5 + (k + 1) * 0.62, z + 1.3, B[k]); }   // (a picture panel by the corner of the tower's foot: only its colours in bands)
@@ -118,7 +118,7 @@ export function buildAtt({ scene }) {
       for (const { id, g } of Object.values(parts)) g.visible = !!on[id];
       footM.color.set(on.done ? P.done.foot : P.site.foot);
     },
-    setHour(id) { const n = id === 'toi'; glassM.emissiveIntensity = n ? 0.8 : 0; lampM.emissiveIntensity = n ? 1.8 : 0; },
+    setHour(id) { const n = id === 'toi'; named.emissiveIntensity = n ? 2.2 : 0; lampM.emissiveIntensity = n ? 1.8 : 0; },
     /** for the checks: what of the ground before the towers is shown */
     shown: () => [...new Set(Object.values(parts).filter(p => p.g.visible).map(p => p.id))].join(' '), towers: A.towers,
   };

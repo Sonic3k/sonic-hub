@@ -20,6 +20,7 @@ import { buildGarage, walkFloor } from './garage.js';
 import { buildAnza } from './anza.js';
 import { buildGardenaStreets } from './gardena-streets.js';
 import { buildAtt } from './att.js';
+import { buildImperial } from './imperial.js';
 import { buildAmie, amieFloor } from './amie.js';
 import { buildEdge } from './edge.js';
 import EDGE from './edge.json';
@@ -98,6 +99,8 @@ export default {
     /* the two dark towers of the campus on Imperial Highway: their glass, their feet, the ground before them as it was on
        the date shown (a building site to the spring of 2020, finished after): the towers from afar, the rest from within 420 m */
     { id: 'att-imperial', at: [790, -840], reach: 1400, stands: true, build: o => buildAtt(o), near: { at: [790, -850], reach: 420, far: /^att towers/ } },
+    /* the same campus and its neighbours as the freeway sees them: the floors' pale lines, the names on the roofs' edges, the windows lit after dark, the red lamps (29/12/2022, from the I-105) */
+    { id: 'imperial-row', at: [880, -840], reach: 1700, build: o => buildImperial(o) },
     /* the row of places to eat on N Douglas St where he ate in the court behind its hedges (27 and 29/4/2021): its ground, walls and
        trees from afar, the tables, the umbrellas, the lamps' glass and the stalls' paint only from within 260 m; he can walk there */
     { id: 'douglas-831', name: '831 N Douglas', at: [1035, -515], reach: 1100, build: o => buildEdge(o), walk: { area: EDGE.walk.area, floor: () => EDGE.paving.y },

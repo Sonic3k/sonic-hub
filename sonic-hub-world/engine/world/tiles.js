@@ -9,6 +9,7 @@ export { carShape } from './plaincar.js';           // (Cebu's far cars)
 import { plantMaterial, plantTime, treeUnit, treeFarUnit, palmHead, TREE_KINDS, TREE_BLOB, TREE_FAR, PALM_KINDS } from '../plants.js';
 import { makeBuilder } from './tilework.js';
 import { makeSolids } from './solids.js';
+import { drawSign, steel, faceOf } from './gantry.js';
 
 const T = 500;
 // the signals' timing is a module of its own (signals.js: no three.js), so that the car's driving (drive.js) runs off the
@@ -332,17 +333,31 @@ export function setupTiles(scene, o) {
       y += h / 2;
     }
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const f = { mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 }), w: hM * W / H, h: hM, refs: 1, bytes: Math.round(W * H * 4 * 4 / 3) }; FACES.set(key, f); faceBytes += f.bytes; return f;
+    const f = { mat: faceMat(tex), w: hM * W / H, h: hM, refs: 1, bytes: Math.round(W * H * 4 * 4 / 3) }; FACES.set(key, f); faceBytes += f.bytes; return f;
   }
   /* one face per distinct words and size, shared by every sign that shows them; each tile holds the faces its signs took
      (t.faces), and when its last tile goes a face is let go — its texture and material disposed (a telephone's memory) */
   let taking = null, faceBytes = 0;
+  /* (after dark a sign over a freeway stands lit: by the lamps under it, and by the light the cars send at it, which it sends back) */
+  const LIT = 0.95, faceMat = map => new THREE.MeshStandardMaterial({ map, roughness: 0.55, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: night ? LIT : 0 });
   function letFacesGo(keys) {
     for (const key of keys || []) { const f = FACES.get(key); if (!f || --f.refs > 0) continue; f.mat.map.dispose(); f.mat.dispose(); FACES.delete(key); faceBytes -= f.bytes; }
   }
   const SIGN_BACK = new THREE.MeshStandardMaterial({ color: '#8b8e90', roughness: 0.6, metalness: 0.3 }), GREEN = '#0b6b3a', WHITE = '#f4f4f0', BLACK = '#121212';
+  /** (a sign as somebody saw it: gantry.js) one face for each, held like the others and let go with its tile */
+  function seenFace(spec, kind) {
+    const key = JSON.stringify([kind, spec.p, spec.w || 0, spec.h, spec.ground || '']); if (taking) taking.push(key); if (FACES.has(key)) { const f = FACES.get(key); f.refs++; return f; }
+    const { canvas, w, h } = drawSign(spec, kind), tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const f = { mat: faceMat(tex), w, h, refs: 1, bytes: Math.round(canvas.width * canvas.height * 4 * 4 / 3) }; FACES.set(key, f); faceBytes += f.bytes; return f;
+  }
+  function seenSign(grp, [kind, cx, cz, hc, ad, , spec]) {
+    const a = ad / 10 * Math.PI / 180, yaw = Math.atan2(-Math.cos(a), -Math.sin(a)), put = (m, name) => { m.name = name; m.matrixAutoUpdate = false; m.updateMatrix(); grp.add(m); };   // (its z looks at the traffic that comes)
+    const S = new THREE.Mesh(steel(spec, kind), SIGN_BACK); S.position.set(cx / 100, hc / 100, cz / 100); S.rotation.y = yaw; S.castShadow = true; put(S, 'freeway sign');
+    const F = new THREE.Mesh(faceOf(spec, kind), seenFace(spec, kind).mat); F.position.copy(S.position); F.rotation.y = yaw; put(F, 'freeway sign face');
+  }
   function freewaySigns(grp, fs) {
     for (const s of fs) {
+      if (s[0] >= 3) { seenSign(grp, s); continue; }
       const [kind, cx, cz, hc, ad, armc] = s, W_ = s.slice(6), x = cx / 100, z = cz / 100, h = hc / 100, a = ad / 10 * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
       const box = (px, py, pz, sx, sy, sz, rot) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), SIGN_BACK); m.position.set(px, py, pz); m.rotation.set(0, rot, 0); m.castShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); m.name = 'freeway sign'; grp.add(m); };
       const face = (f, px, py, pz, d = 0.1) => {                                     // facing the traffic that comes (−travel), d in front of its post or arm, its back grey
@@ -503,7 +518,7 @@ export function setupTiles(scene, o) {
     },
     /** the date shown: the squares held on which other layers hold then are built anew */
     setWhen(d) { const was = when; when = d; if (LY && was !== d) for (const key of LY.keys) if (tiles.has(key) && LY.say(key, was) !== LY.say(key, d)) renew(key); },
-    setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const t of tiles.values()) { if (t.glow) t.glow.visible = v; if (t.shops) t.shops.visible = v; } },
+    setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const f of FACES.values()) f.mat.emissiveIntensity = v ? LIT : 0; for (const t of tiles.values()) { if (t.glow) t.glow.visible = v; if (t.shops) t.shops.visible = v; } },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
     materials: M, root, solids, treeShape: unitOf, fleet,
