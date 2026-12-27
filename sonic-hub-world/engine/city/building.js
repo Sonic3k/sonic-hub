@@ -25,9 +25,11 @@
      ways       (w, T) → a way of the city's as it is laid beside it, or null (engine/city/city.js, give)
      cells      metres: the widest of its shapes are cut into squares this wide, drawn only where he looks (72 unless said)
      net        the file of its walk net under world/<region>/b/ (engine/city/walknet.js), whose layers bear the names of the sets; box: [x0, z0, x1, z1] round it
-     plants     a file of trees that stand on its ground, [x, z, kind, height, dice, sky, sun, lamps] each, drawn as the city's own are (engine/city/things.js)
+     plants     a file of trees that stand on its ground, [x, z, kind, height, dice, sky, sun, lamps] each, drawn as the city's own are (engine/city/things.js); or (date) → rows of five,
+                [x, z, kind, height, dice], whose light the city works out itself: another list, another time (the same time: the same list, not a copy)
+     solid      (date) → [{ ring, h }]: how high what stands on it is, for the light and the shade of the streets beside it (left out: they lie as if its plot were bare). As with `plants`: the same time, the same list
      tints      [{ set, mat, in?, at: [[date, '#colour'], …] }]: a colour that changed (a roof laid anew), from each date on; in(x, z): only what of that material lies there
-     open       which of the rooms its light knows lie under trees, half in the sun: there the eye opens less toward the sun, more in the shade
+     open       which of the rooms its light knows lie under trees, half in the sun: there the eye opens less toward the sun, more in the shade (a room in pieces, 'yard.0.1': its name without them)
      soil       what time and weather did to its ground, its roofs and its old stone: grass worn and dry in places, fallen leaves, moss, lichen (engine/ground.js)
      shut       [ring, …]: pieces of its ground where nobody goes though no house stands there (steps behind a railing, a garden inside its fence)
      within     (x, z) → does what its light says of an eye hold there (left out: anywhere its boxes reach)
@@ -67,6 +69,8 @@ const inTime = (q, d) => (!q.from || q.from <= d) && (!q.to || d <= q.to + '~');
 export function asSite(B, city, base) {
   const reach = B.reach || 260, from = base + (B.dir ?? 'b/'), sets_ = (B.glow || []).map(q => (typeof q === 'string' ? { set: q } : q)), last = { x: 0, y: 0, z: 0, off: 1e9 };
   let state = 'away', net = null, asked = null, live = false, on = false;
+  /** a spot of the region on the axes its sets lie on (stand) */
+  const onOwn = (x, z) => { if (!B.stand) return [x, z]; const a = x - B.stand.at[0], b = z - B.stand.at[2], c = Math.cos(B.stand.turn), s = Math.sin(B.stand.turn); return [a * c - b * s, a * s + b * c]; };
   /* does it show from where he is */
   const shows = () => !B.near || B.near(last);
   const nameAt = () => (B.nameAt ? B.nameAt(last.x, last.z, last.y) : B.name);
@@ -118,17 +122,22 @@ export function asSite(B, city, base) {
       async function fit() { fitting++; try { return await fit_(); } finally { if (!--fitting) leapt = false; } }
       async function fit_() {
         const n = ++turn, names = wanted(), fresh = names.filter(k => !sets.has(k)).map(k => [k, opened(k)]); await Promise.all(fresh.map(async ([k, s]) => { try { await s.built; await s.settled(); } catch (e) { console.warn('building', B.id + ':', k, e && e.message || e); } }));
+        for (let h = null; h !== hour && n === turn;) { h = hour; await Promise.all(fresh.map(([, s]) => s.setHour(h).catch(() => {}))); }      // (the hour may have turned while their light was on its way: they were not among `sets` yet, and so not told)
         if (n !== turn || state === 'away') { for (const [, s] of fresh) s.dispose(); return false; }
-        for (const [k, s] of [...sets]) if (!names.includes(k)) { sets.delete(k); s.dispose(); if (ponds.has(k)) { ponds.get(k).dispose(); ponds.delete(k); } } for (const [k, s] of fresh) { sets.set(k, s); obj.add(s.group); const w = still(s, { mirror: !!(B.mirror && B.mirror.test(k)), plain: on => { if (C) for (const t of C.things) if (t.plain) t.plain(on); }, hide: () => [...unseen(), ...sets_.filter(q => q.near && sets.has(q.set)).map(q => sets.get(q.set).group)] }); if (w) ponds.set(k, w); } if (net) net.setLayers(names); colour(); for (const s of sets.values()) s.group.visible = true; return true;
+        for (const [k, s] of [...sets]) if (!names.includes(k)) { sets.delete(k); s.dispose(); if (ponds.has(k)) { ponds.get(k).dispose(); ponds.delete(k); } } for (const [k, s] of fresh) { sets.set(k, s); obj.add(s.group); const w = still(s, { mirror: !!(B.mirror && B.mirror.test(k)), plain: on => { if (C) for (const t of C.things) if (t.plain) t.plain(on); }, hide: () => [...unseen(), ...sets_.filter(q => q.near && sets.has(q.set)).map(q => sets.get(q.set).group)] }); if (w) ponds.set(k, w); } if (net && net.setLayers(names) && state === 'here' && C) C.walk.turn++; colour(); for (const s of sets.values()) s.group.visible = true; return true;
       }
       /* where the city has not built its squares yet (the page opens here, or he is set down here) its plot is given away at once: the city's guess at a house is not made, to be taken down again a moment later, and the squares are made once.
          early: for which of its stages that has been done, while nothing of its own stands there yet: if it does not come after all, the city has its ground back */
       const forestall = (more, k) => { if (!obj && B.ring && (early !== null || C.unmade(B.ring)) && early !== k) { early = k; C.give(B.id, B.ring, more); } }, back = () => { if (early !== null) { early = null; C.give(B.id, null); } }, given = async (more, k) => { const was = early; early = null; if (was !== k) await C.give(B.id, B.ring, more); };
+      /** what the city is told of its plot, and what grows there, on the moment's day */
+      let mass = null, grown = null; const told = () => ({ ground: !!B.ground, bare: !!B.bare, ...(B.ways && { ways: B.ways }), ...(B.shut && { shut: B.shut }), ...(B.parked && { bikes: B.parked(date) }), ...(B.solid && { solid: mass = B.solid(date), stage: mass.map(q => q.h).join() }) });
+      const planted = more => { grown = typeof B.plants === 'function' ? B.plants(date) : base + 'b/' + B.plants; return C.plant(B.id, grown, more); };
+      const aged = () => { if (state !== 'here') return; if (B.solid && B.solid(date) !== mass) C.give(B.id, B.ring, told()); if (typeof B.plants === 'function' && B.plants(date) !== grown) planted(told()); };
       async function come() {
-        state = 'coming'; if (B.net) fetchNet(); C = C || await city(); if (state !== 'coming') return; let o; const more = { ground: !!B.ground, bare: !!B.bare, ...(B.ways && { ways: B.ways }), ...(B.shut && { shut: B.shut }), ...(B.parked && { bikes: B.parked(date) }) }; forestall(more, '');
+        state = 'coming'; if (B.net) fetchNet(); C = C || await city(); if (state !== 'coming') return; let o; const more = told(); forestall(more, '');
         if (B.glow) { o = obj = new THREE.Group(); if (B.stand) { o.position.set(...B.stand.at); o.rotation.y = B.stand.turn; } while (!await fit()) if (state !== 'coming') break; if (B.net) { await asked; if (net) net.setLayers(wanted()); } }
         else { o = await B.make({ THREE, city: C, hour }); await C.dress(o, B.ring); }
-        if (state !== 'coming') { gone(o); back(); return; } o.name = 'building ' + B.id; obj = o; if (B.setHour) B.setHour(hour, o); if (B.setYear && year != null) B.setYear(year, o); if (B.setWhen && date) B.setWhen(date, o, C); if (B.plants && C.plant) await C.plant(B.id, base + 'b/' + B.plants); if (B.guests) await C.invite(B.id, B.guests(date), false); await given(more, ''); if (B.parked) C.park(B.id, B.parked(date)); if (state !== 'coming') { if (B.guests) C.invite(B.id, null, false); C.give(B.id, null); if (C.plant) C.plant(B.id, null); gone(o); return; } scene.add(o); state = 'here'; live = true; o.visible = shows(); if (o.visible) standing.add(B.id);
+        if (state !== 'coming') { gone(o); back(); return; } o.name = 'building ' + B.id; obj = o; if (B.setHour) B.setHour(hour, o); if (B.setYear && year != null) B.setYear(year, o); if (B.setWhen && date) B.setWhen(date, o, C); if (B.plants && C.plant) await planted(more); if (B.guests) await C.invite(B.id, B.guests(date), false); await given(more, ''); if (B.parked) C.park(B.id, B.parked(date)); if (state !== 'coming') { if (B.guests) C.invite(B.id, null, false); C.give(B.id, null); if (C.plant) C.plant(B.id, null); gone(o); return; } scene.add(o); state = 'here'; live = true; o.visible = shows(); if (o.visible) standing.add(B.id);
         if (B.eye) lookers.set(B.id, (p, d) => { const s = [...sets.values()].find(q => q.eyes); return s ? B.eye(p, d, s.eyes) : null; });
       }
       /** the same for one that was another thing at another time (B.stage): what stands there on the day is made and set down, and what stood there before it goes only then. Of several asked for one after the other the last stays */
@@ -152,7 +161,7 @@ export function asSite(B, city, base) {
         setYear(y) { year = y; if (obj && B.setYear) B.setYear(y, obj); },
         setWhen(d) {
           date = d; block(); if (obj && B.setWhen) B.setWhen(d, obj, C); if (B.stage) { const s = B.stage(d); if (s !== stage) { stage = s; if (state === 'here' || state === 'coming') fetch_(); } return; }
-          if (state === 'here' && B.glow) fit(); else if (state === 'coming') turn++; if (state === 'here' && B.guests) C.invite(B.id, B.guests(d)); if (state === 'here' && B.parked) C.park(B.id, B.parked(d));
+          if (state === 'here' && B.glow) { fit(); aged(); } else if (state === 'coming') turn++; if (state === 'here' && B.guests) C.invite(B.id, B.guests(d)); if (state === 'here' && B.parked) C.park(B.id, B.parked(d));
         },
         animate(dt, clock, cam) {
           if (!cam) return; const far = Math.hypot(cam.position.x - last.x, cam.position.z - last.z); last.x = cam.position.x; last.y = cam.position.y; last.z = cam.position.z; const d = last.off = Math.hypot(cam.position.x - B.at[0], cam.position.z - B.at[1]); on = !!(B.walk && B.walk.area) && d < reach && B.walk.area.some(a => inPiece(a, last.x, last.z));
@@ -160,7 +169,7 @@ export function asSite(B, city, base) {
           if (nearer()) { due = true; leapt = far > 25; }
           if (d < reach && seen && state === 'away' && there()) fetch_(); else if ((d > reach + 120 || !there()) && (state === 'here' || state === 'coming')) go();
           if (state === 'here' && due && B.glow) { due = false; fit(); }
-          if (state === 'here' && seen) for (const q of sets_) if (q.upto && sets.has(q.set)) sets.get(q.set).upto(last.x, last.z, q.upto);
+          if (state === 'here' && seen) for (const q of sets_) if (q.upto && sets.has(q.set)) sets.get(q.set).upto(...onOwn(last.x, last.z), q.upto);
           if (state === 'here' && seen && B.rooms) { const show = B.rooms.seen(last), k = show.map(Number).join(''); for (const s of sets.values()) if (s.showing !== k) { s.rooms(show); s.showing = k; } }
           if (state === 'here' && seen) { if (B.gleam && renderer) returned(); for (const s of sets.values()) s.tick(dt); for (const w of ponds.values()) w.tick(dt); if (B.tick) B.tick(dt, clock, cam, obj); }
         },

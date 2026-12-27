@@ -133,6 +133,8 @@ export const farOff = p => !!(p && p.far);
 /** an inside that is entered by a page of its own, not by a door that builds it in the world (withBaked): his memories of the place lead straight there. A place with rooms he was in one after another: at an `hour` of
     the place's own clock (17.98 is 17:59) the one he was in by then, each from its `since` on ("17:50"); without an hour the first, which its door leads to */
 export const pageInside = (p, hour) => { const l = ((p && p.inside) || []).filter(i => i.page), by = i => { const [h, m] = i.since.split(':').map(Number); return h + m / 60 <= hour + 1e-6; }; return (hour != null && l.filter(i => !i.since || by(i)).pop()) || l[0] || null; };
+/** the spots of a place that are there on a date: most always are; one with `from` and `to` only then (a class-room of a school that was pulled down) */
+export const spotsAt = (p, when) => ((p && p.spots) || []).filter(s => !s.from || holds(s, when));
 /** a place one can stand at: built (level ≥ 1) with a spot */
 export const standable = p => p.level >= 1 && (p.spots || []).length > 0;
 

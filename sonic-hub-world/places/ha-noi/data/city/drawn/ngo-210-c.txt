@@ -1,0 +1,49 @@
+# Ngõ 210 Đội Cấn from its second bend south, past the gate of THCS Thống Nhất (s 38 to 46) and along the school's wall. Left is east, right west, where the school's own ground begins at s 31 (buildings/truong-thong-nhat)
+# Read off all-round pictures of 9 and 10/2018 at both ends of this stretch and before the gate, the map's outlines, the air of 2002. Seen: five metres of asphalt, a strip of drain slabs along the east side, the yellow house with mouldings and brown shutters at the corner of the side lane, the two-stemmed tree, the cables on the school's side.
+# The white house of six floors on the west side (s 8 to 19) went up after the pictures from the air of 2012; what stood there before, and all fronts before 2008, are guessed.
+lay alley 1:-2.6:3.2 8:-2.6:3.4 30:-2.6:3.4 100:-2.6:3.4
+lay road 3:-1.5:3.0 30:-1.5:3.2 100:-1.5:3.2
+way 4:-1.5:2.2 98:-1.5:2
+mouth left 34.4-37.2 to=9 r=.4 alley
+mouth left 61-63.6 to=7 r=.4 alley
+poles heavy 6.6:2.8 27:2.7 58.4:2.35 88:-2.1
+bikes 26-33 -2.3 80 step=.8 p=.8
+bikes 44-58 -2.2 8 step=2.7 p=.5
+
+side left 2.6
+wall 4.6-10.4 w_wall #a2988a @2.5 h=3.4
+10.4-15.4   0/4.4   #c3ab78 g_house+u_bare          -               t_hip   @2.8-8.4 r=clay
+15.4-20.2   1/7     #cdbf96 g_sheet+g_house         u_win           t_tin   @2.7-10
+20.2-24.8   1/7.4   #d3c18e g_folding               u_shut          t_hip   @2.7-10 r=clay b=none
+24.8-33.6   2/9.8   #dec67e g_cafe+g_cafe           u_shut+u_shut,u_shut+u_shut t_neo @3.2-11.6 2005- b=cafe
+24.8-33.6   1/7     #d2bf88 g_house+g_sheet         u_shut+u_win    t_hip   @3.2-11.6 -2004 r=clay
+38.4-43     2/9.4   #d9c58c g_sheet+g_house         u_cage,u_iron   t_tin   @2.8-17.8
+43-47.4     3/12.6  #d9d0b2 g_lattice               u_cage,u_balus,u_iron t_tin @2.7-17.7 2008- b=hair
+43-47.4     1/7     #d0c59f g_folding               u_balus         t_tin   @2.7-17.7 -2007 b=none
+47.4-51.6   2/10.4  #cfbd8b g_sheet                 u_cage,u_iron   t_tin   @2.7-17.6
+51.6-55.6   2/10.2  #c9cdcb g_roller                u_alu,u_balus   t_flat  @2.7-17.5 2008- b=none
+51.6-55.6   1/6.8   #c6c0aa g_sheet                 u_shut          t_hip   @2.7-17.5 -2007 r=clay
+55.6-60.8   1/6.4   #cfc29c g_house+g_gate          u_shut          t_hip   @2.7-17.4 r=clay
+63.8-72.2   1/7.2   #c9b88e g_house+g_sheet         u_win+u_balus   t_tin   @2.7-6.8
+wall 72.4-82.6 w_old #b9a474 @2.7
+gate 82.6-86 w_gate #a79c7e @2.7
+74-81.6     1/7     #b9beb6 g_house+g_house         u_win+u_shut    t_tin   @5.4-20
+83-90       3/12.2  #d2d5d2 g_house+g_sheet         u_win,u_balus,u_alu t_tin @5.6-20 2009-
+83-90       1/6.8   #c4bd9d g_house+g_house         u_shut          t_hip   @5.6-20 -2008 r=clay
+90.4-96     1/6.4   #cdc3a4 g_folding+g_house       u_win           t_tin   @2.7-7 b=none
+
+side right 3.4
+# closing the view from the first bend: a narrow house laid with small tiles of the colour of brick
+-1-7.6      4/15.8  #b8806f g_folding+g_house       u_tile+u_balus,u_balus+u_tile,u_cage+u_balus,u_win+u_tin t_tin @4.6-9 2006- b=none
+-1-7.6      1/7     #c9b48c g_house+g_house        u_shut          t_hip   @4.6-9 -2005 r=clay
+8-19.6      5/19.8  #e8e8e4 g_roller+g_roller+g_roller u_french     t_flat  @3.9-14.4 2014- b=none
+8-13.6      1/7.2   #cfc4a2 g_sheet+g_house         u_win           t_tin   @4.4-14 -2013
+13.6-19.6   1/6.8   #c4bda6 g_folding+g_house       u_shut          t_hip   @4.4-14 -2013 r=clay b=none
+wall 19.6-30.4 w_old #bd9550 @3.3
+tree 23.4 muong 8.4 @2.7
+tree 25.4 muong 7 @4.4
+thing pot1 40.4:-2.3:0 45.8:-2.3:0
+thing pot2 53:-2.3:0 57:-2.4:0
+thing tea 55:-1.9:270
+thing stool 54.4:-1.6:0 56:-1.5:0 55.6:-2.2:0
+thing cart 21:2.6:12

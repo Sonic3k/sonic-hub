@@ -48,11 +48,22 @@ for (const y of [1998, 2010, 2014]) {
   ok(`${y}: the communal house in the yard is open to him, the terrace behind the stair's head, a class-room under tin`, w.open === '111', w.open);
 }
 await page.close();
-/* by an address that says when, where and which spot: there he stands once the ground has come, on a floor over the street too */
-for (const [day, id] of [['1998-05-20', 'san-truong'], ['2014-03-01', 'tang-2'], ['2014-03-01', 'dau-ngo-294']]) {
-  const { foot } = JSON.parse(fs.readFileSync('atlas/atlas.json')).places.find(p => p.id === 'truong-nguyen-ba-ngoc').spots.find(s => s.id === id), { page: p2 } = await openPage(browser, { width: 1280, height: 720, mobile: false, place: 'ha-noi', query: `?at=${day}T09:00&to=truong-nguyen-ba-ngoc&spot=${id}` });
-  const r = await p2.evaluate(async () => { const W = window.__world, S = W.site('truong-nguyen-ba-ngoc'); for (let n = 0; n < 3000 && !(S.state === 'here' && W.foot() && W.foot().zone); n++) { W.step(0.04); await new Promise(q => setTimeout(q, 15)); } for (let i = 0; i < 20; i++) { W.step(0.04); await new Promise(q => setTimeout(q, 15)); } const f = W.foot() || {}; return { when: W.when(), zone: !!f.zone, x: f.x, z: f.z, feet: +(W.walker().feet + 13.4).toFixed(2) }; });
-  const off = Math.hypot(r.x - foot[0], r.z - foot[1]); ok(`${day}: an address puts him at its spot, ${id}`, r.when === day && r.zone && off < 0.3 && Math.abs(r.feet - (foot.length > 3 ? foot[3] + 13.4 : 0.1)) < 0.4, `${off.toFixed(2)} m off, feet ${r.feet} m over the street`); await p2.close();
+/* by an address that says when, where and which spot: there he stands once the ground has come, on a floor over the street too; one that is not there on that day (a class-room of the school that was pulled down) leads to the place's first */
+const NBN = 'truong-nguyen-ba-ngoc', TN = 'truong-thong-nhat';
+for (const [day, id, of, to = id] of [['1998-05-20', 'san-truong', NBN], ['2014-03-01', 'tang-2', NBN], ['2014-03-01', 'dau-ngo-294', NBN], ['2003-05-24', 'lop-hoc', TN], ['2003-05-24', 'san-khau', TN], ['2013-06-15', 'san-khau', TN], ['2013-06-15', 'lop-hoc', TN, 'cong-truong']]) {
+  const { foot } = JSON.parse(fs.readFileSync('atlas/atlas.json')).places.find(p => p.id === of).spots.find(s => s.id === to), { page: p2 } = await openPage(browser, { width: 1280, height: 720, mobile: false, place: 'ha-noi', query: `?at=${day}T09:00&to=${of}&spot=${id}` });
+  const r = await p2.evaluate(async of => { const W = window.__world, S = W.site(of); for (let n = 0; n < 3000 && !(S.state === 'here' && W.foot() && W.foot().zone); n++) { W.step(0.04); await new Promise(q => setTimeout(q, 15)); } for (let i = 0; i < 20; i++) { W.step(0.04); await new Promise(q => setTimeout(q, 15)); } const f = W.foot() || {}; return { when: W.when(), zone: !!f.zone, x: f.x, z: f.z, feet: +(W.walker().feet + 13.4).toFixed(2) }; }, of);
+  const off = Math.hypot(r.x - foot[0], r.z - foot[1]); ok(`${day}: an address puts him at its spot, ${id}${to === id ? '' : ` (not there then: ${to})`}`, r.when === day && r.zone && off < 0.3 && Math.abs(r.feet - (foot.length > 3 ? foot[3] + 13.4 : 0.1)) < 0.4, `${off.toFixed(2)} m off, feet ${r.feet} m over the street`); await p2.close();
+}
+/* he sits in a class-room of the old school when the year turns: a deeper house without a way in stands there now, and he stands in its gallery, free to go */
+{
+  const { page: p3 } = await openPage(browser, { width: 1280, height: 720, mobile: false, place: 'ha-noi', query: `?at=2003-05-24T09:00&to=${TN}&spot=lop-hoc` });
+  const r = await p3.evaluate(async of => {
+    const W = window.__world, S = W.site(of), k = W.walker(), there = async () => { for (let n = 0; n < 3000; n++) { W.step(0.04); const C = W.site('pho').city, q = k.at(); if (n > 20 && S.state === 'here' && C && C.settled(q[0], q[2], 120) && !W.sites().some(q => q.live && q.live.state === 'coming')) break; await new Promise(q => setTimeout(q, 15)); } for (let i = 0; i < 60; i++) { W.step(0.04); if (i % 5 === 0) await new Promise(q => setTimeout(q, 30)); } return { at: k.at(), name: document.getElementById('street').textContent }; };
+    const key = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true })), goes = () => { const a = k.at(); let far = 0; for (const h of [66, 156, 246, 336]) { k.setPose(a[0], a[1], a[2], h, 0); key('keydown'); for (let i = 0; i < 25; i++) W.step(0.04); key('keyup'); const b = k.at(); far = Math.max(far, Math.hypot(b[0] - a[0], b[2] - a[2])); } k.setPose(a[0], a[1], a[2], a[3], 0); return +far.toFixed(2); };
+    const a = await there(), free = goes(); W.setWhen('2013-06-15'); const b = await there(); return { then: a.name, free, now: b.name, off: +Math.hypot(b.at[0] - a.at[0], b.at[2] - a.at[2]).toFixed(1), free2: goes() };
+  }, TN);
+  ok('the year turns round him in a class-room that is pulled down: he stands beside, on ground he can walk on', /lớp học/.test(r.then) && r.free > 0.5 && !/lớp học/.test(r.now) && r.off > 3 && r.off < 6.5 && r.free2 > 0.8, JSON.stringify(r)); await p3.close();
 }
 const bad = logs.filter(l => !/GPU stall/.test(l)); ok('no error on the page', bad.length === 0, [...new Set(bad)].slice(0, 4).join(' | '));
 await browser.close(); console.log(results.every(Boolean) ? `all ${results.length} hold` : `${results.filter(v => !v).length} of ${results.length} FAIL`); process.exit(results.every(Boolean) ? 0 : 1);

@@ -317,8 +317,7 @@ keep 516.5-614
 652.8-665.3  3/15.9 #b8343c g_glass+g_glass+g_glass u_glass,u_board t_flat b=glass # phones; red, a black board from 9 to 15.5 m, stairs up to the door
 # a long wall of brick-red plaster with pillars, a spiked iron railing on it to 4 m, low red-tiled roofs behind; it ends at the side street in a lawn with three royal palms
 wall 665.3-734.5 w_wall  #bd705c h=3 @32.5
-# the wall goes round the corner and up along the side street, the lawn before it
-wall 734.5-779.5 w_wall #bd705c h=3 @32.5 turn=65
+# the wall goes round the corner and up along the side street, the lawn before it: ngo-294.txt
 672.8-676.3  0/2.4  #8fa3a0 g_booth               -             t_hip    @29.4-31.6 around r=tin # pale green sheet
 762-764.4    0/2.9  #d9c49a g_booth               -             t_hip    @6-8.4 around r=clay # a cream kiosk with louvres all round
 # the north side street's mouth, 744-757 at the kerb (a zebra crossing over it), then a square paved with grey six-sided tiles, 757-776

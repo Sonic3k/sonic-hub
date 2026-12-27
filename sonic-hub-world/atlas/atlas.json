@@ -1028,14 +1028,25 @@
     },
     {
       "id": "truong-thong-nhat", "region": "ha-noi", "name": "Trường THCS Thống Nhất", "short": "THCS Thống Nhất", "address": "42 ngõ 210 Đội Cấn, Ba Đình, Hà Nội",
-      "kind": "trường học", "level": 1, "site": null,
+      "kind": "trường học", "level": 2, "site": "truong-thong-nhat",
       "times": [
-        { "from": "2016-01", "to": "2016-01", "what": "trường cấp 2, về thăm lại" }
+        { "from": "2001", "to": "2005", "what": "học cấp 2: 7G, 8G, 9G", "guess": "2001 là năm trang ký ức của anh ghi cho cả cấp 2, ảnh lớp có từ lớp 7; ngày vào trường và ngày ra trường là đoán" }
+      ],
+      "stages": [
+        { "from": "2000", "to": "2006-06", "at": "2003-05-24", "what": "trường cũ: nhà hai tầng vôi vàng sau sân khấu, hai dãy phòng học một tầng mái bằng, sân lát gạch dưới phượng và bằng lăng, vườn cây ở phía tây" },
+        { "from": "2006-07", "to": "2018", "at": "2013-06-15", "what": "trường xây lại: dãy ba tầng và dãy hai tầng quanh sân, sân khấu dưới mái tôn; năm xây là đoán, giữa tháng 5/2005 và tháng 10/2008" }
       ],
       "spots": [
-        { "id": "cong-truong", "name": "trong ngõ 210, trước trường", "foot": [365.6, -152, 260], "car": null, "src": "in the middle of lane 210 (the walk net of the squares is open there), looking at the school, 330, -146, 36 m off" }
+        { "id": "cong-truong", "name": "trước cổng trường, trong ngõ 210", "foot": [354.6, -172.4, 246.5], "car": null, "src": "in the lane before the gate as it stood in his years (where it was then is guessed: buildings/truong-thong-nhat)" },
+        { "id": "san-khau", "name": "giữa sân, nhìn lên sân khấu", "foot": [329.6, -149.3, 65.7], "car": null, "src": "where the class pictures of 2002 to 2005 look from, a few steps back" },
+        { "id": "san-truong", "name": "cuối sân, dưới tán cây vườn", "foot": [320.6, -142.4, 59.7], "car": null, "src": "by the garden's edge, the whole yard before him" },
+        { "id": "hanh-lang", "name": "hành lang dãy phòng học phía bắc", "foot": [334.8, -167, 253.7], "car": null, "src": "on the gallery's edge; from 2006 on the gallery of the block of three floors runs in the same place" },
+        { "id": "lop-hoc", "name": "trong lớp học, dãy phía bắc", "foot": [320.2, -166.8, 280.7], "car": null, "from": "2000", "to": "2006-06", "src": "at the first desks, looking at the blackboard (the room as it is is guessed); only while the old row stood: the class-rooms of the later block are shut" },
+        { "id": "ngo-210", "name": "ngõ 210, sát tường trường", "foot": [351.8, -180.8, 152], "car": null, "src": "in the lane north of the gate, as an all-round picture of 9/2018 sees it" },
+        { "id": "dau-ngo-210", "name": "đầu ngõ 210, bên kia phố Đội Cấn", "foot": [355.8, -278.1, 153], "car": null, "src": "on the pavement across the street, looking into the lane" },
+        { "id": "cau-muong", "name": "cầu qua mương Kẻ Khế, lối tắt sang Núi Trúc – Kim Mã", "foot": [446.6, -99.2, 232], "car": null, "src": "on the bridge at the end of ngách 210/41, looking west along the canal (data/city/drawn/muong-ke-khe-b.txt)" }
       ],
-      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+      "src": "OpenStreetMap; the school before and after it was built anew: buildings/truong-thong-nhat, data/thong-nhat; the lanes to it and past it: data/city/drawn (ngo-210, ngach-210-41, muong-ke-khe, ngach-294-2, ngo-294); times: his class pictures of 2002 to 2005 and his own page of those years (the pictures dated 1/2016 there are the scans of them, not a visit)"
     },
     {
       "id": "truong-giang-vo", "region": "ha-noi", "name": "Trường THCS Giảng Võ", "short": "THCS Giảng Võ", "address": "1 Trần Huy Liệu, Ba Đình, Hà Nội",
@@ -1748,6 +1759,7 @@
       "id": "dai-su-quan-thuy-dien", "region": "ha-noi", "name": "Đại sứ quán Thuỵ Điển", "short": "ĐSQ Thuỵ Điển", "address": "2 Núi Trúc, góc Kim Mã, Ba Đình, Hà Nội",
       "kind": "đại sứ quán", "level": 1, "site": null,
       "spots": [
+        { "id": "cong-su-quan", "name": "trước cổng sứ quán, trong ngõ 294 Kim Mã", "foot": [507.4, 63.8, 42], "car": null, "src": "on the walk across the lane from the white gate and the guard's box, as an all-round picture of 6/2019 sees them (data/thong-nhat/make/sq.py)" },
         { "id": "goc-nui-truc", "name": "góc Núi Trúc, nhìn qua ngã tư sang sứ quán", "foot": [607.1, 100.5, 315], "car": null, "src": "on the walk of Phố Kim Mã, looking at 552, 45 (the map), 78 m off" },
         { "id": "dau-ngo-294", "name": "đầu ngõ 294 Kim Mã, trước tường sứ quán", "foot": [546.1, 82.7, 15], "car": null, "src": "on the walk of Ngõ 294 Phố Kim Mã, looking at 556, 46 (the map), 38 m off" }
       ],
