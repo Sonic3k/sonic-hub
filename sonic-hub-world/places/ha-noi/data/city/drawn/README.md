@@ -251,7 +251,7 @@ The school itself with its ground, and the embassy's gate, are buildings of thei
 
 The map draws the eastern end of Phố Vạn Phúc as a street along the canal's north bank. No picture has one: a path of trodden earth, from 2009 on here (`van-phuc.txt`, past s 606), green before.
 
-**Known and not made yet**: Phố Vạn Phúc itself, east of Vạn Bảo (s 290 to 606), is younger than his school years. On 30/3/2000 and 5/11/2002 the canal ran there too, open, 13 to 5 m left of the street's later line, a path of earth on its north bank, behind it green plots, ponds and two long white sheds (465 to 492), on its south bank a hall with a white roof
+**Known and not made yet**: Phố Vạn Phúc itself, east of Vạn Bảo (s 290 to 606), is younger than his school years. On 5/11/2002 (and on 30/3/2000 as far as that picture reaches, from s 505 east) the canal ran there too, open, 13 to 5 m left of the street's later line, a path of earth on its north bank, behind it green plots, ponds and two long white sheds (465 to 492), on its south bank a hall with a white roof
 (322 to 357), tennis courts and two football grounds of red earth (400 to 497); Vạn Bảo crossed it as a lane some six metres wide. On 13/10/2008 the broad street is there with its young trees and the whole north row. An old gazetteer has the street end after 200 m, at the Japanese embassy's side gate; the papers call it the first stage of the road from Liễu Giai to Núi Trúc
 (An ninh Thủ đô 18/5/2016), none says when it was opened. The page shows the street of 2017 in all years.
 
