@@ -89,8 +89,8 @@ export function makeBuilder() {
   const BOARD = ['#1f3a2e', '#2a2f45', '#5a2424', '#2b2b2b', '#efe8d6', '#3d4f5c'].map(hex), LETTER_LIGHT = hex('#f4f2ea'), LETTER_DARK = hex('#2a2a2a');
   /* plain capitals, no one's lettering, drawn in strokes: the lines a sign painter's brush takes, on a grid 4 wide and 6 high, y up (until the years' layers they were dots on a 5 × 7
      grid: a tower's name was made of half-metre squares); NARROW: the ones less than 4 wide */
-  const STROKE = Object.fromEntries("A:0,0 2,6 4,0;0.7,2.1 3.3,2.1|B:0,0 0,6 2.6,6 3.6,5.4 3.6,3.8 2.6,3.2 0,3.2;2.6,3.2 4,2.5 4,0.8 2.9,0 0,0|C:4,4.8 3.2,5.8 2,6 0.8,5.6 0,4.2 0,1.8 0.8,0.4 2,0 3.2,0.2 4,1.2|D:0,0 0,6 2,6 3.4,5.4 4,4.1 4,1.9 3.4,0.6 2,0 0,0|E:4,6 0,6 0,0 4,0;0,3.1 3.3,3.1|F:4,6 0,6 0,0;0,3.1 3.3,3.1|G:4,4.8 3.2,5.8 2,6 0.8,5.6 0,4.2 0,1.8 0.8,0.4 2,0 3.2,0.3 4,1.1 4,2.8 2.2,2.8|H:0,0 0,6;4,0 4,6;0,3 4,3|I:0,0 0,6|J:3.4,6 3.4,1.4 2.6,0.2 1.4,0 0.4,0.7 0.1,1.8|K:0,0 0,6;4,6 0,2.3;1.4,3.6 4,0|L:0,6 0,0 4,0|M:0,0 0,6 2,2.2 4,6 4,0|N:0,0 0,6 4,0 4,6|O:2,6 0.7,5.5 0,4.2 0,1.8 0.7,0.5 2,0 3.3,0.5 4,1.8 4,4.2 3.3,5.5 2,6|P:0,0 0,6 2.6,6 3.8,5.4 4,4.4 3.7,3.4 2.6,2.8 0,2.8|Q:2,6 0.7,5.5 0,4.2 0,1.8 0.7,0.5 2,0 3.3,0.5 4,1.8 4,4.2 3.3,5.5 2,6;2.5,1.5 4.1,-0.2|R:0,0 0,6 2.6,6 3.8,5.4 4,4.4 3.7,3.4 2.6,2.8 0,2.8;2.2,2.8 4,0|S:3.8,4.9 3,5.8 2,6 0.8,5.7 0.2,4.7 0.6,3.6 2,3.05 3.4,2.5 3.9,1.4 3.2,0.3 2,0 0.9,0.2 0.1,1.1|T:0,6 4,6;2,6 2,0|U:0,6 0,1.7 0.7,0.4 2,0 3.3,0.4 4,1.7 4,6|V:0,6 2,0 4,6|W:0,6 1.1,0 2,4 2.9,0 4,6|X:0,0 4,6;0,6 4,0|Y:0,6 2,3 4,6;2,3 2,0|Z:0,6 4,6 0,0 4,0|0:2,6 0.8,5.4 0.2,4 0.2,2 0.8,0.6 2,0 3.2,0.6 3.8,2 3.8,4 3.2,5.4 2,6|1:0.8,4.7 2.2,6 2.2,0|2:0.2,4.6 0.8,5.6 2,6 3.3,5.5 3.8,4.4 3.4,3.2 0,0 4,0|3:0.2,5.2 1.2,6 2.7,6 3.7,5.2 3.7,4 2.6,3.2 1.4,3.2;2.6,3.2 3.9,2.3 3.9,0.9 2.8,0 1.2,0 0.1,0.9|4:3,0 3,6 0,1.8 4,1.8|5:3.7,6 0.6,6 0.3,3.2 1.6,3.8 2.9,3.6 3.9,2.5 3.8,1.1 2.8,0.1 1.4,0 0.1,0.9|6:3.5,5.5 2.3,6 0.9,5.2 0.1,3.4 0.1,1.6 0.9,0.3 2.1,0 3.4,0.5 3.9,1.8 3.3,3.1 2.1,3.5 0.9,3 0.1,1.9|7:0,6 4,6 1.4,0|8:2,3.2 0.7,3.9 0.5,5 1.3,5.9 2.7,5.9 3.5,5 3.3,3.9 2,3.2 0.4,2.3 0.1,1.2 1,0.1 3,0.1 3.9,1.2 3.6,2.3 2,3.2|9:0.5,0.5 1.7,0 3.1,0.8 3.9,2.6 3.9,4.4 3.1,5.7 1.9,6 0.6,5.5 0.1,4.2 0.7,2.9 1.9,2.5 3.1,3 3.9,4.1|&:4,0 0.9,4.4 1.1,5.6 2,6 2.8,5.4 2.6,4.2 0.3,2.2 0.2,0.9 1.2,0 2.6,0.3 4,2.4|':0,6 0,4.7|-:0,3 2.2,3|.:0,0 0,0.1| :".split('|').map(g => [g[0], g.slice(2).split(';').map(l => l.split(' ').filter(Boolean).map(q => q.split(',').map(Number)))]));
-  const NARROW = { I: 0, ' ': 1.6, "'": 0, '.': 0, '-': 2.2, 1: 2.4 }, THICK = 0.95, APART = 1.15;
+  const STROKE = Object.fromEntries("A:0,0 2,6 4,0;0.7,2.1 3.3,2.1|B:0,0 0,6 2.6,6 3.6,5.4 3.6,3.8 2.6,3.2 0,3.2;2.6,3.2 4,2.5 4,0.8 2.9,0 0,0|C:4,4.8 3.2,5.8 2,6 0.8,5.6 0,4.2 0,1.8 0.8,0.4 2,0 3.2,0.2 4,1.2|D:0,0 0,6 2,6 3.4,5.4 4,4.1 4,1.9 3.4,0.6 2,0 0,0|E:4,6 0,6 0,0 4,0;0,3.1 3.3,3.1|F:4,6 0,6 0,0;0,3.1 3.3,3.1|G:4,4.8 3.2,5.8 2,6 0.8,5.6 0,4.2 0,1.8 0.8,0.4 2,0 3.2,0.3 4,1.1 4,2.8 2.2,2.8|H:0,0 0,6;4,0 4,6;0,3 4,3|I:0,0 0,6|J:3.4,6 3.4,1.4 2.6,0.2 1.4,0 0.4,0.7 0.1,1.8|K:0,0 0,6;4,6 0,2.3;1.4,3.6 4,0|L:0,6 0,0 4,0|M:0,0 0,6 2,2.2 4,6 4,0|N:0,0 0,6 4,0 4,6|O:2,6 0.7,5.5 0,4.2 0,1.8 0.7,0.5 2,0 3.3,0.5 4,1.8 4,4.2 3.3,5.5 2,6|P:0,0 0,6 2.6,6 3.8,5.4 4,4.4 3.7,3.4 2.6,2.8 0,2.8|Q:2,6 0.7,5.5 0,4.2 0,1.8 0.7,0.5 2,0 3.3,0.5 4,1.8 4,4.2 3.3,5.5 2,6;2.5,1.5 4.1,-0.2|R:0,0 0,6 2.6,6 3.8,5.4 4,4.4 3.7,3.4 2.6,2.8 0,2.8;2.2,2.8 4,0|S:3.8,4.9 3,5.8 2,6 0.8,5.7 0.2,4.7 0.6,3.6 2,3.05 3.4,2.5 3.9,1.4 3.2,0.3 2,0 0.9,0.2 0.1,1.1|T:0,6 4,6;2,6 2,0|U:0,6 0,1.7 0.7,0.4 2,0 3.3,0.4 4,1.7 4,6|V:0,6 2,0 4,6|W:0,6 1.1,0 2,4 2.9,0 4,6|X:0,0 4,6;0,6 4,0|Y:0,6 2,3 4,6;2,3 2,0|Z:0,6 4,6 0,0 4,0|0:2,6 0.8,5.4 0.2,4 0.2,2 0.8,0.6 2,0 3.2,0.6 3.8,2 3.8,4 3.2,5.4 2,6|1:0.8,4.7 2.2,6 2.2,0|2:0.2,4.6 0.8,5.6 2,6 3.3,5.5 3.8,4.4 3.4,3.2 0,0 4,0|3:0.2,5.2 1.2,6 2.7,6 3.7,5.2 3.7,4 2.6,3.2 1.4,3.2;2.6,3.2 3.9,2.3 3.9,0.9 2.8,0 1.2,0 0.1,0.9|4:3,0 3,6 0,1.8 4,1.8|5:3.7,6 0.6,6 0.3,3.2 1.6,3.8 2.9,3.6 3.9,2.5 3.8,1.1 2.8,0.1 1.4,0 0.1,0.9|6:3.5,5.5 2.3,6 0.9,5.2 0.1,3.4 0.1,1.6 0.9,0.3 2.1,0 3.4,0.5 3.9,1.8 3.3,3.1 2.1,3.5 0.9,3 0.1,1.9|7:0,6 4,6 1.4,0|8:2,3.2 0.7,3.9 0.5,5 1.3,5.9 2.7,5.9 3.5,5 3.3,3.9 2,3.2 0.4,2.3 0.1,1.2 1,0.1 3,0.1 3.9,1.2 3.6,2.3 2,3.2|9:0.5,0.5 1.7,0 3.1,0.8 3.9,2.6 3.9,4.4 3.1,5.7 1.9,6 0.6,5.5 0.1,4.2 0.7,2.9 1.9,2.5 3.1,3 3.9,4.1|&:4,0 0.9,4.4 1.1,5.6 2,6 2.8,5.4 2.6,4.2 0.3,2.2 0.2,0.9 1.2,0 2.6,0.3 4,2.4|':0,6 0,4.7|-:0,3 2.2,3|.:0,0 0,0.1|+:2,1.1 2,4.9;0.1,3 3.9,3|#:0.9,0 1.6,6;2.4,0 3.1,6;0,2 3.8,2;0.2,4 4,4|!:0,6 0,1.9;0,0 0,0.1|%:0.5,0 3.5,6;0,5.9 1.2,5.9 1.2,4.5 0,4.5 0,5.9;2.8,1.5 4,1.5 4,0.1 2.8,0.1 2.8,1.5|/:0,0 3,6| :".split('|').map(g => [g[0], g.slice(2).split(';').map(l => l.split(' ').filter(Boolean).map(q => q.split(',').map(Number)))]));
+  const NARROW = { I: 0, ' ': 1.6, "'": 0, '.': 0, '!': 0, '-': 2.2, '/': 3, 1: 2.4 }, THICK = 0.95, APART = 1.15;
 
 
   /* (A1) what stands in a walker's way: every box drawn between his shin and shoulder while KIND is set is noted here with
@@ -959,6 +959,8 @@ export function makeBuilder() {
       const fh = floors ? (FRONT9 ? g : (h - g) / floors) : 0;
       const rowG = pair * 2, rowU = pair * 2 + 1, vG0 = 1 - (rowG + 1) / ROWS + 0.002, vG1 = 1 - rowG / ROWS - 0.002, vU0 = 1 - (rowU + 1) / ROWS + 0.002, vU1 = 1 - rowU / ROWS - 0.002;
       let run = ((hh >>> 16) % 7) * S.bay;
+      /** does this wall look the way the building's front does (its front edge bx[5], the outline turning the positive way)? */
+      const onFront = (ax, az, bx, bz, L) => { const f = X[5]; if (!(f >= 0 && f < n)) return true; const g = (f + 1) % n, dx = P[2 * g] - P[2 * f], dz = P[2 * g + 1] - P[2 * f + 1], l = Math.hypot(dx, dz) || 1; return ((bx - ax) * dx + (bz - az) * dz) / (L * l) > 0.7; };
       const gTex = !FRONT9 && (kind === 0 || kind === 9 || kind === 14) && floors === 0 && h > S.g + 0.4 ? S.g : 0;   // (a one-storey home's wall above its door: plain wall, the sheet's ground row not stretched)
       const vP0 = vG1 - 0.004, vP1 = vG1 - 0.002;                                   // (a sliver of plain wall: the top of the ground row)
       const baseBand = FRONT9 && ((hh >>> 11) & 1), trimC = FRONT9 && X[15] >= 0 ? rgbLin(X[15]) : [[0.86, 0.85, 0.82], [0.12, 0.09, 0.07], [0.6, 0.55, 0.48]][(hh >>> 13) % 3];
@@ -990,6 +992,11 @@ export function makeBuilder() {
           continue;
         }
         if (gTex) { walls.wall(bx, bz, ax, az, 0, gTex, c, u1, u0, vG0, vG1); walls.wall(bx, bz, ax, az, gTex, g, c, u1, u0, vG1 - 0.004, vG1 - 0.002); }
+        else if (kind === 4 && X && X.length > 17 && (X[17] & 16777216) && (X[17] & 67108864) && !onFront(ax, az, bx, bz, L)) {   // (w28, a row's make 'house sides') a block of flats whose street front was seen part by part: its other walls have flats' windows, storey by storey
+          const lv = Math.max(1, X[4]), per = h / lv, vF = 1 - 24 / ROWS - 0.002, V = r => [1 - (r + 1) / ROWS + 0.002, 1 - r / ROWS - 0.002];
+          for (let f = 0; f < lv; f++) { const gt = Math.min(per, 3.1), [v0, v1] = V(f ? 25 : 24); walls.wall(bx, bz, ax, az, f * per, f * per + gt, c, u1, u0, v0, v1); if (per > gt + 0.02) walls.wall(bx, bz, ax, az, f * per + gt, (f + 1) * per, c, u1, u0, vF - 0.002, vF); }
+          continue;
+        }
         else if (kind === 4 && X && X.length > 17 && (X[17] & 16777216)) { const vF = 1 - (ROWOF[5] * 2 + 1) / ROWS; walls.wall(bx, bz, ax, az, 0, h, c.map(v => v * 1.12), u1, u0, vF - 0.004, vF - 0.002); continue; }   // (B2, a row's make 'flat wall') brick, block or a tilt-up's panels: a shed's walls plain, not ribbed metal — its doors and windows are the makes' alone
         else walls.wall(bx, bz, ax, az, 0, g, c, u1, u0, vG0, floors ? vG1 : vG0 + (vG1 - vG0) * Math.min(1, h / S.g));
         for (let f = 0; f < floors; f++) walls.wall(bx, bz, ax, az, g + f * fh, g + (f + 1) * fh, c, u1, u0, vU0, vU1);
@@ -1467,9 +1474,17 @@ export function makeBuilder() {
             quad2([P(j, hw, y0), P(j + 1, hw, y0), P(j + 1, hw, h), P(j, hw, h)], WC.map(c => c * sh)); quad2([P(j, hw * 0.35, y0 - 0.8), P(j + 1, hw * 0.35, y0 - 0.8), P(j + 1, hw, y0), P(j, hw, y0)], WC.map(c => c * 0.8));
             const wy = y0 + (h - y0) * 0.3, wt = h - 0.25, g = (a_, b_, q) => a_.map((c, i) => c + (b_[i] - c) * q), A = P(j, hw + 0.03, wy), B = P(j + 1, hw + 0.03, wy), D = P(j, hw + 0.03, wt), E = P(j + 1, hw + 0.03, wt); quad2([g(A, B, 0.16), g(A, B, 0.84), g(D, E, 0.84), g(D, E, 0.16)], GLASS);
             both([P(j, hw + 0.28, h - 0.05), P(j + 1, hw + 0.28, h - 0.05), [x, h + cone, z]], RC.map(c => c * sh)); }
-        } else {                                                                      // a LONG BALCONY: its floor at h, a solid parapet v[0] high, v[1] deep
-          const rl = (v[0] | 0) / 100, d = (v[1] | 0) / 100, WC = hex(v[2] || '#e9e9e4'); slab(-hw, hw, 0, d, h - 0.16, h, WC.map(c => c * 0.82)); slab(-hw, hw, d - 0.12, d, h - 0.2, h + rl, WC);
-          for (const e of [-1, 1]) slab(e * hw, e * (hw - 0.12), 0, d, h - 0.16, h + rl, WC.map(c => c * 0.95));
+        } else {                                                                      // a LONG BALCONY: its floor at h, a solid parapet v[0] high, v[1] deep; v[3] 'b': a railing of bars about a floor of the colour v[4]
+          const rl = (v[0] | 0) / 100, d = (v[1] | 0) / 100, WC = hex(v[2] || '#e9e9e4');
+          if (v[3] === 'b') {
+            const FC = hex(v[4] || '#d9d6cc'), rod = (s, o, y0, y1, c) => { const p = at(s, o), r = 0.014; for (const [dx, dz] of [[ux, uz], [fx, fz]]) quad2([[p[0] - dx * r, y0, p[1] - dz * r], [p[0] + dx * r, y0, p[1] + dz * r], [p[0] + dx * r, y1, p[1] + dz * r], [p[0] - dx * r, y1, p[1] - dz * r]], c); };
+            slab(-hw, hw, 0, d, h - 0.2, h, FC); slab(-hw, hw, d - 0.04, d, h + rl - 0.05, h + rl, WC); slab(-hw, hw, d - 0.035, d - 0.005, h + 0.08, h + 0.12, WC);
+            for (let q = 0, n = Math.max(1, Math.round(w / 0.16)); q <= n; q++) rod(-hw + 0.02 + (w - 0.04) * q / n, d - 0.02, h, h + rl, WC);
+            for (const e of [-1, 1]) { slab(e * hw, e * (hw - 0.04), 0, d, h + rl - 0.05, h + rl, WC); for (let q = 1, n = Math.max(2, Math.round(d / 0.2)); q < n; q++) rod(e * (hw - 0.02), d * q / n, h, h + rl, WC); }
+          } else {
+            slab(-hw, hw, 0, d, h - 0.16, h, WC.map(c => c * 0.82)); slab(-hw, hw, d - 0.12, d, h - 0.2, h + rl, WC);
+            for (const e of [-1, 1]) slab(e * hw, e * (hw - 0.12), 0, d, h - 0.16, h + rl, WC.map(c => c * 0.95));
+          }
         }
       }
       else if (k >= 31 && k <= 35) {                                                  // (i6: the places he ate and shopped at) a SHOP'S FRONT part by part, as SEEN (a row's `on_face`: frontage.py building_parts); at the face, `facing` out of it, w along it; the rest in txt, cm and #rrggbb ('-': none)
@@ -1556,7 +1571,7 @@ export function makeBuilder() {
         }
       }
       else if (k === 7) {                                                             // (run 5) a pole sign: a pale board on a pole, its name on both faces
-        const bh = q[8] ? q[8] / 100 : 1.4, BC = q[9] ? hex(q[9]) : C || SKCOL[5], ink = q[10] ? hex(q[10]) : LETTER_DARK; const pr = Math.min(0.5, Math.max(0.1, w * 0.036)); if (h - bh > 0.1) metal.box(x, z, side, pr, pr, 0, h - bh, METAL.post);   // (its board as high and in the colours it was seen in, where its row says)
+        const bh = q[8] ? q[8] / 100 : 1.4, BC = q[9] ? hex(q[9]) : C || SKCOL[5], ink = q[10] ? hex(q[10]) : LETTER_DARK; const pr = Math.min(0.5, Math.max(0.1, w * 0.036)); if (h - bh > (q[11] || 0) / 100 + 0.05) metal.box(x, z, side, pr, pr, (q[11] || 0) / 100, h - bh, METAL.post);   // (its board as high and in the colours it was seen in, where its row says)
         conc.box(x, z, side, w / 2, 0.12, Math.max(0, h - bh), h, BC); for (const sd of [1, -1]) { const lines_ = txt.split('|'); lines_.forEach((tl, i) => letters(tl, [x + fx * 0.13 * sd, z + fz * 0.13 * sd], [fx * sd, fz * sd], h - bh * (i + 0.5) / lines_.length, Math.min(q[8] ? 0.9 : 0.5, bh * 0.6 / lines_.length), w - 0.3, ink)); }
       }
       else if (k === 5) {                                                             // a name board on two posts: its plain colour, plain letters (one face, the street's; the back plain)

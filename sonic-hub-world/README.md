@@ -269,7 +269,10 @@ load, and what a frame may cost is checked.
       <venv>/bin/python -u world.py ../world osm/*.osm      # tiles, routes, index, places
       python3 wires.py ../world                             # then the power lines over the decks, as high as they must hang
       python3 signs.py ../world                             # the signs over the freeways that somebody saw, in place of the map's
+      <venv>/bin/python stations.py ../world                # the light railway's platforms over his streets
       <venv>/bin/python roadside.py ../world                # what stands beside the freeways: banks, sound walls, the trees that were read
+      <venv>/bin/python canopy.py ../world                  # the trees and shrubs along his streets, crown by crown
+      <venv>/bin/python cover.py ../world                   # what the ground beside his streets is covered with: asphalt, concrete, earth, lawn
       <venv>/bin/python walkzone.py osm/*.osm               # last the walk zone, read off those tiles (their fingerprint is in it)
 
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
@@ -280,6 +283,9 @@ load, and what a frame may cost is checked.
   all the lanes or held out by one pole, a pole in the median, a board on posts) and what in it is a guess. `data/signs.py` lays them into the tiles (kinds 3 and 4) and takes away the map's own (`instead`); `engine/world/gantry.js` draws
   them, plain letters, a route's number in a ring, no shields. By day they are lit by the sky, after dark by their lamps and the cars. `sign-checks.mjs` holds the rows to the tiles, the words to their panels, the poles off every route.
   A ramp's meter is a board with lamps (`m`, never lit: they work in the rush hours only), the line before it a row of `bars` (`fb` in the tiles).
+  The lights beside a freeway are rows of the same file (`lights` → `fl`: x, z, the road's height, the arm's way, the foot's height), where they were seen; where a freeway has none nobody saw one there. The yellow diamond at a merge is a sign
+  like the others (`dia`).
+- **The light railway's platforms** (`data/stations.json`, `data/stations.py` → `pf`): the five that stand over or beside his streets, a slab a metre over the rails, its roof as it was seen (a vault, a wing), posts under it. Plain names, no colours of a line.
 - **The power lines over a deck** (`data/wires.py`): a pole is as tall as its kind (`tilework.js` ARMS) and the ground is flat, so a line hung through a freeway on its viaduct, across his windscreen. Where a span crosses a road up on
   its deck its two poles are taller by what is missing for 8.5 m over the road (`pw` fifth number, `pl` eighth and ninth), and of steel when that is much.
 - **How high the freeways and their ramps lie** (`data/ground.py` → `data/deck_heights.json`): over the streets round them, measured — the U.S. Geological Survey's height model where a road lies on fill, in a cut or on the ground, Street View's
@@ -310,6 +316,13 @@ load, and what a frame may cost is checked.
 - **The streets' kerbs and lines** (`data/kerbs.py` → `data/kerbs_read.json`): where the kerbs of the two-way streets lie, the lines painted on the main ones and how many cars stand along their kerbs, read off the Geological Survey's aerial picture
   (0.6 m a point; its head says how). The bake draws a street's line onto the middle between its kerbs, as wide as it was read, and lays its strips on the lines (`streets.py` `fit_lanes`: a middle lane, a row of parked cars or none, each strip's
   width; `one_way_along`: the same along a street). What somebody measured by eye comes first (`world.py` WIDTHS, `kerb_widths.json`). Good to a metre or so; `KERBS_READ=0` in the environment bakes without it.
+- **The trees along his streets** (`data/canopy.py` → `data/canopy_seen.json.gz`): every crown within 90 m of the ways he drove, read off the Geological Survey's near-infrared aerial picture (what is green there and dark in red is a tree; a lawn is
+  green and pale), its middle and its width; off the lean of the tall ones and the shade to the north-west nothing is known, so a stem is good to a metre or two. They stand in place of the trees a rule had put there (`pc`: how many of a tile's `p`, just
+  before the last `pn`), but where a row names a tree itself, on a lane, in a house or in a place built by hand. What kind each is: what was seen from the street next to it (`canopy_kinds.json`), else a guess by the crown's width.
+- **What the ground beside his streets is covered with** (`data/cover.py` → `data/cover_seen.json.gz`): the asphalt of the yards and car parks the map does not draw, pale concrete, bare earth, read off the same picture (`ac`: how many at the end of a
+  tile's `a`). What a tree, a roof or a car covers is taken for what lies nearest beside it.
+- **A shop's sign says what somebody read on it.** The words come from Street View close up (15 to 40 degrees), never from the map's name nor from what the colours suggest: read from afar, a chocolate shop had been made an OPEN sign, a petrol
+  station the wrong company's. A board nobody could read stands without words; a day's advertisement, a price, a telephone number is not taken. Plain capitals in one plain colour, no logo (`tilework.js` STROKE, which has + # ! % / too).
 - **The row of towers on Imperial Highway** (`places/south-bay/imperial.js`, `imperial.json`): the floors' pale lines and the names of the towers by AT&T, the white building of the Los Angeles Times built by hand (the tiles' own block makes
   way for it: `layers.js` `times-by-hand`), and after dark the windows with a light on, row by row as many as his pictures of 29/12/2022 have. The names stand from 2019 on, the white building in every year.
 - **A route's line where the map's line is no lane** (`world.py` route, B1). At a split — a street parting into a pair of
@@ -358,7 +371,10 @@ load, and what a frame may cost is checked.
   over what is there where it is the brighter); which panes are dark and whether the light is warm or white is chance. `built`: a building the map does not have; `outline`: one whose
   walls stand elsewhere than the map's line, which often is its roof's; `gone`: one of the map's that is not there. All three are
   put right in the map's own ways before anything is made of them (`world.py`, `as_built`). A lawn the map lacks is a `built` row too
-  (`landuse=grass`). `node
+  (`landuse=grass`).
+  Rows of 27/12/2026 (the shops and the flats along Inglewood, W 190th, Anza, Manhattan Beach, Del Amo and Hawthorne, read off Street View picture by picture): what stands on a front is given in metres along it and up it, as measured in the
+  picture. `house sides` is for a house or a block of flats: its front is what the rows say, its other walls get plain windows, a floor's row each. A `long balcony` with `bars` has a rail of bars about its floor, else a parapet. A pole sign's
+  `foot` is where its pole begins, for one board that hangs over another on the same pole. A `closes` row with `line` and `behind` says what closes a front and what stands behind it, on a line given in the ground's own metres. `node
   places/south-bay/front-checks.mjs` holds the rows, the tiles and the way from his car to each door.
 - **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
   planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:

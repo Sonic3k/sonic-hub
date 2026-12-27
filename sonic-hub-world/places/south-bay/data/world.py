@@ -64,6 +64,11 @@ TILE (lengths in decimetres, local to the tile's north-west corner; angles in de
                                     2 right 3 left + through 4 through + right 5 the word STOP 6 left + right
                                     8 the yellow pad at a corner
   e  [[kind, height, halfwidth, x,z,…]]   decks in the air: 0 a track of the light rail 1 a road bridge
+  pn, pc                            how many trees at the end of `p` stand on the freeways' banks (roadside.py), and how many before those were
+                                    read off the aerial picture along his streets (canopy.py)
+  ac                                how many of the areas at the end of `a` are what that picture shows the ground covered with (cover.py)
+  fo [which f, from, to, …]         where one may go in and out of a freeway's carpool lane: the points of that deck between which its line is broken
+  fl, pf                            the lights beside a freeway (signs.py) · the light railway's platforms (stations.py)
   p  [[type, x, z, a, s]]           things: 0 tree (s: crown radius; a: its kind) 1 palm (s: height) 2 street light (a: the way
                                     its arm reaches) 4 stop sign (a: the way it faces) 5 a parked car (a: the way its
                                     nose points; s: which colour)

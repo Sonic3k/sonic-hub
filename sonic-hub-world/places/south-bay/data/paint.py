@@ -568,7 +568,7 @@ def loose_ends(D, terminals, paint, bits=True):
             # (only out to the description's end: beyond it the roads' own lines)
             while s <= C[-1]:
                 x, z = point_at(P, C, s); pt = SPoint(x, z)
-                hit = any(segs[m].distance(pt) < 0.5 for m in tree.query(pt.buffer(0.6)))
+                hit = tree is not None and any(segs[m].distance(pt) < 0.5 for m in tree.query(pt.buffer(0.6)))
                 if not hit: run_ += 0.5
                 else:
                     if run_ > 3.0: n += 2; at.append([round(x, 1), round(z, 1), round(run_, 1)])

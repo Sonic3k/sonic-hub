@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""What the ground beside the streets he drove is covered with, read off the aerial picture of the U.S. Geological Survey (NAIP, public domain, 2022): the asphalt of the yards and car parks the map does not draw, the pale concrete of drives and
+forecourts, bare earth, lawns. The map says a lot is `retail`; that its ground is asphalt from the walk to the door, or a lawn with a drive across it, only a picture says. Until now all of it was one colour a square, that of a yard.
+   · read <world>       after a bake, in the folder that keeps the pictures (canopy.py get: c_<i>_<j>.jpg near infrared, red, green; beside it, one folder up, kerbs.py's n_<i>_<j>.jpg red, green, blue): cover_seen.json.gz.
+                        Half a metre a point, smoothed over 0.6 m: green where the near infrared outweighs the red; else earth where red outweighs blue; else pale (concrete) or dark (asphalt). What a tree, a roof, a car or a shade covers is taken
+                        for what lies nearest beside it. Only within REACH of a route's line, off the roadways, walks, decks and car parks the tiles have, not in a place built by hand (zones), nor on the freeways' banks
+   · <world>            into the tiles (`a`: + `ac`, how many of them are these), any number of times"""
+import collections, gzip, json, math, os, sys
+T, HERE = 500, os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+REACH, PX, PAD = 55.0, 2.0, 12.0
+KIND = {'asphalt': 0, 'concrete': 7 + 32, 'earth': 3, 'lawn': 1}                 # (tilework.js AREA; + 32: laid over what lies round it)
+LEAST = {'asphalt': 60.0, 'concrete': 24.0, 'earth': 120.0, 'lawn': 60.0}        # m²
+
+def masks(world, i, j, tiles, zones, far, banks):
+    """→ (where something may be laid, the buildings) over a square and PAD m round it"""
+    import cv2, numpy as np
+    n = int((T + 2 * PAD) * PX); no = np.zeros((n, n), np.uint8); house = np.zeros((n, n), np.uint8); S = 16
+    def P(q, a, b): return np.array([[int(((x + a * T + PAD) * PX) * S), int(((z + b * T + PAD) * PX) * S)] for x, z in q], np.int32)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            t = tiles.get((i + a, j + b))
+            if t is None: continue
+            for v in t.get('k', []):
+                m = (len(v) - 1) // 4; x = z = 0; A, B = [], []
+                for q in range(m): x += v[1 + 4 * q]; z += v[2 + 4 * q]; A.append((x / 100, z / 100)); B.append(((x + v[3 + 4 * q]) / 100, (z + v[4 + 4 * q]) / 100))
+                if v[0] in (7, 8, 9): continue
+                for q in range(m - 1): cv2.fillConvexPoly(no, P([A[q], B[q], B[q + 1], A[q + 1]], a, b), 1, shift=4)
+            for v in t.get('o', []) + [q for q in t.get('a', []) if q[0] & 15 not in (1,)]:
+                if len(v) >= 7: cv2.fillPoly(no, [P([(v[q] / 10, v[q + 1] / 10) for q in range(1, len(v) - 1, 2)], a, b)], 1, shift=4)
+            for v in t.get('c', []):
+                x = z = 0; Q = []
+                for q in range(1, len(v) - 1, 2): x += v[q]; z += v[q + 1]; Q.append((x / 100, z / 100))
+                if len(Q) >= 3: cv2.fillPoly(no, [P(Q, a, b)], 1, shift=4)
+            for v in t.get('r', []):
+                Q = [(v[q] / 10, v[q + 1] / 10) for q in range(2, len(v) - 1, 2)]
+                if len(Q) >= 2: cv2.polylines(no, [P(Q, a, b)], False, 1, max(1, int(2 * v[0] / 10 * PX)), shift=4)
+            for g in t.get('f', []):
+                Q = [(g[q] / 10, g[q + 1] / 10) for q in range(6, len(g) - 3, 4)]
+                if len(Q) >= 2: cv2.polylines(no, [P(Q, a, b)], False, 1, max(1, int((g[2] + g[3]) / 10 * PX)), shift=4)
+            for v in t.get('b', []):
+                if len(v) >= 8: cv2.fillPoly(house, [P([(v[q] / 10, v[q + 1] / 10) for q in range(2, len(v) - 1, 2)], a, b)], 1, shift=4)
+    no = cv2.erode(no, np.ones((3, 3), np.uint8))                                 # (what is laid runs half a metre in under the walks and the kerbs)
+    ok = np.zeros((n, n), np.uint8); c = int(5 * PX); x0, z0 = i * T - PAD, j * T - PAD
+    for a in range(int(x0 // 5), int((x0 + n / PX) // 5) + 1):
+        for b in range(int(z0 // 5), int((z0 + n / PX) // 5) + 1):
+            if (a, b) in far and (a // 2, b // 2) not in banks: u, v = int((a * 5 - x0) * PX), int((b * 5 - z0) * PX); ok[max(0, v):max(0, v + c), max(0, u):max(0, u + c)] = 1
+    for z in zones: cv2.fillPoly(ok, [np.array([[int((x - x0) * PX), int((y - z0) * PX)] for x, y in z], np.int32)], 0)
+    return (ok > 0) & (no == 0), house > 0
+
+def ground(i, j):
+    """what the picture shows there: 0 not known (a tree, a shade), 1 lawn, 2 earth, 3 concrete, 4 asphalt"""
+    import cv2, numpy as np, canopy as CN
+    N, R, G, have, pad = CN.bands(i, j, PAD); n = N.shape[0]; O = np.zeros((n, n, 3), np.uint8); w = int(T * PX); got = np.zeros((n, n), bool)
+    for a in (-1, 0, 1):
+        for b in (-1, 0, 1):
+            f = os.path.join('..', 'n_%d_%d.jpg' % (i + a, j + b))
+            if not os.path.exists(f) or (a or b) and not got.any() and False: continue
+            I = cv2.imread(f); I = cv2.resize(I, (w, w), interpolation=cv2.INTER_AREA); x0, y0 = int((a * T + PAD) * PX), int((b * T + PAD) * PX); xa, xb, ya, yb = max(0, x0), min(n, x0 + w), max(0, y0), min(n, y0 + w)
+            if xb > xa and yb > ya: O[ya:yb, xa:xb] = I[ya - y0:yb - y0, xa - x0:xb - x0]; got[ya:yb, xa:xb] = True
+    bl = lambda M, s: cv2.GaussianBlur(M.astype(np.float32), (0, 0), s * PX); nd = bl((N - R) / (N + R + 1), .6); red = bl(R, .6); B_, G_, R_ = (bl(O[..., q], .6) for q in range(3)); V = (B_ + G_ + R_) / 3
+    C = np.where(nd > .03, np.where(red < 112, 0, 1), np.where(V < 60, 0, np.where(R_ - B_ > 20, 2, np.where(V > 158, 3, 4)))).astype(np.uint8); C[~(have & got)] = 0
+    return C
+def nearest(C, known):
+    """the class of the nearest known point, everywhere"""
+    import cv2, numpy as np
+    _, L = cv2.distanceTransformWithLabels((~known).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); lut = np.zeros(L.max() + 1, np.uint8); lut[L[known]] = C[known]; return lut[L]
+def rings(M, least, eps=0.45):
+    """the outlines of a mask (points of the picture), each without holes: a hole is joined to the outline by a cut"""
+    import cv2, numpy as np
+    from shapely.geometry import Polygon, box
+    out = []; cs, h = cv2.findContours(M.astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
+    if h is None: return out
+    for k, c in enumerate(cs):
+        if h[0][k][3] >= 0 or cv2.contourArea(c) < least * PX * PX: continue
+        e = eps
+        while True:
+            q = cv2.approxPolyDP(c, e * PX, True)[:, 0]
+            if len(q) <= 180: break
+            e *= 1.4
+        if len(q) < 3: continue
+        g = Polygon(q).buffer(0); m = h[0][k][2]
+        while m >= 0:
+            if cv2.contourArea(cs[m]) >= 9 * PX * PX and len(cs[m]) >= 4: hq = cv2.approxPolyDP(cs[m], e * PX, True)[:, 0]; g = g.difference(Polygon(hq).buffer(0)) if len(hq) >= 3 else g
+            m = h[0][m][0]
+        todo = list(getattr(g, 'geoms', [g]))
+        while todo:                                                                # (an outline of the tiles has no holes: a piece with one is cut in two through it)
+            p = todo.pop()
+            if p.geom_type != 'Polygon' or p.area < 6 * PX * PX: continue
+            if p.interiors: x = Polygon(p.interiors[0]).centroid.x; x0, y0, x1, y1 = p.bounds; todo += [q for s in (box(x0 - 1, y0 - 1, x, y1 + 1), box(x, y0 - 1, x1 + 1, y1 + 1)) for q in getattr(p.intersection(s), 'geoms', [p.intersection(s)])]; continue
+            r = list(p.exterior.coords)[:-1]
+            if 3 <= len(r) <= 215: out.append(r)
+    return out
+def read(world):
+    import cv2, numpy as np, canopy as CN
+    tiles = {}
+    for f in os.listdir(os.path.join(world, 'tiles')): t = json.load(open(os.path.join(world, 'tiles', f))); t['a'] = t['a'][:len(t['a']) - t['ac']] if t.get('ac') else t.get('a', []); tiles[(t['i'], t['j'])] = t
+    zones = [[(z['ring'][q], z['ring'][q + 1]) for q in range(0, len(z['ring']) - 1, 2)] for z in json.load(open(os.path.join(world, 'zones.json')))]; far = CN.near(world, REACH); rs = os.path.join(HERE, 'roadside_seen.json'); banks = {tuple(c) for c in json.load(open(rs))['cells']} if os.path.exists(rs) else set()
+    out, A = [], collections.Counter()
+    for i, j in sorted(CN.squares(world)):
+        if (i, j) not in tiles or not os.path.exists('c_%d_%d.jpg' % (i, j)) or not os.path.exists(os.path.join('..', 'n_%d_%d.jpg' % (i, j))): A['squares left out'] += 1; continue
+        free, house = masks(world, i, j, tiles, zones, far, banks); C = ground(i, j); known = (C > 0) & ~house & free
+        if known.sum() < 200: continue
+        F = nearest(C, known); a = int(PAD * PX); w = int(T * PX); K = np.ones((3, 3), np.uint8); disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)); paved = tiles[(i, j)].get('g', 1) == 0
+        for c, name in ((4, 'asphalt'), (2, 'earth'), (3, 'concrete'), (1, 'lawn')):
+            if name == 'lawn' and not paved: continue                            # (the ground of a square of homes is a yard's already)
+            M = ((F == c) & free).astype(np.uint8); M = cv2.morphologyEx(M, cv2.MORPH_CLOSE, disc); M = cv2.morphologyEx(M, cv2.MORPH_OPEN, disc); M &= free.astype(np.uint8); M = M[a:a + w, a:a + w]
+            for r in rings(M, LEAST[name]): q = [v for x, z in r for v in (int(round(x / PX * 10)), int(round(z / PX * 10)))]; out.append([i, j, KIND[name]] + q); A[name] += 1; A['points'] += len(r)
+    J = {'note': 'what the ground beside the routes is covered with, read off the aerial picture (NAIP 2022, U.S. Geological Survey, public domain) by cover.py: [i, j, the tiles\' kind of area, x, z, … (dm in the square)]', 'areas': out}
+    with gzip.GzipFile(os.path.join(HERE, 'cover_seen.json.gz'), 'wb', mtime=0) as f: f.write(json.dumps(J, separators=(',', ':')).encode())
+    print(dict(A), os.path.getsize(os.path.join(HERE, 'cover_seen.json.gz')) // 1024, 'kB')
+def lay(world):
+    by = collections.defaultdict(list); J = json.loads(gzip.open(os.path.join(HERE, 'cover_seen.json.gz')).read()); size = {}; n = 0
+    for q in J['areas']: by[(q[0], q[1])].append(q[2:])
+    for f in sorted(os.listdir(os.path.join(world, 'tiles'))):
+        p = os.path.join(world, 'tiles', f); old = open(p).read(); t = json.loads(old); key = (t['i'], t['j']); a = t.get('a', []); k = t.pop('ac', 0); a = a[:len(a) - k] if k else a; new = by.get(key, [])
+        if new: t['a'] = a + new; t['ac'] = len(new)
+        elif a: t['a'] = a
+        else: t.pop('a', None)
+        head = ('v', 'i', 'j', 'g'); s = json.dumps({**{q: t[q] for q in head if q in t}, **{q: t[q] for q in sorted(t) if q not in head}}, separators=(',', ':')); size[key] = len(s)
+        if s != old: open(p, 'w').write(s); n += 1
+    ix = json.load(open(os.path.join(world, 'index.json')))
+    for q in ix['tiles']: q[2] = size.get((q[0], q[1]), q[2])
+    json.dump(ix, open(os.path.join(world, 'index.json'), 'w'), separators=(',', ':')); print(len(J['areas']), 'areas,', n, 'tiles written')
+
+if __name__ == '__main__':
+    if sys.argv[1] == 'read': read(sys.argv[2])
+    else: lay(sys.argv[1])
