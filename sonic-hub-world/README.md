@@ -267,11 +267,21 @@ load, and what a frame may cost is checked.
       python3 -m venv <venv> && <venv>/bin/python -m pip install -r requirements.txt
       python3 fetch.py                                      # the map: each box of blocks.txt not yet in osm/ (or put a kept copy of the 52 files there)
       <venv>/bin/python -u world.py ../world osm/*.osm      # tiles, routes, index, places
-      <venv>/bin/python walkzone.py osm/*.osm               # then the walk zone, read off those tiles
+      python3 wires.py ../world                             # then the power lines over the decks, as high as they must hang
+      python3 signs.py ../world                             # the signs over the freeways that somebody saw, in place of the map's
+      <venv>/bin/python walkzone.py osm/*.osm               # last the walk zone, read off those tiles (their fingerprint is in it)
 
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
   `../../esa-el-segundo-2015/streets.js` beside it. The map changes daily: a world is the same bytes only from the same files.
   A road the map calls a freeway's ramp, and is a street, is held to its class by a row in `road_class.json`.
+- **The signs over the freeways.** What the map alone gives (`fs` kinds 0–2: a FREEWAY ENTRANCE post, a panel put together from the ways' names) stands where nobody has looked. On his two ways between AT&T and Anza the signs
+  are those that stand there: `data/signs_seen.json`, a row each with its words where they stand on the panel, its place (solved on the aerial picture and in Street View), what it hangs from (a bent arm, an arch, a beam of thin steel over
+  all the lanes or held out by one pole, a pole in the median, a board on posts) and what in it is a guess. `data/signs.py` lays them into the tiles (kinds 3 and 4) and takes away the map's own (`instead`); `engine/world/gantry.js` draws
+  them, plain letters, a route's number in a ring, no shields. By day they are lit by the sky, after dark by their lamps and the cars. `sign-checks.mjs` holds the rows to the tiles, the words to their panels, the poles off every route.
+- **The power lines over a deck** (`data/wires.py`): a pole is as tall as its kind (`tilework.js` ARMS) and the ground is flat, so a line hung through a freeway on its viaduct, across his windscreen. Where a span crosses a road up on
+  its deck its two poles are taller by what is missing for 8.5 m over the road (`pw` fifth number, `pl` eighth and ninth), and of steel when that is much.
+- **The row of towers on Imperial Highway** (`places/south-bay/imperial.js`, `imperial.json`): the floors' pale lines and the names of the towers by AT&T, the white building of the Los Angeles Times built by hand (the tiles' own block makes
+  way for it: `layers.js` `times-by-hand`), and after dark the windows with a light on, row by row as many as his pictures of 29/12/2022 have. The names stand from 2019 on, the white building in every year.
 - **A route's line where the map's line is no lane** (`world.py` route, B1). At a split — a street parting into a pair of
   roadways, or a pair joining — the map draws both roadways to one point: `split_runs`/`unslant` take each as it lies further
   on and count its lanes from the street's middle (`index.json` `route_lines.splits`). A slip road is left for from the lane on
