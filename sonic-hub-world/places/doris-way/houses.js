@@ -12,11 +12,11 @@ export const OWN = {
   w2401: { wall: '#c9c6bd', roof: '#4d4742', gable: true, dark: 0.5 },                    // 1059 Avenue H: the garden of lights
   w2614: { whole: true },                                      // the flat-roofed one beside it
   w2553: { whole: true },                  // the grey one of two floors with the white stairs
-  D23011: { wall: '#ded8c8', tile: true, own: true }, D23017: { wall: '#b39a78', roof: '#6a5a4a', dark: 0.7 }, D23027: { wall: '#d8d2c2', roof: '#2f2c2b', own: true, eave: 2.72 }, D23033: { wall: '#a9aa9c', roof: '#2d2c2d', own: true, eave: 2.7 }, D23043: { wall: '#b9ab94', roof: '#4a4642', dark: 0.9 }, D23135: { wall: '#c9a678', tile: true, own: true }, D23131: { wall: '#d2ccbd', roof: '#6b6256' }, D23139: { wall: '#a3a4a6', roof: '#4a4a4c', own: true },
+  D23011: { whole: true }, D23017: { wall: '#b39a78', roof: '#6a5a4a', dark: 0.7 }, D23027: { wall: '#d8d2c2', roof: '#2f2c2b', own: true, eave: 2.72 }, D23033: { wall: '#a9aa9c', roof: '#2d2c2d', own: true, eave: 2.7 }, D23043: { wall: '#b9ab94', roof: '#4a4642', dark: 0.9 }, D23135: { wall: '#c9a678', tile: true, own: true }, D23131: { wall: '#d2ccbd', roof: '#6b6256' }, D23139: { wall: '#a3a4a6', roof: '#4a4a4c', own: true },
 };
 
 /** a hip roof on a box: eave height y, half as long, half as deep, its slope */
-function hip(S, [E, N, w, d, t], y, k, col, over = 0.5, mat = 'roof', gable = false) {
+export function hip(S, [E, N, w, d, t], y, k, col, over = 0.5, mat = 'roof', gable = false) {
   const a = t * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); let W = w / 2 + over, D = d / 2 + over, turn = false; if (D > W) { [W, D] = [D, W]; turn = true; }
   const P = (u, v, h) => { if (turn) [u, v] = [-v, u]; return [E + u * c - v * s, y + h, -(N + u * s + v * c)]; }, H = D * k, r = gable ? W : Math.max(0, W - D), o = { col, us: 1.6, vs: 1.6, cell: 1.4 }, q = S[mat];
   q.quad(P(-W, -D, 0), P(W, -D, 0), P(r, 0, H), P(-r, 0, H), o); q.quad(P(W, D, 0), P(-W, D, 0), P(-r, 0, H), P(r, 0, H), o);

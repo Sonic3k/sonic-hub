@@ -4,7 +4,7 @@ import { rng } from '../../engine/tex.js';
 import { lin } from '../../engine/coast.js';
 import { HOUSE, at, ground, street } from './plan.js';
 import { floorAt } from './land.js';
-import { fronts, pane, door, garage, wallOf, WARM } from './houses.js';
+import { fronts, hip, pane, door, garage, wallOf } from './houses.js';
 import * as K from './decor.js';
 
 const WHITE = lin('#dcd9d0'), BLACK = [0.012, 0.012, 0.014];
@@ -81,6 +81,9 @@ export function buildScenes({ S, lamps, dots, own }) {
   /* ── the white house at the lane (IMG_8308 to 8310) ── */
   function whiteHouse() {
     const h = HOUSE.D23011, wall = lin('#ded8c8'), dark = lin('#2a201a'), tile = lin('#a5583c'), g = xz(1957, 11445)[1], T = (x, z, y) => { const [E, N] = at(x, z); return [E, y, -N]; }, c = wallOf(at(1962.8, 11438.6), at(1960.7, 11446.9), g), e = wallOf(at(1960.7, 11446.9), at(1956.7, 11447.8), g), r = wallOf(at(1956.7, 11447.8), at(1951.9, 11447.8), g), f = wallOf(at(1970.6, 11438.5), at(1962.5, 11436.6), g);
+    const block = (P, y0, eave, k = 0.34, over = 0.5) => { const Q = P.map(p => at(...p)), n = 4; for (let i = 0; i < n; i++) { const v = wallOf(Q[i], Q[(i + 1) % n], g); quad('wall', v.put(0, y0), v.put(v.l, y0), v.put(v.l, eave), v.put(0, eave), { col: wall, us: 2, cell: 0.7 }); } const c0 = [0, 1].map(k2 => Q.reduce((a, q) => a + q[k2], 0) / 4), L = Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]), Wd = Math.hypot(Q[2][0] - Q[1][0], Q[2][1] - Q[1][1]); hip(S, [c0[0], c0[1], L, Wd, Math.atan2(Q[1][1] - Q[0][1], Q[1][0] - Q[0][0]) * 180 / Math.PI], g + eave, k, tile, over, 'tile'); };
+    block([[1960.7, 11454.5], [1968.3, 11456.3], [1970.6, 11438.5], [1962.6, 11436.7]], -0.6, 5.7); block([[1951.6, 11467.5], [1963.6, 11467.5], [1963.6, 11447.6], [1951.9, 11447.8]], -0.6, 3.3); block([[1951.6, 11468.5], [1963.4, 11468.5], [1963.4, 11457.5], [1951.6, 11457.5]], 3.0, 5.7);
+    { const v = wallOf(at(1962.6, 11446.4), at(1956.7, 11447.7), g); quad('wall', v.put(0, 2.6), v.put(v.l, 2.6), v.put(v.l, 3.3), v.put(0, 3.3), { col: wall, us: 2, cell: 0.6 }); }
     const arch = (w, u, W, y0, y1, m, o = {}, z = 0.02) => { const N = 14, P = [w.put(u, y0, z), w.put(u + W, y0, z)], rise = o.rise ?? W * 0.18; for (let i = 0; i <= N; i++) { const t = i / N; P.push(w.put(u + W - W * t, y1 - rise + rise * Math.sin(Math.PI * t), z)); } const T_ = []; for (let i = 1; i + 1 < P.length; i++) T_.push([0, i, i + 1]); S[m].poly(P, T_, [w.nx, 0, -w.ny], p => [Math.hypot(p[0] - P[0][0], p[2] - P[0][2]) / (o.us || 1), (p[1] - P[0][1]) / (o.vs || 1)], o.col || [1, 1, 1]); };
     /* the court's left side: the garage behind its arch */ arch(c, 2.0, 3.5, 0, 2.75, 'trim', { col: wall.map(v => v * 0.45), rise: 0.55 }, 0.015); arch(c, 2.12, 3.26, 0, 2.62, 'door', { col: dark.map(v => v * 1.7), us: 0.8, vs: 0.6, rise: 0.5 }, 0.03); for (let i = 0; i < 9; i++) { const a = Math.PI * (0.1 + 0.8 * i / 8); S.trim.bar(c.put(3.75, 2.02, 0.04), c.put(3.75 + Math.cos(a) * 1.35, 2.02 + Math.sin(a) * 0.5, 0.04), 0.025, 0.05, 4, { col: dark.map(v => v * 2.6) }); }
     for (const w of [c, e, r]) for (const y of [2.98, 3.08, 3.2]) S.trim.bar(w.put(0, y, 0.03), w.put(w.l, y, 0.03), 0.035, 0.035, 5, { col: wall, cell: 0.5 }); pane(S, c, 0.9, 4.0, 1.5, 1.35, { frame: BLACK, panes: 2, sash: false, lit: [0.18, 0.15, 0.10] }); pane(S, c, 5.4, 4.0, 1.5, 1.35, { frame: BLACK, panes: 2, sash: false, lit: [0.16, 0.13, 0.09] });

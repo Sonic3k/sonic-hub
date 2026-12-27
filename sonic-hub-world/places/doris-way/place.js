@@ -16,7 +16,7 @@ import { buildStreet } from './street.js';
 import { card, notes } from './cards.js';
 
 const shadow = { center: [0, 2, 0], left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 80, back: 40, follow: 8, bias: -0.0005, normalBias: 0.045 };
-export const LIGHT = { sun: [0.2, -1, 0.1], outdoor: true, shadow, lamps: {}, hours: { toi: { dir: [0.2, -1, 0.1], lamps: {}, lit: true, sky: { top: '#0b0d12', mid: '#1b1e24', horizon: '#3a3b3c', ground: '#0a0a0a', sun: '#000000', glow: '#000000', stars: 0, bands: 0 }, sun: ['#000000', 0], hemi: ['#5b616d', '#2f2a26', 0.55], room: ['#14161b', '#101113', '#090909', '#ffffff'], env: 0.12, exposure: 1.05, fog: ['#23262b', 60, 420] } } };
+export const LIGHT = { sun: [0.2, -1, 0.1], outdoor: true, shadow, lamps: {}, hours: { toi: { dir: [0.2, -1, 0.1], lamps: {}, lit: true, sky: { top: '#1c2027', mid: '#33373d', horizon: '#55565a', ground: '#0a0a0a', sun: '#000000', glow: '#000000', stars: 0, bands: 0 }, sun: ['#000000', 0], hemi: ['#6c7480', '#3a342e', 1.5], room: ['#14161b', '#101113', '#090909', '#ffffff'], env: 0.12, exposure: 1.05, fog: ['#23262b', 60, 420] } } };
 
 const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
 /** what each kind of face wears */
@@ -38,7 +38,7 @@ export default {
     const M = materials(), S = Object.fromEntries(Object.keys(M).map(k => [k, new Soup()])), lamps = [], dots = [], own = [], b = new Builder(shared), uPx = { value: 900 }, uMore = { value: 1 };
     buildLand(S); const sills = buildHouses(S, own); buildStreet({ S, scene, lamps, dots, sills }); const solids = buildScenes({ S, lamps, dots, own }); const light = lampsOf(lamps), trees = buildTrees(scene, light);
     let tris = 0; for (const k in S) if (!S[k].empty) { const g = S[k].geo(M[k].onBeforeCompile === THREE.Material.prototype.onBeforeCompile ? null : light), o = new THREE.Mesh(g, M[k]); o.name = k; scene.add(o); tris += g.index.count / 3; }
-    if (dots.length) scene.add(lights(dots, uPx, uMore, 'bulbs'));
+    if (dots.length) scene.add(lights(dots.map(d => [d[0], d[1], d[2], new THREE.Color(d[4], d[5], d[6]), d[3] * 2, d[7] * 1.6]), uPx, uMore, 'bulbs'));   // (kept as [x, y, z, half its width, its colour, how bright])
     for (const h of P.HOUSES) for (const [E, N, w, d, t] of h.boxes) if (P.street(E, N).s < 60) { const a = t * Math.PI / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), n = Math.max(1, Math.ceil(Math.max(w, d) / 2.2)); if (c > 0.985 || s > 0.985) { const X = (w * c + d * s) / 2, Z = (w * s + d * c) / 2; b.solid(E - X, -3, -N - Z, E + X, 9, -N + Z); } else for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { if (i && j && i < n && j < n) continue; const u = (i / n - 0.5) * (w - 0.8), v = (j / n - 0.5) * (d - 0.8), x = E + u * Math.cos(a) - v * Math.sin(a), y = N + u * Math.sin(a) + v * Math.cos(a); b.solid(x - 0.75, -3, -y - 0.75, x + 0.75, 9, -y + 0.75); } }
     for (const [E, N, r] of [...trees.stems, ...solids]) b.solid(E - r, -3, -N - r, E + r, 9, -N + r); b.build(scene);
     ctx.hot.push({ id: 'ra-ngoai', pos: [P.at(1806, 11424)[0], P.ground(...P.at(1806, 11424)) + 1.4, -P.at(1806, 11424)[1]], r: 0.5 });
