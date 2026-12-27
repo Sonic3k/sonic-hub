@@ -15,6 +15,7 @@ const line = L => L.map(p => at(...p)), clamp = (v, a = 0, b = 1) => Math.max(a,
 /** each: from kerb to kerb, its middle */
 export const STREETS = {
   chinh: { w: 11, line: line([[1700, 11406.5], [1760, 11411.5], [1812, 11416], [1850, 11419], [1890, 11421.5], [1930, 11423.8], [1955, 11425.6], [1975, 11428], [1990, 11431.5], [2003, 11436.5], [2015, 11443.5], [2027, 11453], [2037, 11464], [2045, 11476], [2051, 11490], [2056, 11507], [2059, 11525], [2060, 11545], [2059, 11562], [2055, 11578], [2048, 11594], [2038, 11609], [2026, 11622], [2012, 11633], [1997, 11640.5], [1982, 11645.5], [1968, 11649.5], [1957, 11655], [1950.5, 11667], [1947.5, 11684], [1947, 11712]]) },
+  khuyu: { w: 14, line: line([[1953.4, 11649.6], [1960, 11648.6]]) },   // (the bend's outer corner, wide as a turning place)
   sharynne: { w: 11, line: line([[1948.6, 11426], [1950.5, 11404], [1953, 11386], [1957, 11379], [1966, 11377], [2100, 11378]]) },
   massena: { w: 10, line: line([[1816.6, 11416.5], [1819, 11445], [1819.5, 11480], [1819, 11540]]) },
   reese: { w: 10, line: line([[2047, 11484], [2080, 11483.5], [2124, 11484]]) },
@@ -22,7 +23,7 @@ export const STREETS = {
   carolnam: { w: 9, line: line([[2076, 11587], [2084, 11606], [2094, 11630], [2108, 11664]]) },
 };
 /** the narrow lanes to the ball fields behind the houses, of old concrete */
-export const LANES = [[4.2, line([[1946.6, 11430], [1946.6, 11478]])], [4.0, line([[1961, 11640], [1959, 11625], [1956, 11604], [1955, 11590]])], [4.0, line([[2047, 11487], [2030, 11496], [2006, 11507]])], [4.4, line([[2050, 11591], [2030, 11581], [2003, 11567]])]];
+export const LANES = [[4.2, line([[1946.6, 11430], [1946.6, 11478]])], [4.2, line([[1966.8, 11647], [1965.6, 11640], [1963.4, 11631], [1960.4, 11620], [1958.2, 11610], [1955.5, 11590]])], [4.0, line([[2047, 11487], [2030, 11496], [2006, 11507]])], [4.4, line([[2050, 11591], [2030, 11581], [2003, 11567]])]];
 
 const pts = Object.values(STREETS).map(s => { const P = every(s.line, 3); let y = P.map(p => R.ground(p[0], p[1])); for (let k = 0; k < 3; k++) y = y.map((_, i) => { let a = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(y.length - 1, i + 2); j++) { a += y[j]; n++; } return a / n; }); return { hw: s.w / 2, P, y }; });
 /** how far outside the kerb of the nearest street a spot lies (below nought: on the roadway), the corners between two streets rounded, and how high that street's middle is there */
