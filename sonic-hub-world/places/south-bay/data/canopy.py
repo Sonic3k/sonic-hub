@@ -128,8 +128,10 @@ def lay(world):
         for b in t.get('bl', []):
             if b[0] % 16 in (4, 5) and len(b) >= 6: H.append(LineString([(ox + b[k] / 10, oz + b[k + 1] / 10) for k in range(2, len(b) - 1, 2)]))
     bt, ht = STRtree(B), STRtree(H) if H else None
+    from roadside import by_decks
+    deck = by_decks(tiles, 2.1)                                                    # (no trunk that would come up through a raised deck's barrier)
     def free(x, z):
-        if G.why(x, z, 0.25): return False
+        if G.why(x, z, 0.25) or deck(x, z): return False
         p = Point(x, z); return not any(B[q].distance(p) < 0.35 for q in bt.query(p.buffer(0.35)))
     new = collections.defaultdict(list); put = collections.defaultdict(list)
     for a, b, c, k in sorted(J['crowns'], key=lambda q: -q[2]):
