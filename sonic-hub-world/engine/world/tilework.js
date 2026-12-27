@@ -441,7 +441,7 @@ export function makeBuilder() {
     const noLanes = new Set(); { const q = t.fn || []; for (let k = 0; k + 1 < q.length; k += 2) noLanes.add(q[k] * 100000 + q[k + 1]); }   // (paint: segments whose lane lines lie on another road's lanes — a ramp's)
     const opening = new Set(); { const q = t.fo || []; for (let k = 0; k + 2 < q.length; k += 3) for (let i = q[k + 1]; i < q[k + 2]; i++) opening.add(q[k] * 100000 + i); }   // (where one goes in and out of a carpool lane: data/freeway.json `openings`)
     let fIndex = 0; const carpool = new Set(t.fh || []), noise = new Map(), steel = new Map();
-    { const q = t.sw || []; for (let k = 0; k + 5 < q.length; k += 6) for (let i = q[k + 1]; i < q[k + 2]; i++) noise.set(q[k] * 100000 + i * 4 + q[k + 3], [q[k + 4] / 10, q[k + 5]]); }   // (data/roadside.py: a wall against the noise on a deck's barrier, by its deck, segment and side: how high over the road, which blocks)
+    { const q = t.sw || []; for (let k = 0; k + 5 < q.length; k += 6) for (let i = q[k + 1]; i < q[k + 2]; i++) noise.set(q[k] * 100000 + i * 4 + q[k + 3], [q[k + 4] / 10, q[k + 5]]); }   // (data/roadside.py: a wall against the noise on a deck's barrier, by its deck, segment and side: how high over the road, which blocks; kind 3: no wall, the tube of an old bridge's rail)
     { const q = t.gr || []; for (let k = 0; k + 3 < q.length; k += 4) for (let i = q[k + 1]; i < q[k + 2]; i++) steel.set(q[k] * 100000 + i * 4 + (q[k + 3] & 3), q[k + 3] >> 2); }                                  // (… and where a bank has a guardrail of steel along its shoulder, not a barrier of concrete; its side + 4: nothing but a dike of asphalt)
     for (const f of t.f || []) {
       const kind = f[0], bridge = (f[1] & 1) === 1, asphalt = (f[1] & 2) === 2, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2, fi_ = fIndex++;
@@ -498,6 +498,12 @@ export function makeBuilder() {
           if (last) cap2([[tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux1, H[j] + 0.84, uz1], [tx1, H[j] + 0.84, tz1]], -ux, -uz, CONC.metal); }
         const ang = Math.atan2(Z[j] - Z[i], X[j] - X[i]);
         for (let c = Math.ceil(S[i] / 1.9) * 1.9; c < S[j]; c += 1.9) { const t = (c - S[i]) / ((S[j] - S[i]) || 1); conc.box(gx0 + (gx1 - gx0) * t + nx * 0.1, gz0 + (gz1 - gz0) * t + nz * 0.1, ang, 0.08, 0.08, H[i] + (H[j] - H[i]) * t, H[i] + (H[j] - H[i]) * t + 0.75, CONC.metal); }
+      };
+      // the outer rail of a bridge of about 1960 (a row of `sw` of kind 3): 0.69 m of concrete, and on it a tube of steel on short posts every 10 ft, its top 0.91 m over the road
+      const TUBE = 0.055, TUBED = hex('#b4b8b6'), tubeOn = (i, j, o, oj, pa, pb) => {
+        const [x0, z0] = at(i, o), [x1, z1] = at(j, oj), y0 = H[i] + pa + 0.165, y1 = H[j] + pb + 0.165, nx = RX[i], nz = RZ[i], P = (x, y, z, a) => [x + nx * Math.cos(a) * TUBE, y + Math.sin(a) * TUBE, z + nz * Math.cos(a) * TUBE];
+        for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3, b = a + Math.PI / 3, m = a + Math.PI / 6; quad(metal, P(x0, y0, z0, a), P(x1, y1, z1, a), P(x1, y1, z1, b), P(x0, y0, z0, b), nx * Math.cos(m), Math.sin(m), nz * Math.cos(m), TUBED); }
+        const ang = Math.atan2(z1 - z0, x1 - x0); for (let c = Math.ceil(S[i] / 3.05) * 3.05; c < S[j]; c += 3.05) { const t_ = (c - S[i]) / ((S[j] - S[i]) || 1), y = y0 + (y1 - y0) * t_; metal.box(x0 + (x1 - x0) * t_, z0 + (z1 - z0) * t_, ang, 0.06, 0.045, y - 0.18, y - 0.03, TUBED); }
       };
       // a wall of blocks against the noise, on the barrier along a deck's edge, from point i to point j (up: its top over the road; kind 0 brown, 1 sand): a pilaster every 5 m, a course of caps
       // (kind 2) a chain-link fence behind the barrier: posts every 3 m, a rail along their tops, its wires aslant both ways — a net of a hand's breadth for one of two inches: a finer one is finer than a pixel from the car
@@ -601,7 +607,7 @@ export function makeBuilder() {
               quad(conc, [mx, H[i] + pa, mz], [kx, H[j] + pb, kz], [kx, H[j] - 0.4, kz], [mx, H[i] - 0.4, mz], nx, 0, nz, CONC.rail);
               if (pa > 0.02 && steelAt(i - 1, bit)) cap2([[cx, H[i], cz], [mx, H[i], mz], [mx, H[i] + pa, mz], [ex_, H[i] + pa, ez_]], -ux, -uz, CONC.rail);
               if (pb > 0.02 && steelAt(j, bit)) cap2([[dx, H[j], dz], [kx, H[j], kz], [kx, H[j] + pb, kz], [gx_, H[j] + pb, gz_]], ux, uz, CONC.rail);
-              if (loud_) noiseWall(i, j, o, oj, s, loud_, !noise.has(fi_ * 100000 + (i - 1) * 4 + bit), !noise.has(fi_ * 100000 + j * 4 + bit));
+              if (loud_ && loud_[1] !== 3) noiseWall(i, j, o, oj, s, loud_, !noise.has(fi_ * 100000 + (i - 1) * 4 + bit), !noise.has(fi_ * 100000 + j * 4 + bit));
             }
             continue;
           }
@@ -621,9 +627,10 @@ export function makeBuilder() {
           // shoulder — (789, −927), 10 routes held in bake3)
           const sh = rail(i) ? s * 0.45 : 0;   // (round 7, freeway: a parapet too — one barrier, one place, no jog where a parapet meets a rail)
           const on = rail(i), [ax, az] = at(i, o + sh), [bx, bz] = at(j, oj + sh), [cx, cz] = at(i, o + sh - s * 0.45), [dx, dz] = at(j, oj + sh - s * 0.45), [ex, ez] = at(i, o + sh - s * 0.22), [gx, gz] = at(j, oj + sh - s * 0.22);
-          const nx = RX[i] * s, nz = RZ[i] * s;
-          const pa = ph(i), pb = ph(j);
-          { const loud_ = on && noise.get(fi_ * 100000 + i * 4 + bit); if (loud_) noiseWall(i, j, o, oj, s, loud_, !noise.has(fi_ * 100000 + (i - 1) * 4 + bit), !noise.has(fi_ * 100000 + j * 4 + bit)); }
+          const nx = RX[i] * s, nz = RZ[i] * s, loud_ = on && noise.get(fi_ * 100000 + i * 4 + bit), tube = !!loud_ && loud_[1] === 3;
+          const pa = ph(i) * (tube ? 0.8 : 1), pb = ph(j) * (tube ? 0.8 : 1);
+          if (tube && pa > 0.3 && pb > 0.3) tubeOn(i, j, o + sh - s * 0.225, oj + sh - s * 0.225, pa, pb);
+          if (loud_ && !tube) noiseWall(i, j, o, oj, s, loud_, !noise.has(fi_ * 100000 + (i - 1) * 4 + bit), !noise.has(fi_ * 100000 + j * 4 + bit));
           if (on && (pa > 0 || pb > 0)) {                                             // the parapet: a Caltrans concrete rail, 0.86 m
             quad(conc, [cx, H[i], cz], [dx, H[j], dz], [gx, H[j] + pb, gz], [ex, H[i] + pa, ez], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
             quad(conc, [ex, H[i] + pa, ez], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [ax, H[i] + pa, az], 0, 1, 0, CONC.rail);

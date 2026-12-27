@@ -56,6 +56,7 @@ LANE_MIN, POCKET_MIN = 3.05, 3.0                       # (round 7, oneway) the n
 SHORT = []                                             # (round 7, oneway) the roadways whose pockets lacked room: their shortfall and what was assumed (index.json street_audit)
 STRETCH_UNIT = False                                   # (round 7, oneway) lanes narrowed per stretch between crossings (True) or over the roadway's ways one into the next (False): True tried on the bench (b10) — crosswalks and lines off the paving at the crossings where the width changes, +15 / +12 on 46 spots; left off
 LEAD_MAX = float(__import__('os').environ.get('LEAD_MAX', '1.2'))                                         # (round 7, oneway) a line is led across no more than this (a bigger difference — a pocket's outer kerb pushed out by metres — is the shortfall the conductor is told of; leading it ran lines over corners and crosswalks: bench b11)
+LEAD_NEAR = 1.65                                         # (w28) m: a lane line goes on as the next way's nearest one, if that is no more than half a lane away
 SEEN_LEAD_MAX = 4.0                                     # (round 8, lines3) m: the most a line is led across where a seen pair's stretch ends (over the seen taper or 1:20, away from a crossing; GUESSED)
 POCKET_ADDED = __import__('os').environ.get('POCKET_ADDED', '1') == '1'    # (round 8, lines2) lanes a pair's roadway gains before a crossing are a pocket at the median (layout, SEEN.md H)
 TAPER_STEEP = float(__import__('os').environ.get('TAPER_STEEP', '0.2'))   # (round 8, lines2) the steepest a fitted taper may be (1:5; GUESSED)
@@ -212,7 +213,7 @@ def lines_along(S, near=700.0):
         at_ = lambda j: [(q[11][j], v) for q, v in A if j in q[11]]
         if not any(q[12] for q, _ in A) or any(not at_(j) for j in range(1, n)): out[w] = (P, None, (False, False)); continue
         T = [mid(at_(0)) if (p or rp) and at_(0) else r - (2.6 if p else 3.3 * rp)] + [mid(at_(j)) for j in range(1, n)] + [l]; ws = [u - v for u, v in zip(T, T[1:])][::-1] + [(r - T[0]) / (rp or 1)] * (rp or int(p))
-        ok = len(ws) == len(P) and all(v >= (2.0 if d == 'p' else 2.45) for v, (d, _) in zip(ws, P)) and max(ws) < 5.6; out[w] = (P, [round(v, 2) for v in ws], mk) if ok else (P, None, (False, False))
+        ok = len(ws) == len(P) and all(v >= (2.0 if d == 'p' else 2.45) for v, (d, _) in zip(ws, P)) and max(ws[:-1] or [0]) < 5.6 and ws[-1] < (7.0 if P[-1][0] != 'p' else 5.6); out[w] = (P, [round(v, 2) for v in ws], mk) if ok else (P, None, (False, False))
     return out
 
 def lane_edges(r):
@@ -1787,6 +1788,14 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         if not th: return None
         if LEAD_FROM == 'left': return (e[idx[lp]] + q.get('sh', 0.0), -(e[idx[lp + th - 1] + 1] - e[idx[lp]]) / th)   # (round 8, lines2: counted from the median — the left edge of its leftmost through lane; the width negative so that the one formula below counts rightward)
         return (e[idx[lp + th - 1] + 1] + q.get('sh', 0.0), (e[idx[lp + th - 1] + 1] - e[idx[lp]]) / th)
+    def twin1(r, A, o):
+        """(w28) the same of a one-way roadway whose lanes lie where they were read, each as wide as it is: the line of the next way o that goes on from the one A metres right of way r's line → its place, metres right of o's line, or None. The nearest one,
+        if this one is the nearest to it as well — not the one so many mean lanes from the outer through lane's edge: that left a step of up to half a metre at every other joint of Hawthorne Boulevard, and a lane's width where the outer lane goes on as
+        a strip for parked cars"""
+        er, eo = [v + r.get('sh', 0.0) for v in lane_edges(r)][1:-1], [v + o.get('sh', 0.0) for v in lane_edges(o)][1:-1]
+        if not er or not eo: return None
+        a = min(er, key=lambda v: abs(v - A)); b = min(eo, key=lambda v: abs(v - a))
+        return b if abs(a - A) <= 0.06 and abs(b - a) <= LEAD_NEAR and min(er, key=lambda v: abs(v - b)) == a else None
     def twin(r, off, o, sgn):
         """(w25) the line of the next way o of a two-way street that goes on from the line `off` of way r (sgn: −1 where o is drawn the other way round) → its place in o's own frame, or None. Counted from the kerbs in: the outermost lane's
         line goes on into the outermost lane's; where both have as many lanes, line for line"""
@@ -1825,6 +1834,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 ao = anchor(o)
                 if ar is None or ao is None: full = o.get('sh', 0.0) - r['sh']
                 else: full = (ao[0] - (ar[0] - A) / ar[1] * ao[1]) - A
+                tw_ = twin1(r, A, o) if ty != YEL else None
+                if tw_ is None and ty != YEL and (r.get('lws') or o.get('lws')): continue
+                if tw_ is not None:                                                # (w28: lanes as they were read, line for line)
+                    full = tw_ - A
+                    if 0.02 < abs(full) and not (bool(r.get('seen_pair')) != bool(o.get('seen_pair')) and not at_crossing(r['nd'][0 if e == 0 else -1])): dsh[e] = full / 2; tl[e] = min(L_, max(LEAD_MIN, LEAD_RATE * abs(full) / 2)); continue
                 if bool(r.get('seen_pair')) != bool(o.get('seen_pair')) and not at_crossing(r['nd'][0 if e == 0 else -1]):           # (round 8, lines3) where a seen pair's stretch ends: the seen way keeps its lines to the joint, the next way's lines are led to them over its taper (the seen taper or 1:20) — up to SEEN_LEAD_MAX
                     if r.get('seen_pair'): continue
                     if ar is not None and ao is not None:                          # (the seen lanes are of unequal widths: the line goes to the seen line counted from the through lanes' outer edge, not to a mean lane's place)

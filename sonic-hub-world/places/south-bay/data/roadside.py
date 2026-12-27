@@ -175,6 +175,17 @@ STEEL = [dict(box=(2340.0, 2420.0, 118.0, 172.0), way=(0, 1), src='seen: Street 
          dict(box=(2278.0, 2300.0, 1000.0, 1110.0), way=(0, -1), kind=0, src='seen: Street View on I-405 northbound at (2280, 1066), 4/2021: a W-beam guardrail between the freeway and the exit to El Segundo Boulevard, grass behind it'),
          dict(box=(2290.0, 2340.0, 500.0, 700.0), way=(0.18, -0.98), kind=0, src='seen: Street View on I-405 northbound at (2315, 621), 4/2021: a W-beam guardrail on wooden posts beside the ramp\'s bridge')]
 DIKES = [dict(box=(2150.0, 2420.0, 172.0, 2660.0), way=(0, 1), src='seen: Street View on I-405 southbound at z 499, 802, 1033 (4/2021), 1298, 1699, 2106 and 2502 (9/2021): no guardrail and no barrier, the asphalt of the shoulder ends at a low dike and the bank begins behind it, earth, dry grass, shrubs and trees (the steel guardrails of the pictures of 2025 came with the works since 2023); at z 2798 a barrier of concrete')]
+# the outer rail of the freeway's older bridges: concrete lower than elsewhere and a tube of steel on it (`sw`, kind 3), on the stretch drawn as a bridge
+TUBES = [dict(box=(2235.0, 2275.0, 2290.0, 2350.0), way=(0, 1), kind=0, src='seen: Street View on I-405 southbound at (2250, 2278), 9/2021: a tube on the barrier over Rosecrans Avenue'),
+         dict(box=(2275.0, 2305.0, 2290.0, 2355.0), way=(0, -1), kind=0, src='GUESSED: the other side of the same bridge'),
+         dict(box=(2560.0, 2630.0, 3080.0, 3145.0), way=(0.76, 0.65), kind=0, src='seen: Street View on I-405 southbound at (2566, 3077), 12/2022: the same over Marine Avenue'),
+         dict(box=(2630.0, 2715.0, 3095.0, 3170.0), way=(-0.76, -0.65), kind=0, src='GUESSED: the other side of the same bridge'),
+         dict(box=(3065.0, 3130.0, 3515.0, 3575.0), way=(0.73, 0.68), kind=0, src='seen from afar: Street View on I-405 southbound at (3083, 3520), 12/2022, over Inglewood Avenue'),
+         dict(box=(3080.0, 3155.0, 3480.0, 3550.0), way=(-0.73, -0.68), kind=0, src='GUESSED: the other side of the same bridge'),
+         dict(box=(3490.0, 3565.0, 3885.0, 3950.0), way=(0.76, 0.65), kind=0, src='seen: Street View on I-405 southbound at (3507, 3894), 4/2021: the same over Manhattan Beach Boulevard'),
+         dict(box=(3495.0, 3580.0, 3865.0, 3955.0), way=(-0.76, -0.65), kind=0, src='GUESSED: the other side of the same bridge'),
+         dict(box=(3790.0, 3995.0, 4095.0, 4305.0), way=(-0.76, -0.65), kind=0, src='seen: Street View on I-405 northbound at (3934, 4221), 3/2021: a tube on posts some 3 m apart over the barrier of the bridge over Hawthorne Boulevard, on either side of the freeway'),
+         dict(box=(3790.0, 3995.0, 4095.0, 4305.0), way=(0.76, 0.65), kind=0, src='the same view')]
 def shade(x, z):
     """whether what is dark there lies on the road's side of a wall that was seen, in its shade"""
     for w in WALLS:
@@ -194,7 +205,7 @@ def along(g, R, w):
         while e < n - 1 and on[e]: e += 1
         yield k, e, sum(math.hypot(R[m + 1][0] - R[m][0], R[m + 1][1] - R[m][1]) for m in range(k, e)); k = e
 def sides(tiles):
-    """the walls against the noise that stand on a deck's outer barrier (`sw`: which deck of `f`, from which of its points, to which, its side: 1 left | 2 right, how high over the road (dm), which blocks: 0 brown | 1 sand | 2 none, a fence of chain link) and the guardrails of steel that stand on a bank in the barrier's place (`gr`: deck, from, to, side; side + 4: only a dike of asphalt)"""
+    """the walls against the noise that stand on a deck's outer barrier (`sw`: which deck of `f`, from which of its points, to which, its side: 1 left | 2 right, how high over the road (dm), which blocks: 0 brown | 1 sand | 2 none, a fence of chain link | 3 none, a tube of steel on a low barrier) and the guardrails of steel that stand on a bank in the barrier's place (`gr`: deck, from, to, side; side + 4: only a dike of asphalt)"""
     A = collections.Counter()
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; sw, gr = [], []
@@ -205,6 +216,14 @@ def sides(tiles):
                 for k, e, m in along(g, R, w): sw += [fi, k, e, 2, w['top'], w['block']]; A['m of sound wall'] += m
             for w in FENCES:
                 for k, e, m in along(g, R, w): sw += [fi, k, e, w['side'], w['top'], w['block']]; A['m of fence on a barrier'] += m
+            for w in TUBES:
+                for k, e, m in along(g, R, w):
+                    a = k
+                    while a < e:
+                        if not R[a][5] & R[a + 1][5] & 32: a += 1; continue
+                        b = a
+                        while b < e and R[b][5] & R[b + 1][5] & 32: b += 1
+                        sw += [fi, a, b, 2, 9, 3]; A['m of tube on a bridge\'s barrier'] += sum(math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(R[a:b], R[a + 1:b + 1])); a = b
             for w in DIKES:
                 for k, e, m in along(g, R, w): gr += [fi, k, e, 6]; A['m of dike'] += m
             for w in STEEL:                                                       # (after the dikes: where both are said the guardrail stands)

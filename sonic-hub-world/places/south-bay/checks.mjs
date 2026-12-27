@@ -1676,7 +1676,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         for (const [i, end, j] of [[0, 'start', 1], [n - 1, 'end', n - 2]]) { const p = pt(i), q = pt(j), L = Math.hypot(p.x - q.x, p.z - q.z) || 1, s = end === 'end' ? 1 : -1, k = key(p.x, p.z);
           const E = { ...p, end, ux: s * (p.x - q.x) / L, uz: s * (p.z - q.z) / L }; all.push(E); (ends.get(k) || ends.set(k, []).get(k)).push(E); } } }
     const join = (a, b, o) => { if (a.w === b.w || Math.abs(a.y - b.y) > 0.15) return; joints.push(a);   // (o: b's point across a's line, + right; 0 where the two share a point)
-      const d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o))); if (d > 0.1001) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
+      let d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o)));
+      { const at = c => (c.x - b.x) * -b.uz + (c.z - b.z) * b.ux, more = all.filter(c => c !== a && c !== b && c.end === 'end' && Math.abs(c.y - b.y) < 0.15 && Math.hypot(c.x - b.x, c.z - b.z) < b.l + b.r && c.ux * b.ux + c.uz * b.uz > 0.9 && Math.abs((c.x - b.x) * b.ux + (c.z - b.z) * b.uz) < 1.5 && !all.some(q => q !== b && q.end === 'start' && Math.hypot(q.x - c.x, q.z - c.z) < 0.8));
+        if (more.length) d = Math.max(Math.abs(Math.min(...[a, ...more].map(c => at(c) - c.l)) + b.l), Math.abs(Math.max(...[a, ...more].map(c => at(c) + c.r)) - b.r)); }   // (w28: where another way comes in beside it — a ramp of one lane at one of three, (2521, -1290) — the deck they run on into goes on from the outer edges of the two)
+      if (d > 0.1001) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
     const cell = new Map(), ck = (x, z) => `${Math.floor(x / 5)}:${Math.floor(z / 5)}`; for (const p of all) (cell.get(ck(p.x, p.z)) || cell.set(ck(p.x, p.z), []).get(ck(p.x, p.z))).push(p);
     const around = p => { const out = []; for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) for (const q of cell.get(`${Math.floor(p.x / 5) + gx}:${Math.floor(p.z / 5) + gz}`) || []) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 1.5) out.push(q); return out; };
     for (const list of ends.values()) { if (list.length === 1) { const a = list[0]; if (a.end !== 'end') continue; const nb = around(a); if (nb.length !== 1) continue; const b = nb[0];

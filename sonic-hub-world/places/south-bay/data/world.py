@@ -1357,10 +1357,10 @@ def build(W, bounds):
             ok_ = False
             if best:
                 d, q, j, t, v = best; qd = q['cl'][j] + (q['cl'][j + 1] - q['cl'][j]) * t; o = XS.shift_at(q, qd) - q['xs']['tw'] / 2; (ax, az), (bx, bz) = q['p'][j], q['p'][j + 1]
-                ex, ez = ax + (bx - ax) * t - v[1] * o, az + (bz - az) * t + v[0] * o; gap = s_k - t_ - ((ex - x) * Nn[k][0] + (ez - z) * Nn[k][1])   # (between the two travelled ways: > 0 apart)
-                shl = XS.median_at(r, cl[k])[0]; over = shl - gap / 2 - 0.15
+                ex, ez = ax + (bx - ax) * t - v[1] * o, az + (bz - az) * t + v[0] * o; in_ = TLl[k]; gap = s_k - t_ + in_ - ((ex - x) * Nn[k][0] + (ez - z) * Nn[k][1])   # (between the two travelled ways: > 0 apart)
+                shl = XS.median_at(r, cl[k])[0]; over = in_ + shl - gap / 2 - 0.15   # (in_: its lanes' edge as it is drawn in already where a lane ends: counted from the full width, one way's edge stopped 0.4 m short of the next one's, (8903, 6880))
                 if -1.5 < gap < shl + XS.median_at(q, qd)[0] and abs(HT.height(q['hp'], qd) - ys[k]) < 0.12 and ys[k] > 0.02:
-                    ok_ = True; TL[k] = max(TL[k], over); TLl[k] = max(TLl[k], -gap / 2); fl[k] &= ~1; e_ = s_k - t_ + TLl[k]; run.append((x + Nn[k][0] * e_, z + Nn[k][1] * e_, ys[k], Nn[k])); counts['ramps the other way beside it: points of a deck drawn to the middle between them'] += 1
+                    ok_ = True; TL[k] = max(TL[k], over); TLl[k] = max(in_, in_ - gap / 2); fl[k] &= ~1; e_ = s_k - t_ + TLl[k]; run.append((x + Nn[k][0] * e_, z + Nn[k][1] * e_, ys[k], Nn[k])); counts['ramps the other way beside it: points of a deck drawn to the middle between them'] += 1
             if (not ok_ or k == len(pp) - 1) and run:
                 if len(run) > 1: OPPOSITE.append(run)
                 run = []
@@ -1487,6 +1487,11 @@ def build(W, bounds):
                 ll, lr = max(0.0, mine_[1] - theirs_[1]), max(0.0, mine_[2] - theirs_[2])
                 if third and keep < 0: dr = lr = 0.0                                   # (a third way on the right: only the left edge runs on)
                 if third and keep > 0: dl = ll = 0.0
+                if third:                                                          # (w28: two ways that come together, or one that parts: this deck's edge is drawn in no further than the other one's edge there — where a ramp of one lane met one of three at a bend, (2521, -1290), the deck they run on into was as narrow as the one lane's, 1.8 m short of the three lanes' edge)
+                    for w_ in snode[n]:
+                        if w_ is r or w_ is q or not ((e == 0 and w_['nd'][-1] == n) or (e == -1 and w_['nd'][0] == n)): continue
+                        if abs((HT.height(w_['hp'], w_['cl'][-1] if e == 0 else 0.0) if w_.get('hp') else 0.0) - ys[e]) > 0.15: continue
+                        o_ = ends_w(w_, w_['cl'][-1] if e == 0 else 0.0); dl = min(dl, max(0, round(mine_[0] * 10) - round(o_[0] * 10)) / 10); dr = min(dr, max(0, round(mine_[3] * 10) - round(o_[3] * 10)) / 10)
                 if dl < 0.05 and dr < 0.05: continue
                 Lt = min(DECK_TAPER * max(dl, dr, ll, lr), (0.97 if e and r['tg'].get('accel') == 'end' else 0.8) * cl[-1])
                 for k in range(len(pp)):
