@@ -101,6 +101,8 @@ def read(world):
         free, house = masks(world, i, j, tiles, zones, far, banks); C = ground(i, j); known = (C > 0) & ~house & free
         if known.sum() < 200: continue
         F = nearest(C, known); a = int(PAD * PX); w = int(T * PX); K = np.ones((3, 3), np.uint8); disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)); paved = tiles[(i, j)].get('g', 1) == 0
+        # (w28) a strip under 6.5 m wide between two roadways, away from any house, is planted ground, not asphalt: what is dark there is the shade of its shrubs (Anza Ave beside its frontage road: bare earth with a row of bushes, seen 2022-01)
+        fr = free.astype(np.uint8); strip = (fr > 0) & (cv2.morphologyEx(fr, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))) == 0) & (cv2.dilate(house.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))) == 0); F[strip & (F == 4)] = 2
         for c, name in ((4, 'asphalt'), (2, 'earth'), (3, 'concrete'), (1, 'lawn')):
             if name == 'lawn' and not paved: continue                            # (the ground of a square of homes is a yard's already)
             M = ((F == c) & free).astype(np.uint8); M = cv2.morphologyEx(M, cv2.MORPH_CLOSE, disc); M = cv2.morphologyEx(M, cv2.MORPH_OPEN, disc); M &= free.astype(np.uint8); M = M[a:a + w, a:a + w]

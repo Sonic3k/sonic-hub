@@ -119,20 +119,24 @@ def lay(world):
         if (int(x // 5), int(z // 5)) not in far or (int(x // T), int(z // T)) not in sq or (int(x // 10), int(z // 10)) in banks: return False
         if any(b[0] <= x <= b[1] and b[2] <= z <= b[3] for b in boxes): return False
         p = Point(x, z); return not any(q.contains(p) for q in zones)
-    B, H = [], []
+    B, H, W = [], [], []                                                           # (buildings, hedges, walls and fences)
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T
         for b in t.get('b', []):
             P = [(ox + b[k] / 10, oz + b[k + 1] / 10) for k in range(2, len(b) - 1, 2)]
             if len(P) >= 3: g = Polygon(P); B.append(g if g.is_valid else g.buffer(0))
         for b in t.get('bl', []):
-            if b[0] % 16 in (4, 5) and len(b) >= 6: H.append(LineString([(ox + b[k] / 10, oz + b[k + 1] / 10) for k in range(2, len(b) - 1, 2)]))
-    bt, ht = STRtree(B), STRtree(H) if H else None
+            if len(b) >= 6: (H if b[0] % 16 in (4, 5) else W).append(LineString([(ox + b[k] / 10, oz + b[k + 1] / 10) for k in range(2, len(b) - 1, 2)]))
+    bt, ht, wt = STRtree(B), STRtree(H) if H else None, STRtree(W) if W else None
     from roadside import by_decks
     deck = by_decks(tiles, 2.1)                                                    # (no trunk that would come up through a raised deck's barrier)
     def free(x, z):
         if G.why(x, z, 0.25) or deck(x, z): return False
         p = Point(x, z); return not any(B[q].distance(p) < 0.35 for q in bt.query(p.buffer(0.35)))
+    def ball(x, z, r):
+        """(w28) whether a shrub of radius r may stand there: it is as wide on the ground as in the air — not over a walk or a roadway by more than a hand, nor halfway through a wall (they stood in the walks of Inglewood Ave, and through its garden walls)"""
+        d = Point(x, z).buffer(max(0.2, r - 0.2))
+        return free(x, z) and not any(G.roads[q].intersects(d) for q in (G.rt.query(d) if G.rt else ())) and not any(G.walks[q][0].intersects(d) for q in (G.wt.query(d) if G.wt else ())) and not any(W[q].distance(Point(x, z)) < 0.88 * r for q in (wt.query(d) if wt is not None else ()))
     new = collections.defaultdict(list); put = collections.defaultdict(list)
     for a, b, c, k in sorted(J['crowns'], key=lambda q: -q[2]):
         x, z, r = a / 10, b / 10, c / 10; kd = kind_of(x, z, r, k); x += LEAN * 0.65 * min(12.0, height(kd, r))
@@ -145,6 +149,14 @@ def lay(world):
                 X, Z = x + math.cos(q * math.pi / 6) * d, z + math.sin(q * math.pi / 6) * d
                 if free(X, Z): at = (X, Z); break
             if at or (k == 2 and d >= 1.0): break
+        if kd == 'shrub':                                                          # (its place first, then its size: as big as it was read where it fits within 1.5 m, else smaller)
+            at = None
+            for f in (1.0, 0.8, 0.62, 0.45):
+                if r * f < 0.45 and f < 1: break
+                for d in (0.0, 0.5, 1.0, 1.5):
+                    at = next(((X, Z) for X, Z in ((x + math.cos(q * math.pi / 6) * d, z + math.sin(q * math.pi / 6) * d) for q in range(1 if d == 0 else 12)) if ball(X, Z, r * f)), None)
+                    if at: break
+                if at: A['shrubs made smaller to fit'] += f < 1; r *= f; break
         if not at: A['no room for the stem, left out (%s)' % ('a shrub' if k == 2 else 'a tree')] += 1; continue
         if any(math.hypot(at[0] - u, at[1] - v) < 0.55 * min(r, w) for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v, w in put.get((int(at[0] // 12) + i, int(at[1] // 12) + j), ())): A['two stems at one place: one'] += 1; continue
         put[(int(at[0] // 12), int(at[1] // 12))].append((at[0], at[1], r)); i, j = int(at[0] // T), int(at[1] // T)

@@ -135,7 +135,10 @@ ROAD = {  # class: (lanes when the map does not say: two-way, one-way · metres 
     'tertiary': (2, 2, 15.6), 'tertiary_link': (2, 1, 11.0), 'residential': (2, 1, 11.2), 'unclassified': (2, 1, 11.2),
     'living_street': (2, 1, 5.0)}
 H_DEFAULT = {'house': 5.5, 'residential': 6.5, 'apartments': 8.5, 'garage': 3.0, 'garages': 3.0, 'roof': 4.5, 'retail': 6.0,
-             'commercial': 9.0, 'industrial': 8.0, 'warehouse': 9.0, 'hotel': 12.0, 'office': 15.0, 'yes': 7.0}
+             'commercial': 9.0, 'industrial': 8.0, 'warehouse': 9.0, 'hotel': 12.0, 'office': 15.0}
+# (w28) a building the map says nothing more of (building=yes, a shed: no height, no storeys — 3,300 of them, 2,400 under 40 m² in the homes' yards):
+# the middle height of the buildings of its size that DO have one in the map (84,000). It was 7 m for all: a yard's shed stood up like a tower
+H_BY_AREA = ((40, 3.7), (90, 4.0), (300, 4.6), (800, 5.9), (1e9, 8.4))
 
 def h32(*a): return int(hashlib.md5('|'.join(map(str, a)).encode()).hexdigest()[:8], 16)
 
@@ -611,6 +614,20 @@ def build(W, bounds):
             ds = sorted({d for d, _ in r['hp']} | {float(k) for k in range(int(L) + 1) if k < GROUND_FADE or k > L - GROUND_FADE} | {L})
             r['hp'] = [(d, toward0(HT.height(r['hp'], d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE), HT.height(r['hp'], d))) for d in ds]; HAUDIT['heights: decks brought down to the way on the ground they end at'] += 1
     HAUDIT.update(one_level(roads))
+    # (w28) a ramp that comes down to the ground and lies a hand under it for a while (the measured heights' own slack: −0.07 m by
+    # (2020, 743), the exit to El Segundo Blvd) lies ON it: left below, the ground was opened over it like a cut's and walls stood in the
+    # street. Only a dip that ends within the way (a cut going on into the next way is a cut), and none in a tunnel
+    for r in roads:
+        hp = r.get('hp')
+        if not hp or r['tg'].get('tunnel') not in (None, 'no'): continue
+        h = [q[1] for q in hp]; n_, k, low = len(h), 0, False
+        while k < n_:
+            if h[k] >= 0: k += 1; continue
+            j = k
+            while j + 1 < n_ and h[j + 1] < 0: j += 1
+            if min(h[k:j + 1]) > -0.25 and (k > 0 or h[0] > -0.02) and (j < n_ - 1 or h[-1] > -0.02): h[k:j + 1] = [0.0] * (j - k + 1); low = True
+            k = j + 1
+        if low: r['hp'] = [(q[0], y) for q, y in zip(hp, h)]; HAUDIT['heights: a hand under the ground, laid on it'] += 1
     # ── one width per stretch (round 7, streets.py stretch_widths): a pocket is paint inside the kerbs ──
     # (one-way roadways are not in it yet: a divided road's pocket is cut into its median and its outer kerb runs
     # straight, which a roadway laid about the map's line cannot do. Tried and undone — bake 1: the pocket's lane painted
@@ -2106,7 +2123,7 @@ def build(W, bounds):
         except ValueError:
             lv = tg.get('building:levels', '')
             if lv.replace('.', '').isdigit() and float(lv) > 0: h = float(lv) * 3.3; hsrc = 'guess: its storeys × 3.3 m'
-            else: h = H_DEFAULT.get(tg.get('building'), 7.0) * (0.9 + (h32('h', wid) % 30) / 100.0); hsrc = 'guess: its kind\'s height (H_DEFAULT)'
+            else: h = (H_DEFAULT.get(tg.get('building')) or next(v for a_, v in H_BY_AREA if ar < a_)) * (0.9 + (h32('h', wid) % 30) / 100.0); hsrc = 'guess: its kind\'s height (H_DEFAULT, H_BY_AREA)'
         h = max(2.4, min(h, 300.0))
         prow = SIDES.get('buildings', {}).get(str(wid)) if SIDES_ON else None
         if prow and prow.get('pieces'):                                            # (run 4, sides) a row that cuts its building into pieces along the street (x or z from–to), each with its own storeys, roof …: one building row, several bodies — the rest keeps the map's id and the row's own values
@@ -3027,7 +3044,7 @@ def route(W, roads, service, S, spec):
         if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and way_of(merged[-1]['segs'][-1]['rec']['id']) == way_of(q['rec']['id']) and merged[-1]['segs'][-1]['nd'][-1] == q['nd'][0]:
             merged[-1]['segs'].append(q); continue
         if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and q['rec']['name'] and (merged[-1]['segs'][-1]['rec']['name'] == q['rec']['name'] or bare(merged[-1]['segs'][-1]['rec']['name']) == bare(q['rec']['name']) and (near_split(merged[-1]['segs'][-1]) or near_split(q))):   # (B1: at a split the two names are one street; elsewhere West and East of a street stay two legs)
-            m = merged[-1]; a = unit(m['p'][-1][0] - m['p'][-2][0], m['p'][-1][1] - m['p'][-2][1]); b = unit(q['p'][1][0] - q['p'][0][0], q['p'][1][1] - q['p'][0][1])
+            m = merged[-1]; mp_ = m['segs'][-1]['p']; a = unit(mp_[-1][0] - mp_[-2][0], mp_[-1][1] - mp_[-2][1]); b = unit(q['p'][1][0] - q['p'][0][0], q['p'][1][1] - q['p'][0][1])   # (w28: the way its LAST piece heads where this one begins — asked of its first piece, a street or a freeway that bends 25° along its way was two legs at the bend, and the bend a turn: on I-405 the car went over five lanes to the left for it, into the carpool lane, and back)
             if a[0] * b[0] + a[1] * b[1] > (0.7 if near_split(m['segs'][-1]) or near_split(q) else 0.9): m['segs'].append(q); continue   # (B1: near a split the map's slant is no turn — split_runs)
             if near_split(m['segs'][-1]) or near_split(q):                              # (B3: … however steep: each roadway's way past its slant counts — Torrance Blvd at Village Lane opens at 43°, was two legs, each with its lanes planned alone, and the car went over two lanes on the crossing)
                 a, b = past_slant(m['segs'][-1], False), past_slant(q, True)
@@ -5544,6 +5561,13 @@ def ground_with_cuts(tiles, roads):
             if Ft.contains(q) and not any(g.contains(q) for g, _ in floors): t.setdefault('qd', []).extend([k_, int(round(-10 * min((d for g, d in floors if g.distance(q) < 40.0), default=-1.0)))]); A["columns that stand in a cut's slope, down to its floor"] += 1
     # ── the audits, over the whole map, from the tiles as written ──
     left = 0.0; things = 0
+    def feet(v, ox, oz):
+        """where a bent's columns stand, as tilework.js stands them: a row's own offsets, or by its kind and width"""
+        x, z, a = ox + v[0] / 10, oz + v[1] / 10, math.radians(v[2]); s_, c_ = math.sin(a), math.cos(a); kind = v[4] if len(v) > 4 else 0
+        if kind == 2: w = v[5] / 10; m = 1 if w <= 11 else 2 if w <= 24 else 3; O = [o / 10 for o in v[7:]] or [v[6] / 10 + (0 if m == 1 else (k / (m - 1) - 0.5) * w * 0.62) for k in range(m)]
+        elif kind == 1: O = [-4.2, 4.2]
+        else: O = [o / 10 for o in v[5:]] or [0.0]
+        return [(x - s_ * o, z + c_ * o) for o in O]
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; sq = sbox(ox, oz, ox + T, oz + T)
         if not sq.intersects(F): continue
@@ -5565,7 +5589,7 @@ def ground_with_cuts(tiles, roads):
         things += sum(1 for v in t.get('b', []) if len(v) >= 8 and SPolygon(pts(v, 2, 10, ox, oz)).buffer(0).intersection(Ft).area > 0.01)
         things += sum(1 for v in t.get('p', []) if Ft.contains(SPoint(ox + v[1] / 10, oz + v[2] / 10)))
         things += sum(1 for v in t.get('s', []) if Ft.contains(SPoint(ox + v[0] / 10, oz + v[1] / 10)))
-        things += sum(1 for k_, v in enumerate(t.get('q', [])) if k_ not in t.get('qd', [])[::2] and Ft.contains(SPoint(ox + v[0] / 10, oz + v[1] / 10)))
+        things += sum(1 for k_, v in enumerate(t.get('q', [])) if k_ not in t.get('qd', [])[::2] and any(Ft.contains(SPoint(x, z)) for x, z in feet(v, ox, oz)))   # (w28: by its columns, not by the middle of its beam: a bent stands astride a ramp in a cut)
         things += sum(1 for v in t.get('y', []) if Ft.contains(SPoint(ox + v[1] / 100, oz + v[2] / 100)))
     A['audit: surface left over an open cut, m2'] = round(left, 2); A['audit: things standing in an open cut'] = things
     # a side of an open cut with no wall: where no wall is drawn (bits 0, 1) and no other deck's footprint lies beside it
