@@ -88,6 +88,7 @@ export const LAYERS = [
 
   { id: 'times-by-hand', from: '2015', to: '2022', hand: 'imperial-row',
     src: 'Street View, read 27/12/2026: the building at 2300 E Imperial Hwy is white, with bands of windows and a round bay of glass; imperial.js builds it (imperial.json `paper`)',
+    guess: 'its south side and its ground floor, how deep the round bay goes; that it looked so in 2015 too',
     off: { b: [[1165, -832]] } },
   { id: 'edge-by-hand', from: '2015', to: '2022', hand: 'douglas-831',
     src: 'seen in his own pictures of 29/4/2021: the row of places to eat at 831 N Douglas St and the court in it, built by hand from them (edge.js); the map\'s two blocks (ways 424945810, 424945774) with what hung on them, the board of names and the hedge of the tiles make way for them; so does the row of stalls before the main row, whose lines and cars his picture shows elsewhere',

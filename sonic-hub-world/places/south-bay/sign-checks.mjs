@@ -12,7 +12,7 @@ const here = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), S = 
 /* ── the rows ── */
 ok('every sign says which picture shows it, where it stands and what in it is a guess', S.every(s => /IMG_\d{4}|Street View/.test(s.src) && s.guess && s.at && s.road !== undefined) && new Set(S.map(s => s.id)).size === S.length, `${S.length} signs: ${S.map(s => s.id).join(' · ')}`);
 {
-  const keys = ['side', 'arm', 'arch', 'truss', 'tee', 'bare', 'posts', 'under', 'foot', 'h', 'w', 'ground', 'off', 'p'], lost = [], left = []; let n = 0;
+  const keys = ['side', 'arm', 'arch', 'truss', 'tee', 'bare', 'rust', 'posts', 'under', 'foot', 'h', 'w', 'ground', 'off', 'p'], lost = [], left = []; let n = 0;
   const all = fs.readdirSync(new URL('./world/tiles/', import.meta.url)).map(f => here('./world/tiles/' + f)).filter(t => t.fs), rows = all.flatMap(t => t.fs.map(q => ({ q, x: t.i * T + q[1] / 100, z: t.j * T + q[2] / 100 })));
   for (const s of S) { const spec = {}; for (const k of keys) if (k in s) spec[k] = s[k]; const same = rows.filter(r => r.q[0] === (s.board ? 4 : 3) && Math.hypot(r.x - s.at[0], r.z - s.at[1]) < 0.01 && JSON.stringify(r.q[6]) === JSON.stringify(spec) && r.q[3] === Math.round(s.road * 100) && r.q[4] === Math.round(s.heading * 10)); if (same.length !== 1) lost.push(`${s.id}: ${same.length}`); else n++;
     if (s.instead && rows.some(r => r.q[0] === 1 && Math.hypot(r.x - s.instead[0], r.z - s.instead[1]) < 3)) left.push(s.id); }
@@ -36,6 +36,16 @@ ok('every sign says which picture shows it, where it stands and what in it is a 
   ok('no pole stands within 2.2 m of the line of any route that drives as high as it stands', !close.length, close.slice(0, 5).join(' · ') || `the nearest ${least.toFixed(1)} m; ${under} times a route passes on the ground beneath one`);
 }
 
+{
+  /* the wires that cross a road up on its deck (data/wires.py): as the page hangs them (tilework.js: from arm to arm, sagging 2.5 % of the span), the lowest of each span over every deck under it */
+  const LOW = { 0: 23, 1: 17.5, 2: 7.6, 3: 8.6, 4: 8.2 }, all = fs.readdirSync(new URL('./world/tiles/', import.meta.url)).map(f => here('./world/tiles/' + f)), cell = new Map(), put = (i, j, q) => { const k = i + '_' + j; (cell.get(k) || cell.set(k, []).get(k)).push(q); };
+  for (const t of all) for (const q of t.f || []) for (let k = 6; k + 7 < q.length; k += 4) { const a = [t.i * T + q[k] / 10, t.j * T + q[k + 1] / 10, q[k + 2] / 100], b = [t.i * T + q[k + 4] / 10, t.j * T + q[k + 5] / 10, q[k + 6] / 100], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = Math.max(q[2], q[3]) / 10; if (l < 0.01 || Math.max(a[2], b[2]) < 0.5) continue; for (let i = Math.floor((Math.min(a[0], b[0]) - w) / 20); i <= Math.floor((Math.max(a[0], b[0]) + w) / 20); i++) for (let j = Math.floor((Math.min(a[1], b[1]) - w) / 20); j <= Math.floor((Math.max(a[1], b[1]) + w) / 20); j++) put(i, j, [a, b, l, q[2] / 10, q[3] / 10]); }
+  let least = 1e9, at = '', over = 0; for (const t of all) for (const w of t.pl || []) { const x0 = t.i * T + w[1] / 10, z0 = t.j * T + w[2] / 10, x1 = t.i * T + w[3] / 10, z1 = t.j * T + w[4] / 10, L = Math.hypot(x1 - x0, z1 - z0), y0 = (LOW[w[5]] ?? 7.6) + (w[7] || 0) / 10, y1 = (LOW[w[6]] ?? 7.6) + (w[8] || 0) / 10; if (L < 1) continue; let low = 1e9;
+    for (let k = 0; k <= L / 1.5; k++) { const f = Math.min(1, k * 1.5 / L), x = x0 + (x1 - x0) * f, z = z0 + (z1 - z0) * f; for (const [a, b, l, wl, wr] of cell.get(Math.floor(x / 20) + '_' + Math.floor(z / 20)) || []) { const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, u = (x - a[0]) * ux + (z - a[1]) * uz, r = (z - a[1]) * ux - (x - a[0]) * uz; if (u < 0 || u > l || r < -wl || r > wr) continue; const h = a[2] + (b[2] - a[2]) * u / l; if (h < 0.5) continue; low = Math.min(low, y0 + (y1 - y0) * f - Math.max(0.3, 0.025 * L) * 4 * f * (1 - f) - h); } }
+    if (low < 1e8) over++; if (low < least) { least = low; at = `(${((x0 + x1) / 2).toFixed(0)}, ${((z0 + z1) / 2).toFixed(0)})`; } }
+  ok('no wire hangs lower than 8 m over a road up on its deck', least >= 8 && over > 20, `${over} spans cross one; the lowest ${least.toFixed(1)} m at ${at}`);
+}
+
 const done = () => { const bad = results.filter(r => !r).length; console.log(bad ? `${bad} of ${results.length} checks FAILED` : `signs: all ${results.length} passed`); process.exit(bad ? 1 : 0); };
 if (process.argv[2] === 'data') done();   // (the data alone: no page is opened)
 
@@ -49,7 +59,7 @@ const look = (s, hour, when) => page.evaluate(async ([s, hour, when]) => {
 }, [s, hour, when]);
 try {
   await page.evaluate(async () => { const W = window.__world; W.hideIntro && W.hideIntro(); await W.loadAll(); W.route('anza-att-inglewood'); W.go(); });
-  const night = await look(12215, 'toi', '2022-12-30T07:18'), day = await look(12215, 'trua'), off = await look(12215, 'toi', '2015-08-20T23:00');
+  const night = await look(12215, 'toi', '2022-12-30T07:18'), day = await look(12215, 'chieu'), off = await look(12215, 'toi', '2015-08-20T23:00');
   ok('under the sign to Nash St: its two panels are drawn, green, and stand lit after dark, not by day', night.green > 1500 && day.green > 1500 && night.lit === night.faces && night.faces > 0 && day.lit === 0 && night.bright > 90, `after dark ${night.green} points of green, ${night.bright} of 255 bright, ${night.lit} of ${night.faces} faces lit; by day ${day.green}, ${day.lit} lit`);
   const w = o => o.I['imperial windows'], n = o => o.I['imperial name AT&T'];
   ok('the towers\' windows are lit after dark only; the names, the glass and the lamps stand there from 2019 on, not in 2015', w(night) === true && n(night) === true && night.I['imperial lamps'] === true && w(day) === false && n(day) === true && day.I['imperial glass'] === true && Object.values(off.I).every(v => v === false), JSON.stringify(night.I));

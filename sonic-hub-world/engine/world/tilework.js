@@ -1130,8 +1130,8 @@ export function makeBuilder() {
     }
 
     /* round 7 (frontage.py D): power towers and poles, the wires between them hung as curves, walls, fences, hedges,
-       bus stops. pw [kind 0 a lattice tower · 1 a steel pole · 2 a wooden utility pole · 3 a tall wooden pole of a 66 kV line, x, z (dm), the line's way (°), 0];
-       pl [kind, x0, z0, x1, z1 (dm), kind at 0, kind at 1]; bl [kind 0 block wall · 1 chain link · 2 steel pickets · 3 a
+       bus stops. pw [kind 0 a lattice tower · 1 a steel pole · 2 a wooden utility pole · 3 a tall wooden pole of a 66 kV line, x, z (dm), the line's way (°), how much taller than its kind it is (dm: data/wires.py, where its wires cross a road up on its deck)];
+       pl [kind, x0, z0, x1, z1 (dm), kind at 0, kind at 1, how much taller the pole at 0, at 1 (dm; none: 0)]; bl [kind 0 block wall · 1 chain link · 2 steel pickets · 3 a
        board fence · 4 hedge · 5 ivy wall · 6 white pickets, + 16 near a route or a place (its pickets drawn), height dm, x, z, …]; bs [x, z, the walk's way (°), its back
        (× 100), its width (dm), flags 1 bench 2 shelter 4 behind the walk]. Heights and arms GUESSED (one figure a kind). */
     const ARMS = [[[-6.2, 23], [6.2, 23], [-4.6, 28.5], [4.6, 28.5], [-6.2, 34], [6.2, 34]], [[-2.3, 17.5], [2.3, 17.5], [-2.3, 20.5], [2.3, 20.5]], [[-1.05, 10.35], [1.05, 10.35], [0.25, 7.6]], [[-1.25, 14.15], [1.25, 14.15], [-1.25, 12.15], [1.25, 12.15], [0.25, 8.6]],
@@ -1145,22 +1145,22 @@ export function makeBuilder() {
     };
     KIND = 5;
     for (const q of t.pw || []) {
-      const k = q[0], x = q[1] / 10, z = q[2] / 10, a = q[3] * Math.PI / 180, ax_ = -Math.sin(a), az_ = Math.cos(a), lx = Math.cos(a), lz = Math.sin(a);
+      const k = q[0], x = q[1] / 10, z = q[2] / 10, up = (q[4] || 0) / 10, a = q[3] * Math.PI / 180, ax_ = -Math.sin(a), az_ = Math.cos(a), lx = Math.cos(a), lz = Math.sin(a);
       if (k === 0) {                                                                  // a lattice tower: four legs leaning in, braces, three crossarms a side, the earth wire's peak
-        const B = 4.2, Tp = 1.1, H = 36, B1 = B + (Tp - B) * 0.9 / (H - 2);
+        const B = 4.2, Tp = 1.1, H = 36 + up, B1 = B + (Tp - B) * 0.9 / (H - 2);
         for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) solidBox(5, x + (ax_ * sx + lx * sz) * B1, z + (az_ * sx + lz * sz) * B1, lx, lz, 0.2, 0.2, 0, 0, 4);   // (its legs where a walker meets them)
         for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) leg(x + (ax_ * sx + lx * sz) * B, 0, z + (az_ * sx + lz * sz) * B, x + (ax_ * sx + lx * sz) * Tp, H - 2, z + (az_ * sx + lz * sz) * Tp, 0.14, TOWER);
         for (let y = 4; y < H - 4; y += 4.5) { const w = B + (Tp - B) * y / (H - 2), w2 = B + (Tp - B) * (y + 4.5) / (H - 2); for (const s of [-1, 1]) { leg(x + ax_ * -w + lx * s * w, y, z + az_ * -w + lz * s * w, x + ax_ * w2 + lx * s * w2, y + 4.5, z + az_ * w2 + lz * s * w2, 0.05, TOWER); leg(x + ax_ * s * w + lx * -w, y, z + az_ * s * w + lz * -w, x + ax_ * s * w2 + lx * w2, y + 4.5, z + az_ * s * w2 + lz * w2, 0.05, TOWER); } }
-        for (const [o, y] of ARMS[0]) { if (o < 0) continue; leg(x - ax_ * o, y, z - az_ * o, x + ax_ * o, y, z + az_ * o, 0.18, TOWER); }
+        for (const [o, y] of ARMS[0]) { if (o < 0) continue; leg(x - ax_ * o, y + up, z - az_ * o, x + ax_ * o, y + up, z + az_ * o, 0.18, TOWER); }
         leg(x, H - 2, z, x, H + 1.5, z, 0.12, TOWER);
       } else if (k === 1) {                                                           // a steel pole, tapering; two crossarms
-        metal.box(x, z, a, 0.32, 0.32, 0, 10, TOWER); metal.box(x, z, a, 0.22, 0.22, 10, 21.2, TOWER);
-        for (const y of [17.5, 20.5]) metal.box(x, z, a + Math.PI / 2, 2.5, 0.09, y - 0.12, y + 0.12, TOWER);
+        metal.box(x, z, a, 0.32, 0.32, 0, 10 + up / 2, TOWER); metal.box(x, z, a, 0.22, 0.22, 10 + up / 2, 21.2 + up, TOWER);
+        for (const y of [17.5, 20.5]) metal.box(x, z, a + Math.PI / 2, 2.5, 0.09, y + up - 0.12, y + up + 0.12, TOWER);
       } else if (k === 3) {                                                           // a tall wooden pole of a 66 kV line: two crossarms
-        metal.box(x, z, a, 0.17, 0.17, 0, 15.0, WOOD); for (const y of [14.0, 12.0]) metal.box(x, z, a + Math.PI / 2, 1.4, 0.06, y, y + 0.18, WOOD);
+        const M = up > 3 ? TOWER : WOOD, r = up > 3 ? 0.26 : 0.17; metal.box(x, z, a, r, r, 0, 15.0 + up, M); for (const y of [14.0, 12.0]) metal.box(x, z, a + Math.PI / 2, 1.4, 0.06, y + up, y + up + 0.18, M);   // (much taller than wood grows: of steel)
         if (hash(q[1], q[2], 11) % 6 === 0) metal.box(x + lx * 0.45, z + lz * 0.45, a, 0.3, 0.3, 7.2, 8.4, PUMP);
       } else if (k === 4) {                                                           // (run 4) a wooden pole with two crossarms (a row's: no transformer by chance)
-        metal.box(x, z, a, 0.15, 0.15, 0, 12.2, WOOD); for (const y of [11.2, 9.9]) metal.box(x, z, a + Math.PI / 2, y > 10 ? 1.2 : 1.05, 0.06, y, y + 0.18, WOOD);
+        metal.box(x, z, a, 0.15, 0.15, 0, 12.2 + up, WOOD); for (const y of [11.2, 9.9]) metal.box(x, z, a + Math.PI / 2, y > 10 ? 1.2 : 1.05, 0.06, y + up, y + up + 0.18, WOOD);
       } else if (q.length > 5) {                                                     // (run 7) a row's pole that LEANS (q[5] tenths of a degree towards q[6]°: 0 east, 90 south) and is held by GUYS (q[7]° the way they run down, -999 none; q[8] dm to their anchors; q[9] dm of yellow guard; q[11] how many) with a conduit guard (q[10] dm)
         const lt = Math.tan(q[5] / 10 * Math.PI / 180), la = q[6] * Math.PI / 180, ox = Math.cos(la) * lt, oz = Math.sin(la) * lt, H = 11.2, top = [x + ox * H, z + oz * H];
         solidBox(5, x + ox * 0.9, z + oz * 0.9, 1, 0, 0, 0, 0.17, 0, H);
@@ -1172,7 +1172,7 @@ export function makeBuilder() {
             leg(sx, yA, sz, ex, 0, ez, 0.012, [0.25, 0.25, 0.25]);
             if (q[9] > 0) { const u = (q[9] / 10) / yA; leg(ex, 0, ez, ex + (sx - ex) * u, q[9] / 10, ez + (sz - ez) * u, 0.045, [0.92, 0.78, 0.1]); } } }
       } else {                                                                        // a wooden utility pole: its crossarm, a transformer on some
-        metal.box(x, z, a, 0.14, 0.14, 0, 11.2, WOOD); metal.box(x, z, a + Math.PI / 2, 1.2, 0.06, 10.2, 10.38, WOOD);
+        const M = up > 3 ? TOWER : WOOD, r = up > 3 ? 0.24 : 0.14; metal.box(x, z, a, r, r, 0, 11.2 + up, M); metal.box(x, z, a + Math.PI / 2, 1.2, 0.06, 10.2 + up, 10.38 + up, M);
         if (hash(q[1], q[2], 11) % 7 === 0) metal.box(x + lx * 0.45, z + lz * 0.45, a, 0.3, 0.3, 8.0, 9.2, PUMP);
       }
     }
@@ -1181,11 +1181,11 @@ export function makeBuilder() {
     const quadW = (a, b, c_, d, nx, ny, nz, col) => { tri2(wires, a, b, c_, col); tri2(wires, a, c_, d, col); const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1; for (const s of [-1, -1, 1, -1, 1, -1, -1, 1, 1, -1, 1, 1]) wireWay.push((b[0] - a[0]) / l, (b[1] - a[1]) / l, (b[2] - a[2]) / l, s); };
     for (const w of t.pl || []) {                                                     // the wires: from arm to arm, sagging 2.5 % of the span (GUESSED)
       const x0 = w[1] / 10, z0 = w[2] / 10, x1 = w[3] / 10, z1 = w[4] / 10, L = Math.hypot(x1 - x0, z1 - z0); if (L < 1) continue;
-      const A0 = ARMS[w[5]] || ARMS[2], A1 = ARMS[w[6]] || ARMS[2], m = Math.min(A0.length, A1.length), px = -(z1 - z0) / L, pz = (x1 - x0) / L, sag = Math.max(0.3, 0.025 * L), seg = Math.max(4, Math.min(12, Math.round(L / 12)));
+      const A0 = ARMS[w[5]] || ARMS[2], A1 = ARMS[w[6]] || ARMS[2], m = Math.min(A0.length, A1.length), px = -(z1 - z0) / L, pz = (x1 - x0) / L, sag = Math.max(0.3, 0.025 * L), seg = Math.max(4, Math.min(12, Math.round(L / 12))), u0 = (w[7] || 0) / 10, u1 = (w[8] || 0) / 10;
       for (let k = 0; k < m; k++) {
         const [o0, y0] = A0[k], [o1, y1] = A1[k]; let prev = null;
         for (let i = 0; i <= seg; i++) {
-          const f = i / seg, o = o0 + (o1 - o0) * f, P = [x0 + (x1 - x0) * f + px * o, y0 + (y1 - y0) * f - sag * 4 * f * (1 - f), z0 + (z1 - z0) * f + pz * o];
+          const f = i / seg, o = o0 + (o1 - o0) * f, P = [x0 + (x1 - x0) * f + px * o, y0 + u0 + (y1 + u1 - y0 - u0) * f - sag * 4 * f * (1 - f), z0 + (z1 - z0) * f + pz * o];
           if (prev) { const d = 0.025; quadW([prev[0], prev[1] - d, prev[2]], [P[0], P[1] - d, P[2]], [P[0], P[1] + d, P[2]], [prev[0], prev[1] + d, prev[2]], px, 0, pz, WIRE); }
           prev = P;
         }

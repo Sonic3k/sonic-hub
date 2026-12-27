@@ -5,7 +5,7 @@ import glob, json, math, os, sys
 T, HERE = 500, os.path.dirname(os.path.abspath(__file__))
 
 def row(s, i, j):
-    keys = ('side', 'arm', 'arch', 'truss', 'tee', 'bare', 'posts', 'under', 'foot', 'h', 'w', 'ground', 'off', 'p')
+    keys = ('side', 'arm', 'arch', 'truss', 'tee', 'bare', 'rust', 'posts', 'under', 'foot', 'h', 'w', 'ground', 'off', 'p')
     return [4 if s.get('board') else 3, round((s['at'][0] - i * T) * 100), round((s['at'][1] - j * T) * 100), round(s['road'] * 100), round(s['heading'] * 10), 0, {k: s[k] for k in keys if k in s}]
 
 if __name__ == '__main__':

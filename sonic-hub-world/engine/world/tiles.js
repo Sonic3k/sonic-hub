@@ -9,7 +9,7 @@ export { carShape } from './plaincar.js';           // (Cebu's far cars)
 import { plantMaterial, plantTime, treeUnit, treeFarUnit, palmHead, TREE_KINDS, TREE_BLOB, TREE_FAR, PALM_KINDS } from '../plants.js';
 import { makeBuilder } from './tilework.js';
 import { makeSolids } from './solids.js';
-import { drawSign, steel, faceOf } from './gantry.js';
+import { drawSign, steel, faceOf, GREEN, WHITE, BLACK } from './gantry.js';
 
 const T = 500;
 // the signals' timing is a module of its own (signals.js: no three.js), so that the car's driving (drive.js) runs off the
@@ -343,7 +343,7 @@ export function setupTiles(scene, o) {
   function letFacesGo(keys) {
     for (const key of keys || []) { const f = FACES.get(key); if (!f || --f.refs > 0) continue; f.mat.map.dispose(); f.mat.dispose(); FACES.delete(key); faceBytes -= f.bytes; }
   }
-  const SIGN_BACK = new THREE.MeshStandardMaterial({ color: '#8b8e90', roughness: 0.6, metalness: 0.3 }), GREEN = '#0b6b3a', WHITE = '#f4f4f0', BLACK = '#121212';
+  const SIGN_BACK = new THREE.MeshStandardMaterial({ color: '#8b8e90', roughness: 0.6, metalness: 0.3 }), SEEN_STEEL = new THREE.MeshStandardMaterial({ color: '#8b8e90', roughness: 0.6, metalness: 0.3, vertexColors: true });
   /** (a sign as somebody saw it: gantry.js) one face for each, held like the others and let go with its tile */
   function seenFace(spec, kind) {
     const key = JSON.stringify([kind, spec.p, spec.w || 0, spec.h, spec.ground || '']); if (taking) taking.push(key); if (FACES.has(key)) { const f = FACES.get(key); f.refs++; return f; }
@@ -352,7 +352,7 @@ export function setupTiles(scene, o) {
   }
   function seenSign(grp, [kind, cx, cz, hc, ad, , spec]) {
     const a = ad / 10 * Math.PI / 180, yaw = Math.atan2(-Math.cos(a), -Math.sin(a)), put = (m, name) => { m.name = name; m.matrixAutoUpdate = false; m.updateMatrix(); grp.add(m); };   // (its z looks at the traffic that comes)
-    const S = new THREE.Mesh(steel(spec, kind), SIGN_BACK); S.position.set(cx / 100, hc / 100, cz / 100); S.rotation.y = yaw; S.castShadow = true; put(S, 'freeway sign');
+    const S = new THREE.Mesh(steel(spec, kind), SEEN_STEEL); S.position.set(cx / 100, hc / 100, cz / 100); S.rotation.y = yaw; S.castShadow = true; put(S, 'freeway sign');
     const F = new THREE.Mesh(faceOf(spec, kind), seenFace(spec, kind).mat); F.position.copy(S.position); F.rotation.y = yaw; put(F, 'freeway sign face');
   }
   function freewaySigns(grp, fs) {
