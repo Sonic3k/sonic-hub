@@ -271,6 +271,7 @@ load, and what a frame may cost is checked.
       python3 signs.py ../world                             # the signs over the freeways that somebody saw, in place of the map's
       <venv>/bin/python stations.py ../world                # the light railway's platforms over his streets
       <venv>/bin/python roadside.py ../world                # what stands beside the freeways: banks, sound walls, the trees that were read
+      <venv>/bin/python lamps.py ../world                   # the street lights of a street that has its own (Hawthorne Blvd)
       <venv>/bin/python canopy.py ../world                  # the trees and shrubs along his streets, crown by crown
       <venv>/bin/python cover.py ../world                   # what the ground beside his streets is covered with: asphalt, concrete, earth, lawn
       <venv>/bin/python walkzone.py osm/*.osm               # last the walk zone, read off those tiles (their fingerprint is in it)
@@ -321,6 +322,11 @@ load, and what a frame may cost is checked.
   before the last `pn`), but where a row names a tree itself, on a lane, in a house or in a place built by hand. What kind each is: what was seen from the street next to it (`canopy_kinds.json`), else a guess by the crown's width.
 - **What the ground beside his streets is covered with** (`data/cover.py` → `data/cover_seen.json.gz`): the asphalt of the yards and car parks the map does not draw, pale concrete, bare earth, read off the same picture (`ac`: how many at the end of a
   tile's `a`). What a tree, a roof or a car covers is taken for what lies nearest beside it.
+- **A divided street's roadways** (`data/kerbs.py` `roadways` → `kerbs_read.json`): each read by itself off the Geological Survey's aerial picture — the edge of its asphalt asked for 40 m by 40 m from many first guesses, the likeliest run of answers from
+  one end of the street to the other taken for its kerb —, its line drawn onto the middle between its kerbs where nothing turns, so that a pocket is cut into the median and the outer kerb and the through lanes run on past it. The lines between the lanes
+  run on from way to way (`streets.py` `lines_along`). A roadway somebody looked at one by one (`kerb_widths.json`) stays as he saw it.
+- **The lights of Hawthorne Boulevard** (`data/lamps.json`, `data/lamps.py`): where they were seen from the street, and between them by the step they keep; in the median, with two arms where cars park between the roadways, with one at either edge where it is
+  planted; posts with two globes on the walks (a tile's `p`, type 2, its last number which lamp and which banner).
 - **A shop's sign says what somebody read on it.** The words come from Street View close up (15 to 40 degrees), never from the map's name nor from what the colours suggest: read from afar, a chocolate shop had been made an OPEN sign, a petrol
   station the wrong company's. A board nobody could read stands without words; a day's advertisement, a price, a telephone number is not taken. Plain capitals in one plain colour, no logo (`tilework.js` STROKE, which has + # ! % / too).
 - **The row of towers on Imperial Highway** (`places/south-bay/imperial.js`, `imperial.json`): the floors' pale lines and the names of the towers by AT&T, the white building of the Los Angeles Times built by hand (the tiles' own block makes

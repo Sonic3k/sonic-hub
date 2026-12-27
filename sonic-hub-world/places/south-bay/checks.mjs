@@ -1715,6 +1715,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const near = (a, b) => Math.abs(a - b) < 2e-3, isC = (g, k, c) => near(g.col[3 * k], c[0]) && near(g.col[3 * k + 1], c[1]) && near(g.col[3 * k + 2], c[2]);
     const RAIL = [0.86, 0.86, 0.84], PIER = [0.55, 0.55, 0.56], WALL = [0.66, 0.66, 0.65];   // (tilework.js CONC: the wall grey since round 7, freeway)
     const lowRail = [], lowSoffit = [], wallOn = []; let rails = 0, walls = 0, barriers = 0;
+    // (w28: how high the deck is that a parapet stands on is read from the tile's own deck beside it: where a bank comes down from the deck its barrier's outer face goes 0.4 m into the earth — the foot of the face says nothing of the deck. No deck found: the foot, as before)
+    const deckG = new Map(), deckBy = (x, z, top) => { let best = null; for (const [a, b, l, r] of deckG.get(Math.floor(x / 10) + ':' + Math.floor(z / 10)) || []) { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1e-9, s = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L / L)), d = Math.hypot(x - a[0] - dx * s, z - a[1] - dz * s), e = (z - a[1]) * dx - (x - a[0]) * dz > 0 ? r : l, h = a[2] + (b[2] - a[2]) * s; if (Math.abs(d - e) < 0.8 && h <= top + 0.02 && (best === null || h > best)) best = h; } return best; };
     // (tunnel, round 6: this check assumed every concrete rail stands on a deck. Since the world has ground below 0 a
     // rail also stands on the ground, on the top of an open cut's retaining wall — the barrier that keeps the ground from
     // ending in a drop. The true statement: no parapet is left standing on a DECK a quarter metre up or less; a rail whose
@@ -1722,6 +1724,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const cutEdge = new Set();
     for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
       for (const e of t.f || []) { const n = (e.length - 6) >> 2; for (let i = 0; i < n; i++) if (e[8 + 4 * i] < -5) { const x = e[6 + 4 * i] / 10 + ti * 500, z = e[7 + 4 * i] / 10 + tj * 500; for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) cutEdge.add(Math.floor(x / 10 + gx) + ':' + Math.floor(z / 10 + gz)); } } }
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
+      for (const e of t.f || []) { const n = (e.length - 6) >> 2, P = i => [e[6 + 4 * i] / 10 + ti * 500, e[7 + 4 * i] / 10 + tj * 500, e[8 + 4 * i] / 100]; for (let i = 0; i + 1 < n; i++) { const a = P(i), b = P(i + 1), q = [a, b, e[2] / 10, e[3] / 10], m = Math.max(q[2], q[3]) + 2; for (let gx = Math.floor((Math.min(a[0], b[0]) - m) / 10); gx <= Math.floor((Math.max(a[0], b[0]) + m) / 10); gx++) for (let gz = Math.floor((Math.min(a[1], b[1]) - m) / 10); gz <= Math.floor((Math.max(a[1], b[1]) + m) / 10); gz++) { const k = gx + ':' + gz; (deckG.get(k) || deckG.set(k, []).get(k)).push(q); } } } }
     const onCutEdge = a => (Math.abs(a[1]) < 1e-3 || Math.abs(a[1] + 0.14) < 1e-3) && cutEdge.has(Math.floor(a[0] / 10) + ':' + Math.floor(a[2] / 10));
     for (const f of fs.readdirSync(new URL('tiles/', dir))) {
       const t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))); if (!(t.f || []).length) continue;
@@ -1730,7 +1734,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         const V = [P(i), P(i + 1), P(i + 2)], ny = g.nor[3 * i + 1];
         if (isC(g, i, RAIL) && Math.abs(ny) < 20) { rails++;                         // a parapet's upright face (or its end): its foot and its top over one place
           if (V.some(onCutEdge)) { barriers++; continue; }
-          for (const a of V) for (const b of V) if (a !== b && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1e-3 && b[1] - a[1] > 0.02 && a[1] < Ys + 0.25) lowRail.push(`(${a[0].toFixed(0)}, ${a[2].toFixed(0)}) ${(b[1] - a[1]).toFixed(2)} m on a deck ${(a[1] - Ys).toFixed(2)} m up`); }
+          for (const a of V) for (const b of V) if (a !== b && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1e-3 && b[1] - a[1] > 0.02 && a[1] < Ys + 0.25) { const h = deckBy(a[0], a[2], b[1] - Ys) ?? a[1] - Ys; if (h < 0.25) lowRail.push(`(${a[0].toFixed(0)}, ${a[2].toFixed(0)}) ${(b[1] - Ys - h).toFixed(2)} m on a deck ${h.toFixed(2)} m up`); } }
         if (isC(g, i, PIER) && ny < -120) { const e = [0, 1, 2].map(k => Math.hypot(V[k][0] - V[(k + 1) % 3][0], V[k][2] - V[(k + 1) % 3][2]));
           if (Math.min(...e) > 1.85 && V.every(v => v[1] > 0.3 && v[1] < 2.35)) lowSoffit.push(`(${V[0][0].toFixed(0)}, ${V[0][2].toFixed(0)}) at ${V[0][1].toFixed(2)} m`); }
         if (isC(g, i, WALL) && Math.abs(ny) < 20) { const foot = V.filter(v => v[1] < 0); if (foot.length === 2) { walls++;   // a wall's foot: its two points at the base
@@ -1811,8 +1815,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
           for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const id of cells.get((Math.floor(x / G) + a) * 100003 + Math.floor(z / G) + b) || []) { if (seen.has(id)) continue; seen.add(id); const t = hitTri(o, d, tris[id]); if (t !== null && t <= far && (!best || t < best.t)) best = { t, T: tris[id] }; }
           if (hx < 1e-6 && s > 0) { if (s > far) break; } }
         return best; };
-      const segAt = (x, z) => { let best = null; for (const sg of segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []) { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L, along = Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z);
-        if (o >= -sg.wl - 0.05 && o <= sg.wr + 0.05 && along < 0.5 && (!best || along < best.along)) best = { ...sg, o, along, ux: dx / L, uz: dz / L }; } return best; };
+      const segAt = (x, z) => { let best = null; for (const sg of segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []) { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L, along = Math.max(0, -t, t - 1) * L;   // (w28: how far past the piece's ends; it was how far from its middle line, which held on a ramp of one lane alone — in the outer lane of I-405, below the ground since its heights are measured, he was "on no deck")
+        if (o >= -sg.wl - 0.05 && o <= sg.wr + 0.05 && along < 0.5 && (!best || along < best.along - 1e-6 || along < best.along + 1e-6 && Math.abs(o) < Math.abs(best.o))) best = { ...sg, o, along, ux: dx / L, uz: dz / L }; } return best; };
       const segsAt = (x, z, r) => (segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []).filter(sg => { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L;
         return o >= -sg.wl - r && o <= sg.wr + r && Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z) < Math.max(sg.wl, sg.wr) + r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L > -r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L < L + r; });   // (every deck of a cut within r of the point: one that is over a covered stretch only where all are)
       const A = [], Bw = [], Cc = [], Dd = []; let n = 0, nCov = 0, rays = 0;
@@ -1824,10 +1828,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         if (!sg) { A.push(`${at}: on no deck of a cut`); continue; }
         for (const [s, lim] of [[-1, sg.wl + sg.o + 1.5], [1, sg.wr - sg.o + 1.5]]) { const open = !(sg.sides & (s < 0 ? 1 : 2)), h = cast([x, y + Math.min(1.0, -y / 2), z], /* (half way up the wall where the cut is shallower than 2 m) */ [-uz * s, 0, ux * s], open ? 40 : lim + 0.5 + ((sg.slope & (s < 0 ? 1 : 2)) ? 2.0 * Math.min(1.0, -y / 2) + 0.5 : 0));
           const bank = !open && (sg.slope & (s < 0 ? 1 : 2)), lim2 = bank ? lim + 2.0 * Math.min(1.0, -y / 2) + 0.5 : lim;   // (a side that is a planted slope with its guardrail closes the cut as a wall does: the ray meets the guardrail or the slope within its run)
-          if (!h || !(h.T.wall || (bank && h.T.bank)) || (!open && h.t > lim2)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall || h.T.bank ? `a ${h.T.wall ? 'wall' : 'slope'} ${h.t.toFixed(1)} m off (most ${lim2.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
+          if (!h || !(h.T.wall || ((bank || open) && h.T.bank)) || (!open && h.t > lim2)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall || h.T.bank ? `a ${h.T.wall ? 'wall' : 'slope'} ${h.t.toFixed(1)} m off (most ${lim2.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
         { const h = cast([x, y + 0.1, z], [0, 1, 0], 120);
           if (sg.cov ? !(h && h.T.dark && h.T.n[1] < -0.9 && h.t + 0.1 >= 4.5 && h.t + 0.1 <= 7.5) : h) Cc.push(`${at}: ${sg.cov ? 'covered' : 'open'}, over the car ${h ? `${(h.t + 0.1).toFixed(2)} m up (${h.T.dark ? 'ceiling' : 'another face'})` : 'nothing'}`); }
-        for (let hd = 0; hd < 360; hd += 15) for (const el of [0, 20, 45, 80]) { rays++; const a = hd * Math.PI / 180, e = el * Math.PI / 180, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], o = [x, y + 1.2, z], h = cast(o, d, 300);
+        for (let hd = 0; hd < 360; hd += 15) for (const el of [0, 20, 45, 80]) { if (el === 0 && y + 1.2 > -0.15) continue; /* (w28: an eye over the ground, on a road a metre under it, looks along the streets as from any street; the surface itself is drawn between -0.14 and 0) */ rays++; const a = hd * Math.PI / 180, e = el * Math.PI / 180, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], o = [x, y + 1.2, z], h = cast(o, d, 300);
           if (h && h.T.n[0] * d[0] + h.T.n[1] * d[1] + h.T.n[2] * d[2] > 1e-3) { Dd.push(`${at}: ${hd}° ${el}° up meets a face from behind ${h.t.toFixed(1)} m off at y ${(o[1] + d[1] * h.t).toFixed(2)}`); continue; }
           if (!h && d[1] > 0) { const t0 = (0 - o[1]) / d[1], gx = o[0] + d[0] * t0, gz = o[2] + d[2] * t0, g = segsAt(gx, gz, 0.3); if (g.length && g.every(q => q.cov)) Dd.push(`${at}: ${hd}° ${el}° up leaves through the ground over a covered stretch at (${gx.toFixed(0)}, ${gz.toFixed(0)})`); } } }
       const L = (l, k = 4) => l.length ? `; ${l.length}: ` + l.slice(0, k).join(' · ') : '';
@@ -1907,7 +1911,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         const solid = W.scene().children.filter(o => o.name === 'tiles' || o.name.startsWith('site')), shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
         ray.set(new Th.Vector3(f.x, f.y, f.z), new Th.Vector3(0, -1, 0)); ray.far = 3;
         const hit = ray.intersectObjects(solid, true).find(h => shown(h.object) && !h.object.isSprite && !h.object.isInstancedMesh);
-        out.now.push({ y, place: p.id, spot: sp.id, mode: W.mode(), here: W.atlas().here, walk: !!f && f.walk, inArea: !!(w && f && T.inArea(w.area, f.x, f.z)), ground: hit ? +(hit.point.y - f.feet).toFixed(3) : null,
+        out.now.push({ y, place: p.id, spot: sp.id, mode: W.mode(), here: W.atlas().here, walk: !!f && f.walk, inArea: !!(w && f && T.inArea(w.area, f.x, f.z)) || !!(f && f.zone),   /* (a stall in a place's own car park lies in the walk zone round it, in no site's area) */ ground: hit ? +(hit.point.y - f.feet).toFixed(3) : null,
           car: car.visible, placeCar: p.spots.some(q => q.car), carDist: car.visible ? +Math.hypot(car.position.x - f.x, car.position.z - f.z).toFixed(2) : null, spotCar: !!sp.car });
       }
     }
@@ -1964,12 +1968,12 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const h = await land(`document.querySelector('#panel [data-memory="${hot.id}"] .go-btn, #panel .go-body .go-acts .go-btn').click()`), tied15 = here.filter(m => m.place === 'extended-stay');
     ok('Ký ức: in 2015 the same, at the hotel, on a day of a memory of that place', h.mode === 'foot' && h.here === 'extended-stay' && tied15.some(m => memoryDay(m) === h.when), JSON.stringify(h));
     // an inside-only place: its own page, at that very moment
-    await page.evaluate(() => { const W = window.__world; W.setYear(2020); W.panel(true, 'memories'); }); const C = (await read()).rows.find(r => r.m === cafe.id);
+    await page.evaluate(() => { const W = window.__world; W.setYear(2020); W.panel(true, 'memories'); }); const C = (await read()).rows.find(r => r.m === cafe.id && r.name === placeOf(cafe.place).short);   // (an album of a day at two places is a row at each)
     ok('Ký ức: a memory at a place that is only its inside is listed there too', !!cafe && !!C && C.name === '7 Leaves Cafe', JSON.stringify(C));
     // Ngẫu nhiên: one of the tied ones, whichever the dice say
     const spots = here.filter(m => !inOnly(m)), out = [];
-    for (const q of [0, 0.34, 0.67, 0.999]) { const want = here[Math.floor(q * here.length)]; if (inOnly(want)) continue; await page.evaluate(q => { const W = window.__world; W.panel(true, 'memories'); window.__r = Math.random; Math.random = () => q; }, q); const g = await land(`document.querySelector('#panel .go-rand').click(); Math.random = window.__r`); out.push([want.place, memoryDay(want), g.here, g.when]); }
-    ok('Ký ức: "Ngẫu nhiên" lands at a memory that was at a place, on its day', spots.length > 0 && out.length >= 2 && out.every(o => o[0] === o[2] && o[1] === o[3]), JSON.stringify(out));
+    for (let i = 0; i < 24 && out.length < 4; i++) { const q = ((i * 7) % 24 + 0.5) / 24, want = here[Math.floor(q * here.length)]; if (inOnly(want)) continue; await page.evaluate(q => { const W = window.__world; W.panel(true, 'memories'); window.__r = Math.random; Math.random = () => q; }, q); const g = await land(`document.querySelector('#panel .go-rand').click(); Math.random = window.__r`); out.push([want.place, memoryDay(want), g.here, g.when]); }
+    ok('Ký ức: "Ngẫu nhiên" lands at a memory that was at a place, on its day', spots.length > 0 && out.length === 4 && out.every(o => o[0] === o[2] && o[1] === o[3]), JSON.stringify(out));
     // … and at a place that is only its inside it opens that page at the very moment (the café's album; the page itself is not fetched here)
     let went = null; await page.route(/\/places\/seven-leaves-torrance\?/, r => { went = r.request().url(); return r.abort(); });
     await page.evaluate(q => { const W = window.__world; W.panel(true, 'memories'); const was = Math.random; Math.random = () => q; document.querySelector('#panel .go-rand').click(); Math.random = was; }, (here.indexOf(cafe) + 0.5) / here.length); await page.waitForTimeout(800);

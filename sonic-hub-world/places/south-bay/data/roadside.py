@@ -277,4 +277,11 @@ if __name__ == '__main__':
     for k, t in tiles.items():
         s = json.dumps(t, separators=(',', ':'))
         if s != was[k]: open(os.path.join(W, 'tiles', '%d_%d.json' % k), 'w').write(s); n += 1
+    f = os.path.join(W, 'index.json'); ix = json.load(open(f))                    # (the points index.json lists for the page's reader of a deck's flags, world.py xsec_probe: the banks laid here are in them)
+    for q in ix.get('xsec_probe', []):
+        t = tiles.get(tuple(map(int, q[0].split('_'))))
+        if t and q[1] < len(t.get('f', [])) and 9 + 4 * q[2] < len(t['f'][q[1]]): v = t['f'][q[1]][9 + 4 * q[2]]; q[3:7] = [((v >> 32) & 255) / 10, ((v >> 40) & 255) / 10, (v >> 31) & 1, (v >> 48) & 3]
+    for q in ix['tiles']:
+        if (q[0], q[1]) in tiles: q[2] = os.path.getsize(os.path.join(W, 'tiles', '%d_%d.json' % (q[0], q[1])))
+    json.dump(ix, open(f, 'w'), separators=(',', ':'))
     print({k: round(v) for k, v in A.items()}, n, 'tiles written')
