@@ -43,7 +43,7 @@ import { makeTraffic, sightOf } from './traffic.js';
 import { carBody, carKindAt } from './cars.js';
 import { setupPanel } from './panel.js';
 import { setupYears } from './years.js';
-import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen, stageAt, farOff } from '../atlas.js';
+import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen, stageAt, spotsAt, farOff } from '../atlas.js';
 import { TAP_MS, heldMs } from '../nav.js';
 import { eraOf } from '../eras.js';
 import { API as API_DEFAULT } from '../hub.js';
@@ -248,8 +248,8 @@ async function start(world) {
   }
 
   /* ── going somewhere (the panel, the address, the tools): straight there, or by a baked route from where he is ── */
-  /** the spot to stand at: the one asked for, else the one the time that holds then names, else on a date without a car the first one he walked to, else the first */
-  const pickSpot = (p, id) => spotOf(p, id) || spotOf(p, (p && stageAt(p, when) || {}).spot) || (!carNow() && p.spots.find(s => !s.car)) || p.spots[0];
+  /** the spot to stand at, of those that are there then: the one asked for, else the one the time that holds then names, else on a date without a car the first one he walked to, else the first */
+  const pickSpot = (p, id) => { const l = spotsAt(p, when), of = q => l.find(s => s.id === q); return of(id) || of((p && stageAt(p, when) || {}).spot) || (!carNow() && l.find(s => !s.car)) || l[0] || p.spots[0]; };
   /** (A2) which floor a spot is on: its car's (a structure's third, the ground otherwise), or its own (a basement, on foot) */
   const spotY = sp => (sp.car && sp.car[3]) || sp.foot[3] || 0;
   /** he stands at a place's spot at once (inside a fade, or at the start): on foot, the car beside him when the moment has one */
@@ -624,7 +624,7 @@ async function start(world) {
     setView, setHour, setAuto, input, look: (a, b) => cabin.look(a, b), unit,
     /** the atlas as this page sees it now: { region, when, year, here, car, ways: [{ id, kind, guess }], places: [{ id, name, kind, level, active, here, dist, spots, routes: [{ id, kind, via, spot }] }] } */
     atlas: () => ({ region: REG.id, when, year: year(), here, car: carNow(), ways: waysNow().map(w => ({ id: w.id, kind: w.kind, guess: !!(w.time && w.time.guess) })), mode: walker.mode, places: placesOf(REG.id).map(p => ({ id: p.id, name: p.short, kind: p.kind, level: p.level, active: openAt(p, when), here: p.id === here,
-      dist: p.spots[0] ? Math.hypot(p.spots[0].foot[0] - eyeWorld.x, p.spots[0].foot[1] - eyeWorld.z) : null, spots: p.spots.map(x => ({ id: x.id, foot: x.foot, car: x.car })), routes: routesTo(p.id).map(r => ({ id: r.id, kind: r.kind, via: r.via, spot: r.spot })) })) }),
+      dist: p.spots[0] ? Math.hypot(p.spots[0].foot[0] - eyeWorld.x, p.spots[0].foot[1] - eyeWorld.z) : null, spots: spotsAt(p, when).map(x => ({ id: x.id, foot: x.foot, car: x.car })), routes: routesTo(p.id).map(r => ({ id: r.id, kind: r.kind, via: r.via, spot: r.spot })) })) }),
     /** a drive out of the ground, or a door with a page of its own, opens another page; f(address) is told instead, and this page stays (null: as he has it) */
     leaveBy: f => { leaveBy = f; },
     /** the moment: when() → "2019-04-10" (the region's day); setWhen(date); year() derived; setYear(y) by its rule; moment() as Sonic Hub writes it */

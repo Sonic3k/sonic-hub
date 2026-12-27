@@ -1,0 +1,42 @@
+# Mương Kẻ Khế behind the school, from its bridge (s 0) east: water between a wall of houses' backs on the south side and a path of trodden earth on the north. Left is north, right south
+# Measured on the air pictures of 30/3/2000 and 5/11/2002 (how dark the ground is across it, every eight metres from s 0 to 88: water from 2.2 to 8.8 m right of this line, the path from 4 m left to 1.7 right, a metre either way) and seen from the bridge in all-round pictures of 10/2018 and 6/2024: still open then, some five metres wide, dark green, trees leaning over it. Its name and that it lay open to 2025: the papers (VietNamNet 3/2025).
+# The map draws the eastern end of Phố Vạn Phúc here, an asphalt street with walls: there was none in all these years. East of s 90 the canal is taken to run on as it does before; so are the walls on the north side.
+lay water 2.4:5.2:11.6 10:4.4:11.2 18:3:9.6 27:2.2:8.8 92:2.2:8.8 184:2.2:8.8
+lay site 2.2:-6.4:4.2 8:-6.4:4 18:-5.6:2.4 30:-5:1.6 184:-5:1.5
+lay green 2.4:4.2:5.4 8:4:4.7 18:2.4:3.3 30:1.6:2.4 184:1.5:2.4
+lay green 2.4:11.4:13 10:11:12.6 20:9.2:10.6 30:8.6:9.8 184:8.6:9.6
+without -2-206 -12:12 any
+poles light 7:-3.4 38:-3.3 70:-3.4 104:-3.4 138:-3.4 172:-3.4
+side left 4.2
+clear 2-184 @1
+# a yard with a frame of raw cement for a gate, sheets of plastic over it: where motorbikes are washed and minded (2018); before it a wall
+wall 2-9 w_old #b0a78f @5.8
+gate 9-13 w_gate2 #a8a294 @5.8
+wall 13-27.6 w_old #b3a585 @5
+wall 27.8-33 w_wall #bcae8c @4.1
+wall 33-47 w_old #aea07f @4.2
+wall 47-73 w_wall #b9ad92 @4.3
+wall 73-94 w_old #b1a27e @4.3
+wall 94-130 w_wall #b8ab8e @4.2
+wall 130-152 w_old #ada07f @4.2
+wall 153-184 w_state #d3b567 @5.6
+tree 3.6 muong 9.5 @-2.4
+tree 9.4 muong 10 @-2.8
+tree 15 muong 8.6 @-1.6
+tree 24 bang 7.4 @-1
+tree 36 muong 8 @-.9
+tree 49.6 xoai 6.4 @-.8
+tree 63 muong 8.4 @-.8
+tree 78 bang 7 @-.8
+tree 97 muong 8 @-.8
+tree 118 xoai 6.6 @-.8
+tree 140 muong 8.6 @-.8
+side right 9.6
+clear 2-184 @1
+wall 14-26 w_wall #a8a192 @11.6 h=1.7
+wall 41-59 w_old #a39a86 @9.8 h=1.9
+wall 63.4-92 w_wall #a69e8e @9.7 h=1.8
+wall 92-184 w_old #a59c86 @9.8 h=1.9
+tree 20 cau 7 @11.4
+thing cart 4.4:-1.6:40 5.8:-.4:55
+thing tuft 6:4.8:0 12:3.9:40 21:2.9:80 33:2:10 44:2.1:200 57:1.9:90 71:2:30 88:2:150 108:2:0 130:2:70

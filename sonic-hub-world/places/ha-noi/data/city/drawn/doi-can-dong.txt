@@ -14,7 +14,7 @@ mouth right 257.6-264.6 to=24 r=1.6
 mouth right 288.8-293.4 to=20 r=1.4
 mouth right 313.8-315.6 to=24 r=.3 alley
 mouth right 332.9-334.6 to=24 r=.3 alley
-mouth right 382.4-386 to=30 r=.8
+mouth right 382.4-386 to=9 r=.8
 mouth right 65.2-66.8 to=20 r=.2 alley
 mouth left 35.1-38 to=24 r=.4 alley
 mouth left 92.8-96.6 to=22 r=.5

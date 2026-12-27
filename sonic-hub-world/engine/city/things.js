@@ -17,12 +17,17 @@ export function poles(C) {
     for (let i = 0; i < 4; i++) { const v = o.p.length / 3, n = [0, 1, 2].map(k => [b, a, b, a][i][k] * [1, -1, -1, 1][i]); for (const q of [at(A, ra, i), at(A, ra, i + 1), at(B, rb, i + 1), at(B, rb, i)]) { o.p.push(...q); o.n.push(...n); o.c.push(...c, k); } o.i.push(v, v + 1, v + 2, v, v + 2, v + 3); }
   };
   const lot = () => ({ p: [], n: [], c: [], i: [] }), small = lot(), ladder = lot(), tall = lot(), arm = lot(), two = lot(), globe = lot(), slope = lot(), mast = lot(), cem = [0.165, 0.158, 0.143], steel = [0.36, 0.37, 0.38], grey = [0.32, 0.34, 0.35], blk = [0.03, 0.03, 0.03], dullish = [0.22, 0.25, 0.24];
+  /** what is printed on a paper glued there: a heading, some lines too small to read, a telephone number in fat figures (dashes, no figures) */
+  const printed = (o, x, y, w, h, z, c) => {
+    const q = (a, b, e, f, k) => { const v = o.p.length / 3, X = [x + a * w, x + e * w], [l, r] = z < 0 ? [1, 0] : [0, 1]; for (const [i, t] of [[l, b], [r, b], [r, f], [l, f]]) { o.p.push(X[i], y + t * h, z); o.n.push(0, 0, Math.sign(z)); o.c.push(...k, 0); } o.i.push(v, v + 1, v + 2, v, v + 2, v + 3); };
+    const ink = [0.07, 0.07, 0.08], red = [0.42, 0.05, 0.04], blue = [0.05, 0.11, 0.36], n = Math.round(y * 100) % 3, pale = c.map(v => v * 0.42); q(0.12, 0.70, 0.88, 0.86, [ink, red, blue][n]); for (const [t, e] of [[0.56, 0.90], [0.45, 0.82], [0.34, 0.86]]) q(0.10, t, e, t + 0.05, pale); for (const [a, e] of [[0.10, 0.36], [0.40, 0.60], [0.64, 0.90]]) q(a, 0.09, e, 0.23, [blue, ink, red][n]);
+  };
   /** what every concrete pole carries: the cross-arms with their white insulators, the boxes of the meters, a black sleeve where the bundles are tied, the arm with its bulb (iA.w), and at a man's height what was glued on it */
   const gear = o => {
     box(o, -0.8, 7.6, -0.05, 0.8, 7.7, 0.05, steel); box(o, -0.55, 6.5, -0.05, 0.55, 6.58, 0.05, steel); for (const x of [-0.7, -0.25, 0.25, 0.7]) box(o, x - 0.035, 7.7, -0.035, x + 0.035, 7.84, 0.035, [0.62, 0.60, 0.55]); for (const x of [-0.45, 0.1, 0.45]) box(o, x - 0.03, 6.58, -0.03, x + 0.03, 6.70, 0.03, [0.40, 0.22, 0.14]);
     box(o, -0.26, 2.55, -0.34, 0.24, 3.25, -0.11, [0.44, 0.46, 0.46]); box(o, -0.20, 2.72, -0.345, 0.18, 3.05, -0.34, [0.13, 0.15, 0.16]); box(o, -0.17, 3.40, -0.28, 0.14, 3.85, -0.11, grey); box(o, -0.13, 3.50, -0.285, 0.10, 3.72, -0.28, [0.16, 0.18, 0.19]); box(o, 0.12, 2.9, -0.12, 0.32, 3.35, 0.10, [0.50, 0.49, 0.44]); box(o, -0.02, 3.85, -0.17, 0.03, 5.9, -0.12, blk);
     box(o, -0.21, 5.85, -0.15, 0.21, 6.42, 0.15, blk); box(o, -0.18, 5.10, -0.13, 0.19, 5.36, 0.14, blk); box(o, -0.03, 6.35, -1.3, 0.03, 6.41, -0.08, steel, 0.25); box(o, -0.09, 6.27, -1.5, 0.09, 6.36, -1.15, steel, 0.25); box(o, -0.07, 6.24, -1.46, 0.07, 6.27, -1.19, [0.8, 0.75, 0.6], 1);
-    for (const [x, y, w, h, c] of [[-0.09, 1.10, 0.15, 0.21, [0.70, 0.68, 0.60]], [-0.07, 1.42, 0.17, 0.12, [0.72, 0.60, 0.22]], [-0.10, 0.78, 0.12, 0.17, [0.60, 0.61, 0.62]], [0.0, 1.66, 0.10, 0.15, [0.66, 0.64, 0.58]]]) { box(o, x, y, -0.128, x + w, y + h, -0.122, c); box(o, x, y + 0.24, 0.122, x + w, y + h + 0.24, 0.128, c); }
+    for (const [x, y, w, h, c] of [[-0.09, 1.10, 0.15, 0.21, [0.70, 0.68, 0.60]], [-0.07, 1.42, 0.17, 0.12, [0.72, 0.60, 0.22]], [-0.10, 0.78, 0.12, 0.17, [0.60, 0.61, 0.62]], [0.0, 1.66, 0.10, 0.15, [0.66, 0.64, 0.58]]]) { box(o, x, y, -0.128, x + w, y + h, -0.122, c); box(o, x, y + 0.24, 0.122, x + w, y + h + 0.24, 0.128, c); printed(o, x, y, w, h, -0.1305, c); printed(o, x, y + 0.24, w, h, 0.1305, c); }
   };
   box(small, -0.13, 0, -0.12, 0.13, 3, 0.12, cem); box(small, -0.11, 3, -0.10, 0.11, 8.4, 0.10, cem); gear(small);
   // (a steel lamp from afar: its post, its arm, its head with the glass under it)
