@@ -1,0 +1,166 @@
+"""python3 tttex.py : the pictures only this school wears → ../tex (tt_*.webp): its wash, the tower's tiles, pavers, crazy paving, red earth, turf, the stone sign, the round reliefs, chess boards, boards and banners.
+All letters, figures and wreaths are drawn anew; the school's own emblem is not copied, a plain wreath with its number stands in its place"""
+import sys, numpy as np, cv2, math; sys.path.insert(0, '/home/claude/tn/make')
+from PIL import Image, ImageDraw, ImageFont
+import tntex as N; from tntex import cloud, runs, S, mix, text, wash, moss, ARI, HEL, SLAB, HAND, ANT
+T = '/home/claude/tt/tex/'; CHESS = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
+def save(n, a, q=88): Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(T + n + '.webp', quality=q, method=6)
+def flat(n, col, seed, a=.03, b=.03): return (np.zeros((n, n, 3), np.float32) + np.array(col, np.float32)) * (1 + a * cloud(n, 5, seed) + b * cloud(n, 50, seed + 1))[..., None]
+def pavers(n=1024, k=10, seed=311):
+    """pressed grey pavers of forty centimetres (seen from close by in a picture of 2015): an eight-sided figure sunk into the middle of each and a quarter of one into every corner, a groove from the one to the other; sandy joints a finger wide; four metres of them"""
+    m = n * 2; s = m / k; a = flat(n, (171, 172, 171), seed, .03, .03); r = np.random.default_rng(seed)
+    for j in range(k):
+        for i in range(k): x, y = int(i * s / 2), int(j * s / 2); a[y:int(y + s / 2), x:int(x + s / 2)] *= r.uniform(.94, 1.045) * (1 + r.normal(0, .009, 3))
+    g = np.zeros((m, m), np.float32); R = s * .25; q = lambda p: np.round(np.asarray(p) * 8).astype(np.int32)
+    for j in range(k + 1):
+        for i in range(k + 1):
+            for cx, cy in ((i * s, j * s), ((i + .5) * s, (j + .5) * s)): cv2.polylines(g, [q([(cx + R * math.cos(t * math.pi / 4), cy + R * math.sin(t * math.pi / 4)) for t in range(8)])], True, 1., 4, cv2.LINE_AA, 3)
+            cx, cy = (i + .5) * s, (j + .5) * s; d = R * .7071; e = s * .5 - d; [cv2.line(g, tuple(int(v) for v in q((cx + dx * d, cy + dy * d))), tuple(int(v) for v in q((cx + dx * e, cy + dy * e))), 1., 4, cv2.LINE_AA, 3) for dx in (-1, 1) for dy in (-1, 1)]
+    f = np.zeros((m, m), np.float32)
+    for i in range(k + 1): p = int(i * s); f[:, max(0, p - 5):p + 5] = 1; f[max(0, p - 5):p + 5] = 1
+    g, f = (cv2.resize(cv2.GaussianBlur(v, (0, 0), 1.2), (n, n), interpolation=cv2.INTER_AREA) for v in (g, f)); a = mix(a, (112, 109, 104), .80 * g); a = mix(a, (126, 121, 110), .85 * f)
+    a = mix(a, (150, 160, 158), .30 * S(cloud(n, 9, seed + 7), .5, 2.)); a = mix(a, (186, 184, 178), .22 * S(cloud(n, 6, seed + 3), .3, 1.8)); a = mix(a, (120, 114, 102), .40 * S(cloud(n, 9, seed + 4) + .5 * cloud(n, 40, seed + 5), 1.2, 2.5)); return a
+def tower(n=512, seed=321):
+    """pale lilac tiles set upright in courses a third of a metre high, the joints between the courses stained brown: 1.32 m"""
+    a = flat(n, (188, 195, 208), seed, .012, .02); c = n / 4; w = n / 14
+    for i in range(14): a[:, int(i * w):int(i * w) + 2] = mix(a[:, int(i * w):int(i * w) + 2], (150, 156, 168), np.float32(np.full((n, 2), .6)))
+    for j in range(4):
+        y = int(j * c); a[y:y + 4] = mix(a[y:y + 4], (124, 108, 88), .55 + .35 * np.clip(cloud(n, 14, seed + 2)[:4], -1, 1)); a[y + 4:y + 22] = mix(a[y + 4:y + 22], (150, 140, 124), .30 * S(cloud(n, 20, seed + 3)[:18], .2, 1.6))
+    return a
+def crazy(n=1024, seed=331):
+    """broken slabs of green-grey stone in pale mortar"""
+    r = np.random.default_rng(seed); k = 9; P = np.array([((i + r.uniform(.12, .88)) * n / k, (j + r.uniform(.12, .88)) * n / k) for i in range(k) for j in range(k)]); Q = np.concatenate([P + [dx * n, dy * n] for dx in (-1, 0, 1) for dy in (-1, 0, 1)]); idx = np.tile(np.arange(len(P)), 9); y, x = np.mgrid[0:n:2, 0:n:2].astype(np.float32); d1 = np.full(x.shape, 1e9, np.float32); d2 = d1.copy(); w = np.zeros(x.shape, int)
+    for q, i in zip(Q, idx): d = np.hypot(x - q[0], y - q[1]); m = d < d1; d2 = np.where(m, d1, np.minimum(d2, d)); w = np.where(m, i, w); d1 = np.where(m, d, d1)
+    col = np.array([(104, 108, 96), (92, 98, 88), (122, 120, 104), (98, 92, 82), (112, 118, 110)], np.float32)[r.integers(0, 5, len(P))] * r.uniform(.9, 1.1, len(P))[:, None]; a = col[w].astype(np.float32); m = cv2.GaussianBlur((d2 - d1 < 13).astype(np.float32), (0, 0), .8); a = mix(a, (182, 180, 170), m); a = cv2.resize(a, (n, n), interpolation=cv2.INTER_LINEAR); return a * (1 + .06 * cloud(n, 60, seed + 1) + .04 * cloud(n, 9, seed + 2))[..., None]
+def clay(n=1536, seed=341):
+    """a playing field of red earth, six metres of it: trodden hard, pale where feet run, damp and darker in patches, thin tufts at its rim are another matter"""
+    a = flat(n, (176, 122, 86), seed, .05, .05); a = mix(a, (208, 164, 126), .6 * S(cloud(n, 4, seed + 2, oct=6), .0, 1.6)); a = mix(a, (142, 94, 66), .5 * S(cloud(n, 6, seed + 3, oct=6), .7, 1.9)); g = cloud(n, 220, seed + 4); a = mix(a, (120, 84, 64), .55 * S(g, 1.6, 2.6)); a = mix(a, (224, 190, 158), .5 * S(-g, 1.7, 2.7)); r = np.random.default_rng(seed)
+    for _ in range(420):                                     # studs and heels
+        x, y = r.integers(0, n, 2); t = r.uniform(0, 3.2); l = r.uniform(5, 16); cv2.ellipse(a, (int(x), int(y)), (int(l), int(l * .4)), math.degrees(t), 0, 360, (np.array((152, 104, 74)) * r.uniform(.9, 1.1)).tolist(), -1, cv2.LINE_AA)
+    return cv2.GaussianBlur(a, (0, 0), .7)
+def turf(n=1024, seed=351):
+    """laid turf, four metres: short green blades, black crumbs worked into them"""
+    a = flat(n, (58, 104, 52), seed, .04, .05); r = np.random.default_rng(seed); f = cv2.resize(r.random((n // 2, n // 6)).astype(np.float32), (n, n), interpolation=cv2.INTER_LINEAR); a *= (1 + .30 * (f - .5))[..., None]; g = r.random((n, n)).astype(np.float32); a = mix(a, (36, 52, 34), .55 * S(cloud(n, 160, seed + 2), 1.1, 2.2)); a = mix(a, (104, 148, 82), .30 * (g > .9)); return cv2.GaussianBlur(a, (0, 0), .6)
+def roundtext(im, s, font, size, c, R, a0, a1, fill):
+    """letters along an arc"""
+    f = ImageFont.truetype(font, size); w = [f.getlength(q) for q in s]; tot = sum(w); x = 0
+    for q, l in zip(s, w): a = math.radians(a0 + (a1 - a0) * (x + l / 2) / tot); L = Image.new('L', (size * 2, size * 2), 0); ImageDraw.Draw(L).text((size, size), q, font=f, fill=255, anchor='mm'); L = L.rotate(-math.degrees(a), Image.BICUBIC); px, py = c[0] + R * math.sin(a), c[1] - R * math.cos(a); im.paste(Image.new(im.mode, L.size, fill), (int(px - size), int(py - size)), L); x += l
+def shadow(im, off=(5, 7), k=.45):
+    """a relief's own shade on the wall"""
+    a = np.array(im, np.float32); al = a[..., 3] / 255; sh = cv2.GaussianBlur(np.roll(np.roll(al, off[1], 0), off[0], 1), (0, 0), 3.5) * k; o = al + sh * (1 - al); rgb = (a[..., :3] * al[..., None] + np.array((40, 34, 22), np.float32) * (sh * (1 - al))[..., None]) / np.maximum(o, 1e-4)[..., None]; return np.dstack([rgb, 255 * o])
+def wreath(n=768):
+    """the round relief high on the wall: a ring, two boughs, the number between them. (The real one is the school's emblem; this is not it)"""
+    im = Image.new('RGBA', (n, n), (90, 100, 120, 0)); d = ImageDraw.Draw(im); c = n / 2; d.ellipse([10, 10, n - 11, n - 11], outline=(74, 88, 112, 255), width=15)
+    for s in (-1, 1):
+        for i in range(13):
+            t = math.radians(200 - i * 11.5) if s > 0 else math.radians(160 + i * 11.5); R = n * .355; x, y = c + R * math.sin(t), c - R * math.cos(t); L = n * .085; h = t + s * -math.pi / 2
+            for e in (-1, 1): g = h + e * .62; p, q = (x, y), (x + L * math.sin(g), y - L * math.cos(g)); m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); u = (-(q[1] - p[1]) * .24, (q[0] - p[0]) * .24); d.polygon([p, (m[0] + u[0], m[1] + u[1]), q, (m[0] - u[0], m[1] - u[1])], fill=(112, 124, 148, 255) if e > 0 else (92, 106, 132, 255))
+        d.arc([c - n * .355, c - n * .355, c + n * .355, c + n * .355], 90 if s < 0 else -28, 208 if s < 0 else 90, fill=(82, 94, 118, 255), width=6)
+    text(im, '10-10', HEL, int(n * .25), (c, c - n * .02), (178, 120, 56, 255), w=n * .46); d.line([(c - n * .17, c + n * .13), (c + n * .17, c + n * .13)], fill=(178, 120, 56, 255), width=8); return shadow(im)
+def sports(n=384):
+    """five small reliefs in rings on the band under the pool: a runner, a ball player, a swimmer, a fighter, one with a racket: brown pebbles set in cement"""
+    W = n * 5; im = Image.new('RGBA', (W, n), (110, 70, 46, 0)); d = ImageDraw.Draw(im); B = (118, 74, 48, 255); K = (62, 76, 104, 255)
+    def limb(P, w): d.line([(x0 + n * x, n * y) for x, y in P], fill=B, width=int(n * w), joint='curve'); [d.ellipse([x0 + n * x - n * w / 2, n * y - n * w / 2, x0 + n * x + n * w / 2, n * y + n * w / 2], fill=B) for x, y in P]
+    F = [([(.50, .36), (.47, .56)], [(.47, .56), (.60, .66), (.56, .82)], [(.47, .56), (.36, .68), (.22, .70)], [(.50, .39), (.62, .48), (.71, .40)], [(.50, .39), (.38, .47), (.32, .58)], (.54, .26)), ([(.48, .36), (.50, .57)], [(.50, .57), (.44, .82)], [(.50, .57), (.64, .66), (.74, .60)], [(.48, .39), (.34, .46), (.27, .40)], [(.48, .39), (.62, .44), (.72, .36)], (.47, .26)), ([(.36, .52), (.62, .56)], [(.62, .56), (.80, .52)], [(.62, .57), (.78, .66)], [(.36, .52), (.26, .38), (.16, .46)], [(.38, .54), (.46, .66)], (.27, .54)), ([(.46, .36), (.48, .57)], [(.48, .57), (.46, .82)], [(.48, .57), (.66, .48), (.80, .40)], [(.46, .39), (.36, .48), (.44, .50)], [(.46, .39), (.58, .42), (.60, .34)], (.44, .26)), ([(.44, .36), (.46, .57)], [(.46, .57), (.38, .82)], [(.46, .57), (.56, .68), (.60, .82)], [(.44, .39), (.32, .48), (.30, .58)], [(.44, .39), (.58, .42), (.66, .36)], (.43, .26))]
+    for i, f in enumerate(F):
+        x0 = i * n; d.ellipse([x0 + 8, 8, x0 + n - 9, n - 9], outline=K, width=13)
+        for q, w in zip(f[:5], (.10, .075, .075, .055, .055)): limb(q, w)
+        h = f[5]; d.ellipse([x0 + n * (h[0] - .062), n * (h[1] - .062), x0 + n * (h[0] + .062), n * (h[1] + .062)], fill=B)
+        if i == 1: d.ellipse([x0 + n * .74, n * .50, x0 + n * .86, n * .62], fill=(150, 104, 72, 255))
+        if i == 2: [d.arc([x0 + n * (.14 + .18 * q), n * .68, x0 + n * (.34 + .18 * q), n * .80], 200, 340, fill=K, width=9) for q in range(4)]
+        if i == 4: d.ellipse([x0 + n * .66, n * .20, x0 + n * .84, n * .40], outline=B, width=9)
+    a = np.array(im, np.float32); q = cloud(W, 260, 361)[:n]; r = a[..., 0] > 95; a[..., :3] *= np.where(r, 1 + .26 * q, 1)[..., None]; return shadow(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), (3, 4))
+def stonesign(W=1536, H=600):
+    a = np.zeros((H, W, 3), np.float32) + np.array((96, 46, 40), np.float32); a *= (1 + .10 * cloud(W, 120, 371)[:H] + .05 * cloud(W, 30, 372)[:H])[..., None]; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im); g = (206, 166, 84); d.rectangle([16, 16, W - 17, H - 17], outline=(150, 112, 66), width=5)
+    text(im, 'ỦY BAN NHÂN DÂN QUẬN BA ĐÌNH', ARI, 58, (W / 2, 110), g, w=1010); text(im, 'TRƯỜNG THỂ THAO THIẾU NIÊN 10-10', HEL, 150, (W / 2, 300), g, w=1410); text(im, 'Địa chỉ: C5A Giảng Võ, Ba Đình, Hà Nội', ARI, 50, (W / 2, 478), g, w=900); a = np.array(im, np.float32)
+    for j in (1, 2): a[int(H * j / 3):int(H * j / 3) + 2] *= .78
+    for i in range(1, 5): a[:, int(W * i / 5):int(W * i / 5) + 2] *= .78
+    return mix(a, (140, 116, 100), .35 * S(runs(W, 373, sx=60, sy=2)[:H], 1.1, 2.4))
+def notice(W=1280, H=660):
+    """the black board outside: what is taught, and when, in chalk (what stands on it is made up)"""
+    im = Image.new('RGB', (W, H), (30, 33, 33)); w = (222, 224, 214); y_ = (232, 208, 120); text(im, 'Thông báo', HAND, 92, (W / 2, 70), y_); ImageDraw.Draw(im).line([(W / 2 - 200, 122), (W / 2 + 200, 122)], fill=y_, width=4)
+    for i, q in enumerate(('Lớp cờ vua: thứ Năm đến Chủ nhật, 19h – 21h', 'Bóng đá: chiều thứ Ba, Năm, Bảy', 'Cầu lông, võ, bơi: đăng ký tại văn phòng', 'Học sinh để xe đúng nơi quy định')): text(im, q, HAND, 62, (90, 200 + 108 * i), w, anchor='lm')
+    a = np.array(im, np.float32); return a + 12 * S(cloud(W, 6, 381)[:H] + .4 * runs(W, 382, sx=20, sy=30)[:H], .2, 2.)[..., None]
+def boards(n=512):
+    """rolled-out boards of soft plastic, blue on white and green on cream, letters and numbers at their rims: two side by side"""
+    im = Image.new('RGB', (2 * n, n), (232, 234, 230)); d = ImageDraw.Draw(im)
+    for b, (dk, lt) in enumerate((((44, 98, 176), (234, 236, 232)), ((52, 116, 78), (236, 230, 204)))):
+        x0 = b * n; d.rectangle([x0, 0, x0 + n, n], fill=lt); m = n * .055; s = (n - 2 * m) / 8; d.rectangle([x0 + 5, 5, x0 + n - 6, n - 6], outline=dk, width=2)
+        for i in range(8):
+            for j in range(8):
+                if (i + j) % 2: d.rectangle([x0 + m + i * s, m + j * s, x0 + m + (i + 1) * s - 1, m + (j + 1) * s - 1], fill=dk)
+            text(im, 'abcdefgh'[i], ARI, 16, (x0 + m + (i + .5) * s, n - m / 2 - 1), dk); text(im, str(8 - i), ARI, 16, (x0 + m / 2 + 1, m + (i + .5) * s), dk)
+        d.rectangle([x0 + m, m, x0 + n - m, n - m], outline=dk, width=2)
+    return np.array(im, np.float32) * (1 + .02 * cloud(2 * n, 12, 391)[:n])[..., None]
+def demo(n=1024):
+    """the board on the wall a lesson is shown on: green and buff cloth, flat men in its pockets; the opening of the Spanish game after three moves"""
+    im = Image.new('RGB', (n, n), (110, 76, 48)); d = ImageDraw.Draw(im); m = n * .05; s = (n - 2 * m) / 8; f = ImageFont.truetype(CHESS, int(s * .86)); P = ['r.bqkbnr', 'pppp.ppp', '..n.....', '.B..p...', '....P...', '.....N..', 'PPPP.PPP', 'RNBQK..R']; G = dict(k='\u265a', q='\u265b', r='\u265c', b='\u265d', n='\u265e', p='\u265f')
+    for j in range(8):
+        for i in range(8):
+            x, y = m + i * s, m + j * s; d.rectangle([x, y, x + s, y + s], fill=(74, 118, 82) if (i + j) % 2 else (222, 208, 166)); q = P[j][i]
+            if q != '.': w = q.isupper(); d.text((x + s / 2, y + s * .52), G[q.lower()], font=f, fill=(244, 242, 232) if w else (26, 26, 28), anchor='mm', stroke_width=3, stroke_fill=(44, 40, 34) if w else (150, 146, 130))
+        text(im, 'abcdefgh'[j], ARI, 34, (m + (j + .5) * s, n - m / 2), (236, 226, 196)); text(im, str(8 - j), ARI, 34, (m / 2, m + (j + .5) * s), (236, 226, 196))
+        d.line([(m, m + (j + 1) * s), (n - m, m + (j + 1) * s)], fill=(60, 78, 58), width=3)
+    return np.array(im, np.float32) * (1 + .03 * cloud(n, 60, 395))[..., None]
+def honour(W=1024, H=1280):
+    """the white board of those who won something: a heading, rows of lines where names would be (no name is written)"""
+    im = Image.new('RGB', (W, H), (236, 238, 238)); d = ImageDraw.Draw(im); text(im, 'TRƯỜNG THỂ THAO THIẾU NIÊN 10 - 10', ARI, 44, (W / 2, 90), (70, 74, 80), w=820); text(im, 'BỘ MÔN CỜ', ARI, 44, (W / 2, 170), (70, 74, 80)); text(im, 'BẢNG VÀNG TRUYỀN THỐNG', ARI, 66, (W / 2, 270), (196, 40, 40), w=860); r = np.random.default_rng(5)
+    for i in range(12): y = 380 + i * 70; [d.line([(x, y), (x + w * r.uniform(.6, 1), y)], fill=(120, 124, 132), width=9) for x, w in ((90, 60), (190, 330), (600, 320))]
+    return np.array(im, np.float32) * (1 + .015 * cloud(1280, 6, 397)[:H, :W])[..., None]
+def frames(n=384):
+    """three things in frames beside it: a certificate, a flag of honour, a team seen from so far that nobody can be told from another"""
+    im = Image.new('RGB', (3 * n, n), (150, 104, 60)); d = ImageDraw.Draw(im); b = 26
+    d.rectangle([b, b, n - b, n - b], fill=(240, 234, 214)); d.rectangle([b + 14, b + 14, n - b - 14, n - b - 14], outline=(196, 60, 48), width=5); text(im, 'GIẤY KHEN', HEL, 62, (n / 2, n * .30), (196, 40, 36)); [d.line([(n * .2, n * y), (n * .8, n * y)], fill=(120, 110, 96), width=4) for y in (.46, .56, .66)]; d.ellipse([n * .62, n * .70, n * .78, n * .86], outline=(200, 50, 44), width=5)
+    x = n; d.rectangle([x + b, b, x + n - b, n - b], fill=(188, 30, 30)); text(im, 'ĐƠN VỊ', HEL, 50, (x + n / 2, n * .30), (246, 214, 84)); text(im, 'TIÊN TIẾN', HEL, 66, (x + n / 2, n * .50), (246, 214, 84)); text(im, 'XUẤT SẮC', HEL, 50, (x + n / 2, n * .70), (246, 214, 84))
+    x = 2 * n; d.rectangle([x + b, b, x + n - b, n - b], fill=(120, 140, 150)); d.rectangle([x + b, n * .62, x + n - b, n - b], fill=(110, 128, 92)); r = np.random.default_rng(3)
+    for j in range(2):
+        for i in range(8): px = x + n * (.17 + .094 * i); py = n * (.46 + .16 * j); c = tuple(int(v) for v in r.integers(60, 220, 3)); d.rectangle([px - 12, py, px + 12, py + 52], fill=c); d.ellipse([px - 9, py - 20, px + 9, py - 1], fill=(150, 116, 92))
+    a = np.array(im, np.float32); a[:, 2 * n + b:3 * n - b] = cv2.GaussianBlur(a[:, 2 * n + b:3 * n - b], (0, 0), 4.5); return a
+def hang(lines, W=1536, H=860):
+    """a cloth behind the judges' table on the day of a tournament: blue, letters in yellow and white, a board fading out at its foot. The words are guessed"""
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32); t = (y / H)[..., None]; a = np.array((60, 140, 206), np.float32) * (1 - t) + np.array((150, 196, 226), np.float32) * t; h = H * .66; u = (x - W / 2) / np.maximum(y - h + 60, 1) * 2.2; v = 240 / np.maximum(y - h + 60, 1) * 4; q = ((np.floor(u) + np.floor(v)) % 2 > 0) & (y > h); a = np.where(q[..., None], a * .72, a); a *= (1 + .03 * np.sin(x / W * 60 + np.sin(y / H * 4)))[..., None]; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    for s, f, z, yy, c, w in lines: text(im, s, f, z, (W / 2 + 4, H * yy + 5), (20, 50, 96), w=w); text(im, s, f, z, (W / 2, H * yy), c, w=w)
+    return np.array(im, np.float32)
+def lesson(W=1536, H=1104):
+    """the lesson on the black board of the class-room: the first moves of the game that hangs beside it, in the letters Vietnamese players write"""
+    im = Image.new('RGB', (W, H), (32, 52, 46)); w = (224, 226, 214); g = (236, 214, 130); text(im, 'Khai cuộc Tây Ban Nha', HAND, 118, (W / 2, 100), g); ImageDraw.Draw(im).line([(W / 2 - 400, 172), (W / 2 + 400, 172)], fill=g, width=5)
+    for i, q in enumerate(('1.  e4      e5', '2.  Mf3    Mc6', '3.  Tb5    a6', '4.  Ta4    Mf6', '5.  O-O   Te7')): text(im, q, HAND, 104, (110, 280 + 142 * i), w, anchor='lm')
+    for i, q in enumerate(('Kiểm soát trung tâm', 'Ra quân nhanh', 'Nhập thành sớm', 'Không đi một quân', 'nhiều lần')): text(im, q, HAND, 84, (820, 290 + 118 * i - (30 if i == 4 else 0)), w, anchor='lm')
+    a = np.array(im, np.float32); return a + 12 * S(cloud(W, 6, 383)[:H] + .4 * runs(W, 384, sx=20, sy=30)[:H], .2, 2.)[..., None]
+def news(W=1536, H=684):
+    """the board in the lobby: what one may learn here, sheets of paper pinned beside it"""
+    im = Image.new('RGB', (W, H), (34, 92, 140)); d = ImageDraw.Draw(im); text(im, 'CÁC MÔN HUẤN LUYỆN', HEL, 92, (W * .33, 84), (246, 214, 92), w=720); r = np.random.default_rng(8)
+    for i, q in enumerate(('Cờ vua – Cờ tướng', 'Bơi lội', 'Bóng đá', 'Cầu lông', 'Võ thuật', 'Bóng bàn')): x, y = W * .06 + (i % 2) * W * .30, 210 + (i // 2) * 140; d.ellipse([x, y - 16, x + 32, y + 16], fill=(246, 214, 92)); text(im, q, ARI, 56, (x + 60, y), (240, 244, 246), anchor='lm')
+    for i in range(6):
+        x, y = W * .70 + (i % 3) * 145, 60 + (i // 3) * 300; w, h = 120, 170 + int(r.integers(0, 50)); d.rectangle([x, y, x + w, y + h], fill=tuple(int(v) for v in np.array((240, 240, 232)) - r.integers(0, 14))); [d.line([(x + 12, y + 26 + 18 * j), (x + w * r.uniform(.6, .9), y + 26 + 18 * j)], fill=(110, 112, 118), width=4) for j in range(int(h / 18) - 2)]; d.ellipse([x + w / 2 - 5, y + 4, x + w / 2 + 5, y + 14], fill=(190, 40, 40))
+    return np.array(im, np.float32) * (1 + .03 * cloud(W, 12, 385)[:H])[..., None]
+def netting(n=256):
+    """cords of a net, two meshes a side, seen through: thin, so that from afar only a breath of them is left"""
+    a = np.zeros((n, n, 4), np.float32); a[..., :3] = 235
+    for i in (0, 1): p = int(n * (i + .5) / 2); a[:, p - 2:p + 2, 3] = 235; a[p - 2:p + 2, :, 3] = 235; cv2.circle(a, (p, p), 5, (235, 235, 235, 245), -1)
+    a[..., 3] = cv2.GaussianBlur(a[..., 3], (0, 0), .8); return a
+def door(w=320, h=832, seed=401):
+    """a white aluminium leaf: glass above, a plain panel below"""
+    a = np.zeros((h, w, 3), np.float32) + np.array((222, 224, 224), np.float32); m = 34; cv2.rectangle(a, (m, m), (w - m, int(h * .62)), (58, 74, 72), -1); cv2.rectangle(a, (m, int(h * .62) + 30), (w - m, h - m), (206, 209, 210), -1)
+    for p, q in (((m, m), (w - m, int(h * .62))), ((m, int(h * .62) + 30), (w - m, h - m))): cv2.rectangle(a, p, q, (150, 154, 156), 3)
+    cv2.rectangle(a, (w - m + 6, int(h * .50)), (w - 8, int(h * .56)), (120, 122, 122), -1); return a * (1 + .02 * cloud(h, 9, seed)[:, :w])[..., None]
+def granito(n=512, seed=421):
+    """steps of pale yellow terrazzo: marble crumbs in cement, worn"""
+    r = np.random.default_rng(seed); a = flat(n, (206, 184, 142), seed, .02, .03)
+    for _ in range(5200): x, y = r.integers(0, n, 2); c = [(232, 220, 190), (176, 144, 100), (150, 120, 86), (222, 200, 160), (120, 104, 88)][r.integers(5)]; cv2.circle(a, (int(x), int(y)), int(r.integers(1, 4)), c, -1, cv2.LINE_AA)
+    return cv2.GaussianBlur(a, (0, 0), .7)
+def paint(n=1024, seed=301):
+    """a cream-yellow paint on smooth plaster, four metres: even, a breath of dust, hair-fine runs, a few places gone over with a slightly other pot"""
+    a = np.zeros((n, n, 3), np.float32) + np.array((242, 226, 168), np.float32); a *= (1 + .012 * cloud(n, 4, seed) + .010 * cloud(n, 120, seed + 1) + .007 * runs(n, seed + 2, sx=140, sy=4))[..., None]; a = mix(a, (228, 212, 156), .30 * S(cloud(n, 3, seed + 3, oct=5), .6, 1.8)); a = mix(a, (206, 194, 152), .22 * S(runs(n, seed + 5, sx=60, sy=3) * .7 + cloud(n, 5, seed + 6) * .5, 1.3, 2.6)); return a
+def pool(W=1536, H=740):
+    """the water of the pool as one looks down on it: turquoise, the black lines of its lanes shaken, small lights"""
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32); u = x + 7 * np.sin(y / 23 + np.sin(x / 61) * 2) + 4 * np.sin(x / 17 + y / 31); v = y + 6 * np.sin(x / 27 + np.sin(y / 43) * 2) + 3 * np.sin(y / 13 + x / 37); a = np.zeros((H, W, 3), np.float32) + np.array((66, 158, 160), np.float32); d = x / W; a = a * (1.12 - .34 * d)[..., None]
+    for i in range(4): c = H * (i + .5) / 4; k = np.clip(1 - np.abs(v - c) / 7, 0, 1) * ((u > W * .06) & (u < W * .94)); e = np.clip(1 - np.abs(v - c) / 34, 0, 1) * ((np.abs(u - W * .06) < 7) | (np.abs(u - W * .94) < 7)); a = mix(a, (22, 62, 104), .85 * np.clip(np.maximum(k, (e > 0) * 1.), 0, 1))
+    c = cloud(W, 26, 411)[:H]; e = cloud(W, 60, 412)[:H]; a *= (1 + .06 * c)[..., None]; a = mix(a, (210, 240, 236), .5 * S(np.abs(c - e * .4) * -1, -.09, 0) * S(cloud(W, 5, 413)[:H], -.4, 1.2)); return cv2.GaussianBlur(a, (0, 0), 1.)
+if __name__ == '__main__':
+    save('tt_vang', paint()); save('tt_san', pavers(), 86); save('tt_thap', tower()); save('tt_da', crazy(), 86); save('tt_datdo', clay(), 84); save('tt_co', turf(), 84)
+    save('tt_vong', wreath(), 90); save('tt_mon', sports(), 90); save('tt_bien', stonesign(), 90); save('tt_thongbao', notice(), 90); save('tt_banco', boards(), 92); save('tt_treo', demo(), 90); save('tt_bangvang', honour(), 90); save('tt_khung', frames(), 88); save('tt_baihoc', lesson(), 90); save('tt_tin', news(), 88); save('tt_cua', door()); save('tt_beboi', pool(), 86); save('tt_luoi', netting(), 90); save('tt_buoc', granito(), 86)
+    Y, WH, SC = (250, 214, 64), (250, 250, 246), 'TRƯỜNG THỂ THAO THIẾU NIÊN 10-10'
+    save('tt_bg08', hang([(SC, ARI, 54, .10, (238, 244, 248), 900), ('GIẢI CỜ VUA', HEL, 200, .32, Y, 1000), ('TRUYỀN THỐNG MỞ RỘNG', HEL, 112, .54, WH, 1160), ('NĂM 2004', HEL, 92, .70, WH, 420)]), 90)
+    save('tt_bg11', hang([('ỦY BAN NHÂN DÂN QUẬN BA ĐÌNH', ARI, 54, .10, (238, 244, 248), 780), ('GIẢI CỜ VUA, CỜ TƯỚNG', HEL, 176, .32, Y, 1340), ('HỌC SINH QUẬN BA ĐÌNH', HEL, 108, .54, WH, 1120), ('NĂM 2004', HEL, 92, .70, WH, 420)]), 90)
+    save('tt_bg01', hang([(SC, ARI, 54, .10, (238, 244, 248), 900), ('GIẢI CỜ CHỚP, CỜ NHANH', HEL, 170, .32, Y, 1380), ('TRUYỀN THỐNG LẦN THỨ NHẤT', HEL, 104, .54, WH, 1220), ('NĂM 2005', HEL, 92, .70, WH, 420)]), 90); print('done')
