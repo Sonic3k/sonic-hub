@@ -1,0 +1,306 @@
+# Phố Trần Huy Liệu from the north-west corner of hồ Giảng Võ (s 150) along the lake to Giảng Võ (s 663). Left is north-east; right south-west, the lake
+# Read off Google's all-round pictures of 6/2017 (s 245 to 425, 516 to 556, sideways and along the street), three somebody took at the end of 2023 between and beyond, laid out straight; from the air 5/11/2002, 12/2009, 13/6/2013
+# Seen: 6.5 m of asphalt along the lake, a narrow walk of small brown-red blocks, a lawn with two and three rows of trees whose crowns close over it, a path of grey stone along the water with benches and blue lamps of two globes; on the other side the bookshop at the corner of Nam Cao behind fan palms,
+# the white wall and the gates of THCS Giảng Võ, a yellow wall; then an open place full of parked cars before the hotel, and from there two roadways with a bed of fan palms between them, block B1 behind a deep walk with shops, trees and motorbikes.
+# From the air: the trees along the lake, the place with its cars, the hotel's two towers and B1 were there in 2002 already; the white tower at 515 was being built in 12/2009; a round hut and low houses stood before Nam Cao's corner in 2002 and 12/2009, gone in 6/2013.
+# Guessed: which kind each tree by the lake is and where those stand that no picture shows from near (the feet between 239 and 398 nearest the road are measured), the path by the water before 2013, what the hut was (a café here), all before s 235 and past 560 but the ground.
+
+lay road 150:-3.3:3.3 296:-3.4:3.8 312:-3.6:3.6 340:-3.4:3.3 400:-3:3.3 411:-3.2:3.6 421:-3.4:5.8 434:-4:6.2 480:-4.6:6.6 504:-7.4:7.6 655:-7.6:7.6
+lay walk 150:-8.4:-3.3 232:-7.2:-3.3
+lay walk 150:3.3:5.5 233:3.3:5.2
+lay walk front 233 420
+lay walk front 505 648
+way 150:-3.2:3.2 400:-3.1:3.2 440:-4:5 500:-5:5 540:-6:6
+move 560.5:0 527:0
+mouth left 283-297.6 285.2-294.8 to=11 r=5
+mouth left 326-333.6 to=10 r=1.4
+mouth left 350.6-357 to=10 r=1.6
+mouth left 503.8-511.2 to=30 r=2
+mouth right 503.8-511.2 to=30 r=2
+# the lake's side: walk, lawn, the path by the water; an asphalt way down to the water at Nam Cao, paths of stone across the lawn
+lay lawn 150:5.5:18.4 176:5.3:21.4 200:5.2:24.4 224:5.2:28.4 236:5.2:28.5 248:5.2:24.4 260:5.2:22 272:5.6:20.6 279.4:6:20.4
+lay lawn 293.6:6.2:20 308:5.9:19 332:5.1:19 344:5.2:18 356:5.3:15.2 364:3.4:14.5 380:3.2:14.2 392:3.3:15.4 404:3.5:18.2 411:3.7:21
+lay slate 150:18.4:24.2 176:21.4:27 200:24.4:30 224:28.4:34 236:28.5:34 248:24.4:29.8 260:22:27.5 272:20.6:26 296:19.8:25.3 308:19:24.4 332:19:24.4 344:18:23.4 356:15.2:20.5 368:14.4:19.7 380:14.2:19.5 392:15.4:20.8 404:18.2:23.8 411:21:26.6
+# along the water a low edge of stone and nothing on it, seen so in 2017 (the city's own railing stays away)
+quiet 150:22 176:24.8 200:27.6 224:31.6 236:31.6 248:27.6 272:24 308:22 344:21 368:17.6 392:18.6 411:24 411:37 392:31 368:30 344:33 308:34 272:36 248:40 224:44 200:40 176:37 150:34
+area road 279.4:2.8 293.6:2.8 292.8:20.4 280.4:20.4
+area slate 243:5 245.8:5 247.6:25 244.6:25.4
+area slate 331:5 333.4:5 336:19 333.4:19
+area slate 365.6:3.4 368:3.4 371:14.6 368.6:14.6
+area alley 411:3.4 425:5.6 425:28 411:27
+rim 294.4:6.4 330.6:5.3
+rim 333.8:5.3 357:5.6
+rim 364.4:3.6 365.4:3.6
+rim 368.4:3.6 409.6:3.8
+rim 248:5.4 278.6:6.2
+line dash .12 298:0 411:0
+line solid .1 299:3.3 330:2.9 411:3
+line solid .1 338:-3 411:-2.7
+line dash .12 421:.6 500:.8
+zebra 336.4-339.4 -3.2:3.1
+zebra 298.8-301.4 -3.2:3.4
+zebra 512.6-515.6 -7.4:7.4
+# the place before the hotel: cars in double rows, a green strip between them
+area road 420.6:-3 428:-13 437:-28 499:-28 503.6:-14 503.6:-3
+area green 445:-13.2 491:-13.2 491:-16.4 445:-16.4
+cars 447-491 -7.4 90 step=2.7 p=.42 -2007
+cars 447-491 -7.4 90 step=2.7 p=.86 2008-
+cars 447-491 -10.8 270 step=2.7 p=.8 2008-
+cars 447-491 -19 90 step=2.7 p=.3 -2007
+cars 447-491 -19 90 step=2.7 p=.8 2008-
+cars 447-491 -25 270 step=2.7 p=.55 2008-
+lamps two 456:-14.8 480:-14.8
+side left 14
+tree 449 co 6 @14.8
+tree 453 co 5.4 @14.6
+tree 462 co 6.2 @14.9
+tree 468 co 5.8 @14.7
+tree 474 co 6.4 @14.8
+tree 487 co 5.8 @14.9
+# two roadways and the bed between them
+lay green 541:-1.4:1.4 611:-1.4:1.4
+kerb 541:-1.55 611:-1.55
+kerb 541:1.55 611:1.55
+kerb 541:-1.55 541:1.55
+kerb 611:-1.55 611:1.55
+lamps globe 546.6:.1 576:.1 605:.1
+line dash .12 545:-4.6 640:-4.6
+line dash .12 545:4.6 640:4.6
+thing noentry 540.2:.1:90
+# their cables went into the ground in 2016 (vietnamnet.vn, 2/2017)
+poles -2016 176:-5 208:-5 240:-5 269.4:-4.7 303.6:-5.4 317.4:-6.8 346:-5.4 389.6:-5.4 410.6:-5.2
+poles light 2017- 176:-5 208:-5 240:-5 269.4:-4.7 303.6:-5.4 317.4:-6.8 346:-5.4 389.6:-5.4 410.6:-5.2
+poles -2016 521:9.4 553:9.6 585:9.4 617:9.4 648:9.4
+poles light 2017- 521:9.4 553:9.6 585:9.4 617:9.4 648:9.4
+poles -2016 540:-9.6 572:-9.6 604:-9.6 636:-9.4
+poles light 2017- 540:-9.6 572:-9.6 604:-9.6 636:-9.4
+lamps arm 160:-4.4 192:-4.4 224:-4.4 256:-4.4 323.6:-5.8 358.6:-4.8 398:-4.6 430:-5 522:-9 556:-9 590:-9 624:-9
+lamps globe 162:20.6 184:23.4 206:26 228:29.4 252:25.2 270:21.8 299:20.6 321:20 343:19 365:15.6 387:15.8 405:19.4
+trans 402:-5.2 405:-5.2
+names 299:-6 Phố_Trần_Huy_Liệu@120 Phố_Nam_Cao@30
+thing nopark 238:-4.7:0 275:-4.4:0 313.4:5.2:180 410:5:180 523.6:9:180
+thing bench 156:19.4:0 170:21.2:0 190:23.6:0 214:27.2:0 233:29:0 254:23.8:0 266:21.8:0 303:19.6:0 316:19.4:0 327:19.4:0 340:18.8:0 350:17:0 360:15.4:0 376:14.8:0 383:14.9:0 396:16.4:0 402:18:0
+thing bin 278.6:5.2:180 361:4.4:180 498:-15:0
+thing tea 236.6:-5.6:0 541:11.4:180 570:-11:0
+thing stool 238.4:-5.4:0 542.6:11.2:180 571.6:-10.8:0
+thing parasol 236.4:-6:0 233:-6.2:0 230:-6.4:0 541:11.8:180 561:12:180
+thing cab1 549.6:9.6:180
+bikes 226-240 -6.6 270 step=.7 p=.85
+bikes 427-466 8.6 90 step=.62 p=.85
+bikes 512-560 13 90 step=.7 p=.7
+bikes 562-612 13 90 step=.8 p=.5
+cars 342-374 -6.6 180 step=9 p=.35
+
+side left 9.8
+front 233:7 236:7 238.2:4 262:4.6 279.6:5 283:11 298:11 316:11.2 326:10.6 334:10 357:9.6 372:9.4 406:9.2 420:10.6 505:9.8 648:9.6
+clear 262-286 @34
+# before Nam Cao, until 2011: a round hut and a row of low houses on the walk; since then the works' sheet
+238.4-247.6 0/3.7  #b8a582 g_cafe                   -              t_hip   ring=240.9:3.8,245.1:3.8,247.8:6.5,247.8:10.1,245.1:12.8,240.9:12.8,238.2:10.1,238.2:6.5 -2011 r=clay b=cafe
+249.8-262   0/3.3  #c3aa7c g_pho+g_shop+g_cafe      -              t_tin   @4.6-11.4 -2011 r=clay b=pho
+wall 236-279.6 w_sheet #35604e @4.9 h=3 2012-
+lay 2012- works 236:-14:-5.1 279:-14:-5.1
+# the bookshop at the corner, a hall behind it, fan palms before it
+299.8-315.6 0/4.4  #74604f g_roller+g_glass+g_shop+g_glass - t_flat @11.4-17 b=none
+300.4-324.4 1/8.6  #cfd0c8 i_plain                  i_win          t_hip   @17.6-38 around r=green
+wall 316-326 w_sheet #48705c @11.6 h=2.6
+326.6-330   0/3    #d9d6c8 g_booth+g_sheet          -              t_flat  @10.4-13
+wall 330.2-333.6 w_gate #a8583f @10.2 h=2.6 stay
+# THCS Giảng Võ
+wall 333.8-350.4 w_wall #e4dccb @10 h=2.3
+wall 333.8-350.4 w_iron #6d3a33 @10.05 foot=2.3 h=.55
+wall 350.6-357 w_slide #b9b2a4 @9.8 h=3.7 stay
+346-350.4   0/3.2  #d8d7cd g_booth+g_booth          -              t_hip   @10.4-13.6 r=green
+wall 357.2-406.6 w_wall #e2d9c7 @9.4 h=2.35
+wall 357.2-406.6 w_iron #6d3a33 @9.45 foot=2.35 h=.55
+wall 406.8-420 w_wall #d8b560 @8.8-11 h=2.3
+tree 154 sau 10.6 @6.2
+tree 163.4 xa-cu 13 @6.4
+tree 173 bang 8.4 @6.2
+tree 182 sau 11 @6.3
+tree 191.6 muong 11.4 @6.2
+tree 201 xa-cu 13.6 @6.4
+tree 211 sau 10.4 @6.2
+tree 220.6 muong 11.6 @6.2
+tree 231 sau 10.8 @6
+tree 310.6 co 5.6 @8.2
+tree 313.6 co 6.2 @8.6
+tree 316.8 co 5.4 @9.2
+tree 320 co 5 @9.6
+tree 331.4 bang 9.2 @13.4
+tree 339 bang 6.4 @13
+tree 346 bang 8.6 @14
+tree 361 muong 8.6 @12.6
+tree 367.4 sau 9.4 @12.4
+tree 375 muong 9.6 @12.6
+tree 383.6 bang 9 @12.4
+tree 390 bang 8.8 @13
+tree 397.6 xa-cu 13.4 @12.6
+tree 405 xa-cu 12.6 @12.2
+tree 412 xa-cu 13.6 @13.4
+tree 419.6 xa-cu 14 @15
+tree 427 sau 12.4 @19
+tree 441 xa-cu 13 @31
+tree 455 sau 12 @31
+tree 470 xa-cu 13.6 @31.4
+tree 486 sau 12 @31
+# the white tower since 2011; the ground it stands on was a garden, then a site
+515.6-536   16/55  #dcdcd7 g_glass+g_glass+g_glass  o_flat         t_flat  @22.6-46 around 2011- b=glass
+lay 2009-2010 works 512:-46:-10 538:-46:-10
+wall 511.6-538 w_sheet #4f7f8f @9.8 h=2.8 2009-2010
+tree 514 xa-cu 13 @14 -2008
+tree 522 sau 11 @16 -2008
+tree 531 xa-cu 14 @15 -2008
+tree 541 sau 10.6 @10.2
+tree 550 xa-cu 13 @10.4
+tree 565.6 sau 11.4 @10
+tree 583 xa-cu 13.4 @10.4
+tree 592 bang 9 @10
+tree 621 xa-cu 13.6 @10.4
+tree 630 sau 11 @10.2
+tree 543.8 co 5.8 @.4
+tree 547.8 co 6.2 @-.3
+tree 551.4 co 5.6 @.3
+tree 555.4 co 6 @-.4
+tree 559.8 co 6.4 @.2
+tree 564 co 5.8 @-.2
+tree 568.4 co 6 @.4
+tree 572.6 co 5.6 @-.3
+tree 579 co 6.2 @.2
+tree 583.6 co 5.8 @-.4
+tree 588 co 6.2 @.3
+tree 592.4 co 6 @-.2
+tree 597 co 5.6 @.3
+tree 601.6 co 6.2 @-.3
+tree 608 co 5.8 @.2
+
+side right 13
+front 233:5.2 260:5.2 279:6 294:6.2 308:5.9 332:5.1 344:5.2 357:5.3 361:3.5 420:3.6 505:12.4 511:12.4 511.8:15.6 612:15.6 612.4:13 648:13
+# the hotel: a long low front of grey-beige stone, two towers with bands of dark windows
+clear 403-489 @46
+421.6-489   1/8.4  #a19e96 o_lobby+o_lobby+g_roller+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+g_roller+o_lobby+o_lobby+o_lobby+o_lobby+o_lobby+g_roller+o_lobby o_band t_flat @13-44 around=o_band+i_plain/o_band b=none
+424-446     16/57  #d9c5b8 o_lobby                  o_band         t_flat  @15.4-37 around
+466-487     8/30   #dcc9bc o_lobby                  o_band         t_flat  @16.2-36 around
+489.6-502   1/7    #d8c9a6 g_glass+g_shop+g_folding u_win          t_hip   @12.6-28 r=clay b=shop
+# block B1 along the street, four storeys, plants from every balcony; the shops before it
+511.8-612   3/12.4 #ad8d58 k_under k_side+k_gal+k_gal4+k_gal2+k_gal3+k_stairs+k_gal3+k_gal4+k_gal+k_gal5+k_gal4+k_gal2+k_gal4+k_gal+k_gal3+k_stairs+k_gal4+k_gal+k_cage2+k_gal4+k_gal+k_gal+k_gal3+k_cage2+k_gal2+k_stairs+k_gal+k_gal2+k_gal+k_gal5+k_side,k_side+k_gal2+k_gal5+k_gal5+k_gal5+k_stairs+k_gal2+k_gal+k_gal+k_gal4+k_gal2+k_gal3+k_gal5+k_tin+k_gal4+k_stairs+k_gal5+k_gal+k_gal3+k_cage2+k_gal2+k_gal4+k_gal3+k_gal5+k_gal3+k_stairs+k_gal4+k_gal2+k_gal3+k_gal+k_side,k_side+k_gal+k_gal3+k_gal+k_gal5+k_stairs+k_gal2+k_gal3+k_gal2+k_gal5+k_gal+k_gal2+k_gal3+k_gal2+k_gal+k_stairs+k_gal5+k_gal5+k_gal+k_gal3+k_tin+k_gal2+k_gal+k_gal5+k_gal2+k_stairs+k_tin+k_gal3+k_gal2+k_gal4+k_side t_slab @19.6-31.4 around=k_side/k_win+k_tin+k_cage2+k_cage+k_win
+512.4-519   0/3.9  #c9a14a g_pho+g_cafe             -              t_tin   @15.6-19.4 b=pho
+519-527.4   0/3.6  #8d8a80 g_shop+g_roller          -              t_tin   @15.6-19.4 b=work
+527.4-535   0/4    #a59887 g_pho+g_pho              -              t_tin   @15.6-19.4 b=pho
+535-539.4   0/4.2  #b0a598 g_shop                   -              t_flat  @15.6-19.4 b=glass
+539.4-547   0/4.2  #45484b g_cafe+g_glass           -              t_flat  @15.6-19.4 2010- b=cafe
+539.4-547   0/3.4  #b9a37c g_folding+g_cafe         -              t_tin   @15.6-19.4 -2009 b=cafe
+547-552     0/4.2  #b9b08c g_pho                    -              t_flat  @15.6-19.4 b=pho
+552-557.4   0/4.4  #34383a g_glass                  -              t_flat  @15.6-19.4 2010- b=cafe
+552-557.4   0/3.2  #9c9a86 g_roller                 -              t_tin   @15.6-19.4 -2009
+560-569     0/4    #8f8072 g_pho+g_pho              -              t_tin   @15.6-19.4 b=pho
+569-578     0/6.4  #9c4a42 g_pho+g_pho              -              t_flat  @15.6-19.4 2010- b=pho
+569-578     0/3.6  #b7a27a g_shop+g_folding         -              t_tin   @15.6-19.4 -2009 b=shop
+578-590     0/3.6  #a49c8c g_tin+g_shop+g_roller    -              t_tin   @15.6-19.4 b=tin
+590-602     0/3.6  #b5a684 g_silk+g_shop+g_folding  -              t_tin   @15.6-19.4 b=silk
+602-611     0/3.8  #8f9c94 g_shop+g_roller          -              t_tin   @15.6-19.4 b=work
+tree 432 bang 5.6 @9
+tree 441 cau-vua 9 @10.8
+tree 450 cau-vua 9.4 @10.8
+tree 459 cau-vua 9 @10.8
+tree 498 xa-cu 12 @9.6
+tree 512.8 sau 9.6 @11.4
+tree 523.4 da 10.4 @11.6
+tree 531.6 bang-lang 6.6 @9.8
+tree 541.8 xa-cu 8.6 @9.6
+tree 548.4 phuong 6.6 @10.4
+tree 556.6 bang-lang 7 @9.8
+tree 566 sau 10.6 @9.8
+tree 575.6 bang 7.4 @10
+tree 586 xa-cu 13 @9.8
+tree 597 sau 11 @9.8
+tree 607.6 xa-cu 13.4 @9.8
+tree 620 xa-cu 14 @10
+tree 632 sau 11.4 @10
+tree 642 xa-cu 13.4 @10
+# by the lake
+tree 152.0 muong 9.8 @6.8
+tree 155.0 phuong 10.4 @12.8
+tree 158.0 lieu 8.6 @18.0
+tree 159.0 xa-cu 9.7 @7.4
+tree 163.6 muong 13.0 @13.0
+tree 166.1 xa-cu 11.1 @6.7
+tree 167.8 phuong 9.3 @17.9
+tree 170.3 muong 13.2 @12.4
+tree 172.3 xa-cu 12.1 @7.4
+tree 176.5 muong 10.3 @20.1
+tree 177.0 phuong 10.4 @13.5
+tree 179.0 muong 10.2 @6.7
+tree 184.9 muong 14.2 @13.7
+tree 185.7 muong 10.3 @20.4
+tree 185.7 phuong 10.3 @7.0
+tree 192.9 xa-cu 12.5 @7.8
+tree 193.9 muong 11.8 @12.8
+tree 194.5 bang-lang 7.4 @22.4
+tree 199.2 phuong 10.4 @7.1
+tree 202.7 xa-cu 11.6 @12.3
+tree 205.9 phuong 6.0 @23.6
+tree 206.6 sau 10.1 @7.9
+tree 210.9 muong 13.3 @12.7
+tree 212.3 muong 11.2 @7.3
+tree 216.4 muong 9.2 @25.4
+tree 218.2 muong 9.7 @7.5
+tree 218.5 phuong 10.4 @13.5
+tree 224.8 muong 11.1 @7.3
+tree 225.3 xa-cu 12.9 @12.6
+tree 227.7 muong 12.1 @26.4
+tree 230.7 muong 9.2 @7.7
+tree 233.4 muong 14.0 @11.7
+tree 238.8 muong 10.9 @25.7
+tree 239.0 xa-cu 9.6 @7.4
+tree 241.1 muong 13.5 @11.7
+tree 248.6 muong 9.9 @7.6
+tree 249.2 sau 11.9 @20.9
+tree 250.4 xa-cu 12.4 @12.0
+tree 253.4 xa-cu 11.9 @7.8
+tree 256.0 muong 10.3 @12.6
+tree 257.2 muong 9.6 @7.2
+tree 260.3 bang-lang 7.4 @19.9
+tree 266.0 phuong 10.4 @12.0
+tree 269.6 sau 7.3 @19.4
+tree 272.6 xa-cu 12.2 @13.6
+tree 274.4 muong 10.4 @8.4
+tree 276.4 muong 10.7 @12.4
+tree 295.0 phuong 10.4 @12.8
+tree 297.4 xa-cu 12.6 @8.6 lime
+tree 299.8 muong 11.0 @7.4
+tree 301.4 sau 8.3 @17.0
+tree 302.1 muong 12.1 @12.4
+tree 302.2 sau 10.2 @6.9
+tree 309.4 muong 10.8 @7.2 lime
+tree 310.6 lieu 8.6 @17.0
+tree 312.6 sau 10.7 @9.4
+tree 318.4 sau 9.3 @8.0 lime
+tree 318.7 muong 12.9 @11.8
+tree 321.4 sau 10.5 @7.4
+tree 321.9 muong 9.8 @16.8
+tree 324.4 muong 11.2 @7.8
+tree 325.8 phuong 10.4 @11.2
+tree 328.2 xa-cu 10.7 @8.4
+tree 334.8 muong 10.6 @7.2
+tree 337.0 phuong 9.8 @6.9 lime
+tree 338.6 muong 11.1 @9.6
+tree 340.1 muong 10.2 @15.9
+tree 343.4 sau 11.8 @8.0 lime
+tree 346.8 xa-cu 10.3 @8.2 lime
+tree 348.6 muong 13.3 @12.5
+tree 355.4 phuong 10.4 @12.3
+tree 357.6 muong 11.3 @7.4
+tree 364.6 xa-cu 11.4 @7.4
+tree 371.0 muong 12.0 @7.0
+tree 375.0 sau 11.3 @7.6
+tree 379.2 muong 11.5 @10.8
+tree 383.4 muong 11.5 @9.0
+tree 387.6 phuong 10.4 @11.4
+tree 388.6 xa-cu 9.9 @5.6
+tree 394.2 muong 10.5 @5.4 lime
+tree 395.1 phuong 10.4 @9.8
+tree 397.4 xa-cu 10.3 @6.4
+tree 403.2 phuong 10.0 @5.7 lime
+tree 404.0 muong 11.8 @15.8
+tree 404.0 muong 14.4 @10.0
+tree 408.9 xa-cu 11.8 @5.1 lime

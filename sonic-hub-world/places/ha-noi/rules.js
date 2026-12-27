@@ -16,7 +16,7 @@ export const RULES = {
   grounds: { 42: 'ground-42.webp', 43: 'ground-43.webp' },                       // Phan Đình Phùng's walks: red six-sided blocks with lozenges of ochre ones; Cửa Bắc's: small ochre ones (data/city/make/groundhex.py)
   kinds: [
     { styles: { new: 34, old: 30, neo: 11, shop: 11, bare: 9, hotel: 2 }, low: { old: 42, bare: 26, new: 22, shop: 10 }, high: { new: 40, old: 16, neo: 20, shop: 13, hotel: 8, bare: 3 }, ground: 3.7, floor: 3.25, top: 1.0, bay: 4.5, row: true },   // 0 a tube house
-    { styles: { flats: 5, gallery: 1 }, ground: 3.3, floor: 3.2, top: 0.5, bay: 3.3, around: true },             // 1 a block of flats of the seventies, eighties
+    { styles: { flats: 5, gallery: 1 }, ground: 3.3, floor: 3.2, top: 0.5, bay: 3.3, around: true, here: [{ box: [470, 140, 1045, 670], styles: { fins: 1 } }] },      // 1 a block of flats of the seventies, eighties; `here`: within a box of the region (x0, z0, x1, z1) they are of another sort: the estate of Giảng Võ
     { styles: { office: 7, glass: 3 }, ground: 4.0, floor: 3.4, top: 0.9, bay: 4.3, around: true },              // 2 an office, a hotel
     { styles: { villa: 1 }, ground: 4.0, floor: 3.9, top: 1.8, bay: 3.7, around: true },                         // 3 a villa of the French years
     { styles: { school: 5, bureau: 3 }, ground: 3.6, floor: 3.5, top: 0.6, bay: 3.7, around: true },             // 4 a school, a hospital, an office of state
@@ -35,6 +35,7 @@ export const RULES = {
     bare: { paint: 'cement', up: { u_bare: 6, u_tin: 1, b_brick: 0.3 }, mix: 0.35, last: { u_tin: 1, same: 4 }, shops: { g_roller: 3, g_folding: 3, g_shop: 2, g_pho: 2, g_sheet: 1 }, doors: { g_sheet: 5, g_folding: 2, g_gate: 2 }, top: { t_parapet: 3, t_tin: 3, t_hip: 1 }, top1: { t_hip: 2, t_tin: 1 }, roof: { flat: 2, tin: 1 } },
     hotel: { paint: 'cream', up: { u_french: 3, u_inox: 2, u_iron: 2, u_alu: 1 }, first: { u_hotel: 1 }, shops: { g_hotel: 1 }, doors: { g_hotel: 1 }, top: { t_rail: 1, t_balus: 1, t_tin: 1 }, roof: { flat: 1 } },
     flats: { paint: 'panel', up: { k_cage: 4, k_cage2: 3, k_tin: 3, k_open: 2, k_win: 3 }, each: true, back: { k_win: 1 }, shops: { k_kiosk: 4, k_shop: 3, k_door: 2 }, doors: { k_door: 4, k_kiosk: 1, k_shop: 1 }, top: { t_flat: 1 }, roof: { flat: 1 } },
+    fins: { paint: 'estate', up: { k_gal: 4, k_gal5: 3, k_gal2: 3, k_gal3: 3, k_gal4: 3, k_stairs: 1, k_tin: 0.5, k_cage2: 0.5 }, each: true, back: { k_side: 1 }, shops: { k_shop: 3, k_kiosk: 3, k_under: 2 }, doors: { k_under: 4, k_kiosk: 1, k_shop: 1 }, top: { t_slab: 1 }, roof: { flat: 1 } },
     gallery: { paint: 'panel', up: { k_gallery: 1 }, back: { k_win: 2, k_cage: 1 }, shops: { k_kiosk: 3, k_shop: 3, k_door: 3 }, doors: { k_door: 5, k_kiosk: 1 }, top: { t_flat: 1 }, roof: { flat: 1 } },
     office: { paint: 'cool', up: { o_band: 4, o_pier: 3 }, shops: { o_lobby: 3, g_glass: 2 }, doors: { o_lobby: 1 }, top: { t_parapet: 1 }, roof: { flat: 1 } },
     glass: { paint: 'cool', up: { u_glass: 3, o_pier: 1 }, shops: { o_lobby: 3, g_glass: 1 }, doors: { o_lobby: 1 }, top: { t_parapet: 1 }, roof: { flat: 1 } },
@@ -58,6 +59,7 @@ export const RULES = {
     cement: P('#b0ab9f', '#a8a296', '#b7b1a3', '#9f998d', '#aba293'),
     cream: P('#e8d9b4', '#e4cd98', '#dcd2bc', '#e6d2ac', '#dac79e', '#e5c688', '#d5b98c', '#ece3cc'),
     panel: P('#d8bd74', '#d3b566', '#c9bb95', '#d9c48a', '#c4b48c', '#cfc3a4', '#d5ab52', '#c7c0ae'),
+    estate: P('#b0905c', '#b3925c', '#ad8d58', '#b89a66', '#ab9268', '#bfa67c'),
     state: P('#dfb35c', '#d9a94e', '#e0b968', '#d6bd84', '#dcc38e', '#e2c274', '#cfa64e'),
     ochre: P('#d8a944', '#d3a142', '#cca358', '#dcb560', '#c79a42'),
     villa: P('#e3cf8f', '#dcc684', '#e6d6a4', '#d8bd70', '#dfca88', '#e8e0cc'),
@@ -95,5 +97,5 @@ export function resolve(R, kit) {
   for (const [x, z, ...l] of R.fronts || []) { const k = Math.floor(x / 200) + '_' + Math.floor(z / 200); (fronts[k] = fronts[k] || []).push({ x, z, at: l.map(([from, n, c, up, g, t, b, kind, st]) => ({ from, n: n === '-' ? null : n, c: bays(c, q => P(q)[0]), up: bays(up, q => q.split('/').map(id).filter(v => v != null)), g: bays(g, id), t: bays(t, id), boards: b && b !== '-' ? b.split(',') : null, b: !!(b && b !== '-'), k: kind, st })) }); }
   const more = {}; for (const h of R.more || []) { const k = Math.floor(h[0] / 200) + '_' + Math.floor(h[1] / 200); (more[k] = more[k] || []).push(h); }      // (houses the map has not: fill.js)
   const walls = R.walls.map(w => ({ ...w, parts: some(w.parts), gates: some(w.gates) })), shutters = list(R.shutters).flatMap(([m, w]) => Array(w).fill(m)), flank = list(R.flank).flatMap(([m, w]) => Array(w).fill(m));
-  return { ...R, rows, fronts, more, walls, styles, roofs, shutters, flank, kinds: R.kinds.map(k => ({ ...k, styles: open(k.styles), low: open(k.low), high: open(k.high) })), plain: no.get(R.names.plain), hatch: no.get(R.names.hatch), steel: no.get(R.names.steel), raw: no.get(R.names.raw), paint: no.get(R.names.paint), board: 250 };
+  return { ...R, rows, fronts, more, walls, styles, roofs, shutters, flank, kinds: R.kinds.map(k => ({ ...k, styles: open(k.styles), low: open(k.low), high: open(k.high), here: k.here ? k.here.map(h => ({ ...h, styles: open(h.styles) })) : null })), plain: no.get(R.names.plain), hatch: no.get(R.names.hatch), steel: no.get(R.names.steel), raw: no.get(R.names.raw), paint: no.get(R.names.paint), board: 250 };
 }
