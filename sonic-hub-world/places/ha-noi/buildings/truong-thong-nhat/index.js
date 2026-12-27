@@ -7,7 +7,7 @@
 
    Its shapes, their light and its walk net are made beforehand in the school's own axes (data/thong-nhat/make): metres east (u) and south (v) of the north-west corner of the two-storey
    house, turned 24.3° against the region's. */
-import { DOTS, card } from './cards.js';
+import { DOTS, card, embassyCard } from './cards.js';
 
 const AT = [339.7, -160.9], TURN = 24.3 * Math.PI / 180, C = Math.cos(TURN), S = Math.sin(TURN), GROUND = -13.4, NEW = '2006-07';
 /** metres on the school's axes → the region, and back */
@@ -50,4 +50,5 @@ export const school = {
 
 /** the gate of the Swedish embassy where the short way from the school comes out, ngõ 294 Kim Mã: the white gate, the guard's box, the flag (data/thong-nhat/make/sq.py). It takes no plot: its houses and walls are the city's (data/city/drawn/ngo-294.txt) */
 const Q = [514.86, 61.77], q = -24.01 * Math.PI / 180, at = (u, v) => [Q[0] + u * Math.cos(q) + v * Math.sin(q), Q[1] - u * Math.sin(q) + v * Math.cos(q)], stops = (u0, v0, u1, v1, h) => { const o = []; const n = Math.max(1, Math.ceil((u1 - u0) / 0.7)); for (let i = 0; i < n; i++) { const [x, z] = at(u0 + (u1 - u0) * (i + 0.5) / n, (v0 + v1) / 2), r = Math.max((u1 - u0) / n, v1 - v0) / 2; o.push({ x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0: GROUND - 1, y1: GROUND + h }); } return o; };
-export const embassy = { id: 'cong-su-quan-thuy-dien', name: 'Đại sứ quán Thuỵ Điển', at: Q, reach: 190, stand: { at: [Q[0], GROUND, Q[1]], turn: q }, solids: [...stops(1.05, -13.15, 8.25, -12.85, 2), ...stops(-5.4, -11.3, -3, -9, 2.4)], glow: ['sq-cong'] };
+export const embassy = { id: 'cong-su-quan-thuy-dien', name: 'Đại sứ quán Thuỵ Điển', at: Q, reach: 190, stand: { at: [Q[0], GROUND, Q[1]], turn: q }, solids: [...stops(1.05, -13.15, 8.25, -12.85, 2), ...stops(-5.4, -11.3, -3, -9, 2.4)], glow: ['sq-cong'],
+  dots: [{ id: 'sq-cong', pos: [at(-1.2, -8.7)[0], GROUND + 1.5, at(-1.2, -8.7)[1]], r: 0.5 }], card: embassyCard };

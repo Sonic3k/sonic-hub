@@ -1,6 +1,6 @@
 # The streets that are written down, front by front, from 2000 to 2017
 
-Twelve streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; Phố Nhà Thờ with the square before the cathedral, and Lý Quốc Sư, which leaves it to the north. They are not guessed by kind as the rest of the city is: every house and wall along
+Twelve streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; Phố Nhà Thờ with the square before the cathedral, and Lý Quốc Sư, which leaves it to the north; and the lanes behind his second school with the canal they cross, from Đội Cấn through to Kim Mã. They are not guessed by kind as the rest of the city is: every house and wall along
 them that a picture shows is written down here, one file a street, with the years it stood. `make/drawn.py` lays them into the city's
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
@@ -225,13 +225,46 @@ On Hoàng Diệu the same person's pictures were set by what is painted on the r
 4. **What stands fast** (gates in this file already, kerb corners and roofs from the air) anchors the whole.
 5. **An upright plane laid out of every picture along it, one strip under the other**: what stands in that plane keeps its column from strip to strip, all else slides. That finds a row of trees or a wall behind traffic, and tells how far out it stands.
 
+## The way through behind his school
+
+From Đội Cấn down ngõ 210 to THCS Thống Nhất, on by ngách 210/41 to a bridge over an open canal, down ngách 294/2 to the wall of the Swedish embassy, round it and past its gate to Kim Mã opposite Núi Trúc: 165 m from the street to the school's gate, 505 from there to Kim Mã, walked. The way was open in 2001 to 2005, when he went to school there. Ten files, each along a line of its own (`middles.json`):
+
+| file | what | s |
+|---|---|---|
+| `ngo-210.txt`, `ngo-210-b.txt`, `ngo-210-c.txt` | ngõ 210 Đội Cấn: from the street to its first bend, west to the second, south past the school's gate (38–46) | 0–54, 7–54, 0–100 |
+| `ngach-210-41.txt` | the narrow lane from the school round to the bridge | 0–105 |
+| `ngach-294-2.txt`, `ngach-294-2-b.txt` | ngách 294/2 Kim Mã: from the bridge to the embassy's corner, and along its west wall | 0–84, 0–74 |
+| `ngo-294.txt` | ngõ 294 before the embassy's gate, from the old fig to Kim Mã | 4–118 |
+| `muong-ke-khe.txt`, `muong-ke-khe-b.txt` | mương Kẻ Khế, the canal, east of the bridge and west of it | 0–184, 0–135 |
+| `muong-ngoc-ha.txt` | mương Ngọc Hà, which came down along the school's west wall into the other: open until the air of 19/6/2012, a street on that of 28/7/2017 | 0–166, north to south |
+
+The school itself with its ground, and the embassy's gate, are buildings of their own: `../../thong-nhat/README.md`.
+
+| what | how sure |
+|---|---|
+| how wide the lanes are, which wall, door and balcony is where | read off all-round pictures of 9 and 10/2018 (two of 6/2019 and 6/2024), three to five to a lane, against the map's outlines: ± 0.5 m near a picture, ± 1.5 m between two |
+| the canals: where, how wide | how dark the ground is across them on the air of 30/3/2000 and 5/11/2002, every eight metres; west of the bridge also of 9/2/2010 and 3/11/2013: ± 1 to 2 m. The bridge and its parapets: 10/2018 |
+| the canals' names, that Kẻ Khế lay open until 2025, black water between sheds of rusted sheet under big trees | the papers (VietNamNet 3/2025, GiadinhNet 4/5/2011) |
+| what stood in 2000 to 2005 | roofs, storeys by their shade, and the works' long tiled shed in the first bend: from the air. **Every front of those years is guessed**: the later one with a storey less, shutters of wood, no panels of print |
+| the bridge in 2000 to 2005 | one of that width is on the air pictures; how it looked is taken from 2018 |
+| the dealer in old iron and his patched shed at the bridge | seen 10/2018; since 2009 here, a guess |
+
+The map draws the eastern end of Phố Vạn Phúc as a street along the canal's north bank. No picture has one: a path of trodden earth, from 2009 on here (`van-phuc.txt`, past s 606), green before.
+
+What the ten files brought with them:
+
+- **`lay water`** (with years or without): a canal. The ground that lies under all is cut away there, the page builds its banks of old stone and lays a sheet of black-green water 1.25 m down (`engine/city/work.js`: CANAL, `city.js`).
+- **`lay void`**: the map's own ground goes and nothing comes but what is laid there with its years (`lay -2008 green …`, `lay 2009- site …`).
+- **A wall follows its line round a bend** in as many pieces as that takes; before, one of 14 m could stand across a lane.
+- **`stay`** also for a wall that is meant to stand where another written street's way runs (a yard's wall beside a path).
+
 ## What the five have besides houses and walls
 
 `s:v` is a place: metres along the street's line, metres to its right (left with a minus). A run of places is a line, or a strip where each has two distances (`40:-2.7:5.8`: from 2.7 left to 5.8 right).
 
 | line | what it lays |
 |---|---|
-| `lay <sort> s:v:v …` | a strip of ground: `road` `walk` `alley` `belt` `green` `tiles` (small pink) `stars` (the pavers of Liễu Giai's middle) `site` (under roof or slab) `works` (a building site's bare earth) `blocks` (red, six-sided) `setts` (the worn grey stones of Kim Mã's belt), and pavements that differ from their street's own: `dark` (eight-sided blocks gone dark) `moons` `rosemoons` (cement tiles with a round in a round) `bricks` `zigzag`, `slabs` (pale granite) `ochre` `slate` (small squares). `lay walk front 34 612`: from front to front |
+| `lay <sort> s:v:v …` | a strip of ground: `road` `walk` `alley` `belt` `green` `tiles` (small pink) `stars` (the pavers of Liễu Giai's middle) `site` (under roof or slab) `works` (a building site's bare earth) `water` (a canal) `void` (nothing: the map's ground goes) `blocks` (red, six-sided) `setts` (the worn grey stones of Kim Mã's belt), and pavements that differ from their street's own: `dark` (eight-sided blocks gone dark) `moons` `rosemoons` (cement tiles with a round in a round) `bricks` `zigzag`, `slabs` (pale granite) `ochre` `slate` (small squares). `lay walk front 34 612`: from front to front |
 | `repave -2014 redzig s:v:v …` | what is walk in there was laid with that in those years (`redzig` red blocks with a wavy edge, `palezig` the same pale with dust, `oldcement`) |
 | `area <sort> s:v …` | a piece of ground by its corners. Years after `lay` or `area` (`area 2014- belt …`): on top of what lies there in all years; a walk on a walk takes its place in those years |
 | `mouth right 154-161.4 to=60 r=4` | where a lane comes in: as wide, its asphalt so far in, its corners so round; `alley`: paved as one |
@@ -248,7 +281,7 @@ On Hoàng Diệu the same person's pictures were set by what is painted on the r
 | `bare s:v …` | the same, and none of the crossings the map has there: only what is written here |
 | `zebra 210.3-213.5 -4:7` | a crossing of white bars: from-to along the street, from edge to edge of the roadway |
 
-For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower), with `among` after it where it leans on neighbours (only its front and what looks on a street has openings: at sharp corners the rooms of two faces would run through each other); `stay` a wall that is meant to stand in a roadway; `foot=.42` one that begins so high (a railing on a stone); `r=blue`, `r=green` roofs of sheet.
+For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower), with `among` after it where it leans on neighbours (only its front and what looks on a street has openings: at sharp corners the rooms of two faces would run through each other); `stay` a wall that is meant to stand in a roadway or in another written street's way; `foot=.42` one that begins so high (a railing on a stone); `r=blue`, `r=green` roofs of sheet.
 
 ## Trần Nhân Tông
 
