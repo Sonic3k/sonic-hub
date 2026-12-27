@@ -352,7 +352,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
   let moment = '', rule = null; const past = { era: null, cranes: true }, stale = new Set(), ofAll = r => (r.every ? [...tiles.keys()] : r.of);
   async function setWhen(d, e = null) {
     const r = e && (e.low || (e.gone || []).length) ? JSON.stringify([e.low, e.top, e.keep, e.gone]) : null, other = r !== rule; if (d === moment && !other) return; moment = d; U.uDry.value = [1, 1, 0.8, 0.3, 0, 0, 0, 0, 0, 0.3, 0.9, 1][+String(d || '').slice(5, 7) - 1] || 0; rule = r; past.era = e; past.cranes = !e || !!e.cranes; for (const t of things) if (t.setWhen) t.setWhen(d);
-    const y = yearly(d), L = await Promise.all([other ? ask({ do: 'era', era: e, ...(hosts.size ? { year: y < 2013.3 ? y : 0 } : null) }).then(ofAll) : [], ask({ do: 'when', day: d, n: stretchOf(d), shut: shutOn(d) })]); for (const k of L.flat()) stale.add(k);
+    const y = yearly(d), L = await Promise.all([other ? ask({ do: 'era', era: e, ...(hosts.size ? { year: y < 2013.3 ? y : 0 } : null) }).then(ofAll) : [], ask({ do: 'when', day: d, n: stretchOf(d), shut: shutOn(d) }).then(q => (Array.isArray(q) ? q : ofAll(q)))]); for (const k of L.flat()) stale.add(k);
     await Promise.all([...stale].map(async k => { const T = tiles.get(k); if (T && !T.built) await T.ready; if (moment !== d) return; stale.delete(k); if (T && T.built && !T.gone) await again(T); }));
   }
   /** a square made anew; what stood there shows until the new one does. The nearest first, no more than six on their way (the Worker always has the next one lying there); asked for once more before its turn has come, it is made once.

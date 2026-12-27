@@ -364,4 +364,5 @@ def bien(k):
         for x in (0, L):
             k.cyl((x, 0, 0), (x, 4.75, 0), .045, 'mt#c9ccca', n=8); [k.cyl((x, .25 + i * .5, 0), (x, .5 + i * .5, 0), .0475, 'mt#b8352c', n=8, caps=False) for i in range(4)]; k.cyl((x, 0, 0), (x, .03, 0), .12, 'mt#6a6e6c', n=8)
         k.box(-.05, 3.62, .05, L + .05, 4.66, .09, 'mt#6f7676', lm=0); pic(k, -.03, 3.64, L + .03, 4.64, 'cong', .094, 14); [k.box(-.05, y, -.02, L + .05, y + .05, .05, 'mt#7d8482', lm=0) for y in (3.7, 4.5)]
+        k.lamp('bulb', 0, (L * .7, 6.8, 3.4), r=.16)                                  # (what the street's lamps give it by night)
         pic(k, L - .30, 2.55, L + .30, 2.95, 'ngo', .062, 20); k.box(L - .31, 2.54, .046, L + .31, 2.96, .06, 'mt#dfe4e6', lm=0)

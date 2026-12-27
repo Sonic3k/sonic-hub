@@ -14,7 +14,6 @@ def gate(k):
     with k.at(2.71, 0, z): bars(k, 2.6, 1.72)
     with k.at(7.94, 0, z, ry=180): bars(k, 2.6, 1.72)
     with k.at(5.34, 1.05, z + .03, rx=90): k.disc(.19, .012, 'mt#c8402c', 18); k.disc(.13, .016, 'mt#e8c24a', 18)
-    k.quad((2.4, .025, -4.2), (8.3, .025, -4.2), (8.3, .025, z - 1.5), (2.4, .025, z - 1.5), 'xm#c9c4b6', lm=6)
 def box(k):
     x0, x1, z0, z1, h = -5.4, -3.0, -11.3, -9.0, 2.3; q = (.55, 1.0, 1.35, 1.85)
     for (x, z, ry, w) in ((x0, z1, 0, x1 - x0), (x1, z1, 90, z1 - z0), (x1, z0, 180, x1 - x0), (x0, z0, -90, z1 - z0)):
@@ -37,6 +36,7 @@ TREES = [(-6.6, -5.4, 'xa-cu', 12.6), (13., -5.6, 'muong', 11.), (22., -5.6, 'xa
 if __name__ == '__main__':
     spp = int(sys.argv[1]) if len(sys.argv) > 1 else 48; light.NORTH = 27.3 - PLACE[2]; k = Kit(lm=10); sq(k); m = k.done(); pl = Place(m, M, '/home/claude/tn/tex', 512, 1024, 1., near=.0012); base = tn_bake.OUT + '/sq-cong'; pl.shapes(base + '.glow')
     def ground(k): k.quad((-60, -.02, 40), (60, -.02, 40), (60, -.02, -60), (-60, -.02, -60), 'mt#8f8a80', lm=0); k.box(-40, 0, -10.4, -5.8, 2.1, -10.2, 'mt#a5583f', lm=0); k.box(8.3, 0, -13.2, 42, 2.4, -13., 'mt#a5583f', lm=0)
-    oth = [tn_bake.done(lambda k: tn_crown.crowns(k, TREES)), tn_bake.done(ground)]
+    def globes(k): [(k.lamp('bulb', 0, (x, y, z), r=.12), k.box(x - .01, y + .2, z - .01, x + .01, y + .22, z + .01, 'mt#ffffff', lm=0)) for x, y, z in ((0, 3.6, -9.4), (13, 3.6, -8.4), (4, 6.4, -5))]      # (the lamps on their low posts, and what comes over from the street's: ../../city/drawn/ngo-294.txt)
+    oth = [tn_bake.done(lambda k: tn_crown.crowns(k, TREES)), tn_bake.done(ground), tn_bake.done(globes)]
     for h in ('sang', 'chieu', 'toi'):
-        q = light.hour(h, True); g = tn_bake.GAIN[h]; pl.scene(q['sun'], q['sky'], [], (), 0, others=oth); im, V = pl.light(spp, spp, 5); im = tn_bake.calm(pl, im); top = max(float(np.percentile(np.concatenate([(im * g)[pl.tri >= 0].max(1), (V * g)[~pl.on].max(1)]), 99.8)) * 1.3, .5); pl.write(base, h, im * g, V * g, scale=top, lamps={}, q=93); print(h, round(top, 2))
+        q = light.hour(h, True); g = tn_bake.GAIN[h]; pl.scene(q['sun'], q['sky'], sum((tn_bake.lampsof(x, tn_bake.LAMP[h]) for x in oth), []), (), 0, others=oth); im, V = pl.light(spp, spp, 5); im = tn_bake.calm(pl, im); top = max(float(np.percentile(np.concatenate([(im * g)[pl.tri >= 0].max(1), (V * g)[~pl.on].max(1)]), 99.8)) * 1.3, .5); pl.write(base, h, im * g, V * g, scale=top, lamps={}, q=93); print(h, round(top, 2))

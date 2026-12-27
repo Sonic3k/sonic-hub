@@ -7,7 +7,7 @@ way 1:-1.5:1.5 84:-1.4:1.4
 poles heavy 14:1.7 39:1.6 64:1.5
 side left 1.9
 wall 3.8-13 w_wall #b7b0a0 @1.95 h=.9 stay
-13-28.4     1/7.4   #b7b2a5 g_sheet+g_house+g_house+g_sheet u_bare+u_win+u_cage+u_win t_tin @1.75-14 -2007 around
+13-28.4     1/7.4   #b7b2a5 g_sheet+g_house+g_house+g_sheet v_win+u_small+u_cage+v_win t_tin @1.75-14 -2007 around
 13-28.4     2/10.2  #bcb7ab g_sheet+g_folding+g_house+g_sheet u_bare+u_win+u_cage+u_alu,u_win+u_iron+u_bare+u_win t_tin @1.75-14 2008- b=none around
 wall 28.6-38 w_wall #a7a092 @1.7 h=2.6
 38.6-46.4   3/13.2  #a9a79f g_house+g_sheet         u_bare,u_iron,u_win t_tin @1.9-9.6 2009-
@@ -20,10 +20,19 @@ wall 28.6-38 w_wall #a7a092 @1.7 h=2.6
 72.6-80     3/12.6  #d6d2c4 g_hotel+g_house         u_balus,u_alu,u_win t_tin @2.3-11.6 2008- b=none
 72.6-80     1/7     #cdc2a2 g_house+g_sheet         u_shut          t_hip   @2.3-11.6 -2007 r=clay
 side right 1.8
-wall 3.8-13 w_wall #aca493 @1.95 h=.85 stay
-# the workshop at the bridge's foot: rusted sheet over a frame
-13.4-22     0/4.6   #7d5a4c u_tin+u_tin             -               t_tin   @2.6-9 around
-wall 13.2-22.4 w_sheet #8d5b48 @2.3 h=2.9
+wall 3.8-13 w_wall #aca493 @1.95 h=.85 stay -2008
+# a low house with a roof of red tiles at the bridge's southern foot (its roof is on the air picture of 5/11/2002; its walls are guessed)
+13.4-22     0/3.8   #b9aa88 u_small+v_win           -               t_hip   @2.7-9 -2008 r=clay around
+wall 13.2-22.4 w_old #a1977f @2.2 h=2 -2008 stay
+# 10/2018: a dealer in old iron at the bridge's northern foot: a shed as high as two floors, patched from sheets of every rust; beside it, before the water, a gate of raw cement with sacks behind it, a cart, then an old wall under trees. Since when is guessed (2009)
+wall 0-3.5 w_sheet #643b34 @2.92 h=5.6 2009- stay
+wall 1.15-2.2 w_sheet #54483f @2.84 h=5.3 2009- stay
+wall 2.5-3.5 w_sheet #7a5244 @2.82 h=4.1 2009- stay
+wall 0-5.6 w_sheet #5c4138 @2.9 turn=90 h=5.3 2009- stay
+wall 3.5-9 w_sheet #50585c @2.8 turn=90 h=5 2009- stay
+wall 3.6-6.9 w_door #a29a88 @2.3 h=2.5 2009- stay
+wall 6.9-13.2 w_old #9b917b @2.1 h=1.9 2009- stay
+wall 13.2-22.4 w_old #a39a83 @2.2 h=2.1 2009- stay
 wall 22.6-64 w_old #8f8973 @1.7 h=2.3
 24-44       0/3.4   #9b958a u_bare+u_bare+u_bare+u_bare -               t_tin   @2.5-8.6
 46-62       0/4     #a59c84 u_bare+u_bare+u_bare       -               t_hip   @3-10 r=clay
@@ -32,4 +41,4 @@ wall 72.4-86 w_tiled #d8cfae @2.2
 tree 76 bang-non 6 @4.4
 tree 80.4 nhan 6.6 @4.8
 thing pot1 48:-1.6:0 52.2:-1.6:0
-thing cart 16:1.8:8
+thing cart 2.4:2:20

@@ -22,7 +22,7 @@ tree 57 muong 10 @5
 tree 67 xa-cu 12 @4.8
 side right 3
 -3.4-7      1/6.8   #ddd3b0 g_gate+g_house          u_shut          t_hip   @5-13 r=clay
-wall -5-7 w_tiled #ddd3b0 @3
+wall 1.8-7 w_tiled #ddd3b0 @3
 7.4-26      5/19.6  #dedad0 g_hotel+g_hotel+g_glass+g_roller u_glass+u_win,u_hotel+u_win t_rail @3.4-20 2008- b=hotel
 7.4-26      1/7.2   #d3c8a4 g_house+g_house+g_gate  u_shut+u_balus  t_hip   @5-16 -2007 r=clay
 wall 7.4-26 w_iron #cfc4a2 @3.2 -2007
