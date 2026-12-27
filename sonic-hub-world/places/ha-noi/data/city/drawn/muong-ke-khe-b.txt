@@ -1,0 +1,42 @@
+# Mương Kẻ Khế west of the bridge (s 135), as far as the end of Phố Vạn Phúc (s 0), where the canal along the school's wall comes in from the north. Left is north, right south
+# Measured on the air pictures of 30/3/2000, 5/11/2002, 9/2/2010 and 3/11/2013: a narrow band of shade three to four metres wide under big trees, the red-roofed villas of a walled compound close along its south bank, low roofs and yards on the north one. In 2011 the paper has black water some three metres wide, sheds of rusted sheet and cement slates on both banks, big trees, rubbish (GiadinhNet 4/5/2011). A metre or two either way.
+# Guessed: every kind of tree, the walls' colours, what the sheds look like. The path along its north bank is in van-phuc.txt: seen in 10/2018, not before.
+lay -2008 water 1:-5:9.2 7:-3:9.2 10:3:9.3 22:5.4:9.6 45:6:10 63:7.2:11 77:8.6:11.8 87:8.8:11.8 102:8.2:11.7 115:7.6:11.2 125:6.8:10.8 132.6:5.6:11
+lay 2009- water 1:-5:9.2 7:-3:9.2 10:3:9.3 22:5.4:9.6 45:6:10 63:7.2:11 77:8.6:11.8 87:8.8:11.8 102:8.2:11.7 115:7.6:11.2 125:6.8:10.8 132.6:5.6:11
+lay void 112:-3:13 133:-3:13.4
+lay site 112:-2.9:4.4 121:-2.9:6 133:-2.9:5.2
+lay green 112:4.4:7.4 121:6:7 132.6:5:5.6
+lay green 100:11.7:12.8 115:11.2:12.8 125:10.8:12.8 132.6:11:13
+side left 3
+# before the bridge: a yard behind a wall in 2002, trees in it
+wall 113-120 w_old #a79d84 @-5.9 h=1.8 -2008 stay
+wall 120-131.6 w_wall #b3a88d @-6.3 h=1.9 -2008 stay
+wall 111.6-116.6 w_old #a79d84 @2.6 turn=90 h=1.8 -2008 stay
+# 2009 on: sheds of rusted sheet along the path
+wall 90-95.6 w_sheet #66403a @-6.9 h=2.4 2009- stay
+wall 97-104 w_sheet #554a44 @-7 h=2.7 2009- stay
+wall 104-108.4 w_sheet #74493c @-7 h=2.3 2009- stay
+tree 117 muong 10 @-4.6
+tree 126 nhan 7.4 @-3.8
+tree 96 bang 7.6 @-7.4
+tree 82 xoai 7 @-7.4
+tree 66 muong 9 @-6
+tree 50 sau 9.4 @-4.8
+side right 12
+104-112.6    0/3.2   #b0a184 u_small+v_win       -         t_hip   ring=112.6:5,104:5,104:.6,112.6:.6 -2008 r=clay
+88-95        0/3     #a59a80 u_small             -         t_tin   ring=95:6,88:6,88:1.4,95:1.4 -2008
+wall 10-86 w_wall #c4b48d @12.3 h=2.3 stay
+wall 86-124 w_wall #cbbb92 @12.2 h=2.3 stay
+# the compound's villas: roofs of red tiles with four slopes, seen from the air in every one of those years
+60-73        1/6.6   #d3c49c v_win+v_door+v_win  v_win+v_win+v_win t_hip @16-26.4 r=clay around
+87-102.6     1/6.8   #d8c9a2 v_win+v_door+v_win  v_win+v_win+v_win t_hip @13-22.6 r=clay around
+109.6-122.6  1/6.8   #d6c69e v_win+v_door+v_win  v_win+v_win+v_win t_hip @13.4-23 r=clay around
+tree 72 xa-cu 12.6 @13.6
+tree 82 bang 8 @13.6
+tree 106 xa-cu 11.4 @13.4
+tree 119 nhan 7.6 @13.4
+tree 60 muong 10 @13.4
+tree 46 xa-cu 12 @13.6
+tree 30 sau 11 @13
+tree 129.6 bang 7 @12.6
+thing tuft 128:5.7:20 121:6.6:80 116:7:140 108:7.6:60 124:11.4:200 112:11.6:30 103:12:100 94:8.4:60 84:8.2:10

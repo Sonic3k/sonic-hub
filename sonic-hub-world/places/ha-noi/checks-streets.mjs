@@ -26,12 +26,12 @@ const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.
 }
 
 const browser = await launch();
-/** stands somewhere (a street: y null) and waits for the streets round it, their near shapes and their trees */
-const stand = (page, x, z, a, r = 300) => page.evaluate(async ([x, z, a, r]) => {
-  const W = window.__world, S = W.site('pho'), t = performance.now(); W.footTo(x, z, a, 2); let n = 0;
+/** stands somewhere (y: on which floor, where it is not the ground's) and waits for the streets round it, their near shapes and their trees */
+const stand = (page, x, z, a, y = null, r = 300) => page.evaluate(async ([x, z, a, y, r]) => {
+  const W = window.__world, S = W.site('pho'), t = performance.now(); W.footTo(x, z, a, 2, y ?? undefined); let n = 0;
   for (; n < 3000; n++) { W.step(0.03); const C = S.city; if (C && n > 8 && C.settled(x, z, r) && C.things.length > 1 && ![...C.tiles.values()].some(T => [...T.cells.values()].some(c => !c.mesh && !c.none))) break; await new Promise(q => setTimeout(q, 10)); }
-  for (let i = 0; i < 12; i++) W.step(0.1); W.renderOnce(); const f = W.foot(); return { ms: Math.round(performance.now() - t), n, f, info: W.info(), free: W.zoneFree ? W.zoneFree(f.x, f.z) : null, name: document.getElementById('street').textContent };
-}, [x, z, a, r]);
+  for (let i = 0; i < 12; i++) W.step(0.1); W.renderOnce(); const f = W.foot(); return { ms: Math.round(performance.now() - t), n, f, feet: W.walker().feet, info: W.info(), free: W.zoneFree ? W.zoneFree(f.x, f.z) : null, name: document.getElementById('street').textContent };
+}, [x, z, a, y, r]);
 
 /* ── a wide screen ── */
 {
@@ -69,9 +69,9 @@ const stand = (page, x, z, a, r = 300) => page.evaluate(async ([x, z, a, r]) => 
   });
   ok('on the street he may go fast and be on foot again', ride.label === 'Đi nhanh' && ride.on === 'Đi bộ' && ride.v > 6 && ride.v < 12.5 && ride.back === 'Đi nhanh', JSON.stringify(ride));
 
-  /* the places of the atlas: a spot of each on ground he may walk */
-  const spots = PLACES.flatMap(p => p.spots.map(q => ({ id: p.id + '/' + q.id, foot: q.foot }))), off = []; let worst = { calls: 0, tris: 0, at: '' }, slow = 0;
-  for (const q of spots) { const r = await stand(page, ...q.foot); slow = Math.max(slow, r.ms); if (!r.f || !r.f.zone || Math.hypot(r.f.x - q.foot[0], r.f.z - q.foot[1]) > 3) off.push(q.id + ' ' + JSON.stringify(r.f && [r.f.x.toFixed(1), r.f.z.toFixed(1)])); if (r.info.calls > worst.calls) worst = { ...worst, calls: r.info.calls, by: q.id }; if (r.info.tris > worst.tris) worst = { ...worst, tris: r.info.tris, at: q.id }; }
+  /* the places of the atlas: a spot of each on ground he may walk, on the floor it names (one that was there in other years only: checks-years.mjs) */
+  const spots = PLACES.flatMap(p => p.spots.filter(q => !q.from).map(q => ({ id: p.id + '/' + q.id, foot: q.foot }))), off = []; let worst = { calls: 0, tris: 0, at: '' }, slow = 0;
+  for (const q of spots) { const r = await stand(page, ...q.foot); slow = Math.max(slow, r.ms); if (!r.f || !r.f.zone || Math.hypot(r.f.x - q.foot[0], r.f.z - q.foot[1]) > 3 || Math.abs(r.feet - (q.foot[3] ?? GROUND)) > (q.foot[3] == null ? 2 : 0.6)) off.push(q.id + ' ' + JSON.stringify(r.f && [r.f.x.toFixed(1), r.f.z.toFixed(1), r.feet.toFixed(2), !!r.f.zone])); if (r.info.calls > worst.calls) worst = { ...worst, calls: r.info.calls, by: q.id }; if (r.info.tris > worst.tris) worst = { ...worst, tris: r.info.tris, at: q.id }; }
   ok('every place of the city has him stand on its street', off.length === 0, off.join('; ') || `${spots.length} spots, the slowest there in ${(slow / 1000).toFixed(1)} s`);
   ok('a frame on a street costs what it may', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris, `${worst.calls} calls (${worst.by}), ${Math.round(worst.tris / 1000)}k triangles (${worst.at})`);
   /* the four streets that were read off photographs stand as they did in the year that is shown (data/city/drawn): how high what stands on a plot is, year by year; and the citadel's north gate, whose pavilion is not there in 2000 */

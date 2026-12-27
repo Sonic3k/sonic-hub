@@ -16,9 +16,9 @@ export async function walknet(url) {
   const a = H.turn * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), [X0, Z0] = H.at;
   let lo = new Uint8Array(w * h), hi = new Uint8Array(w * h), shown = null;
   const cellAt = (x, z) => { const dx = x - X0, dz = z - Z0, p = Math.floor((dx * c - dz * s - H.u0) / cell), q = Math.floor((-dx * s - dz * c - H.v0) / cell); return p < 0 || q < 0 || p >= w || q >= h ? -1 : q * w + p; };
-  /** what stands now: the layers named, one laid over the other in that order */
+  /** what stands now: the layers named, one laid over the other in that order → whether the floors are others than they were (the first time: no) */
   function setLayers(names) {
-    const k = names.join(); if (k === shown) return; shown = k; const L = new Uint8Array(w * h), U = new Uint8Array(w * h);
+    const k = names.filter(n => H.layers[n]).join(), first = shown === null; if (k === shown) return false; shown = k; const L = new Uint8Array(w * h), U = new Uint8Array(w * h);
     for (const nm of names) {
       const l = H.layers[nm]; if (!l) continue; const [c0, r0, c1, r1] = l.box, m = c1 - c0;
       for (let q = r0; q < r1; q++) for (let p = c0; p < c1; p++) {
@@ -26,7 +26,7 @@ export async function walknet(url) {
         if (l.shut != null) { if (D[l.shut + i]) L[o] = 0; } else if (l.own == null ? D[l.lo + i] : D[l.own + i]) { L[o] = D[l.lo + i]; U[o] = l.hi != null ? D[l.hi + i] : 0; }
       }
     }
-    lo = L; hi = U;
+    lo = L; hi = U; return !first;
   }
   return {
     box: H.box, setLayers, names: Object.keys(H.layers),

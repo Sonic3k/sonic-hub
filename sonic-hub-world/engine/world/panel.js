@@ -14,7 +14,7 @@
        "Tới đó": there, on that day, at that hour; and "Ngẫu nhiên": one of those, at random.
    Everything it says is read from the atlas (engine/atlas.js); what it does is asked of the page through `o`. It is
    HTML over the canvas: it draws nothing in the scene. */
-import { ATLAS, region as regionOf, place as placeOf, placesOf, stagesOf, dayOf, standsOf, openAt, holds, insideOpen, pageInside, timesOf, nearestTime, firstDay, yearOf, yearsOf, yearsHere, standable, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
+import { ATLAS, region as regionOf, place as placeOf, placesOf, stagesOf, dayOf, standsOf, openAt, holds, insideOpen, pageInside, timesOf, nearestTime, firstDay, yearOf, yearsOf, yearsHere, standable, spotsAt, insideOnly, sayTime, sayTimes, sayWhen, sayWays, whatAt, VERB, LEVEL, km } from '../atlas.js';
 import { memoriesOf, memoryDay } from '../memories.js';
 import { API, HUB } from '../hub.js';
 
@@ -62,7 +62,7 @@ export function setupPanel(o) {
       const inn = o.inside(), door = (p.inside || []).find(i => i.door && insideOpen(i, w) && (!i.page || o.pagesOK));
       if (inn && inn.of === p.id) acts = `<button type="button" class="go-btn main" data-do="out">Ra ngoài</button>`;
       else if (door) acts = `<button type="button" class="go-btn main" data-do="in" data-scene="${door.scene}">Vào ${esc(door.page ? p.short || p.name : door.name)}</button>`;
-      const at = o.spot(); for (const sp of p.spots) if (sp.id !== at && !(inn && inn.of === p.id)) acts += `<button type="button" class="go-btn small" data-do="spot-go" data-place="${p.id}" data-spot="${sp.id}">Sang ${esc(sp.name)}</button>`;
+      const at = o.spot(); for (const sp of spotsAt(p, w)) if (sp.id !== at && !(inn && inn.of === p.id)) acts += `<button type="button" class="go-btn small" data-do="spot-go" data-place="${p.id}" data-spot="${sp.id}">Sang ${esc(sp.name)}</button>`;
     }
     else if (insideOnly(p)) {
       page = linkTo(REG, p, w); const go = kind === 'now' && page && o.pagesOK ? drives(routes, p) : '';
