@@ -15,6 +15,7 @@ freeway and ramp of the map, read from the map's tags and from freeway.json (fac
 Everything is a shift of the travelled way's centre to the RIGHT of the map's line (metres) and the shoulders' widths,
 as functions of the distance along the way — world.py's structure() writes the deck about the shifted line and the
 route builder drives the lanes there."""
+import re
 import os, json, math, bisect, collections
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -37,9 +38,19 @@ TERM_BLEND = []                                # (xsec2) each terminal's blend: 
 AUX_REACH = 400.0                              # m from the node: how far along a ramp (and the ramps before or after it) its lanes are kept beside its freeway's outer lanes (GUESSED: beyond any terminal's side-by-side stretch on the map)
 AUDIT = collections.Counter()
 BY_ID = {}
+PART_EASE, LINE_EASE, LINE_SIGMA = 80.0, 25.0, 6.0   # m
 NOTAPER = set()                                 # (road id, 0 / 1): a join at a sharp bend, no lane tapers into it
 JIDX = {}                                      # (road id, 0 its start / 1 its end) → [(the other way, keep, a third way there)]
 JOINS = []                                     # (a, b, keep, node, a third way there, a terminal: the mainline through a node a ramp meets)
+
+
+PAVING = {w: k for k, v in json.load(open(os.path.join(HERE, 'paving_read.json'))).items() if k != 'note' for w in v}
+
+
+def paved_with(r):
+    """asphalt or concrete: as seen from the road (freeway.json `surface`), else as the aerial picture shows it (paving.py), else as the map says, else concrete"""
+    w = re.split('[#~]', str(r['id']))[0]
+    return 'asphalt' if (DATA['surface']['ways'].get(w, {}).get('surface') or PAVING.get(w) or r['tg'].get('surface')) == 'asphalt' else 'concrete'
 
 
 def placement_pos(tg, n):
@@ -115,7 +126,7 @@ def plan(roads):
             room = max(0.6, wk['w'] - tw); sh = (room / 3, 2 * room / 3); AUDIT['carriageways: width between barriers seen'] += 1
         pos = placement_pos(r['tg'], n)
         r['xs'] = dict(tw=tw, kind=kind, shl=sh[0], shr=sh[1], c=None if pos is None else tw / 2 - pos, said=pos is not None,
-                       surface='asphalt' if (r['tg'].get('surface') or DATA['surface']['ways'].get(str(r['id']).split('#')[0], {}).get('surface')) == 'asphalt' else 'concrete')
+                       surface=paved_with(r))
         AUDIT['carriageways'] += 1; AUDIT['carriageways: placement from the map'] += 1 if pos is not None else 0
         AUDIT['carriageways: ' + kind] += 1
     # joins of two ways of one road end to end: which edge runs on (keep: −1 the left, +1 the right)
@@ -213,7 +224,7 @@ def plan(roads):
     samples = {}
     for r in car:
         Lr = r['cl'][-1]; n = max(1, int(math.ceil(Lr / STEP))); ds = [Lr * i / n for i in range(n + 1)]
-        if ON and r['cls'] != 'motorway' and os.environ.get('XSEC_DENSE') == '1':                                      # (xsec2: a ramp's move is sampled every 2 m AND at the map's own vertices: the move E/cos θ makes up for a kink of the map's line only where it is sampled at the kink — between 5 m samples, linear, it left the kink in the lane, smoothed into a 0.5 m jog: 3.07 m/s³ at the Hawthorne Blvd exit)
+        if ON and r['cls'] != 'motorway' and os.environ.get('XSEC_DENSE', '1') == '1':                                      # (xsec2: a ramp's move is sampled every 2 m AND at the map's own vertices: the move E/cos θ makes up for a kink of the map's line only where it is sampled at the kink — between 5 m samples, linear, it left the kink in the lane, smoothed into a 0.5 m jog: 3.07 m/s³ at the Hawthorne Blvd exit)
             m2 = max(1, int(math.ceil(Lr / 2.0))); ds = sorted(set([round(Lr * i / m2, 3) for i in range(m2 + 1)] + [round(c, 3) for c in r['cl']]))
         ms, pt = [], []
         for d in ds:
@@ -336,7 +347,7 @@ def plan(roads):
                 fw_beside = 0.0; wider = bool(mine_ and other_ and mine_[0]['xs']['tw'] > max(q2['xs']['tw'] for q2 in other_) + 1.0 and not mine_[0]['tg'].get('accel'))   # (B3: not the lane to join on that world.accel_lanes lays where the map has none: there the lane change stays on the stretch before the point, the lane beyond it is the ramp's running out)
                 if wider:
                     cur2, seen2 = mine_[0], set()
-                    while cur2 is not None and cur2['id'] not in seen2 and cur2['xs']['tw'] >= mine_[0]['xs']['tw'] - 0.05 and fw_beside < sl:
+                    while cur2 is not None and cur2['id'] not in seen2 and cur2['xs']['tw'] >= mine_[0]['xs']['tw'] - 0.05 and fw_beside < sl and cur2['tg'].get('accel') != 'yes':   # (w25: the taper a short lane runs on over, accel 'end', is a lane to come over from: the car moves in faster than it narrows)
                         seen2.add(cur2['id']); fw_beside += cur2['cl'][-1]
                         nx2 = [q2 for q2 in (outs[cur2['nd'][-1]] if e == 1 else ins[cur2['nd'][0]]) if q2['cls'] == 'motorway']
                         cur2 = nx2[0] if len(nx2) == 1 else None
@@ -478,6 +489,38 @@ def plan(roads):
         if r['cls'] == 'motorway': continue
         r['xs']['c'] = 0.0; r['xs'].pop('ease', None); r['xs']['centred'] = True
         if not AUX: r['xs'].pop('aux', None)
+    # (w25) … but where a ramp parts in two, or two join into one, the branch with fewer lanes lies over the lanes it goes on from or
+    # into: its outer edge is the wider's. Both centred on the one node, the exit lane off I-105's ramp to I-405 south began in the
+    # middle of its two lanes, and the edge of the two bent in by 1.8 m before the parting and jumped out again past it (2262, 535).
+    # It comes back to its own line within PART_EASE m
+    for a, b, keep, n, third, term in JOINS:
+        A, B = by_id[a], by_id[b]
+        if not SHIFTS or not third or 'motorway' in (A['cls'], B['cls']) or abs(A['xs']['tw'] - B['xs']['tw']) < 0.05: continue
+        r, q, e = (B, A, 0) if B['xs']['tw'] < A['xs']['tw'] else (A, B, 1); Lt = min(PART_EASE, 0.8 * r['cl'][-1])
+        if Lt < 30.0 or (r['id'], e) in NOTAPER or abs(_interp(r['xs']['ds'], r['xs']['aux'], 0.0 if e == 0 else r['cl'][-1]) if r['xs'].get('aux') else 0.0) > 0.05: continue
+        r['xs'].setdefault('ease', []).append((keep * (q['xs']['tw'] - r['xs']['tw']) / 2, Lt if e == 0 else -Lt)); AUDIT['ramps: a branch laid over the lanes it leaves or joins'] += 1
+    # (w25) … and a ramp whose lanes were seen metres off the map's line (freeway.json `lines`) lies where they were seen, eased from and back to the map's line past both ends of what was seen
+    for row in DATA.get('lines', {}).get('rows', []):
+        P = row['line']
+        for r in car:
+            if re.split('[~#@]', str(r['id']))[0] not in row['ways']: continue
+            ds, off = r['xs']['ds'], []
+            for d in ds:
+                x, z, u = _frame(r, d); best = None
+                for (ax, az), (bx, bz) in zip(P, P[1:]):
+                    ex, ez = bx - ax, bz - az; den = ex * u[0] + ez * u[1]
+                    if den <= 1e-6: continue
+                    t = ((x - ax) * u[0] + (z - az) * u[1]) / den; o = (ax + ex * t - x) * -u[1] + (az + ez * t - z) * u[0]
+                    if -1e-6 <= t <= 1 + 1e-6 and abs(o) < 9.0 and (best is None or abs(o) < abs(best)): best = o
+                off.append(best)
+            seen = [i for i, o in enumerate(off) if o is not None]
+            if not seen: continue
+            for i, o in enumerate(off):
+                if o is None: j = min(seen, key=lambda q: abs(ds[q] - ds[i])); t = min(1.0, abs(ds[j] - ds[i]) / LINE_EASE); off[i] = off[j] * (1 - t * t * (3 - 2 * t))
+            full = lambda i: off[i] if 0 <= i < len(off) else 2 * off[0] - off[min(-i, len(off) - 1)] if i < 0 else 2 * off[-1] - off[max(0, 2 * len(off) - 2 - i)]   # (run on past its ends by their point reflection: the value at a joint stays)
+            wt = [math.exp(-0.5 * (k * (ds[1] - ds[0]) / LINE_SIGMA) ** 2) for k in range(-4, 5)] if len(ds) > 1 else [1.0]
+            r['xs']['seen'] = [sum(w * full(i + k - 4) for k, w in enumerate(wt)) / sum(wt) for i in range(len(off))] if len(ds) > 1 else off
+            AUDIT['ramps: laid where their lanes were seen'] += 1
     # the median's width after the move, and the left shoulder: paved to the middle where it is no wider than PAVED
     for r in car:
         ds, ms, pt = samples[r['id']]; gaps = []
@@ -515,7 +558,7 @@ def shift_at(r, d):
     if not xs: return 0.0
     Lr = r['cl'][-1]                                                            # (an ease from the way's start: Lt > 0; from its end: Lt < 0)
     ez = lambda t: 1.0 - (lambda u: u * u * (3 - 2 * u))(min(1.0, max(0.0, t)))      # (eased in and out — smoothstep —: no kink where an ease ends, which a car's line would feel)
-    return xs['c'] + m_at(r, d) + (_interp(xs['ds'], xs['aux'], d) if xs.get('aux') else 0.0) + sum(D * (ez(d / Lt) if Lt > 0 else ez((Lr - d) / -Lt)) for D, Lt in xs.get('ease', ()) if Lt)
+    return xs['c'] + m_at(r, d) + (_interp(xs['ds'], xs['aux'], d) if xs.get('aux') else 0.0) + (_interp(xs['ds'], xs['seen'], d) if xs.get('seen') else 0.0) + sum(D * (ez(d / Lt) if Lt > 0 else ez((Lr - d) / -Lt)) for D, Lt in xs.get('ease', ()) if Lt)
 
 
 def lane_in(r, d, ends=(0, 1)):
@@ -536,7 +579,7 @@ def lane_in(r, d, ends=(0, 1)):
             if third and keep < 0: lr = 0.0
             if third and keep > 0: ll = 0.0
             if max(ll, lr) < 0.05: continue
-            Lt = min(RATIO * max(ll, lr), 0.8 * Lr); s = d if e == 0 else Lr - d
+            Lt = min(RATIO * max(ll, lr), (0.97 if e and r['tg'].get('accel') == 'end' else 0.8) * Lr); s = d if e == 0 else Lr - d   # (w25, accel 'end': a way that is a lane's taper and nothing else, world.accel_lanes)
             if s < Lt: f = 1 - s / Lt; out[0] = max(out[0], ll * f); out[1] = max(out[1], lr * f)
     return out[0], out[1]
 
@@ -602,6 +645,7 @@ def usable(r, d):
             if far < min(RATIO * k * L, 0.8 * Lr) + 30.0:
                 if keep < 0: dr = max(dr, k)
                 else: dl = max(dl, k)
+    if r['tg'].get('accel') == 'end': dr = max(dr, 1)                             # (w25: nobody goes over into a lane that is ending)
     dl, dr = min(dl, n - 1), min(dr, n - 1 - min(dl, n - 1))
     return s - xs['tw'] / 2 + (dl + 0.5) * L, s + xs['tw'] / 2 - (dr + 0.5) * L
 

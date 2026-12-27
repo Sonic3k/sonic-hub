@@ -2,6 +2,7 @@
 bake (heights_sys.py). The world's streets lie flat at 0 (the ground's own slope, 20 to 40 m over the sea from one end to the other, is left out), so what is kept is the road's height over the streets round it:
    · the model has the ground without its bridges: a way on fill, in a cut or on the ground is in it, a way on a bridge or in a tunnel is not
    · on a viaduct what is known is what Street View's camera says of its own height over the sea (SEEN below: the number in the address of the page), 1.5 m more than the road it stands on — so where the model has the road too
+   · and where the two are WRONG metres apart on a way the map calls no bridge, the model has lost the road with the walls that hold it (the first on-ramp to I-105, 3 to 6 m up between two walls, is not in it): that way is taken as a bridge
 Run in an empty folder, which keeps the rasters:   python3 -I <repo>/…/data/ground.py <repo>/…/data"""
 import glob, json, math, os, pickle, sys, time, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 import numpy as np
@@ -12,9 +13,18 @@ X0, Z0, N, NI, NJ, RES = -1200, -2200, 700, 5, 6, 4.0                           
 URL = 'https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?'
 BANK = 22.0                                                                                             # m
 CAM = 1.5                                                                                              # m: Street View's camera over its road, by the height it gives
+WRONG = 1.5                                                                                            # m
 # (latitude, longitude, the camera's height) read on 27/12/2026 on his ways between AT&T and Anza; only those on a bridge are used, the others showed that the two agree to half a metre
 SEEN = [(33.9310422, -118.3833589, 43), (33.9310054, -118.3810181, 44), (33.9305013, -118.3785097, 46), (33.9295897, -118.3750394, 45), (33.9285319, -118.3676582, 49), (33.9305306, -118.3711676, 49), (33.9305457, -118.3739257, 45),
-        (33.9305929, -118.3766344, 45), (33.9310487, -118.3792473, 47), (33.9310601, -118.3825965, 43), (33.9298419, -118.3687273, 42)]
+        (33.9305929, -118.3766344, 45), (33.9310487, -118.3792473, 47), (33.9310601, -118.3825965, 43), (33.9298419, -118.3687273, 42),
+        # the first on-ramp to I-105 east from its foot, then I-105 east beside its end
+        (33.9291184, -118.3852169, 35), (33.9293959, -118.3852157, 38), (33.9298592, -118.3852168, 40), (33.9302524, -118.3851861, 42), (33.9307072, -118.3850622, 42), (33.9308974, -118.3846635, 42), (33.9309261, -118.3842916, 42),
+        (33.9310487, -118.3874069, 40), (33.9309866, -118.3858407, 42), (33.9310072, -118.3847509, 42),
+        # I-105 west over against it
+        (33.9302463, -118.3752225, 44), (33.9313397, -118.3819247, 45), (33.9313212, -118.3831324, 43), (33.9312623, -118.3852351, 42), (33.9312746, -118.3866066, 40),
+        # I-105 east to I-405 south, and I-405 north to I-105 west
+        (33.9301406, -118.3774785, 47), (33.9299044, -118.3758158, 46), (33.9292902, -118.3733781, 37), (33.9285926, -118.3716865, 30), (33.9296895, -118.3739845, 32), (33.9195863, -118.3701479, 39),
+        (33.9161859, -118.3696723, 38), (33.9181277, -118.3694061, 39), (33.9193573, -118.3696981, 35), (33.9306005, -118.3722952, 47), (33.9303472, -118.3730891, 37), (33.9313734, -118.3870682, 40), (33.9321063, -118.388861, 38)]
 FWY = ('motorway', 'motorway_link', 'trunk', 'trunk_link'); STREET = ('primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street')
 
 def fetch():
@@ -75,24 +85,32 @@ def base(W, WY):
 
 if __name__ == '__main__':
     data = sys.argv[1]; fetch(); W = raster(); WY = ways(data); B = base(W, WY); bs = lambda x, z: at(B, x, z, 40.0)
-    fwy = {w: q for w, q in WY.items() if q[0].get('highway') in FWY and len(q[1]) > 1}; out = {}; n = 0
-    decks = {n for tg, _, nd in WY.values() if tg.get('highway') and not off(tg, 'bridge') for n in (nd[0], nd[-1])}   # where a bridge begins: the model's ground falls away under it there (the abutment's slope), so the last BANK m before it say nothing of the road
-    for w, (tg, p, nd) in sorted(fwy.items()):
-        if not off(tg, 'bridge') or not off(tg, 'tunnel') or tg.get('covered') == 'yes': continue
-        S = along(p, 10.0); x, z = np.array([q[1] for q in S]), np.array([q[2] for q in S]); ux, uz = np.array([q[3] for q in S]), np.array([q[4] for q in S])
-        h = np.median([at(W, x - uz * o, z + ux * o) for o in (-3, -1.5, 0, 1.5, 3)], axis=0) - bs(x, z); keep = np.isfinite(h); dd = np.array([q[0] for q in S]); keep &= ((nd[0] not in decks) | (dd >= BANK)) & ((nd[-1] not in decks) | (dd <= dd[-1] - BANK))
-        L = S[-1][0]; q = [[round(S[k][0], 1), round(float(h[k]), 2)] for k in range(len(S)) if keep[k]]
-        if q: out[w] = q; n += len(q)
-    seen = {}
+    fwy = {w: q for w, q in WY.items() if q[0].get('highway') in FWY and len(q[1]) > 1}; up = {w for w, (tg, _, _) in fwy.items() if not off(tg, 'bridge')}; READ = []
+    def model():
+        decks = {n for tg, _, nd in WY.values() if tg.get('highway') and not off(tg, 'bridge') for n in (nd[0], nd[-1])} | {n for w in up for n in (fwy[w][2][0], fwy[w][2][-1])}   # where a bridge begins: the model's ground falls away under it there (the abutment's slope), so the last BANK m before it say nothing of the road
+        out = {}
+        for w, (tg, p, nd) in sorted(fwy.items()):
+            if w in up or not off(tg, 'tunnel') or tg.get('covered') == 'yes': continue
+            S = along(p, 10.0); x, z = np.array([q[1] for q in S]), np.array([q[2] for q in S]); ux, uz = np.array([q[3] for q in S]), np.array([q[4] for q in S])
+            h = np.median([at(W, x - uz * o, z + ux * o) for o in (-3, -1.5, 0, 1.5, 3)], axis=0) - bs(x, z); keep = np.isfinite(h); dd = np.array([q[0] for q in S]); keep &= ((nd[0] not in decks) | (dd >= BANK)) & ((nd[-1] not in decks) | (dd <= dd[-1] - BANK))
+            q = [[round(S[k][0], 1), round(float(h[k]), 2)] for k in range(len(S)) if keep[k]]
+            if q: out[w] = q
+        return out
     for la, lo, a in SEEN:
-        x, z = (lo - LON0) * KX, (LAT0 - la) * KZ; best = None
+        x, z = (lo - LON0) * KX, (LAT0 - la) * KZ; near = []
         for w, (tg, p, nd) in fwy.items():
-            if off(tg, 'bridge'): continue
-            for d, qx, qz, *_ in along(p, 2.0):
-                g = math.hypot(qx - x, qz - z)
-                if g < 14 and (best is None or g < best[0]): best = (g, w, d)
-        if best: seen.setdefault(best[1], []).append([round(best[2], 1), round(a - CAM - float(bs(x, z)), 1)])
-        print('seen', la, lo, a, '→', best and (round(best[0], 1), best[1], fwy[best[1]][0].get('ref'), fwy[best[1]][0].get('highway')), round(a - CAM - float(bs(x, z)), 1))
+            g, d = min((math.hypot(qx - x, qz - z), d) for d, qx, qz, *_ in along(p, 2.0))
+            if g < 14: near.append((g, w, d))
+        near.sort(); bridge = [q for q in near if q[1] in up]; READ.append((la, lo, a, round(a - CAM - float(bs(x, z)), 1), (bridge or near or [None])[0]))   # (a bridge's before another way's beside it)
+    out = model()
+    for la, lo, a, h, best in READ:
+        if best and best[1] not in up and out.get(best[1]):
+            m = min(out[best[1]], key=lambda q: abs(q[0] - best[2])); print('no bridge', la, lo, a, best[1], 'seen', h, 'the model', m)
+            if abs(m[0] - best[2]) < 15 and abs(m[1] - h) > WRONG: up.add(best[1])
+    out = model(); n = sum(len(q) for q in out.values()); seen = {}
+    for la, lo, a, h, best in READ:
+        if best and best[1] in up: seen.setdefault(best[1], []).append([round(best[2], 1), h])
+        print('seen', la, lo, a, '→', best and (round(best[0], 1), best[1], fwy[best[1]][0].get('ref'), fwy[best[1]][0].get('highway'), 'a bridge' if best[1] in up else 'none'), h)
     for v in seen.values(): v.sort()
     json.dump({'note': 'metres over the streets round it: a way of the map (its number) → [metres along it from its first node, height]. `model`: the U.S. Geological Survey\'s height model (3DEP, public domain), asked on 27/12/2026, less the streets\' height round there; `seen`: on a bridge, from Street View\'s own height of its camera. Written by ground.py',
                'model': out, 'seen': seen}, open(os.path.join(data, 'deck_heights.json'), 'w'), separators=(',', ':'))

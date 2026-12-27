@@ -41,12 +41,12 @@ W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e
 # the class's steepest or a curve sharper than its limit (W_STEEP, W_K); one surface before the gore (W_TIE_IN) only
 # after those; the ORDER at a crossing (the upper's deck through the lower's) never (W_ORDER).
 W_XT, W_TIE_IN, W_ORDER = 1e4, 1e9, 1e11
-W_SEEN, SEEN_TOL = 600.0, 0.25                                                      # (per metre off, for each 10 m of way)
+W_SEEN, SEEN_TOL, LOOK_TOL = 600.0, 0.25, 0.5                                       # (per metre off, for each 10 m of way; a look from Street View is given in whole metres)
 W_GM, W_KM, KAPPA_M = 8000.0, 2e5, 1.0 / 2500.0                                      # a freeway's own carriageway, where it must leave what was measured (it clears a street that lies in a dip under it in reality, on the ground here): not
                                                                                     # over its gentle 3 %, and its crests and sags no sharper than 2500 m (at 29 m/s a third of a metre per second squared), or it would hop over each street
 MAIN = (set(), set())                                                               # the edges and the triples of a freeway's carriageway
 CUT_MIN = 1.5                                                                       # m: what lies nowhere deeper than this is no cut
-SEEN = {}                                                                           # road id → [(d, h), …] measured, set by solve
+SEEN, LOOK = {}, set()                                                              # road id → [(d, h), …] measured, set by solve · the samples that a look from Street View gave
 def _measured():
     f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'deck_heights.json')
     if not os.path.exists(f): return {}
@@ -176,7 +176,7 @@ def solve(roads, rails=(), report=None, _above=None):
         for d, s in rs[ri]:
             if (d <= f + 1e-6) if e == 0 else (d >= roads[ri]['cl'][-1] - f - 1e-6): fixed[s] = 0.0
     # what was measured (w25): sample → (its height, how many ten metres of way it stands for)
-    tgt = {}; SEEN.clear()
+    tgt = {}; SEEN.clear(); LOOK.clear()
     for ri, r in enumerate(roads):
         if r['cls'] not in FWY or r['id'] not in MEAS: continue
         mod, see = MEAS[r['id']]; row = rs[ri]; ds = [q[0] for q in mod]; SEEN[r['id']] = mod + see
@@ -188,7 +188,7 @@ def solve(roads, rails=(), report=None, _above=None):
             half = ((row[k + 1][0] - d) if k + 1 < len(row) else 0.0) / 2 + ((d - row[k - 1][0]) if k else 0.0) / 2; o = tgt.get(s); tgt[s] = (t, half / 10.0) if o is None else ((o[0] + t) / 2, o[1] + half / 10.0)
         for d, t in see:
             s = min(row, key=lambda q: abs(q[0] - d))[1]
-            if s not in fixed: tgt[s] = (t, 20.0)                                  # (a look at a viaduct stands for the two hundred metres round it)
+            if s not in fixed: tgt[s] = (t, 20.0); LOOK.add(s)                     # (a look at a viaduct stands for the two hundred metres round it)
     # (an open cut that a street goes over at the streets' own level — I-105 under Hawthorne Blvd — is left out whole: a street's deck that lies on the ground over a cut is not drawn yet. The freeway stays on the ground there and the street climbs over it)
     low = {s for s, (t, _) in tgt.items() if t < -0.3}; run = {s: s for s in low}
     def root(s):
@@ -554,7 +554,7 @@ def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sa
     tags = []                                                                      # (column, kind, where) of the limits that may break
     Vs = set(V)
     for s in V:                                                                    # (w25: held to what was measured)
-        if s in tgt: t, w = tgt[s]; e = var(W_SEEN * max(0.2, w)); row([(s, 1), (('v', e), -1)], t + SEEN_TOL); row([(s, -1), (('v', e), -1)], SEEN_TOL - t)
+        if s in tgt: t, w = tgt[s]; e = var(W_SEEN * max(0.2, w)); tol = LOOK_TOL if s in LOOK else SEEN_TOL; row([(s, 1), (('v', e), -1)], t + tol); row([(s, -1), (('v', e), -1)], tol - t)
     E = sorted((e for e in edges if e[0] in Vs or e[1] in Vs))
     for (a, bb) in E:
         d, g, G = edges[(a, bb)]

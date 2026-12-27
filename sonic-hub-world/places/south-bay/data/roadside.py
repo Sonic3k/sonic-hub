@@ -91,7 +91,7 @@ def banks(tiles, keep_out):
     from shapely.geometry import Polygon, LineString, Point, box
     from shapely.strtree import STRtree
     from shapely.prepared import prep
-    A = collections.Counter(); geo, dk = {}, []; KO = [prep(Polygon(q).buffer(30.0)) for q in keep_out]
+    A = collections.Counter(); geo, dk = {}, []; KO = [prep(Polygon(q).buffer(30.0)) for q in keep_out] + [prep(box(x0, z0, x1, z1)) for x0, x1, z0, z1 in (w['box'] for w in UPRIGHT)]
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; G = []; W = lambda q: [(ox + x, oz + z) for x, z in q]
         for v in t.get('k', []):
@@ -112,6 +112,8 @@ def banks(tiles, keep_out):
             if len(v) >= 8: G.append(Polygon(W(pts(v, 2, 10))).buffer(0.5))
         for v in t.get('p', []):
             if v[0] in (2, 4, 5): G.append(Point(ox + v[1] / 10, oz + v[2] / 10).buffer(0.8))
+        for x, z, dx, dz, lx, lz, m in t.get('sl', []):                            # (a car park's stalls, cm: m lines, each (lx, lz) long, (dx, dz) from the last)
+            q = [(0, 0), (dx * (m - 1), dz * (m - 1)), (dx * (m - 1) + lx, dz * (m - 1) + lz), (lx, lz)]; G.append(Polygon([(ox + (x + a) / 100, oz + (z + b) / 100) for a, b in q]).buffer(0.1))
         for v in t.get('s', []): G.append(Point(ox + v[0] / 10, oz + v[1] / 10).buffer(0.8))
         for v in t.get('bl', []):
             q = [(ox + v[k] / 10, oz + v[k + 1] / 10) for k in range(2, len(v) - 1, 2)] if len(v) > 5 else []
@@ -157,9 +159,16 @@ def banks(tiles, keep_out):
 SHADE = 7.0
 WALLS = [dict(box=(2262.0, 2345.0, 1195.0, 2062.0), way=(0, -1), top=37, block=0, line=[(2294.1, 2065.9), (2293.2, 2006.0), (2293.1, 1956.1), (2293.1, 1906.0), (2292.8, 1855.9), (2292.5, 1755.9), (2293.4, 1655.9), (2292.3, 1505.9), (2293.7, 1355.9), (2293.8, 1255.9), (2298.0, 1205.9), (2301.4, 1155.9), (2306.2, 1105.9), (2311.6, 1056.0), (2317.9, 991.3)], src='seen: Street View on I-405 northbound at (2290, 1546), 9/2025: a wall of brown blocks, 3.5 to 4 m, on the concrete barrier; its two ends by its shade on the shoulder in the aerial picture (NAIP): from z 2060 to z 990'),
          dict(box=(2262.0, 2345.0, 985.0, 1195.0), way=(0, -1), kind=1, top=37, block=0, src='the same, on along the exit to El Segundo Blvd'),
-         dict(box=(3375.0, 3560.0, 3740.0, 3892.0), way=(-0.76, -0.65), top=27, block=1, line=[(3563.2, 3891.0), (3491.0, 3829.1), (3453.3, 3796.2), (3416.7, 3762.2), (3380.5, 3727.5), (3344.4, 3693.0), (3324.0, 3673.7)], src='seen: Street View on I-405 northbound at (3448, 3802), 10/2026, and on the exit to Inglewood Ave at (3334, 3705), 11/2026: sand-coloured blocks on the barrier, a little over the camera; it ends some 45 m past the second. Its beginning by its shade in the aerial picture, z 3890'),
-         dict(box=(3240.0, 3400.0, 3672.0, 3760.0), way=(-0.76, -0.65), kind=1, top=27, block=1, src='the same, along the exit')]   # (heights: GUESSED to a quarter of a metre)
-STEEL = [dict(box=(2150.0, 2420.0, 130.0, 2700.0), way=(0, 1), src='seen: Street View on I-405 southbound at z 534, 863, 1523 and 2513, 8 to 10/2025: a guardrail along the shoulder; from z 3233 on, and northbound at z 886, 2988, 3281 and 4095, a barrier of concrete')]
+         dict(box=(3375.0, 3560.0, 3740.0, 3892.0), way=(-0.76, -0.65), top=28, block=1, line=[(3563.2, 3891.0), (3491.0, 3829.1), (3453.3, 3796.2), (3416.7, 3762.2), (3380.5, 3727.5), (3344.4, 3693.0), (3324.0, 3673.7)], src='seen: Street View on I-405 northbound at (3448, 3802), 10/2026, and on the exit to Inglewood Ave at (3334, 3705), 11/2026: sand-coloured blocks on the barrier, a little over the camera; it ends some 45 m past the second. Its beginning by its shade in the aerial picture, z 3890'),
+         dict(box=(3240.0, 3400.0, 3672.0, 3760.0), way=(-0.76, -0.65), kind=1, top=28, block=1, src='the same, along the exit')]   # (heights: GUESSED to a quarter of a metre)
+# where the fill was seen to stand in walls, with car parks up to their foot; and the fences of chain link behind a barrier (`sw`, kind 2; `side`: 1 the left, 2 the right)
+UPRIGHT = [dict(box=(880.0, 945.0, -735.0, -636.0), src='seen: Street View 11/2020 up the first on-ramp to I-105 from Atwood Way, five views from (903.6, -657.5) on: concrete barriers on upright walls, a car park on either hand; the aerial picture (NAIP) has its stalls at the walls\' feet')]
+FENCES = [dict(box=(895.0, 906.0, -693.0, -641.0), way=(0, -1), kind=1, side=1, top=28, block=2, src='seen: the same views: a fence of chain link behind the left barrier, from the street to some 35 m up the ramp, its top 2.8 m over the road (by the camera 2.45 m up: 2.75, 2.77 and 2.88)'),
+          dict(box=(902.0, 945.0, -663.0, -641.0), way=(-0.77, -0.63), kind=1, side=2, top=28, block=2, src='the same, along the lane that turns up from the east'),
+          dict(box=(905.0, 916.0, -688.0, -660.0), way=(-0.2, -0.98), kind=1, side=2, top=28, block=2, src='the same, on along the right barrier')]
+BARE = [dict(box=(884.0, 902.0, -660.0, -636.0), src='seen: Street View 8/2025 from (902.9, -637.8): no tree at the corner of the car park by the ramp\'s foot')]
+STEEL = [dict(box=(2340.0, 2420.0, 118.0, 172.0), way=(0, 1), src='seen: Street View on I-405 southbound at (2394, 103), 4/2021: a guardrail along the shoulder before the post of the signs over the road')]
+DIKES = [dict(box=(2150.0, 2420.0, 172.0, 2660.0), way=(0, 1), src='seen: Street View on I-405 southbound at z 499, 802, 1033 (4/2021), 1298, 1699, 2106 and 2502 (9/2021): no guardrail and no barrier, the asphalt of the shoulder ends at a low dike and the bank begins behind it, earth, dry grass, shrubs and trees (the steel guardrails of the pictures of 2025 came with the works since 2023); at z 2798 a barrier of concrete')]
 def shade(x, z):
     """whether what is dark there lies on the road's side of a wall that was seen, in its shade"""
     for w in WALLS:
@@ -168,17 +177,18 @@ def shade(x, z):
             if -1 <= t <= l + 1 and -SHADE < (x - ax) * -uz + (z - az) * ux < 0.7: return True
     return False
 def along(g, R, w):
-    """the runs [first point, last point) of deck g (its points R) whose right side the row w means"""
+    """the runs [first point, last point) of deck g (its points R) whose right side (`side` 1: left) the row w means"""
+    side = w.get('side', 2)
     x0, x1, z0, z1 = w['box']; n = len(R); k = 0; d = (R[-1][0] - R[0][0], R[-1][1] - R[0][1])
     if g[0] != w.get('kind', g[0]) or d[0] * w['way'][0] + d[1] * w['way'][1] < 0.6 * math.hypot(*d): return
-    on = [x0 <= (a[0] + b[0]) / 2 <= x1 and z0 <= (a[1] + b[1]) / 2 <= z1 and (a[5] & b[5] & 2 or a[5] >> 29 & 1) and not (a[5] & b[5] & 8) for a, b in zip(R, R[1:])]
+    on = [x0 <= (a[0] + b[0]) / 2 <= x1 and z0 <= (a[1] + b[1]) / 2 <= z1 and (a[5] & b[5] & side or a[5] >> 27 + side & 1) and not (a[5] & b[5] & 8) for a, b in zip(R, R[1:])]
     while k < n - 1:
         if not on[k]: k += 1; continue
         e = k
         while e < n - 1 and on[e]: e += 1
         yield k, e, sum(math.hypot(R[m + 1][0] - R[m][0], R[m + 1][1] - R[m][1]) for m in range(k, e)); k = e
 def sides(tiles):
-    """the walls against the noise that stand on a deck's outer barrier (`sw`: which deck of `f`, from which of its points, to which, its side: 1 left | 2 right, how high over the road (dm), which blocks: 0 brown | 1 sand) and the guardrails of steel that stand on a bank in the barrier's place (`gr`: deck, from, to, side)"""
+    """the walls against the noise that stand on a deck's outer barrier (`sw`: which deck of `f`, from which of its points, to which, its side: 1 left | 2 right, how high over the road (dm), which blocks: 0 brown | 1 sand | 2 none, a fence of chain link) and the guardrails of steel that stand on a bank in the barrier's place (`gr`: deck, from, to, side; side + 4: only a dike of asphalt)"""
     A = collections.Counter()
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; sw, gr = [], []
@@ -187,8 +197,12 @@ def sides(tiles):
             R = rows_of(g, ox, oz)
             for w in WALLS:
                 for k, e, m in along(g, R, w): sw += [fi, k, e, 2, w['top'], w['block']]; A['m of sound wall'] += m
+            for w in FENCES:
+                for k, e, m in along(g, R, w): sw += [fi, k, e, w['side'], w['top'], w['block']]; A['m of fence on a barrier'] += m
             for w in STEEL:
                 for k, e, m in along(g, R, w): gr += [fi, k, e, 2]
+            for w in DIKES:
+                for k, e, m in along(g, R, w): gr += [fi, k, e, 6]; A['m of dike'] += m
         for key, v in (('sw', sw), ('gr', gr)):
             t.pop(key, None)
             if v: t[key] = v
@@ -210,7 +224,8 @@ def plant(tiles, seen, keep_out):
         if not any(k.contains(Point(x, z)) for k in KO) and not shade(x, z): by[(int(x // T), int(z // T))].append((x, z, r, v))
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; P = t.get('p', []); P = P[:len(P) - t.pop('pn', 0)]
-        gone = [q for q in P if q[0] in (0, 1) and (int((ox + q[1] / 10) // 10), int((oz + q[2] / 10) // 10)) in cells and not any(k.contains(Point(ox + q[1] / 10, oz + q[2] / 10)) for k in KO)]; A['trees of a rule taken away'] += len(gone); ids = {id(q) for q in gone}; P = [q for q in P if id(q) not in ids]
+        bare = lambda q: any(w['box'][0] <= ox + q[1] / 10 <= w['box'][1] and w['box'][2] <= oz + q[2] / 10 <= w['box'][3] for w in BARE)
+        gone = [q for q in P if q[0] in (0, 1) and bare(q) or q[0] in (0, 1) and (int((ox + q[1] / 10) // 10), int((oz + q[2] / 10) // 10)) in cells and not any(k.contains(Point(ox + q[1] / 10, oz + q[2] / 10)) for k in KO)]; A['trees of a rule taken away'] += len(gone); ids = {id(q) for q in gone}; P = [q for q in P if id(q) not in ids]
         new = [[0, int(round((x - ox) * 10)), int(round((z - oz) * 10)), KINDS[kind_of(x, z, r, v)], int(round(r * 10))] for x, z, r, v in by.get((i, j), [])]
         for q in new: A['planted, ' + next(k for k, c in KINDS.items() if c == q[3])] += 1
         if new or gone: t['p'] = P + new

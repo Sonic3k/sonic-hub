@@ -1,5 +1,5 @@
 {
-  "note": "Signs over the freeways as he saw them (engine/world/gantry.js draws them; signs.py puts them in the tiles). at: the pole's foot, metres of the South Bay world (x east, z south); heading: the travel it faces, degrees from x (east) towards z (south); instead: the sign the map alone had put there. Panels and items: gantry.js. Plain letters, no shields.",
+  "note": "Signs over the freeways as he saw them (engine/world/gantry.js draws them; signs.py puts them in the tiles). at: the pole's foot, metres of the South Bay world (x east, z south); heading: the travel it faces, degrees from x (east) towards z (south); instead: the sign the map alone had put there. Panels and items: gantry.js. Plain letters, no shields. bars: lines painted across a ramp's lanes: at the lanes' middle, heading as above, metres long and wide (a tile's `fb`).",
   "signs": [
     { "id": "i105w-nash-sepulveda-imperial", "at": [1157.6, -943.75], "heading": 179.0,
       "src": "IMG_7295 (29/12/2022): the panel's words, its lamps and the bent pole; where it stands: the USGS aerial picture (its panel z −942.3…−933.5 at x 1156, 9 m from the pole to its far end)",
@@ -186,6 +186,21 @@
       "guess": "that it stood there the same in his years; how high over the road; the pole four metres nearer than it is, on the edge of the world's deck",
       "side": 1, "arm": 11.4, "under": 6.2, "h": 2.0,
       "p": [[-11.3, 3.7, ["t", "Nash St", 1.85, 0.62, 0.42, "c", 2.4], ["t", "1 MILE", 1.85, 1.38, 0.32, "c", 1.5]],
-            [-7.5, 6.6, ["t", "La Cienega Blvd", 2.75, 0.58, 0.4, "c", 4.9], ["t", "Aviation Blvd", 2.75, 1.38, 0.4, "c", 4.2], ["a", 5.88, 0.95, 0.86, 45]]] }
+            [-7.5, 6.6, ["t", "La Cienega Blvd", 2.75, 0.58, 0.4, "c", 4.9], ["t", "Aviation Blvd", 2.75, 1.38, 0.4, "c", 4.2], ["a", 5.88, 0.95, 0.86, 45]]] },
+    { "id": "i105e-first-ramp-meter-left-upper", "at": [900.0, -802.2], "heading": 270.0,
+      "src": "Street View 11/2020 from the ramp at (903.5, -789.8), 13 m before them: on either side, behind the barrier, a post with two signal heads one over the other, three lamps each on a black plate, none lit (it was day); by the panorama's own angles", "guess": "their exact height; that they are dark when he comes by (these lamps work in the rush hours only)",
+      "board": 1, "under": 3.35, "foot": -1.2, "w": 0.62, "h": 1.36, "ground": "k", "deep": 0.3, "p": [["m", 0.31, 0.27, 0.15, "r"], ["m", 0.31, 0.68, 0.15, "y"], ["m", 0.31, 1.09, 0.15, "g"]] },
+    { "id": "i105e-first-ramp-meter-left-lower", "at": [900.0, -802.2], "heading": 270.0,
+      "src": "Street View 11/2020 from the ramp at (903.5, -789.8), 13 m before them: on either side, behind the barrier, a post with two signal heads one over the other, three lamps each on a black plate, none lit (it was day); by the panorama's own angles", "guess": "their exact height; that they are dark when he comes by (these lamps work in the rush hours only)",
+      "board": 1, "under": 1.45, "foot": -1.2, "w": 0.62, "h": 1.36, "ground": "k", "deep": 0.3, "p": [["m", 0.31, 0.27, 0.15, "r"], ["m", 0.31, 0.68, 0.15, "y"], ["m", 0.31, 1.09, 0.15, "g"]] },
+    { "id": "i105e-first-ramp-meter-right-upper", "at": [910.5, -802.2], "heading": 270.0,
+      "src": "Street View 11/2020 from the ramp at (903.5, -789.8), 13 m before them: on either side, behind the barrier, a post with two signal heads one over the other, three lamps each on a black plate, none lit (it was day); by the panorama's own angles", "guess": "their exact height; that they are dark when he comes by (these lamps work in the rush hours only)",
+      "board": 1, "under": 3.05, "foot": -1.2, "w": 0.62, "h": 1.36, "ground": "k", "deep": 0.3, "p": [["m", 0.31, 0.27, 0.15, "r"], ["m", 0.31, 0.68, 0.15, "y"], ["m", 0.31, 1.09, 0.15, "g"]] },
+    { "id": "i105e-first-ramp-meter-right-lower", "at": [910.5, -802.2], "heading": 270.0,
+      "src": "Street View 11/2020 from the ramp at (903.5, -789.8), 13 m before them: on either side, behind the barrier, a post with two signal heads one over the other, three lamps each on a black plate, none lit (it was day); by the panorama's own angles", "guess": "their exact height; that they are dark when he comes by (these lamps work in the rush hours only)",
+      "board": 1, "under": 1.15, "foot": -1.2, "w": 0.62, "h": 1.36, "ground": "k", "deep": 0.3, "p": [["m", 0.31, 0.27, 0.15, "r"], ["m", 0.31, 0.68, 0.15, "y"], ["m", 0.31, 1.09, 0.15, "g"]] }
+  ],
+  "bars": [
+    {"id": "i105e-first-ramp-meter-line", "at": [904.4, -798.6], "heading": 270.0, "long": 7.3, "wide": 0.35, "src": "the same picture: a white line across both lanes before the two posts, where the line between the lanes ends"}
   ]
 }
