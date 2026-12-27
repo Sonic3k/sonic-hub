@@ -206,6 +206,20 @@
       ]
     },
     {
+      "id": "esplanade", "region": "south-bay", "name": "Esplanade", "short": "Esplanade", "address": "Esplanade, Redondo Beach",
+      "kind": "bờ biển", "level": 3, "site": null,
+      "times": [
+        { "from": "2019-09-28", "to": "2019-09-28", "what": "ngắm mặt trời lặn từ vỉa hè trên bờ" },
+        { "from": "2022-10-29", "to": "2022-10-29", "what": "ngắm mặt trời lặn, ngồi trên bờ tường thấp" }
+      ],
+      "src": "times: the clock of his pictures IMG_2688-2700 (28/9/2019 18:35-18:41) and IMG_1174-1184 (29/10/2022 17:26-17:58). name: the street along the top of the bank. place: the pictures of 2022 carry the telephone's own position; those of 2019 were solved by the sun, the sea's edge and a storm drain on the sand (places/esplanade/EVIDENCE.md)",
+      "far": { "point": [33.8272, -118.3902], "from": ["anza-20606", "gardena-2112"], "note": "outside the baked South Bay, some 11 km south of its origin: a drive there ends in a cut to this scene. In September 2019 he lived at Anza, in October 2022 at Gardena. `point`: where he sat on 29/10/2022; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "esplanade", "name": "Bờ biển", "from": "2019-09-28", "to": "2022-10-29", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "manhattan-village", "region": "south-bay", "name": "Manhattan Village", "short": "Manhattan Village", "address": "3200 N Sepulveda Blvd, Manhattan Beach",
       "kind": "trung tâm mua sắm", "level": 3, "site": null,
       "at": [33.8992, -118.3936], "street": "North Sepulveda Boulevard", "reach": 260, "routes": "homes",

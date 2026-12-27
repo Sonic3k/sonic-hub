@@ -36,6 +36,7 @@ sonic-hub-world/
     manhattan-village/   the hall of a shopping mall in Manhattan Beach, the afternoon of 18/9/2022 (only its inside for now)
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
     golden-cove/         the lawn on the cliff where he watched the sun go down, Rancho Palos Verdes, 28/12/2019, 16:29 to 16:50: out of doors, a page of its own
+    esplanade/           the beach at Redondo Beach from the bank over it, at sundown on 28/9/2019 and on 29/10/2022: the walk, the stairs, the sand: out of doors, a page of its own
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
     phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
     main-street-garden-grove/  a block of Main Street, Garden Grove, by night: the terrace of 9/10/2021, the lit trees of 5/12/2021, the old cars of 23/12/2022: out of doors, a page of its own
@@ -1302,6 +1303,20 @@ stood is solved from the line where the lawn ends against the sea; the readings 
 - **The sea** takes its colours the same way, with a ripple (`uRip`) and the warm side of a low sun (`uWarm`) that Point Vicente leaves at nothing.
 - He may walk from his car to the walk, over the lawns and along the trail at the edge (`walk` in `plan.js`): not over the rail, into the shrubs, out on the road or over the cliff.
 - In the atlas it is only its inside, with its point under `far`, as Point Vicente is; both drives leave the ground by Hawthorne Boulevard.
+
+## esplanade: what it rests on
+
+An ordinary place out of doors, on measured ground like Golden Cove, of two evenings (`phases`), each with its own two hours, its own sky, its own sea (`DAYS` in `plan.js`: how high the water stood) and its own sand
+(`SANDS` in `land.js`). A phase may name the spot its page opens at (`start` in `meta.phases`: he stood at one place in 2019, sat at another in 2022).
+
+- **Laying things on the ground**: `engine/laid.js` (strips, painted lines, low walls that follow measured ground) and `engine/wild.js` (what grows wild on a coast, moved out of golden-cove). A place out of doors starts
+  from these two and `engine/coast.js`.
+- **The coast** (`engine/coast.js`) learned three things, each asked for by a place's own word: `crests: 'ns'` (a shore that runs from north to south: the sea's ripples run so too), `skin.cover` (a second picture on the
+  ground, for what grows close over it, with a `tone` the hour may set) and `skin.grain` (grit in the skin from close by). The rim of a finer sheet no longer bends its own light.
+- **The clouds**: `deck()` and `wisps()` in `sky.js`, over the measured sky: the first a sheet of cloud at a height, by a shader, light and dark as his pictures have it at four heights; the second painted once, hair by
+  hair, along the lines read off his picture.
+- **The water's edge** (`water.js`): wet sand that shows the sky, a sheet that runs up it, waves that break. One sheet of its own; what it mirrors is the measured sky's own picture.
+- **`marks`** in `standpoints.js`: what stands in a picture, where it stands on the ground and where in the picture; `checks.mjs` holds the place to them.
 
 ## long-beach: what it rests on
 
