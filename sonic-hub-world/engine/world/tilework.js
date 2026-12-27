@@ -431,7 +431,9 @@ export function makeBuilder() {
        where it is up (a point's bits 0, 1: unless another deck joins there); under a bridge its fascia and soffit, under
        fill the retaining walls down to the ground. Heights are GUESSED (data/heights.py). */
     const noLanes = new Set(); { const q = t.fn || []; for (let k = 0; k + 1 < q.length; k += 2) noLanes.add(q[k] * 100000 + q[k + 1]); }   // (paint: segments whose lane lines lie on another road's lanes — a ramp's)
-    let fIndex = 0; const carpool = new Set(t.fh || []);
+    let fIndex = 0; const carpool = new Set(t.fh || []), noise = new Map(), steel = new Set();
+    { const q = t.sw || []; for (let k = 0; k + 5 < q.length; k += 6) for (let i = q[k + 1]; i < q[k + 2]; i++) noise.set(q[k] * 100000 + i * 4 + q[k + 3], [q[k + 4] / 10, q[k + 5]]); }   // (data/roadside.py: a wall against the noise on a deck's barrier, by its deck, segment and side: how high over the road, which blocks)
+    { const q = t.gr || []; for (let k = 0; k + 3 < q.length; k += 4) for (let i = q[k + 1]; i < q[k + 2]; i++) steel.add(q[k] * 100000 + i * 4 + q[k + 3]); }                                  // (… and where a bank has a guardrail of steel along its shoulder, not a barrier of concrete)
     for (const f of t.f || []) {
       const kind = f[0], bridge = (f[1] & 1) === 1, asphalt = (f[1] & 2) === 2, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2, fi_ = fIndex++;
       if (n < 2) continue;
@@ -467,6 +469,38 @@ export function makeBuilder() {
         quad(conc, [lx, Y.base, lz], [rx, Y.base, rz], [rx, H[i] - 1.6, rz], [lx, H[i] - 1.6, lz], tx, 0, tz, CONC.wall);
         quad(conc, [rx, Y.base, rz], [lx, Y.base, lz], [lx, H[i] - 1.6, lz], [rx, H[i] - 1.6, rz], -tx, 0, -tz, CONC.wall);
       }
+      // (xsec) a face across an end, each way 5 mm apart (whichever side an eye looks from, it meets the one facing it first): the ends of a slope, its guardrail and a wall's barrier where the next stretch is not the same thing
+      // (B1) … and its rim closed, each face of it turned outward: a ray that passed the edge of the nearer face met the farther one from behind (a barrier's end at (2272, −613))
+      const cap2 = (P, ux, uz, c) => { for (const [d, m] of [[0, 1], [-0.005, -1]]) quad(conc, ...P.map(q => [q[0] + ux * d, q[1], q[2] + uz * d]), ux * m, 0, uz * m, c);
+        const mid = [0, 1, 2].map(a => P.reduce((t, q) => t + q[a], 0) / P.length);
+        P.forEach((p, q_) => { const q = P[(q_ + 1) % P.length], ex = q[0] - p[0], ey = q[1] - p[1], ez = q[2] - p[2]; let nx_ = ey * uz, ny_ = ez * ux - ex * uz, nz_ = -ey * ux; const l = Math.hypot(nx_, ny_, nz_); if (l < 1e-6) return;
+          const sg = ((p[0] + q[0]) / 2 - mid[0]) * nx_ + ((p[1] + q[1]) / 2 - mid[1]) * ny_ + ((p[2] + q[2]) / 2 - mid[2]) * nz_ < 0 ? -1 : 1; quad(conc, p, q, [q[0] - ux * 0.005, q[1], q[2] - uz * 0.005], [p[0] - ux * 0.005, p[1], p[2] - uz * 0.005], nx_ / l * sg, ny_ / l * sg, nz_ / l * sg, c); }); };
+      // a W-beam guardrail along a deck's shoulder, from point i to point j (o, oj: its edge's offset there; s: which side), its ends closed where it begins or ends
+      const guard = (i, j, o, oj, s, first, last) => {
+        const nx = RX[i] * s, nz = RZ[i] * s;
+        const [gx0, gz0] = at(i, o - s * 0.35), [gx1, gz1] = at(j, oj - s * 0.35);
+        for (const sd of [1, -1]) { const [hx0, hz0] = at(i, o - s * (sd > 0 ? 0.39 : 0.35)), [hx1, hz1] = at(j, oj - s * (sd > 0 ? 0.39 : 0.35));   // (its face to the road 4 cm nearer the road than its back: two faces in one plane, a ray met the back one first)
+          quad(conc, [hx0, H[i] + 0.53, hz0], [hx1, H[j] + 0.53, hz1], [hx1, H[j] + 0.84, hz1], [hx0, H[i] + 0.84, hz0], -nx * sd, 0, -nz * sd, CONC.metal); }
+        { const [tx0, tz0] = at(i, o - s * 0.39), [tx1, tz1] = at(j, oj - s * 0.39), [ux0, uz0] = at(i, o - s * 0.35), [ux1, uz1] = at(j, oj - s * 0.35);   // (its top and bottom, closing the 4 cm)
+          quad(conc, [tx0, H[i] + 0.84, tz0], [tx1, H[j] + 0.84, tz1], [ux1, H[j] + 0.84, uz1], [ux0, H[i] + 0.84, uz0], 0, 1, 0, CONC.metal);
+          quad(conc, [tx0, H[i] + 0.53, tz0], [tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux0, H[i] + 0.53, uz0], 0, -1, 0, CONC.metal);
+          const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul;   // (xsec: its two ends closed where the slope begins or ends)
+          if (first) cap2([[tx0, H[i] + 0.53, tz0], [ux0, H[i] + 0.53, uz0], [ux0, H[i] + 0.84, uz0], [tx0, H[i] + 0.84, tz0]], ux, uz, CONC.metal);
+          if (last) cap2([[tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux1, H[j] + 0.84, uz1], [tx1, H[j] + 0.84, tz1]], -ux, -uz, CONC.metal); }
+        const ang = Math.atan2(Z[j] - Z[i], X[j] - X[i]);
+        for (let c = Math.ceil(S[i] / 1.9) * 1.9; c < S[j]; c += 1.9) { const t = (c - S[i]) / ((S[j] - S[i]) || 1); conc.box(gx0 + (gx1 - gx0) * t + nx * 0.1, gz0 + (gz1 - gz0) * t + nz * 0.1, ang, 0.08, 0.08, H[i] + (H[j] - H[i]) * t, H[i] + (H[j] - H[i]) * t + 0.75, CONC.metal); }
+      };
+      // a wall of blocks against the noise, on the barrier along a deck's edge, from point i to point j (up: its top over the road; kind 0 brown, 1 sand): a pilaster every 5 m, a course of caps
+      const noiseWall = (i, j, o, oj, s, [up, kind_], first, last) => {
+        const BLOCK = kind_ ? [0.8, 0.7, 0.57] : [0.64, 0.52, 0.42], BLOCK_C = kind_ ? [0.82, 0.73, 0.61] : [0.7, 0.6, 0.5], nx = RX[i] * s, nz = RZ[i] * s, A0 = at(i, o + s * 0.2), B0 = at(j, oj + s * 0.2), A1 = at(i, o + s * 0.4), B1 = at(j, oj + s * 0.4), lo = 0.8, ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul, uv = [S[i] / 3, 0, S[j] / 3, 0, S[j] / 3, up / 3, S[i] / 3, up / 3];
+        quad(conc, [A0[0], H[i] + lo, A0[1]], [B0[0], H[j] + lo, B0[1]], [B0[0], H[j] + up, B0[1]], [A0[0], H[i] + up, A0[1]], -nx, 0, -nz, BLOCK, uv);
+        quad(conc, [A1[0], H[i] + lo, A1[1]], [B1[0], H[j] + lo, B1[1]], [B1[0], H[j] + up, B1[1]], [A1[0], H[i] + up, A1[1]], nx, 0, nz, BLOCK, uv);
+        quad(conc, [A0[0], H[i] + up, A0[1]], [B0[0], H[j] + up, B0[1]], [B1[0], H[j] + up, B1[1]], [A1[0], H[i] + up, A1[1]], 0, 1, 0, BLOCK_C);
+        if (first) quad(conc, [A0[0], H[i] + lo, A0[1]], [A1[0], H[i] + lo, A1[1]], [A1[0], H[i] + up, A1[1]], [A0[0], H[i] + up, A0[1]], -ux, 0, -uz, BLOCK);
+        if (last) quad(conc, [B0[0], H[j] + lo, B0[1]], [B1[0], H[j] + lo, B1[1]], [B1[0], H[j] + up, B1[1]], [B0[0], H[j] + up, B0[1]], ux, 0, uz, BLOCK);
+        const ang = Math.atan2(uz, ux);
+        for (let c = Math.ceil(S[i] / 5) * 5; c < S[j]; c += 5) { const t_ = (c - S[i]) / ((S[j] - S[i]) || 1), h = H[i] + (H[j] - H[i]) * t_; conc.box(A0[0] + (B0[0] - A0[0]) * t_ + nx * 0.1, A0[1] + (B0[1] - A0[1]) * t_ + nz * 0.1, ang, 0.2, 0.16, h + lo, h + up + 0.08, BLOCK_C); }
+      };
       for (let i = 0; i < n - 1; i++) {
         const j = i + 1, hide = (F[i] & 8) && (F[j] & 8), br = bseg(i);
         const [lx0, lz0] = at(i, -WL[i]), [lx1, lz1] = at(j, -WL[j]), [rx0, rz0] = at(i, WR[i]), [rx1, rz1] = at(j, WR[j]);
@@ -515,7 +549,30 @@ export function makeBuilder() {
           }
         }
         const nowall = b => (F[i] & b) && (F[j] & b);                               // (bits 6, 7: no wall on that side — its foot would stand on paving)
+        const bankAt = (k, bit) => k >= 0 && k + 1 < n && D[k] > 0.05 && D[k + 1] > 0.05 && ((deckBits(f[9 + 4 * k]).slope >> (bit - 1)) & 1) === 1;   // (data/roadside.py, bits 48/49 of a point above the ground: its fill comes down in a planted bank on that side)
+        const steelAt = (k, bit) => bankAt(k, bit) && steel.has(fi_ * 100000 + k * 4 + bit);
         for (const [bit, o, oj, s] of [[1, -WL[i], -WL[j], -1], [2, WR[i], WR[j], 1]]) {
+          if (bankAt(i, bit)) {
+            // a freeway on fill, where there is room beside it: no wall holds the earth, it comes down 1 : 2 to the ground, bare and dry (Street View along I-405, 8–10/2025), behind a barrier of concrete — or, where one was seen, a W-beam guardrail along the shoulder
+            const ei = D[i] * 2.0, ej = D[j] * 2.0, [ax, az] = at(i, o), [bx, bz] = at(j, oj), [px, pz] = at(i, o + s * ei), [qx, qz] = at(j, oj + s * ej), y0 = Y.base - 0.04, hh = hash(Math.round(X[i] * 10), Math.round(Z[i] * 10), 48) % 100 / 100, e = [0.6 - 0.12 * hh, 0.53 - 0.03 * hh, 0.38 - 0.05 * hh];
+            const face = (P0, P1, P2) => { const u = [P1[0] - P0[0], P1[1] - P0[1], P1[2] - P0[2]], v = [P2[0] - P0[0], P2[1] - P0[1], P2[2] - P0[2]]; let N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...N); if (l < 1e-6) return; if (N[1] < 0) N = N.map(q => -q); quad(conc, P0, P1, P2, P2, N[0] / l, N[1] / l, N[2] / l, e); };
+            face([ax, H[i], az], [bx, H[j], bz], [qx, y0, qz]); face([ax, H[i], az], [qx, y0, qz], [px, y0, pz]);
+            const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul;
+            if (!bankAt(i - 1, bit)) quad(conc, [ax, H[i], az], [px, y0, pz], [ax, y0, az], [ax, y0, az], -ux, 0, -uz, CONC.wall);     // (its end, by a bridge or where a wall takes over: a wing wall's face)
+            if (!bankAt(j, bit)) quad(conc, [bx, H[j], bz], [qx, y0, qz], [bx, y0, bz], [bx, y0, bz], ux, 0, uz, CONC.wall);
+            const loud_ = noise.get(fi_ * 100000 + i * 4 + bit), pa = ph(i), pb = ph(j);
+            if (steelAt(i, bit)) guard(i, j, o, oj, s, !steelAt(i - 1, bit), !steelAt(j, bit));
+            else if (pa > 0 || pb > 0) {                                                // the barrier of concrete, the parapet's own shape, its back down into the bank
+              const nx = RX[i] * s, nz = RZ[i] * s, [cx, cz] = at(i, o), [dx, dz] = at(j, oj), [ex_, ez_] = at(i, o + s * 0.23), [gx_, gz_] = at(j, oj + s * 0.23), [mx, mz] = at(i, o + s * 0.45), [kx, kz] = at(j, oj + s * 0.45);
+              quad(conc, [cx, H[i], cz], [dx, H[j], dz], [gx_, H[j] + pb, gz_], [ex_, H[i] + pa, ez_], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
+              quad(conc, [ex_, H[i] + pa, ez_], [gx_, H[j] + pb, gz_], [kx, H[j] + pb, kz], [mx, H[i] + pa, mz], 0, 1, 0, CONC.rail);
+              quad(conc, [mx, H[i] + pa, mz], [kx, H[j] + pb, kz], [kx, H[j] - 0.4, kz], [mx, H[i] - 0.4, mz], nx, 0, nz, CONC.rail);
+              if (pa > 0.02 && steelAt(i - 1, bit)) cap2([[cx, H[i], cz], [mx, H[i], mz], [mx, H[i] + pa, mz], [ex_, H[i] + pa, ez_]], -ux, -uz, CONC.rail);
+              if (pb > 0.02 && steelAt(j, bit)) cap2([[dx, H[j], dz], [kx, H[j], kz], [kx, H[j] + pb, kz], [gx_, H[j] + pb, gz_]], ux, uz, CONC.rail);
+              if (loud_) noiseWall(i, j, o, oj, s, loud_, !noise.has(fi_ * 100000 + (i - 1) * 4 + bit), !noise.has(fi_ * 100000 + j * 4 + bit));
+            }
+            continue;
+          }
           const free = !nowall(bit === 1 ? 64 : 128);
           // (its wall stands wherever the deck is above the ground at all — world.py WALL_UP —, not only from 0.25 m up
           // where its parapet begins: the sliver under a ramp's low end was open to an eye on the ground)
@@ -534,13 +591,14 @@ export function makeBuilder() {
           const on = rail(i), [ax, az] = at(i, o + sh), [bx, bz] = at(j, oj + sh), [cx, cz] = at(i, o + sh - s * 0.45), [dx, dz] = at(j, oj + sh - s * 0.45), [ex, ez] = at(i, o + sh - s * 0.22), [gx, gz] = at(j, oj + sh - s * 0.22);
           const nx = RX[i] * s, nz = RZ[i] * s;
           const pa = ph(i), pb = ph(j);
+          { const loud_ = on && noise.get(fi_ * 100000 + i * 4 + bit); if (loud_) noiseWall(i, j, o, oj, s, loud_, !noise.has(fi_ * 100000 + (i - 1) * 4 + bit), !noise.has(fi_ * 100000 + j * 4 + bit)); }
           if (on && (pa > 0 || pb > 0)) {                                             // the parapet: a Caltrans concrete rail, 0.86 m
             quad(conc, [cx, H[i], cz], [dx, H[j], dz], [gx, H[j] + pb, gz], [ex, H[i] + pa, ez], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
             quad(conc, [ex, H[i] + pa, ez], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [ax, H[i] + pa, az], 0, 1, 0, CONC.rail);
             quad(conc, [ax, H[i] + pa, az], [bx, H[j] + pb, bz], [bx, H[j], bz], [ax, H[i], az], nx, 0, nz, CONC.rail);
             // its ends, closed where the run of it begins or ends at height (the side before or after it open)
-            if (pa > 0.02 && (i === 0 ? false : !rail(i - 1))) quad(conc, [cx, H[i], cz], [ex, H[i] + pa, ez], [ax, H[i] + pa, az], [ax, H[i], az], -RZ[i], 0, RX[i], CONC.rail);
-            if (pb > 0.02 && (j === n - 1 ? false : !rail(j))) quad(conc, [dx, H[j], dz], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [bx, H[j], bz], RZ[j], 0, -RX[j], CONC.rail);
+            if (pa > 0.02 && (i === 0 ? false : !rail(i - 1) || steelAt(i - 1, bit))) quad(conc, [cx, H[i], cz], [ex, H[i] + pa, ez], [ax, H[i] + pa, az], [ax, H[i], az], -RZ[i], 0, RX[i], CONC.rail);
+            if (pb > 0.02 && (j === n - 1 ? false : !rail(j) || steelAt(j, bit))) quad(conc, [dx, H[j], dz], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [bx, H[j], bz], RZ[j], 0, -RX[j], CONC.rail);
           }
           { const [ax, az] = at(i, o), [bx, bz] = at(j, oj);                         // (the fascia and the fill's wall at the deck's edge, as before — tested there for paving, walls_as_drawn; a rail outside the edge overhangs it)
           if (sh) quad(conc, [cx, H[i], cz], [dx, H[j], dz], [bx + nx * 0.45, H[j], bz + nz * 0.45], [ax + nx * 0.45, H[i], az + nz * 0.45], 0, -1, 0, CONC.rail);   // (the rail's underside, over the edge)
@@ -557,12 +615,6 @@ export function makeBuilder() {
         if ((D[i] < -0.05 || D[j] < -0.05) && !hide) {
           const cov = (C[i] & 1) && (C[j] & 1), top = k => cov ? H[k] + HEAD : Math.max(H[k], GROUND), cw = cov ? CONC.dark : CONC.wall;
           const cutSide = (k, bit) => k >= 0 && k + 1 < n && (D[k] < -0.05 || D[k + 1] < -0.05) && !((C[k] & 1) && (C[k + 1] & 1)) && (F[k] & bit) && (F[k + 1] & bit), slopeSide = (k, bit) => cutSide(k, bit) && ((deckBits(f[9 + 4 * k]).slope >> (bit - 1)) & 1);
-          // (xsec) a face across an end, each way 5 mm apart (whichever side an eye looks from, it meets the one facing it first): the ends of a slope, its guardrail and a wall's barrier where the next stretch is not the same thing
-          // (B1) … and its rim closed, each face of it turned outward: a ray that passed the edge of the nearer face met the farther one from behind (a barrier's end at (2272, −613))
-          const cap2 = (P, ux, uz, c) => { for (const [d, m] of [[0, 1], [-0.005, -1]]) quad(conc, ...P.map(q => [q[0] + ux * d, q[1], q[2] + uz * d]), ux * m, 0, uz * m, c);
-            const mid = [0, 1, 2].map(a => P.reduce((t, q) => t + q[a], 0) / P.length);
-            P.forEach((p, q_) => { const q = P[(q_ + 1) % P.length], ex = q[0] - p[0], ey = q[1] - p[1], ez = q[2] - p[2]; let nx_ = ey * uz, ny_ = ez * ux - ex * uz, nz_ = -ey * ux; const l = Math.hypot(nx_, ny_, nz_); if (l < 1e-6) return;
-              const sg = ((p[0] + q[0]) / 2 - mid[0]) * nx_ + ((p[1] + q[1]) / 2 - mid[1]) * ny_ + ((p[2] + q[2]) / 2 - mid[2]) * nz_ < 0 ? -1 : 1; quad(conc, p, q, [q[0] - ux * 0.005, q[1], q[2] - uz * 0.005], [p[0] - ux * 0.005, p[1], p[2] - uz * 0.005], nx_ / l * sg, ny_ / l * sg, nz_ / l * sg, c); }); };
           for (const [bit, o, oj, s] of [[1, -WL[i], -WL[j], -1], [2, WR[i], WR[j], 1]]) {
             if (!((F[i] & bit) && (F[j] & bit))) continue;
             const [ax, az] = at(i, o), [bx, bz] = at(j, oj), nx = RX[i] * s, nz = RZ[i] * s;
@@ -585,17 +637,7 @@ export function makeBuilder() {
                     for (const [P, Q, nx_, ny_, nz_] of [[A_, B_, hx * dv / nl, -Lh / nl, hz * dv / nl], [B_, C_, 0, 1, 0], [C_, A_, -hx, 0, -hz]]) quad(conc, at0(...P), at0(...Q), at1(...Q), at1(...P), nx_, ny_, nz_, CONC.earth); } };   // (ONE triangle — no diagonal for a ray to slip through — reaching under the slope's line: a ray grazing the slope's end meets it)   // (a face each way, 3 cm apart — the page's positions are kept to the centimetre —: whichever side an eye looks from, it meets the one facing it first)
                 if (!slopeAt(i - 1) && ei > 0.05) cap(ax, H[i], az, px, pz, 1);
                 if (!slopeAt(j) && ej > 0.05) cap(bx, H[j], bz, qx, qz, -1); }
-              const [gx0, gz0] = at(i, o - s * 0.35), [gx1, gz1] = at(j, oj - s * 0.35);
-              for (const sd of [1, -1]) { const [hx0, hz0] = at(i, o - s * (sd > 0 ? 0.39 : 0.35)), [hx1, hz1] = at(j, oj - s * (sd > 0 ? 0.39 : 0.35));   // (its face to the road 4 cm nearer the road than its back: two faces in one plane, a ray met the back one first)
-                quad(conc, [hx0, H[i] + 0.53, hz0], [hx1, H[j] + 0.53, hz1], [hx1, H[j] + 0.84, hz1], [hx0, H[i] + 0.84, hz0], -nx * sd, 0, -nz * sd, CONC.metal); }
-              { const [tx0, tz0] = at(i, o - s * 0.39), [tx1, tz1] = at(j, oj - s * 0.39), [ux0, uz0] = at(i, o - s * 0.35), [ux1, uz1] = at(j, oj - s * 0.35);   // (its top and bottom, closing the 4 cm)
-                quad(conc, [tx0, H[i] + 0.84, tz0], [tx1, H[j] + 0.84, tz1], [ux1, H[j] + 0.84, uz1], [ux0, H[i] + 0.84, uz0], 0, 1, 0, CONC.metal);
-                quad(conc, [tx0, H[i] + 0.53, tz0], [tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux0, H[i] + 0.53, uz0], 0, -1, 0, CONC.metal);
-                const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul;   // (xsec: its two ends closed where the slope begins or ends)
-                if (!slopeSide(i - 1, bit)) cap2([[tx0, H[i] + 0.53, tz0], [ux0, H[i] + 0.53, uz0], [ux0, H[i] + 0.84, uz0], [tx0, H[i] + 0.84, tz0]], ux, uz, CONC.metal);
-                if (!slopeSide(j, bit)) cap2([[tx1, H[j] + 0.53, tz1], [ux1, H[j] + 0.53, uz1], [ux1, H[j] + 0.84, uz1], [tx1, H[j] + 0.84, tz1]], -ux, -uz, CONC.metal); }
-              const ang = Math.atan2(Z[j] - Z[i], X[j] - X[i]);
-              for (let c = Math.ceil(S[i] / 1.9) * 1.9; c < S[j]; c += 1.9) { const t = (c - S[i]) / ((S[j] - S[i]) || 1); conc.box(gx0 + (gx1 - gx0) * t + nx * 0.1, gz0 + (gz1 - gz0) * t + nz * 0.1, ang, 0.08, 0.08, H[i] + (H[j] - H[i]) * t, H[i] + (H[j] - H[i]) * t + 0.75, CONC.metal); }
+              guard(i, j, o, oj, s, !slopeSide(i - 1, bit), !slopeSide(j, bit));
               continue;
             }
             // (B1) a wall that takes over from a planted slope, or gives way to one, reaches 0.3 m along it: right at the change the side of the cut was the slope's, half a metre further off than a wall may be

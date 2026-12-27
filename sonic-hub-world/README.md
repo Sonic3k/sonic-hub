@@ -269,6 +269,7 @@ load, and what a frame may cost is checked.
       <venv>/bin/python -u world.py ../world osm/*.osm      # tiles, routes, index, places
       python3 wires.py ../world                             # then the power lines over the decks, as high as they must hang
       python3 signs.py ../world                             # the signs over the freeways that somebody saw, in place of the map's
+      <venv>/bin/python roadside.py ../world                # what stands beside the freeways: banks, sound walls, the trees that were read
       <venv>/bin/python walkzone.py osm/*.osm               # last the walk zone, read off those tiles (their fingerprint is in it)
 
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
@@ -283,6 +284,10 @@ load, and what a frame may cost is checked.
 - **How high the freeways and their ramps lie** (`data/ground.py` → `data/deck_heights.json`): over the streets round them, measured — the U.S. Geological Survey's height model where a road lies on fill, in a cut or on the ground, Street View's
   own height of its camera on the viaducts of his ways. `heights_sys.py` holds the heights to it under every rule it has (a clearance, a grade, a curve): in reality a street dips under its freeway, here the ground is flat, so the freeway rises to
   clear it. A cut that a street goes over at the streets' own level (I-105 under Hawthorne Boulevard) is not built yet: there the freeway stays on the ground.
+- **What stands beside the freeways** (`data/roadside.py` → `data/roadside_seen.json`). The bake holds every fill between walls. Where there is room for it the fill comes down in a planted bank instead, 1 : 2, behind the same barrier of concrete
+  or, where one was seen (`STEEL`, `gr` in the tiles), a guardrail (a deck point's bits 48/49 above the ground; below it they say the same of a cut's side) — never in a walk zone nor within 30 m of one. The trees and shrubs on that land are read off the aerial picture, crown by crown, in
+  place of those a rule had stood there (`pn`: how many at the end of a tile's `p`); which of them is a eucalypt, a pine or a shrub goes by the crown's width and by what Street View showed along his way: a guess each, as is where in a
+  grove a stem stands. A wall against the noise stands only where somebody saw one (`WALLS`, a row each with its source; `sw` in the tiles).
 - **The streets' kerbs and lines** (`data/kerbs.py` → `data/kerbs_read.json`): where the kerbs of the two-way streets lie, the lines painted on the main ones and how many cars stand along their kerbs, read off the Geological Survey's aerial picture
   (0.6 m a point; its head says how). The bake draws a street's line onto the middle between its kerbs, as wide as it was read, and lays its strips on the lines (`streets.py` `fit_lanes`: a middle lane, a row of parked cars or none, each strip's
   width; `one_way_along`: the same along a street). What somebody measured by eye comes first (`world.py` WIDTHS, `kerb_widths.json`). Good to a metre or so; `KERBS_READ=0` in the environment bakes without it.
