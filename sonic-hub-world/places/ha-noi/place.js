@@ -53,7 +53,7 @@ const DIM = { sang: [0.55, 7], chieu: [0.6, 9], toi: [0.35, 1.2] }, FRONT = 10.2
 /* the years the estate is known in; the lake's moments go further both ways (atlas.json: "stands") */
 const ESTATE = flat.meta.years;
 /* how far round the estate the streets have to stand before its filling goes, and from how far down them the estate no longer shows */
-const GIVES = 230, AWAY = 260, NEAR = 380, IN = 55, STAIR3 = [-38.9, -7.9];                                          // (NEAR: from how far off the estate's outside is fetched, half a minute's walk before it is drawn, once the street he is on stands; IN: its galleries, its stair and the balconies, which show from the yard and from above alone; set down across the city he does without all of them: they are half of what the page weighs)
+const GIVES = 230, AWAY = 260, NEAR = 380, TOWN = 620, IN = 55, STAIR3 = [-38.9, -7.9];                                          // (NEAR: from how far off the estate's outside is fetched, half a minute's walk before it is drawn, once the street he is on stands; IN: its galleries, its stair and the balconies, which show from the yard and from above alone; set down across the city he does without all of them: they are half of what the page weighs; TOWN: from an upper floor of the city it shows as far as this, where the squares end; the sports school's pool deck had all of it fetched and drawn a kilometre off)
 
 /* where the lift of tower CT1 is, whose door leads into the flat there */
 const LIFT = placesOf('ha-noi').find(p => p.id === 'nang-huong').inside[0].door.filter((_, i) => i !== 1);
@@ -65,7 +65,7 @@ function build({ scene, shared, ctx, renderer }) {
   for (const s of solids()) shared.solids.push(s);
   for (const [id, [x, y, z, r]] of Object.entries(DOTS)) ctx.hot.push({ id, pos: [x, y, z], r });
   let begun = false, met = false, rest = false, homes = false, deep = false, seenBy = null, eye = 1, asked = false, fetched = false, lift = false, date = null, gave = false, tall = false, plain = true, ahead3 = false, hour = ctx.hour, year = meta.years.start; const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0);
-  const aloft = p => p.y > GROUND + 6, inside = p => aloft(p) || Math.hypot(p.x, p.z) < IN, shows = p => aloft(p) || Math.hypot(p.x, p.z) < AWAY + 20;
+  const aloft = p => p.y > GROUND + 6 && Math.hypot(p.x, p.z) < TOWN, inside = p => aloft(p) || Math.hypot(p.x, p.z) < IN, shows = p => aloft(p) || Math.hypot(p.x, p.z) < AWAY + 20;
   const begin = p => { if (begun) return; begun = true; R.ready(...(inside(p) ? ['fifth', 'far'] : ['far', 'pho']), ...(!aloft(p) && p.x > 14 ? ['pho'] : [])).then(() => { rest = true; }, () => {}); };      // (the street too, when that is where he sets out)
   return {
     /** the page keeps its cover on until the first two sets stand, if he is anywhere near them (engine/world/app.js) */
@@ -83,7 +83,7 @@ function build({ scene, shared, ctx, renderer }) {
       if (!cam) return; const p = cam.position; met = true; HERE.copy(p); if (!begun && (shows(p) || (Math.hypot(p.x, p.z) < NEAR && STREETS.whole(p.x, p.z)))) begin(p);
       // the city's streets stand round the estate: they show in place of its filling; and from far down them the estate itself is left out
       const out = rest && STREETS.stand(0, 0, GIVES); if (out !== gave) { gave = out; R.show('far', 'ring', !out); } R.passing(!(out && STREETS.running())); const by = !(rest && standing.has('ngo-34')); if (by !== plain) { plain = by; R.show('far', 'beyond', plain); } if (standing.has('lotte') !== tall) { tall = !tall; R.tower(!tall); }
-      const r = Math.hypot(p.x, p.z), street = p.y < GROUND + 6 && (p.x > 18 || p.x < -14 || r > 90); R.root.visible = p.y > GROUND + 6 || r < AWAY;
+      const r = Math.hypot(p.x, p.z), street = p.y < GROUND + 6 && (p.x > 18 || p.x < -14 || r > 90); R.root.visible = aloft(p) || r < AWAY;
       R.seen('fifth', !street); R.seen('lower', !street); R.seen('home', !street || r < 75);                 // (from the street the block's outer walls are all there is of it: its galleries and its stair do not show)
       R.look(p); R.seen('pho', p.y < GROUND + 6 && !(p.x < -30 && p.z < 38));                                            // (the block itself stands between Vạn Bảo and whoever walks its galleries, and between it and the lanes behind)
       // near 507's gate its rooms are fetched ahead, so that the door opens on them
