@@ -98,8 +98,12 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       const ahead = { n: 0, on: 0, off: 9, stands: 0, moved: false, open: false }, holds = () => {
         const L = W.lead(); if (!L) return false; const v = st.v, room = L.g - 2.1, may = L.most !== undefined ? L.most : room <= 0.02 ? Math.max(0, Math.min(L.v, v) - 0.6 - (room < 0 ? 0.6 : 0)) : Math.min(Math.sqrt(L.v * L.v + 2 * 1.7 * 0.9 * room), Math.max(0, L.v + (room - 1.4 * L.v) / 1.6 + (L.v < 1 ? 0.25 : 0)));
         return may < Math.min(D.speedAt(st.s), st.room < 160 ? Math.sqrt(2 * 1.7 * 0.92 * Math.max(0, st.room - 0.35)) : 1e9) && may < v + 0.3; };
-      for (let k = 0; k < 60000 && !out.arrived; k++) {
+      let stands = 0; for (let k = 0; k < 60000 && !out.arrived; k++) {
         W.step(0.05); out.t += 0.05;
+        /* (27/12) between two frames of a page the squares come in; between two steps of this loop nothing does. The cars before him stand where their lane's next square is not in yet, he
+           behind them, and the one place that waits for it comes only as he drives on: with the machine busy three drives of 27/12's long check stood so to the end (att-anza-2c on the ramp
+           to I-405 S, 3794 m; four seconds of a page's own time, and they drove on). So where he stands for two seconds the squares round him are waited for, as at every place a frame is measured */
+        if (st.v > 0.05) stands = 0; else if (++stands % 40 === 0) for (let w = 0; w < 60 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50));
         if (holds()) { ahead.on += 0.05; ahead.off = 0; if (!ahead.open && ahead.on > 0.5) { ahead.open = true; ahead.n++; ahead.stands = 0; } } else { ahead.off += 0.05; if (ahead.off > 2) { ahead.open = false; ahead.on = 0; } }
         if (st.v > 1) ahead.moved = true; else if (st.v < 0.05 && ahead.moved) { ahead.moved = false; if (ahead.open && ahead.off === 0 && ++ahead.stands > 1) ahead.n++; }
         if (st.v > 0.5) { const push = st.v * Math.abs(st.grade - gPrev) / 0.05; if (push > out.push) { out.push = push; out.pushAt = `${Math.round(st.s)} m at ${Math.round(st.v * 3.6)} km/h`; } }   // (the push up or down a change of slope gives: speed × how fast the slope turns)
@@ -250,13 +254,14 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       const near = W.routes().map(r => r.id).find(id => id === 'gardena-2112-att') || 'att-hueoi'; W.route(near); const st = W.drive().state;
       for (const s of [9000, 9044]) { W.at(s); for (let w = 0; w < 200 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.step(1e-6); }
       const fx = 0.196116, fz = -0.980581, y = st.y + 1.5, P = (u, v) => [2431.2 + fx * u - fz * v, 2.7 + fz * u + fx * v], decks = new Set();
-      const hit = (u, v, o, deep) => { const [x, z] = P(u, v); ray.set(new T.Vector3(x, y, z), down); ray.far = 1.7; return ray.intersectObjects(o, deep).filter(h => h.object.name === 'conc'); };
+      const hit = (u, v, o, deep) => { const [x, z] = P(u, v); ray.set(new T.Vector3(x, y, z), down); ray.far = 1.7; return ray.intersectObjects(o, deep).filter(h => h.object.name === 'conc' || h.object.name === 'road'); };   // (road: a deck's asphalt — its shoulder here since 27/12, as in the picture from above; the streets' own ground lies 4 m lower, past the ray's reach)
       // (both tiles in place first: the ground streams as the car comes by)
-      for (let w = 0; w < 40 && decks.size < 2; w++) { W.at([9030, 9060, 9044][w % 3]); W.step(1e-6); await new Promise(f => setTimeout(f, 500)); W.step(1e-6); decks.clear(); const tiles = W.scene().children.filter(c => c.name === 'tiles'); for (const u of [-.5, .5]) for (const h of hit(u, 9, tiles, true)) decks.add(h.object); }
-      const O = [...decks]; let n = 0, miss = 0; for (const v of [2, 4, 6, 8, 9.17, 11, 13]) for (let k = -30; k <= 30; k++) { n++; if (!hit(k * 2e-5, v, O, false).length) miss++; }
-      return { n, miss, decks: O.length };
+      const V = [2, 4, 6, 8, 9.17, 11, 13]; let sides = 0;
+      for (let w = 0; w < 40 && sides < 2 * V.length; w++) { W.at([9030, 9060, 9044][w % 3]); W.step(1e-6); await new Promise(f => setTimeout(f, 500)); W.step(1e-6); decks.clear(); sides = 0; const tiles = W.scene().children.filter(c => c.name === 'tiles'); for (const u of [-.5, .5]) for (const v of V) { const h = hit(u, v, tiles, true); if (h.length) sides++; for (const q of h) decks.add(q.object); } }
+      const O = [...decks]; let n = 0, miss = 0; for (const v of V) for (let k = -30; k <= 30; k++) { n++; if (!hit(k * 2e-5, v, O, false).length) miss++; }
+      return { n, miss, sides, of: 2 * V.length };
     });
-    ok("a freeway's deck cut at a tile's edge is one deck: no ray falls between its two halves", seam.decks === 2 && seam.n > 400 && seam.miss === 0, `${seam.n} rays across the seam, ${seam.miss} through it; ${seam.decks} tiles' decks`);
+    ok("a freeway's deck cut at a tile's edge is one deck: no ray falls between its two halves", seam.sides === seam.of && seam.n > 400 && seam.miss === 0, `${seam.n} rays across the seam, ${seam.miss} through it; half a metre to either side the deck is there at ${seam.sides} of ${seam.of} places`);
   }
 
   /* home: at the end of a route home the page fades, the car stands parked (none is driven: he asked for that,
