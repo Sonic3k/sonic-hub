@@ -13,8 +13,11 @@ a freeway 3 % (its most 5 %), a ramp 5.5 % (8 %), a street 5 % (7.5 %), 15 % onl
 (each such place listed); a vertical curve no sharper than 1 m/s² at the way's design speed (a freeway 29 m/s, a ramp
 20 m/s, a street 15 m/s — the street's guessed); where a ramp meets a street at grade it lies on the street across
 the street's half width (the foot)."""
+# (w25) What was measured comes before what is guessed: deck_heights.json (ground.py) has how high the freeways and their ramps lie over the streets round them, off the U.S. Geological Survey's height model where a way is on
+# fill, in a cut or on the ground, and by Street View on the viaducts of his ways. A sample of such a way is held to it, W_SEEN a metre off beyond SEEN_TOL, under every limit above (a clearance, a grade, a curve, one surface) and over
+# every wish (as low as may be, no rise and fall, few changes of grade); it may lie below the ground as far as was measured (an open cut).
 import xsec as XS
-import math, collections, bisect
+import math, collections, bisect, json, os
 import numpy as np, scipy.sparse as sp
 from scipy.optimize import linprog
 import heights as H
@@ -38,6 +41,16 @@ W_H, W_STREET, W_V, W_G, W_STEEP, W_K, W_X, W_TIE = 1.0, 10.0, H.FILL, 200.0, 1e
 # the class's steepest or a curve sharper than its limit (W_STEEP, W_K); one surface before the gore (W_TIE_IN) only
 # after those; the ORDER at a crossing (the upper's deck through the lower's) never (W_ORDER).
 W_XT, W_TIE_IN, W_ORDER = 1e4, 1e9, 1e11
+W_SEEN, SEEN_TOL, LOOK_TOL = 600.0, 0.25, 0.5                                       # (per metre off, for each 10 m of way; a look from Street View is given in whole metres)
+W_GM, W_KM, KAPPA_M = 8000.0, 2e5, 1.0 / 2500.0                                      # a freeway's own carriageway, where it must leave what was measured (it clears a street that lies in a dip under it in reality, on the ground here): not
+                                                                                    # over its gentle 3 %, and its crests and sags no sharper than 2500 m (at 29 m/s a third of a metre per second squared), or it would hop over each street
+MAIN = (set(), set())                                                               # the edges and the triples of a freeway's carriageway
+CUT_MIN = 1.5                                                                       # m: what lies nowhere deeper than this is no cut
+SEEN, LOOK = {}, set()                                                              # road id → [(d, h), …] measured, set by solve · the samples that a look from Street View gave
+def _measured():
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'deck_heights.json')
+    if not os.path.exists(f): return {}
+    J = json.load(open(f)); return {w: ([tuple(q) for q in J['model'].get(w, [])], [tuple(q) for q in J['seen'].get(w, [])]) for w in set(J['model']) | set(J['seen'])}
 NOSE = 7.0                                                                          # m (xsec): the travelled ways' edges this far apart at a terminal's physical nose (world.NOSE_GAP; HDM 504.2, "the 23-foot point")
 TIE_IN = set()                                                                     # samples tied before the gore: where the two travelled ways still overlap
 W_LINK = 0.01                                                                      # a ramp's height counts for little: between its foot and its freeway it climbs at one grade (the fewest changes of grade), not hugging the ground and then climbing at its gentle grade
@@ -56,6 +69,7 @@ SIDE = set()                                                                    
 # lie (a bound that never binds here)
 W_COVER, DEEP = 100.0, 30.0
 RAILS = {}                                                                          # track id → [(d, h), …]: set by solve, for world.py to draw the track at
+FAR = []                                                                            # (how far off, road id, d, what was measured, what it is): the measured samples the heights do not keep
 NOROOM = []                                                                         # (kind, road id, d, x, z, by how much): every constraint the heights do not keep — the places with no room
 TIE_ANG, TIE_MARGIN = 45.0, 0.3                                                    # ° and m: lines this near parallel, decks overlapping by this much: one surface
 
@@ -117,7 +131,8 @@ def solve(roads, rails=(), report=None, _above=None):
     ground = set()
     for r in roads:
         if street(r): ground |= {n for n in r['nd'] if len(names[n]) > 1}
-    edge = {n for r in roads if r['cls'].endswith('_link') for n in (r['nd'][0], r['nd'][-1]) if len(at[n]) == 1}
+    MEAS = _measured()                                                             # (w25)
+    edge = {n for r in roads if r['cls'].endswith('_link') and not MEAS.get(r['id'], ((), ()))[0] for n in (r['nd'][0], r['nd'][-1]) if len(at[n]) == 1}   # (a measured one: at the height it has there)
     ground |= edge                                                                 # (a ramp that runs off the map's data: what is beyond is not known; a ramp comes down to a street — GUESSED: there on the ground)
     audit['ground: ramp ends at the edge of the data, guessed on the ground'] = len(edge)
     foot = {}                                                                      # (road, end) → metres of it that lie on the street
@@ -160,6 +175,35 @@ def solve(roads, rails=(), report=None, _above=None):
     for (ri, e), f in foot.items():
         for d, s in rs[ri]:
             if (d <= f + 1e-6) if e == 0 else (d >= roads[ri]['cl'][-1] - f - 1e-6): fixed[s] = 0.0
+    # what was measured (w25): sample → (its height, how many ten metres of way it stands for)
+    tgt = {}; SEEN.clear(); LOOK.clear()
+    for ri, r in enumerate(roads):
+        if r['cls'] not in FWY or r['id'] not in MEAS: continue
+        mod, see = MEAS[r['id']]; row = rs[ri]; ds = [q[0] for q in mod]; SEEN[r['id']] = mod + see
+        for k, (d, s) in enumerate(row):
+            if s in fixed or not mod: continue
+            i = bisect.bisect_left(ds, d); a, b = mod[max(0, i - 1)], mod[min(len(mod) - 1, i)]
+            if min(abs(a[0] - d), abs(b[0] - d)) > 12.0: continue
+            t = a[1] if b[0] - a[0] < 1e-6 or b[0] - a[0] > 40.0 else a[1] + (b[1] - a[1]) * min(1.0, max(0.0, (d - a[0]) / (b[0] - a[0])))
+            half = ((row[k + 1][0] - d) if k + 1 < len(row) else 0.0) / 2 + ((d - row[k - 1][0]) if k else 0.0) / 2; o = tgt.get(s); tgt[s] = (t, half / 10.0) if o is None else ((o[0] + t) / 2, o[1] + half / 10.0)
+        for d, t in see:
+            s = min(row, key=lambda q: abs(q[0] - d))[1]
+            if s not in fixed: tgt[s] = (t, 20.0); LOOK.add(s)                     # (a look at a viaduct stands for the two hundred metres round it)
+    # (an open cut that a street goes over at the streets' own level — I-105 under Hawthorne Blvd — is left out whole: a street's deck that lies on the ground over a cut is not drawn yet. The freeway stays on the ground there and the street climbs over it)
+    low = {s for s, (t, _) in tgt.items() if t < -0.3}; run = {s: s for s in low}
+    def root(s):
+        while run[s] != s: run[s] = run[run[s]]; s = run[s]
+        return s
+    for row in rs:
+        for (_, a), (_, b) in zip(row, row[1:]):
+            if a in low and b in low: run[root(a)] = root(b)
+    under = {root(q) for ur, ud, lo, c in cross_all if ur is not None and lo[0] == 'r' and not is_tun(lo) and roads[ur]['cls'] not in FWY and roads[ur]['cls'] != RAIL for q in (sample(lo[1], lo[2]),) if q in low}
+    deep = {}
+    for q in low: deep[root(q)] = min(deep.get(root(q), 0.0), tgt[q][0])
+    for q in sorted(low):
+        if root(q) in under: tgt[q] = (0.0, tgt[q][1]); audit['measured: samples of an open cut under a street, kept on the ground'] += 1
+        elif deep[root(q)] > -CUT_MIN: tgt[q] = (0.0, tgt[q][1]); audit['measured: samples a little under the streets round them, kept on the ground'] += 1   # (ground that lies a little lower, no cut)
+    audit['measured: samples held to it'] = len(tgt)
     tun = 0; lo_b = [0.0] * N; hi_b = [math.inf] * N; cover = {}
     if _above is not None and not _above: cross = [q for q in cross if not is_tun(q[2])]; _above['?'] = True   # (the first pass: without the tunnels' crossings)
     tun = _below(roads, rs, fixed, lo_b, cover, audit)
@@ -167,21 +211,26 @@ def solve(roads, rails=(), report=None, _above=None):
         for ur, ud, lo, c in cross:
             if ur is not None and is_tun(lo): s = sample(ur, ud); fixed[s] = _above[s]; audit['ground below 0: samples over a tunnel kept where they lie without it'] += 1
     audit['ground: tunnels, under the ground'] = tun
+    for s, (t, _) in tgt.items():
+        if t < -0.3 and s not in fixed: lo_b[s] = min(lo_b[s], t - 1.0)            # (an open cut, as deep as it was measured)
     for ur, ud, lo, c in cross:
         if ur is None: s = sample(lo[1], lo[2]); hi_b[s] = min(hi_b[s], c if lo_b[s] < 0 else max(0.0, c))
     # ── edges (grade), triples (curve), each road's length at each sample (the height's weight) ──
-    edges, wlen = {}, [0.0] * N
+    edges, wlen = {}, [0.0] * N; MAIN[0].clear(); MAIN[1].clear()
     for ri, row in enumerate(rs):
         r = roads[ri]; ws = W_STREET if street(r) else W_LINK if r['cls'].endswith('_link') else 1.0
         for (d0, a), (d1, b) in zip(row, row[1:]):
             if a == b: continue
             key = (min(a, b), max(a, b)); g, G = H.grade(r), H.steep(r)
             if key in edges: g, G = max(g, edges[key][1]), max(G, edges[key][2])
+            if r['cls'] == 'motorway': MAIN[0].add(key)
             edges[key] = (d1 - d0, g, G); wlen[a] += ws * (d1 - d0) / 2; wlen[b] += ws * (d1 - d0) / 2
     trip = {}
     for ri, row in enumerate(rs):
         k_ = kappa(roads[ri])
-        for (d0, a), (d1, b), (d2, c) in zip(row, row[1:], row[2:]): trip[(a, b, c)] = (d1 - d0, d2 - d1, k_)
+        for (d0, a), (d1, b), (d2, c) in zip(row, row[1:], row[2:]):
+            trip[(a, b, c)] = (d1 - d0, d2 - d1, k_)
+            if roads[ri]['cls'] == 'motorway': MAIN[1].add((a, b, c))
     def end_dir(ri, e):
         p = roads[ri]['p']; a, b = (p[1], p[0]) if e == 0 else (p[-2], p[-1]); L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-9; return ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
     for n, ris in at.items():                                                      # through a node: every pair of ways that go on one from the other (within 45°)
@@ -200,6 +249,7 @@ def solve(roads, rails=(), report=None, _above=None):
                 if ua[0] * ub[0] + ua[1] * ub[1] > -math.cos(math.radians(45)): continue
                 d1 = da if ea == 0 else roads[ra]['cl'][-1] - da; d2 = db if eb == 0 else roads[rb]['cl'][-1] - db
                 trip[(sa, s, sb)] = (d1, d2, max(kappa(roads[ra]), kappa(roads[rb])))
+                if roads[ra]['cls'] == roads[rb]['cls'] == 'motorway': MAIN[1].add((sa, s, sb))
     # ── one surface: a ramp (or a carriageway) drawn over another's deck, lines within TIE_ANG ──
     ties = _ties(roads, rs, cross_all)
     # (B3) … but not where the ramp cannot be up there yet: it climbs from the street at its foot no faster than its class's steepest, and its
@@ -216,7 +266,10 @@ def solve(roads, rails=(), report=None, _above=None):
     for ri, r in enumerate(roads):
         if r['bridge'] and (r['cls'] in FWY or r['cls'] == RAIL):
             if r.get('water') and max(Ug[s] for _, s in rs[ri]) < H.BRIDGE_MIN / 2: audit['bridges over a watercourse left level: a way on the ground too near'] += 1; continue   # (a hump of a metre and a half over a drain, 20 m from the light its freeway begins at: Gardena Freeway at S Vermont Ave)
-            for d, s in rs[ri]: lo_b[s] = max(lo_b[s], min(H.BRIDGE_MIN, Ug[s]))
+            ends_ = [tgt[q][0] for q in (rs[ri][0][1], rs[ri][-1][1]) if q in tgt]; most = max(0.0, max(ends_)) if len(ends_) == 2 else H.BRIDGE_MIN   # (w25: between two banks that were measured a bridge lies as they do; what passes under it is a crossing's matter)
+            for d, s in rs[ri]:
+                if lo_b[s] < 0 and s in tgt: continue
+                lo_b[s] = max(lo_b[s], min(H.BRIDGE_MIN, Ug[s], most))
     over_rail = [(sample(ur, ud), rails[lo[1]][3] + c) for ur, ud, lo, c in cross if ur is not None and lo[0] == 't']
     # ── parts that touch nothing of each other ──
     par = list(range(N))
@@ -236,7 +289,7 @@ def solve(roads, rails=(), report=None, _above=None):
     for ur, ud, lo, c in cross:
         if ur is not None: raised.add(f(sample(ur, ud)))
     for s in range(N):
-        if (lo_b[s] > 0 or s in cover) and s not in fixed: raised.add(f(s))
+        if (lo_b[s] > 0 or s in cover or (s in tgt and abs(tgt[s][0]) > SEEN_TOL)) and s not in fixed: raised.add(f(s))
     for (a, b) in edges:                                                           # (a sample given off the ground — what is over a tunnel, laid by the first pass — raises the parts it borders)
         for p, q in ((a, b), (b, a)):
             if p in fixed and abs(fixed[p]) > 1e-9 and q not in fixed: raised.add(f(q))
@@ -249,7 +302,7 @@ def solve(roads, rails=(), report=None, _above=None):
     stats = collections.Counter(); broken = collections.defaultdict(list)
     for root in sorted(comps, key=lambda r: min(key(s) for s in comps[r])):
         V = sorted(comps[root], key=key)
-        _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads, cover)
+        _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads, cover, tgt)
     audit.update(stats)
     audit['parts solved'] = len(comps); audit['ground: nodes where streets meet'] = len(ground); audit['ground: ramp feet on the street'] = len(foot)
     audit['one surface: samples tied'] = len(ties); audit['one surface: samples tied before the gore'] = len(TIE_IN); audit['decks at two layers side by side (edges overlapping in plan, not stacked): pairs'] = len(SIDE)
@@ -278,9 +331,15 @@ def solve(roads, rails=(), report=None, _above=None):
     for s, w in ties:
         dv = h[s] - sum(cw * h[q] for q, cw in w)
         if abs(dv) > 0.03: A['one surface at two heights (> 3 cm)'] += 1; nr('one surface', s, dv)
+    loose = {s for s, _ in NOTYET}
+    for s, w in BACK:                                                              # (between two samples ten metres apart a crest at its sharpest lies 1.5 cm over the line between them)
+        dv = h[s] - sum(cw * h[q] for q, cw in w)
+        if abs(dv) > 0.08 and s not in loose and not any(q in loose for q, _ in w): A['one surface at two heights, seen from the other way (> 8 cm)'] += 1; nr('one surface (back)', s, dv)
     for s, w, sg in OVERS:
         dv = sg * (h[s] - sum(cw * h[q] for q, cw in w))
         if dv < H.CLEAR - tol: A['clearance short where decks overlap'] += 1; nr('clearance (overlap)', s, H.CLEAR - dv)
+    off_ = sorted(((abs(h[s] - t) - SEEN_TOL, s) for s, (t, _) in tgt.items()), reverse=True); audit['measured: samples more than half a metre off it'] = sum(1 for v, _ in off_ if v > 0.5); audit['measured: samples more than 1.5 m off it'] = sum(1 for v, _ in off_ if v > 1.5)
+    FAR[:] = [(round(v + SEEN_TOL, 1), roads[pos[s][0]]['id'], round(pos[s][1]), round(tgt[s][0], 1), round(h[s], 1)) for v, s in off_[:400] if v > 0.5]
     for s in range(N):
         if h[s] < lo_b[s] - tol: A["under a bridge's floor"] += 1
     for ur, ud, lo, c in cross:                                                    # (a street on the ground over a tunnel whose clearance is not kept: none — the tunnel goes under it)
@@ -289,7 +348,7 @@ def solve(roads, rails=(), report=None, _above=None):
         if h[s] > -H.CLEAR + tol: A['tunnel: samples not covered (cover short: open to the sky)'] += 1; nr('cover', s, h[s] + H.CLEAR)
     for s in range(N):
         if h[s] < -tol and lo_b[s] >= 0: A['below 0 outside a tunnel and its approaches'] += 1
-    for k in ('order wrong at a crossing (the upper not over the lower)', 'over a tunnel by a street on the ground (no room below 0, set apart)', 'over a tunnel on the ground at grade (a ramp\'s foot: no room below 0, set apart)', 'on the ground, not there', 'grade over the steepest of its class', 'grade over 15 %', 'vertical curve sharper than 1 m/s²', 'clearance short', 'one surface at two heights (> 3 cm)', 'clearance short where decks overlap', "under a bridge's floor", 'tunnel: samples not covered (cover short: open to the sky)', 'below 0 outside a tunnel and its approaches'):
+    for k in ('order wrong at a crossing (the upper not over the lower)', 'over a tunnel by a street on the ground (no room below 0, set apart)', 'over a tunnel on the ground at grade (a ramp\'s foot: no room below 0, set apart)', 'on the ground, not there', 'grade over the steepest of its class', 'grade over 15 %', 'vertical curve sharper than 1 m/s²', 'clearance short', 'one surface at two heights (> 3 cm)', 'one surface at two heights, seen from the other way (> 8 cm)', 'clearance short where decks overlap', "under a bridge's floor", 'tunnel: samples not covered (cover short: open to the sky)', 'below 0 outside a tunnel and its approaches'):
         audit['audit: ' + k] = A[k]
     if report is not None: report.update({'broken': dict(broken), 'pos': pos, 'rs': rs, 'h': h, 'fixed': fixed, 'ties': ties, 'cross': cross, 'trip': trip, 'edges': edges, 'lo': lo_b})
     if _above is not None and '?' in _above:
@@ -374,6 +433,7 @@ def _foot(r, e, streets, beyond=1.0):
     while f < cap and off(f) < beyond: f += 0.5
     return f
 
+BACK = []                                                                           # (w25) the same surface seen from the other way of each pair: not tied, but audited
 NOTYET = []                                                                         # (B3) ties left out: a ramp's samples beside its freeway that it cannot have climbed to
 def _reach(N, seeds, edges):
     """as high as a sample may be from the seeds' heights, climbing at each edge's grade (edges: {(a, b): (length, grade)}) (Dijkstra)"""
@@ -421,14 +481,22 @@ def _ties(roads, rs, cross):
             a, b = r['p'][k], r['p'][k + 1]
             for gx in range(int(math.floor(min(a[0], b[0]) / CELL)), int(math.floor(max(a[0], b[0]) / CELL)) + 1):
                 for gz in range(int(math.floor(min(a[1], b[1]) / CELL)), int(math.floor(max(a[1], b[1]) / CELL)) + 1): G[(gx, gz)].append((fi, k))
-    out = []; over = []; ca = math.cos(math.radians(TIE_ANG))
+    out = []; over = []; ca = math.cos(math.radians(TIE_ANG)); BACK[:] = []
+    # (w25) a pair is tied ONE way only, the later of the two in this order onto the earlier: tied both ways, each a mean of the other's two nearest samples, the two could only be straight lines along the whole of what they share
+    # — I-405's two carriageways, 700 m side by side, lay level at 6.5 where they come down to a metre
+    def interp(fi, fd):
+        row = rs[fi]; ds = [q[0] for q in row]; k = bisect.bisect_left(ds, fd)
+        if k <= 0: return [(row[0][1], 1.0)]
+        if k >= len(row): return [(row[-1][1], 1.0)]
+        (d0, s0), (d1, s1) = row[k - 1], row[k]; tt = (fd - d0) / max(1e-9, d1 - d0); return [(s0, 1 - tt), (s1, tt)]
+    rank = lambda i: (roads[i]['cls'].endswith('_link'), i)
     for ri, r in enumerate(roads):
         if not r.get('deck') or r['cls'] not in ('motorway', 'trunk', 'motorway_link', 'trunk_link'): continue
         for d, s in rs[ri]:
             k = min(max(0, bisect.bisect_right(r['cl'], d) - 1), len(r['p']) - 2); a, b = r['p'][k], r['p'][k + 1]
             L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1e-9; ux, uz = (b[0] - a[0]) / L, (b[1] - a[1]) / L; t = (d - r['cl'][k]) / L
             x, z = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
-            best = None
+            best = back = None
             near_ = {q for gx in range(int(math.floor((x - 30) / CELL)), int(math.floor((x + 30) / CELL)) + 1) for gz in range(int(math.floor((z - 30) / CELL)), int(math.floor((z + 30) / CELL)) + 1) for q in G.get((gx, gz), ())}   # (every segment within 30 m: decks reach 14 + 6 m)
             for fi, j in sorted(near_):
                 F = roads[fi]
@@ -454,31 +522,25 @@ def _ties(roads, rs, cross):
                     if abs(lat) < fw - TIE_MARGIN or abs(lat) < rw - TIE_MARGIN: over.append((s, fi, F['cl'][j] + M * tt, 1 if r['layer'] > F['layer'] else -1))
                     else: SIDE.add((min(r['id'], F['id']), max(r['id'], F['id'])))
                     continue
-                if best is None or abs(lat) < best[0]: best = (abs(lat), fi, F['cl'][j] + M * tt, abs(lat) < (r['lanes'] + F['lanes']) * 3.66 / 2 + (NOSE if XS.ON else 0.0))   # (xsec, round 7: with the rule on, up to the physical nose — the travelled ways' edges NOSE apart, HDM 504.2's 23-ft point — the paved gore is one pavement with both: the ramp's surface IS the mainline's there)   # (… the gore: where the two lines are farther apart than their travelled ways' half widths together — the lanes have parted; before it the two are one pavement)
-            if best is None: continue
-            _, fi, fd, inner = best
-            if inner: TIE_IN.add(s)
-            row = rs[fi]; ds = [q[0] for q in row]; k = bisect.bisect_left(ds, fd)
-            if k <= 0: w = [(row[0][1], 1.0)]
-            elif k >= len(row): w = [(row[-1][1], 1.0)]
-            else:
-                (d0, s0), (d1, s1) = row[k - 1], row[k]; tt = (fd - d0) / max(1e-9, d1 - d0); w = [(s0, 1 - tt), (s1, tt)]
-            w = [(q, c) for q, c in w if q != s and c > 1e-9]
-            if w: out.append((s, w))
-    def interp(fi, fd):
-        row = rs[fi]; ds = [q[0] for q in row]; k = bisect.bisect_left(ds, fd)
-        if k <= 0: return [(row[0][1], 1.0)]
-        if k >= len(row): return [(row[-1][1], 1.0)]
-        (d0, s0), (d1, s1) = row[k - 1], row[k]; tt = (fd - d0) / max(1e-9, d1 - d0); return [(s0, 1 - tt), (s1, tt)]
+                q_ = (abs(lat), fi, F['cl'][j] + M * tt, abs(lat) < (r['lanes'] + F['lanes']) * 3.66 / 2 + (NOSE if XS.ON else 0.0))   # (xsec, round 7: with the rule on, up to the physical nose — the travelled ways' edges NOSE apart, HDM 504.2's 23-ft point — the paved gore is one pavement with both: the ramp's surface IS the mainline's there)   # (… the gore: where the two lines are farther apart than their travelled ways' half widths together — the lanes have parted; before it the two are one pavement)
+                if rank(fi) > rank(ri):
+                    if back is None or q_[0] < back[0]: back = q_
+                elif best is None or q_[0] < best[0]: best = q_
+            for q_, to in ((best, out), (back, BACK)):
+                if q_ is None or (to is BACK and best is not None and best[0] < q_[0]): continue
+                _, fi, fd, inner = q_
+                if inner and to is out: TIE_IN.add(s)
+                w = [(q, c) for q, c in interp(fi, fd) if q != s and c > 1e-9]
+                if w: to.append((s, w))
     overs = {}
     for s, fi, fd, sg in over: overs[(s, fi)] = (interp(fi, fd), sg)                 # (one per sample and way)
     OVERS[:] = [(s, w, sg) for (s, fi), (w, sg) in sorted(overs.items())]
     return out
 
-def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads, cover={}):
+def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sample, wlen, stats, broken, pos, roads, cover={}, tgt={}):
     idx = {s: i for i, s in enumerate(V)}; n = len(V)
     cols = [n]                                                                     # (the next free column)
-    c = list(W_H * wlen[s] for s in V); lb = [lo_b[s] for s in V]; ub = [hi_b[s] if math.isfinite(hi_b[s]) else None for s in V]
+    c = list(0.0 if s in tgt else W_H * wlen[s] for s in V); lb = [lo_b[s] for s in V]; ub = [hi_b[s] if math.isfinite(hi_b[s]) else None for s in V]
     rows, cs, vs, b = [], [], [], []
     def var(cost, lo=0.0, hi=None):
         c.append(cost); lb.append(lo); ub.append(hi); cols[0] += 1; return cols[0] - 1
@@ -491,10 +553,12 @@ def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sa
         b.append(r_)
     tags = []                                                                      # (column, kind, where) of the limits that may break
     Vs = set(V)
+    for s in V:                                                                    # (w25: held to what was measured)
+        if s in tgt: t, w = tgt[s]; e = var(W_SEEN * max(0.2, w)); tol = LOOK_TOL if s in LOOK else SEEN_TOL; row([(s, 1), (('v', e), -1)], t + tol); row([(s, -1), (('v', e), -1)], tol - t)
     E = sorted((e for e in edges if e[0] in Vs or e[1] in Vs))
     for (a, bb) in E:
         d, g, G = edges[(a, bb)]
-        t = var(W_V); o1 = var(W_G); o2 = var(W_STEEP); o3 = var(100 * W_STEEP)
+        t = var(W_V); o1 = var(W_GM if (a, bb) in MAIN[0] else W_G); o2 = var(W_STEEP); o3 = var(100 * W_STEEP)
         row([(bb, 1), (a, -1), (('v', t), -1)], 0.0); row([(a, 1), (bb, -1), (('v', t), -1)], 0.0)
         row([(('v', t), 1), (('v', o1), -1)], g * d); row([(("v", t), 1), (("v", o2), -1)], G * d); row([(("v", t), 1), (("v", o3), -1)], 0.15 * d); tags.append((o3, "grade over 15 %", (a, bb), d))
         tags.append((o2, 'grade over the steepest (to 15 %)', (a, bb), d))
@@ -504,6 +568,7 @@ def _solve_part(V, over_rail, h, fixed, lo_b, hi_b, edges, trip, cross, ties, sa
         q = var(W_K); lim = k_ * (d1 + d2) / 2
         co = [(z, 1 / d2), (m, -1 / d2 - 1 / d1), (a, 1 / d1)]
         row(co + [(('v', q), -1)], lim); row([(s, -v) for s, v in co] + [(('v', q), -1)], lim)
+        if (a, m, z) in MAIN[1]: q2 = var(W_KM); l2 = KAPPA_M * (d1 + d2) / 2; row(co + [(('v', q2), -1)], l2); row([(s, -v) for s, v in co] + [(('v', q2), -1)], l2)
         gc = var(W_C); row(co + [(('v', gc), -1)], 0.0); row([(s, -v) for s, v in co] + [(('v', gc), -1)], 0.0)
         tags.append((q, 'vertical curve sharper than 1 m/s²', m, 1.0))
     for ur, ud, lo, cl in cross:

@@ -1,6 +1,7 @@
 {
  "note": "(E) The car parks of the places he ate and shopped at: where he stands the car there, and by which of the map's service ways he comes to it (world.py lot_spot). aisles: ways the map gives no kind, seen with stalls along them; the tiles paint and fill them as any aisle's. lots: per place of the atlas the aisle, the stall's middle, where a person stands at the door, and the lot's own ways, any of whose mouths he may take. x east, z south, metres.",
  "aisles": {
+  "723949052": "seen: the aerial picture (NAIP) and Street View 11/2020 from the first on-ramp to I-105 at (903.6, -657.5): the car park under the ramp's left side, white stalls along the lane beside it",
   "233308357": "seen: satellite 2026 (SEEN-item6-fronts.md): 7 Leaves' plaza: two lanes through its car park with cars nose in on both sides of each",
   "1118902696": "seen: satellite 2026 (SEEN-item6-fronts.md): 7 Leaves' plaza, the second lane",
   "901032437": "seen: satellite 2026 (SEEN-item6-fronts.md): Republic Plaza: the lane round its car park, cars nose in along it",

@@ -84,6 +84,21 @@ def resample(p, step):
     cl = lens(p); n = max(1, int(round(cl[-1] / step)))
     return [at(p, cl, cl[-1] * k / n)[0] for k in range(n + 1)]
 
+def resample_bend(p, step, turn=5.0, least=1.5, ends=3.0):
+    """as resample, but its pieces shorter where the line bends: none turns by more than `turn` degrees (nor is one
+    shorter than `least` metres, or `ends` in the first and the last step, where a deck's end is squared to its joint)"""
+    cl = lens(p); n = max(1, int(round(cl[-1] / step))); L = cl[-1] / n; out = [at(p, cl, 0.0)[0]]
+    w = [0.0] * len(p)                                                              # (how far the line turns at each of its own points, degrees)
+    for i in range(1, len(p) - 1):
+        (ax, az), (bx, bz), (cx, cz) = p[i - 1], p[i], p[i + 1]; w[i] = abs(math.degrees(math.atan2((bx - ax) * (cz - bz) - (bz - az) * (cx - bx), (bx - ax) * (cx - bx) + (bz - az) * (cz - bz))))
+    i = 1
+    for k in range(n):
+        b = L * (k + 1); t = 0.0
+        while i < len(p) - 1 and cl[i] <= b + 1e-9: t += w[i]; i += 1
+        m = max(1, min(int(math.ceil(t / turn)), int(L / (ends if k in (0, n - 1) else least))))
+        out += [at(p, cl, L * (k + j / m))[0] for j in range(1, m + 1)]
+    return out
+
 
 def clipn(p, x0, z0, x1, z1):
     """as clip, for points that carry more than a place: (x, z, …) — what else they carry is carried along a cut"""

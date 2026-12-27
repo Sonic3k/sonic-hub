@@ -31,6 +31,7 @@ the PHYSICAL NOSE the first where the two are NOSE_GAP apart (nose) — where th
 neutral area runs to its last row (counted: `nose not described`).
 """
 import math, collections
+import xsec as XS
 from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, MultiPolygon as SMulti
 from shapely.strtree import STRtree
 from shapely.ops import unary_union
@@ -431,6 +432,7 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
             P = r['p']; C = cum(P)
             if C[-1] < 25.0: continue
             a0 = point_at(P, C, 15.0); a1 = point_at(P, C, 16.0); ux, uz = a1[0] - a0[0], a1[1] - a0[1]; l = math.hypot(ux, uz) or 1e-9; ux, uz = ux / l, uz / l
+            o_ = XS.shift_at(r, 15.0 * r['cl'][-1] / C[-1]) if r.get('xs') else 0.0; a0 = (a0[0] - uz * o_, a0[1] + ux * o_)   # (its lanes as laid: xsec.py moves them off the map's line)
             lanes = tl.split('|'); tw = len(lanes) * 3.66
             for k, v in enumerate(lanes):
                 if 'through' not in v.split(';') or v.split(';') != ['through']: other += 1; continue

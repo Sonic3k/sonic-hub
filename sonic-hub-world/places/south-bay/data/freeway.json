@@ -69,7 +69,17 @@
   "surface": {
     "lanes": "concrete",
     "shoulders": "asphalt",
-    "src": "seen: SEEN.md D, F (I-405 at Inglewood: light grooved concrete lanes, dark asphalt shoulders and median strip); SEEN.md A (the first on-ramp's foot: dark old asphalt). The map's own `surface` on a way wins for its lanes.",
+    "shoulders_as_lanes": {
+      "refs": [
+        "I 105"
+      ],
+      "src": "seen: the aerial picture (NAIP), the shoulders beside concrete lanes, 27/12/2026: along I-105 as pale as the lanes, on fill and on bridges alike (the middle value 168 to 182 of 255, asphalt being under 142); along I-405 and SR-91 dark on fill (131 to 147) and pale on bridges (165 to 172); a ramp's pale with its lanes (164 to 181). Street View 5/2022 on the first on-ramp to I-105: one concrete from barrier to barrier. So: on a bridge, on a ramp (tilework.js) and along these freeways the shoulders are as the lanes"
+    },
+    "dirt": {
+      "ways": ["38329836", "181892526", "398789097", "398789099"],
+      "src": "seen: Street View 11/2020, five views up the first on-ramp from (903.6, -657.5) to (903.8, -738.8): on both sides, between the edge line and the barrier, earth, dry leaves and litter lie over the shoulder from the ramp's foot on to the bridge between the two parking structures"
+    },
+    "src": "seen: SEEN.md D, F (I-405 at Inglewood: light grooved concrete lanes, dark asphalt shoulders and median strip); SEEN.md A (the first on-ramp's foot: dark old asphalt). What a way's lanes are paved with: `ways` here, else what the aerial picture shows (paving_read.json, paving.py), else the map's own `surface`.",
     "ways": {
       "38329836": {
         "surface": "asphalt",
@@ -80,16 +90,49 @@
   "widths": {
     "about": "a ramp's width between its barriers where SEEN.md measured it: its shoulders are what is left beside its lanes, 1 : 2 left to right as Table 302.1's 4 / 8 ft",
     "398789097": {
-      "w": 8.5,
-      "src": "seen: SEEN.md F (satellite 8/12/2026, 80 m up the first on-ramp from its foot, 33.92925, -118.38522): two lanes, about 8.5 m between the two barriers"
+      "w": 10.4,
+      "src": "seen: Street View 11/2020 on the ramp at (904, -759) and at (904, -688): two lanes, 7.3 m together, 1.15 m to the left barrier and 1.8 m to the right, by the camera 2.4 m up; the aerial picture (NAIP) has 11.3 m from outside to outside, its blur in it (8.5 m, by a satellite picture, until 27/12/2026)"
     },
     "398789099": {
-      "w": 8.5,
+      "w": 10.4,
       "src": "seen: as 398789097 (the same two-lane stretch, on its bridge)"
     },
     "38329837": {
-      "w": 8.0,
-      "src": "seen: SEEN.md A (satellite): the single curved elevated structure, about 8 m between barriers"
+      "w": 9.2,
+      "src": "seen: the curved structure, 9.5 to 10.6 m from outside to outside in the aerial picture (NAIP); 8.9 m between its barriers at (907, -826), Street View 5/2022, by the camera 2.5 m up; 8 m by a satellite picture until 27/12/2026"
+    },
+    "864956557": {
+      "w": 11.2,
+      "src": "seen: the loop off I-105 west, 12.7 m from outside to outside in the aerial picture (NAIP)"
+    },
+    "159765967": {
+      "w": 10.8,
+      "src": "seen: the foot of the same loop, the same way"
     }
+  },
+  "lines": {
+    "about": "where a ramp's lanes lie where the aerial picture (NAIP, U.S. Geological Survey, public domain) has them metres off the map's line: the middle of its lanes, world metres, along its way. Read on 27/12/2026 on the picture straightened along the map's line, both barriers' outer edges every 10 to 20 m; a deck h metres up stands 0.24 h too far west in that picture (the towers by it lean so), taken off. Good to about a metre. xsec.py lays the lanes there, eased from and back to the map's line past both ends",
+    "rows": [
+      {
+        "name": "the first on-ramp, from Atwood Way between the two parking structures up to I-105 east",
+        "ways": ["398789097", "398789099", "38329837"],
+        "line": [[905.5, -672.2], [905.0, -689.2], [904.9, -709.2], [904.1, -729.0], [904.4, -744.0], [904.4, -771.0], [904.4, -791.0], [904.2, -808.9], [904.0, -824.1], [905.0, -839.6], [908.2, -849.7], [913.0, -859.1], [923.2, -871.1], [936.2, -879.3]]
+      },
+      {
+        "name": "the lane that comes up from the west into it: the ramp's left one of two (Street View 11/2020 and 8/2025 at (903.6, -657.5) and (902.9, -637.8): its lines at 901.7 and 905.5 from the street to where the two lanes come together, at z -669.5)",
+        "ways": ["38329836"],
+        "line": [[903.7, -641.0], [903.5, -650.0], [903.5, -660.0], [903.6, -672.4]]
+      },
+      {
+        "name": "the lane that turns up from the east into it: the right one of the two, beside the other from z -669.5 on (the same views; its right edge as the aerial picture has it)",
+        "ways": ["181892526"],
+        "line": [[910.9, -660.3], [909.9, -662.3], [908.9, -665.2], [908.1, -668.8], [907.7, -672.9]]
+      },
+      {
+        "name": "the loop off I-105 west down to Atwood Way and Nash Street",
+        "ways": ["159765975", "864956557", "159765967"],
+        "line": [[684.8, -941.9], [653.1, -946.0], [643.2, -947.4], [633.2, -948.9], [623.2, -950.6], [603.6, -956.2], [585.3, -966.7], [574.2, -977.9], [566.3, -991.8], [562.3, -1012.5], [565.6, -1033.7], [576.4, -1052.2], [592.9, -1066.2], [613.0, -1074.0], [634.7, -1074.6], [644.9, -1071.9], [654.7, -1068.0], [663.8, -1062.7], [677.6, -1047.7], [686.0, -1029.4]]
+      }
+    ]
   }
 }

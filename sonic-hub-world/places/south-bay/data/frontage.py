@@ -249,6 +249,7 @@ class Frontage:
         front_lot = self.lot_before(r)
         if b in ('roof', 'carport', 'canopy'): return 8, 'map: building=%s' % b
         if b == 'parking' or tg.get('parking') == 'multi-storey' or am == 'parking': return (6, 'map: a parking building') if area > 500 else (14, 'map: a parking building, one bay')
+        if b == 'garage' and area > 500 and (h or 0) > 6.0: return 6, 'map: a garage of several floors'   # (2240 E Imperial Hwy, 51 m high beside the first on-ramp, stood there as an office)
         if b in ('garage', 'garages'): return 14, 'map: building=%s' % b
         if b in ('shed', 'hut', 'service', 'storage_tank', 'container', 'transformer_tower', 'farm_auxiliary', 'greenhouse', 'tent'): return 13, 'map: building=%s' % b
         if b in ('house', 'detached', 'bungalow', 'semidetached_house', 'static_caravan', 'farm', 'cabin'): return 0, 'map: building=%s' % b
