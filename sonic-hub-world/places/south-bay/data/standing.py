@@ -166,8 +166,8 @@ class Ground:
         return None
 
     # ── the placing's own test: the same, with the tiles' decimetre as margin, and no building, no deck near ──
-    def legal(self, x, z, r, h, deck_m=KERB_CLEAR):
-        pt = Point(x, z); foot = pt.buffer(r + KERB_CLEAR + Q, resolution=4)
+    def legal(self, x, z, r, h, deck_m=KERB_CLEAR, q=Q):
+        pt = Point(x, z); foot = pt.buffer(r + KERB_CLEAR + q, resolution=4)
         for i in self.rt.query(foot):
             if self.roads[i].intersects(foot): return 'roadway'
         if self.dt is not None:
@@ -324,7 +324,7 @@ def place(G, lights, signs, poles, A, upoles=()):
                         if la < lat[1] + 0.3 or not (lo_min <= lo <= lo_max): continue
                         e = math.hypot(px - x0, pz - z0)
                         if best is not None and e >= best[0]: break
-                        if G.legal(px, pz, POLE_R, POLE_H) is None: best = (e, px, pz, la); break
+                        if G.legal(px, pz, POLE_R, POLE_H, q=Q + 0.06) is None: best = (e, px, pz, la); break   # (w25: a lot's lane is written to the decimetre, its width too)
             return best
         def put(best, blade=True):
             _, px, pz, la = best; arm = max(2.0, min(15.0, la - (lat[0] + 1.8)))

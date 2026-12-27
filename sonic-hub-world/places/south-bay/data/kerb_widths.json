@@ -18,6 +18,144 @@
    "lanes": "qbbcff",
    "src": "seen",
    "seen": "the satellite picture, 26/12/2026 (at x 4850, 6.35 px to a metre): east of Madrona Ave two lanes each way and a middle lane, cars parked along the south kerb, 21.7 m from kerb to kerb; beyond the north kerb a planted strip of 4 m and a frontage road of 7 m. The rule had given it the width it has at Madrona, 31.8 m, over the strip and the frontage road"
+  },
+  {
+   "street": "South Western Avenue",
+   "lat": 33.89514,
+   "lon": -118.309156,
+   "kerb_to_kerb": 23.6,
+   "lanes": null,
+   "src": "seen",
+   "seen": "the USGS aerial picture (NAIP), 27/12/2026: the brightness across the street, the middle value over the block z 3030 to 3110: asphalt to concrete at x 7918.5 and 7940.7, and 0.7 m on for the gutter to the kerb's face (so much the streets measured at the picture's closest, Amie, Emerald and Anza, come out wider than they are read this way)"
+  },
+  {
+   "street": "South Western Avenue",
+   "lat": 33.89373,
+   "lon": -118.309153,
+   "kerb_to_kerb": 23.6,
+   "lanes": null,
+   "src": "seen",
+   "seen": "the USGS aerial picture (NAIP), 27/12/2026: the brightness across the street, the middle value over the block z 3140 to 3310: asphalt to concrete at x 7918.8 and 7941.0, and 0.7 m on for the gutter to the kerb's face (so much the streets measured at the picture's closest, Amie, Emerald and Anza, come out wider than they are read this way)"
+  },
+  {
+   "street": "South Western Avenue",
+   "lat": 33.89239,
+   "lon": -118.309155,
+   "kerb_to_kerb": 22.9,
+   "lanes": null,
+   "src": "seen",
+   "seen": "the USGS aerial picture (NAIP), 27/12/2026: the brightness across the street, the middle value over the block z 3335 to 3412: asphalt to concrete at x 7918.9 and 7940.4, and 0.7 m on for the gutter to the kerb's face (so much the streets measured at the picture's closest, Amie, Emerald and Anza, come out wider than they are read this way)"
+  },
+  {
+   "street": "South Western Avenue",
+   "lat": 33.89149,
+   "lon": -118.309166,
+   "kerb_to_kerb": 22.0,
+   "lanes": null,
+   "src": "seen",
+   "seen": "the USGS aerial picture (NAIP), 27/12/2026: the brightness across the street, the middle value over the block z 3432 to 3515: asphalt to concrete at x 7918.4 and 7939.0, and 0.7 m on for the gutter to the kerb's face (so much the streets measured at the picture's closest, Amie, Emerald and Anza, come out wider than they are read this way)"
+  },
+  {
+   "street": "South Western Avenue",
+   "lat": 33.89059,
+   "lon": -118.309174,
+   "kerb_to_kerb": 27.5,
+   "lanes": null,
+   "src": "seen",
+   "seen": "the USGS aerial picture (NAIP), 27/12/2026: the brightness across the street, the middle value over the block z 3535 to 3610: asphalt to concrete at x 7914.9 and 7941.0, and 0.7 m on for the gutter to the kerb's face (so much the streets measured at the picture's closest, Amie, Emerald and Anza, come out wider than they are read this way)"
+  },
+  {
+   "street": "South Western Avenue",
+   "lat": 33.88942,
+   "lon": -118.309177,
+   "kerb_to_kerb": 28.0,
+   "lanes": null,
+   "src": "seen",
+   "seen": "the USGS aerial picture (NAIP), 27/12/2026: the brightness across the street, the middle value over the block z 3640 to 3765: asphalt to concrete at x 7914.4 and 7941.0, and 0.7 m on for the gutter to the kerb's face (so much the streets measured at the picture's closest, Amie, Emerald and Anza, come out wider than they are read this way)"
+  },
+  {
+   "street": "South Western Avenue",
+   "lat": 33.88788,
+   "lon": -118.309162,
+   "kerb_to_kerb": 23.9,
+   "lanes": null,
+   "src": "seen",
+   "seen": "the USGS aerial picture (NAIP), 27/12/2026: the brightness across the street, the middle value over the block z 3830 to 3915: asphalt to concrete at x 7917.8 and 7940.3, and 0.7 m on for the gutter to the kerb's face (so much the streets measured at the picture's closest, Amie, Emerald and Anza, come out wider than they are read this way)"
+  }
+ ],
+ "lines_note": "(w25) a street's LINE as seen from above: `mid`, the middle between its two kerbs, as points [x, z] in the world's metres from one end of the stretch to the other; the map's points of that street are drawn onto it, little by little over the first and the last `fade` metres (world.py World.seen_lines). For a street whose line the map draws beside its middle; its width there is a `widths` row.",
+ "lines": [
+  {
+   "street": "South Western Avenue",
+   "mid": [
+    [
+     7929.4,
+     2980
+    ],
+    [
+     7929.6,
+     3030
+    ],
+    [
+     7929.6,
+     3110
+    ],
+    [
+     7929.9,
+     3140
+    ],
+    [
+     7929.9,
+     3310
+    ],
+    [
+     7929.6,
+     3335
+    ],
+    [
+     7929.6,
+     3412
+    ],
+    [
+     7928.7,
+     3432
+    ],
+    [
+     7928.7,
+     3515
+    ],
+    [
+     7927.9,
+     3535
+    ],
+    [
+     7927.9,
+     3610
+    ],
+    [
+     7927.7,
+     3640
+    ],
+    [
+     7927.7,
+     3765
+    ],
+    [
+     7929.1,
+     3830
+    ],
+    [
+     7929.1,
+     3915
+    ],
+    [
+     7928.6,
+     3990
+    ]
+   ],
+   "fade": 40,
+   "src": "seen",
+   "seen": "the USGS aerial picture (NAIP), 27/12/2026, kerbs read block by block as the `widths` rows of this street say; the map's line ran 1 to 4.5 m east of the middle, so the east kerb lay on the walk before Seoul Plaza and Tozai Plaza"
   }
  ],
  "pairs_note": "(round 8, lines2) a DIVIDED street seen across both roadways (the conductor, SEEN.md G, satellite 9/12/2026, calibrated by coordinates, ± 0.4 m): outer kerb to outer kerb, the median, and each roadway by the way its traffic goes (NB/SB/EB/WB): its width kerb to median edge and its lanes from the median outward, as seen at that point (L a left-turn lane, T through, R right-turn, K a kerbside lane or pad behind a solid line), with their widths between line centres where read. Not yet read by the layout (lines2's report says how far it got). `holds`: over what stretch the conductor saw the width hold (SEEN.md I); null: not looked at.",

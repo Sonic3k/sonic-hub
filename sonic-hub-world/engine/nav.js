@@ -165,21 +165,22 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
      open beside him. So where a step brings him less than half of itself on: is there, within AROUND to one side, a place
      he can get to sideways and go on from? Then he goes that way, the nearer side first, and holds to that side until he
      is past. None (a wall, a fence, a car's flank): he stands — or, met at a slant, slides along it. */
-  const AROUND = 1.1;
-  let side = 0, past = 0, blockedAt = null, least = 0;   // (least: A2 — stopped on the scooter by what he met, he pushes it round at a walk's pace, not from nothing again at every step)
+  const AROUND = 1.1, FAR_ROUND = 3.2, LONG = 0.7;   // (w25: once he has pushed LONG seconds at a car and not got on, he looks further to the side: one that stands across the walk at a drive and waits for him to go — he before its flank, it before him: the two stood there for an hour)
+  let side = 0, past = 0, blockedAt = null, least = 0, pushed = 0;   // (least: A2 — stopped on the scooter by what he met, he pushes it round at a walk's pace, not from nothing again at every step)
   const stand = { x: 0, z: 0 };
   /** could he stand at (x, z)? */
   function standable(x, z) { stand.x = x; stand.z = z; if (!inArea(x, z) || squeezed(stand)) return false; if (!floorAt) return true; const f = floorAt(x, z, feet); return f <= feet + 0.5 && f >= feet - 0.6; }
   function wayRound(ux, uz) {
-    if (blockedAt && Math.hypot(blockedAt[0] - pos.x, blockedAt[1] - pos.z) < 0.01 && blockedAt[2] * ux + blockedAt[3] * uz > 0.999) return 0;
+    const wide = pushed > LONG && extra.some(s => Math.hypot(Math.max(s.x0 - pos.x, 0, pos.x - s.x1), Math.max(s.z0 - pos.z, 0, pos.z - s.z1)) < R + 0.4) ? FAR_ROUND : AROUND;
+    if (blockedAt && blockedAt[4] === wide && Math.hypot(blockedAt[0] - pos.x, blockedAt[1] - pos.z) < 0.01 && blockedAt[2] * ux + blockedAt[3] * uz > 0.999) return 0;
     for (const back of [0.08, 0]) { const shut = [false, false];                         // (from a hand's breadth back: beside a wall that stands a little aslant the way to the side is not in it; else from where he stands: between two cars there is no room to step back)
-    for (let o = 0.04; o <= AROUND + 1e-6; o += 0.04) for (const k of side < 0 ? [1, 0] : [0, 1]) {
+    for (let o = 0.04; o <= wide + 1e-6; o += 0.04) for (const k of side < 0 ? [1, 0] : [0, 1]) {
       if (shut[k]) continue; const g = k ? -1 : 1, x = pos.x - uz * g * o - ux * back, z = pos.z + ux * g * o - uz * back;
       if (!standable(x, z)) { shut[k] = true; continue; }
       let on = true; for (let a = 0.1; a <= 0.71 && on; a += 0.1) on = standable(x + ux * a, z + uz * a);
       if (on) return g;
     } }
-    blockedAt = [pos.x, pos.z, ux, uz]; return 0;
+    blockedAt = [pos.x, pos.z, ux, uz, wide]; return 0;
   }
   function goRound(sx, sz) {
     const l = Math.hypot(sx, sz) || 1e-9, ux = sx / l, uz = sz / l, ox = pos.x, oz = pos.z;
@@ -316,7 +317,7 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
       // Shift hurries; a thumb held hard against the rim of the stick breaks into a jog after a moment
       if (stick.id !== null && Math.hypot(stick.x, stick.y) > 0.92) stick.hold += dt; else stick.hold = 0;
       const pace = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 2.6 : 1 + Math.min(1.3, Math.max(0, stick.hold - 0.8));
-      const moving = f || s || target || (ride && ride.v > 0.05);
+      const moving = f || s || target || (ride && ride.v > 0.05), x0 = pos.x, z0 = pos.z;
       if (ride) rideStep(dt, f, s);
       else if (f || s) { target = null; const k = walk * pace * dt; move((Math.sin(h) * f + Math.cos(h) * s) * k, (-Math.cos(h) * f + Math.sin(h) * s) * k); }
       else if (target) {
@@ -324,6 +325,8 @@ export function setupNav(camera, dom, solids, hooks = {}, opts = {}) {
         if (d < 0.12) target = null;
         else { const bx = pos.x, bz = pos.z, v = walk * (target.far ? 2.2 : 1.15), k = Math.min(d, v * dt) / d; move(dx * k, dz * k); if (Math.hypot(pos.x - bx, pos.z - bz) < v * dt * 0.25) { stall += dt; if (stall > 0.35) target = null; } else stall = 0; }
       }
+      // (w25) how long he has been pushing at something and not getting on
+      pushed = (f > 0 || s || target) && Math.hypot(pos.x - x0, pos.z - z0) < 0.15 * walk * dt ? pushed + dt : side && pushed > LONG ? pushed : 0;
       // up and down the stairs the eye follows the feet, a little behind them
       if (floorAt && moving) pos.y += (feet + EYE - pos.y) * Math.min(1, dt * 12);
     }

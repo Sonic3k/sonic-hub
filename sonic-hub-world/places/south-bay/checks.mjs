@@ -1347,7 +1347,9 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       Math.hypot(end[0] - AZ.home.gate[0], end[1] - AZ.home.gate[1]) < 3.0 && Math.hypot(P.x - mid[0], P.z - mid[1]) < 0.05 && Math.abs(Math.cos(P.a) + en[0]) < 0.01 && Math.abs(Math.sin(P.a) + en[1]) < 0.01 && sw / 2 - 0.08 - 0.91 > 0.3 && inside(HS.slab, P.eye),
       `the drive's end ${Math.hypot(end[0] - AZ.home.gate[0], end[1] - AZ.home.gate[1]).toFixed(2)} m from the way in; the car ${Math.hypot(P.x - mid[0], P.z - mid[1]).toFixed(2)} m off its stall's middle (stall ${AZ.home.stall + 1} of ${cp.stalls} from the alley: GUESSED), the posts ${(sw / 2 - 0.08 - 0.91).toFixed(2)} m from its sides; he ${inside(HS.slab, P.eye) ? 'on' : 'OFF'} the slab`);
     const rc = routes.find(r => r.id === 'att-anza-1c'), near = [...AZ.park.row, ...AZ.park.trees.map(t => t.slice(1))].filter(([x, z]) => Math.hypot(x - rc.park.x, z - rc.park.z) < 15).length;
-    ok('home: at Emerald the car stands under the trees along the church\'s lawn', near >= 4, `${near} trees within 15 m of it`); }
+    // (w25: the row has the five pepper trees of Street View 12/2020 and 7/2022, 8 to 18 m apart; the rule asked for four within 15 m of the car, written when the row was guessed at six, every 7 m)
+    const over = AZ.park.row.filter(([x, z, h, r]) => Math.hypot(x - rc.park.x, z - rc.park.z) < r + 2.4).length;
+    ok('home: at Emerald the car stands under the trees along the church\'s lawn: a crown of the row over it, and more of them within 15 m', over >= 1 && near >= 3, `${over} over it, ${near} trees within 15 m of it`); }
   ok('the kerbs close up: a round corner begins where a walk\'s kerb ends', corners.length > 800 && met >= 0.97 * corners.length, `${met} of ${corners.length} corner ends meet a kerb's end (the others: a side with no kerb of its own)`);
   // no parked car stands in the car's way: none with its middle within 2.2 m of the path's (a car and a half's width)
   // where the path is on the ground (on a bridge it passes over the streets' parked cars, not by them)

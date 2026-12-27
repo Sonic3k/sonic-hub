@@ -665,29 +665,32 @@ export function makeBuilder() {
     KIND = 10;
     for (const d of t.d || []) { const h = d[0] / 100 + Y.street + 0.012; for (let q = 1; q + 1 < d.length; q += 2) conc.box(d[q] / 10, d[q + 1] / 10, 0, 0.42, 0.42, h, h + 0.9, CUSH); }
     /* their piers: one column with a hammerhead under a track or a narrow deck, two under a wide one */
+    const deepFoot = new Map(); for (let k = 0; k + 1 < (t.qd || []).length; k += 2) deepFoot.set(t.qd[k], t.qd[k + 1] / 10);   // (a bent whose foot stands in a cut's slope: down to the cut's floor — world.py ground_with_cuts)
+    let qIndex = 0;
     for (const q of t.q || []) {
+      const dn = deepFoot.get(qIndex++) || 0;
       const x = q[0] / 10, z = q[1] / 10, ang = q[2] * Math.PI / 180, h = q[3] / 10, depth = q[4] === 0 ? 1.7 : 1.3;
       if (q[4] === 2) {                                                             // under a freeway's deck: round columns (squared here), a cap across them
         const w = q[5] / 10, c = q[6] / 10, sx = Math.sin(ang), cz = Math.cos(ang), top = h - 1.6;
         if (q.length > 7) {                                                         // (columns moved across to free ground: world.py's bent; the cap spans them and the deck's middle 60 %)
           const O = q.slice(7).map(v => v / 10), a = Math.min(c - w * 0.4, Math.min(...O) - 0.8), b = Math.max(c + w * 0.4, Math.max(...O) + 0.8);   // (box sizes are halves)
-          for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.8, 0.8, Y.base, top - 1.3, CONC.pier);
+          for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.8, 0.8, Y.base - dn, top - 1.3, CONC.pier);
           conc.box(x - sx * (a + b) / 2, z + cz * (a + b) / 2, ang, 0.9, (b - a) / 2, top - 1.3, top, CONC.pier);
           continue;
         }
         const m = w <= 11 ? 1 : w <= 24 ? 2 : 3;
-        for (let k = 0; k < m; k++) { const o = c + (m === 1 ? 0 : (k / (m - 1) - 0.5) * w * 0.62); conc.box(x - sx * o, z + cz * o, ang, 0.8, 0.8, Y.base, top - (m > 1 ? 1.3 : 1.0), CONC.pier); }
+        for (let k = 0; k < m; k++) { const o = c + (m === 1 ? 0 : (k / (m - 1) - 0.5) * w * 0.62); conc.box(x - sx * o, z + cz * o, ang, 0.8, 0.8, Y.base - dn, top - (m > 1 ? 1.3 : 1.0), CONC.pier); }
         conc.box(x - sx * c, z + cz * c, ang, 0.9, m > 1 ? w * 0.4 : 1.5, top - (m > 1 ? 1.3 : 1.0), top, CONC.pier);
         continue;
       }
       if (q[4] === 0 && q.length > 5) {                                            // (a rail's bent with its column moved, or a straddle bent: world.py's bent_at)
         const O = q.slice(5).map(v => v / 10), sx = Math.sin(ang), cz = Math.cos(ang), a = Math.min(-2.2, Math.min(...O) - 0.85), b = Math.max(2.2, Math.max(...O) + 0.85), top = h - depth;
-        for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.85, 0.7, Y.base, top - 1.0, CONC.pier);
+        for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.85, 0.7, Y.base - dn, top - 1.0, CONC.pier);
         conc.box(x - sx * (a + b) / 2, z + cz * (a + b) / 2, ang, 0.9, (b - a) / 2, top - 1.0, top, CONC.pier);
         continue;
       }
-      if (q[4] !== 1) { conc.box(x, z, ang, 0.85, 0.7, 0, h - depth - 0.9, CONC.pier); conc.box(x, z, ang, 0.9, 2.2, h - depth - 0.9, h - depth, CONC.pier); }
-      else for (const s of [-1, 1]) conc.box(x - Math.sin(ang) * s * 4.2, z + Math.cos(ang) * s * 4.2, ang, 0.8, 0.8, 0, h - depth, CONC.pier);
+      if (q[4] !== 1) { conc.box(x, z, ang, 0.85, 0.7, -dn, h - depth - 0.9, CONC.pier); conc.box(x, z, ang, 0.9, 2.2, h - depth - 0.9, h - depth, CONC.pier); }
+      else for (const s of [-1, 1]) conc.box(x - Math.sin(ang) * s * 4.2, z + Math.cos(ang) * s * 4.2, ang, 0.8, 0.8, -dn, h - depth, CONC.pier);
     }
 
 

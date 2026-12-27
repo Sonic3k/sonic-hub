@@ -67,6 +67,7 @@ LEAD_MIN, LEAD_RATE = 30.0, 20.0                       # (round 7, oneway) a lan
 NOSE_W = 0.6                                           # (round 7, oneway) a median's nose beside a left-turn pocket cut into it, at the least (2 ft: from memory, not read — Caltrans HDM 405.2 / Standard Plans; GUESSED)
 TAPER = 12.0                                           # either side of the point where a street's width changes
 EASE = 24.0                                            # … and of the point where its centre line moves sideways (a turn lane beginning: 1 in 28)
+TWO_LEAD_MAX, TWO_LEAD_MIN = 2.4, 16.0                  # (w25) the same on a two-way street: the most a line is led across at a joint, the shortest stretch it takes on either side (GUESSED)
 LINE_W = 0.11                                          # a painted line's width (11 cm, as the marks are drawn): a line within it of another lies on it
 STUB = 8.0                                             # the shortest piece of median left between a crosswalk's gap and the next opening
 NOSE = 1.5                                             # how far a median's nose runs from its tip to its full width
@@ -122,6 +123,69 @@ def parks(tg, cls, prof, oneway):
     if oneway or cls not in QUIET + ('tertiary',) or [d for d, _ in prof] != ['b', 'f'] or any(t for _, t in prof): return False
     said = ' '.join(tg.get(k, '') for k in ('parking:both', 'parking:left', 'parking:right', 'parking:lane:both', 'parking:lane:left', 'parking:lane:right'))
     return 'no' not in said and 'separate' not in said
+
+def fit_lanes(prof, w, lines, cars=None):
+    """(w25) a two-way street's strips from kerb to kerb, each way they could be: {'qbbcffp': (the strips, their widths or None, (a line painted beside the strip at the left kerb?, at the right?), what it costs)}. prof: its lanes as the map has them. lines: the lines that were READ on it (kerbs.py: kind 'y'
+    or 'w', how far right of the middle, how much it stands out); cars: (metres looked at, cars standing along the left kerb, along the right one). The map says how many lanes; the lines, the width and the cars say what it does not: whether
+    there is a middle lane, or a row of parked cars, and how wide each strip is. Each way the strips could be (the map's lanes; with a middle lane between two yellow lines; with cars parked along one kerb or both) is laid on the lines as
+    well as it goes, in their order: a boundary between strips on a line of its kind, or on none and then midway; what is left over on either side costs, and so does a strip too narrow or too wide for what it is, a row for cars where
+    none stand, none where they do. Where too little was read the width alone and the cars decide (its widths None: they share what there is)"""
+    L = sorted((float(x), k, float(g), float(ye)) for k, x, g, ye in lines if abs(x) < w / 2 - 1.0)
+    if not any(k == 'y' for _, k, _, _ in L) and sum(1 for _, k, _, _ in L if k == 'w') < 2: L = []
+    base = [(d, set(t)) for d, t in prof if d not in 'pq']; dirs = [d for d, _ in base]
+    if 'b' not in dirs or 'f' not in dirs: return {}
+    n = max(i for i, d in enumerate(dirs) if d == 'b') + 1; pocket = 'left' in base[n - 1][1] or (n < len(base) and base[n][0] == 'f' and 'left' in base[n][1]); V = [(base, 0.0)]
+    if 'c' not in dirs and not pocket: V.append((base[:n] + [('c', set())] + base[n:], 0.2))
+    if 'c' in dirs: V.append(([q for q in base if q[0] != 'c'], 0.45))               # (an odd number of lanes, taken for a middle one)
+    def stand(side, row):                                                          # (what the cars seen along a kerb say of a row for them there)
+        if not cars or cars[0] < 60: return 0.0
+        v = 100.0 * cars[1 + side] / cars[0]; return max(0.0, 1 - v) * (0.8 if len(base) >= 4 else 0.4) * (0.15 if any(1.9 <= w / 2 + (x if side == 0 else -x) <= 3.9 for x, *_ in L) else 1.0) if row else min(1.2, 0.6 * v)   # (a line that far in from the kerb: a strip is there, cars or not — a shoulder, a cycle lane)
+    Q, P_ = ('q', set()), ('p', set()); V = [(a + v + z, c + k + stand(0, bool(a)) + stand(1, bool(z))) for v, c in V for a, z, k in (([], [], 0.0), ([Q], [P_], 0.1), ([Q], [], 0.3), ([], [P_], 0.3))]
+    def kind(a, c): return 'w' if a in 'pq' or c in 'pq' else 'y' if a != c else 'w'   # (yellow between the two directions, and on either side of a middle lane)
+    def wide(d, x, edge):                                                          # what a strip x wide costs, being what it is (edge: it has the gutter in it)
+        lo, hi = ((2.1, 3.4) if d in 'pq' else (1.8, 4.6) if d == 'c' else (3.0, 5.3) if edge else (2.7, 4.6)); return 0.0 if lo <= x <= hi else min(3.0, (lo - x) * 2.5 if x < lo else (x - hi) * 0.7)
+    out = {}
+    for P, c0 in V:
+        m = len(P); sig = ''.join(d for d, _ in P); k = sum(1 for d in sig if d in 'pq'); lw = (w - 1.2 - 2.4 * k) / max(1, m - k)
+        if not L: out[sig] = (P, None, (False, False), round(c0 + sum((3.0 - lw) * 2.5 if lw < 3.0 else max(0.0, lw - 3.75) * 0.6 for d in sig if d not in 'pq'), 2)); continue
+        K = [None] + [kind(P[i - 1][0], P[i][0]) for i in range(1, m)] + [None]; weak = [P[i - 1][0] == 'q' or P[i][0] == 'p' for i in range(1, m)]; pts = [(-w / 2, None, 0.0, 0.0)] + L + [(w / 2, None, 0.0, 0.0)]; N = len(pts)
+        left_ = [0.0]                                                              # what the lines passed over cost, summed
+        for x, k, g, ye in L: left_.append(left_[-1] + (1.0 if k == 'y' else 0.5) * min(1.0, g / 7.0))
+        def span(j0, j1, x0, x1):                                                  # the strips j0 … j1 − 1 between x0 and x1, no line on what parts them: a row of cars its 2.6 m, the lanes the rest
+            D = [d for d, _ in P[j0:j1]]; k = sum(1 for d in D if d in 'pq'); r = (x1 - x0) - 2.6 * k
+            if k == len(D): W_ = [(x1 - x0) / len(D)] * len(D)
+            else: W_ = [2.6 if d in 'pq' else r / (len(D) - k) for d in D]
+            return W_, sum(wide(d, v, j0 + i == 0 or j0 + i == m - 1) for i, (d, v) in enumerate(zip(D, W_))) + sum(0.1 if weak[j - 1] else 0.9 if K[j] == 'y' else 0.5 for j in range(j0 + 1, j1))
+        T = {(0, 0): (c0, None, [])}
+        for j in range(1, m + 1):
+            for i in ([N - 1] if j == m else range(1, N - 1)):
+                b_ = None
+                for (j0, i0), (c, _, _) in list(T.items()):
+                    if j0 >= j or i0 >= i or pts[i][0] - pts[i0][0] < 1.6 * (j - j0): continue
+                    W_, cw = span(j0, j, pts[i0][0], pts[i][0]); t = c + cw + left_[min(i - 1, len(L))] - left_[min(i0, len(L))] + (0.0 if j == m or pts[i][1] == K[j] else 0.35 if weak[j - 1] else 0.9 - 0.8 * pts[i][3] if pts[i][1] == 'w' else 0.9)
+                    if b_ is None or t < b_[0]: b_ = (t, (j0, i0), W_)
+                if b_: T[(j, i)] = b_
+        e = T.get((m, N - 1))
+        if e is None: continue
+        ws, at_, on_ = [], (m, N - 1), set()
+        while at_ != (0, 0): ws = T[at_][2] + ws; on_.add(at_[0]); at_ = T[at_][1]
+        out[sig] = (P, [round(v, 2) for v in ws], (P[0][0] == 'q' and 1 in on_, P[-1][0] == 'p' and m - 1 in on_), round(e[0], 2))   # (a line on what parts the lanes from the strip at the kerb: it is painted there)
+    return out
+
+def one_way_along(S, near=600.0, most=1.8):
+    """(w25) the strips of one street are the same along it but where the map or the width changes: what each of its ways could be (S: [(way, its middle, its length, its width, its lanes as the map has them, fit_lanes' {…})]) is weighed
+    with what the ways near it could be, of the same lanes and within 2 m of its width → {way: (the strips, their widths on the lines it has, or None where they share what there is, the lines beside the strips at its kerbs)}"""
+    out = {}
+    for w, c, L, wd, base, F in S:
+        if not F: continue
+        T = collections.Counter()
+        for w2, c2, L2, wd2, base2, F2 in S:
+            d = math.hypot(c2[0] - c[0], c2[1] - c[1])
+            if not F2 or base2 != base or abs(wd2 - wd) > 2.0 or d > near: continue
+            lo = min(v[3] for v in F2.values()); k = min(L2, 200.0) * (1 - 0.7 * d / near) * (2.0 if w2 == w else 1.0) * (1.0 if any(v[1] for v in F2.values()) else 0.5)
+            for sig in F: T[sig] += k * min(2.5, F2[sig][3] - lo if sig in F2 else 2.5)
+        sig = min(sorted(F), key=lambda q: T[q]); P, ws, mk, cost = F[sig]; out[w] = (P, ws, mk) if ws and cost <= most + 0.4 * (sig != min(F, key=lambda q: F[q][3])) else (P, None, (False, False))
+    return out
 
 def lane_edges(r):
     """the edges of a road's lanes: metres to the right of its line, from the left kerb's lane to the right kerb's
@@ -1683,6 +1747,22 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         if not th: return None
         if LEAD_FROM == 'left': return (e[idx[lp]] + q.get('sh', 0.0), -(e[idx[lp + th - 1] + 1] - e[idx[lp]]) / th)   # (round 8, lines2: counted from the median — the left edge of its leftmost through lane; the width negative so that the one formula below counts rightward)
         return (e[idx[lp + th - 1] + 1] + q.get('sh', 0.0), (e[idx[lp + th - 1] + 1] - e[idx[lp]]) / th)
+    def twin(r, off, o, sgn):
+        """(w25) the line of the next way o of a two-way street that goes on from the line `off` of way r (sgn: −1 where o is drawn the other way round) → its place in o's own frame, or None. Counted from the kerbs in: the outermost lane's
+        line goes on into the outermost lane's; where both have as many lanes, line for line"""
+        er, eo = lane_edges(r), lane_edges(o); Pr, Po = [d for d, _ in r['prof']], [d for d, _ in o['prof']]
+        if sgn < 0: eo = [-v for v in reversed(eo)]; Po = [{'b': 'f', 'f': 'b', 'q': 'p', 'p': 'q'}.get(d, d) for d in reversed(Po)]
+        i = min(range(1, len(Pr)), key=lambda k: abs(er[k] - off), default=None)
+        if i is None or abs(er[i] - off) > 0.3: return None
+        a, b = Pr[i - 1], Pr[i]
+        if a == 'q' or b == 'p': k = 1 if a == 'q' else len(Po) - 1; return sgn * (eo[k] + off - er[i]) if (Po[0] == 'q' if a == 'q' else Po[-1] == 'p') else None
+        lr, lo = int(Pr[0] == 'q'), int(Po[0] == 'q'); nr, no = len(Pr) - lr - int(Pr[-1] == 'p'), len(Po) - lo - int(Po[-1] == 'p'); j = i - lr
+        if nr != no:
+            if a in 'bs' and b in 'bs': pass
+            elif a in 'fs' and b in 'fs': j = no - (nr - j)
+            else: return None
+            if not 0 < j < no or (Po[lo + j - 1] in 'fp' if a in 'bs' else Po[lo + j] in 'bq'): return None
+        return sgn * (eo[lo + j] + off - er[i])
     def paint(ty, wcm, r, d0, d1, off, role='', beside=None, kerb=0):
         """beside: the offset of the solid line a middle lane's broken line runs inside of. Where the lane closes into a
         double line (led) the two converge; the broken line ends where it would lie within a line's width (LINE_W) of
@@ -1713,6 +1793,17 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     if 0.02 < abs(full) <= SEEN_LEAD_MAX: dsh[e] = full; tl[e] = min(L_, r['tap'][e] if r['tz'][e] else max(LEAD_MIN, 20.0 * abs(full)))
                     continue
                 if 0.02 < abs(full) <= LEAD_MAX: dsh[e] = full / 2; tl[e] = min(L_, max(LEAD_MIN, LEAD_RATE * abs(full) / 2))
+            zs += [z for z, e in (((0.0, tl[0]), 0), ((L_ - tl[1], L_), 1)) if dsh[e] and z[0] < d1 and z[1] > d0]
+        elif not r['oneway'] and r['cls'] not in QUIET and r['cls'] not in NOKERB and not kerb:
+            # (w25) a two-way street whose lanes lie elsewhere on the next way — each way's strips where they were read on it, to a quarter of a metre, a pocket opening —: each line leads across to the line it goes on as, half on either side of the joint
+            for e in (0, 1):
+                if r['onr'][e] is None: continue
+                o, e2 = roads[r['onr'][e][0]], r['onr'][e][1]
+                if o['oneway'] or o['bridge'] or o['cls'] in QUIET: continue
+                sgn = 1 if e != e2 else -1; w_ = twin(r, off, o, sgn)
+                if w_ is None: continue
+                full = sgn * led(o, 0.0 if e2 == 0 else o['cl'][-1], w_) - led(r, 0.0 if e == 0 else L_, off)
+                if 0.02 < abs(full) <= TWO_LEAD_MAX: dsh[e] = full / 2; tl[e] = min(L_, max(TWO_LEAD_MIN, LEAD_RATE * abs(full) / 2))
             zs += [z for z, e in (((0.0, tl[0]), 0), ((L_ - tl[1], L_), 1)) if dsh[e] and z[0] < d1 and z[1] > d0]
         elif ONEWAY and r['oneway'] and kerb == -1 and INSET_LEAD:
             # (round 8, lines2) a left edge line where the next way of the roadway has its median standing further in
@@ -1832,6 +1923,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             r['drive_open'] = [(a, b) for a, b in aprons.get((ri, -1), ())]
             r['open'] = op + r['drive_open']
         taper = [(0.0, r['tap'][0])] * (abs(r['hwe'][0] - r['hw']) > 0.2) + [(L - r['tap'][1], L)] * (abs(r['hwe'][1] - r['hw']) > 0.2)
+        if not r['oneway'] and r['cls'] not in QUIET and r['cls'] not in NOKERB: taper = [z for z, e in zip([(0.0, r['tap'][0]), (L - r['tap'][1], L)], (0, 1)) if z in taper and not (r['onr'][e] is not None and not roads[r['onr'][e][0]]['oneway'] and roads[r['onr'][e][0]]['cls'] not in QUIET)]   # (w25: each line leads across to the next way's: paint)
         if ONEWAY and r['oneway']:                                                 # (round 7, oneway) a one-way roadway laid off its line keeps its through lanes in their places past a pocket's taper and up to a crossing: its lines are not cut there
             laid = lambda e: r['sh'] or (r['onr'][e] is not None and roads[r['onr'][e][0]].get('sh'))
             taper = [z for z, e in zip([(0.0, r['tap'][0]), (L - r['tap'][1], L)], (0, 1)) if z in taper and not laid(e)]
@@ -1870,7 +1962,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         if not quiet and r['cls'] != 'motorway_link':
             for i in range(1, N):
                 x = e[i]; a, b = P[i - 1], P[i]; da, db = a[0], b[0]
-                if da in 'pq' or db in 'pq': continue                              # beside the strip where cars park: no line
+                if da in 'pq' or db in 'pq':                                       # beside the strip where cars park: no line, but where one was seen (w25: solid white — a cycle lane's or a shoulder's edge)
+                    if (r.get('edged') or (False, False))[0 if da in 'pq' else 1]:
+                        for c0, c1 in keep(L, cutM + taper, 2.0): paint(WHT, 15, r, c0, c1, x, 'edge')
+                        audit['lines seen beside the strip at the kerb m'] += round(L, 1)
+                    continue
                 turner = lambda l: bool(l[1]) and 'through' not in l[1]
                 if da == db == 'm' or da == db == 's': continue                    # (inside a painted median or shoulder)
                 if 's' in (da, db):                                                # a shoulder where the stretch has a lane to turn right: the edge line, solid white (3B.06 ¶04)
