@@ -236,7 +236,7 @@ From Đội Cấn down ngõ 210 to THCS Thống Nhất, on by ngách 210/41 to a
 | `ngach-294-2.txt`, `ngach-294-2-b.txt` | ngách 294/2 Kim Mã: from the bridge to the embassy's corner, and along its west wall | 0–84, 0–74 |
 | `ngo-294.txt` | ngõ 294 before the embassy's gate, from the old fig to Kim Mã | 4–118 |
 | `muong-ke-khe.txt`, `muong-ke-khe-b.txt` | mương Kẻ Khế, the canal, east of the bridge and west of it | 0–184, 0–135 |
-| `muong-ngoc-ha.txt` | mương Ngọc Hà, which came down along the school's west wall into the other: open until the air of 19/6/2012, a street on that of 28/7/2017 | 0–166, north to south |
+| `muong-ngoc-ha.txt` | the canal that came down along the school's west wall into the other (what it was called is not certain: the papers have Ngọc Hà as another name of Kẻ Khế too): open until the air of 19/6/2012, a street on that of 28/7/2017 | 0–166, north to south |
 
 The school itself with its ground, and the embassy's gate, are buildings of their own: `../../thong-nhat/README.md`.
 
@@ -244,7 +244,7 @@ The school itself with its ground, and the embassy's gate, are buildings of thei
 |---|---|
 | how wide the lanes are, which wall, door and balcony is where | read off all-round pictures of 9 and 10/2018 (two of 6/2019 and 6/2024), three to five to a lane, against the map's outlines: ± 0.5 m near a picture, ± 1.5 m between two |
 | the canals: where, how wide | how dark the ground is across them on the air of 30/3/2000 and 5/11/2002, every eight metres; west of the bridge also of 9/2/2010 and 3/11/2013: ± 1 to 2 m. The bridge and its parapets: 10/2018 |
-| the canals' names, that Kẻ Khế lay open until 2025, black water between sheds of rusted sheet under big trees | the papers (VietNamNet 3/2025, GiadinhNet 4/5/2011) |
+| the name Kẻ Khế, that it lay open until 2025, black water between sheds of rusted sheet under big trees | the papers (VietNamNet 3/2025, GiadinhNet 4/5/2011) |
 | what stood in 2000 to 2005 | roofs, storeys by their shade, and the works' long tiled shed in the first bend: from the air. **Every front of those years is guessed**: the later one with a storey less, shutters of wood, no panels of print |
 | the bridge in 2000 to 2005 | one of that width is on the air pictures; how it looked is taken from 2018 |
 | the dealer in old iron and his patched shed at the bridge | seen 10/2018; since 2009 here, a guess |

@@ -1,4 +1,4 @@
-# Mương Ngọc Hà along the school's western wall, open until the pictures from the air of 19/6/2012 and covered on that of 28/7/2017: a street since (Ngõ 218 Đội Cấn on the map). s runs from north to south; left is east, the school (its wall from s 61 to 118), right west
+# The canal along the school's western wall (Mương Ngọc Hà here; its name is not certain), open until the pictures from the air of 19/6/2012 and covered on that of 28/7/2017: a street since (Ngõ 218 Đội Cấn on the map). s runs from north to south; left is east, the school (its wall from s 61 to 118), right west
 # Measured on the air pictures of 2000 to 2012: water some six metres wide close along the school's wall, small houses with their backs to it on the west bank. The year it was covered is guessed (2014 here); so is how the houses' backs looked, and their fronts to the street since then.
 lay void 8:-6.4:3.4 189:-6.4:3.4
 lay -2013 water 8:-6.1:-.5 60:-6.1:-.5 166:-6.2:-.6 189:-6.2:-.6
