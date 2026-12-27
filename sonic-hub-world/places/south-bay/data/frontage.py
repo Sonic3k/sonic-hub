@@ -728,6 +728,7 @@ class Frontage:
             if q['kind'] == 'street light':                                       # (run 5: a tall steel street light where seen — the tiles' own kind, `p` 2, its arm towards `facing`)
                 t.setdefault('p', []).append([2, int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q.get('facing', 0)))]); A['small things a row stands: street light · map'] += 1; continue
             t.setdefault('sk', []).append([THING_KIND[q['kind']], int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q.get('facing', 0))), int(round(q.get('h', 0) * 100)), int(round(q.get('w', 0) * 100)), '|'.join(plain_text(l_) for l_ in q.get('text', '').split('|')) if q.get('text') else '', THING_COL.index(q.get('colour'))])
+            if q['kind'] == 'pole sign' and q.get('bh'): t['sk'][-1] += [int(round(q['bh'] * 100)), q.get('hex', ''), q.get('ink', '')]   # (w28: its board's height, its ground's and its letters' colour, where they were seen)
             A['small things a row stands: %s · map' % q['kind']] += 1
         # barriers: walls, fences, hedges — in pieces of 4 m; a piece on a roadway, a deck or a walk is left out
         BK = {'wall': 0, 'retaining_wall': 0, 'fence': 1, 'hedge': 4}

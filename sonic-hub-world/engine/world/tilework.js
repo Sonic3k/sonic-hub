@@ -438,6 +438,7 @@ export function makeBuilder() {
        where it is up (a point's bits 0, 1: unless another deck joins there); under a bridge its fascia and soffit, under
        fill the retaining walls down to the ground. Heights are GUESSED (data/heights.py). */
     const noLanes = new Set(); { const q = t.fn || []; for (let k = 0; k + 1 < q.length; k += 2) noLanes.add(q[k] * 100000 + q[k + 1]); }   // (paint: segments whose lane lines lie on another road's lanes — a ramp's)
+    const opening = new Set(); { const q = t.fo || []; for (let k = 0; k + 2 < q.length; k += 3) for (let i = q[k + 1]; i < q[k + 2]; i++) opening.add(q[k] * 100000 + i); }   // (where one goes in and out of a carpool lane: data/freeway.json `openings`)
     let fIndex = 0; const carpool = new Set(t.fh || []), noise = new Map(), steel = new Map();
     { const q = t.sw || []; for (let k = 0; k + 5 < q.length; k += 6) for (let i = q[k + 1]; i < q[k + 2]; i++) noise.set(q[k] * 100000 + i * 4 + q[k + 3], [q[k + 4] / 10, q[k + 5]]); }   // (data/roadside.py: a wall against the noise on a deck's barrier, by its deck, segment and side: how high over the road, which blocks)
     { const q = t.gr || []; for (let k = 0; k + 3 < q.length; k += 4) for (let i = q[k + 1]; i < q[k + 2]; i++) steel.set(q[k] * 100000 + i * 4 + (q[k + 3] & 3), q[k + 3] >> 2); }                                  // (… and where a bank has a guardrail of steel along its shoulder, not a barrier of concrete; its side + 4: nothing but a dike of asphalt)
@@ -452,7 +453,7 @@ export function makeBuilder() {
       const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
       for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0); F[i] = f[9 + 4 * i] & 255; WL[i] = wl - ((f[9 + 4 * i] >> 8) & 255) / 10; WR[i] = wr - ((f[9 + 4 * i] >> 16) & 255) / 10; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
       for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), l = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1; RX[i] = -(Z[b] - Z[a]) / l; RZ[i] = (X[b] - X[a]) / l; }
-      const tw = kind < 2 ? lanes * 3.66 : wl + wr - 4.2, at = (i, o) => [X[i] + RX[i] * o, Z[i] + RZ[i] * o];   // o: metres to the right of the line
+      const LW = f[1] >> 8 ? (f[1] >> 8) / 100 : 3.66, tw = kind < 2 ? lanes * LW : wl + wr - 4.2, at = (i, o) => [X[i] + RX[i] * o, Z[i] + RZ[i] * o];   // o: metres to the right of the line
       const quad = (A, p0, p1, p2, p3, nx, ny, nz, c, uv) => {                    // (uv: u, v of p0 … p3)
         // its two triangles wound to face the way its normal says, whichever side of a deck it stands on (a parapet's
         // faces on the left were wound the right side's way: inside out, so not drawn from the side they face)
@@ -524,7 +525,7 @@ export function makeBuilder() {
         if (!hide) {                                                                 // the deck: u along (a joint every 15 ft), v across (a joint between lanes)
           // (freeway, round 7) in three strips: the left shoulder, the lanes, the right shoulder — the lanes concrete (or
           // asphalt where the map says: f[1] bit 1), the shoulders dark asphalt (SEEN.md D, F; data/freeway.json)
-          const u0 = S[i] / 4.57, u1 = S[j] / 4.57, V = o => (o + tw / 2) / 3.66;
+          const u0 = S[i] / 4.57, u1 = S[j] / 4.57, V = o => (o + tw / 2) / LW;
           // (B1) a deck's surface reaches 1 cm past its two ends: cut at a tile's edge, each half finds its end's direction from its own rounded
           // numbers, and 9 m out from the middle the two ends lay 0.04–0.17 mm apart — a crack right across I-405, and a wheel's ray fell through it
           const past = (k, o) => { const q = at(k, o), e = k === 0 ? -0.01 : k === n - 1 ? 0.01 : 0; return [q[0] + RZ[k] * e, q[1] - RX[k] * e]; };
@@ -544,6 +545,9 @@ export function makeBuilder() {
                 if (!((F[i] & F[j] & (k ? 2 : 1)) || ((f[9 + 4 * i] >> (28 + k)) & 1))) { if (k) strip(b0, b1, a0, a1, LANE); else strip(a0, a1, b0, b1, LANE); continue; }   // (no barrier on that side: another ramp comes in beside it)
                 const m0 = mid(a0, b0), m1 = mid(a1, b1); if (k) { strip(m0, m1, a0, a1, DUST[0]); strip(b0, b1, m0, m1, DUST[1]); } else { strip(a0, a1, m0, m1, DUST[0]); strip(m0, m1, b0, b1, DUST[1]); } }
               strip(li, lj, ri, rj, LANE);
+            } else if (f[1] & 16) {                                                      // (its first lane lies on the old median: asphalt from the barrier to 2.3 m past its yellow line, then the lanes' concrete, and past the last lane's line its gutter, 0.7 m, before the shoulder's asphalt — data/freeway.json `mainlines`)
+              const mi = Math.min(ri, li + 2.3), mj = Math.min(rj, lj + 2.3), gi = Math.min(WR[i], ri + (shR === SHOULDER ? 0.7 : 0)), gj = Math.min(WR[j], rj + (shR === SHOULDER ? 0.7 : 0));
+              strip(-WL[i], -WL[j], mi, mj, CONC.asph); strip(mi, mj, gi, gj, LANE); strip(gi, gj, WR[i], WR[j], shR);
             } else { strip(-WL[i], -WL[j], li, lj, shL); strip(li, lj, ri, rj, LANE); strip(ri, rj, WR[i], WR[j], shR); }
           } else strip(-WL[i], -WL[j], WR[i], WR[j], CONC.fwy);
           // its lines: the left edge yellow, the right edge white, white 12 ft in every 48 between the lanes (a street's bridge: white edges only)
@@ -552,17 +556,17 @@ export function makeBuilder() {
             quad(marks, L(A, B, ta), L(A, B, tb), L(D, C, tb), L(D, C, ta), 0, 1, 0, c); };
           // (a ramp's edge line only on a side that is not open to another deck: where two ramps run together and merge,
           // one's edge line crossed the other's lane)
-          // (the edge lines at the lanes' edges — drawn in where a lane tapers —; the lane lines 3.66 m apart, where they are: a
+          // (the edge lines at the lanes' edges — drawn in where a lane tapers —; the lane lines a lane apart (LW: 12 ft, or as the deck's flags say above bit 8, cm), where they are: a
           // lane that tapers is the one that ends, the others keep their width. A street's bridge: its edges as before)
           const el = kind < 2 ? [-tw / 2 + LL[i], -tw / 2 + LL[j]] : [-tw / 2 + di, -tw / 2 + dj], er = kind < 2 ? [tw / 2 - LR[i], tw / 2 - LR[j]] : [tw / 2 - ei, tw / 2 - ej];
           if ((kind !== 1 || ((F[i] & 1) && (F[j] & 1)) || ((f[9 + 4 * i] >> 28) & 1)) && !((NOE[i] | NOE[j]) & 1))   /* (xsec5: a ramp's edge line also where a rail stands on its outer edge — RAIL_L, bit 28; paint.py page_lines the same) */ line(el[0], 0.15, kind < 2 ? PAINT.yellow : PAINT.white, S[i], S[j], el[1]);
           if ((kind !== 1 || ((F[i] & 2) && (F[j] & 2)) || ((f[9 + 4 * i] >> 29) & 1)) && !((NOE[i] | NOE[j]) & 2)) line(er[0], 0.15, PAINT.white, S[i], S[j], er[1]);
           for (let k = 1; k < lanes && !noLanes.has(fi_ * 100000 + i); k++) {
-            const o = -tw / 2 + k * 3.66;
+            const o = -tw / 2 + k * LW;
             if (o < Math.max(el[0], el[1]) + 0.3 || o > Math.min(er[0], er[1]) - 0.3) continue;
             if (k === 1 && kind === 1 && carpool.has(fi_)) { line(o, 0.2, PAINT.white, S[i], S[j], o); continue; }   // (a ramp's carpool lane, past its meter: one solid line, 8 in — Street View 9/2022 on the ramp from Hawthorne Blvd to I-405 north)
-            if (k === 1 && carpool.has(fi_)) { line(o - 0.25, 0.3, PAINT.white, S[i], S[j], o - 0.25); line(o + 0.25, 0.3, PAINT.white, S[i], S[j], o + 0.25); continue; }   // (paint, D: the carpool lane's buffer, a double wide solid white line — data/paint.py)
-            for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, 0.12, PAINT.white, a, b, o); }
+            if (k === 1 && carpool.has(fi_) && !opening.has(fi_ * 100000 + i)) { line(o - 0.25, 0.3, PAINT.white, S[i], S[j], o - 0.25); line(o + 0.25, 0.3, PAINT.white, S[i], S[j], o + 0.25); continue; }   // (paint, D: the carpool lane's buffer, a double wide solid white line — data/paint.py)
+            for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, k === 1 && carpool.has(fi_) ? 0.2 : 0.12, PAINT.white, a, b, o); }
           }
           // a paved median's concrete barrier (bit 31: this deck's left edge is its middle; each direction draws its own half,
           // 0.3 m wide and 0.81 m high, its face sloped as a Type 60's — data/freeway.json, GUESSED)
@@ -1552,8 +1556,8 @@ export function makeBuilder() {
         }
       }
       else if (k === 7) {                                                             // (run 5) a pole sign: a pale board on a pole, its name on both faces
-        metal.box(x, z, side, 0.1, 0.1, 0, h, METAL.post); const bh = 1.4, BC = C || SKCOL[5];
-        conc.box(x, z, side, w / 2, 0.12, h - bh, h, BC); for (const sd of [1, -1]) { const lines_ = txt.split('|'); lines_.forEach((tl, i) => letters(tl, [x + fx * 0.13 * sd, z + fz * 0.13 * sd], [fx * sd, fz * sd], h - bh * (i + 0.5) / lines_.length, Math.min(0.5, bh * 0.6 / lines_.length), w - 0.3, LETTER_DARK)); }
+        const bh = q[8] ? q[8] / 100 : 1.4, BC = q[9] ? hex(q[9]) : C || SKCOL[5], ink = q[10] ? hex(q[10]) : LETTER_DARK; if (h - bh > 0.1) metal.box(x, z, side, 0.1, 0.1, 0, h - bh, METAL.post);   // (its board as high and in the colours it was seen in, where its row says)
+        conc.box(x, z, side, w / 2, 0.12, Math.max(0, h - bh), h, BC); for (const sd of [1, -1]) { const lines_ = txt.split('|'); lines_.forEach((tl, i) => letters(tl, [x + fx * 0.13 * sd, z + fz * 0.13 * sd], [fx * sd, fz * sd], h - bh * (i + 0.5) / lines_.length, Math.min(q[8] ? 0.9 : 0.5, bh * 0.6 / lines_.length), w - 0.3, ink)); }
       }
       else if (k === 5) {                                                             // a name board on two posts: its plain colour, plain letters (one face, the street's; the back plain)
         const bh = Math.min(0.9, h * 0.55), y0 = h - bh, BC = C || SKCOL[5], dark = (BC[0] + BC[1] + BC[2]) / 3 < 0.25, lc = dark ? LETTER_LIGHT : LETTER_DARK;

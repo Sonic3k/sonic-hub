@@ -21,6 +21,7 @@ import os, json, math, bisect, collections
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = json.load(open(os.path.join(HERE, 'freeway.json')))
 L = DATA['lane']['w']
+MAIN = DATA.get('mainlines', {}).get('rows', [])
 CAR = ('motorway', 'motorway_link', 'trunk_link')
 STEP = 5.0                                     # m: the median's field is worked out every this along a way
 NEAR = DATA['median_near']['w']; PAVED = DATA['median_paved_max']['w']; BARRIER = DATA['median_barrier']['w']
@@ -47,6 +48,22 @@ JOINS = []                                     # (a, b, keep, node, a third way 
 PAVING = {w: k for k, v in json.load(open(os.path.join(HERE, 'paving_read.json'))).items() if k != 'note' for w in v}
 
 
+def main_row(tg):
+    """(w28) the row of a freeway whose lanes were seen and measured (freeway.json `mainlines`), or None"""
+    if tg.get('highway') != 'motorway': return None
+    refs = set((tg.get('ref') or '').split(';')); return next((q for q in MAIN if q['ref'] in refs), None)
+
+
+def paved_max(r):
+    """how far apart the two directions' innermost lanes may lie and still share one paved median"""
+    refs = set((r['tg'].get('ref') or '').split(';')); return next((m['paved_max'] for m in DATA['median'] if m['ref'] in refs and 'paved_max' in m), PAVED)
+
+
+def lane_w(tg):
+    """how wide a road's lanes are where it is a freeway or a ramp: as measured (`mainlines`), else 12 ft"""
+    q = main_row(tg); return q['w'] if q else L
+
+
 def paved_with(r):
     """asphalt or concrete: as seen from the road (freeway.json `surface`), else as the aerial picture shows it (paving.py), else as the map says, else concrete"""
     w = re.split('[#~]', str(r['id']))[0]
@@ -58,9 +75,9 @@ def placement_pos(tg, n):
     p = tg.get('placement') or ''
     kind, _, k = p.partition(':')
     if not k.isdigit(): return None
-    k = int(k)
+    k = int(k); w = lane_w(tg)
     if not 1 <= k <= max(1, n) + 1: return None
-    return {'middle_of': (k - 0.5) * L, 'left_of': (k - 1) * L, 'right_of': k * L}.get(kind)
+    return {'middle_of': (k - 0.5) * w, 'left_of': (k - 1) * w, 'right_of': k * w}.get(kind)
 
 
 def _dir_at(r, end, d=30.0):
@@ -115,7 +132,7 @@ def plan(roads):
         k = max(int(x) for x in t if int(x) <= max(1, n)) if any(int(x) <= max(1, n) for x in t) else min(int(x) for x in t)
         return tuple(t[str(k)])
     for r in car:
-        n = r['lanes']; tw = n * L
+        n = r['lanes']; lw = lane_w(r['tg']); tw = n * lw
         if r['cls'] == 'motorway': kind, sh = 'motorway', table(SH['motorway'], n)
         else:
             a, b = reaches(r, False, {r['id']}), reaches(r, True, {r['id']})
@@ -125,7 +142,7 @@ def plan(roads):
         if wk:                                                                    # (a width between the barriers seen: the shoulders are what is left, 1 : 2)
             room = max(0.6, wk['w'] - tw); sh = (room / 3, 2 * room / 3); AUDIT['carriageways: width between barriers seen'] += 1
         pos = placement_pos(r['tg'], n)
-        r['xs'] = dict(tw=tw, kind=kind, shl=sh[0], shr=sh[1], c=None if pos is None else tw / 2 - pos, said=pos is not None,
+        r['xs'] = dict(tw=tw, lw=lw, kind=kind, shl=sh[0], shr=sh[1], c=None if pos is None else tw / 2 - pos, said=pos is not None,
                        surface=paved_with(r))
         AUDIT['carriageways'] += 1; AUDIT['carriageways: placement from the map'] += 1 if pos is not None else 0
         AUDIT['carriageways: ' + kind] += 1
@@ -340,7 +357,7 @@ def plan(roads):
                 # route keeps to the through lanes (world.py fwy_offsets: xs['skip']) and its S lies on the ramp's
                 # side-by-side stretch (the Inglewood Ave entrance north: 6 lanes for 29 m; the route came onto the 6th
                 # past the node and ran off the deck where it ends)
-                v = r.get('v') or 18.0; sl = (60.0 * (r['xs']['tw'] / 2 + L / 2) * v ** 3 / AUX_J) ** (1 / 3)
+                v = r.get('v') or 18.0; sl = (60.0 * (r['xs']['tw'] / 2 + q['xs']['lw'] / 2) * v ** 3 / AUX_J) ** (1 / 3)
                 up_, dn_ = [q2 for q2 in ins[n] if q2['cls'] == 'motorway'], [q2 for q2 in outs[n] if q2['cls'] == 'motorway']
                 mine_, other_ = (dn_, up_) if e == 1 else (up_, dn_)
                 qside = max(other_, key=lambda q2: q2['xs']['tw']) if other_ else None   # (xsec3: the freeway way the ramp's lanes run beside)
@@ -531,7 +548,7 @@ def plan(roads):
             g = dist - (r['xs']['tw'] / 2 - shift_at(r, d)) - (q['xs']['tw'] / 2 - shift_at(q, qd))
             gaps.append(g)
         r['xs']['gap'] = gaps
-        if any(g is not None and g <= PAVED for g in gaps): AUDIT['carriageways: with a paved median and its barrier'] += 1
+        if any(g is not None and g <= paved_max(r) for g in gaps): AUDIT['carriageways: with a paved median and its barrier'] += 1
         if max(ms) > 0.01: AUDIT['carriageways: moved apart from the other direction (most, cm)'] = max(AUDIT['carriageways: moved apart from the other direction (most, cm)'], int(round(max(ms) * 100)))
     return car
 
@@ -612,7 +629,7 @@ def median_at(r, d):
     if g is None:                                                               # (between two samples, one with the other direction: the nearer that has it)
         for dk in (1, -1):
             if 0 <= k + dk < len(xs['gap']) and xs['gap'][k + dk] is not None and abs(xs['ds'][k + dk] - d) < STEP * 0.75: g = xs['gap'][k + dk]; kk = k + dk
-    if g is None or g > PAVED: return xs['shl'], False
+    if g is None or g > paved_max(r): return xs['shl'], False
     pq = xs.get('pq'); q = BY_ID.get(pq[kk][0]) if pq and pq[kk] else None
     if q is not None:
         x, z, u = _frame(r, d); got = None
@@ -623,7 +640,7 @@ def median_at(r, d):
         if got is not None:
             dist, qd, w = got
             g2 = dist - (xs['tw'] / 2 - shift_at(r, d)) - (w['xs']['tw'] / 2 - shift_at(w, qd))
-            if g2 <= PAVED + 0.5: return max(0.3, (g2 + lane_in(w, qd)[0] - lane_in(r, d)[0]) / 2), True
+            if g2 <= paved_max(r) + 0.5: return max(0.3, (g2 + lane_in(w, qd)[0] - lane_in(r, d)[0]) / 2), True
     return max(0.3, g / 2), True
 
 
@@ -632,7 +649,7 @@ def usable(r, d):
     map's line, the shift included —: a lane that ends where the way runs on into a narrower one with no third way
     there (a lane dropped), or that begins where it runs on from one (a lane added), tapers at 1 : RATIO on its side
     (world.py DECK_TAPER) and is no lane within its taper"""
-    xs = r['xs']; s = shift_at(r, d); n = r['lanes']; dl = dr = 0; Lr = r['cl'][-1]
+    xs = r['xs']; s = shift_at(r, d); n = r['lanes']; dl = dr = 0; Lr = r['cl'][-1]; L = xs['lw']
     if xs.get('centred'):                                                          # (a ramp, centred: every lane — but B1: no nearer its edge than half a lane from where the edge IS DRAWN where a lane opens: it is not yet where it will be. Where one closes the car is in the lane that goes on)
         il, ir = lane_in(r, d, (0,)); lo, hi = s - xs['tw'] / 2 + 0.5 * L + il, s + xs['tw'] / 2 - 0.5 * L - ir
         return (lo, hi) if lo <= hi else ((lo + hi) / 2,) * 2
