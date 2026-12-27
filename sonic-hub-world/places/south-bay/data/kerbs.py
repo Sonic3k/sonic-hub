@@ -7,8 +7,9 @@
      of a metre wide, good to about that much
    · then each stretch is looked at once more, closer (`closer`): over the whole of it, where the road's colour steps to that of what lies beside it. What is read is the asphalt; the gutter's concrete (0.6 m), less the picture's blur, comes to
      EDGE a side: so the streets measured at the picture's closest (Anza Avenue 24.4 m) come out
-Run in a folder that keeps the pictures (n_<i>_<j>.jpg: 500 m each):   python3 -I <repo>/…/data/kerbs.py <repo>/…/data [picture <street>…]     (picture: the straightened street with what was read, to be looked at)
-Only two-way streets are read: a divided street's roadway has a median on one side, not a kerb. What is known by eye or by hand comes first: world.py WIDTHS, kerb_widths.json, the hand-built places' own streets."""
+   · a divided street's two roadways each by themselves (`roadway`): the edge of the asphalt is asked for from many first guesses, 40 m by 40 m, and the likeliest run of answers from one end of the street to the other is the kerb
+Run in a folder that keeps the pictures (n_<i>_<j>.jpg: 500 m each):   python3 -I <repo>/…/data/kerbs.py <repo>/…/data [picture <street>… | roadways]     (picture: the straightened street with what was read, to be looked at;
+roadways: only the divided streets' ones, the others kept as they were read; nofetch: with the pictures that are there). What is known by eye or by hand comes first: world.py WIDTHS, kerb_widths.json, the hand-built places' own streets."""
 import collections, glob, json, math, os, pickle, sys, time, urllib.parse, urllib.request, warnings, xml.etree.ElementTree as ET
 import numpy as np
 from PIL import Image, ImageDraw
@@ -284,6 +285,87 @@ def street(W, ch, P, at, L, J):
         if wd or off: out[w] = [round(wd, 1) if wd else None, off, ln] + ([cr] if cr and cr[0] else [])
     return out, len(B)
 
+# ── a divided street's roadway ──
+LEFT_T, RIGHT_T, EDGE_M, GRID_ = {'left', 'slight_left', 'sharp_left', 'reverse'}, {'right', 'slight_right', 'sharp_right'}, 0.3, np.arange(-17, 17.01, .25)      # EDGE_M: as EDGE, at a median's kerb, which has next to no gutter
+VOTES = {}                                                                                               # what every window of every roadway said, kept in the pictures' folder (roadway_votes.pkl): the slow part
+def turning(tg):
+    """(the lanes a one-way way has in the map, how many of them only turn left, how many only right)"""
+    n = (tg.get('lanes') or '').split(';')[0]; t = [set(v for v in q.split(';') if v and v != 'none') for q in tg['turn:lanes'].split('|')] if tg.get('turn:lanes') else []; a = b = 0
+    while a < len(t) and t[a] & LEFT_T and 'through' not in t[a]: a += 1
+    while b < len(t) - a and t[-1 - b] & RIGHT_T and 'through' not in t[-1 - b] and not t[-1 - b] & LEFT_T: b += 1
+    return int(n) if n.isdigit() else None, a, b
+def votes(C, o, n):
+    """`closer` asked from many first guesses → how many of them (0 … 1) come to each place of GRID_ for the left edge, for the right one"""
+    h = (n * 3.3 + 1.0) / 2; V = [closer(C, o, m - h - d, m + h + d) for m, D in ((0.0, np.arange(-1.0, 3.6, .5)), (-1.5, (0., 1., 2.)), (1.5, (0., 1., 2.))) for d in D]
+    return [np.array([sum(1 for v in V if v[k] is not None and abs(v[k] - g) <= .3) for g in GRID_]) / len(V) for k in (0, 1)]
+def likeliest(E, free):
+    """from window to window (E: their votes) the likeliest run of an edge: a kerb runs straight, a metre aside costs as much as a window that says nothing; free[t]: before t a lane to turn from begins or ends, there it may step"""
+    A = np.abs(GRID_[:, None] - GRID_[None]); D = 1 - E[0]; B = []
+    for t in range(1, len(E)): q = D[None] + np.minimum(A, .35 if free[t] else 1.8) + .02 * A; B.append(q.argmin(1)); D = q.min(1) + 1 - E[t]
+    k = int(D.argmin()); out = [k]
+    for b in B[::-1]: k = int(b[k]); out.append(k)
+    return out[::-1]
+def roadway(W, ch, P, at, L, J, pair):
+    """a one-way roadway read (pair: of a divided street, its left edge a median's). Its line is drawn onto the middle between its kerbs where it has no lane to turn from, so that its outer kerb and its through lanes run on past a pocket → {way: [[its left kerb, its
+    right one: m from that line (−, +)], [[metres along the way from its first point, how far right of the map's line that line lies], …], [the lines painted on it: kind, m right of that line, how much it stands out, how near to yellow], [metres looked at, cars along
+    its left kerb, along its right one]]}"""
+    q, x, z, ux, uz = along(P); o = np.arange(-18, 18.01, RES); C = sample(x[:, None] - uz[:, None] * o[None], z[:, None] + ux[:, None] * o[None]); V = []; el = EDGE_M if pair else EDGE; lens_ = lambda w: np.r_[0, np.cumsum([math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(W[w][1], W[w][1][1:])])]
+    key = tuple(w for w, _ in ch); V = [dict(v) for v in VOTES.get(key, ())]
+    for i, ((w, _), a) in enumerate(zip(ch, at) if key not in VOTES else ()):
+        cl = lens_(w); nd = W[w][2]; l = float(cl[-1]); cut = sorted({0.0, l} | {float(c) for c, n in zip(cl, nd) if n in J}); n, lp, rp = turning(W[w][0])
+        for u, v in zip(cut, cut[1:]):
+            u, v = u + (12 if u > 0 or nd[0] in J else 0), v - (12 if v < l or nd[-1] in J else 0); k = max(1, round((v - u) / 40))
+            for c in range(k if v - u >= 12 else 0):
+                s0, s1 = a + u + (v - u) * c / k, a + u + (v - u) * (c + 1) / k; R = C[int(s0):int(s1)]
+                if len(R) >= 10 and np.isfinite(R).all(2).mean() > .95: E = votes(R, o, n or 3); V.append(dict(i=i, s=(s0 + s1) / 2, s0=s0, s1=s1, lp=lp, rp=rp, E=E))
+    if key not in VOTES: VOTES[key] = [dict(v) for v in V]
+    if len(V) < 2: return {}
+    for k, t in ((0, 'lp'), (1, 'rp')):
+        for v, g in zip(V, likeliest([v['E'][k] for v in V], [False] + [a[t] != b[t] for a, b in zip(V, V[1:])])): v[k] = float(GRID_[g]) + (-el if k == 0 else EDGE); v[k, 'n'] = float(v['E'][k][g])
+    S = np.array([v['s'] for v in V]); reg = []
+    for k, t in ((0, 'lp'), (1, 'rp')):                                            # (its edges where nothing turns: a running median, evenly from one to the next)
+        U = [v for v in V if not v[t]] or V; m = [float(np.median([u[k] for u in U[max(0, j - 1):j + 2]])) for j in range(len(U))]; reg.append((np.array([v['s'] for v in U]), np.array(m)))
+    edge = lambda k, s: float(np.interp(s, *reg[k])); K_ = np.arange(0, L + 25, 25.0); mid_ = np.array([(edge(0, s) + edge(1, s)) / 2 for s in K_]); mid_ = np.convolve(np.pad(mid_, 2, 'edge'), np.ones(5) / 5, 'valid'); mid = lambda s: float(np.interp(s, K_, mid_)); out = {}
+    for i, ((w, _), a) in enumerate(zip(ch, at)):
+        cl = lens_(w); l = float(cl[-1]); n, lp, rp = turning(W[w][0]); U = [v for v in V if v['i'] == i]; e, turn_ = [], []; near_ = min(abs(S - (a + l / 2)))
+        if near_ > 150 + l / 2: continue                                           # (nothing seen of it, nor near it)
+        for k, t in ((0, lp), (1, rp)):
+            sg = 1 if k else -1; g = [(v[k] - mid(v['s']), v[k, 'n'] + .05) for v in U]; r_ = edge(k, a + l / 2) - mid(a + l / 2)
+            if g: seen_ = max(b for _, b in g) > .35; g.sort(); c = np.cumsum([b for _, b in g]); val = g[int(np.searchsorted(c, c[-1] / 2))][0]
+            else: seen_, val = False, r_
+            if not t and abs(val - r_) > 1.2: val = r_
+            if t and not (seen_ and abs(val - r_) > 2.4 * t): turn_.append((k, sg * 3.05 * t))
+            e.append(val)
+        plain = [t for t in (turning(W[ch[q][0]][0]) for q in sorted(range(len(ch)), key=lambda q: abs(q - i))) if t[0] and not t[1] and not t[2]][:1]; more = max(0, lp + rp - max(0, (plain[0][0] if plain and n else 0) - ((n or 0) - lp - rp)))
+        for k, d in turn_:                                                         # (its lanes to turn from are there though their edge was not seen: into the median, or out from the outer kerb — but where the way beside it has as many lanes without them: then they are among those)
+            if more: e[k] = edge(k, a + l / 2) - mid(a + l / 2) + d * min(1.0, more / (lp + rp))
+        if not (n or 2) * 2.7 + .5 <= e[1] - e[0] <= (n or 2) * 4.6 + 5.0: continue
+        X = [float(c) for c, n_ in zip(cl, W[w][2]) if n_ in J]; E = [3.0 - CLEAR] + X + [l - 3.0 + CLEAR]; u, v = max(((p + CLEAR, r - CLEAR) for p, r in zip(E, E[1:])), key=lambda t: t[1] - t[0]); ln = []
+        if v - u >= 18: m = mid(a + (u + v) / 2); ln = sorted(([k, round(x_ - m, 2), round(g, 1), ye] for k, x_, g, ye in painted(C, o, a + u, a + v, m + e[0] + el, m + e[1] - EDGE)), key=lambda t: t[1])
+        cr = [0, 0, 0]
+        for p, r in zip(E, E[1:]):
+            R = C[max(0, int(a + p + CLEAR)):int(a + r - CLEAR)]
+            if r - p - 2 * CLEAR < 12.0 or len(R) < 12 or np.isfinite(R).all(2).mean() < .9: continue
+            m = mid(a + (p + r) / 2); c = cars(R, o, m + e[0] + el, m + e[1] - EDGE); cr = [cr[0] + len(R), cr[1] + c[0], cr[2] + c[1]]
+        out[w] = [[round(e[0], 2), round(e[1], 2)], [[round(float(d), 1), round(mid(a + float(d)), 2)] for d in cl], ln, cr]
+    return out
+def paired(W, ch, P, L):
+    """is there another roadway of the same street beside this one that runs the other way"""
+    nm = W[ch[0][0]][0]['name']; q, x, z, ux, uz = along(P, 20.0); hit = 0
+    for i in range(len(q)):
+        hit += any((b[0] - a[0]) * ux[i] + (b[1] - a[1]) * uz[i] < 0 and 0 <= ((x[i] - a[0]) * (b[0] - a[0]) + (z[i] - a[1]) * (b[1] - a[1])) / max(1e-6, (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) <= 1 and abs((x[i] - a[0]) * uz[i] - (z[i] - a[1]) * ux[i]) < 45 for a, b in PAIR_.get(nm, ()) if min(a[0], b[0]) - 60 < x[i] < max(a[0], b[0]) + 60 and min(a[1], b[1]) - 60 < z[i] < max(a[1], b[1]) + 60)
+    return hit > .4 * len(q)
+PAIR_ = collections.defaultdict(list)
+def divided(W, J, seen, A):
+    """the one-way roadways of the bigger streets, read"""
+    PAIR_.clear(); rw = {}; f = 'roadway_votes.pkl'; VOTES.update(pickle.load(open(f, 'rb')) if os.path.exists(f) else {})
+    for w, (tg, p, nd) in W.items():
+        if one(tg) and road(tg) and tg.get('name'): PAIR_[tg['name']].extend(zip(p, p[1:]))
+    for ch, P, at, L in chains(W):
+        if L < 100 or not one(W[ch[0][0]][0]) or W[ch[0][0]][0]['highway'] not in BIG or not seen(P): continue
+        q = roadway(W, ch, P, at, L, J, paired(W, ch, P, L)); rw.update(q); A['roadways'] += 1; A['their ways'] += len(q)
+    pickle.dump(VOTES, open(f, 'wb')); return rw
+
 def picture(name, W, J):
     for ch, P, at, L in chains(W):
         if W[ch[0][0]][0]['name'] != name: continue
@@ -308,9 +390,13 @@ if __name__ == '__main__':
             for n in nd: names[n].add(tg.get('name') or w)
     beside(W); J = {n for n, s in names.items() if len(s) > 1}
     if len(sys.argv) > 2 and sys.argv[2] == 'picture': [picture(n, W, J) for n in sys.argv[3:]]; sys.exit()
-    T = [t[:2] for t in json.load(open(os.path.join(data, '..', 'world', 'index.json')))['tiles']]; fetch(T); have = {(i, j) for i, j in T}; out, A = {}, collections.Counter()
-    for ch, P, at, L in chains(W):
-        if L < 60 or one(W[ch[0][0]][0]) or not any((int(x // 500), int(z // 500)) in have for x, z in P): continue
-        q, n = street(W, ch, P, at, L, J); out.update(q); A['streets'] += 1; A['blocks read'] += n; A['ways'] += len(q); A['ways with a width'] += sum(1 for v in q.values() if v[0])
+    T = [t[:2] for t in json.load(open(os.path.join(data, '..', 'world', 'index.json')))['tiles']]; [fetch(T) if 'nofetch' not in sys.argv[2:] else None]; have = {(i, j) for i, j in T}; out, A, F = {}, collections.Counter(), os.path.join(data, 'kerbs_read.json'); seen = lambda P: any((int(x // 500), int(z // 500)) in have for x, z in P)
+    if 'roadways' in sys.argv[2:]: out = json.load(open(F))['ways']                 # (the two-way streets as they were read before)
+    else:
+        for ch, P, at, L in chains(W):
+            if L < 60 or one(W[ch[0][0]][0]) or not seen(P): continue
+            q, n = street(W, ch, P, at, L, J); out.update(q); A['streets'] += 1; A['blocks read'] += n; A['ways'] += len(q); A['ways with a width'] += sum(1 for v in q.values() if v[0])
+    rw = divided(W, J, seen, A)
     json.dump({'note': 'the streets\' kerbs as read off the aerial picture (NAIP, U.S. Geological Survey, public domain) on 27/12/2026 by kerbs.py: a way of the map (its number) → [its width from kerb to kerb, m (null: not read), [[metres along it from its first point, how far to the right of the map\'s line the middle between the kerbs lies, m], …], [metres along it where its painted lines were read, the middle\'s offset there, [y yellow or w white, how far to the right of that middle, m, how much it stands out, how near to yellow: 0 … 1], …], [metres of it looked at for cars, how many stand along its left kerb, how many along its right one]]. Read by a rule, not by eye; world.py takes it where nothing is known by eye',
-               'ways': {w: out[w] for w in sorted(out)}}, open(os.path.join(data, 'kerbs_read.json'), 'w'), separators=(',', ':')); print(dict(A))
+               'roadways_note': 'the one-way roadways of the divided streets: a way → [[its left kerb, its right one: metres from the line it is drawn on, − to the left], [[metres along it from its first point, how far to the right of the map\'s line that line lies: the middle between its kerbs where it has no lane to turn from], …], [the lines painted on it, about that line: as above], [metres looked at for cars, along its left kerb, along its right one]]',
+               'ways': {w: out[w] for w in sorted(out)}, 'roadways': {w: rw[w] for w in sorted(rw)}}, open(F, 'w'), separators=(',', ':')); print(dict(A))

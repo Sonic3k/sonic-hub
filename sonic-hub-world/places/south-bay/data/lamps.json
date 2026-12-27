@@ -1,0 +1,8 @@
+{"note": "The street lights of a street that has its own, where they were SEEN, and between them by the step they were seen to keep (GUESSED). lamps.py puts them into a world's tiles in place of the rule's lights there (one arm, on the walk's edge every so many metres). `box`: where; `median`: lights that stand between the two roadways: with two arms in the middle where cars park between them, else one at either edge, its arm over the roadway beside it; `walks`: posts with two globes on both walks; `seen`: metres along (z) where one was seen; `step`, `from`, `to`: how the others follow; `banner`: 4 teal, 8 orange; `own`: a light by itself, at its place: [x, z, the way its arm points, kind].",
+ "rows": [
+  {"street": "Hawthorne Boulevard", "box": [3880.0, 3965.0, 2360.0, 5440.0],
+   "median": {"seen": [2669.5, 3280.5, 3328.0, 4552.5, 4598.0, 4636.2, 4942.6, 4976.9], "step": 42.0, "from": 2380.0, "to": 5430.0, "between": [3905.0, 3936.0], "middle": 3921.0, "banner": 4},
+   "walks": {"seen": [3338.8, 4613.0, 4659.0, 4713.0], "step": 50.0, "from": 3180.0, "to": 5430.0, "banner": 4},
+   "own": [[3943.2, 4629.7, 180, 0]],
+   "src": "Street View 1/2021 at 147th St, 7/2022 at 152nd St, 2/2021 at 165th and 169th St: grey steel lights 10 m high in the median, a cloth on many, two arms where the cars park between the roadways, one arm at either edge where it is planted; on both walks grey-green posts 5 to 6 m high with two globes"}
+ ]}

@@ -133,14 +133,16 @@ def fit_lanes(prof, w, lines, cars=None):
     L = sorted((float(x), k, float(g), float(ye)) for k, x, g, ye in lines if abs(x) < w / 2 - 1.0)
     if not any(k == 'y' for _, k, _, _ in L) and sum(1 for _, k, _, _ in L if k == 'w') < 2: L = []
     base = [(d, set(t)) for d, t in prof if d not in 'pq']; dirs = [d for d, _ in base]
-    if 'b' not in dirs or 'f' not in dirs: return {}
-    n = max(i for i, d in enumerate(dirs) if d == 'b') + 1; pocket = 'left' in base[n - 1][1] or (n < len(base) and base[n][0] == 'f' and 'left' in base[n][1]); V = [(base, 0.0)]
+    if ('b' not in dirs or 'f' not in dirs) and set(dirs) != {'f'}: return {}
+    n = max((i for i, d in enumerate(dirs) if d == 'b'), default=-1) + 1; pocket = 'left' in base[n - 1][1] or (n < len(base) and base[n][0] == 'f' and 'left' in base[n][1]); V = [(base, 0.0)]
     if 'c' not in dirs and not pocket: V.append((base[:n] + [('c', set())] + base[n:], 0.2))
     if 'c' in dirs: V.append(([q for q in base if q[0] != 'c'], 0.45))               # (an odd number of lanes, taken for a middle one)
+    one = set(dirs) == {'f'}
+    if one: V = [(base, 0.0)] + ([(base[:-1], 0.8)] if len(base) > 2 and not base[-1][1] - {'through'} else [])   # (w28: a divided street's roadway: cars stand at its outer kerb alone, and the map may have counted their row as a lane)
     def stand(side, row):                                                          # (what the cars seen along a kerb say of a row for them there)
         if not cars or cars[0] < 60: return 0.0
         v = 100.0 * cars[1 + side] / cars[0]; return max(0.0, 1 - v) * (0.8 if len(base) >= 4 else 0.4) * (0.15 if any(1.9 <= w / 2 + (x if side == 0 else -x) <= 3.9 for x, *_ in L) else 1.0) if row else min(1.2, 0.6 * v)   # (a line that far in from the kerb: a strip is there, cars or not — a shoulder, a cycle lane)
-    Q, P_ = ('q', set()), ('p', set()); V = [(a + v + z, c + k + stand(0, bool(a)) + stand(1, bool(z))) for v, c in V for a, z, k in (([], [], 0.0), ([Q], [P_], 0.1), ([Q], [], 0.3), ([], [P_], 0.3))]
+    Q, P_ = ('q', set()), ('p', set()); V = [(a + v + z, c + k + stand(0, bool(a)) + stand(1, bool(z))) for v, c in V for a, z, k in (([], [], 0.0), ([Q], [P_], 0.1), ([Q], [], 0.3), ([], [P_], 0.3)) if not one or not a and (z or len(v) == len(base))]
     def kind(a, c): return 'w' if a in 'pq' or c in 'pq' else 'y' if a != c else 'w'   # (yellow between the two directions, and on either side of a middle lane)
     def wide(d, x, edge):                                                          # what a strip x wide costs, being what it is (edge: it has the gutter in it)
         lo, hi = ((2.1, 3.4) if d in 'pq' else (1.8, 4.6) if d == 'c' else (3.0, 5.3) if edge else (2.7, 4.6)); return 0.0 if lo <= x <= hi else min(3.0, (lo - x) * 2.5 if x < lo else (x - hi) * 0.7)
@@ -185,6 +187,32 @@ def one_way_along(S, near=600.0, most=1.8):
             lo = min(v[3] for v in F2.values()); k = min(L2, 200.0) * (1 - 0.7 * d / near) * (2.0 if w2 == w else 1.0) * (1.0 if any(v[1] for v in F2.values()) else 0.5)
             for sig in F: T[sig] += k * min(2.5, F2[sig][3] - lo if sig in F2 else 2.5)
         sig = min(sorted(F), key=lambda q: T[q]); P, ws, mk, cost = F[sig]; out[w] = (P, ws, mk) if ws and cost <= most + 0.4 * (sig != min(F, key=lambda q: F[q][3])) else (P, None, (False, False))
+    return out
+
+def lines_along(S, near=700.0):
+    """(w28) a divided street's roadway from way to way: the lines between its lanes run on in one place, though each way's were read by themselves (to a quarter of a metre), and on some none could be read. S: [(way, its middle, its length, its left kerb, its right
+    one: metres from its line, its strips, their widths or None, the line beside the strip at its kerb?, how many of its lanes only turn left, only right)], one street, one direction → {way: (its strips, their widths, that line)}. The lanes are counted from the outer
+    kerb, which runs straight: the first line, the second … each where the ways near by have it (the middle value; the longer, the nearer and those with as many lanes count for more). A pocket's own line is where the ways without it have their left kerb"""
+    def mid(v):
+        v = sorted(v); c = 0.0; h = sum(w for _, w in v) / 2
+        for x, w in v:
+            c += w
+            if c >= h: return x
+    R, out = [], {}
+    for w, c, L, l, r, P, ws, mk, lp, rp in S:
+        p = P[-1][0] == 'p'; n = len(P) - p - rp; E = {n: l}
+        if ws:
+            e = [l]
+            for v in ws: e.append(e[-1] + v)
+            E.update({j: e[n - j] for j in range(n)})
+        elif not p and not rp: E[0] = r
+        R.append((w, c, L, l, r, P, mk, lp, rp, p, n, E, bool(ws)))
+    for w, c, L, l, r, P, mk, lp, rp, p, n, E, own in R:
+        A = [(q, max(1.0, min(q[2], 120.0)) * (1 - .6 * d / near) * (3.0 if q[10] == n - lp else 1.0)) for q in R for d in (math.hypot(q[1][0] - c[0], q[1][1] - c[1]),) if d <= near and q[9] == p]
+        at_ = lambda j: [(q[11][j], v) for q, v in A if j in q[11]]
+        if not any(q[12] for q, _ in A) or any(not at_(j) for j in range(1, n)): out[w] = (P, None, (False, False)); continue
+        T = [mid(at_(0)) if (p or rp) and at_(0) else r - (2.6 if p else 3.3 * rp)] + [mid(at_(j)) for j in range(1, n)] + [l]; ws = [u - v for u, v in zip(T, T[1:])][::-1] + [(r - T[0]) / (rp or 1)] * (rp or int(p))
+        ok = len(ws) == len(P) and all(v >= (2.0 if d == 'p' else 2.45) for v, (d, _) in zip(ws, P)) and max(ws) < 5.6; out[w] = (P, [round(v, 2) for v in ws], mk) if ok else (P, None, (False, False))
     return out
 
 def lane_edges(r):
@@ -577,6 +605,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     for ri, r in enumerate(roads):
         r['sh'] = 0.0; r['_need'] = 0.0
         if not ONEWAY or not r['oneway'] or r['bridge'] or not r['name'] or r['cls'] in NOKERB or r['cls'].endswith('_link') or r.get('esa'): continue
+        if r.get('read1') and not r.get('seen_pair'): r['inset'] = 0.0; continue        # (w28) read off the aerial picture: laid below, no room of its chain reckoned with it
         if r.get('seen_pair'):                                                     # (round 8, lines3) a SEEN pair's roadway (kerb_widths.json `pairs`, SEEN.md G/I): its outer kerb at the middle between the map's two lines + half the seen kerb-to-kerb width, its seen width in from there — its lanes, pockets and median as seen, nothing guessed
             gq = sorted(m[1] + r['hw'] + roads[m[2]]['hw'] for m in r['med'] if m[1] is not None)
             if r.get('pair') and gq: r['seen_pair']['D'] = gq[len(gq) // 2]      # (laid after the room of its chain is reckoned, below — as the map's way it is reckoned like any other)
@@ -637,6 +666,17 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         r['prof'] = [(d, set(t)) for d, t in sp['prof']]; r['w'] = sp['w']; r['hw'] = sp['w'] / 2; r['lanes'] = sp['lanes']; r['inset'] = 0.0; r['_need'] = 0.0; r['wsrc'] = 'seen'; r.pop('park', None)
         if sp['lws']: r['lws'] = list(sp['lws'])
         r['sh'] = (sp['K'] - sp['D']) / 2 - r['hw']; audit["seen pairs' roadways laid about the middle of the map's two lines"] += 1
+        if r.get('read1'): r['sh'] = r['read1']['r'] - r['hw']                    # (w28: its outer kerb where it was read)
+    for r in roads:                                                                # (w28) a divided street's roadway as it was READ off the aerial picture (kerbs.py roadway): its two kerbs where they are, about its line, its lanes on the lines painted on it (fit_lanes) or, where too few were read, sharing what there is
+        q = r.get('read1')
+        if not q or r.get('seen_pair') or r['bridge'] or r['cls'] in NOKERB: continue
+        T_ = [set(t) for d, t in r['prof'] if d not in 'pqms']; P, lws_, mk_ = q['fit'] or ([('f', t) for t in T_], None, (False, False)); P = [(d, set(t)) for d, t in P]; j = 0
+        for i, (d, t) in enumerate(P):                                             # (what turns from each lane: the map's, and a pocket's found above)
+            if d == 'f' and j < len(T_): P[i] = (d, T_[j]); j += 1
+        r['prof'] = P; r['w'] = q['r'] - q['l']; r['hw'] = r['w'] / 2; r['sh'] = (q['l'] + q['r']) / 2; r['lanes'] = sum(1 for d, _ in P if d == 'f'); r['inset'] = 0.0; r['_need'] = 0.0; r['wsrc'] = 'seen'; r.pop('park', None); r.pop('lws', None)
+        if any(d == 'p' for d, _ in P): r['park'] = lws_[-1] if lws_ else max(2.2, min(3.4, r['w'] - 0.8 - r['lanes'] * 3.4))
+        if lws_: r['lws'] = list(lws_); r['edged'] = mk_
+        audit["divided streets' roadways laid as read off the aerial picture"] += 1; audit["… their lanes on the lines read"] += bool(lws_)
     for ri, r in enumerate(roads):                                                 # (the room to the other roadway was noted with the old half-widths)
         if not r.get('med'): continue
         r['med'] = [(d, None if g is None else g + (old_hw[ri] - r['hw']) + (old_hw[o] - roads[o]['hw']), o, t) for d, g, o, t in r['med']]
@@ -1653,7 +1693,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         the next way's as they lie in r's frame), else None"""
         if r['onr'][e] is None or r['nd'][0 if e == 0 else -1] in jnode or r['bridge']: return None
         o, e2 = roads[r['onr'][e][0]], r['onr'][e][1]; ya = yellows(r); yb = [y if e != e2 else -y for y in yellows(o)]
-        return None if not ya or not yb or o['bridge'] or any(abs(a - b) < 0.3 for a in ya for b in yb) else (ya, yb)
+        return None if not ya or not yb or o['bridge'] or any(abs(a - b) < 0.12 for a in ya for b in yb) else (ya, yb)   # (w28: 0.12, not 0.3: widths as read off the picture differ by a hand's breadth from way to way, and 61 centre lines stepped by it)
     def lead(r, e, delta, c, hc):
         """the lines of road r run sideways by delta at its end e (or its middle lane closes there), easing out over EASE
         metres along the street — through the ways it goes on as, where those are shorter; of a way whose other end has

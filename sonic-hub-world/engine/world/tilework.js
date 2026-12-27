@@ -61,7 +61,8 @@ export function makeBuilder() {
   };
   const word = w => { const out = [], wide = w.length * 0.5 + (w.length - 1) * 0.26; [...w].forEach((ch, i) => { const x = -wide / 2 + i * 0.76; for (const [x0, y0, x1, y1] of LETTER[ch]) out.push(bar(x + x0, y0 - 1.2, x + x1, y1 - 1.2)); }); return out; };
   const FIG = [bent(-1), thru, bent(1), [...thru, ...bent(-1).slice(1)], [...thru, ...bent(1).slice(1)], word('STOP'), [...bent(-1), ...bent(1).slice(1)], [], [[-0.45, -0.6, 0.45, -0.6, 0.45, 0.6, -0.45, 0.6]]];
-  const METAL = { pole: hex('#8c8f90'), head: hex('#22281f'), plate: hex('#15171a'), light: hex('#9a9c9c'), post: hex('#7d8082') };
+  const METAL = { pole: hex('#8c8f90'), head: hex('#22281f'), plate: hex('#15171a'), light: hex('#9a9c9c'), post: hex('#7d8082'), globe: hex('#7f8f8a'), glass: hex('#f1f0ea') };
+  const CLOTH = [hex('#3aa7b4'), hex('#e08a3c')];                                       // (a lamp's banner)
   /* buildings: [rows of the façade sheet (ground, upper), ground floor height, floor height, bay width, roof colour, tints] */
   const STYLE = [
     { g: 2.9, f: 2.9, bay: 4.2, roof: hex('#7a6a5c'), tints: ['#e9dfcc', '#e3d3b8', '#d9d2c4', '#efe7d8', '#d8c7a8', '#cfd4cf', '#e0c8b0'] },   // 0 house
@@ -409,12 +410,12 @@ export function makeBuilder() {
       for (const P of [[p(-L / 200, -w / 200), p(L / 200, w / 200), p(L / 200, -w / 200)], [p(-L / 200, -w / 200), p(-L / 200, w / 200), p(L / 200, w / 200)]]) { const n = (P[1][2] - P[0][2]) * (P[2][0] - P[0][0]) - (P[1][0] - P[0][0]) * (P[2][2] - P[0][2]); for (const q of n > 0 ? P : [P[0], P[2], P[1]]) marks.v(q[0], q[1], q[2], 0, 1, 0, PAINT.white, 0, 0); }
     }
     for (const q of t.fp || []) {
-      const c = q[0] === 1 ? PAINT.yellow : PAINT.white;
+      const c = q[0] === 1 ? PAINT.yellow : PAINT.white, bed = q[0] === 2;              // (w28, 2: no paint, the bed between two decks of a cut where they part: asphalt, level with them)
       for (let k = 1; k + 8 < q.length; k += 9) {
         // (paint lies flat on its deck: a triangle that would stand steeper than 25° spans two decks at two heights — left out)
         const ux = q[k + 3] - q[k], uy = q[k + 5] - q[k + 2], uz = q[k + 4] - q[k + 1], vx = q[k + 6] - q[k], vy = q[k + 8] - q[k + 2], vz = q[k + 7] - q[k + 1];
         const ny = uz * vx - ux * vz, nn = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); if (nn < 1e-9 || Math.abs(ny) / nn < 0.9) continue;
-        for (const m of [0, 2, 1]) marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
+        for (const m of [0, 2, 1]) if (bed) conc.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street - 0.01, q[k + 3 * m + 1] / 100, 0, 1, 0, CONC.asph, 0, 0); else marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
       }
     }
     /* painted figures: arrows, the word STOP; the yellow pads at the corners (on the walk) */
@@ -1603,9 +1604,18 @@ export function makeBuilder() {
       if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (p.length > 5 ? p[5] : (hh >>> 16) % 6) + 16 * Math.min(15, Math.max(0, p[3] | 0))); }   // (run 4: p[5] a row's own tint — 6 a dark glossy crown, 7 a dark one)   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum … 8: engine/plants.js TREE_KINDS)
       else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5, Math.max(0, p[3] | 0)); }   // (run 4: p[3] the palm's kind — 0 a fan palm, 1 a queen palm)
       else if (p[0] === 2) {                                                          // a street light: a pole, an arm over the road, the lamp's box
-        const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
-        metal.box(x, z, a, 0.08, 0.08, 0, 9.0, METAL.light); metal.box(x + ux * 1.25, z + uz * 1.25, a, 1.25, 0.05, 8.86, 8.96, METAL.light); metal.box(x + ux * 2.45, z + uz * 2.45, a, 0.38, 0.17, 8.82, 8.98, METAL.light);
-        lamps.push(x + ux * 2.45, 8.8, z + uz * 2.45);
+        const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a), kd = (p[4] | 0) % 4, cloth = (p[4] | 0) >> 2;   // (w28: which lamp it is, data/lamps.json: 0 one arm, 1 two arms in a median, 2 a post with two globes on a walk; + 4 a banner on it, teal, + 8 orange)
+        const banner = (o, w, y0, y1) => { if (cloth) for (const e of [0.012, -0.012]) { const bx = x - uz * e, bz = z + ux * e, q = e > 0 ? [o, o + w] : [o + w, o]; flatW(bx + ux * q[0], bz + uz * q[0], bx + ux * q[1], bz + uz * q[1], y0, y1, CLOTH[cloth - 1]); } };
+        if (kd === 2) {
+          metal.box(x, z, a, 0.19, 0.19, 0, 0.62, METAL.globe); metal.box(x, z, a, 0.13, 0.13, 0.62, 0.9, METAL.globe); metal.box(x, z, a, 0.075, 0.075, 0.9, 4.95, METAL.globe); metal.box(x, z, a, 0.56, 0.05, 4.82, 4.95, METAL.globe); metal.box(x, z, a, 0.11, 0.11, 4.6, 4.82, METAL.globe);
+          for (const e of [0.48, -0.48]) { const gx = x + ux * e, gz = z + uz * e; metal.box(gx, gz, a, 0.09, 0.09, 4.95, 5.08, METAL.globe); for (const [r_, y0, y1] of [[0.15, 5.08, 5.2], [0.2, 5.2, 5.5], [0.14, 5.5, 5.64], [0.05, 5.64, 5.78]]) { metal.box(gx, gz, a, r_, r_ * 0.62, y0, y1, METAL.glass); metal.box(gx, gz, a + Math.PI / 2, r_, r_ * 0.62, y0, y1, METAL.glass); } lamps.push(gx, 5.35, gz); }
+          banner(0.1, 0.5, 3.0, 4.2);
+        } else {
+          const H = kd ? 10.4 : 9.0;
+          metal.box(x, z, a, 0.08, 0.08, 0, H, METAL.light);
+          for (const sg of kd ? [1, -1] : [1]) { const vx = ux * sg, vz = uz * sg; metal.box(x + vx * 1.25, z + vz * 1.25, a, 1.25, 0.05, H - 0.14, H - 0.04, METAL.light); metal.box(x + vx * 2.45, z + vz * 2.45, a, 0.38, 0.17, H - 0.18, H - 0.02, METAL.light); lamps.push(x + vx * 2.45, H - 0.2, z + vz * 2.45); }
+          banner(0.12, 0.62, 5.0, 6.7);
+        }
       } else if (p[0] === 3) {                                                        // a street light on a wooden utility pole (the pole is frontage's): its arm and lamp only, some 8 m up
         const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
         metal.box(x + ux * 1.2, z + uz * 1.2, a, 1.05, 0.05, 7.86, 7.96, METAL.light); metal.box(x + ux * 2.25, z + uz * 2.25, a, 0.38, 0.17, 7.82, 7.98, METAL.light);
@@ -1646,7 +1656,7 @@ export function makeBuilder() {
     }
     /* signals: a pole beyond the crossing on the right, its arm back over the lanes, three heads */
     for (const s of t.s || []) {
-      const x = s[0] / 10, z = s[1] / 10, a = s[2] * Math.PI / 180, arm = s[3] / 10, ux = Math.cos(a), uz = Math.sin(a), lx = uz, lz = -ux;   // u: the way the traffic goes · l: its left
+      const x = s[0] / 10, z = s[1] / 10, a = s[2] * Math.PI / 180, arm = Math.abs(s[3]) / 10, sg = s[3] < 0 ? -1 : 1, ux = Math.cos(a), uz = Math.sin(a), lx = uz * sg, lz = -ux * sg;   // u: the way the traffic goes · l: its left (a pole that stands on that traffic's left reaches right: an arm below nought)
       metal.box(x, z, a, 0.14, 0.14, 0, 6.3, METAL.pole);
       metal.box(x + lx * arm / 2, z + lz * arm / 2, Math.atan2(lz, lx), arm / 2, 0.09, 5.95, 6.13, METAL.pole);
       const put = (hx, hy, hz) => {
