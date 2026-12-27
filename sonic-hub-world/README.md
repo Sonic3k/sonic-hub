@@ -1000,7 +1000,7 @@ further south than in the flat's plan (`FLAT` in `walk.js`), and the flat hangs 
   wide open, `scene.userData.openSky(k)` (`engine/light.js`) lets only that much of the sky's own light through, so that it
   does not burn out behind a dark gallery.
 - Its years run from 1993 (the grandmother's house) to 2023 (the flat at Nàng Hương). The flat has those from 2005 to 2013. Out of doors the city stays as of June 2013, but for what was made as it was from year to year: the Lotte tower, the
-  Nguyễn Bá Ngọc school with Đội Cấn before it and Liễu Giai (*A street in other years*, below), the THCS Thống Nhất with the lanes behind it, the Phan Đình Phùng school, Đại học FPT and its street, Văn Miếu and the streets round it, Hồ Gươm and its streets from 2000 to 2018 (*Hồ Gươm through its years*), four streets with their landmarks
+  Nguyễn Bá Ngọc school with Đội Cấn before it and Liễu Giai (*A street in other years*, below), the THCS Thống Nhất with the lanes behind it, the sports school 10-10 with Núi Trúc, Nam Cao and Trần Huy Liệu, the Phan Đình Phùng school, Đại học FPT and its street, Văn Miếu and the streets round it, Hồ Gươm and its streets from 2000 to 2018 (*Hồ Gươm through its years*), four streets with their landmarks
   (*Four streets, year by year*), Thống Nhất park, Thiền Quang lake, Kim Liên and the station (*A quarter of its own*), from which one sees the houses of the rest of the city lower in earlier years; and the traffic (`traffic.js`: `YEARS`).
 
 ### The way to nhà 222C
@@ -1038,7 +1038,7 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
 | `engine/city/traffic.js` | what goes by: motorbikes above all, bicycles, cars, buses, each choosing its way at every junction, keeping clear of the others and of him, stopping at the lights; and the motorbikes parked before the shops. Up to 420, two draw calls |
 | `engine/city/building.js`, `walknet.js`, `water.js`, `shapes.js` | a building of its own on its plot, the net he walks on in it, its still water (below); shapes written beforehand and lit by the city |
 | `engine/city/quarter.js`, `stuff.js` | a piece of the city laid out by hand, ground and all, that knows its years (below); what is built there: heaps of faces that wear painted pictures and take the city's light |
-| `places/ha-noi/rules.js`, `rows.js`, `fronts.js`, `fill.js`, `hours.js` | what a kind of house is put together from; streets with habits of their own; houses known one by one, by date; houses the map has not; what the sky, the sun and the lamps give at the three hours |
+| `places/ha-noi/rules.js`, `rows.js`, `fronts.js`, `fill.js`, `hours.js` | what a kind of house is put together from (and what is otherwise about that kind in one part of the town: its `here`, a box and what differs in it); streets with habits of their own; houses known one by one, by date; houses the map has not; what the sky, the sun and the lamps give at the three hours |
 | `places/ha-noi/streets.js` | the city as a site of this region and as the zone he walks in (`own`: `engine/world/foot.js`) |
 | `places/ha-noi/world/city/` | the squares, the kit, the pictures |
 
@@ -1067,6 +1067,8 @@ from outside; of the alleys those of the estate's own quarter (Vạn Bảo, Đ�
   (`zones.find`, `names.json`: no tones needed) and lists the region's places at every date (`stands` in the atlas): when he was there is said beside each.
 - **What the street has done to its ground**: a pace of dust along every kerb, thick at its foot and damp in places, a film of it on the walks where nobody treads, kerbstones gone grey (`city.js`: the ground's shader, pictures 17 and 18, and the pavements). New asphalt against white kerbs is what a drawing has, not
   a street here in 2013.
+- **The lakes** (`city.js`: the ground's shader, picture 4) are green where one looks down into them, farther off they mirror the pale sky low over the houses, and at the other bank its trees; where one sees more than some three hundred metres of water the bank is a mere line and nothing but the sky is left. The small ripples melt together
+  with the distance (left as they were they came back in rows). A lake lies over several squares: corners of its outline that were thinned off the squares' edge go back to it as the square is unpacked (`work.js`: `seams`), or a sliver of land runs straight across the water. The canals have a water of their own.
 - **By night** the shops of trades that shut early are shut (`rules.js: shutters`, a part's `late`): the squares are laid again when the evening comes or goes. The lamps of the streets
   shine into the estate's ground too, and the estate's three lamps onto the houses beside it (`data/city/make/seam.py`, `LAMPS` in `streets.js`).
 - **Trees** (`data/city/make/trees/`): twenty kinds, two or three of each: a trunk that parts into boughs, in the bark of its kind (`trees-bark.webp`, drawn by `make/barks.py`; `barks` in `trees.json` says which, and its mean colour), some fifteen lumps of leaves, each a dark mass under sprays drawn leaf by leaf at their true size. Every point carries how much of the sky it sees and, in four
@@ -1155,6 +1157,10 @@ A building may also be **a whole ground that he walks into without a door**, mad
 
 `places/ha-noi/buildings/truong-thong-nhat/index.js` (his second school, behind Đội Cấn) is the same with two times, 2001 to June 2006 and after: another set, other trees and other heights for each, a curtain on the stage for three closing days, class-rooms drawn from close by only. The lanes that lead to it from Đội Cấn and on over the canal to the Swedish embassy
 and Kim Mã are written streets (`data/city/drawn/README.md`: *The way through behind his school*); how it is made and what is guessed: `data/thong-nhat/README.md`. In those years every street of the city has hand-painted boards and older windows (`data/city/README.md`: *The years before 2008*).
+
+`places/ha-noi/buildings/truong-10-10/index.js` (the sports school in the khu Giảng Võ, where he learned chess in 2004) is one more of that sort: a hall of two great rooms with four storeys of small ones beside it, a pool on columns, a round tower with two winding stairs, all of which he walks through on one net of up to fourteen
+floors a cell; three days of tournaments, when the lower hall is laid out for them (sets with `from` and `to` that are drawn from close by only), and what its roofs, field and yard became later. The class-room's own tubes burn by day too: a lamp of a name of its own (`lop`), whose brightness each hour's light says in its head (`lamps`).
+Made: `data/truong-10-10/README.md`; the streets round it: `data/city/drawn/README.md`, *Round the school 10-10*.
 
 `places/ha-noi/buildings/nang-huong/index.js` (a lane with its houses, the compound behind it and its two towers) does it with less: `walk` says in outlines where he may go, `bare: true` cuts away only the city's raised pavement inside `ring`,
 `cells` how small its widest shapes are cut, and `eye` is a rule of its own for how far the eye opens on that ground, from what its sets have written down at spots all over it. `ways` moves
