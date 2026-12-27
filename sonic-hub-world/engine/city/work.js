@@ -37,9 +37,15 @@ export function cityWork(earcut) {
     /** rings: each one's first corner from the last ring's first, the others from the one before */
     const rings = (d, o, m, cn, c0, c1, unit) => { const a = new Int16Array(m * 2); let x = 0, z = 0, fx = 0, fz = 0, p = 0; for (let r = c0; r < c1; r++) for (let i = 0; i < cn[r]; i++, p++) { const u = zig(d[2 * (o + p)]), v = zig(d[2 * (o + p) + 1]); if (i) { x += u; z += v; } else { x = fx += u; z = fz += v; } a[2 * p] = x * unit; a[2 * p + 1] = z * unit; } return a; };
     const spots = (d, o, m, unit) => { const a = new Int16Array(m * 2); let x = 0, z = 0; for (let i = 0; i < m; i++) { x += zig(d[2 * (o + i)]); z += zig(d[2 * (o + i) + 1]); a[2 * i] = x * unit; a[2 * i + 1] = z * unit; } return a; };
+    /** A lake lies over several squares, and thinning its outline left some corners a few hands' breadth within the square's edge: a sliver of land straight across the water. Such corners go back to the edge, the water's and those of the ground round it */
+    const seams = t => {
+      const E = TS * 100, lost = new Map(), kinds = f => { let r = 0, p = 0; for (let k = 0; k < t.gt.length; k += 2) { let n = 0; for (let q = 0; q < t.gt[k + 1]; q++) n += t.gn[r++]; f(t.gt[k] & 15, p, p + n); p += n; } }, to = v => (v < 40 ? 0 : v > E - 40 ? E : v);
+      kinds((ty, a, b) => { if (ty === 4) for (let i = a; i < b; i++) { const x = t.gp[2 * i], z = t.gp[2 * i + 1], X = to(x), Z = to(z); if (X !== x || Z !== z) lost.set(x * 40000 + z, [X, Z]); } });
+      if (lost.size) kinds((ty, a, b) => { if (ty === 4 || ty === 8) for (let i = a; i < b; i++) { const q = lost.get(t.gp[2 * i] * 40000 + t.gp[2 * i + 1]); if (q) { t.gp[2 * i] = q[0]; t.gp[2 * i + 1] = q[1]; } } });
+    };
     for (const s of h.sq) {
       const [ngt, ngn, ngp, nh, nhp, nw, nwp, nt, ns, nf, nfp] = s.n, o = at.slice(), sub = (a, k, m) => a.slice(o[k], o[k] + m), t = { i: s.i, j: s.j, names: s.names, streets: s.streets };
-      t.gt = sub(gt, 0, ngt); t.gn = sub(gn, 1, ngn); t.gp = rings(gp, o[2], ngp, gn, o[1], o[1] + ngn, 5); t.hn = sub(hn, 3, nh); t.hk = sub(hk, 3, nh); t.hw = sub(hw, 3, nh); t.hh = Uint16Array.from(sub(hh, 3, nh), v => v * 10); t.hr = sub(hr, 4, nhp); t.hy = sub(hy, 4, nhp);
+      t.gt = sub(gt, 0, ngt); t.gn = sub(gn, 1, ngn); t.gp = rings(gp, o[2], ngp, gn, o[1], o[1] + ngn, 5); seams(t); t.hn = sub(hn, 3, nh); t.hk = sub(hk, 3, nh); t.hw = sub(hw, 3, nh); t.hh = Uint16Array.from(sub(hh, 3, nh), v => v * 10); t.hr = sub(hr, 4, nhp); t.hy = sub(hy, 4, nhp);
       { // the houses: each guessed from the one before it
         const a = new Int16Array(nhp * 2), hs = new Uint16Array(nh); let p = 0, ax = 0, az = 0, ux = 0, uz = 0, vx = 0, vz = 0; const X = [], Z = [];
         for (let k = 0; k < nh; k++) { const m = t.hn[k]; for (let i = 0; i < m; i++) { const dx = zig(hp[2 * (o[4] + p + i)]), dz = zig(hp[2 * (o[4] + p + i) + 1]); if (i === 0) { X[0] = ax + dx; Z[0] = az + dz; } else if (i === 1) { X[1] = X[0] + ux + dx; Z[1] = Z[0] + uz + dz; } else if (i === 2) { X[2] = X[1] + vx + dx; Z[2] = Z[1] + vz + dz; } else if (i === 3) { X[3] = X[0] + X[2] - X[1] + dx; Z[3] = Z[0] + Z[2] - Z[1] + dz; } else { X[i] = X[i - 1] + dx; Z[i] = Z[i - 1] + dz; } a[2 * (p + i)] = X[i] * 10; a[2 * (p + i) + 1] = Z[i] * 10; } ax = X[1]; az = Z[1]; ux = X[1] - X[0]; uz = Z[1] - Z[0]; vx = X[2] - X[1]; vz = Z[2] - Z[1]; hs[k] = dice(X[0], Z[0]) >>> 16; p += m; }
@@ -535,7 +541,7 @@ export function cityWork(earcut) {
     // what lies under all: yards and earth
     const mine = groundAt(key(t.i, t.j)); let holed = !!mine; for (let k = 0; k < t.gt.length; k += 2) if ((t.gt[k] & 15) === 8) holed = true;                                                     // (where there is water the square brings its own, with the hole in it)
     if (!holed) { const q = [put(0, -0.03, 0, 8, 0, 1, 0), put(TS, -0.03, 0, 8, 0, 1, 0), put(TS, -0.03, TS, 8, 0, 1, 0), put(0, -0.03, TS, 8, 0, 1, 0)]; tri(q[0], q[2], q[1]); tri(q[0], q[3], q[2]); }
-    const rim = (x, z) => x < 0.03 || z < 0.03 || x > TS - 0.03 || z > TS - 0.03, onRim = (x0, z0, x1, z1) => { const by = (a, b) => Math.min(a, b) < 0.03 && Math.max(a, b) < 0.4; return by(x0, x1) || by(z0, z1) || by(TS - x0, TS - x1) || by(TS - z0, TS - z1); };      // (an outline was thinned: one end of what runs along the square's edge may lie a hand's breadth within)
+    const rim = (x, z) => x < 0.03 || z < 0.03 || x > TS - 0.03 || z > TS - 0.03, onRim = (x0, z0, x1, z1) => (x0 < 0.03 && x1 < 0.03) || (z0 < 0.03 && z1 < 0.03) || (x0 > TS - 0.03 && x1 > TS - 0.03) || (z0 > TS - 0.03 && z1 > TS - 0.03);
     /** a bank round a sheet of water: a wall of stone down into it and a coping 45 cm wide on it; round a canal of the town (CANAL) both of old cement, a hand wide on top and deeper down */
     const bank = (Q, s0, e, first, foul) => {
       let A = 0; for (let i = s0; i < e; i++) { const j = i + 1 < e ? i + 1 : s0; A += Q[2 * i] * Q[2 * j + 1] - Q[2 * j] * Q[2 * i + 1]; } const sg = (A > 0 ? 1 : -1) * (first ? 1 : -1), n = e - s0, N = [], hi = foul ? 0.07 : 0.15, W = foul ? 0.24 : 0.45, low = foul ? CANAL : RISE[4], pic = foul ? 37 : 9;
