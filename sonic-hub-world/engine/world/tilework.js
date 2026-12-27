@@ -1556,7 +1556,7 @@ export function makeBuilder() {
         }
       }
       else if (k === 7) {                                                             // (run 5) a pole sign: a pale board on a pole, its name on both faces
-        const bh = q[8] ? q[8] / 100 : 1.4, BC = q[9] ? hex(q[9]) : C || SKCOL[5], ink = q[10] ? hex(q[10]) : LETTER_DARK; if (h - bh > 0.1) metal.box(x, z, side, 0.1, 0.1, 0, h - bh, METAL.post);   // (its board as high and in the colours it was seen in, where its row says)
+        const bh = q[8] ? q[8] / 100 : 1.4, BC = q[9] ? hex(q[9]) : C || SKCOL[5], ink = q[10] ? hex(q[10]) : LETTER_DARK; const pr = Math.min(0.5, Math.max(0.1, w * 0.036)); if (h - bh > 0.1) metal.box(x, z, side, pr, pr, 0, h - bh, METAL.post);   // (its board as high and in the colours it was seen in, where its row says)
         conc.box(x, z, side, w / 2, 0.12, Math.max(0, h - bh), h, BC); for (const sd of [1, -1]) { const lines_ = txt.split('|'); lines_.forEach((tl, i) => letters(tl, [x + fx * 0.13 * sd, z + fz * 0.13 * sd], [fx * sd, fz * sd], h - bh * (i + 0.5) / lines_.length, Math.min(q[8] ? 0.9 : 0.5, bh * 0.6 / lines_.length), w - 0.3, ink)); }
       }
       else if (k === 5) {                                                             // a name board on two posts: its plain colour, plain letters (one face, the street's; the back plain)
@@ -1597,6 +1597,37 @@ export function makeBuilder() {
         lamps.push(x + ux * 2.25, 7.8, z + uz * 2.25);
       } else if (p[0] === 5) cars.push(x, z, p[3] * Math.PI / 180, p[4]);
       else if (p[0] === 4) { const a = p[3] * Math.PI / 180; metal.box(x, z, a, 0.03, 0.03, 0, 2.15, METAL.post); stops.push(x + Math.cos(a) * 0.04, 2.25, z + Math.sin(a) * 0.04, a); }
+    }
+    /* the light rail's platforms (data/stations.py → `pf`): a slab between the two tracks with a yellow strip along either edge, its canopy — a flat roof on posts, or a round one of coloured sheets on white ribs —, a lattice mast with a globe on top
+       where one was seen, a glazed lift down to the street */
+    for (const [kd, hc, ax, az, bx, bz, wc, colour, masts, lift] of t.pf || []) {
+      const x0 = ax / 100, z0 = az / 100, x1 = bx / 100, z1 = bz / 100, L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, sx = -uz, sz = ux, a = Math.atan2(uz, ux), h = hc / 100, w = wc / 200, C = hex(colour), WHITE_ = [0.86, 0.87, 0.87], at = (s, o) => [x0 + ux * s + sx * o, z0 + uz * s + sz * o], mid = at(L / 2, 0);
+      conc.box(mid[0], mid[1], a, L / 2, w, h - 1.25, h, CONC.median); for (const o of [-1, 1]) { const q = at(L / 2, o * (w - 0.18)); flat.box(q[0], q[1], a, L / 2, 0.17, h, h + 0.012, [0.86, 0.68, 0.12]); }
+      const from = Math.min(6, L * 0.1), to = L - from;
+      if (kd === 0) { const q = at(L / 2, 0); flat.box(q[0], q[1], a, (to - from) / 2, w * 0.92, h + 3.15, h + 3.42, C); for (let s = from + 2; s < to; s += 8) { const p = at(s, 0); metal.box(p[0], p[1], a, 0.12, 0.12, h, h + 3.16, METAL.post); } }
+      else {
+        const SEC = [[-w + 0.25, 2.5], [-w * 0.86, 3.6], [-w * 0.46, 4.45], [0, 4.75], [w * 0.46, 4.45], [w * 0.86, 3.6], [w - 0.25, 2.5]], face = (P, N, c, m) => { const e = [0, 1, 2].map(k => P[1][k] - P[0][k]), f = [0, 1, 2].map(k => P[3][k] - P[0][k]), out = (e[1] * f[2] - e[2] * f[1]) * N[0] + (e[2] * f[0] - e[0] * f[2]) * N[1] + (e[0] * f[1] - e[1] * f[0]) * N[2] > 0; for (const j of out ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) m.v(...P[j], ...N, c); };
+        for (let k = 0; k + 1 < SEC.length; k++) { const [o0, y0] = SEC[k], [o1, y1] = SEC[k + 1], l = Math.hypot(o1 - o0, y1 - y0), no = -(y1 - y0) / l, ny = (o1 - o0) / l;      // its sheets, seen from above and from below
+          for (const sd of [1, -1]) { const e = sd > 0 ? 0 : -0.03, P = [[from, o0, y0], [to, o0, y0], [to, o1, y1], [from, o1, y1]].map(([s, o, y]) => { const q = at(s, o + no * e); return [q[0], h + y + ny * e, q[1]]; }); face(P, [sx * no * sd, ny * sd, sz * no * sd], C.map(v => sd > 0 ? v : v * 0.8), flat); } }
+        const rod = (p, q, r, c) => { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d) || 1, t_ = d.map(v => v / l), hh = Math.hypot(t_[0], t_[2]), s = hh > 0.02 ? [-t_[2] / hh, 0, t_[0] / hh] : [1, 0, 0], n = [t_[1] * s[2] - t_[2] * s[1], t_[2] * s[0] - t_[0] * s[2], t_[0] * s[1] - t_[1] * s[0]];
+          for (const [i, j, N] of [[1, 1, s], [1, -1, s.map(v => -v)], [-1, 1, n], [-1, -1, n.map(v => -v)]]) { const A = i === 1 ? s : n, B = i === 1 ? n : s, off = (u, v) => [0, 1, 2].map(k => A[k] * r * u + B[k] * r * v), P = [[p, 1], [p, -1], [q, -1], [q, 1]].map(([b, v]) => { const o = off(j, v); return [b[0] + o[0], b[1] + o[1], b[2] + o[2]]; }); face(P, N, c, metal); } };
+        for (let s = from; s <= to + 0.01; s += (to - from) / Math.round((to - from) / 3.6)) { const Q = SEC.map(([o, y]) => { const q = at(s, o * 1.02); return [q[0], h + y + 0.07, q[1]]; }); for (let k = 0; k + 1 < Q.length; k++) rod(Q[k], Q[k + 1], 0.06, WHITE_); for (const o of [-w + 0.25, w - 0.25]) { const q = at(s, o); rod([q[0], h, q[1]], [q[0], h + 2.55, q[1]], 0.07, WHITE_); } }
+        for (const m of masts) { const c = at(m / 100, 0), top = h + 13.2, leg = (k, y) => { const r = 1.15 - 0.75 * (y - h) / (top - h), u = k === 0 || k === 3 ? -r : r, v = k < 2 ? -r : r; return [c[0] + ux * u + sx * v, y, c[1] + uz * u + sz * v]; }, n = 7;
+          for (let k = 0; k < 4; k++) { rod(leg(k, h), leg(k, top), 0.07, WHITE_); for (let i = 0; i < n; i++) { const y0 = h + (top - h) * i / n, y1 = h + (top - h) * (i + 1) / n; rod(leg(k, i % 2 ? y1 : y0), leg((k + 1) % 4, i % 2 ? y0 : y1), 0.035, WHITE_); rod(leg(k, y1), leg((k + 1) % 4, y1), 0.035, WHITE_); } }
+          const R = 1.45, Y0 = top + R * 0.9; for (let i = 0; i < 6; i++) for (let j = 0; j < 10; j++) { const p = (i_, j_) => { const f = i_ / 6 * Math.PI, g = j_ / 10 * Math.PI * 2; return [c[0] + R * Math.sin(f) * Math.cos(g), Y0 + R * Math.cos(f), c[1] + R * Math.sin(f) * Math.sin(g)]; }; rod(p(i, j), p(i + 1, j), 0.03, WHITE_); if (i) rod(p(i, j), p(i, j + 1), 0.03, WHITE_); } }
+      }
+      if (lift.length) { const x = lift[0] / 100, z = lift[1] / 100; flat.box(x, z, a, 1.15, 1.15, 0, h + 2.4, C.map(v => v * 0.8)); for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) metal.box(x + ux * u * 1.17 + sx * v * 1.17, z + uz * u * 1.17 + sz * v * 1.17, a, 0.08, 0.08, 0, h + 2.5, METAL.post); for (let y = 2.4; y < h + 2.4; y += 2.4) metal.box(x, z, a, 1.2, 1.2, y, y + 0.1, METAL.post); }
+    }
+    /* the lights over a freeway, each where it was seen (data/signs_seen.json `lights` → signs.py → `fl`: [x, z, the road's height (cm), the way its arm reaches (deg), its foot's height (cm)]): a steel pole to 9.1 m over the road, thinner towards
+       its top, an arm that curves up and out over the lanes, the lamp at its end 10.8 m up and 4.3 m out */
+    for (const [lx, lz, lh, la, lf] of t.fl || []) {
+      const x = lx / 100, z = lz / 100, y = lh / 100 + Y.street, a = la * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a), foot = lf / 100 + Y.base, P = [[0, 9.1], [0.5, 9.75], [1.4, 10.3], [2.7, 10.68], [4.0, 10.8]];
+      metal.box(x, z, a, 0.1, 0.1, foot, y + 4.6, METAL.light); metal.box(x, z, a, 0.075, 0.075, y + 4.6, y + 9.12, METAL.light);
+      for (let i = 0; i + 1 < P.length; i++) { const [o0, h0] = P[i], [o1, h1] = P[i + 1], l = Math.hypot(o1 - o0, h1 - h0), nu = -(h1 - h0) / l, nh = (o1 - o0) / l, r = 0.055 - 0.004 * i, at = (o, h, s, k) => [x + ux * (o + nu * r * k) - uz * r * s, y + h + nh * r * k, z + uz * (o + nu * r * k) + ux * r * s];   // (four faces round the arm's line: s to its side, k to its upper side)
+        for (const [s0, k0, s1, k1, ns, nk] of [[-1, 1, 1, 1, 0, 1], [1, 1, 1, -1, 1, 0], [1, -1, -1, -1, 0, -1], [-1, -1, -1, 1, -1, 0]]) { const q = [at(o0, h0, s0, k0), at(o1, h1, s0, k0), at(o1, h1, s1, k1), at(o0, h0, s1, k1)], N = [ux * nu * nk - uz * ns, nh * nk, uz * nu * nk + ux * ns];
+          const e = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], f = [q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]], out = (e[1] * f[2] - e[2] * f[1]) * N[0] + (e[2] * f[0] - e[0] * f[2]) * N[1] + (e[0] * f[1] - e[1] * f[0]) * N[2] > 0;
+          for (const j of out ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) metal.v(q[j][0], q[j][1], q[j][2], N[0], N[1], N[2], METAL.light); } }
+      metal.box(x + ux * 4.3, z + uz * 4.3, a, 0.38, 0.15, y + 10.68, y + 10.84, METAL.light); lamps.push(x + ux * 4.35, y + 10.66, z + uz * 4.35);
     }
     /* signals: a pole beyond the crossing on the right, its arm back over the lanes, three heads */
     for (const s of t.s || []) {

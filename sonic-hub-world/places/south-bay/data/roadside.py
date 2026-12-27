@@ -160,14 +160,20 @@ SHADE = 7.0
 WALLS = [dict(box=(2262.0, 2345.0, 1195.0, 2062.0), way=(0, -1), top=37, block=0, line=[(2294.1, 2065.9), (2293.2, 2006.0), (2293.1, 1956.1), (2293.1, 1906.0), (2292.8, 1855.9), (2292.5, 1755.9), (2293.4, 1655.9), (2292.3, 1505.9), (2293.7, 1355.9), (2293.8, 1255.9), (2298.0, 1205.9), (2301.4, 1155.9), (2306.2, 1105.9), (2311.6, 1056.0), (2317.9, 991.3)], src='seen: Street View on I-405 northbound at (2290, 1546), 9/2025: a wall of brown blocks, 3.5 to 4 m, on the concrete barrier; its two ends by its shade on the shoulder in the aerial picture (NAIP): from z 2060 to z 990'),
          dict(box=(2262.0, 2345.0, 985.0, 1195.0), way=(0, -1), kind=1, top=37, block=0, src='the same, on along the exit to El Segundo Blvd'),
          dict(box=(3375.0, 3560.0, 3740.0, 3892.0), way=(-0.76, -0.65), top=28, block=1, line=[(3563.2, 3891.0), (3491.0, 3829.1), (3453.3, 3796.2), (3416.7, 3762.2), (3380.5, 3727.5), (3344.4, 3693.0), (3324.0, 3673.7)], src='seen: Street View on I-405 northbound at (3448, 3802), 10/2026, and on the exit to Inglewood Ave at (3334, 3705), 11/2026: sand-coloured blocks on the barrier, a little over the camera; it ends some 45 m past the second. Its beginning by its shade in the aerial picture, z 3890'),
-         dict(box=(3240.0, 3400.0, 3672.0, 3760.0), way=(-0.76, -0.65), kind=1, top=28, block=1, src='the same, along the exit')]   # (heights: GUESSED to a quarter of a metre)
+         dict(box=(3240.0, 3400.0, 3672.0, 3760.0), way=(-0.76, -0.65), kind=1, top=28, block=1, src='the same, along the exit'),
+         dict(box=(2225.0, 2256.0, 1462.0, 1512.0), way=(0, 1), kind=0, top=25, block=1, src='seen: Street View on I-405 southbound at (2246, 1439), 9/2021: on the bridge over W 135th Street a wall of sand-coloured blocks on the barrier, level with the camera')]   # (heights: GUESSED to a quarter of a metre)
 # where the fill was seen to stand in walls, with car parks up to their foot; and the fences of chain link behind a barrier (`sw`, kind 2; `side`: 1 the left, 2 the right)
 UPRIGHT = [dict(box=(880.0, 945.0, -735.0, -636.0), src='seen: Street View 11/2020 up the first on-ramp to I-105 from Atwood Way, five views from (903.6, -657.5) on: concrete barriers on upright walls, a car park on either hand; the aerial picture (NAIP) has its stalls at the walls\' feet')]
 FENCES = [dict(box=(895.0, 906.0, -693.0, -641.0), way=(0, -1), kind=1, side=1, top=28, block=2, src='seen: the same views: a fence of chain link behind the left barrier, from the street to some 35 m up the ramp, its top 2.8 m over the road (by the camera 2.45 m up: 2.75, 2.77 and 2.88)'),
           dict(box=(902.0, 945.0, -663.0, -641.0), way=(-0.77, -0.63), kind=1, side=2, top=28, block=2, src='the same, along the lane that turns up from the east'),
           dict(box=(905.0, 916.0, -688.0, -660.0), way=(-0.2, -0.98), kind=1, side=2, top=28, block=2, src='the same, on along the right barrier')]
 BARE = [dict(box=(884.0, 902.0, -660.0, -636.0), src='seen: Street View 8/2025 from (902.9, -637.8): no tree at the corner of the car park by the ramp\'s foot')]
-STEEL = [dict(box=(2340.0, 2420.0, 118.0, 172.0), way=(0, 1), src='seen: Street View on I-405 southbound at (2394, 103), 4/2021: a guardrail along the shoulder before the post of the signs over the road')]
+STEEL = [dict(box=(2340.0, 2420.0, 118.0, 172.0), way=(0, 1), src='seen: Street View on I-405 southbound at (2394, 103), 4/2021: a guardrail along the shoulder before the post of the signs over the road'),
+         dict(box=(2225.0, 2256.0, 1425.0, 1462.0), way=(0, 1), kind=0, src='seen: Street View on I-405 southbound at (2246, 1439), 9/2021: a W-beam guardrail up to the bridge\'s barrier'),
+         dict(box=(2230.0, 2256.0, 2238.0, 2300.0), way=(0, 1), kind=0, src='seen: Street View on I-405 southbound at (2251, 2189), 9/2021: a W-beam guardrail before the bridge over Rosecrans Avenue'),
+         dict(box=(2278.0, 2300.0, 2300.0, 2470.0), way=(0, -1), kind=0, src='seen: Street View on I-405 northbound at (2283, 2415), 3/2021: a W-beam guardrail on wooden posts between the freeway and the entrance from Rosecrans Avenue'),
+         dict(box=(2278.0, 2300.0, 1000.0, 1110.0), way=(0, -1), kind=0, src='seen: Street View on I-405 northbound at (2280, 1066), 4/2021: a W-beam guardrail between the freeway and the exit to El Segundo Boulevard, grass behind it'),
+         dict(box=(2290.0, 2340.0, 500.0, 700.0), way=(0.18, -0.98), kind=0, src='seen: Street View on I-405 northbound at (2315, 621), 4/2021: a W-beam guardrail on wooden posts beside the ramp\'s bridge')]
 DIKES = [dict(box=(2150.0, 2420.0, 172.0, 2660.0), way=(0, 1), src='seen: Street View on I-405 southbound at z 499, 802, 1033 (4/2021), 1298, 1699, 2106 and 2502 (9/2021): no guardrail and no barrier, the asphalt of the shoulder ends at a low dike and the bank begins behind it, earth, dry grass, shrubs and trees (the steel guardrails of the pictures of 2025 came with the works since 2023); at z 2798 a barrier of concrete')]
 def shade(x, z):
     """whether what is dark there lies on the road's side of a wall that was seen, in its shade"""
@@ -199,10 +205,10 @@ def sides(tiles):
                 for k, e, m in along(g, R, w): sw += [fi, k, e, 2, w['top'], w['block']]; A['m of sound wall'] += m
             for w in FENCES:
                 for k, e, m in along(g, R, w): sw += [fi, k, e, w['side'], w['top'], w['block']]; A['m of fence on a barrier'] += m
-            for w in STEEL:
-                for k, e, m in along(g, R, w): gr += [fi, k, e, 2]
             for w in DIKES:
                 for k, e, m in along(g, R, w): gr += [fi, k, e, 6]; A['m of dike'] += m
+            for w in STEEL:                                                       # (after the dikes: where both are said the guardrail stands)
+                for k, e, m in along(g, R, w): gr += [fi, k, e, 2]
         for key, v in (('sw', sw), ('gr', gr)):
             t.pop(key, None)
             if v: t[key] = v

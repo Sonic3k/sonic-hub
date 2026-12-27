@@ -75,6 +75,8 @@
       "refs": [
         "I 105"
       ],
+      "ways": ["49218166", "35383921", "49217577"],
+      "ways_src": "seen: the aerial picture (NAIP), the paving across I-405 southbound every 40 m: concrete to 22 or 23 m from the barrier between z 170 and 600, to 21.5 m between z 2830 and 3270, where its five lanes end at 17.7 m; Street View 9/2021 at z 2903: one concrete from the last lane's line to the barrier",
       "src": "seen: the aerial picture (NAIP), the shoulders beside concrete lanes, 27/12/2026: along I-105 as pale as the lanes, on fill and on bridges alike (the middle value 168 to 182 of 255, asphalt being under 142); along I-405 and SR-91 dark on fill (131 to 147) and pale on bridges (165 to 172); a ramp's pale with its lanes (164 to 181). Street View 5/2022 on the first on-ramp to I-105: one concrete from barrier to barrier. So: on a bridge, on a ramp (tilework.js) and along these freeways the shoulders are as the lanes"
     },
     "dirt": {
