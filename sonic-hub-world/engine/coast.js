@@ -1,5 +1,5 @@
 /* A rocky coast on measured ground: the land from grids of heights (a place's relief.js), the sea to the round earth's edge, the far ranges sunk as it sinks them, the stones along the water. A place hands in `L`:
-   what is its own — the grids, how the ground is coloured, what is levelled in it, where the sea's sheet stands. Used by point-vicente and golden-cove. Places are written [E, N]: metres east and north; x = E, z = −N. */
+   what is its own — the grids, how the ground is coloured, what is levelled in it, where the sea's sheet stands. Used by point-vicente, golden-cove and esplanade (crests 'ns': a shore that runs from north to south has the sea's ripples running so too). Places are written [E, N]: metres east and north; x = E, z = −N. */
 import * as THREE from 'three';
 import { canvasTex, rng } from './tex.js';
 
@@ -25,39 +25,39 @@ export function reliefOf(RELIEF, order) {
 
 /** one grid as a mesh; what a finer grid has is left out, and the finer one's edge hangs down a little so that no gap shows */
 function sheet(L, id, finer) {
-  const { grid, inGrid } = L, g = grid(id), P = [], K = [], Q = [], SK = [], at = new Int32Array(g.w * g.h).fill(-1), S = g.step, hole = finer.map(grid);
+  const { grid, inGrid } = L, g = grid(id), P = [], K = [], Q = [], SK = [], CV = [], at = new Int32Array(g.w * g.h).fill(-1), S = g.step, hole = finer.map(grid);
   const vert = (i, j) => {
     const k = j * g.w + i; if (at[k] >= 0) return at[k]; const E = g.x + i * S, N = g.n + j * S; let h = g.at(i, j); const a = (x, y) => g.at(Math.max(0, Math.min(g.w - 1, x)), Math.max(0, Math.min(g.h - 1, y)));
     const nx = (a(i - 1, j) - a(i + 1, j)) / (2 * S), ny = (a(i, j - 1) - a(i, j + 1)) / (2 * S), up = 1 / Math.hypot(nx, ny, 1), c = L.colour(E, N, h, up, S >= 5 && h > (L.top ?? 46)); let x = E, n = N;
     if (L.level) h = L.level(id, E, N, h);
-    if (S <= 2 && up < 0.8 && h > 1) { const rim = Math.min(1, Math.max(0, Math.min(i, j, g.w - 1 - i, g.h - 1 - j) - (id === L.finest ? 0 : 3)) / 4), gully = 1 - 2 * Math.abs(fbm(E * 0.13 + 5, N * 0.13, 2) - 0.5) * 2, d = ((gully - 0.55) * 4.2 + (fbm(E * 0.5 + h * 0.4, N * 0.5 - h * 0.35, 3) - 0.5) * 4.0) * Math.min(1, (0.8 - up) / 0.35) * rim; x += nx * up * d; n += ny * up * d; }   // the rock's own roughness, finer than the model has it: a guess
-    P.push(x, h, -n); K.push(...c); if (L.skin) SK.push(L.skin.at(id, E, N)); return (at[k] = P.length / 3 - 1);
+    if (L.rough !== 0 && S <= 2 && up < 0.8 && h > 1) { const rim = Math.min(1, Math.max(0, Math.min(i, j, g.w - 1 - i, g.h - 1 - j) - (id === L.finest ? 0 : 3)) / 4), gully = 1 - 2 * Math.abs(fbm(E * 0.13 + 5, N * 0.13, 2) - 0.5) * 2, d = ((gully - 0.55) * 4.2 + (fbm(E * 0.5 + h * 0.4, N * 0.5 - h * 0.35, 3) - 0.5) * 4.0) * Math.min(1, (0.8 - up) / 0.35) * rim; x += nx * up * d; n += ny * up * d; }   // the rock's own roughness, finer than the model has it: a guess
+    P.push(x, h, -n); K.push(...c); if (L.skin) SK.push(L.skin.at(id, E, N)); if (L.skin?.cover) CV.push(L.skin.cover.at(id, E, N)); return (at[k] = P.length / 3 - 1);
   };
   for (let j = 0; j < g.h - 1; j++) for (let i = 0; i < g.w - 1; i++) {
     const E = g.x + (i + 0.5) * S, N = g.n + (j + 0.5) * S; if (g.at(i, j) < 0 && g.at(i + 1, j) < 0 && g.at(i, j + 1) < 0 && g.at(i + 1, j + 1) < 0) continue; if (hole.some(q => inGrid(q, E, N, S * 0.5))) continue;
     const a = vert(i, j), b = vert(i + 1, j), c = vert(i + 1, j + 1), d = vert(i, j + 1); if ((i + j) % 2) Q.push(a, b, c, a, c, d); else Q.push(a, b, d, b, c, d);
   }
-  const edge = (i, j, i2, j2, flip) => { const p = at[j * g.w + i], q = at[j2 * g.w + i2]; if (p < 0 || q < 0) return; const n = P.length / 3; for (const v of [p, q]) { P.push(P[v * 3], P[v * 3 + 1] - 2.5 - S, P[v * 3 + 2]); K.push(K[v * 3], K[v * 3 + 1], K[v * 3 + 2]); if (L.skin) SK.push(SK[v]); } if (flip) Q.push(p, q, n, q, n + 1, n); else Q.push(p, n, q, q, n, n + 1); };
+  const edge = (i, j, i2, j2, flip) => { const p = at[j * g.w + i], q = at[j2 * g.w + i2]; if (p < 0 || q < 0) return; const n = P.length / 3; for (const y of [0, 2.5 + S]) for (const v of [p, q]) { P.push(P[v * 3], P[v * 3 + 1] - y, P[v * 3 + 2]); K.push(K[v * 3], K[v * 3 + 1], K[v * 3 + 2]); if (L.skin) SK.push(SK[v]); if (L.skin?.cover) CV.push(CV[v]); } if (flip) Q.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); else Q.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); };   // (points of its own: with the ground's, a low sun would find the ground's rim turned to it and draw it as a bright line)
   for (let i = 0; i < g.w - 1; i++) { edge(i, 0, i + 1, 0, false); edge(i, g.h - 1, i + 1, g.h - 1, true); } for (let j = 0; j < g.h - 1; j++) { edge(0, j, 0, j + 1, true); edge(g.w - 1, j, g.w - 1, j + 1, false); }
-  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); if (L.skin) o.setAttribute('skin', new THREE.Float32BufferAttribute(SK, 1)); o.setIndex(Q); o.computeVertexNormals(); return o;
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); if (L.skin) o.setAttribute('skin', new THREE.Float32BufferAttribute(SK, 1)); if (CV.length) o.setAttribute('cover', new THREE.Float32BufferAttribute(CV, 1)); o.setIndex(Q); o.computeVertexNormals(); return o;
 }
 
 /* what the ground's colour wears close to: a grey picture of grit and cracks, laid from above and from the sides */
 const gritTex = () => canvasTex(512, 512, (g, w, h) => { const G = rng(5), im = g.createImageData(w, h), W = 32; const n = (x, y, s) => { const q = W / s, a = (x / 512 * q), b = (y / 512 * q), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, H = (p, r) => hash(((p % q) + q) % q + s * 13, ((r % q) + q) % q + s * 7), uu = u * u * (3 - 2 * u), vv = v * v * (3 - 2 * v); return (H(i, j) * (1 - uu) + H(i + 1, j) * uu) * (1 - vv) + (H(i, j + 1) * (1 - uu) + H(i + 1, j + 1) * uu) * vv; }; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, a = 0.5; for (const k of [8, 4, 2, 1, 0.5, 0.25]) { s += a * n(x, y, k); a *= 0.62; } const c = 1, v = Math.max(0, Math.min(255, (70 + 150 * (s / 1.24) + (G() - 0.5) * 26) * c)), i = (y * w + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; } g.putImageData(im, 0, 0); });
-/** skin (where a place has one): { map() → a picture of what lies on the ground seen from above, about as grey as the grit is; across: its width in metres; at(sheet, E, N) → 0…1, how much of it lies there } */
+/** skin (where a place has one): { map() → a picture of what lies on the ground seen from above, about as grey as the grit is; across: its width in metres; at(sheet, E, N) → 0…1, how much of it lies there; grain: 0…1, how much of the grit is seen in it from close by; cover: the same once more, for what grows close over the ground } */
 function landMat(skin) {
-  const m = new THREE.MeshStandardMaterial({ map: gritTex(), vertexColors: true, roughness: 0.96, side: THREE.DoubleSide }); m.name = 'land'; if (skin) m.userData.skin = skin.map();   // (both sides: a facet the rock's roughness has folded over is still rock)
+  const m = new THREE.MeshStandardMaterial({ map: gritTex(), vertexColors: true, roughness: 0.96, side: THREE.DoubleSide }); m.name = 'land'; if (skin) m.userData.skin = skin.map(); if (skin?.cover) m.userData.cover = skin.cover.map();   // (both sides: a facet the rock's roughness has folded over is still rock)
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLandP; varying vec3 vLandN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vLandP = position; vLandN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLandP; varying vec3 vLandN;')
       .replace('#include <map_fragment>', `{ vec3 w = pow(abs(normalize(vLandN)), vec3(4.0)); w /= w.x + w.y + w.z; vec3 p = vLandP;
         float a = texture2D(map, p.xz / 3.1).g * w.y + texture2D(map, vec2(p.z, p.y * 0.55) / 7.0).g * w.x + texture2D(map, vec2(p.x, p.y * 0.55) / 7.0).g * w.z;
         float b = texture2D(map, p.xz / 23.0).g * w.y + texture2D(map, vec2(p.z, p.y * 0.35) / 31.0).g * w.x + texture2D(map, vec2(p.x, p.y * 0.35) / 31.0).g * w.z;
-        ${skin ? `vec3 grit = vec3((0.10 + 1.85 * a) * (0.28 + 1.55 * b)), sk = texture2D(uSkin, p.xz / ${skin.across.toFixed(2)}).rgb * 2.05; float so = vSkin > 0.0 ? clamp(vSkin * 1.6 - 0.3 + (a - 0.5) * 0.9, 0.0, 1.0) : 0.0; diffuseColor.rgb *= mix(grit, sk, so); }` : 'diffuseColor.rgb *= mix(1.0, (0.10 + 1.85 * a) * (0.28 + 1.55 * b), 1.0); }'}`);
-    if (!skin) return; s.uniforms.uSkin = { value: m.userData.skin };
-    s.vertexShader = s.vertexShader.replace('varying vec3 vLandP;', 'attribute float skin; varying float vSkin; varying vec3 vLandP;').replace('vLandP = position;', 'vLandP = position; vSkin = skin;'); s.fragmentShader = s.fragmentShader.replace('varying vec3 vLandP;', 'uniform sampler2D uSkin; varying float vSkin; varying vec3 vLandP;');
+        ${skin ? `vec3 grit = vec3((0.10 + 1.85 * a) * (0.28 + 1.55 * b)), sk = texture2D(uSkin, p.xz / ${skin.across.toFixed(2)}).rgb * 2.05${skin.grain ? ` * clamp(1.0 + ${skin.grain.toFixed(2)} * smoothstep(24.0, 4.0, length(cameraPosition - vLandP)) * (2.6 * (texture2D(map, p.xz / 0.71).g - 0.28) + 1.7 * (texture2D(map, p.zx / 2.3).g - 0.28)), 0.45, 1.7)` : ''}; float so = vSkin > 0.0 ? clamp(vSkin * 1.6 - 0.3 + (a - 0.5) * 0.9, 0.0, 1.0) : 0.0; vec3 lie = mix(grit, sk, so); ${skin.cover ? `vec3 cv = texture2D(uCover, p.xz / ${skin.cover.across.toFixed(2)}).rgb * 2.05 * (0.62 + 0.76 * b) * uCoverTone; lie = mix(lie, cv, vCover > 0.0 ? smoothstep(0.30, 0.62, vCover + (a - 0.5) * 0.55) : 0.0);` : ''} diffuseColor.rgb *= lie; }` : 'diffuseColor.rgb *= mix(1.0, (0.10 + 1.85 * a) * (0.28 + 1.55 * b), 1.0); }'}`);
+    if (!skin) return; s.uniforms.uSkin = { value: m.userData.skin }; if (skin.cover) { s.uniforms.uCover = { value: m.userData.cover }; s.uniforms.uCoverTone = skin.cover.tone ?? { value: 1 }; }
+    const c = !!skin.cover; s.vertexShader = s.vertexShader.replace('varying vec3 vLandP;', `attribute float skin; varying float vSkin; ${c ? 'attribute float cover; varying float vCover; ' : ''}varying vec3 vLandP;`).replace('vLandP = position;', `vLandP = position; vSkin = skin;${c ? ' vCover = cover;' : ''}`); s.fragmentShader = s.fragmentShader.replace('varying vec3 vLandP;', `uniform sampler2D uSkin; varying float vSkin; ${c ? 'uniform sampler2D uCover; uniform float uCoverTone; varying float vCover; ' : ''}varying vec3 vLandP;`);
   };
-  m.customProgramCacheKey = () => 'coast-land' + (skin ? '-skin' : ''); return m;
+  m.customProgramCacheKey = () => 'coast-land' + (skin ? '-skin' : '') + (skin?.cover ? '-cover' : ''); return m;
 }
 
 /* ── the sea ── */
@@ -71,22 +71,22 @@ function shoreTex({ shore: [X, N, w, h], ground, SEA, SKERRIES }) {
 }
 function sea(L) {
   const sh = shoreTex(L), col = c => ({ value: new THREE.Color(c) });
-  const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uShore: { value: sh.t }, uBox: { value: sh.box }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: col('#fff'), uDeep: col('#0c2c40'), uSky: col('#7aa6cf'), uHor: col('#c8d6de'), uFoam: col('#fff'), uDull: { value: 0 }, uWarm: col('#000'), uRip: { value: 0 } },
+  const m = new THREE.ShaderMaterial({ uniforms: { uT: { value: 0 }, uShore: { value: sh.t }, uBox: { value: sh.box }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uSunC: col('#fff'), uDeep: col('#0c2c40'), uSky: col('#7aa6cf'), uHor: col('#c8d6de'), uFoam: col('#fff'), uDull: { value: 0 }, uSpread: { value: 1 }, uWarm: col('#000'), uRip: { value: 0 } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform float uT, uDull, uRip; uniform sampler2D uShore; uniform vec4 uBox; uniform vec3 uSun, uSunC, uDeep, uSky, uHor, uFoam, uWarm; varying vec3 vP;
+    fragmentShader: `uniform float uT, uDull, uRip, uSpread; uniform sampler2D uShore; uniform vec4 uBox; uniform vec3 uSun, uSunC, uDeep, uSky, uHor, uFoam, uWarm; varying vec3 vP;
       float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       vec3 nd(vec2 p){ vec2 i = floor(p), f = fract(p), u = f*f*(3.0-2.0*f), d = 6.0*f*(1.0-f); float a = h21(i), b = h21(i+vec2(1,0)), c = h21(i+vec2(0,1)), e = h21(i+vec2(1,1)); return vec3(a + (b-a)*u.x + (c-a)*u.y + (a-b-c+e)*u.x*u.y, d * (vec2(b-a, c-a) + (a-b-c+e)*u.yx)); }
       void main(){
-        vec2 p = vec2(vP.x, vP.z); vec3 V = cameraPosition - vP; float dist = length(V); V /= dist; float foot = dist * 0.0014 / max(0.03, V.y);   // how much water one point of the picture covers
-        vec2 g = vec2(0.0); float lost = 0.0; mat2 r = mat2(0.8, -0.6, 0.6, 0.8); vec2 q = p; float L = 46.0;
-        for (int i = 0; i < 6; i++) { float A = 0.022 + 0.010 * float(i), k = smoothstep(L * 0.9, L * 0.12, foot); vec3 n = nd(q / L * vec2(1.0, 1.7) + uT * vec2(0.10, 0.34) * (1.0 + float(i) * 0.5)); g += A * k * (n.yz) * vec2(1.0, 1.5); lost += A * A * (1.0 - k); q = r * q; L *= 0.44; }
+        vec2 p = vec2(vP.x, vP.z), w0 = ${L.crests === 'ns' ? 'p.yx' : 'p'}; vec3 V = cameraPosition - vP; float dist = length(V); V /= dist; float foot = dist * ${L.crests === 'ns' ? '0.0009' : '0.0014'} / max(0.03, V.y);   // how much water one point of the picture covers
+        vec2 g = vec2(0.0); float lost = 0.0; mat2 r = ${L.crests === 'ns' ? 'mat2(0.97, -0.24, 0.24, 0.97)' : 'mat2(0.8, -0.6, 0.6, 0.8)'}; vec2 q = w0; float L = 46.0;
+        for (int i = 0; i < 6; i++) { float A = ${L.crests === 'ns' ? '0.006 + 0.015 * float(i)' : '0.022 + 0.010 * float(i)'}, k = smoothstep(L * 0.9, L * 0.12, foot); vec3 n = nd(q / L * ${L.crests === 'ns' ? 'vec2(0.62, 1.9)' : 'vec2(1.0, 1.7)'} + uT * vec2(0.10, 0.34) * (1.0 + float(i) * 0.5)); g += A * k * (n.${L.crests === 'ns' ? 'zy' : 'yz'}) * ${L.crests === 'ns' ? 'vec2(1.5, 0.8)' : 'vec2(1.0, 1.5)'}; lost += A * A * (1.0 - k); q = r * q; L *= 0.44; }
         vec3 n = normalize(vec3(-g.x, 1.0, -g.y)); float rough = 0.010 + lost * 1.1;
         float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(n, V), 0.0, 1.0), 5.0); F = min(F, 0.5) * mix(1.0, 0.5, smoothstep(0.0, 0.010, lost));
         vec3 R = reflect(-V, n); float up = clamp(R.y + rough * 3.0, 0.0, 1.0); vec3 sky = mix(uHor, uSky, smoothstep(0.02, 0.42, up));
         sky += uWarm * pow(max(0.0, dot(normalize(R.xz + 1e-5), normalize(uSun.xz + 1e-5))), 6.0);   // (a low sun's own side of the sky, mirrored: nothing where a place gives none)
         float wide = nd(p / vec2(420.0, 150.0) + 3.0).x; vec3 c = mix(uDeep * (0.82 + 0.36 * wide), sky, F);
         // the sun on the water: how much of it is tilted just so (as the slopes of a sea in a light wind are spread)
-        vec3 H = normalize(uSun + V); vec2 s = H.xz / max(H.y, 0.05) - n.xz / n.y; float wd = rough * 0.75 + 0.003, gl = exp(-dot(s, s) / wd) / wd * 0.030; c += uSunC * min(gl, 6.0) * (0.35 + 0.65 * smoothstep(0.35, 0.75, nd(p / 1.9 + uT * 0.7).x + 0.35 * smoothstep(3.0, 30.0, foot)));
+        vec3 H = normalize(uSun + V); vec2 s = H.xz / max(H.y, 0.05) - n.xz / n.y; float wd = (rough * 0.75 + 0.003) * uSpread, gl = exp(-dot(s, s) / wd) / wd * 0.030; c += uSunC * min(gl, 6.0) * (0.35 + 0.65 * smoothstep(0.35, 0.75, nd(p / 1.9 + uT * 0.7).x + 0.35 * smoothstep(3.0, 30.0, foot)));
         vec2 b = (vec2(p.x, -p.y) - uBox.xy) / uBox.zw; if (b.x > 0.0 && b.y > 0.0 && b.x < 1.0 && b.y < 1.0) {
           float d = texture2D(uShore, b).r * 100.0, e = nd(p / 7.0 + uT * 0.05).x, f2 = nd(p / 1.7 - uT * 0.12).x, wob = nd(p / 47.0).x * 11.0;
           float roll = sin((d + wob) / 5.2 + uT * 0.55), crest = smoothstep(0.86, 1.0, roll) * smoothstep(46.0, 16.0, d) * smoothstep(0.35, 0.6, e);
@@ -94,7 +94,7 @@ function sea(L) {
           c = mix(c, uDeep * 1.5 + vec3(0.02, 0.05, 0.05), smoothstep(40.0, 0.0, d) * 0.35); c = mix(c, uFoam, clamp(max(crest * 0.55 * smoothstep(0.45, 0.7, f2), wash), 0.0, 0.92));
           float kelp = smoothstep(0.62, 0.80, nd(p / vec2(38.0, 11.0) + 7.0).x) * smoothstep(24.0, 45.0, d) * smoothstep(99.0, 75.0, d); c = mix(c, vec3(0.13, 0.10, 0.06), kelp * 0.10);
         }
-        if (uRip > 0.0) { float w = 0.0, k = 1.0; vec2 e = p + uT * vec2(1.3, 0.9); mat2 t = mat2(0.86, 0.5, -0.5, 0.86); L = 5.0; for (int i = 0; i < 4; i++) { w += (0.56 - abs(2.0 * nd(e / L * vec2(0.8, 1.4)).x - 1.0)) * k * smoothstep(L * 1.6, L * 0.35, foot); e = t * e; L *= 2.2; k *= 0.72; } c *= 1.0 + uRip * w; }   // (the ripple of a calm sea seen from high up, as far out as the eye can part one from the next: nothing where a place gives none)
+        if (uRip > 0.0) { float w = 0.0, k = 1.0; vec2 e = w0 + uT * vec2(1.3, 0.9); mat2 t = ${L.crests === 'ns' ? 'mat2(0.985, 0.17, -0.17, 0.985)' : 'mat2(0.86, 0.5, -0.5, 0.86)'}; L = ${L.crests === 'ns' ? '2.4' : '5.0'}; for (int i = 0; i < 4; i++) { w += (0.56 - abs(2.0 * nd(e / L * ${L.crests === 'ns' ? 'vec2(0.75, 1.7)' : 'vec2(0.8, 1.4)'}).x - 1.0)) * k * smoothstep(L * 1.6, L * 0.35, foot); e = t * e; L *= 2.2; k *= 0.72; } c *= 1.0 + uRip * w; }   // (the ripple of a calm sea seen from high up, as far out as the eye can part one from the next: nothing where a place gives none)
         c = mix(c, uHor, (1.0 - exp(-dist / 16000.0)) * 0.55);
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>

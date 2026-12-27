@@ -73,7 +73,9 @@ function start(place) {
   /* ── wiring ── */
   let ui, woke = performance.now(), asked = 0;   // woke: the last moment something asked for a fresh picture · asked: looks asked for so far
   const at0 = new URLSearchParams(location.search).get('at'), named = place.arrive && readMoment(at0, meta.tz || 0);   // (come at a moment, not to look the place over: he stands where he stood)
-  const first = place.views[named ? place.arrive : place.start] || place.views[place.start] || Object.values(place.views)[0];
+  /* where he comes to stand: a place whose days had each its own spot names it in the phase (meta.phases, `start`) */
+  const spotOf = id => { const p = PH && PH.find(q => q.id === id); return (p && p.start && place.views[p.start]) || null; };
+  const first = spotOf(phase) || place.views[named ? place.arrive : place.start] || place.views[place.start] || Object.values(place.views)[0];
   const nav = setupNav(camera, canvas, shared.solids, {
     onTap(ray) {
       let best = null, bd = 1e9;
@@ -109,7 +111,7 @@ function start(place) {
     /** the place as it was in another phase of its days: built anew where he stands (or, where something stands there now, at its start); resolves when all of it has come. wait: whether the caller waits in the dark */
     async setPhase(id) {
       if (id === phase) return; const was = nav.getPose(), at = look.id; stand(id); nav.setWorld({ solids: shared.solids, extra: live.extra, bounds: place.bounds, floor: place.floor, speed: place.speed, tapRange: place.tapRange, still: !!meta.still });
-      if (nav.standable(was[0], was[2])) nav.setPose(...was); else nav.setPose(...first.pose);
+      const own1 = spotOf(id); if (own1) nav.setPose(...own1.pose); else if (nav.standable(was[0], was[2])) nav.setPose(...was); else nav.setPose(...first.pose);
       applyHour(ui.state.hour); if (at) look.prepare(at, true); woke = performance.now(); if (live.settled) await Promise.race([live.settled(), new Promise(r => setTimeout(r, 6000))]); renderer.shadowMap.needsUpdate = true;
     },
     setYear(y) { if (live.setYear) live.setYear(y); renderer.shadowMap.needsUpdate = true; },
