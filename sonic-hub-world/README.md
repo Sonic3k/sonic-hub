@@ -38,6 +38,7 @@ sonic-hub-world/
     golden-cove/         the lawn on the cliff where he watched the sun go down, Rancho Palos Verdes, 28/12/2019, 16:29 to 16:50: out of doors, a page of its own
     esplanade/           the beach at Redondo Beach from the bank over it, at sundown on 28/9/2019 and on 29/10/2022: the walk, the stairs, the sand: out of doors, a page of its own
     columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
+    doris-way/           Avenue H and Doris Way on Halloween, 31/10/2021, 19:56 to 20:15: the houses with their lights, pumpkins and skeletons, by night: out of doors, a page of its own
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
     phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
     main-street-garden-grove/  a block of Main Street, Garden Grove, by night: the terrace of 9/10/2021, the lit trees of 5/12/2021, the old cars of 23/12/2022: out of doors, a page of its own
@@ -1393,6 +1394,18 @@ ground as it was measured. `plan.js` holds every number: where the walks, the tr
 - **The garden** (`garden.js`, `leaves.js`): his plot as the pictures have it, bed by bed; the 124 others where they lie, planted by the machine.
 - **The lines** (`lines.js`): towers, frames and wires between them, a wire never thinner than the screen shows.
 - **`sun` and `marks`** in `standpoints.js`: where the sun is in a picture, and what stands in it; `checks.mjs` holds the place to them.
+
+## doris-way: what it rests on
+
+A street by night, on measured ground, lit by some three hundred small lamps. `plan.js` holds where the streets, lanes and houses lie and where he stood; `town.js` (written by `data/town.py`) the ground, the houses' outlines and the crowns; `scenes.js` the
+six places he stopped at, `decor.js` the pieces people had put out; `EVIDENCE.md` says what each rests on. People live there: no house's number in a file, a name or on a wall.
+
+- **The light** (`engine/nightlight.js`): the engine's own lamps are few and dear, so every lamp of the place is reckoned once, when it is built, onto the corners of what stands round it (`glow`), and a material that asks for it (`lit`) adds that to its
+  light from all sides. `Soup` gathers faces by material and cuts them to a size the pools of light need. `lampsOf(list, most)`: however many lamps meet, no more than `most`, its colour kept — a blue flood stays blue. A street lamp throws the more
+  the further from straight down (`bat`) and little on what stands upright (`down`).
+- **The trees** (`engine/boughs.js`) learned three things from his pictures: `way` (the path a bent trunk takes to its fork), `arms` (limbs of a known path) and `skirt` (strands that hang from the crown's rim).
+- **The cars** near where he stood are lit corner by corner, the others each as its place is (`street.js`, `park`).
+- **`marks`** in `standpoints.js`, as at columbia-park: `checks.mjs` holds what stands in a picture to where the picture has it, and the colour of each light to what it is there.
 
 ## long-beach: what it rests on
 

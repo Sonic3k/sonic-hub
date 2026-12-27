@@ -8,6 +8,7 @@ OX, OZ, Y0, KX, KZ = 1950.0, 11530.0, 19.0, 92372.14, 110574.0
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'town.js')
 AREA = (-175, 175, -185, 185)                                                              # E0, E1, N0, N1
 
+NAMES = {'5871': 'trang', '5767': 'nau', '5706': 'gach', '5784': 'xuong', '5971': 'lan-can', '5870': 'do', '5834': 'ben-do', '5862': 'xam-cot', '2401': 'den', '2614': 'mai-bang', '2553': 'xam'}   # (the houses in his pictures, by the last four figures of their way on the map)
 def grid(A, id_, e0, e1, n0, n1, s, unit=0.01):
     w, h = int(round((e1 - e0) / s)) + 1, int(round((n1 - n0) / s)) + 1; v = np.zeros((h, w)); r = max(1, int(s))
     for j in range(h):
@@ -51,13 +52,12 @@ if __name__ == '__main__':
         if sum(p[k][0] * p[(k + 1) % len(p)][1] - p[(k + 1) % len(p)][0] * p[k][1] for k in range(len(p))) < 0: p = p[::-1]
         e, n = sum(q[0] for q in p) / len(p), sum(q[1] for q in p) / len(p)
         if not (AREA[0] < e < AREA[1] and AREA[2] < n < AREA[3]): continue
-        k = t.get('addr:housenumber', '').split(';')[0]; st = {'Doris Way': 'D', 'Sharynne Lane': 'S'}.get(t.get('addr:street'), '')
         h = float(t.get('height', '4.5')); base = float(t['ele']) - h if t.get('ele') else float(np.median([A[int((OZ - q[1] - 11300) * 2), int((OX + q[0] - 1740) * 2)] for q in p]))
-        H.append([(st + k) if k and st else 'w' + w.get('id')[-4:], h, round(base - Y0, 2), int(t.get('start_date', '1947')[:4]), [round(v, 2) for q in p for v in q], rects(p)])
+        H.append([NAMES.get(w.get('id')[-4:]) or 'w' + w.get('id')[-4:], h, round(base - Y0, 2), int(t.get('start_date', '1947')[:4]), [round(v, 2) for q in p for v in q], rects(p)])
     G = [[round(x - OX, 1), round(OZ - z, 1), r, k] for x, z, r, k in json.load(open(sys.argv[3])) if AREA[0] < x - OX < AREA[1] and AREA[2] < OZ - z < AREA[3]]
     open(OUT, 'w').write("""/* The ground, the houses and the trees round Avenue H and Doris Way, measured. Written by data/town.py: do not edit.
    RELIEF: the height model of the U.S. Geological Survey (3DEP, public domain; asked on 28/12/2026 of elevation.nationalmap.gov): its south-west corner in metres east (x) and north (n) of the place's own point (33.818626, -118.373890), its step, its size, heights in
-   `unit` metres over 19.00 m, little-endian int16 in base64, row by row from the south. HOUSES: OpenStreetMap (c) its contributors, ODbL: [which, how high its roof over its floor, its floor (metres over 19.00 m), built in, its outline [E, N, …], the boxes its roof stands on [E, N, long, deep, turn]].
+   `unit` metres over 19.00 m, little-endian int16 in base64, row by row from the south. HOUSES: OpenStreetMap (c) its contributors, ODbL: [which (the last four figures of its way on the map; those in his pictures by a name of our own), how high its roof over its floor, its floor (metres over 19.00 m), built in, its outline [E, N, …], the boxes its roof stands on [E, N, long, deep, turn]].
    CROWNS: every tree's crown read off the Survey's aerial picture (NAIP 2022, public domain): [E, N, radius, 0 a small one · 1 a big one · 2 a shrub]. */
 export const RELIEF = [
 %s

@@ -206,6 +206,17 @@
       ]
     },
     {
+      "id": "doris-way", "region": "south-bay", "name": "Doris Way", "short": "Doris Way", "address": "Avenue H và Doris Way, Redondo Beach – Torrance",
+      "kind": "khu phố", "level": 3, "site": null,
+      "times": [{ "from": "2021-10-31", "to": "2021-10-31", "what": "đi xem nhà trang trí Halloween" }],
+      "src": "times: the clock of his pictures IMG_8301-8320 (31/10/2021 19:56-20:15). name: the street's own, on the map. place: solved from the pictures against the houses' outlines (places/doris-way/EVIDENCE.md). address: the two streets, no house's number: people live there",
+      "far": { "point": [33.819630, -118.375320], "from": "anza-20606", "note": "outside the baked South Bay (the tiles end at z 10500 there), some 3 km from Anza, where he lived that autumn: a drive there ends in a cut to this scene. `point`: the crossing of Avenue H and Massena Avenue; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "doris-way", "name": "Khu phố tối Halloween", "from": "2021-10-31", "to": "2021-10-31", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "esplanade", "region": "south-bay", "name": "Esplanade", "short": "Esplanade", "address": "Esplanade, Redondo Beach",
       "kind": "bờ biển", "level": 3, "site": null,
       "times": [

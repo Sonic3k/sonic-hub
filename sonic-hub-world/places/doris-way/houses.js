@@ -9,10 +9,10 @@ import { DRIVES } from './lots.js';
 const WALLS = ['#c9bda6', '#b9b4aa', '#d3cbbb', '#a9b0b4', '#c4b295', '#b7aa93', '#cfd0cb', '#9ea59f'].map(lin), ROOFS = ['#4b4a4b', '#5a5450', '#474c52', '#5f564c'].map(lin), TILE = lin('#a5583c'), WHITE = lin('#dcd9d0'), DOORS = ['#5a2f26', '#2f3d4a', '#d9d4c6', '#3d4a3c'].map(lin);
 /** each house his pictures show: what it is made of */
 export const OWN = {
-  w2401: { wall: '#c9c6bd', roof: '#4d4742', gable: true, dark: 0.5 },                    // 1059 Avenue H: the garden of lights
-  w2614: { whole: true },                                      // the flat-roofed one beside it
-  w2553: { whole: true },                  // the grey one of two floors with the white stairs
-  D23011: { whole: true }, D23017: { wall: '#b39a78', roof: '#6a5a4a', dark: 0.7 }, D23027: { wall: '#d8d2c2', roof: '#2f2c2b', own: true, eave: 2.72 }, D23033: { wall: '#a9aa9c', roof: '#2d2c2d', own: true, eave: 2.7 }, D23043: { wall: '#b9ab94', roof: '#4a4642', dark: 0.9 }, D23135: { wall: '#c9a678', tile: true, own: true }, D23131: { wall: '#d2ccbd', roof: '#6b6256' }, D23139: { wall: '#a3a4a6', roof: '#4a4a4c', own: true },
+  den: { wall: '#c9c6bd', roof: '#4d4742', gable: true, dark: 0.5 },                    // the garden of lights
+  'mai-bang': { whole: true },                                      // the flat-roofed one beside it
+  xam: { whole: true },                  // the grey one of two floors with the white stairs
+  trang: { whole: true }, nau: { wall: '#b39a78', roof: '#6a5a4a', dark: 0.7 }, gach: { wall: '#d8d2c2', roof: '#2f2c2b', own: true, eave: 2.72 }, xuong: { wall: '#a9aa9c', roof: '#2d2c2d', own: true, eave: 2.7 }, 'lan-can': { wall: '#b9ab94', roof: '#4a4642', dark: 0.9 }, 'do': { wall: '#c9a678', tile: true, own: true, eave: 6.9 }, 'ben-do': { wall: '#d2ccbd', roof: '#6b6256' }, 'xam-cot': { wall: '#a3a4a6', roof: '#4a4a4c', own: true },
 };
 
 /** a hip roof on a box: eave height y, half as long, half as deep, its slope; fine: how much coarser it is cut (what no lamp but the street's lights needs few corners) */

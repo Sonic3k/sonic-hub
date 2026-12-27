@@ -11,7 +11,7 @@ import { lit, shine, twin } from '../../engine/nightlight.js';
 /** poles: x, z of the South Bay world, how high; its lamp's arm, metres east and north; how strong it burns */
 const POLES = [[1829.3, 11422.9, 7.6], [1826.4, 11435, 11.5, [-2.4, 0.2], 0.45], [1862, 11426.6, 11.5, [0.4, 2.4], 1], [1899, 11429.0, 11.5], [1936, 11431.2, 11.5, [0.4, 2.4], 0.8]];
 /** the cars in his pictures: x, z, heading, kind (engine/world/carsizes.js), colour, its lamps burning before it or behind */
-const CARS = [[1831.2, 11421.6, 94.5, 0, '#6f7780'], [1837.2, 11422.1, 94.5, 2, '#c9cbcc'], [1841.4, 11419.4, 94.5, 0, '#2a2c30', 'tail'], [1838.0, 11416.1, 274.5, 2, '#15171a', 'head'], [1833.2, 11413.5, 274.5, 0, '#131417'], [1853.0, 11414.7, 273, 1, '#2a2f38'], [1846.4, 11414.7, 273, 0, '#d4d5d3'], [1959.6, 11644.8, 276, 2, '#dcdcda']];
+const CARS = [[1831.2, 11421.6, 94.5, 0, '#6f7780'], [1837.2, 11422.1, 94.5, 2, '#c9cbcc'], [1841.4, 11419.4, 94.5, 0, '#2a2c30', 'tail'], [1838.0, 11416.1, 274.5, 2, '#15171a', 'head'], [1833.2, 11413.5, 274.5, 0, '#131417'], [1853.0, 11414.7, 273, 1, '#2a2f38'], [1846.4, 11414.7, 273, 0, '#d4d5d3'], [1959.6, 11643.95, 278, 2, '#dcdcda']];
 /** and where none stood: round where he took them */
 const CLEAR = [[1829, 11419, 15], [1850, 11417, 11], [1864, 11417, 7], [1879, 11418, 9], [1957, 11432, 9], [2007, 11445, 10], [2015, 11452, 9], [1963, 11646, 13]];
 export function buildStreet({ S, scene, lamps, dots, sills }) {
