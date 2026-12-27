@@ -122,5 +122,5 @@ def main():
     brushed(OLD, len(W), 0)
     [print_(len(W) + len(OLD) + i, *q) for i, q in enumerate([*LAKE, *KHU, *FLOWER])]
     brushed(PUPIL, N - len(PUPIL), 40)
-    O = os.environ.get('KIT', '/home/claude/hn/kit').rstrip('/') + '/'; sh.save(O + 'boards.webp', quality=80, method=6); json.dump(dict(cells=[[round(v, 5) for v in c] for c in cells], wide=wide, tall=[], any=[i for i, w in enumerate(W) if set(w[0].split()) & {'shop', 'glass', 'work'}]), open(O + 'boards.json', 'w'), separators=(',', ':')); sh.resize((1230, 1230 * Sh // S), Image.LANCZOS).save('/tmp/boards_fr.jpg', quality=88); print(N, 'boards', {k: len(v) for k, v in wide.items()}, os.path.getsize(O + 'boards.webp'))
+    O = os.environ.get('KIT', '/home/claude/hn/kit').rstrip('/') + '/'; sh.save(O + 'boards.webp', quality=65, method=6); json.dump(dict(cells=[[round(v, 5) for v in c] for c in cells], wide=wide, tall=[], any=[i for i, w in enumerate(W) if set(w[0].split()) & {'shop', 'glass', 'work'}]), open(O + 'boards.json', 'w'), separators=(',', ':')); sh.resize((1230, 1230 * Sh // S), Image.LANCZOS).save('/tmp/boards_fr.jpg', quality=88); print(N, 'boards', {k: len(v) for k, v in wide.items()}, os.path.getsize(O + 'boards.webp'))
 if __name__ == '__main__': main()

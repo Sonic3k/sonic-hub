@@ -73,7 +73,7 @@ def row(k, n, no, seed, wall_='cam'):
     zb = -DEEP
     for r in range(n // 2):
         x0, x1 = r * 2 * BAY + .10, (r + 1) * 2 * BAY - .10; Hr = [(a, b, c, d) for t, a, b, c, d in H if x0 < a < x1]; B = [(x0 + q, 2.25, x0 + q + .9, 2.85) for q in (.8, 3.05, 5.3)]
-        k.quad((x0, FL + .002, -.2), (x1, FL + .002, -.2), (x1, FL + .002, zb), (x0, FL + .002, zb), 'hoa#cdbfa6', lm=6); k.quad((x0, HS, zb), (x1, HS, zb), (x1, HS, -.2), (x0, HS, -.2), 'trang', lm=4)
+        k.quad((x0, FL + .002, -.2), (x1, FL + .002, -.2), (x1, FL + .002, zb), (x0, FL + .002, zb), 'hoa#cdbfa6', lm=6); k.quad((x0, HS - .006, zb), (x1, HS - .006, zb), (x1, HS - .006, -.2), (x0, HS - .006, -.2), 'trang', lm=4)      # (clear of the roof's own underside, or the two shimmer through each other)
         for y0, y1, m in ((FL, 1.15, 'mt#8fa79a'), (1.15, HS, 'trang#f2ecd8')):
             with k.at(0, 0, zb): poly(k, rect(x0, y0, x1, y1), [rect(a, b, c, d) for a, b, c, d in B] if y0 > 1 else [], m, 0, lm=6)
             with k.at(x0, 0, -.2, ry=90): poly(k, rect(0, y0, DEEP - .2, y1), [], m, 0, lm=6)
@@ -285,6 +285,25 @@ TREES2 = [(-2.8, 1.2, 'bang-lang', 7.4), (-3.0, 12.0, 'bang', 9.), (-9.2, 13.4, 
  (-38.2, -3.2, 'xa-cu', 14.5), (-46.8, -9.6, 'muong', 12.), (-49.2, -1.4, 'xa-cu', 14.), (-48.6, 8.2, 'xa-cu', 15.), (-49.4, 17.6, 'muong', 12.5), (-48.8, 27.2, 'xa-cu', 14.5), (-33.6, 4.6, 'xa-cu', 16.), (-41.6, 5.2, 'muong', 12.5), (-34.4, 13.2, 'xa-cu', 15.), (-42.8, 13.4, 'xa-cu', 16.), (-40.4, 21.8, 'muong', 13.), (-33.0, 23.4, 'bang', 10.), (-42.6, 29.4, 'xa-cu', 15.), (-41.0, 36.4, 'xa-cu', 14.)]
 BEDS2 = [t for t in TREES2 if -28 < t[0] < 13]
 GR = 'mt#4f7a66'; H3 = 3.55
+def stairwell(k, x0, x1, nf, wall_, seed):
+    """the stairs of such a block, in a bay of its own open to the gallery on every floor: two flights a storey, up along the right wall, back along the left, a landing before the back wall, a green rail between them. Guessed: the bay is, the rest is as such schools have it"""
+    a, c = x0 + .11, x1 - .11; m = (a + c) / 2; top = .35 + nf * H3; n, t = 11, .28; q = H3 / (2 * n); Z0 = -1.15; ZL = Z0 - (n - 1) * t; ZB = ZL - 1.35; step = 'concrete#e6e1d4'
+    with k.at(a, 0, 0, ry=90): poly(k, rect(0, .35, -ZB, top), [], wall_, 0, lm=6); foot(k, 0, -ZB, .012, .7, .35, seed)
+    with k.at(c, 0, ZB, ry=-90): poly(k, rect(0, .35, -ZB, top), [], wall_, 0, lm=6); foot(k, 0, -ZB, .012, .7, .35, seed + 1)
+    with k.at(0, 0, ZB): poly(k, rect(a, .35, c, top), [], wall_, 0, lm=6)
+    k.quad((a, .352, 0), (c, .352, 0), (c, .352, ZB), (a, .352, ZB), 'xm#d8d2c4', lm=5); k.quad((c, top - .02, 0), (a, top - .02, 0), (a, top - .02, ZB), (c, top - .02, ZB), 'trang#e9e3d2', lm=3)
+    O = [rect(x0 + .3, .35 + f * H3, x1 - .3, .35 + f * H3 + 2.75) for f in range(nf)]; poly(k, rect(a, .35, c, top), O, wall_, -.16, True, lm=4); [reveal(k, h, 0, -.16, wall_, 0) for h in O]
+    def rail(x, y, z, d, s, h=.92):
+        """along a flight: from its lowest tread's edge, d: which way it climbs"""
+        k.cyl((x, y + h, z), (x, y + s * q + h, z + d * (s - 1) * t), .026, GR, n=6); k.cyl((x, y + .12, z), (x, y + s * q + .12, z + d * (s - 1) * t), .013, GR, n=5, caps=False); [k.box(x - .008, y + j * q, z + d * (j - .5) * t - .008, x + .008, y + (j + .4) * q + h, z + d * (j - .5) * t + .008, GR, lm=0, skip='yY') for j in range(1, s)]
+    for f in range(nf - 1):
+        y = .35 + f * H3; y1 = y + n * q; y2 = y + H3
+        prism(k, [(Z0, y)] + [p for j in range(n - 1) for p in ((Z0 - j * t, y + (j + 1) * q), (Z0 - (j + 1) * t, y + (j + 1) * q))] + [(ZL, y1), (ZL, y1 - .30), (Z0 - .42, y)], m + .05, c, step)
+        prism(k, [(ZL, y1 - .14), (ZL, y1)] + [p for j in range(n - 1) for p in ((ZL + j * t, y1 + (j + 1) * q), (ZL + (j + 1) * t, y1 + (j + 1) * q))] + [(Z0, y2), (Z0, y2 - .30), (ZL + .38, y1 - .14)], a, m - .05, step)
+        if not f:                                                                 # (under the landing on the ground floor: walled up, a low door, where brooms are kept)
+            with k.at(a, 0, ZL): poly(k, rect(0, y, m - a, y1 - .14), [], wall_, 0, lm=5); pic(k, .55, y, 1.25, y + 1.45, 'canh#8fbfa6', .02, 8)
+        k.box(a, y1 - .14, ZB, c, y1, ZL, step, lm=4, skip='xXz'); k.box(a, y2 - .20, Z0, c, y2, -.16, step, lm=4, skip='xXZ'); rail(m + .02, y, Z0, -1, n); rail(m - .02, y1, ZL, 1, n)
+    y = .35 + (nf - 1) * H3; k.box(m, y + .98, Z0 - .02, c, y + 1.03, Z0 + .03, GR, lm=0); k.box(m, y + .10, Z0 - .01, c, y + .13, Z0 + .02, GR, lm=0); [k.box(x - .008, y, Z0 - .008, x + .008, y + 1., Z0 + .008, GR, lm=0, skip='yY') for x in np.arange(m + .06, c, .13)]
 def floors3(k, L, D, nf, nb, seed, wall_='vangmoi', gal=2.05, stair=()):
     """a school of the years after 2005: class-rooms behind an open gallery on every floor, a roof of grey-blue sheets; its front looks to z+, the gallery's edge lies at z `gal`"""
     b = L / nb; top = .35 + nf * H3; tr = 'trang#f4efe2'
@@ -304,6 +323,7 @@ def floors3(k, L, D, nf, nb, seed, wall_='vangmoi', gal=2.05, stair=()):
                 k.quad((a, c, -.12), (d, c, -.12), (d, e, -.12), (a, e, -.12), 'gl#2b3538', lm=5); n = max(2, round((d - a) / .55)); frame(k, a, c, d, e, .05, .05, GR, -.06); [k.box(a + (d - a) * j / n - .025, c, -.11, a + (d - a) * j / n + .025, e, -.06, GR, lm=0) for j in range(1, n)]; k.box(a, c + 1.0, -.11, d, c + 1.05, -.06, GR, lm=0)
                 for u in np.arange(a + .14, d - .05, .14): k.box(u - .006, c, -.045, u + .006, e, -.033, 'mt#dfe0d8', lm=0, skip='yYxX')
         if f: k.box(0, y, gal - .14, L, y + .62, gal, 'vangmoi', lm=8, skip='y'); k.box(-.03, y + .62, gal - .17, L + .03, y + .70, gal + .03, tr, lm=4); [k.box(0, y + q, gal - .09, L, y + q + .035, gal - .05, GR, lm=0) for q in (.80, .92, 1.04)]; [k.box(i * b / 2 - .02, y + .70, gal - .09, i * b / 2 + .02, y + 1.06, gal - .05, GR, lm=0) for i in range(2 * nb + 1)]
+    for i in stair: stairwell(k, i * b, (i + 1) * b, nf, wall_, seed + i)
     for i in range(nb + 1): x = min(max(i * b, .19), L - .19); k.box(x - .19, 0, gal - .38, x + .19, top, gal + .02, 'vangmoi#fff2cf', lm=6, skip='yY')
     # its ends and its back, windows at the back, the roof
     poly_ = lambda h, w_: rect(0, 0, w_, h)

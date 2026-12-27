@@ -27,7 +27,7 @@ The pictures, his and others', were only looked at and measured; none is here. N
 - The southern row's front: its roof is on the pictures from the air, its face is taken from the northern one's.
 - What kind each tree is, and how high: bằng lăng and phượng in the yard are seen in his pictures, those of the garden go by their crowns from above.
 - When it was rebuilt: the old rows stand in his picture of May 2005, the new ones on the one from the air of 13/10/2008; the middle of 2006 is taken. The two-storey house stayed and got a roof of sheet; how its front looked after 2008 is not known.
-- The later school's fronts towards the yard, and its stage.
+- The later school's fronts towards the yard, its stairs (that a bay stands open there is guessed too) and its stage. Its class-rooms are shut.
 - That the embassy's gate, box and colours were in 2000 to 2005 as in 2019. Its houses and their tiled roofs are on the pictures of 2000 and 2002.
 - Since when the sign spanned the lane's mouth.
 
@@ -38,7 +38,7 @@ The scripts ran in `/home/claude/tn/make`, beside the Phan Đình Phùng school'
 ```
 tntex.py                                      # the pictures only this school wears (→ ../tex/tn_*.webp): its two washes, moss, slabs, tiles, letters, plates, the three curtains
 tn_see.py <out> <hour> <spp> <sets> "x,y,z,heading,pitch,fov" …       # quick looks before anything is baked
-tn_bake.py <sets> sang,chieu,toi <rays> <rays of a second pass>       # shapes and light (→ ../out): tn-xua, tn-xua-lop, tn-nay (the great ones: three to five minutes for each hour of the day), tn-le02, tn-le03, tn-le05, tn-bien (seconds)
+tn_bake.py <sets> sang,chieu,toi <rays> <rays of a second pass>       # shapes and light (→ ../out): tn-xua, tn-xua-lop, tn-nay (the great ones: three to five minutes for each hour of the day), tn-le02, tn-le03, tn-le05, tn-bien (seconds); --shapes: the shapes alone; --boxes: only where each room lies, for the eye
 sq.py <rays>                                  # the embassy's gate
 tn_net.py                                     # where one walks in the school, in both times (→ ../out/tn-di.bin); needs libwalk.so of ../../buildings/van-mieu/data/make/walk.c
 tn_nen.py <places/ha-noi/world/b>             # leaves and damp on its ground

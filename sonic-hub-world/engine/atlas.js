@@ -132,6 +132,8 @@ export const insideOnly = p => p.level >= 1 && !(p.spots || []).length && !p.at 
 export const farOff = p => !!(p && p.far);
 /** an inside that is entered by a page of its own, not by a door that builds it in the world (withBaked): his memories of the place lead straight there */
 export const pageInside = p => ((p && p.inside) || []).find(i => i.page) || null;
+/** the spots of a place that are there on a date: most always are; one with `from` and `to` only then (a class-room of a school that was pulled down) */
+export const spotsAt = (p, when) => ((p && p.spots) || []).filter(s => !s.from || holds(s, when));
 /** a place one can stand at: built (level ≥ 1) with a spot */
 export const standable = p => p.level >= 1 && (p.spots || []).length > 0;
 

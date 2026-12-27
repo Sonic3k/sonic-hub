@@ -1,4 +1,4 @@
-"""python3 tn_bake.py <sets> <hours> <spp> [second spp] [--shapes]: the school's shapes and light → ../out/<set>.glow, <set>-<hour>.webp/.glow (engine/glow.js), each in the school's own axes among what stands round it in its years"""
+"""python3 tn_bake.py <sets> <hours> <spp> [second spp] [--shapes | --boxes]: the school's shapes and light → ../out/<set>.glow, <set>-<hour>.webp/.glow (engine/glow.js), each in the school's own axes among what stands round it in its years"""
 import sys, os, math, time; sys.path[:0] = ['/home/claude/tn/make', '/home/claude/sch/make']
 import light, grime, cv2; from glowpack import *; import tn, tn_crown, tn_town; from kit import Kit
 grime.WALLS = grime.WALLS + ('vang', 'cam', 'trang', 'vangmoi'); grime.FLATS = grime.FLATS + ('san', 'xm', 'hoa')
@@ -10,17 +10,17 @@ WITH = {'tn-xua': ('tn-xua-lop',), 'tn-xua-lop': ('tn-xua',), 'tn-le02': ('tn-xu
 # where an eye settles (its own axes): name, x0, z0, x1, z1, heights, the spots it is judged from. The class-rooms first, then the galleries, the way in, the yard, the ground under the trees
 def rooms():
     o = []
-    for r in range(5): x = tn.R1['x'] + r * 7.2; o.append((f'n{r}', x + .1, tn.R1['z'] - 5.8, x + 7.1, tn.R1['z'] - .3, (0, 3.4), [(x + 4.9, tn.R1['z'] - 3.0), (x + 3.6, tn.R1['z'] - 1.2)]))
-    for r in range(6): x = tn.R2['x'] - r * 7.2; o.append((f's{r}', x - 7.1, tn.R2['z'] + .3, x - .1, tn.R2['z'] + 5.8, (0, 3.4), [(x - 4.9, tn.R2['z'] + 3.0), (x - 3.6, tn.R2['z'] + 1.2)]))
+    for r in range(5): x = tn.R1['x'] + r * 7.2; o.append((f'n{r}', x + .1, tn.R1['z'] - 5.8, x + 7.1, tn.R1['z'], (0, 3.4), [(x + 4.9, tn.R1['z'] - 3.0), (x + 3.6, tn.R1['z'] - 1.2)]))
+    for r in range(6): x = tn.R2['x'] - r * 7.2; o.append((f's{r}', x - 7.1, tn.R2['z'], x - .1, tn.R2['z'] + 5.8, (0, 3.4), [(x - 4.9, tn.R2['z'] + 3.0), (x - 3.6, tn.R2['z'] + 1.2)]))
     return o
 OPEN = ('vuoncay', 'loivao', 'sant', 'sand')
 def grounds(y): return [('vuoncay', -51.5, -16.6, -28, 40.4, (-1, 30), [(-37, 9), (-33, -8), (-44, 24)]), ('loivao', 0, y, 17, 0, (-1, 30), [(9, -4.4), (13.5, -5), (3, -3.6)]), ('sant', -28, y, -13, 34.4, (-1, 30), [(-22, 9), (-17, 2), (-20, 17)]), ('sand', -13, y, 17, 34.4, (-1, 30), [(-10, 5), (-6, 14), (6, 17)])]
 EYES = {'tn-xua': rooms() + [('hienbac', -26, tn.R1['z'], 10, tn.R1['z'] + 1.9, (0, 3.4), [(-8, tn.R1['z'] + .8), (-19, tn.R1['z'] + .8), (4, tn.R1['z'] + .8)]), ('hiennam', -36, tn.R2['z'] - 1.9, 7.2, tn.R2['z'], (0, 3.4), [(-14, tn.R2['z'] - .8), (-26, tn.R2['z'] - .8), (1, tn.R2['z'] - .8)])] + grounds(-8.6),
  'tn-nay': [('hienbac', -42.9, -8.6, 14.4, -6.5, (0, 3.6), [(-22, -7.7), (2, -7.7), (-34, -7.7)]), ('hiennam', -36.8, 25.2, -7.4, 27.3, (0, 3.6), [(-22, 26.3), (-12, 26.3), (-31, 26.3)])] + grounds(-6.5)}
 def look(d, dn): f = np.array([d[0], dn, d[1]], float); f /= np.linalg.norm(f); r = np.cross(f, [0, 1, 0]); r /= np.linalg.norm(r); return np.stack([r, np.cross(f, r), f])
-def pieces(q):
-    """a long part is cut into pieces, each with a box of its own that lies square to the region, all with one eye"""
-    n, x0, z0, x1, z1, y, e = q; a, b = x1 - x0, z1 - z0; k, l = max(1, math.ceil(a / 7.)), max(1, math.ceil(b / 7.)); return [(n if k * l == 1 else f'{n}.{i}.{j}', x0 + a * i / k, z0 + b * j / l, x0 + a * (i + 1) / k, z0 + b * (j + 1) / l, y, e) for i in range(k) for j in range(l)]
+def boxof(q):
+    """where one of them lies, as the page reads it (engine/glow.js: holds): a box square to the region, and by how much it is turned about its own middle"""
+    n, x0, z0, x1, z1, (y0, y1), _ = q; x, z = tn_town.reg((x0 + x1) / 2, (z0 + z1) / 2); a, b = (x1 - x0) / 2, (z1 - z0) / 2; return [round(float(w), 2) for w in (x - a, G + y0, z - b, x + a, G + y1, z + b, tn.PLACE[2])]
 def eyes(sc, g, name):
     """how far an eye opens in each of them, looking the region's four ways: by the middling light of what it sees, never so far that what lies in the sun goes white"""
     o, box = {}, {}; most = {25.3: 4.5, 36.5: 4.5, 60.: 3.4}[g]
@@ -32,10 +32,15 @@ def eyes(sc, g, name):
                 im, _, _, dep = sc.image(np.array([ex, 1.62, ez]), look((math.sin(t), -math.cos(t)), -.06), 60, 96, 64, None, 40, 5); l = np.maximum((im * g) @ [.3, .59, .11], 1e-5); d = np.asarray(dep)
                 if (d < .35).mean() < .25: L.append(l[d < 200])   # (not one that stands in a post)
             v = np.sort(np.concatenate(L)) if sum(len(l) for l in L) else np.array([.1]); vv = np.exp(np.log(v).mean() * .7 + np.log(np.percentile(v, 80)) * .3); a1 = (.17 / vv) ** .78; a2 = (1.0 if n in OPEN else 1.15) * .82 / np.percentile(v, 92 if n in OPEN else 94); v4.append(float(np.clip((a1 ** -3 + a2 ** -3) ** (-1 / 3), .012, most)))
+        if name == 'tn-xua' and n[:4] == 'hien' and g < 50: v4 = [math.sqrt(e * .15) for e in v4]      # (in a gallery by day his eye keeps half of the yard's brightness, or the yard beside him goes white)
         if n in OPEN: m = float(np.exp(np.mean(np.log(v4)))); v4 = [min(max(e, m / 1.5), m * 1.5) for e in v4]
-        for p, a, b, c, d, _, _ in pieces(q): xs, zs = tn_town.reg([a, c, c, a], [b, b, d, d]); o[p] = [round(e, 3) for e in v4]; box[p] = [round(float(w), 2) for w in (xs.mean() - (c - a) / 2, G + y0, zs.mean() - (d - b) / 2, xs.mean() + (c - a) / 2, G + y1, zs.mean() + (d - b) / 2)]
+        o[n] = [round(e, 3) for e in v4]; box[n] = boxof(q)
     return dict(eye=o, box=box)
 def done(f, lm=10): k = Kit(lm=lm); f(k); return k.done()
+def rebox(name, h):
+    """the rooms' outlines alone written anew into a light that is there already (--boxes)"""
+    import gzip, struct, json; f = f'{OUT}/{name}-{h}.glow'; b = gzip.open(f).read(); n = struct.unpack('<I', b[4:8])[0]; j = json.loads(b[8:8 + n]); old = j['eye']; j['eye'] = {q[0]: old.get(q[0], old.get(q[0] + '.0.0')) for q in EYES[name]}; j['box'] = {q[0]: boxof(q) for q in EYES[name]}
+    t = json.dumps(j, ensure_ascii=False, separators=(',', ':')).encode(); t += b' ' * (-(8 + len(t)) % 8); open(f, 'wb').write(gzip.compress(b[:4] + struct.pack('<I', len(t)) + t + b[8 + n:], 9, mtime=0)); print(f, len(j['box']), 'boxes')
 def lift(m, V):
     """no leaf is black: one hid among the others has a third of the light the middling one has"""
     c = np.zeros(len(m['P']), int); c[m['T'].ravel()] = np.repeat(m['M'], 3); V = V.copy()
@@ -47,6 +52,7 @@ def calm(pl, im, n=2.2):
     k = (pl.tri >= 0).astype(np.float32); L = np.maximum(im @ np.array([.3, .59, .11], im.dtype), 1e-6); b = lambda q: cv2.GaussianBlur(q, (0, 0), n); w = np.maximum(b(k), 1e-4); m = b((L * k).astype(np.float32)); o = np.stack([b((im[..., i] * k).astype(np.float32)) / np.maximum(m, 1e-9) for i in range(3)], -1); return np.where((w > .02)[..., None], o * L[..., None], im)
 def main():
     F = [a for a in sys.argv[1:] if a[:2] == '--']; A = [a for a in sys.argv[1:] if a[:2] != '--']; names, hs, spp = A[0].split(','), A[1].split(','), int(A[2]); sec = int(A[3]) if len(A) > 3 else 0; os.makedirs(OUT, exist_ok=True); light.NORTH = 27.3 - tn.PLACE[2]
+    if '--boxes' in F: [rebox(n, h) for n in names for h in hs]; return
     for n in names:
         t = time.time(); f, W, H, sc = SETS[n]; m = done(f); pl = Place(m, M, '/home/claude/tn/tex', W, H, sc, near=.0012); base = f'{OUT}/{n}'; pl.shapes(base + '.glow')
         if '--shapes' in F: continue
