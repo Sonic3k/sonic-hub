@@ -13,7 +13,7 @@ export function card(id, w) {
     dia: dish[h] || dish.h1759,
     'banh-mi': ['Bánh mì', ['Ổ bánh mì nâu rắc yến mạch, cốc bơ bằng thép.', 'Theo ảnh lúc 18:02–18:06.']],
     tuong: ['Cuối phòng', ['Tường ván gỗ, ba khung tranh dưới đèn rọi, trần dầm gỗ.', 'Theo ảnh lúc 17:59; ảnh nhòe nên chỉ dựng dáng.']],
-    'ra-ngoai': ['Lối ra', ['Ảnh không thấy cửa quán. Chấm này đặt đoán ở lối đi bên trái.', 'Muốn đi nơi khác thì bấm Đi đâu.']],
+    'ra-ngoai': ['Lối ra', ['Chấm này đặt đoán ở lối đi bên trái: ảnh chụp ở bàn không thấy lối ra sảnh.', ['a', 'Sảnh chờ lúc 17:42', '/places/black-angus-hall?at=2022-05-29T07:42', 'here'], 'Muốn đi nơi khác thì bấm Đi đâu.']],
   }[id];
-  return c ? { title: c[0], body: c[1].map((t, i, a) => (i === a.length - 1 ? ['p', t, 'dim'] : ['p', t])) } : null;
+  return c ? { title: c[0], body: c[1].map((t, i, a) => (Array.isArray(t) ? t : i === a.length - 1 ? ['p', t, 'dim'] : ['p', t])) } : null;
 }

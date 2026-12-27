@@ -490,7 +490,7 @@
      ],
      "spots": [],
      "inside": [
-      { "scene": "tea-station-gardena", "name": "Chỗ ngồi trong quán", "from": "2019-12-28", "to": "2019-12-28", "door": null, "out": null, "guess": "cửa: theo Street View; bên trong chỉ có những gì một tấm ảnh nhìn thấy; bàn hôm 9/2/2020 chưa dựng" }
+      { "scene": "tea-station-gardena", "name": "Chỗ ngồi trong quán", "from": "2019-12-28", "to": "2020-02-09", "door": null, "out": null, "guess": "cửa: theo Street View; bên trong chỉ có những gì ảnh nhìn thấy, mỗi tối một bàn; bàn ngày 9/2/2020 ở cửa kính nào của quán thì không biết" }
      ]
     },
     {
@@ -501,7 +501,7 @@
      "address": "831 N Douglas St, El Segundo",
      "kind": "dãy quán ăn",
      "level": 2,
-     "site": null,
+     "site": "douglas-831",
      "at": [
       33.92777,
       -118.38358
@@ -518,10 +518,24 @@
       {
        "from": "2021-04-29",
        "to": "2021-04-29",
-       "what": "ghé dãy quán cạnh AT&T"
+       "what": "ăn tô poke ở bàn ngoài sân, dãy quán cạnh AT&T",
+       "guess": "ngồi bàn nào là đoán"
       }
      ],
      "spots": [],
+     "afoot": [
+      {
+       "id": "san-trong",
+       "name": "sân trong",
+       "foot": [
+        1044.96,
+        -499.88,
+        134.6
+       ],
+       "car": null,
+       "src": "where his picture of the court was taken from (IMG_6758, 29/4/2021 16:36:47), solved in the world's metres on the map's planter, paving and buildings: edge.json"
+      }
+     ],
      "inside": []
     },
     {
@@ -790,6 +804,19 @@
       }
      ],
      "spots": [],
+     "afoot": [
+      {
+       "id": "truoc-quan",
+       "name": "trước quán",
+       "foot": [
+        7989.0,
+        3766.4,
+        303
+       ],
+       "car": null,
+       "src": "its front and its door look on the street, its car park lies behind the row (Street View of W Redondo Beach Blvd, 3/2022, 7/2022 and 10/2026, looked at on 27/12/2026): on the walk before its steps, where the name and the door are seen"
+      }
+     ],
      "inside": [
       { "scene": "lees-tofu-gardena", "name": "Bàn ăn trong quán", "from": "2022-04-17", "to": "2022-04-17", "door": null, "out": null, "guess": "cửa: theo Street View; ảnh chỉ nhìn xuống bàn nên phòng ăn không dựng" }
      ]
@@ -822,7 +849,8 @@
      ],
      "spots": [],
      "inside": [
-      { "scene": "black-angus-torrance", "name": "Chỗ ngồi trong quán", "from": "2022-05-28", "to": "2022-05-28", "door": null, "out": null, "guess": "không ảnh nào chụp cửa quán: chấm sáng ở mặt nhà phía Madrona Ave là đoán" }
+      { "scene": "black-angus-hall", "name": "Sảnh chờ", "from": "2022-05-28", "to": "2022-05-28", "door": null, "out": null, "guess": "không ảnh nào chụp cửa quán: chấm sáng ở mặt nhà phía Madrona Ave là đoán; lối từ cửa vào sảnh không thấy trong phim" },
+      { "scene": "black-angus-torrance", "name": "Chỗ ngồi trong quán", "from": "2022-05-28", "to": "2022-05-28", "through": "black-angus-hall", "since": "17:50", "door": null, "out": null, "guess": "vào từ sảnh chờ; bàn nằm đâu trong phòng ăn là đoán" }
      ]
     },
     {

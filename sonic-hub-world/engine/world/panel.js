@@ -156,7 +156,7 @@ export function setupPanel(o) {
   /* ── Ký ức ── */
   /** where a tied memory leads: to its place in this world (null: a button), or the page of a place that is elsewhere or only an inside */
   function memoryLink(m) {
-    const p = placeOf(m.place), own = pageInside(p); if (p.region === REG.id && standable(p) && !own) return null;   // (own: he was in there, not at the kerb before it)
+    const p = placeOf(m.place), own = pageInside(p, o.hourAt ? o.hourAt(m.at) : null); if (p.region === REG.id && standable(p) && !own) return null;   // (own: he was in there, not at the kerb before it)
     const lk = o.look && o.look() ? '&look=' + encodeURIComponent(o.look()) : '', at = encodeURIComponent(m.at), r = regionOf(p.region), i = own || (p.inside || [])[0];
     return r.page && standable(p) && !own ? `/places/${r.page}?at=${at}&to=${p.id}${lk}` : `/places/${i.scene}?at=${at}${lk}`;
   }

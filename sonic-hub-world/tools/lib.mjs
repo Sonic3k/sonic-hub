@@ -47,16 +47,16 @@ export async function typeIn(page) {
   if (bad.length || miss.length) throw new Error(`the page's own type is not in: ${miss.length ? 'no ' + miss.join(', ') : ''} ${bad.map(q => q.join(' ')).join('; ')} (npm install; tools/lib.mjs)`);
 }
 
-/** Opens a place's page. o: { width, height, dpr (device pixels per CSS pixel), mobile, place, query ('?at=…'), hash ('#bep'), wait (for the place to be built), pause (stop its own frame loop) } */
+/** Opens a place's page. o: { width, height, dpr (device pixels per CSS pixel), mobile, place, query ('?at=…'), hash ('#bep'), wait (for the place to be built), pause (stop its own frame loop), site (served as on the web though it fetches nothing: its links to other pages can be followed) } */
 export async function open(browser, o = {}) {
-  const { width = 1280, height = 720, dpr = 1, mobile = width < 700, place = PLACE, query = '', hash = '', wait = true, pause = true } = o;
+  const { width = 1280, height = 720, dpr = 1, mobile = width < 700, place = PLACE, query = '', hash = '', wait = true, pause = true, site = false } = o;
   const three = fs.readFileSync('node_modules/three/build/three.module.min.js');
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: mobile, isMobile: mobile });
   const page = await ctx.newPage(); const logs = [];
   page.on('pageerror', e => logs.push('pageerror ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) logs.push('console ' + m.text()); });
   // a world fetches its data as it goes, which a page opened from a file may not: it is served from dist/ under a made-up address
-  const world = fs.existsSync(`dist/world/${place}`), SITE = 'http://world.test/';
+  const world = site || fs.existsSync(`dist/world/${place}`), SITE = 'http://world.test/';
   const types = { html: 'text/html', json: 'application/json', js: 'text/javascript', svg: 'image/svg+xml' };
   await page.route('**/*', route => {
     const u = route.request().url();

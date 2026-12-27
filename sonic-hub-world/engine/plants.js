@@ -95,11 +95,11 @@ function drawAtlas() {
    each is; a box of four never straddles two cells). Then, in every cell that has air in it, the alpha is scaled until
    as much of the cell passes the cut as does in the full picture: the spray keeps its cover. */
 const cover = (d, w, cs, k, scale = 1, cols = COLS) => { const x0 = (k % cols) * cs, y0 = ((k / cols) | 0) * cs; let n = 0; for (let y = 0; y < cs; y++) for (let x = 0; x < cs; x++) if (d[((y0 + y) * w + x0 + x) * 4 + 3] * scale >= CUT * 255) n++; return n / (cs * cs); };
-function mipChain(top, airy = SPRAYS.map(name => CELLS[name]), cols = COLS) {
+function mipChain(top, airy = SPRAYS.map(name => CELLS[name]), cols = COLS, cell = CELL) {
   const chain = [top];
-  const want = airy.map(k => cover(top.data, top.width, CELL, k, 1, cols));
-  let src = top.data, w = top.width, h = top.height, cs = CELL;
-  for (let l = 1; l < LEVELS; l++) {
+  const want = airy.map(k => cover(top.data, top.width, cell, k, 1, cols));
+  let src = top.data, w = top.width, h = top.height, cs = cell;
+  for (let l = 1; l < LEVELS - (cell < CELL ? 1 : 0); l++) {
     const nw = w >> 1, nh = h >> 1, dst = new Uint8Array(nw * nh * 4);
     for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
       let r = 0, g = 0, b = 0, a = 0, ws = 0;
@@ -188,6 +188,30 @@ function drawBells() {
 }
 export const bellSheet = () => bells || (bells = sheetOf(mipChain(drawBells(), [0, 1, 2, 3], 4)));
 export const bellMaterial = () => bellsMat || (bellsMat = leavesOf(bellSheet(), { through: '#d9ccff', glow: 0.16, back: [0.62, 0.55, 0.66] }));
+
+/* ── an olive's leaves: four sprigs side by side, each a thin twig that parts, small narrow leaves in pairs along it, grey-green above and silver beneath — more air than leaf ── */
+let olives = null, olivesMat = null;
+function drawOlives() {
+  const S = 256, N = 4, W = S * N, H = S, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d', { willReadFrequently: true }); }, gc = mk(), gm = mk(), R = rng(43);
+  gm.fillStyle = '#000'; gm.fillRect(0, 0, W, H); gc.fillStyle = 'rgb(170,176,158)'; gc.fillRect(0, 0, W, H);
+  const both = draw => { draw(gc, false); draw(gm, true); };
+  const leaf = (x, y, a, l, w) => { const under = R() < 0.3, v = under ? 0.92 + R() * 0.08 : 0.6 + R() * 0.24; both((g, mask) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = mask ? '#fff' : under ? `rgb(${238 * v | 0},${246 * v | 0},${232 * v | 0})` : `rgb(${240 * v | 0},${252 * v | 0},${220 * v | 0})`; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.45, -w, l, 0); g.quadraticCurveTo(l * 0.45, w, 0, 0); g.fill(); g.restore(); }); };
+  for (let c = 0; c < N; c++) {
+    const x0 = c * S, keep = (x, m = 5) => Math.min(x0 + S - m, Math.max(x0 + m, x));
+    const twig = (x, y, a, len, wd, depth) => {
+      const n = Math.max(3, Math.round(len / 7)), P = [[x, y]]; let b = a; for (let i = 0; i < n; i++) { b += (R() - 0.5) * 0.24 + (depth ? 0.02 : 0); x = keep(x + Math.cos(b) * len / n); y = Math.min(S - 5, Math.max(5, y + Math.sin(b) * len / n)); P.push([x, y, b]); }
+      both((g, mask) => { g.strokeStyle = mask ? '#fff' : 'rgb(118,104,88)'; g.lineWidth = wd; g.lineCap = 'round'; g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); });
+      for (let i = 1; i < P.length; i++) { const [px, py, pb] = P[i], t = i / n; if (depth < 1 && i > 1 && i % 3 === 0 && i < n - 1) for (const s of [-1, 1]) if (R() < 0.86) twig(px, py, pb + s * (0.62 + R() * 0.5), len * (0.52 - 0.26 * t) * (0.8 + R() * 0.4), 1.3, depth + 1); for (const s of [-1, 1]) if (R() < 0.94) leaf(px, py, pb + s * (0.55 + R() * 0.5), 15 + R() * 9, 2.5 + R() * 1.3); }
+      const e = P[P.length - 1]; leaf(e[0], e[1], e[2] ?? b, 18, 3);
+    };
+    twig(x0 + S * (0.42 + R() * 0.16), S - 6, -Math.PI / 2 + (R() - 0.5) * 0.3, S * 0.84, 2.4, 0); twig(x0 + S * 0.5, S * 0.8, -Math.PI / 2 - 0.75, S * 0.5, 1.6, 0.5); twig(x0 + S * 0.5, S * 0.78, -Math.PI / 2 + 0.75, S * 0.5, 1.6, 0.5);
+  }
+  const c = gc.getImageData(0, 0, W, H).data, m = gm.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4);
+  for (let i = 0; i < W * H * 4; i += 4) { out[i] = c[i]; out[i + 1] = c[i + 1]; out[i + 2] = c[i + 2]; out[i + 3] = m[i]; }
+  return { data: out, width: W, height: H };
+}
+export const oliveSheet = () => olives || (olives = sheetOf(mipChain(drawOlives(), [0, 1, 2, 3], 4, 256)));
+export const oliveMaterial = () => olivesMat || (olivesMat = leavesOf(oliveSheet(), { through: '#e4e8cc', glow: 0.1, back: [0.5, 0.56, 0.4] }));
 
 /* ── building: vertices with a colour and a sway each ── */
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
@@ -528,6 +552,37 @@ export function jacarandaAt(o) {
     }
   }
   return { wood: placed(A, { at: o.at }), bloom: placed(B, { at: o.at }) };
+}
+/** an old olive (two stand in the court he ate in on N Douglas St, 29/4/2021): a short thick trunk, flared and ridged at its foot, that parts low into a few
+    crooked limbs; they climb outwards and part again into twigs, and the twigs end in sprigs of small grey-green leaves, all growing outwards from the crown's middle:
+    a loose head from a man's height at its rim to its top, the dark limbs and the sky seen through it. → { wood, leaves }: two shapes, the first in plantMaterial, the
+    second in oliveMaterial. o: at, h the crown's top (its highest leaf), r its radius, low where its leaves begin, fork (m, where it parts), trunk (its radius), limbs, lean [x, z] how far
+    the crown's middle lies from the foot, turn, seed, tint / tint2 (from one to the other), bark */
+export function oliveAt(o) {
+  const A = Acc(), B = Acc(), R = rng(o.seed ?? 1), J = k => (R() - 0.5) * k, r = o.r * 0.93, h = o.h - r * 0.17, low = o.low ?? o.h * 0.36, hf = o.fork ?? 1.2, tr = o.trunk ?? 0.25, n = o.limbs ?? 4, L = o.lean || [0, 0], K = 1.2;
+  const BK = lin(o.bark || '#a09482'), T1 = lin(o.tint || '#83876c'), T2 = lin(o.tint2 || '#aeb097'), C = [L[0], (h + low) / 2, L[1]], rv = (h - low) / 2;
+  const q = p => [(p[0] - C[0]) / r, (p[1] - C[1]) / rv, (p[2] - C[2]) / r], sw = p => K * clamp((p[1] - hf) / (h - hf)) * 0.6;
+  const shade = p => { const v = q(p); return 0.4 + 0.6 * clamp(0.14 + 0.5 * Math.hypot(v[0], v[1], v[2]) + 0.38 * v[1]); }, normal = p => { const v = q(p); return unit([v[0], v[1] + 0.5, v[2]]); };
+  const limb = (P, ra, rb, seg) => A.pipe(P, t => ra + (rb - ra) * Math.pow(t, 0.75), seg, 'bark', t => mul(BK, 0.78 + 0.22 * t), sw);
+  /** from p to e in m steps, out first and then up, each joint thrown off the line by k metres */
+  const way = (p, e, m, k, out) => { const P = [p]; for (let i = 1; i < m; i++) { const t = i / m, b = Math.sin(t * Math.PI) * out; P.push([p[0] + (e[0] - p[0]) * (t + b) + J(k), p[1] + (e[1] - p[1]) * (t - b * 0.4) + J(k * 0.7), p[2] + (e[2] - p[2]) * (t + b) + J(k)]); } P.push(e); return P; };
+  const F = [L[0] * 0.2 + J(0.14), hf, L[1] * 0.2 + J(0.14)];
+  { const P = Array.from({ length: 7 }, (_, i) => { const t = i / 6; return [F[0] * t + (i && i < 6 ? J(0.05) : 0), -0.2 + (hf + 0.2) * t, F[2] * t + (i && i < 6 ? J(0.05) : 0)]; }), g = R() * 6; A.pipe(P, t => tr * (1.08 - 0.16 * t + 0.1 * Math.sin(t * 11 + g)), 10, 'bark', t => mul(BK, 0.66 + 0.2 * t), sw);
+    for (let i = 0, m = 6, tw = (R() - 0.5) * 1.6; i < m; i++) { const a0 = i / m * 6.2832 + J(0.5), k = 0.8 + R() * 0.5, w = tr * (0.42 + R() * 0.2), Q = []; for (let j = 0; j < 7; j++) { const t = j / 6, a = a0 + tw * t + J(0.12), d = tr * (0.72 + 1.25 * k * Math.pow(1 - t, 5) + J(0.1)); Q.push([F[0] * t + Math.cos(a) * d, -0.16 + (hf * (0.86 + 0.18 * (i % 2)) + 0.16) * t, F[2] * t + Math.sin(a) * d]); } A.pipe(Q, t => w * (1.12 - 0.3 * t + 0.12 * Math.sin(t * 9 + i * 2)), 6, 'bark', t => mul(BK, 0.8 + 0.2 * t + J(0.06)), sw); } }   // (a trunk of ridges grown together, turning a little as they climb, each run out into the ground)
+  /** k sprigs about p, within s of it, each growing outwards */
+  const sprigs = (p, s, k) => { const own = 0.86 + R() * 0.28, tint = mul(mix(T1, T2, R()), own * 1.3); for (let i = 0; i < k; i++) {
+    const c = add(p, [J(2 * s), J(1.7 * s), J(2 * s)]), v = q(c), z = r * (0.105 + R() * 0.05), ey = unit([v[0] * 0.9 + J(1.3), v[1] * 0.75 + 0.3 + J(1.1), v[2] * 0.9 + J(1.3)]), ex = unit(cross(ey, unit([J(1), J(1), J(1)])));
+    B.card(add(c, mul(ey, z * 0.5)), ex, ey, z * 0.95, z, (R() * 4) | 0, R() < 0.5, u => mul(tint, shade(u)), normal, sw); } };
+  for (let i = 0; i < n; i++) {
+    const a = (i + J(0.35)) / n * 6.2832 + (o.turn || 0), e = [C[0] + Math.cos(a) * r * 0.52, C[1] + rv * (0.05 + R() * 0.35), C[2] + Math.sin(a) * r * 0.52], P = way(F, e, 5, r * 0.13, 0.12); limb(P, tr * 0.68, tr * 0.26, 7);
+    for (const [p, m, y0, y1] of [[P[2], 2, -0.78, -0.25], [P[3], 3, -0.55, 0.3], [P[4], 3, 0.0, 0.75], [e, 3, 0.3, 0.98]]) for (let k = 0; k < m; k++) {
+      const b = a + (k - (m - 1) / 2) * (0.85 + R() * 0.35) + J(0.4), y = y0 + (y1 - y0) * (m > 1 ? (k + R()) / m : R()), ro = Math.sqrt(Math.max(0.05, 1 - y * y)) * (0.76 + R() * 0.16), g = [C[0] + Math.cos(b) * r * ro, C[1] + rv * y * 0.9, C[2] + Math.sin(b) * r * ro], Q = way(p, g, 3, r * 0.09, 0.05); limb(Q, tr * 0.24, tr * 0.075, 4);
+      sprigs(mix(Q[1], Q[2], 0.4), r * 0.13, 4); sprigs(Q[2], r * 0.17, 8); sprigs(g, r * 0.2, 13);
+      for (let j = 0; j < 3; j++) { const t = add(g, [J(r * 0.55), J(r * 0.45), J(r * 0.55)]); limb([mix(Q[2], g, 0.5), mix(g, t, 0.5), t], tr * 0.075, tr * 0.03, 3); sprigs(t, r * 0.11, 4); }
+    }
+  }
+  for (let i = 0; i < 90; i++) { const y = 0.99 - (i + 0.5) / 90 * 1.66, rr = Math.sqrt(Math.max(0, 1 - y * y)), ph = i * 2.39996 + J(0.6), d = 0.76 + R() * 0.22; sprigs([C[0] + Math.cos(ph) * rr * r * d, C[1] + y * rv * d, C[2] + Math.sin(ph) * rr * r * d], r * 0.13, 5); }   // (the crown's skin, thin and uneven)
+  return { wood: placed(A, { at: o.at }), leaves: placed(B, { at: o.at }) };
 }
 /** a Mexican fan palm standing at o.at: h tall, leaning `lean` radians towards +x before it is turned */
 export function palmAt(o) {

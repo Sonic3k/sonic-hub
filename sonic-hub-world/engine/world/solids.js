@@ -20,7 +20,7 @@ function slices(g, up) {                                                        
 }
 export function makeSolids() {
   let skipped = 0;                                                               // (a kind left out, for the flood: skip())
-  const slopes = [], tiles = new Map(), sites = new Map(), LAYERS = [tiles, sites], key = (i, j) => (i + 4096) * 8192 + (j + 4096);
+  const slopes = [], tiles = new Map(), sites = new Map(), bySite = new Map(), LAYERS = [tiles, sites], key = (i, j) => (i + 4096) * 8192 + (j + 4096);
   function grid(t) {
     const a = t.a, n = a.length / W, at = new Uint32Array(NC * NC + 1), span = k => {
       const o = k * W, c = Math.abs(a[o + 3]), s = Math.abs(a[o + 4]), ex = c * a[o + 5] + s * a[o + 6] + a[o + 7] + REACH, ez = s * a[o + 5] + c * a[o + 6] + a[o + 7] + REACH, q = v => Math.max(0, Math.min(NC - 1, Math.floor((v + OVER) / CELL)));
@@ -48,8 +48,11 @@ export function makeSolids() {
     /** what a place built by hand (a site) DRAWS outside its own walk area — inside it the site's own solids are the rule —
         stops him as the tiles' things do: its faces between shin and shoulder, as thin walls where they stand. A lawn's gentle
         slope (under 18°) is ground, not a wall: he goes up it (`rise` gives its height).
-        group: the site's; inside(x, z): in its walk area. Read once, off the meshes as they are (leaves pass him by) */
-    addSite(group, inside) {
+        group: the site's; inside(x, z): in its walk area. Read once, off the meshes as they are (leaves pass him by).
+        id: of a site that has other things on other days (its groups of a date, hidden below its own nearest children — those the world shows and hides by how near he is): only what stands there now, and read again
+        when the day has moved: it takes the place of what the same site had before */
+    addSite(group, inside, id = null) {
+      const there = m => { for (let q = m; q && q.parent && q.parent !== group; q = q.parent) if (!q.visible) return false; return true; };
       const per = new Map(), seen = new Set(), H = 0.02, P = new Float64Array(16);
       const put = (ax, az, bx, bz, y0, y1, all) => {                                              // a face's foot line, cut where it runs into the walk area
         const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 0.5)), c = L > 1e-6 ? (bx - ax) / L : 1, s = L > 1e-6 ? (bz - az) / L : 0; let from = null;
@@ -61,7 +64,7 @@ export function makeSolids() {
         }
       };
       group.traverse(m => {
-        const mt = [].concat(m.material || [])[0]; if (!m.isMesh || !mt) return; const plants = !!(mt.userData && mt.userData.plants); if (mt.alphaTest > 0 && !plants) return;
+        const mt = [].concat(m.material || [])[0]; if (!m.isMesh || !mt || (id && !there(m))) return; const plants = !!(mt.userData && mt.userData.plants); if (mt.alphaTest > 0 && !plants) return;
         if (m.isInstancedMesh) {                                                      // (A2) its parked cars: each a box as long and wide as its shape, on its own way — wherever it stands
           if (plants) return; m.updateWorldMatrix(true, false); const M = m.matrixWorld.clone(), at = new Map();
           for (let k = 0; k < m.count; k++) {
@@ -80,14 +83,15 @@ export function makeSolids() {
           for (let q = 0; q < 3; q++) { const a = 3 * q, b = 3 * ((q + 1) % 3), ya = t[a + 1], yb = t[b + 1]; if (ya >= BAND[0] && ya <= BAND[1]) add(t[a], t[a + 2]); const cut = []; for (const Lv of BAND) if ((ya < Lv) !== (yb < Lv)) cut.push((Lv - ya) / (yb - ya)); if (cut.length > 1 && cut[0] > cut[1]) cut.reverse(); for (const f of cut) add(t[a] + (t[b] - t[a]) * f, t[a + 2] + (t[b + 2] - t[a + 2]) * f); }
           if (!c) continue;
           { const nx = (t[4] - t[1]) * (t[8] - t[2]) - (t[5] - t[2]) * (t[7] - t[1]), ny = (t[5] - t[2]) * (t[6] - t[0]) - (t[3] - t[0]) * (t[8] - t[2]), nz = (t[3] - t[0]) * (t[7] - t[1]) - (t[4] - t[1]) * (t[6] - t[0]);
-            if (hi - lo > 0.1 && Math.abs(ny) > 0.95 * Math.hypot(nx, ny, nz)) { if (!inside((t[0] + t[3] + t[6]) / 3, (t[2] + t[5] + t[8]) / 3)) slopes.push(Float64Array.from(t)); continue; } }
+            if (hi - lo > 0.1 && Math.abs(ny) > 0.95 * Math.hypot(nx, ny, nz)) { if (!id && !inside((t[0] + t[3] + t[6]) / 3, (t[2] + t[5] + t[8]) / 3)) slopes.push(Float64Array.from(t)); continue; } }
           let A = 0, B = 0, far = -1; for (let i = 0; i < c; i++) for (let j = i + 1; j < c; j++) { const d = Math.hypot(P[2 * i] - P[2 * j], P[2 * i + 1] - P[2 * j + 1]); if (d > far) { far = d; A = i; B = j; } }
           const ux = far > 1e-6 ? (P[2 * B] - P[2 * A]) / far : 1, uz = far > 1e-6 ? (P[2 * B + 1] - P[2 * A + 1]) / far : 0; let wide = 0; for (let i = 0; i < c; i++) wide = Math.max(wide, Math.abs(-(P[2 * i] - P[2 * A]) * uz + (P[2 * i + 1] - P[2 * A + 1]) * ux));
           const edges = wide < 0.05 ? [[A, B]] : Array.from({ length: c }, (_, i) => [i, (i + 1) % c]);                                   // (upright: one line; a bank: round what of it is in the band)
           for (const [i, j] of edges) { const r = [P[2 * i], P[2 * i + 1], P[2 * j], P[2 * j + 1]].map(q => Math.round(q * 20)); if (r[0] > r[2] || (r[0] === r[2] && r[1] > r[3])) r.push(...r.splice(0, 2)); r.push(Math.round(lo * 10), Math.round(hi * 10)); const id = r.join(); if (seen.has(id)) continue; seen.add(id); put(P[2 * i], P[2 * i + 1], P[2 * j], P[2 * j + 1], lo, hi, plants); }
         }
       });
-      for (const [q, l] of per) { const was = sites.get(q), a = new Float32Array((was ? was.a.length : 0) + l.length); if (was) a.set(was.a); a.set(l, was ? was.a.length : 0); sites.set(q, { a, at: null, list: null }); }
+      const key0 = id || group, old = bySite.get(key0); bySite.set(key0, per);
+      for (const q of new Set([...per.keys(), ...(old ? old.keys() : [])])) { const l = [...bySite.values()].flatMap(p => p.get(q) || []); if (l.length) sites.set(q, { a: Float32Array.from(l), at: null, list: null }); else sites.delete(q); }
     },
     /** the height of a site's sloping ground at (x, z), or null */
     rise(x, z) {

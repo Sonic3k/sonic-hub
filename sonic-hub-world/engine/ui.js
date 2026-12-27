@@ -37,7 +37,7 @@ export function setupUI(place, api) {
 
   // rooms
   const list = $('room-list');
-  for (const [key, v] of Object.entries(place.views)) { const li = el('li'), bt = el('button', v.name); bt.type = 'button'; bt.addEventListener('click', () => { close(); api.goto(key); label(v.name); }); li.append(bt); list.append(li); }
+  for (const [key, v] of Object.entries(place.views)) { const li = el('li'), bt = el('button', v.name); if (v.phase) li.dataset.phase = v.phase; bt.type = 'button'; bt.addEventListener('click', () => { close(); api.goto(key); label(v.name); }); li.append(bt); list.append(li); }
   $('b-rooms').addEventListener('click', () => (state.open === 'rooms' ? close() : open('rooms')));
   // on the site (not as a lone file) there is a way back to the list of places
   if (/^https?:$/.test(location.protocol) && /\/places\//.test(location.pathname)) document.querySelectorAll('.back').forEach(a => { a.hidden = false; });
@@ -90,6 +90,7 @@ export function setupUI(place, api) {
   function setPhase(id, silent) {
     if (!PH) return null; const p = phaseOf(id); state.phase = p.id; state.year = +p.from.slice(0, 4);
     for (const b of document.querySelectorAll('#phases button')) b.setAttribute('aria-pressed', String(b.dataset.phase === p.id));
+    for (const li of list.querySelectorAll('[data-phase]')) li.hidden = li.dataset.phase !== p.id;      // (a view of one phase only: `phase` in place.views)
     $('phase-out').textContent = p.name; root.dataset.era = eraOf(state.year).key; $('where').textContent = `${meta.sub} · ${p.label}`;
     if (!may(state.hour)) { wish = state.hour; pressHour(p.hours[0]); } else { pressHour(wish && may(wish) ? wish : state.hour); if (may(wish)) wish = null; }
     if (state.cardId) showCard(state.cardId);
