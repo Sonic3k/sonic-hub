@@ -1,7 +1,7 @@
 /* What grows in Columbia Park but the garden's own beds: every tree where the aerial picture has it, of the kind his pictures show there or, further off, one like its neighbours (plan.js TREES); the grass and the clover round where he stood. */
 import * as THREE from 'three';
 import { plantMaterial, mergePlants } from '../../engine/plants.js';
-import { boughAt, sprayMaterial } from './boughs.js';
+import { boughAt, sprayMaterial } from '../../engine/boughs.js';
 import { leafy, bladesTex, clump } from '../../engine/wild.js';
 import { rng } from '../../engine/tex.js';
 import { fbm } from '../../engine/coast.js';

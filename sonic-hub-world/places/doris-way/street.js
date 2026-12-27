@@ -1,0 +1,26 @@
+/* What stands along the street: the wooden poles and their wires, the lamps on them, the parked cars, the lit porches of the houses he did not photograph. Where the poles stand: Street View; which lamp burned that night and which car stood where: guessed but for those in his pictures. */
+import * as THREE from 'three';
+import { carBody, carMaterial } from '../../engine/world/cars.js';
+import { rng } from '../../engine/tex.js';
+import { lin } from '../../engine/coast.js';
+import { STREETS, street, ground, KERB, VIEWS, at } from './plan.js';
+import { floorAt, laid } from './land.js';
+import { every, way } from '../../engine/laid.js';
+
+const POLES = [[1825.0, 11424.8, 11.5, 1], [1862, 11426.6, 11.5, 0], [1899, 11429.0, 11.5, 1], [1936, 11431.2, 11.5, 0]];
+export function buildStreet({ S, scene, lamps, dots, sills }) {
+  const G = rng(77), wood = lin('#4a3b2e'), steel = lin('#8f9394'), top = [];
+  for (const [x, z, h, arm] of POLES) { const [E, N] = at(x, z), y = floorAt(E, N); S.wood.bar([E, y - 0.3, -N], [E, y + h, -N], 0.17, 0.12, 9, { col: wood, cell: 0.8 }); S.wood.box(E, y + h - 0.7, -N, 0.06, 1.1, 0.12, 4, { col: wood }); top.push([E, y + h - 0.55, -N]); if (arm) { const a = [E, y + 8.2, -N], b = [E + 0.4, y + 9.0, -N - 2.4]; S.metal.bar(a, b, 0.035, 0.03, 6, { col: steel }); S.metal.box(b[0], b[1] - 0.1, b[2] - 0.25, 0.14, 0.34, 0.14, 0, { col: steel }); dots.push([b[0], b[1] - 0.14, b[2] - 0.25, 0.10, 1.0, 0.72, 0.42, 2.4]); lamps.push({ p: [b[0], b[1] - 0.2, b[2] - 0.25], c: [150, 108, 62], r: 34, dir: [0, -1, -0.12], cone: 0.12, soft: 0.5, size: 1.2 }); } }
+  const sag = (a, b, r = 0.012) => { let p = a; for (let i = 1; i <= 10; i++) { const t = i / 10, q = [0, 1, 2].map(k => a[k] + (b[k] - a[k]) * t); q[1] -= 0.9 * 4 * t * (1 - t); S.wood.bar(p, q, r, r, 3, { col: [0.01, 0.01, 0.01], cell: 9 }); p = q; } };
+  for (let i = 1; i < top.length; i++) for (const dz of [-1, -0.35, 0.35, 1]) sag([top[i - 1][0], top[i - 1][1] + 0.1, top[i - 1][2] + dz], [top[i][0], top[i][1] + 0.1, top[i][2] + dz]); for (const dz of [-1, 0, 1]) sag([top[0][0], top[0][1], top[0][2] + dz], [top[0][0] - 45, top[0][1] + 0.5, top[0][2] + dz - 4]);
+  /* lamps along Doris Way, one to some fifty metres */
+  for (const [x, z] of [[1981, 11421.4], [2023, 11444.6], [2064.8, 11500], [2066.4, 11556], [2032, 11624.6], [1978, 11655]]) { const [E, N] = at(x, z), y = floorAt(E, N); S.metal.bar([E, y - 0.2, -N], [E, y + 6.4, -N], 0.085, 0.055, 8, { col: lin('#8b8d86'), cell: 1 }); const g = 0.5, a = street(E - g, N).s - street(E + g, N).s, b = street(E, N - g).s - street(E, N + g).s, l = Math.hypot(a, b) || 1, q = [E + a / l * 1.7, y + 6.9, -(N + b / l * 1.7)]; S.metal.bar([E, y + 6.3, -N], q, 0.04, 0.03, 6, { col: lin('#8b8d86') }); S.metal.box(q[0], q[1] - 0.08, q[2], 0.14, 0.3, 0.12, 0, { col: lin('#8b8d86') }); dots.push([q[0], q[1] - 0.12, q[2], 0.09, 1.0, 0.76, 0.48, 1.7]); lamps.push({ p: [q[0], q[1] - 0.2, q[2]], c: [62, 46, 28], r: 26, dir: [0, -1, 0], cone: 0.1, soft: 0.5, size: 1.2 }); }
+  for (const [p, on] of sills) { S.metal.box(p[0], p[1] - 0.1, p[2], 0.07, 0.07, 0.22, 0, { col: [0.05, 0.05, 0.05] }); if (on) { dots.push([p[0], p[1], p[2], 0.045, 1.0, 0.78, 0.5, 1.2]); lamps.push({ p, c: [3.0, 2.2, 1.25], r: 6 }); } }
+  /* the cars at the kerbs: thicker where people had come for the lights */
+  const C = [], mat = carMaterial(), tint = ['#d9dad8', '#17191c', '#3b3f44', '#8f9498', '#5d6266', '#b9bcbe', '#7c1f22', '#1f3a5c', '#e6e5e0', '#26292c'], v = Object.values(VIEWS).map(q => [q.pose[0], -q.pose[2]]), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), k3 = new THREE.Color();
+  for (const [name, dense] of [['chinh', 0.62], ['sharynne', 0.4], ['massena', 0.5], ['reese', 0.4], ['carol', 0.35]]) { const s = STREETS[name]; for (const sd of [1, -1]) { const A = every(s.line, 1); for (let i = 9; i < A.length - 8; i += 6) { const [E, N] = A[i], [ux, uy] = way(A, i), o = s.w / 2 - 1.15, e = E - uy * o * sd, n = N + ux * o * sd; if (G() > dense) { i -= 2; continue; } if (street(e, n).s > -0.5 || Object.keys(STREETS).some(k => k !== name && near2(k, e, n) < STREETS[k].w / 2 + 3.5)) continue; if ([-2, 0, 2].some(t => laid(e + ux * t - uy * 1.9 * sd, n + uy * t + ux * 1.9 * sd, false)[0] < 0.3)) continue; if (v.some(p => Math.hypot(p[0] - e, p[1] - n) < 3.4)) continue; C.push([e, n, Math.atan2(ux, uy) * 180 / Math.PI + (sd > 0 ? 180 : 0)]); } } }
+  function near2(k, e, n) { let d = 1e9; for (const p of every(STREETS[k].line, 3)) d = Math.min(d, Math.hypot(p[0] - e, p[1] - n)); return d; }
+  const by = new Map(); C.forEach(([e, n, h]) => { const d = Math.min(...v.map(p => Math.hypot(p[0] - e, p[1] - n))), kind = [0, 2, 1, 2, 0, 3, 0, 2][G() * 8 | 0], key = kind * 4 + (d < 22 ? 0 : d < 60 ? 1 : 2); if (!by.has(key)) by.set(key, []); by.get(key).push([e, n, h, tint[G() * tint.length | 0]]); });
+  for (const [key, L] of by) { const o = new THREE.InstancedMesh(carBody(key >> 2, key & 3), mat, L.length); L.forEach(([e, n, h, t], i) => { o.setMatrixAt(i, m4.compose(new THREE.Vector3(e, ground(e, n) + 0.01, -n), q4.setFromAxisAngle(up, -h * Math.PI / 180), one)); o.setColorAt(i, k3.set(t)); }); o.name = 'cars ' + key; o.frustumCulled = false; scene.add(o); }
+  return C.map(c => [c[0], c[1]]);
+}

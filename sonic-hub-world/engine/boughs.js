@@ -2,8 +2,8 @@
    limbs part and part again as they climb and every twig has its way to the trunk; a limb is as thick as what hangs on it. Leaves sit at the twigs' ends only: the sky is seen between them, as in his pictures (IMG_9304, 9825, 9838, 9839).
    Four kinds of spray, drawn: small olive leaves on loose twigs; dark shining ones close together; tufts of pine needles; the hanging sickles of a gum. Under them the same four again as a mass, many twigs in one picture: what fills a crown's inside, and
    the whole crown of a tree far off. */
-import { Acc, placed, sheetOf, mipChain, leavesOf, lin } from '../../engine/plants.js';
-import { rng } from '../../engine/tex.js';
+import { Acc, placed, sheetOf, mipChain, leavesOf, lin } from './plants.js';
+import { rng } from './tex.js';
 
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => mul(a, 1 / (len(a) || 1)), mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
@@ -35,7 +35,7 @@ export const spraySheet = () => sheet || (sheet = sheetOf(mipChain(drawSprays(),
 export const sprayMaterial = () => mat || (mat = leavesOf(spraySheet(), { through: '#dfe6b4', glow: 0.09, back: [0.52, 0.57, 0.38] }));
 
 /** a tree at o.at: h its top, r its crown's radius, low where its leaves begin, fork where its trunk parts, trunk its radius, limbs how many leave the fork, n its twigs, lean [x, z] how far the crown's middle lies from its foot, spray its kind, size a spray's length,
-    per how many sprays to a twig, mass how many masses of twigs fill it and massSize half as wide as one, tint and tint2, bark, dome: how flat its underside is (0 round … 1 flat), mid: how far up its widest part lies, vase: its underside a funnel, clump: its twigs gathered into masses (the fewer the smaller), wave: how crooked its wood is, thin: a twig's radius, far: its limbs alone, no twigs; dim: how dark its leaves are drawn from afar (a longer spray shows no shade of its own). → { wood (plantMaterial), leaves (sprayMaterial) } */
+    per how many sprays to a twig, mass how many masses of twigs fill it and massSize half as wide as one, tint and tint2, bark, dome: how flat its underside is (0 round … 1 flat), mid: how far up its widest part lies, vase: its underside a funnel, hang: which way its sprays point (−1 straight down … 1 up), clump: its twigs gathered into masses (the fewer the smaller), wave: how crooked its wood is, thin: a twig's radius, far: its limbs alone, no twigs; dim: how dark its leaves are drawn from afar (a longer spray shows no shade of its own). → { wood (plantMaterial), leaves (sprayMaterial) } */
 export function boughAt(o) {
   const A = Acc(), B = Acc(), R = rng(o.seed ?? 1), J = k => (R() - 0.5) * k, r = o.r, low = o.low, h = o.h, L = o.lean || [0, 0], C = [L[0], low + (h - low) * (o.mid ?? 0.46), L[1]], hf = o.fork ?? 2, tr = o.trunk ?? 0.16, n = o.n ?? 120, limbs = o.limbs ?? 4, flat = o.dome ?? 0.5, sz = o.size ?? 0.5, BK = lin(o.bark || '#8a7f72'), T1 = lin(o.tint), T2 = lin(o.tint2 || o.tint), up = h - C[1], dn = C[1] - low;
   const q = p => [(p[0] - C[0]) / r, (p[1] - C[1]) / (p[1] > C[1] ? up : dn), (p[2] - C[2]) / r], sway = p => 1.1 * clamp((p[1] - hf) / (h - hf)) * 0.6;
@@ -53,7 +53,7 @@ export function boughAt(o) {
   { const P = [N[0].p, [N[1].p[0] * 0.35, 0.22, N[1].p[2] * 0.35], N[1].p, F]; A.pipe(P, t => tr * (t < 0.1 ? 1.55 : 1.12 - 0.16 * t), 9, 'bark', t => mul(BK, 0.72 + 0.16 * t), () => 0); }
   for (let i = 3; i < N.length; i++) { if (o.far && W[i] < 3) continue; const j = N[i].up, a = rad(i), b = j <= 2 ? Math.min(tr * 0.8, a * 1.25) : Math.min(rad(j), a * 1.45), seg = a > 0.05 ? 7 : a > 0.02 ? 5 : 3, v = 0.74 + 0.22 * clamp(len(q(N[i].p))); A.tube(N[j].p, N[i].p, b, a, seg, 'bark', mul(BK, v), mul(BK, v), sway(N[j].p), sway(N[i].p)); }
   /* the sprays: at a twig's end and a little back from it, growing outwards; the masses round the wood further in (a tree far off has nothing but them) */
-  const cell = SPRAY[o.spray || 'twig'], hang = o.spray === 'gum' ? -0.35 : 0.2, per = o.per ?? 3, dim = o.dim ?? 1;
+  const cell = SPRAY[o.spray || 'twig'], hang = o.hang ?? (o.spray === 'gum' ? -0.35 : 0.2), per = o.per ?? 3, dim = o.dim ?? 1;
   const card = (c, ex, ey, hw, hh, row, tint) => { const f = R() < 0.5, id = []; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = add(c, add(mul(ex, hw * i), mul(ey, hh * j))); id.push(B.v(p, normal(p), [(cell + (f ? 1 - i : 1 + i) / 2) / 4, (row + (1 - j) / 2) / 2], mul(tint, shade(p)), sway(p))); } B.quad(...id); };
   const tone = () => mul(mix(T1, T2, R()), 1.25 * dim * (0.82 + 0.34 * R())), axes = (p, k) => { const v = q(p), ey = unit([v[0] * k + J(1.5), v[1] * 0.5 + hang + J(1.2), v[2] * k + J(1.5)]); return [unit(cross(ey, unit([J(1), J(1), J(1)]))), ey]; };
   const put = (p, k, s) => { const t = tone(); for (let i = 0; i < k; i++) { const [ex, ey] = axes(p, 0.8), z = sz * s * (0.8 + 0.4 * R()); card(add(p, mul(ey, z * 0.72)), ex, ey, z * 0.9, z, 0, t); } };
