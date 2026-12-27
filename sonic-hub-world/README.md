@@ -37,6 +37,7 @@ sonic-hub-world/
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
     golden-cove/         the lawn on the cliff where he watched the sun go down, Rancho Palos Verdes, 28/12/2019, 16:29 to 16:50: out of doors, a page of its own
     esplanade/           the beach at Redondo Beach from the bank over it, at sundown on 28/9/2019 and on 29/10/2022: the walk, the stairs, the sand: out of doors, a page of its own
+    columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
     phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
     main-street-garden-grove/  a block of Main Street, Garden Grove, by night: the terrace of 9/10/2021, the lit trees of 5/12/2021, the old cars of 23/12/2022: out of doors, a page of its own
@@ -1379,6 +1380,19 @@ An ordinary place out of doors, on measured ground like Golden Cove, of two even
   hair, along the lines read off his picture.
 - **The water's edge** (`water.js`): wet sand that shows the sky, a sheet that runs up it, waves that break. One sheet of its own; what it mirrors is the measured sky's own picture.
 - **`marks`** in `standpoints.js`: what stands in a picture, where it stands on the ground and where in the picture; `checks.mjs` holds the place to them.
+
+## columbia-park: what it rests on
+
+An ordinary place out of doors, of two days (`phases`), each with two minutes of its own (`hours`), its own sky and sun, its own grass. Within the baked South Bay the park is a park like any other; this is the place inside it, on the
+ground as it was measured. `plan.js` holds every number: where the walks, the trees, the tables and the garden's plots lie, where he stood; `EVIDENCE.md` says what each rests on.
+
+- **The ground** (`relief.js`, written by `data/relief.py`): the U.S. Geological Survey's heights, 2.5 m a step in the park, 10 m round it, and how green the lawn was, read off the aerial picture's near infrared. `land.js` cuts it finer where he
+  comes near or something lies on it, and leaves the rest in the model's own cells.
+- **The trees he sat under** (`boughs.js`) are grown limb by limb: a crown is a shape, its twigs' ends are strewn through it, each is joined to the nearest wood already there, a limb is as thick as what hangs on it; leaves sit at the twigs' ends alone,
+  so the sky is seen between them. Four sprays and their four masses on one drawn sheet; the masses fill a crown's inside and stand for the whole crown of a tree far off. (`engine/plants.js` lends its cards, its mip levels and its wind.)
+- **The garden** (`garden.js`, `leaves.js`): his plot as the pictures have it, bed by bed; the 124 others where they lie, planted by the machine.
+- **The lines** (`lines.js`): towers, frames and wires between them, a wire never thinner than the screen shows.
+- **`sun` and `marks`** in `standpoints.js`: where the sun is in a picture, and what stands in it; `checks.mjs` holds the place to them.
 
 ## long-beach: what it rests on
 

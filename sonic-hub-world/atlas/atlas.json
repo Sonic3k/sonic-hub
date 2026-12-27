@@ -896,6 +896,46 @@
      ]
     },
     {
+     "id": "columbia-park",
+     "region": "south-bay",
+     "name": "Columbia Park",
+     "short": "Columbia Park",
+     "address": "4045 190th St, Torrance",
+     "kind": "công viên",
+     "level": 3,
+     "site": null,
+     "at": [
+      33.859167,
+      -118.345781
+     ],
+     "street": "West 190th Street",
+     "routes": "homes",
+     "times": [
+      {
+       "from": "2022-02-13",
+       "to": "2022-02-13",
+       "what": "chơi trên bãi cỏ, ra vườn rau cộng đồng lúc mặt trời lặn"
+      },
+      {
+       "from": "2022-03-27",
+       "to": "2022-03-27",
+       "what": "nướng thịt, ăn trưa"
+      }
+     ],
+     "src": "times: the clock of his pictures IMG_9304-9331 (13/2/2022 15:42-17:19) and IMG_9824-9839 (27/3/2022 12:26-13:41). name: the two albums' own. address: the City of Torrance's page of the park. at: the table he sat at on 27/3, solved from those pictures (places/columbia-park/EVIDENCE.md); the car: a stall of the park's south car park, guessed (data/lots.json)",
+     "spots": [],
+     "inside": [
+      {
+       "scene": "columbia-park",
+       "name": "Bãi cỏ, bàn nướng và vườn rau",
+       "from": "2022-02-13",
+       "to": "2022-03-27",
+       "door": null,
+       "out": null
+      }
+     ]
+    },
+    {
       "id": "gardena-2112", "region": "south-bay", "name": "2112 W 157th St, Gardena", "short": "2112 W 157th St", "address": "Gardena",
       "kind": "nhà", "level": 1, "site": null, "at": [33.8876214, -118.316249], "street": "West 157th Street",
       "guess": "nhà nào trong dãy: hai cách đọc rời nhau cùng chỉ một khối (bản đồ: way 442240529, khối 5 căn xây 1960 phía nam W 157th St) — nhà mà ảnh phố 1/2022 (xem 22/12/2026) đứng tên số 2112 và tâm các ảnh chụp ở nhà. Còn đoán: cửa phòng ở đâu trong khối, lối từ phố vào cửa. Nguồn, đọc 22/12/2026: 85 ảnh trong 26 ngày (29/8–29/12/2022) có tâm 33.88762 N, 118.31620 W; ảnh của căn phòng cho cùng chỗ ấy; bản đồ (osm/b7_3) có W 157th St cách tâm 30 m về phía bắc, Target (2169 W Redondo Beach Blvd) cách 126 m, Van Ness Ave cách 154 m về phía tây. Bản đồ không có số nhà trên phố này",

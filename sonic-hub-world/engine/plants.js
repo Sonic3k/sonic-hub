@@ -660,3 +660,5 @@ export function mergePlants(list) {
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   out.setAttribute('color', new THREE.BufferAttribute(col, 3)); out.setAttribute('sway', new THREE.BufferAttribute(sw, 1)); out.setIndex(new THREE.BufferAttribute(idx, 1)); return out;
 }
+/* (columbia-park) the pieces a place takes to grow its own trees of the same leaves and light: the builder, where it is set down, a sheet of sprays that keeps its cover from far, the material */
+export { Acc, placed, sheetOf, mipChain, leavesOf };
