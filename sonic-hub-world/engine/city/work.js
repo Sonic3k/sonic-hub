@@ -103,7 +103,7 @@ export function cityWork(earcut) {
   function drawing(d) {
     const no = new Map(K.mods.map((m, i) => [m.n, i])), P = d.parts.map(n => no.get(n) ?? -1), g = l => l.map(q => P[q]).filter(q => q >= 0), sq = {};
     for (const [k, q] of Object.entries(d.sq)) sq[k] = { ...q,
-      h: q.h.map(([from, to, side, s0, s1, v0, v1, H, fl, c, roof, around, b, foot, up, top, ring]) => ({ from, to, side, s0, s1, v0, v1, H, fl, c: d.colours[c], roof: d.roofs[roof], around: !!(around & 1), look: around >> 1, row: b < 0 ? null : { boards: [d.boards[b]] }, foot: g(foot), up: up.map(g).filter(l => l.length), top: top < 0 ? -1 : P[top], ring })),
+      h: q.h.map(([from, to, side, s0, s1, v0, v1, H, fl, c, roof, around, b, foot, up, top, ring, ends, back]) => ({ from, to, side, s0, s1, v0, v1, H, fl, c: d.colours[c], roof: d.roofs[roof], around: !!(around & 1), look: around >> 1, row: b < 0 ? null : { boards: [d.boards[b]] }, foot: g(foot), up: up.map(g).filter(l => l.length), top: top < 0 ? -1 : P[top], ring, ends: ends && ends.length ? g(ends) : null, back: back && back.length ? g(back) : null })),
       w: q.w.map(([from, to, H, c, m, gate, line]) => ({ from, to, H, c: d.colours[c], m: P[m], gate: !!(gate & 1), y: (gate >> 1) / 100, line })) };      // (gate: 1 a gate; twice how many cm over the ground it begins)
     return { ...d, sq };
   }
@@ -148,7 +148,7 @@ export function cityWork(earcut) {
     for (let k = 0; k < nt; k++) if (!tout.has(k)) { L.tp.push(t.tp[2 * k], t.tp[2 * k + 1]); L.tk.push(t.tk[3 * k], t.tk[3 * k + 1], t.tk[3 * k + 2]); }
     o.limes = []; for (const [x, z, kind, h, from, to, lime] of d.trees) if (from <= year && year <= to) { L.tp.push(x, z); L.tk.push(kind, h, dice(x, z) >>> 24); if (lime && year <= lime) o.limes.push(x + '_' + z); }
     for (let k = 0; k < ns; k++) if (!sout.has(k)) { L.sp.push(t.sp[2 * k], t.sp[2 * k + 1]); L.sk.push(t.sk[3 * k], t.sk[3 * k + 1], t.sk[3 * k + 2]); }
-    for (const [x, z, kind, a, u] of d.poles || []) { L.sp.push(x, z); L.sk.push(kind, a, u); }
+    for (const [x, z, kind, a, u, y0, y1] of d.poles || []) { if (y0 && !(y0 <= year && year <= y1)) continue; L.sp.push(x, z); L.sk.push(kind, a, u); }
     for (const [k, C] of Object.entries({ hn: Uint8Array, hk: Uint8Array, hw: Uint8Array, hh: Uint16Array, h0: Uint16Array, hr: Uint8Array, hp: Int16Array, hy: Uint8Array, hs: Uint16Array, hx: Int16Array, fn: Uint8Array, fk: Uint8Array, fp: Int16Array, fx: Int16Array, tp: Int16Array, tk: Uint8Array, sp: Int16Array, sk: Uint8Array })) o[k] = C.from(L[k]);
     return o;
   }
@@ -353,7 +353,7 @@ export function cityWork(earcut) {
       if (!H0 || (plots.length && !(t.cut && t.cut[k]) && taken(cx + t.i * TS, cz + t.j * TS, X, Z, t))) continue;
       if (t.hx && t.hx[k] >= 0) { asWritten(t.by[t.hx[k]], { X, Z, H: t.hh[k] / 100, s0, cx, cz, r, kind: t.hk[k] }, t, L, { F, walls, roofs, shops }); continue; }
       const as = knownAs(cx + t.i * TS, cz + t.j * TS), loose = as !== undefined, H = as ? highAs(kind, as) : Math.min(H0, kind.most || 999);      // (as, w_: the two ways a house may be known by itself; never both)
-      const row = kind.row && t.hw.length ? S.rows[(t.streets || [])[t.hw[k]]] || null : null, tall = Math.round((H - kind.ground - kind.top) / kind.floor), sty = pick((row && row.styles) || (tall < 2 && kind.low) || (tall > 3 && kind.high) || kind.styles, r), st0 = (w_ && S.styles[w_.st]) || S.styles[sty] || S.styles[kind.styles[0][0]], st = as ? { ...st0, roof: [[as.roof, 1]] } : st0, pal = S.paints[st.paint], c0 = pal[Math.floor(r() * pal.length)], c = as ? as.c : w_ && w_.c ? w_.c[0] : c0; let bay = 0, nth = 0;      // (bay: a front of several parts, each its own: w_; nth: the same of as)
+      const row = kind.row && t.hw.length ? S.rows[(t.streets || [])[t.hw[k]]] || null : null, tall = Math.round((H - kind.ground - kind.top) / kind.floor), here = kind.here && kind.here.find(({ box: q }) => cx + t.i * TS > q[0] && cz + t.j * TS > q[1] && cx + t.i * TS < q[2] && cz + t.j * TS < q[3]), sty = pick((here && here.styles) || (row && row.styles) || (tall < 2 && kind.low) || (tall > 3 && kind.high) || kind.styles, r), st0 = (w_ && S.styles[w_.st]) || S.styles[sty] || S.styles[kind.styles[0][0]], st = as ? { ...st0, roof: [[as.roof, 1]] } : st0, pal = S.paints[st.paint], c0 = pal[Math.floor(r() * pal.length)], c = as ? as.c : w_ && w_.c ? w_.c[0] : c0; let bay = 0, nth = 0;      // (bay: a front of several parts, each its own: w_; nth: the same of as)
       const up = pick(st.up, r), up2 = r() < (st.mix || 0) ? pick(st.up, r) : up, back = pick(st.back || st.up, r), bd = pick(st.back || st.up, r), first = st.first ? pick(st.first, r) : -1, last = st.last ? pick(st.last, r) : -1, G0 = kind.ground, one = H < G0 + 2.2;
       const G = one ? H - Math.min(0.6, H * 0.12) : G0, fl = as ? as.up.length : one ? 0 : Math.max(1, Math.round((H - G - kind.top) / kind.floor)), fh = fl ? (H - G - kind.top) / fl : 0;
       for (let i = 0; i < n; i++) {
@@ -401,7 +401,7 @@ export function cityWork(earcut) {
   }
   /** a house read off photographs: every bay and every floor of its front as it is written down; round one that stands free (`around`) the same floors on. What a shop's lamps do and which board it hangs out is thrown for, as elsewhere */
   function asWritten(h, { X, Z, H, s0, cx, cz, r, kind }, t, L, { F, walls, roofs, shops }) {
-    const l0 = [0, 0, 0, 0], l1 = [0, 0, 0, 0], c = h.c, fl = h.fl, mod = m => K.mods[m], foot = h.foot.length ? h.foot : h.up[0], hip = h.around && h.top >= 0 && /^t_(villa|hip|tile)$/.test(mod(h.top).n) ? PITCH[h.roof] || 0 : 0, top = hip ? 0.35 : h.top < 0 ? 0 : mod(h.top).n === 't_villa' ? 1.4 : mod(h.top).n === 't_flat' ? 0.6 : 1, G0 = Math.min(4.2, mod(foot[0]).h), one = !fl;
+    const l0 = [0, 0, 0, 0], l1 = [0, 0, 0, 0], c = h.c, fl = h.fl, mod = m => K.mods[m], foot = h.foot.length ? h.foot : h.up[0], hip = h.around && h.top >= 0 && /^t_(villa|hip|tile)$/.test(mod(h.top).n) ? PITCH[h.roof] || 0 : 0, top = hip ? 0.35 : h.top < 0 ? 0 : mod(h.top).n === 't_villa' ? 1.4 : mod(h.top).n === 't_flat' ? 0.6 : mod(h.top).t.khu ? mod(h.top).h : 1, G0 = Math.min(4.2, mod(foot[0]).h), one = !fl;
     const G = one ? H - Math.min(0.6, H * 0.12) : Math.max(2.8, Math.min(G0 + Math.max(0, H - top - G0 - fl * 4.3), H - top - fl * 2.75)), fh = fl ? (H - G - top) / fl : 0, floor = f => h.up[Math.min(f, h.up.length - 1)] || foot, plain = foot.every(m => mod(m).k === 'floor' || mod(m).t.inst || mod(m).t.office || mod(m).t.slab || mod(m).t.hall);
     for (let i = 0, N = X.length; i < N; i++) {
       const j = (i + 1) % N, ex = X[i] - X[j], ez = Z[i] - Z[j], len = Math.hypot(ex, ez), y0 = t.hy[s0 + i] / 4; if (len < 0.25 || y0 >= H - 0.3) continue;
@@ -417,9 +417,10 @@ export function cityWork(earcut) {
           if (g < 0) blank(0, G); else put(late && !lit && !mod(g).t.shut ? S.shutters[0] : g, 0, G, { glow: lit }); for (let f = 0; f < fl; f++) { const a = r(), md = a < 0.32 ? -1 : before(a < 0.45 ? floor(f)[e % floor(f).length] : S.flank[Math.floor(r() * S.flank.length)], x, z); if (md < 0) blank(G + f * fh, G + (f + 1) * fh); else put(md, G + f * fh, G + (f + 1) * fh, { glow: r() < 0.42 ? 90 + Math.floor(r() * 165) : 0 }); }
           if (one) blank(0, H); else if (h.top >= 0 && !hip) put(h.top, H - top, H - top + mod(h.top).h, {}); else blank(H - top, H); continue;
         }
-        let g = before(front || plain ? foot[b % foot.length] : floor(0)[e % floor(0).length], x, z); const own = g, shop = front && mod(g).k === 'ground' && !!mod(g).t.trade, lit = mod(g).t.shut ? 0 : r() < (mod(g).t.late ?? 0.5) ? 190 + Math.floor(r() * 65) : 0;
+        const own_ = front ? null : i === 2 && h.back || h.ends;                      // (what a block's gables and its back are made of, where that is written down)
+        let g = before(own_ ? own_[e % own_.length] : front || plain ? foot[b % foot.length] : floor(0)[e % floor(0).length], x, z); const own = g, shop = front && mod(g).k === 'ground' && !!mod(g).t.trade, lit = mod(g).t.shut ? 0 : r() < (mod(g).t.late ?? 0.5) ? 190 + Math.floor(r() * 65) : 0;
         if (late && shop && !lit && !mod(g).t.shut) g = S.shutters[Math.floor(Math.abs(x * 7 + z * 13)) % S.shutters.length]; put(g, 0, G, { glow: lit, b: front && mod(own).sign ? board(own, h.row, r, brushed(x, z)) : -1 }); if (shop && lit) shops.push(x, z, ux, uz, nx, nz, w, lit / 255);
-        for (let f = 0; f < fl; f++) { const l = floor(f), md = before(l[(front ? at : e) % l.length], x, z); put(md, G + f * fh, G + (f + 1) * fh, { glow: r() < (mod(md).t.late ?? 0.42) ? 90 + Math.floor(r() * 165) : 0, b: front && mod(md).sign ? board(md, h.row, r, brushed(x, z)) : -1 }); }
+        for (let f = 0; f < fl; f++) { const l = own_ || floor(f), md = before(l[(front ? at : e + f * (own_ ? 5 : 0)) % l.length], x, z); put(md, G + f * fh, G + (f + 1) * fh, { glow: r() < (mod(md).t.late ?? 0.42) ? 90 + Math.floor(r() * 165) : 0, b: front && mod(md).sign ? board(md, h.row, r, brushed(x, z)) : -1 }); }
         if (h.top >= 0 && !hip) put(h.top, one ? G : H - top, (one ? G : H - top) + mod(h.top).h, {}); else walls.push({ ...o, x, z, w, y0: Math.max(y0, one ? G : H - top), y1: H, u0: 0 });
       }
     }
@@ -496,10 +497,10 @@ export function cityWork(earcut) {
     /** a flat piece of so many corners, turned so that it is seen from where nn points */
     const fan = (v, P, nn) => { const [a, b, c] = P, e = [0, 1, 2].map(k => b[k] - a[k]), f = [0, 1, 2].map(k => c[k] - a[k]), out = nn[0] * (e[1] * f[2] - e[2] * f[1]) + nn[1] * (e[2] * f[0] - e[0] * f[2]) + nn[2] * (e[0] * f[1] - e[1] * f[0]) > 0; for (let k = 1; k + 1 < v.length; k++) out ? q.tri(v[0], v[k], v[k + 1]) : q.tri(v[0], v[k + 1], v[k]); };
     /** a water tank on its stand: a drum of steel lying along the house, now and then a black one upright */
-    const tank = (a, b, y) => { const up = r() < 0.2, n = 7, R = up ? 0.5 : 0.48, W = up ? 1.35 : 1.7, c = up ? [38, 40, 44] : WHITE, lay = up ? S.plain : S.steel, at = (t, s) => { const u = up ? a + Math.cos(t) * R : a + (s - 0.5) * W, v = b + (up ? Math.sin(t) : Math.cos(t)) * R, h = up ? y + 0.3 + s * W : y + 0.35 + R + Math.sin(t) * R; return [u * ax + v * bx, h, u * az + v * bz]; };
+    const tank = (a, b, y) => { const up = r() < 0.2, dim = up ? l : l.map(v => v * 0.6), n = 7, R = up ? 0.5 : 0.48, W = up ? 1.35 : 1.7, c = up ? [38, 40, 44] : WHITE, lay = up ? S.plain : S.steel, at = (t, s) => { const u = up ? a + Math.cos(t) * R : a + (s - 0.5) * W, v = b + (up ? Math.sin(t) : Math.cos(t)) * R, h = up ? y + 0.3 + s * W : y + 0.35 + R + Math.sin(t) * R; return [u * ax + v * bx, h, u * az + v * bz]; };
       const out = t => (up ? [Math.cos(t) * ax + Math.sin(t) * bx, 0, Math.cos(t) * az + Math.sin(t) * bz] : [Math.cos(t) * bx, Math.sin(t), Math.cos(t) * bz]);
-      for (let k = 0; k < n; k++) { const T = [k, k, k + 1, k + 1].map(v => v / n * 2 * Math.PI), P = T.map((t, i) => at(t, i % 3 ? 1 : 0)); fan(P.map((p, i) => q.corner(...p, i % 3 ? 0.9 : 0, (k + (i >> 1)) / n * 2, l, c, lay, ...out(T[i]), 0)), P, out((T[0] + T[2]) / 2)); }
-      for (const s of up ? [1] : [0, 1]) { const nn = up ? [0, 1, 0] : [(s ? 1 : -1) * ax, 0, (s ? 1 : -1) * az], P = Array.from({ length: n }, (_, k) => at(k / n * 2 * Math.PI, s)); fan(P.map(p => q.corner(...p, 0.5, 0.5, l, c, lay, ...nn, 0)), P, nn); } };
+      for (let k = 0; k < n; k++) { const T = [k, k, k + 1, k + 1].map(v => v / n * 2 * Math.PI), P = T.map((t, i) => at(t, i % 3 ? 1 : 0)); fan(P.map((p, i) => q.corner(...p, i % 3 ? 0.9 : 0, (k + (i >> 1)) / n * 2, dim, c, lay, ...out(T[i]), 0)), P, out((T[0] + T[2]) / 2)); }
+      for (const s of up ? [1] : [0, 1]) { const nn = up ? [0, 1, 0] : [(s ? 1 : -1) * ax, 0, (s ? 1 : -1) * az], P = Array.from({ length: n }, (_, k) => at(k / n * 2 * Math.PI, s)); fan(P.map(p => q.corner(...p, 0.5, 0.5, dim, c, lay, ...nn, 0)), P, nn); } };
     const g = r(), du = u1 - u0, dv = v1 - v0, tin = S.tins[Math.floor(r() * S.tins.length)];
     if (g < 0.55 && du > 5 && dv > 2.4) { const s = r() < 0.5, a0 = s ? u0 + 0.15 : u0 + du * 0.42, a1 = s ? u1 - du * 0.42 : u1 - 0.15; box(a0, v0 + 0.1, a1, v1 - 0.1, H, H + 2.5, S.roofs.tin.lay, tin, S.roofs.tin.lay, tin, r() < 0.6); }
     if (g > 0.35 && du > 6 && dv > 2.6) { const a0 = u0 + du * (0.3 + r() * 0.3); box(a0, v0 + 0.12, a0 + 2.6, v1 - 0.12, H, H + 2.5, S.plain, o.c, S.roofs.flat.lay, [220, 216, 208], false); if (r() < 0.6) tank(a0 + 1.25, v0 + dv * 0.4, H + 2.5); }
@@ -534,7 +535,7 @@ export function cityWork(earcut) {
     // what lies under all: yards and earth
     const mine = groundAt(key(t.i, t.j)); let holed = !!mine; for (let k = 0; k < t.gt.length; k += 2) if ((t.gt[k] & 15) === 8) holed = true;                                                     // (where there is water the square brings its own, with the hole in it)
     if (!holed) { const q = [put(0, -0.03, 0, 8, 0, 1, 0), put(TS, -0.03, 0, 8, 0, 1, 0), put(TS, -0.03, TS, 8, 0, 1, 0), put(0, -0.03, TS, 8, 0, 1, 0)]; tri(q[0], q[2], q[1]); tri(q[0], q[3], q[2]); }
-    const rim = (x, z) => x < 0.03 || z < 0.03 || x > TS - 0.03 || z > TS - 0.03, onRim = (x0, z0, x1, z1) => (x0 < 0.03 && x1 < 0.03) || (z0 < 0.03 && z1 < 0.03) || (x0 > TS - 0.03 && x1 > TS - 0.03) || (z0 > TS - 0.03 && z1 > TS - 0.03);
+    const rim = (x, z) => x < 0.03 || z < 0.03 || x > TS - 0.03 || z > TS - 0.03, onRim = (x0, z0, x1, z1) => { const by = (a, b) => Math.min(a, b) < 0.03 && Math.max(a, b) < 0.4; return by(x0, x1) || by(z0, z1) || by(TS - x0, TS - x1) || by(TS - z0, TS - z1); };      // (an outline was thinned: one end of what runs along the square's edge may lie a hand's breadth within)
     /** a bank round a sheet of water: a wall of stone down into it and a coping 45 cm wide on it; round a canal of the town (CANAL) both of old cement, a hand wide on top and deeper down */
     const bank = (Q, s0, e, first, foul) => {
       let A = 0; for (let i = s0; i < e; i++) { const j = i + 1 < e ? i + 1 : s0; A += Q[2 * i] * Q[2 * j + 1] - Q[2 * j] * Q[2 * i + 1]; } const sg = (A > 0 ? 1 : -1) * (first ? 1 : -1), n = e - s0, N = [], hi = foul ? 0.07 : 0.15, W = foul ? 0.24 : 0.45, low = foul ? CANAL : RISE[4], pic = foul ? 37 : 9;

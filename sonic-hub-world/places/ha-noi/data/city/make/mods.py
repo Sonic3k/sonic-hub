@@ -849,3 +849,61 @@ def t(k, w, h):
     k.quad((0, -.12, .95), (0, .34, .1), (w, .34, .1), (w, -.12, .95), 'pine#5a3426', lm=5); k.quad((0, -.13, .95), (w, -.13, .95), (w, -.05, .95), (0, -.05, .95), 'pine#6a4030', lm=0); [k.box(x, -.10, .2, x + .07, .02, .92, 'pine#4a2a1e', lm=0, skip='zY') for x in np.arange(.2, w, .5)]; k.box(0, 2.10, -2.28, w, 2.42, -2.02, 'old#b5aa94', lm=8, skip='xXyz'); flat(k, 0, 0, w, .2, 0, PO, (), 6)
 @mod('x_hatch', 'floor', w=1.1, h=1.2, extra=1)
 def u(k, w, h): k.box(0, 0, -.02, w, h, .02, 'pl#8f9a94', lm=0, skip='z'); face(k, .08, .08, w - .08, h - .08, .021, 'gl#2c3436', 6); upright(k, np.arange(.18, 1.0, .125), .06, h - .06, .032, .007, 'bar#b5b8b0')
+# ─── blocks of flats whose doors give on a gallery along the street (khu tập thể Giảng Võ, about 1980: B1, B5, B6, B8 and the end of A5, photographed from the street in 2017) ───
+# Fins of bare concrete from the ground to the roof, a room's width apart; between them on every floor the gallery's breast, once ochre, black with rain, and a metre and a half behind it the flats' doors and windows.
+# One household has let plants hang over the breast, the next has put up bars, a sheet, a blind. Two such bays side by side make one fin of their two halves.
+GW, GH, GD, FI, FC = 3.2, 3.0, 1.45, 'old#8b8475', 'concrete#b5ad9d'
+def fins(k, w, h, z0=-GD, z1=.34): [k.box(a, 0, z0, b, h, z1, FC, lm=8, skip='yYz') for a, b in ((0, .11), (w - .11, w))]
+def gallery(k, w, h, bare=0):
+    """a bay of it: the flat's own wall far back, ceiling and floor, the breast with its coping, the slab's edge"""
+    T = h - .15; a, b = (.42, .0, 1.22, 2.04), (1.66, .95, 2.74, 2.0); k.panel((0, 0, -GD), (1., 0, 0), (0, 1., 0), w, T, P, [a, b], 8); sash(k, *a, -GD - .06, 1, 'pl#5d7466', 'pl#4c6156', bars=(.52,)); sash(k, *b, -GD - .06, 2, 'pl#5d7466', 'gl#20272a', bars=(.6,))
+    k.quad((0, .0, 0), (w, .0, 0), (w, .0, -GD), (0, .0, -GD), 'concrete#85796a', lm=6); k.quad((0, T, 0), (0, T, -GD), (w, T, -GD), (w, T, 0), 'limefresh#b9b09c', lm=8); k.box(0, T, -.06, w, h, .05, FI, lm=8, skip='xXz')
+    if not bare: flat(k, .11, 0, w - .11, .82, 0, PO, (), 10); k.quad((w - .11, 0, -.10), (.11, 0, -.10), (.11, .82, -.10), (w - .11, .82, -.10), P, lm=5); k.box(.11, .82, -.13, w - .11, .90, .04, FI, lm=8, skip='xX'); streak(k, .3, w - .3, .80, .62, 0, .003)
+    fins(k, w, h)
+@mod('k_gal', 'floor', late=.3, w=GW, h=GH, slab=1, khu=1)
+def u(k, w, h):
+    """the gallery as it was built, a line with a towel and a shirt left on it"""
+    gallery(k, w, h); clothes(k, 1.9, 2.9, 2.35, -.62, 2, 79)
+@mod('k_gal2', 'floor', late=.3, w=GW, h=GH, slab=1, khu=1)
+def u(k, w, h):
+    """bars from the breast to the ceiling, pots behind them, a creeper through them"""
+    gallery(k, w, h); c = 'bar#7f8a86'; upright(k, np.arange(.18, w - .12, .155), .90, h - .15, .02, .008, c); level(k, .11, w - .11, [1.35, 2.2], .022, .010, c); pots(k, .3, 2.0, .90, -.24, 4, 72, .5, 8); plants.bush(k, 1.5, -.25, 3.0, .28, .62, .95, 16, 'fine', .5, 73); plants.hang(k, (1.4, .05), (3.05, .05), .12, .98, 16, (0, 1), 'vine', .42, 74)
+@mod('k_gal3', 'floor', late=.3, w=GW, h=GH, slab=1, khu=1)
+def u(k, w, h):
+    """shut in with a sheet and a row of panes, a cloth let down over the rest"""
+    gallery(k, w, h); q = (.35, 1.30, 1.95, 2.25); T = h - .15; flat(k, .11, .90, 2.10, T, -.03, 'tin#8ea3ad', [q], 10); sash(k, *q, -.07, 3, 'pl#c9cdc8', 'gl#39454a'); skin(k, [(2.10, 1.25, .05), (w - .11, 1.18, .10), (w - .11, T, .0), (2.10, T, .0)], None, (2.6, 2., 9), 'cl#8a7a5e', 8); ac(k, 2.55, .16, .0)
+@mod('k_gal4', 'floor', late=.3, w=GW, h=GH, slab=1, khu=1)
+def u(k, w, h):
+    """a garden: pots on the breast, a bush that hangs far down over it"""
+    gallery(k, w, h); pots(k, .25, 2.95, .90, -.04, 5, 75, .6, 9); plants.bush(k, .3, -.2, 2.7, .55, .50, 1.05, 30, 'broad', .55, 76); plants.hang(k, (.3, .08), (2.8, .08), -.25, .95, 26, (0, 1), 'vine', .5, 77)
+@mod('k_side', 'floor', late=.12, w=GW, h=GH, slab=1, khu=1)
+def u(k, w, h):
+    """the last bay and the gable: a plain ochre wall, a window with green shutters, a unit hung beside it"""
+    q = (1.05, .95, 2.15, 2.25); wall(k, w, h, [q], .16, PO, cheek=P); louvres(k, *q, -.10, '#46705c', 2); sill(k, .95, 2.25, .95, .08, .07, FI); streak(k, .8, 2.4, .86, .74, 0); k.box(0, h - .13, 0, w, h, .03, FI, lm=8, skip='xXz'); ac(k, 2.72, .5)
+@mod('k_stairs', 'floor', late=.35, w=GW, h=GH, slab=1, khu=1)
+def u(k, w, h):
+    """where the stairs are: nothing behind the breast but the dark and the underside of a flight"""
+    T = h - .15; face(k, 0, 0, w, T, -3.2, 'limefresh#7d7363', 4); k.quad((0, 0, 0), (w, 0, 0), (w, 0, -3.2), (0, 0, -3.2), 'concrete#756c5e', lm=5); k.quad((0, T, 0), (0, T, -3.2), (w, T, -3.2), (w, T, 0), 'limefresh#8f8674', lm=6); k.box(0, T, -.06, w, h, .05, FI, lm=8, skip='xXz')
+    k.quad((.2, .1, -1.7), (.2, .1, -2.9), (w - .2, T, -2.9), (w - .2, T, -1.7), 'limefresh#8f8674', lm=6); k.quad((.2, .1, -1.7), (w - .2, T, -1.7), (w - .2, T + .14, -1.7), (.2, .24, -1.7), FI, lm=0); [upwall(k, *(((x, 0, -3.2), (x, 0, 0), (x, T, 0), (x, T, -3.2)) if x < 1 else ((x, 0, 0), (x, 0, -3.2), (x, T, -3.2), (x, T, 0))), 'old#7d7364', 6) for x in (.11, w - .11)]
+    flat(k, .11, 0, w - .11, .86, 0, 'old#8f8676', (), 10); k.quad((w - .11, 0, -.10), (.11, 0, -.10), (.11, .86, -.10), (w - .11, .86, -.10), FI, lm=5); k.box(.11, .86, -.13, w - .11, .93, .04, FI, lm=8, skip='xX'); streak(k, .3, w - .3, .84, .62, 0, .003); fins(k, w, h)
+@mod('k_under', 'ground', late=.2, w=GW, h=GH + .3, slab=1, khu=1, shut=1)
+def g(k, w, h):
+    """the foot of it: open between the fins, dark, a door far back; the shops are built out before it"""
+    D = 3.4; T = h - .16; a = (.5, .0, 1.4, 2.1); flat(k, 0, 0, w, T, -D, 'old#9a8e78', [a], 5); irondoor(k, *a, -D - .05, '#6f7d74'); k.quad((0, .004, 0), (w, .004, 0), (w, .004, -D), (0, .004, -D), 'concrete#7f786b', lm=6); k.quad((0, T, 0), (0, T, -D), (w, T, -D), (w, T, 0), 'limefresh#a39a86', lm=6)
+    k.box(0, T, -.06, w, h, .05, FI, lm=8, skip='xXz'); fins(k, w, h, -.6); meters(k, 1.75, 1.35, -D, 3)
+@mod('t_slab', 'top', w=GW, khu=1)
+def t(k, w, h):
+    """the roof's slab, thin and black with rain, run out as far as the fins, a low edge behind it"""
+    k.box(0, 0, -.8, w, .20, .36, FI, lm=8, skip='xXz'); flat(k, 0, .20, w, .42, -.30, 'old#8f8676', (), 6); k.quad((0, .42, -.30), (w, .42, -.30), (w, .42, -.8), (0, .42, -.8), 'concrete#857d6e', lm=4)
+@mod('k_gal5', 'floor', late=.3, w=GW, h=GH, slab=1, khu=1)
+def u(k, w, h):
+    """washing on a pole, a unit on the breast, a pot"""
+    gallery(k, w, h); clothes(k, 1.0, 2.9, 2.35, -.42, 5, 78); ac(k, .75, .12, .0); pots(k, 2.2, 2.9, .90, -.05, 1, 80, .5, 8)
+@mod('w_pylon', 'wall', w=8.6, h=7.2, gate=1, open=1, khu=1)
+def g(k, w, h):
+    """the old gate of a school on Nam Cao (2017): two slabs of concrete of unequal height, a beam run through both of them and out over the way in, a leaf of rusty sheet, a bougainvillea grown over the pier"""
+    pier(k, 0, 0, .75, 2.35, .22, PO, -.22); k.box(-.04, 2.35, -.26, .79, 2.44, .26, CO, lm=8); k.quad((.75, 0, -.22), (0, 0, -.22), (0, 2.35, -.22), (.75, 2.35, -.22), P, lm=6)
+    for a, b, z0, z1, t in ((4.95, 5.70, -.50, .45, 7.2), (6.75, 7.50, .05, 1.0, 6.05)): pier(k, a, 0, b, t, z1, PO, z0); k.quad((b, 0, z0), (a, 0, z0), (a, t, z0), (b, t, z0), P, lm=6); k.box(a, t - .02, z0, b, t, z1, 'old#b9ab8c', lm=6, skip='xXzZy')
+    k.box(.30, 4.12, -.18, 8.45, 4.74, .24, 'limefresh#c79257', lm=10); k.box(.30, 4.74, -.18, 8.45, 4.76, .24, 'old#a5784a', lm=4, skip='y')
+    R = 'painttin#b06a4c' if 0 else 'mt#a4583c'; k.box(.80, .12, -.10, 2.95, 1.95, -.05, R, lm=8); upright(k, np.arange(.88, 2.95, .17), 1.95, 2.18, -.075, .012, 'bar#7f4a34'); [k.box(.80, y, -.05, 2.95, y + .05, -.02, 'mt#8a4a34', lm=0, skip='z') for y in (.5, 1.2)]; k.box(5.70, .05, -.06, 6.75, 2.25, .0, R, lm=8)
+    plants.bush(k, -.5, -.5, 2.2, .7, 1.35, 1.7, 46, 'broad', .6, 81); plants.bush(k, -.3, .1, 1.9, .75, 1.6, 1.35, 16, 'fine', .42, 82, '#ff5fc8'); plants.hang(k, (-.4, .28), (1.5, .28), .5, 1.9, 22, (0, 1), 'vine', .55, 83)

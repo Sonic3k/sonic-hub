@@ -10,8 +10,9 @@ sys.path[:0] = ['/home/claude/tt/make', '/home/claude/sch/make']
 from sk import *; import smats; from xedap import rank, bicycle
 M = smats.M; P = smats.P; PIC = smats.PIC; PLACE = (873.0, 393.0, -21.68)
 cutm = lambda m, r=.7, **k: dict(map=m, color='#ffffff', tile=[1, 1], clamp=True, rough=r, alpha='blend', **k)
-M.update(vang=P('tt_vang', '#ffffff', 4.2, .93, nmap='lime_n', nk=.35), cot=P('tt_vang', '#fbe39a', 4.2, .9, nmap='lime_n', nk=.3), kem=P('limefresh', '#f1e6ba', 3.2, .92, nmap='lime_n', nk=.3), kemr=P('limefresh', '#f0ebd2', 3.2, .92, nmap='lime_n', nk=.3), trang=P('limefresh', '#f0eee6', 3., .92, nmap='lime_n', nk=.3), xanhtran=P('limefresh', '#a9cfca', 3., .9),
- thap=P('tt_thap', '#ffffff', 1.32, .3), san=P('tt_san', '#f2f1ec', 4., .94, nmap='concrete_n', nk=.3), da=P('tt_da', '#ffffff', 2.6, .5), datdo=P('tt_datdo', '#ffffff', 6., .98), co=P('tt_co', '#ffffff', 4., .96), xm=P('tn_xm', '#ffffff', 5., .94, nmap='concrete_n', nk=.3), dat=P('tn_dat', '#ffffff', 4., .98, nmap='concrete_n', nk=.8),
+M['glowlop'] = dict(color='#ffffff', rough=.5, emi=(1, 1, 1), lamp='lop')
+M.update(vang=P('tt_vang', '#fff0de', 4.2, .93, nmap='lime_n', nk=.35), cot=P('tt_vang', '#fbe39a', 4.2, .9, nmap='lime_n', nk=.3), kem=P('limefresh', '#f6e2b2', 3.2, .92, nmap='lime_n', nk=.3), kemr=P('limefresh', '#f4ead0', 3.2, .92, nmap='lime_n', nk=.3), trang=P('limefresh', '#f5efe4', 3., .92, nmap='lime_n', nk=.3), xanhtran=P('limefresh', '#a9cfca', 3., .9),
+ thap=P('tt_thap', '#ffffff', 1.32, .3), san=P('tt_san', '#f7efe1', 4., .94, nmap='concrete_n', nk=.3), da=P('tt_da', '#ffffff', 2.6, .5), datdo=P('tt_datdo', '#ffffff', 6., .98), co=P('tt_co', '#ffffff', 4., .96), xm=P('tn_xm', '#ffffff', 5., .94, nmap='concrete_n', nk=.3), dat=P('tn_dat', '#ffffff', 4., .98, nmap='concrete_n', nk=.8),
  nhom=dict(color='#a8aeb4', rough=.36, metal=.25), kinh=dict(color='#3b7a67', rough=.05, opacity=.50, two=True, shine=1.), kinht=dict(color='#8aa79c', rough=.05, opacity=.20, two=True, shine=.9), go=P('plank', '#d9a56e', [4., 2.], .30, nmap='plank_n', nk=.35), sanxanh=dict(color='#2c7360', rough=.42), buoc=P('tt_buoc', '#ffffff', 1.2, .5), nuocbe=dict(map='tt_beboi', color='#ffffff', tile=[1, 1], clamp=True, rough=.05), bathtile=P('whitetile', '#bfe0e4', .6, .2), gachbon=P('whitetile', '#c9d0d0', .9, .3),
  maihall=P('tin', '#ffffff', .76, .5, nmap='tin_n', nk=.8), maibe=P('tin', '#ffffff', .76, .5, nmap='tin_n', nk=.8), maib=P('tin', '#6f9c94', .76, .5, nmap='tin_n', nk=.8), vong=cutm('tt_vong'), mon=cutm('tt_mon'), bien=PIC('tt_bien', .3), thongbao=PIC('tt_thongbao', .6), banco=PIC('tt_banco', .4), treo=PIC('tt_treo', .8), bangvang=PIC('tt_bangvang', .3), khung=PIC('tt_khung', .3), cua=PIC('tt_cua', .35), bg08=PIC('tt_bg08', .8), bg11=PIC('tt_bg11', .8), bg01=PIC('tt_bg01', .8), den=PIC('tt_baihoc', .6), tin_=PIC('tt_tin', .5),
  reu=dict(map='tn_reu', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), reud=dict(map='tn_reud', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), luoi=dict(map='tt_luoi', color='#22392c', tile=[.24, .24], rough=.8, alpha='blend', two=True), luoit=dict(map='tt_luoi', color='#e4e6e0', tile=[.20, .20], rough=.8, alpha='blend', two=True), man=dict(color='#a98a52', rough=.9, two=True, thin=.2), rem=dict(color='#33443a', rough=.8, two=True), tan=dict(color='#5f7a3c', rough=.7, two=True, thin=.30), bulbg=dict(color='#fff0d8', rough=.5, emi=(1., .80, .52), lamp='bulb'), halo=dict(color='#ffffff', rough=.4, emi=(1., .97, .90), lamp='halo'))
@@ -30,8 +31,8 @@ def awning(k, x0, y0, x1, y1, a, z=.0, mat='kinh'):
     """a light hung at its top, pushed out by so many degrees"""
     with k.at((x0 + x1) / 2, y1, z, rx=-a): w, h = (x1 - x0) / 2, y1 - y0; [k.box(q, -h, -.02, q + .05, 0, .025, ALU, lm=0) for q in (-w, w - .05)]; [k.box(-w + .05, q, -.02, w - .05, q + .05, .025, ALU, lm=0) for q in (-h, -.05)]; glass(k, -w + .05, -h + .05, w - .05, -.05, 0, mat)
 def slabup(k, x0, z0, x1, z1, y, t, top, under=SOF, edge='vang', lm=5, skip=''): k.box(x0, y - t, z0, x1, y, z1, edge, lm=lm, skip=skip, mats=dict(Y=top, y=under))
-def tubelamp(k, x, y, z, ry=0):
-    with k.at(x, y, z, ry=ry): k.box(-.62, -.055, -.05, .62, 0, .05, 'pl#e4e5e0', lm=0); k.box(-.58, -.085, -.016, .58, -.055, .016, 'glow', lm=0); k.lamp('tube', 2, (0, -.09, 0), (.57, 0, 0), (0, 0, 0), .02, 0)
+def tubelamp(k, x, y, z, ry=0, name='tube'):
+    with k.at(x, y, z, ry=ry): k.box(-.62, -.055, -.05, .62, 0, .05, 'pl#e4e5e0', lm=0); k.box(-.58, -.085, -.016, .58, -.055, .016, 'glow' if name == 'tube' else 'glow' + name, lm=0); k.lamp(name, 2, (0, -.09, 0), (.57, 0, 0), (0, 0, 0), .02, 0)
 def dome(k, x, y, z, drop=.9):
     """a lamp in a dented tin bell on a rod, as they hang in halls"""
     with k.at(x, y - drop, z): k.cyl((0, .30, 0), (0, drop, 0), .012, 'mt#c9c6b4', n=4, caps=False); k.lathe([(.06, .16), (.07, .30), (.03, .32)], 'mt#6d6a5c', 8); k.lathe([(.24, 0), (.20, .10), (.09, .17), (.06, .16), (.18, .09), (.225, 0)], 'me#8b8a80', 14); k.ball(0, .07, 0, .055, 'halo', 8, 6); k.lamp('halo', 0, (0, -.01, 0), r=.09)
@@ -516,7 +517,7 @@ def chessroom(k):
         with k.at(1.38, y0 + 2.25, .02, rx=90): k.lathe([(.15, 0), (.15, .03), (.135, .035)], 'pl#a8a49a', 18); k.disc(.135, .030, 'pl#f2f1ea', 18)
         [k.box(1.38 - .005 + (l * .0), y0 + 2.25, .055, 1.38 + .005, y0 + 2.25 + l, .058, 'mt#1c1c1c', lm=0) for l in (.10,)]; k.box(1.38, y0 + 2.246, .055, 1.38 + .07, y0 + 2.256, .058, 'mt#1c1c1c', lm=0)
     with k.at(**face('N', x1, z1)): k.box(1.35, y0 + .98, 0, 2.45, y0 + 2.08, .03, 'mt#6b4a30', lm=0, skip='z'); pic(k, 1.38, y0 + 1.01, 2.42, y0 + 2.05, 'treo', .033, 24); k.box(2.9, y0 + .85, 0, 4.4, y0 + 1.95, .03, 'mt#7a5a40', lm=0, skip='z'); pic(k, 2.94, y0 + .89, 4.36, y0 + 1.91, 'den', .033, 12)
-    for i, z in enumerate((z0 + 1.5, z0 + 3.0, z0 + 4.5)): tubelamp(k, (x0 + x1) / 2, y1, z)
+    for i, z in enumerate((z0 + 1.5, z0 + 3.0, z0 + 4.5)): tubelamp(k, (x0 + x1) / 2, y1, z, 0, 'lop')      # (lit by day too: a room behind a corridor)
     fan(k, (x0 + x1) / 2, y1, (z0 + z1) / 2 + .75, 10, .42, 'pl#dfe0da')
 def chesstable(k, L=1.2, W=.5):
     """a school's table with a top of orange-brown boards, two benches"""

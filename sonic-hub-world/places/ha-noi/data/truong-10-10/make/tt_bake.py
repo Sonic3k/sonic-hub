@@ -4,7 +4,7 @@ import light, grime, cv2; from glowpack import *; import tt, tt_crown, tt_town; 
 grime.WALLS = grime.WALLS + ('vang',); grime.FLATS = grime.FLATS + ('san', 'xm')
 OUT = '/home/claude/tt/out'; TEX = '/home/claude/tt/tex'; M = tt.M; G = -13.4 + tt_town.LIFT
 GAIN = dict(sang=25.3, chieu=36.5, toi=60.)                    # (the scale of the city's own light, places/ha-noi/hours.js: a pavement goes on over the seam without a step)
-LAMP = dict(sang={}, chieu={}, toi=dict(tube=(7.4, 7.9, 8.2), bulb=(9., 6.6, 3.7), halo=(17., 16.4, 14.), pha=(240., 236., 220.))); SEEN = dict(sang={}, chieu={}, toi=dict(tube=7., bulb=9., halo=16.))
+LAMP = dict(sang=dict(lop=(6.3, 6.7, 7.0)), chieu=dict(lop=(4.4, 4.7, 4.9)), toi=dict(tube=(7.4, 7.9, 8.2), lop=(7.4, 7.9, 8.2), bulb=(9., 6.6, 3.7), halo=(17., 16.4, 14.), pha=(240., 236., 220.))); SEEN = dict(sang=dict(lop=5.), chieu=dict(lop=5.), toi=dict(tube=7., lop=7., bulb=9., halo=16.))
 SETS = {'tt-nha': (tt.nha, 2048, 2048, 1.55), 'tt-trong': (tt.trong, 512, 512, 1.2), 'tt-ban': (tt.ban, 1024, 512, 1.5), 'tt-bg08': (tt.bg('bg08'), 512, 512, 1.), 'tt-bg11': (tt.bg('bg11'), 512, 512, 1.), 'tt-bg01': (tt.bg('bg01'), 512, 512, 1.), 'tt-dat': (tt.dat_, 1024, 1024, 1.6), 'tt-co': (tt.co_, 1024, 1024, 1.7), 'tt-nhab': (tt.nhab, 1024, 1024, 1.6), 'tt-sau': (tt.sau, 512, 512, 1.)}
 WITH = {'tt-nha': ('tt-trong', 'tt-dat'), 'tt-trong': ('tt-nha',), 'tt-ban': ('tt-nha',), 'tt-bg08': ('tt-nha', 'tt-ban'), 'tt-bg11': ('tt-nha', 'tt-ban'), 'tt-bg01': ('tt-nha', 'tt-ban'), 'tt-dat': ('tt-nha',), 'tt-co': ('tt-nha', 'tt-nhab'), 'tt-nhab': ('tt-nha', 'tt-co'), 'tt-sau': ('tt-nha',)}
 # where an eye settles (its own axes): name, x0, z0, x1, z1, heights, the spots it is judged from (x, z, the floor there). The rooms first, then what is half open, then the ground under the sky
@@ -31,6 +31,7 @@ def eyes(sc, g, name):
                 im, _, _, dep = sc.image(np.array([ex, ey + 1.62, ez]), look((math.sin(t), -math.cos(t)), -.06), 60, 96, 64, None, 40, 5); l = np.maximum((im * g) @ [.3, .59, .11], 1e-5); d = np.asarray(dep)
                 if (d < .35).mean() < .25: L.append(l[d < 200])   # (not one that stands in a post)
             v = np.sort(np.concatenate(L)) if sum(len(l) for l in L) else np.array([.1]); vv = np.exp(np.log(v).mean() * .7 + np.log(np.percentile(v, 80)) * .3); a1 = (.17 / vv) ** .78; a2 = (1.0 if n in OPEN else 1.15) * .82 / np.percentile(v, 92 if n in OPEN else 94); v4.append(float(np.clip((a1 ** -3 + a2 ** -3) ** (-1 / 3), .012, most)))
+        if n == 'covua' and g < 50: v4 = [min(e * 1.2, most) for e in v4]      # (a small room behind a corridor's glass: he sits in it, his eye is used to it, and the panes may go white)
         if n in ('beboi', 'duoibe') and g < 50: v4 = [math.sqrt(e * .15) for e in v4]      # (under a roof that is open all round his eye keeps half of the yard's brightness, or the yard beside him goes white)
         if n in OPEN: m = float(np.exp(np.mean(np.log(v4)))); v4 = [min(max(e, m / 1.5), m * 1.5) for e in v4]
         o[n] = [round(e, 3) for e in v4]; box[n] = boxof(q)
