@@ -1,0 +1,32 @@
+/* What stands round the car that night, a row each: the picture that shows it, how its place was found (src 'solve': the solve of EVIDENCE.md · 'map': OpenStreetMap or the public aerial picture · 'ray': a line of sight of a solved picture laid on the plan ·
+   'eye': set beside things that were), and what is guessed. */
+const t = (id, kind, seen, src, o = {}) => ({ id, kind, seen, src, ...o });
+export const THINGS = [
+  t('street', 'road', 'IMG_1308–1311: a wide street with no line on it, a gutter of concrete, kerbs; the far one red from the minivan to the office\'s drive', 'map'),
+  t('cover', 'road', 'all four: a round iron cover in the roadway', 'solve'),
+  t('truck', 'car', 'IMG_1308, 1309: a little pick-up with a shell over its bed, bright bumper, its window barred inside', 'solve', { guess: 'all of it that is not its back' }),
+  t('first', 'trees', 'IMG_1309: the thick trunk beside the car, a limb sawn off, four limbs', 'ray', { guess: 'its limbs above the picture; its kind' }),
+  t('second', 'trees', 'IMG_1308, 1309: two more like it, bare earth and roots round them', 'solve'),
+  t('fourth', 'trees', 'all four: the one the street lamp lights yellow-green', 'ray'),
+  t('nopark', 'sign', 'IMG_1308, 1309: a no-parking sign on a square post', 'solve'),
+  t('pole', 'pole', 'IMG_1308, 1309: a wooden pole with three reflecting bands, a pale post behind it', 'solve'),
+  t('lamp', 'lamp', 'all four: the street lamp on that pole\'s arm', 'solve', { guess: 'its height (the line of sight is known, the pole gives the distance)' }),
+  t('behind', 'lamp', 'IMG_1311: the light on the far cars and in the mirror comes from behind him too', 'map', { guess: 'how strong; a third lamp on the north side' }),
+  t('lawn', 'ground', 'IMG_1308, 1309: the walk, a lawn that runs into the dark', 'map'),
+  t('row', 'house', 'IMG_1308, 1309: houses of two floors under gables along Ladeene, garages before them, some windows lit', 'map', { guess: 'each front: which gable, which window' }),
+  t('cornerwall', 'wall', 'IMG_1308: a low wall at the corner lit from its foot', 'ray', { guess: 'what was written on it: left out' }),
+  t('along', 'car', 'IMG_1308, 1309: a row of cars before the houses', 'ray', { guess: 'which stood where' }),
+  t('wall', 'wall', 'IMG_1310, 1311: the storage\'s wall of painted blocks, a band along its top, one gap', 'solve'),
+  t('dark', 'trees', 'IMG_1310, 1311: five great dark trees before it, their trunks parting low', 'ray', { guess: 'their kind' }),
+  t('storage', 'sign', 'IMG_1308–1311: the storage\'s lit sign on its post', 'solve', { guess: 'the number under its name is left out' }),
+  t('office', 'house', 'IMG_1308, 1311: its office, the upper floor standing out, three round awnings', 'solve'),
+  t('far', 'car', 'IMG_1310, 1311: a black saloon, a silver minivan, a black pick-up, a dark sport-utility', 'solve'),
+  t('orange', 'trees', 'IMG_1308–1311: across the drive a tree and a brick wall in yellow light', 'ray', { guess: 'where the lamp stands' }),
+  t('hydrant', 'hydrant', 'IMG_1308: a yellow hydrant beyond the drive', 'ray'),
+  t('dials', 'car', 'IMG_1308, 1309: three dials in white and blue, the hood round them blue with their light, a green lamp, a red one; the lever at P, 52 °F outside', 'ray', { guess: 'the miles it had run are left out' }),
+  t('screen', 'car', 'IMG_1309: the middle screen while a telephone plays through it, its picture thrown back in the windscreen', 'ray', { guess: 'what played is left out: pale bars stand for the words' }),
+  t('clock', 'car', 'IMG_1308, 1309: a small clock on the dashboard that says 2:56', 'ray'),
+  t('mirror', 'car', 'IMG_1310, 1311: the mirror on his door', 'ray'),
+  t('smears', 'glass', 'IMG_1308, 1309: smears on the windscreen, long streaks from the lamp', 'eye', { guess: 'each streak' }),
+  t('passer', 'car', 'IMG_1310: headlamps at the end of the street', 'eye', { guess: 'the two cars that go by, and when' }),
+];
