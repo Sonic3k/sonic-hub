@@ -1337,7 +1337,7 @@ export function makeBuilder() {
          · a wall's or gate's mere end over a drive, and anything over a street, a walk or an apron, is cut at the way's edge —
            not drawn, no solid (noted in `cuts`).
        A tile no walk zone touches draws its pieces as they come and notes nothing. */
-    const FENCE_HW = [0.13, 0.03, 0.03, 0.03, 0.45, 0.22, 0.03, 0.14, 0.14, 0.13, 0.03, 0.05], FENCE_EXT = [0.1, 0, 0, 0, 0.15, 0.15, 0, 0.08, 0.08, 0.06, 0, 0.03];
+    const FENCE_HW = [0.13, 0.03, 0.03, 0.03, 0.4725, 0.22, 0.03, 0.14, 0.14, 0.13, 0.03, 0.05], FENCE_EXT = [0.1, 0, 0, 0, 0.15, 0.15, 0, 0.08, 0.08, 0.06, 0, 0.03];
     let WAYS = null, NEAR = null;                                                     // (every way of the tile; those near the fence in hand)
     const waysOf = () => {
       const out = [], put = (P, hard) => { let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 2) { x0 = Math.min(x0, P[i]); x1 = Math.max(x1, P[i]); z0 = Math.min(z0, P[i + 1]); z1 = Math.max(z1, P[i + 1]); } out.push([x0, z0, x1, z1, P, hard]); };
@@ -1385,7 +1385,7 @@ export function makeBuilder() {
       const lv = Math.max(1, Math.round((H - 0.25) / 0.95)), sh = Math.max(0.6, 1 - 0.18 / H), SEC = [[1, 0, 1, 0.12, 0]];   // (up a side: how wide, how high, its normal, which edge of the picture: one of it to about a metre — over a hedge 6 m high one picture was drawn out into straw)
       for (let k = 1; k <= lv; k++) SEC.push(k === lv ? [0.92, sh, 0.75, 0.7, k % 2] : [1.03, sh * k / lv, 1, 0.25, k % 2]); SEC.push([0.46, 1, 0.25, 1, (lv + 1) % 2]);
       const NS = SEC.length, m = Math.max(1, Math.round(L / 1.1)), rings = [];
-      for (let i = 0; i <= m; i++) { const end = i === 0 || i === m, s = L * i / m + (end ? 0 : (R() - 0.5) * 0.3), kw = end ? 0.84 : 0.92 + R() * 0.16, kh = end ? 0.92 : 0.94 + R() * 0.1, pt = 0.9 + R() * 0.2, ring = [];
+      for (let i = 0; i <= m; i++) { const end = i === 0 || i === m, s = L * i / m + (end ? 0 : (R() - 0.5) * 0.3), kw = end ? 0.84 : 1 + (R() - 0.5) * Math.min(0.16, 0.072 / hw), kh = end ? 0.92 : 0.94 + R() * 0.1, pt = 0.9 + R() * 0.2, ring = [];
         for (let k = 0; k < 2 * NS; k++) { const sd = k < NS ? 1 : -1, [w, y, o, u, e_] = SEC[k < NS ? k : 2 * NS - 1 - k], d = way(s), l = Math.hypot(o, u), p = P(s, sd * w * hw * kw, y * H * kh); if (end) { p[0] += d[0] * (i ? 0.12 : -0.12); p[2] += d[1] * (i ? 0.12 : -0.12); } ring.push([p, [-d[1] * sd * o / l, u / l, d[0] * sd * o / l], LEAF(5, [0, 0.94, 0.15, 1, 0.34, 0.88][i % 6], e_), tint(y * H * kh, pt)]); }
         rings.push(ring); }
       const put = q => green.v(...q[0], ...q[1], q[3], q[2][0], q[2][1]);
@@ -1411,7 +1411,7 @@ export function makeBuilder() {
       for (let i = 0; i + 1 < n; i++) {
         const ax = Q[2 * i], az = Q[2 * i + 1], bx = Q[2 * i + 2], bz = Q[2 * i + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
         const cx = (ax + bx) / 2, cz = (az + bz) / 2, a = Math.atan2(bz - az, bx - ax), ca = Math.cos(a), sa = Math.sin(a);
-        if (zone) { fencePiece(k, ax, az, ca, sa, L, bci >= 0 ? 0 : y0, y0 + hgt, shut.has(i), wide); if (bci >= 0 && y0 > 0) solidBox(1, cx, cz, ca, sa, L / 2 + 0.08, 0.12, 0, 0, y0); }   // (and the low wall it stands on, as thick as it is drawn)
+        if (zone) { fencePiece(k, ax, az, ca, sa, L, bci >= 0 ? 0 : y0, y0 + hgt, shut.has(i), wide * 1.05); if (bci >= 0 && y0 > 0) solidBox(1, cx, cz, ca, sa, L / 2 + 0.08, 0.12, 0, 0, y0); }   // (and the low wall it stands on, as thick as it is drawn)
         const bar = (s0, s1, y0, y1, col) => quadV([ax + ca * s0, y0, az + sa * s0], [ax + ca * s1, y0, az + sa * s1], [ax + ca * s1, y1, az + sa * s1], [ax + ca * s0, y1, az + sa * s0], -sa, 0, ca, col);
         if (k === 0) { conc.box(cx, cz, a, L / 2 + 0.1, 0.1, y0, y0 + hgt, CC || BLOCK); conc.box(cx, cz, a, L / 2 + 0.1, 0.13, y0 + hgt, y0 + hgt + 0.08, CC ? CC.map(v => v * 1.08) : BLOCKCAP); }
         else if (k === 7 || k === 8) { const C7 = CC || BLOCK; (k === 7 ? flat : conc).box(cx, cz, a, L / 2 + 0.08, k === 7 ? 0.1 : 0.14, y0, y0 + hgt, C7); if (k === 7) flat.box(cx, cz, a, L / 2 + 0.08, 0.14, y0 + hgt, y0 + hgt + 0.07, C7.map(v => Math.min(1, v * 1.1))); else if (near) for (let y = 0.2; y < hgt - 0.05; y += 0.2) for (const sd of [-1, 1]) { const ox_ = -sa * 0.142 * sd, oz_ = ca * 0.142 * sd; quadV([ax + ox_, y0 + y, az + oz_], [bx + ox_, y0 + y, bz + oz_], [bx + ox_, y0 + y + 0.012, bz + oz_], [ax + ox_, y0 + y + 0.012, az + oz_], 0, 0, 1, C7.map(v => v * 0.72)); } }   // (8: a split-face block's courses near a route)

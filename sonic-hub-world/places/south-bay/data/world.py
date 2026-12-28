@@ -4536,10 +4536,11 @@ def of_homes(t):
     """is a tile one of homes: what lies under everything there is yards (`g`)"""
     return sum(1 for b in t['b'] if b[1] in (0, 1, 9)) * 2 > len(t['b']) and len(t['b']) > 20
 LOT_OVER, LOT_GAP = 32, 6.0                                                         # `a`: a lot's ground laid over what is under it (tilework.js: over the yards and the greens, under the drives); m: half of what lies between two rows and is paved with them
-def lot_ground(tiles, counts):
+def lot_ground(tiles, counts, stand=()):
     """(26/12) A car park is paved, whatever the ground round it is: where a run of stalls stands on the ground of homes (a tile's `g`, the map's residential land `u`) or on a green of
     the map's, its stalls and what lies between its rows — the aisle, the ends — are laid as a lot's ground (`a`, kind 0 + LOT_OVER). The lawns the map or a row gives stay (all but the
-    one the lot itself stands on, a park's). SEEN on the satellite picture of 26/12/2026 beside every place looked at; a quarter of the region's stalls stood on grass."""
+    one the lot itself stands on, a park's). SEEN on the satellite picture of 26/12/2026 beside every place looked at; a quarter of the region's stalls stood on grass.
+    stand: where he stands in a car park (x, z): its rows within 8 m, and the ground at his feet, are laid too where the map's own paving lies there, 5 cm lower than a lot."""
     from shapely.geometry import Polygon as SPolygon, Point as SPoint, box as sbox; from shapely.ops import unary_union; from shapely.strtree import STRtree
     P = lambda q, i, j: [(q[k] / 10 + i * T, q[k + 1] / 10 + j * T) for k in range(1, len(q) - 1, 2)]
     quads, n_, land = [], 0, {}
@@ -4553,12 +4554,13 @@ def lot_ground(tiles, counts):
                 if p.contains(m): g = k
             for a in A:
                 if a[1].contains(m): g = 1 if a[0] == 1 else 0; on += [a] if a[0] == 1 else []
-            if g != 1: continue
+            if g != 1 and not (stand and any(SPoint(p_).distance(SLine([(x + lx / 2, z + lz / 2), (x + dx * n + lx / 2, z + dz * n + lz / 2)])) < 8.0 + math.hypot(lx, lz) / 2 for p_ in stand)): continue
             for a in on: a[2] = True                                               # (a green the lot stands on is no lawn beside it)
             d = math.hypot(dx, dz) or 1e-9; l = math.hypot(lx, lz) or 1e-9; ux, uz, vx, vz = dx / d * 0.3, dz / d * 0.3, lx / l * 0.4, lz / l * 0.4; n_ += n
             quads.append(SPolygon([(x - ux - vx, z - uz - vz), (x + dx * n + ux - vx, z + dz * n + uz - vz), (x + dx * n + ux + lx + vx * 0.7, z + dz * n + uz + lz + vz * 0.7), (x - ux + lx + vx * 0.7, z - uz + lz + vz * 0.7)]))
     counts['car parks: stalls whose ground was yards or a green, paved now'] = n_
     if not quads: return
+    feet = STRtree(quads); quads += [sbox(x - 1.6, z - 1.6, x + 1.6, z + 1.6) for x, z in stand if any(quads[k].distance(SPoint(x, z)) < 8.0 for k in feet.query(SPoint(x, z).buffer(8.0)))]
     whole = unary_union([unary_union(quads).buffer(LOT_GAP, quad_segs=3).buffer(0.2 - LOT_GAP, quad_segs=3)] + quads)   # (… and what lies between two rows, up to twice LOT_GAP: the aisle, a lane, the strip between two rows nose to nose)
     rows = STRtree(quads); lawns = [a[1] for g, U, A in land.values() for a in A if a[0] in (1, 3, 4) and not a[2]]; tree = STRtree(lawns) if lawns else None; m2 = 0.0
     def whole_pieces(g):                                                           # (an outline of the tiles has no holes: a piece with one is cut in two through it)
@@ -5875,7 +5877,7 @@ def main():
     STANDING['placing'] = {k[len('standing: '):]: v for k, v in sorted(list(S['audit'].items()) + list(counts.items())) if k.startswith('standing: ')}
     STANDING['not_built'] = SD.NOT_BUILT
     print(' what stands (%.0f s):' % (time.time() - t1), {k: [v['IN'], v['EDGE'], v['WALK']] for k, v in STANDING['kinds'].items()}, STANDING['placing'], flush=True)
-    lot_ground(tiles, counts); print(' car parks paved where the ground round them is not:', {k: v for k, v in counts.items() if k.startswith('car parks')}, flush=True)
+    lot_ground(tiles, counts, [tuple(sp_['foot'][:2]) for v_ in found.values() for sp_ in v_ if sp_.get('lot')]); print(' car parks paved where the ground round them is not:', {k: v for k, v in counts.items() if k.startswith('car parks')}, flush=True)
     os.makedirs(os.path.join(out, 'tiles'), exist_ok=True)
     for f in os.listdir(os.path.join(out, 'tiles')): os.remove(os.path.join(out, 'tiles', f))
     index, total = [], 0
