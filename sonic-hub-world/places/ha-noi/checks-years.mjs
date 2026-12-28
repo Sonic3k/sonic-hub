@@ -78,5 +78,17 @@ for (const [day, id, of, to = id] of [['1998-05-20', 'san-truong', NBN], ['2014-
   }, TN);
   ok('the year turns round him in a class-room that is pulled down: he stands beside, on ground he can walk on', /lớp học/.test(r.then) && r.free > 0.5 && !/lớp học/.test(r.now) && r.off > 3 && r.off < 6.5 && r.free2 > 0.8, JSON.stringify(r)); await p3.close();
 }
+/* the ground is there before the page draws again (a slow machine, a quick line): he stands on the floor he was meant for, his eye over it, and not in the storey below or with his eye at his belt */
+{
+  const own = browser.newContext.bind(browser), out = []; browser.newContext = async o => { const c = await own(o); await c.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window), held = []; let hold = false, since = 0; window.requestAnimationFrame = f => (hold ? held.push(f) : raf(f));
+    const t = setInterval(() => { const W = window.__world, f = W && W.foot && W.foot(); if (!f) return; if (!since) { since = performance.now(); hold = true; } if (f.zone || performance.now() - since > 60000) { clearInterval(t); hold = false; for (const g of held.splice(0)) raf(g); } }, 3);
+  }); return c; };
+  for (const [when, id] of [['2004-10-15T19:30', 'lop-co'], ['2004-08-29T08:00', 'hoi-truong'], ['2002-07-10T08:00', 'be-boi']]) {
+    const { foot } = JSON.parse(fs.readFileSync('atlas/atlas.json')).places.find(p => p.id === 'truong-10-10').spots.find(s => s.id === id), { page: p4 } = await openPage(browser, { width: 640, height: 400, mobile: false, place: 'ha-noi', query: `?at=${when}&to=truong-10-10&spot=${id}` });
+    const f = await p4.evaluate(async () => { const W = window.__world; for (let i = 0; i < 40; i++) { W.step(0.04); await new Promise(q => setTimeout(q, 30)); } return W.foot(); }); out.push([id, +(f.y - f.feet).toFixed(2), +(f.feet - foot[3]).toFixed(2)]); await p4.close();
+  }
+  browser.newContext = own; ok('the ground comes before the next picture: he stands on the floor he was meant for, his eye over it', out.every(q => Math.abs(q[1] - 1.52) < 0.02 && Math.abs(q[2]) < 0.05), JSON.stringify(out));
+}
 const bad = logs.filter(l => !/GPU stall/.test(l)); ok('no error on the page', bad.length === 0, [...new Set(bad)].slice(0, 4).join(' | '));
 await browser.close(); console.log(results.every(Boolean) ? `all ${results.length} hold` : `${results.filter(v => !v).length} of ${results.length} FAIL`); process.exit(results.every(Boolean) ? 0 : 1);
