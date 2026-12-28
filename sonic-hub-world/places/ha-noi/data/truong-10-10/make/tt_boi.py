@@ -31,12 +31,12 @@ def colours(g, cap=True): return dict(skin=SKINS[g.integers(5)], hair=HAIR, cap=
 def stand(k, x, z, y, h, g, pose, s=.86, q=1, **D):
     """one who stands; h: the way he looks (degrees, 0 away from the lane, 90 toward the field)"""
     she = pose.endswith('_'); p = pose.rstrip('_'); st = D.pop('style', 'boi'); bare = D.pop('bare', True); c = {**colours(g), **D}; U = lambda y_, z_, x_=.0: (x_, y_, z_)
-    A = dict(hang=None, up={1: (U(1.56, .215), U(1.80, .150, .02)), -1: (U(1.56, .215), U(1.80, .150, .02))}, side={1: (U(1.50, .24), U(1.74, .02, .03)), -1: ((-.03, 1.12, .33), (.045, .95, .20))}, front={1: ((.21, 1.27, .17), (.44, 1.30, .13)), -1: ((.21, 1.27, .17), (.44, 1.30, .13))}, hips={1: ((-.040, 1.105, .335), (.055, .935, .195)), -1: ((-.040, 1.105, .335), (.055, .935, .195))}, fold={1: ((.100, 1.085, .200), (.165, 1.120, -.060)), -1: ((.095, 1.075, .205), (.150, 1.155, -.080))}, cap={1: (U(1.50, .30, .05), U(1.56, .10, .06)), -1: (U(1.50, .30, .05), U(1.56, .10, .06))}, hold={1: ((.10, 1.05, .20), (.21, 1.03, .06)), -1: ((.10, 1.05, .20), (.21, 1.03, .06))}, pole={1: ((.10, 1.05, .20), (.25, 1.10, .10)), -1: ((.13, 1.02, .20), (.32, 1.02, .05))}, whistle={1: ((.13, 1.12, .24), (.14, 1.34, .05)), -1: None}, chi={1: ((.02, 1.30, .40), (-.02, 1.47, .62)), -1: ((-.040, 1.105, .335), (.055, .935, .195))})[p]
+    A = dict(hang=None, up={1: (U(1.56, .215), U(1.80, .150, .02)), -1: (U(1.56, .215), U(1.80, .150, .02))}, side={1: (U(1.50, .24), U(1.74, .02, .03)), -1: ((-.03, 1.12, .33), (.045, .95, .20))}, front={1: ((.21, 1.27, .17), (.44, 1.30, .13)), -1: ((.21, 1.27, .17), (.44, 1.30, .13))}, hips={1: ((-.040, 1.105, .335), (.055, .935, .195)), -1: ((-.040, 1.105, .335), (.055, .935, .195))}, fold={1: ((.100, 1.085, .200), (.165, 1.120, -.060)), -1: ((.095, 1.075, .205), (.150, 1.155, -.080))}, cap={1: (U(1.50, .30, .05), U(1.56, .10, .06)), -1: (U(1.50, .30, .05), U(1.56, .10, .06))}, hold={1: ((.10, 1.05, .20), (.21, 1.03, .06)), -1: ((.10, 1.05, .20), (.21, 1.03, .06))}, pole={1: ((.10, 1.05, .20), (.25, 1.10, .10)), -1: ((.13, 1.02, .20), (.32, 1.02, .05))}, whistle={1: ((.13, 1.12, .24), (.14, 1.34, .05)), -1: None}, chi={-1: ((.02, 1.30, .40), (-.02, 1.47, .62)), 1: ((-.040, 1.105, .335), (.055, .935, .195))})[p]
     if A: A = {i: v for i, v in A.items() if v}
     with k.at(x, y, z, ry=90 - h, s=s):
         with dressed(k, **{i: v for i, v in c.items()}): SP.upright(k, q, she, style=st, sleeve=.55, shoe='mt' + (D.get('shoe') or c['skin']), bare=bare, arms=A, stance=.05 if p in ('up', 'side', 'front', 'hips') else .02, nod=2, turn=float(g.normal(0, 9)))
         if p == 'hold': k.box(.20, .92, -.15, .235, 1.32, .15, FO(g), r=.01, lm=0)
-        if p == 'chi': k.cyl((.0, 1.45, .58), (-.24, 1.66, 1.16), .006, 'mt#c9a86a', r1=.004, n=5)      # (a thin stick, its end at the board behind him)
+        if p == 'chi': k.cyl((.0, 1.45, -.58), (-.34, 1.63, -1.12), .006, 'mt#c9a86a', r1=.004, n=5)      # (a thin stick, its end at the board behind him)
         if p == 'pole': k.cyl((.10, .75, .16), (1.62, 2.05, -.75), .013, 'mt#b89a58', r1=.009, n=6)
 def FO(g): return tt.FOAM[int(g.integers(6))]
 def rim(k, x, z, y, h, g, q=1, s=.86):
@@ -128,7 +128,7 @@ def ban(k):
             with k.at(x, tt.F0 - .012, z + (-.03 if up else .03), ry=90 if up else -90, s=.88 + float(g.normal(0, .03))): player(k, g, q=int(math.hypot(x - hx, z - hz) < 4.2))
     for x, z, h, p, D in ((8.35, -5.4, 100, 'fold', dict(top='#24324e')), (17.0, -20.4, 200, 'hold', dict(top='#e8e6de')), (22.9, -14.2, 262, 'hips', dict(top='#2f5f8f'))): stand(k, x, z, tt.F0, h, g, p, s=1., style='short', shoe='#241c18', legs='#23262c', bare=False, **D)
 def lop(k):
-    """an evening's lesson: on both benches of three tables two by two over their games, at the others one or two who write a game down, and the teacher beside the board on the wall; the place by the door, on the near bench of the first table, is left free: his"""
+    """an evening's lesson: on both benches of three tables two by two over their games, at the others one or two who write a game down, and the teacher in the corner beside the board on the wall (so one may still go along before it, and up the aisle); the place by the door, on the near bench of the first table, is left free: his"""
     x0, z0, x1, z1 = tt.CR; g = np.random.default_rng(77); y = tt.F1 + .035; n = 0
     for i, z in enumerate((z0 + 2.12, z0 + 3.42, z0 + 4.72)):
         for j, x in enumerate((x0 + 1.32, x0 + 3.45)):
@@ -136,4 +136,4 @@ def lop(k):
                 if (i, j, a, up) == (0, 0, -.30, False) or (i and g.random() > .82): continue
                 with k.at(x + a + float(g.normal(0, .02)), y, z + (.505 if up else -.505), ry=90 if up else -90, s=.86 + float(g.normal(0, .03))): player(k, g, q=int(z < z0 + 4)); n += 1
             if (i + j) % 2: k.quad((x + .02, y + .725, z + .235), (x + .27, y + .725, z + .235), (x + .27, y + .725, z + .07), (x + .02, y + .725, z + .07), 'pl#ecebe4', lm=60); k.quad((x + .142, y + .7256, z + .235), (x + .148, y + .7256, z + .235), (x + .148, y + .7256, z + .07), (x + .142, y + .7256, z + .07), 'mt#9aa0a8', lm=0)      # (the notebook he writes in)
-    stand(k, x1 - 2.66, z1 - .40, tt.F1, 4, g, 'chi', s=.98, style='short', shoe='#241c18', legs='#2b2e33', top='#e4e2da', bare=False); print('in the class-room', n, 'pupils and their teacher')
+    stand(k, x1 - .86, z1 - .40, tt.F1, 356, g, 'chi', s=.98, style='short', shoe='#241c18', legs='#2b2e33', top='#e4e2da', bare=False); print('in the class-room', n, 'pupils and their teacher')
