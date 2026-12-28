@@ -1,12 +1,12 @@
 """python3 tt_bake.py <sets> <hours> <spp> [second spp] [--shapes | --boxes]: the school's shapes and light → ../out/<set>.glow, <set>-<hour>.webp/.glow (engine/glow.js), each in the school's own axes among what stands round it in its years"""
 import sys, os, math, time; sys.path[:0] = ['/home/claude/tt/make', '/home/claude/sch/make']
-import light, grime, cv2; from glowpack import *; import tt, tt_crown, tt_town; from kit import Kit
+import light, grime, cv2; from glowpack import *; import tt, tt_boi, tt_crown, tt_town; from kit import Kit
 grime.WALLS = grime.WALLS + ('vang',); grime.FLATS = grime.FLATS + ('san', 'xm')
 OUT = '/home/claude/tt/out'; TEX = '/home/claude/tt/tex'; M = tt.M; G = -13.4 + tt_town.LIFT
 GAIN = dict(sang=25.3, chieu=36.5, toi=60.)                    # (the scale of the city's own light, places/ha-noi/hours.js: a pavement goes on over the seam without a step)
-LAMP = dict(sang=dict(lop=(6.3, 6.7, 7.0)), chieu=dict(lop=(4.4, 4.7, 4.9)), toi=dict(tube=(7.4, 7.9, 8.2), lop=(7.4, 7.9, 8.2), bulb=(9., 6.6, 3.7), halo=(17., 16.4, 14.), pha=(240., 236., 220.))); SEEN = dict(sang=dict(lop=5.), chieu=dict(lop=5.), toi=dict(tube=7., lop=7., bulb=9., halo=16.))
-SETS = {'tt-nha': (tt.nha, 2048, 2048, 1.55), 'tt-trong': (tt.trong, 512, 512, 1.2), 'tt-ban': (tt.ban, 1024, 512, 1.5), 'tt-bg08': (tt.bg('bg08'), 512, 512, 1.), 'tt-bg11': (tt.bg('bg11'), 512, 512, 1.), 'tt-bg01': (tt.bg('bg01'), 512, 512, 1.), 'tt-dat': (tt.dat_, 1024, 1024, 1.6), 'tt-co': (tt.co_, 1024, 1024, 1.7), 'tt-nhab': (tt.nhab, 1024, 1024, 1.6), 'tt-sau': (tt.sau, 512, 512, 1.)}
-WITH = {'tt-nha': ('tt-trong', 'tt-dat'), 'tt-trong': ('tt-nha',), 'tt-ban': ('tt-nha',), 'tt-bg08': ('tt-nha', 'tt-ban'), 'tt-bg11': ('tt-nha', 'tt-ban'), 'tt-bg01': ('tt-nha', 'tt-ban'), 'tt-dat': ('tt-nha',), 'tt-co': ('tt-nha', 'tt-nhab'), 'tt-nhab': ('tt-nha', 'tt-co'), 'tt-sau': ('tt-nha',)}
+LAMP = dict(sang=dict(lop=(6.3, 6.7, 7.0), hal=(14.5, 13.8, 11.6)), chieu=dict(lop=(4.4, 4.7, 4.9), hal=(10., 9.5, 8.0)), toi=dict(hal=(17., 16.2, 13.6), tube=(7.4, 7.9, 8.2), lop=(7.4, 7.9, 8.2), bulb=(9., 6.6, 3.7), halo=(17., 16.4, 14.), pha=(240., 236., 220.))); SEEN = dict(sang=dict(lop=5., hal=11.), chieu=dict(lop=5., hal=11.), toi=dict(hal=16., tube=7., lop=7., bulb=9., halo=16.))
+SETS = {'tt-nha': (tt.nha, 2048, 2048, 1.55), 'tt-trong': (tt.trong, 512, 512, 1.2), 'tt-ban': (tt_boi.ban, 1024, 512, 1.5), 'tt-bg08': (tt.bg('bg08'), 512, 512, 1.), 'tt-bg11': (tt.bg('bg11'), 512, 512, 1.), 'tt-bg01': (tt.bg('bg01'), 512, 512, 1.), 'tt-dat': (tt.dat_, 1024, 1024, 1.6), 'tt-co': (tt.co_, 1024, 1024, 1.7), 'tt-nhab': (tt.nhab, 1024, 1024, 1.6), 'tt-sau': (tt.sau, 512, 512, 1.), 'tt-boi': (tt_boi.boi, 512, 512, 1.)}
+WITH = {'tt-nha': ('tt-trong', 'tt-dat'), 'tt-trong': ('tt-nha',), 'tt-ban': ('tt-nha',), 'tt-bg08': ('tt-nha', 'tt-ban'), 'tt-bg11': ('tt-nha', 'tt-ban'), 'tt-bg01': ('tt-nha', 'tt-ban'), 'tt-dat': ('tt-nha',), 'tt-co': ('tt-nha', 'tt-nhab'), 'tt-nhab': ('tt-nha', 'tt-co'), 'tt-sau': ('tt-nha',), 'tt-boi': ('tt-nha', 'tt-dat')}
 # where an eye settles (its own axes): name, x0, z0, x1, z1, heights, the spots it is judged from (x, z, the floor there). The rooms first, then what is half open, then the ground under the sky
 C = tt.CR; HL = tt.HL; F0, F1, F2 = tt.F0, tt.F1, tt.F2
 ROOMS = [('covua', C[0] - .1, C[1] - .1, C[2] + .1, C[3] + .1, (F1 - .3, F2 - .2), [(4.6, -19.6, F1), (3.2, -16.2, F1)]), ('hallduoi', HL[0] - .1, HL[1] - .2, HL[2] + .1, HL[3] + .2, (-.5, F2 - .3), [(12., -8., F0), (20., -20., F0), (12., -30., F0)]), ('halltren', HL[0] - .1, HL[1] - .2, HL[2] + .1, HL[3] + .2, (F2 - .3, 14.5), [(12., -8., F2), (20., -20., F2), (12., -30., F2)]),
@@ -32,7 +32,7 @@ def eyes(sc, g, name):
                 if (d < .35).mean() < .25: L.append(l[d < 200])   # (not one that stands in a post)
             v = np.sort(np.concatenate(L)) if sum(len(l) for l in L) else np.array([.1]); vv = np.exp(np.log(v).mean() * .7 + np.log(np.percentile(v, 80)) * .3); a1 = (.17 / vv) ** .78; a2 = (1.0 if n in OPEN else 1.15) * .82 / np.percentile(v, 92 if n in OPEN else 94); v4.append(float(np.clip((a1 ** -3 + a2 ** -3) ** (-1 / 3), .012, most)))
         if n == 'covua' and g < 50: v4 = [min(e * 1.2, most) for e in v4]      # (a small room behind a corridor's glass: he sits in it, his eye is used to it, and the panes may go white)
-        if n in ('beboi', 'duoibe') and g < 50: v4 = [math.sqrt(e * .15) for e in v4]      # (under a roof that is open all round his eye keeps half of the yard's brightness, or the yard beside him goes white)
+        if n in ('beboi', 'duoibe') and g < 50: v4 = [math.sqrt(e * (.27 if n == 'beboi' else .19)) for e in v4]      # (under a roof that is open all round his eye keeps half of the yard's brightness, or the yard beside him goes white)
         if n in OPEN: m = float(np.exp(np.mean(np.log(v4)))); v4 = [min(max(e, m / 1.5), m * 1.5) for e in v4]
         o[n] = [round(e, 3) for e in v4]; box[n] = boxof(q)
     return dict(eye=o, box=box)
@@ -45,8 +45,11 @@ def lift(m, V):
     """no leaf is black: one hid among the others has a third of the light the middling one has"""
     c = np.zeros(len(m['P']), int); c[m['T'].ravel()] = np.repeat(m['M'], 3); V = V.copy()
     for k, n in enumerate(m['mats']):
-        if n.split('#')[0] in ('mass', 'blade'): i = c == k; V[i] = np.maximum(V[i], np.median(V[i], 0) * .34)
+        if n.split('#')[0] in ('mass', 'blade', 'leafy'): i = c == k; V[i] = np.maximum(V[i], np.median(V[i], 0) * .34)
     return V
+def flesh(m, V):
+    """people are made of limbs stuck into one another, and a corner inside a sleeve gets no light: what is far darker than the body round it is brought up to half of that"""
+    from scipy.spatial import cKDTree; c = np.zeros(len(m['P']), int); c[m['T'].ravel()] = np.repeat(m['M'], 3); i = np.flatnonzero(np.isin(c, [j for j, n in enumerate(m['mats']) if n.split('#')[0] in ('mt', 'mts')])); P = m['P'][i]; L = V[i] @ [.3, .59, .11]; _, w = cKDTree(P).query(P, 40, distance_upper_bound=.34); ok = w < len(P); q = np.where(ok, L[np.minimum(w, len(P) - 1)], np.nan); md = np.nanpercentile(q, 62, axis=1); C = np.stack([np.nanmedian(np.where(ok, V[i][np.minimum(w, len(P) - 1), k], np.nan), axis=1) for k in range(3)], 1); C = C / np.maximum(C @ [.3, .59, .11], 1e-6)[:, None]; lo = md * .52; V = V.copy(); b = L < lo; V[i[b]] = C[b] * lo[b][:, None]; return V
 def calm(pl, im, n=2.2):
     """the colour of the light is evened out over a hand's breadth, its strength left as it is: the page tells sun from sky by its colour (engine/ground.js: dappled), and grain in it would come out as rust and rose"""
     k = (pl.tri >= 0).astype(np.float32); L = np.maximum(im @ np.array([.3, .59, .11], im.dtype), 1e-6); b = lambda q: cv2.GaussianBlur(q, (0, 0), n); w = np.maximum(b(k), 1e-4); m = b((L * k).astype(np.float32)); o = np.stack([b((im[..., i] * k).astype(np.float32)) / np.maximum(m, 1e-9) for i in range(3)], -1); return np.where((w > .02)[..., None], o * L[..., None], im)
@@ -66,6 +69,6 @@ def main():
         for h in hs:
             q = light.hour(h, True); L = sum((lampsof(x, LAMP[h]) for x in (m, *oth)), []); g = GAIN[h]; pl.scene(q['sun'], q['sky'], L, (), 0, others=oth); im, V = pl.light(max(8, spp // 2) if sec else spp, 24, 6)
             if sec: im, V = pl.again(im, V, sec, max(40, sec // 2), 6)
-            im = calm(pl, im); (r, c), P_, N_, M_, ok = pl.where(); im[r, c] *= grime.factor(P_, N_, M_, m['mats'], ground=0., ledges=(), strength=.35); V = lift(m, V); e = eyes(pl.sc, g, n) if n in EYES else None
+            im = calm(pl, im); (r, c), P_, N_, M_, ok = pl.where(); im[r, c] *= grime.factor(P_, N_, M_, m['mats'], ground=0., ledges=(), strength=.35); V = lift(m, V); V = flesh(m, V) if n in ('tt-boi', 'tt-ban') else V; e = eyes(pl.sc, g, n) if n in EYES else None
             top = max(min(float(np.percentile(np.concatenate([(im * g)[pl.tri >= 0].max(1), (V * g)[~pl.on].max(1)]), 99.8)) * 1.3, 90. if h == 'chieu' else 46.), .5); pl.write(base, h, im * g, V * g, scale=top, lamps=SEEN[h], q=93, extra=e); print(n, h, round(time.time() - t), 's', {k: v for k, v in (e or {}).get('eye', {}).items() if '.' not in k or k.endswith('.0.0')}, flush=True)
 if __name__ == '__main__': main()
