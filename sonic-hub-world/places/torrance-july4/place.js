@@ -26,7 +26,7 @@ export const LIGHT = { sun: [0.2, -1, 0.1], outdoor: true, shadow, lamps: {}, ho
 /** the lamps come in three kinds, each seen by itself (engine/nightlight.js, `share`): the white ones of the lots, the warmer ones by the street, the orange one under the hall's roof. Their colours, times how much of each the hour's picture shows: those of the lots had only just come on at 20:29 */
 const SHARE = { chieu: [[0.12, 0.13, 0.08], [0.8, 0.68, 0.40], [1.0, 0.42, 0.10]], toi: [[0.95, 1.0, 0.80], [1.0, 0.92, 0.76], [1.0, 0.42, 0.10]], dem: [[0.62, 0.66, 0.52], [0.66, 0.60, 0.48], [0.62, 0.26, 0.06]] }, KIND = c => (c[2] < 0.35 * c[0] ? 2 : c[0] > c[1] ? 1 : 0);
 /** the lamp by him, which throws the shadows: its colour and strength */
-const NEARBY = { chieu: ['#fff0b4', 330], toi: ['#fff2e0', 360], dem: ['#fff0d8', 200] }, AMBER = { chieu: 330, toi: 420, dem: 240 };
+const NEARBY = { chieu: ['#fff0b4', 330], toi: ['#e8f0ff', 285], dem: ['#fff0d8', 200] }, AMBER = { chieu: 330, toi: 480, dem: 240 };
 
 const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
 function materials(env, share) {
@@ -61,12 +61,12 @@ export default {
     const flash = new THREE.DirectionalLight('#ffffff', 0); flash.position.set(...P.seen(P.FIRE.az + 3, 36, 100)); flash.name = 'the light of the bursts'; scene.add(flash, flash.target);
     ctx.hot.push({ id: 'ra-ngoai', pos: [-7.6, P.floorAt(-7.6, 9) + 1.2, -9], r: 0.4 }); const CAST = /^(cloth|metal|paint|wood|rose|blue|plaster|near cars|limbs)/, TAKE = /^(asphalt|lawn|blades|line|crack|cloth|rose|blue|paint|metal|concrete|earth|near cars)/; scene.traverse(o => { if (o.isMesh) { o.castShadow = CAST.test(o.name); o.receiveShadow = TAKE.test(o.name); } });
     let now = 'dem'; const size = new THREE.Vector2(), api = {
-      setYear() {}, door() {}, loop: LOOP, clip: CLIP, time: () => uT.value, hall: { trees: T.trees, blocks: H.blocks, lamps: lamps.length, bulbs: dots.length, sparks: F.sparks, hairs: F.hairs, tris },
+      setYear() {}, door() {}, loop: LOOP, clip: CLIP, time: () => uT.value, hall: { trees: T.trees, blocks: H.blocks, lamps: lamps.length, bulbs: dots.length, sparks: F.sparks, hairs: F.hairs, grains: F.grains, tris },
       /** stand at a second of the loop (a tool, a check) */
       at(t) { uT.value = ((t % LOOP) + LOOP) % LOOP; },
-      setHour(h) { if (!SHARE[h]) return; now = h; { const [a, b, c] = SHARE[h]; share.value.set(a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]); } near.color.set(NEARBY[h][0]); near.intensity = NEARBY[h][1]; amber.intensity = AMBER[h]; over.hour(h); for (const o of F.meshes) o.visible = h === 'dem'; for (const o of bulbs) o.visible = o.userData.hour === h; uMore.value = h === 'chieu' ? 0.62 : 1; },
+      setHour(h) { if (!SHARE[h]) return; now = h; { const [a, b, c] = SHARE[h]; share.value.set(a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]); } near.color.set(NEARBY[h][0]); near.intensity = NEARBY[h][1]; amber.intensity = AMBER[h]; over.hour(h); F.burn(h === 'dem' ? uT.value : null); for (const o of bulbs) o.visible = o.userData.hour === h; uMore.value = h === 'chieu' ? 0.62 : 1; },
       setDate(d) { const s = STANDPOINTS.find(q => q.taken === d && q.clip != null); if (s) api.at(s.clip); },
-      animate(dt, clock, camera) { plantTime.value = clock * 0.35; if (now === 'dem') { uT.value = (uT.value + dt) % LOOP; glowAt(uT.value, uGlow.value); const g = uGlow.value, m = Math.max(g.r, g.g, g.b, 1e-4); flash.color.setRGB(g.r / m, g.g / m, g.b / m); flash.intensity = 1.9 * m; } else { uGlow.value.setRGB(0, 0, 0); flash.intensity = 0; } if (!camera) return; renderer.getDrawingBufferSize(size); uSize.value.copy(size); uPx.value = size.y / (2 * Math.tan(camera.fov * Math.PI / 360)); },
+      animate(dt, clock, camera) { plantTime.value = clock * 0.35; if (now === 'dem') { uT.value = (uT.value + dt) % LOOP; F.burn(uT.value); glowAt(uT.value, uGlow.value); const g = uGlow.value, m = Math.max(g.r, g.g, g.b, 1e-4); flash.color.setRGB(g.r / m, g.g / m, g.b / m); flash.intensity = 1.9 * m; } else { uGlow.value.setRGB(0, 0, 0); flash.intensity = 0; } if (!camera) return; renderer.getDrawingBufferSize(size); uSize.value.copy(size); uPx.value = size.y / (2 * Math.tan(camera.fov * Math.PI / 360)); },
       dispose() { night.dispose(); for (const l of [near, amber]) { l.shadow.map?.dispose(); l.dispose(); } },
     }; api.setHour(now); return api;
   },
