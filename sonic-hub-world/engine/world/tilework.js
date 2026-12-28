@@ -46,6 +46,7 @@ export function makeBuilder() {
   const STRIP_GROUND = { 14: [hex('#6f8a4a'), hex('#7d8f52'), 0.5], 13: [hex('#bcb8ae'), hex('#b3afa5'), 0.5], 9: [hex('#6b7446'), hex('#a39a66'), 0.5], 10: [hex('#8a7356'), hex('#9c8462'), 0.5], 11: [hex('#9a4f3c'), hex('#874535'), 0.5], 12: [hex('#8c8a5c'), hex('#a39b6a'), 0.5] };
   const KERB_RED = hex('#a8352b'), KERB_RED_C = [1.05, 0.33, 0.27];                    // (round 9, sides) a kerb painted red: flat paint on its top; its face, the concrete's texture multiplied
   const BANKC = [hex('#6f6a45'), hex('#786c48'), hex('#66693f')], SHRUB = [hex('#5d683a'), hex('#4d6136'), hex('#68704c'), hex('#6b6844'), hex('#717042')], DRYBANK = hex('#c6c2b8');   // (w28) a cut's planted bank: the ground under its shrubs, and them (olive, brown and dark green mixed, as the aerial picture of the I-105's ramps has them; shades GUESSED) · a fill's bare one: this times the shade it is given
+  const TERRACOTTA = hex('#b78f7a'), PLANTING = [[hex('#4b5f34'), 0.7], [hex('#8a9240'), 0.55], [hex('#6c7852'), 0.6], [hex('#7a5a38'), 0.5]];   // (w31: a bed's paving and its low planting: what each is, and how high, guessed off its colour from above)
   const BRICKS = hex('#a08b76');                                                         // (w31) the tan bricks on the strip between Anza Avenue and the streets beside it, seen from the street
   const MULCH = hex('#5a4030');                                                          // bark mulch: a median's bed under its trees
   /* figures painted on the road, in metres: u along the travel they are read from, v to its right. Each a list of
@@ -401,6 +402,21 @@ export function makeBuilder() {
           for (let i = 0; i < m; i++) if ((E[i + 1][0] - E[i][0]) * (K[i + 1][0] - K[i][0]) + (E[i + 1][1] - E[i][1]) * (K[i + 1][1] - K[i][1]) < -1e-9) { const q = [(E[i][0] + E[i + 1][0]) / 2, (E[i][1] + E[i + 1][1]) / 2]; E[i] = q; E[i + 1] = q; moved = true; }
         }
         for (let i = 0; i < m; i++) { const g = G[i], h = G[i + 1], u = U[i], v = U[i + 1]; conc.up(Y.gutter, CONC.gutter, [g[0], g[1], h[0], h[1], v[0], v[1], u[0], u[1]], ox, oz, 1.5); }
+      }
+    }
+    /* (w31) what the raised beds between a divided street's roadways are covered with where it was read off the aerial picture (data/bedcover.py): bd [what — 0 pale concrete, 1 terracotta paving, 2 bare earth and dry grass, 3 grass, 4–7 low
+       planting: dark green, yellow-green, grey-green, rust —, the outline in centimetres, its first point and the steps to the others], laid on the bed; planting stands about a metre and a third apart (its height a guess) */
+    for (const q of t.bd || []) {
+      const kd = q[0], n = (q.length - 1) >> 1, P = [], fl = [0]; if (n < 3) continue;
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0, x = 0, z = 0; i < n; i++) { x += q[1 + 2 * i]; z += q[2 + 2 * i]; P.push([x / 100, z / 100]); fl.push(x / 10, z / 10); x0 = Math.min(x0, x / 100); x1 = Math.max(x1, x / 100); z0 = Math.min(z0, z / 100); z1 = Math.max(z1, z / 100); }
+      const y = Y.median + 0.006 + 0.0015 * kd; if (kd === 0) poly(conc, y, CONC.walk, fl, 1, ox, oz, 1.5); else poly(flat, y, kd === 1 ? TERRACOTTA : kd === 2 ? AREA[3] : kd === 3 ? LAWN : MULCH, fl, 1, ox, oz, 1);
+      if (kd < 4) continue;
+      const C = PLANTING[kd - 4], S = 1.35;
+      for (let gx = Math.floor(x0 / S); gx * S < x1; gx++) for (let gz = Math.floor(z0 / S); gz * S < z1; gz++) {
+        const h = hash(gx, gz, 37), px = (gx + 0.2 + (h % 600) / 1000) * S, pz = (gz + 0.2 + ((h >>> 9) % 600) / 1000) * S; let on = false;
+        for (let i = 0, j = n - 1; i < n; j = i++) if ((P[i][1] > pz) !== (P[j][1] > pz) && px < P[i][0] + (pz - P[i][1]) / (P[j][1] - P[i][1]) * (P[j][0] - P[i][0])) on = !on;
+        if (!on) continue; const r = 0.42 + ((h >>> 17) % 100) / 100 * 0.3;
+        shrub(px, Y.median - 0.04, pz, r, C[1] * (0.8 + ((h >>> 5) % 100) / 100 * 0.45), C[0], h % 100003);
       }
     }
     /* painted lines (centimetres) */
