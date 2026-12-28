@@ -193,7 +193,7 @@ def zone(row, nodes, ways, old):
         for k in path: o = o[k]
         shut.append(sbox(o['x0'], o['z0'], o['x1'], o['z1']) if isinstance(o, dict) else Polygon(o).buffer(0))   # (a parking structure: its four sides)
     if feet: Z = Z.difference(unary_union(feet).buffer(0.3)); Z = Z if Z.geom_type == 'Polygon' else max(Z.geoms, key=lambda g: g.area)   # (the zone's edge runs round a ramp's foot)
-    SH = unary_union([g.buffer(R + 0.02, join_style=2, mitre_limit=2) for g in shut]).intersection(Z.buffer(1.0))   # (a metre past the edge: no sliver of a building left open along it by the rounding)
+    SH = unary_union([g.buffer(R + 0.07, join_style=2, mitre_limit=2) for g in shut]).intersection(Z.buffer(1.0))   # (a metre past the edge: no sliver of a building left open along it by the rounding; 7 cm more than his body: a door's leaves and a shop's window stand up to that far out of the wall, and the edge is kept to the decimetre)
     RA = {y: unary_union(v).buffer(0.03).buffer(-0.03) for y, v in raised.items() if v}
     AP = unary_union(apron) if apron else Polygon()
     def rings(g, cx, cz):

@@ -81,7 +81,9 @@ def read(world):
                 for k in range(1, 9): q = cv2.GaussianBlur((F == k).astype(np.float32), (0, 0), .45 * PX); up = (q > best) & m; best[up] = q[up]; G2[up] = k
                 F = G2
             for k in range(1, 9):
-                Q = (F == k).astype(np.uint8); cs, hh = cv2.findContours(Q, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+                Q = (F == k).astype(np.uint8); grow = {1: 2, 2: 1, 3: 1, 4: 1}.get(k, 0)      # (what is drawn lower goes on a little under what is drawn over it: no seam of the bed's own ground between two pieces, their outlines being kept to a hand's breadth)
+                if grow: Q = cv2.dilate(Q, np.ones((2 * grow + 1,) * 2, np.uint8)) & m.astype(np.uint8)
+                cs, hh = cv2.findContours(Q, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
                 for q in cs:
                     if cv2.contourArea(q) < LEAST[k - 1] * PX * PX: continue
                     q = cv2.approxPolyDP(q, .28 * PX, True)[:, 0]

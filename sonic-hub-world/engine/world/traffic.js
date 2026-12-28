@@ -88,7 +88,13 @@ export function makeTraffic(o = {}) {
     }
     return (q.laps = o);
   }
-  function dropTile(key) { far.delete(key); const ids = tiles.get(key); if (!ids) return; stamp++; tiles.delete(key); const gone = new Set(ids); for (const id of ids) { const l = lanes.get(id); if (l.J) { const q = at_.get(l.J); q.delete(l); if (!q.size) at_.delete(l.J); cross.delete(l.J); } lanes.delete(id); } for (let k = cars.length - 1; k >= 0; k--) if (cars[k].way.some(q => gone.has(q.lane ? q.id : q.to.id) || gone.has(q.lane ? q.id : q.from.id))) { unclaim(cars[k]); cars.splice(k, 1); }; for (const l of lanes.values()) if (l.joins && l.joins.some(q => gone.has(q.to.id))) { l.joins = l.joins.filter(q => !gone.has(q.to.id)); if (l.J) cross.delete(l.J); } }
+  /* (28/12) A lane lies in the square it begins in, and a freeway's is over a kilometre long: with a square 1.5 km off went the cars on such a lane that he saw, one of them 60 m behind him. So a car
+     first lets go of the lanes it has left, and a square with a car in his sight on one of its lanes, or bound for one, stays till that has passed (whoever drops it asks again at its next look). */
+  function dropTile(key) {
+    const ids = tiles.get(key); if (!ids) { far.delete(key); return; } const gone = new Set(ids), lost = q => (q.lane ? gone.has(q.id) : gone.has(q.to.id) || gone.has(q.from.id));
+    for (const c of cars) { let i = c.k - 1; while (i >= 0 && !lost(c.way[i])) i--; if (i >= 0) { c.way.splice(0, i + 1); c.k -= i + 1; } }
+    if (cars.some(c => c.way.some(lost) && seen(c.x, c.z))) return;
+    far.delete(key); stamp++; tiles.delete(key); for (const id of ids) { const l = lanes.get(id); if (l.J) { const q = at_.get(l.J); q.delete(l); if (!q.size) at_.delete(l.J); cross.delete(l.J); } lanes.delete(id); } for (let k = cars.length - 1; k >= 0; k--) if (cars[k].way.some(lost)) { unclaim(cars[k]); cars.splice(k, 1); } for (const l of lanes.values()) if (l.joins && l.joins.some(q => gone.has(q.to.id))) { l.joins = l.joins.filter(q => !gone.has(q.to.id)); if (l.J) cross.delete(l.J); } }
   /** the curves a lane leads on by, made when they are first wanted: [{ from, to, turn, … }] */
   function joins(l) {
     if (l.joins && (l.stamp === stamp || l.joins.length === l.next.length)) return l.joins; const had = l.joins || []; l.stamp = stamp; l.joins = [];

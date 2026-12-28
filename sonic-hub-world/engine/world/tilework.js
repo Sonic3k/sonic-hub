@@ -277,6 +277,17 @@ export function makeBuilder() {
        right edge, looking along the list. 0 a street · 1 a street in the hotel place's box · 3 a walk behind its kerb ·
        5 a driveway's apron · 6 half of a paved median · 7 half of a planted one · 8 of one under bark mulch. Of 3 and 5–8 the LEFT edge is the
        kerb: the road lies to the left of it, and a walk's and an apron's gutter with it (GUT wide, not in the strip). */
+    /* (w31) the ground of a planted bed: grass, or, where what covers it was read off the aerial picture (`bd`, below), the bare earth that shows between two of its pieces */
+    const BEDS = (t.bd || []).map(q => { const P = []; for (let i = 1, x = 0, z = 0; i + 1 < q.length; i += 2) { x += q[i]; z += q[i + 1]; P.push([x / 100, z / 100]); } return P; });
+    const bedLawn = ring => {
+      if (!BEDS.length) return LAWN; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+      for (const P of BEDS) for (const [x, z] of P) {
+        if (x < x0 || x > x1 || z < z0 || z > z1) continue; let on = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) if ((ring[i][1] > z) !== (ring[j][1] > z) && x < ring[i][0] + (z - ring[i][1]) / (ring[j][1] - ring[i][1]) * (ring[j][0] - ring[i][0])) on = !on;
+        if (on) return AREA[3];
+      }
+      return LAWN;
+    };
     for (const k of t.k || []) {
       const kind = k[0], n = (k.length - 1) >> 2, A = new Float32Array(2 * n), B = new Float32Array(2 * n);
       for (let i = 0, x = 0, z = 0; i < n; i++) { x += k[1 + 4 * i]; z += k[2 + 4 * i]; A[2 * i] = x / 100; A[2 * i + 1] = z / 100; B[2 * i] = (x + k[3 + 4 * i]) / 100; B[2 * i + 1] = (z + k[4 + 4 * i]) / 100; }
@@ -295,7 +306,8 @@ export function makeBuilder() {
       else if (kind === 7 || kind === 8) {                                                                           // a kerb along the roadway; grass behind it, or a bed of bark mulch
         const K = along(edge(0.3, 0.5));
         ribbon(conc, A, K, Y.median, CONC.walk, ox, oz, 1.5); face(A, Y.median, true); caps(Y.median);
-        for (let i = 0; i < n - 1; i++) flat.up(Y.median, kind === 8 ? MULCH : LAWN, [K[2 * i], K[2 * i + 1], K[2 * i + 2], K[2 * i + 3], B[2 * i + 2], B[2 * i + 3], B[2 * i], B[2 * i + 1]], 0, 0, 1);
+        const turf = kind === 8 ? MULCH : bedLawn([...Array(n).keys()].map(i => [A[2 * i], A[2 * i + 1]]).concat([...Array(n).keys()].reverse().map(i => [B[2 * i], B[2 * i + 1]])));
+        for (let i = 0; i < n - 1; i++) flat.up(Y.median, turf, [K[2 * i], K[2 * i + 1], K[2 * i + 2], K[2 * i + 3], B[2 * i + 2], B[2 * i + 3], B[2 * i], B[2 * i + 1]], 0, 0, 1);
       }
     }
     /* (round 9, sides) the grass strips between kerb and walk (`ks`, as `k`: the left edge the kerb, the right the strip's
@@ -386,7 +398,7 @@ export function makeBuilder() {
       const kind = w[0], nr = w[1], at0 = 2 + 2 * nr, n = (w.length - at0) >> 1; if (n < 3) continue;
       const P = [], fl = [0];
       for (let i = 0, x = 0, z = 0; i < n; i++) { x += w[at0 + 2 * i]; z += w[at0 + 2 * i + 1]; P.push([x / 100, z / 100]); fl.push(x / 10, z / 10); }
-      if (kind === 16 || kind === 17 || kind === 18) { poly(flat, Y.median + 0.004, kind === 16 ? BRICKS : kind === 18 ? MULCH : LAWN, fl, 1, ox, oz, 1); continue; }
+      if (kind === 16 || kind === 17 || kind === 18) { poly(flat, Y.median + 0.004, kind === 16 ? BRICKS : kind === 18 ? MULCH : bedLawn(P), fl, 1, ox, oz, 1); continue; }
       const y = kind === 3 ? Y.walk : kind === 5 ? Y.apron : Y.median;
       poly(conc, y, kind === 5 ? CONC.apron : CONC.walk, fl, 1, ox, oz, 1.5);
       if (kind !== 5) for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; conc.wall(b[0], b[1], a[0], a[1], Y.kerbFoot, y, CONC.walk, 0, 1, 0, 0.1); }   // (facing out: the outline turns the positive way)
@@ -491,6 +503,8 @@ export function makeBuilder() {
         // (w28: each of the two by itself: where a deck's edges cross at a narrow end the second lay the other way round from the first. One of less than 40 cm² is left out: a hair, no face)
         const a1 = side(p0, p1, p2), a2 = side(p0, p2, p3), f1 = (a1[1] > 1e-6 ? a1 : a2)[0] >= 0, f2 = a2[1] > 1e-6 ? a2[0] >= 0 : f1;
         for (const k of [...(a1[1] < 0.008 ? [] : f1 ? [0, 2, 1] : [0, 1, 2]), ...(a2[1] < 0.008 ? [] : f2 ? [0, 3, 2] : [0, 2, 3])]) { const q = [p0, p1, p2, p3][k]; A.v(q[0], q[1], q[2], nx, ny, nz, c, uv ? uv[2 * k] : 0, uv ? uv[2 * k + 1] : 0); } };
+      /* which way the faces along a deck's edge from P to Q look, on the side of (nx, nz): where a deck narrows, or its median opens, within a few metres, the edge runs aslant and they look as it runs, not as the deck does */
+      const edgeWay = (P, Q, nx, nz) => { const x = Q[0] - P[0], z = Q[1] - P[1], l = Math.hypot(x, z); if (l < 0.05 || Math.abs(x * nx + z * nz) <= 0.3 * l) return [nx, nz]; const g = (x * nz - z * nx > 0 ? 1 : -1) / l; return [-z * g, x * g]; };
       const up = h => h > 0.25;
       const LIP = 0.08;                                                              // (B1) the ground's outline is kept to the decimetre: it can hang over the face that ends it across a cut by up to 7 cm, and from the cut its underside showed — a slope's end stands 8 cm out, over the lip (at a tunnel's mouth the bake opens the ground further in: world.py LIP)
       const HEAD = 5.0, GROUND = 0, WALL_T = 0.4;                                    // (a tunnel's ceiling over its road: CLEAR 6.6 less a deck's 1.6 — data/heights.py; the ground's top; a retaining wall's thickness, GUESSED)
@@ -607,8 +621,8 @@ export function makeBuilder() {
           // a paved median's concrete barrier (bit 31: this deck's left edge is its middle; each direction draws its own half,
           // 0.3 m wide and 0.81 m high, its face sloped as a Type 60's — data/freeway.json, GUESSED)
           if (MED[i] && MED[j]) {
-            const A = at(i, -WL[i]), B = at(j, -WL[j]), C = at(i, -WL[i] + 0.3), D = at(j, -WL[j] + 0.3), E = at(i, -WL[i] + 0.08), G = at(j, -WL[j] + 0.08);
-            quad(conc, [C[0], H[i], C[1]], [D[0], H[j], D[1]], [G[0], H[j] + 0.81, G[1]], [E[0], H[i] + 0.81, E[1]], RX[i] * 0.9, 0.42, RZ[i] * 0.9, CONC.median);
+            const A = at(i, -WL[i]), B = at(j, -WL[j]), C = at(i, -WL[i] + 0.3), D = at(j, -WL[j] + 0.3), E = at(i, -WL[i] + 0.08), G = at(j, -WL[j] + 0.08), [fx, fz] = edgeWay(A, B, RX[i], RZ[i]);
+            quad(conc, [C[0], H[i], C[1]], [D[0], H[j], D[1]], [G[0], H[j] + 0.81, G[1]], [E[0], H[i] + 0.81, E[1]], fx * 0.9, 0.42, fz * 0.9, CONC.median);
             quad(conc, [E[0], H[i] + 0.81, E[1]], [G[0], H[j] + 0.81, G[1]], [B[0], H[j] + 0.81, B[1]], [A[0], H[i] + 0.81, A[1]], 0, 1, 0, CONC.median);
           }
         }
@@ -657,21 +671,22 @@ export function makeBuilder() {
           const sh = rail(i) ? s * 0.45 : 0;   // (round 7, freeway: a parapet too — one barrier, one place, no jog where a parapet meets a rail)
           const on = rail(i), [ax, az] = at(i, o + sh), [bx, bz] = at(j, oj + sh), [cx, cz] = at(i, o + sh - s * 0.45), [dx, dz] = at(j, oj + sh - s * 0.45), [ex, ez] = at(i, o + sh - s * 0.22), [gx, gz] = at(j, oj + sh - s * 0.22);
           const nx = RX[i] * s, nz = RZ[i] * s, loud_ = on && noise.get(fi_ * 100000 + i * 4 + bit), tube = !!loud_ && loud_[1] === 3;
+          const [fx, fz] = edgeWay([ax, az], [bx, bz], nx, nz);
           const pa = ph(i) * (tube ? 0.8 : 1), pb = ph(j) * (tube ? 0.8 : 1);
           if (tube && pa > 0.3 && pb > 0.3) tubeOn(i, j, o + sh - s * 0.225, oj + sh - s * 0.225, pa, pb);
           if (loud_ && !tube) noiseWall(i, j, o, oj, s, loud_, !noise.has(fi_ * 100000 + (i - 1) * 4 + bit), !noise.has(fi_ * 100000 + j * 4 + bit));
           if (on && (pa > 0 || pb > 0)) {                                             // the parapet: a Caltrans concrete rail, 0.86 m
-            quad(conc, [cx, H[i], cz], [dx, H[j], dz], [gx, H[j] + pb, gz], [ex, H[i] + pa, ez], -nx * 0.9, 0.42, -nz * 0.9, CONC.rail);
+            quad(conc, [cx, H[i], cz], [dx, H[j], dz], [gx, H[j] + pb, gz], [ex, H[i] + pa, ez], -fx * 0.9, 0.42, -fz * 0.9, CONC.rail);
             quad(conc, [ex, H[i] + pa, ez], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [ax, H[i] + pa, az], 0, 1, 0, CONC.rail);
-            quad(conc, [ax, H[i] + pa, az], [bx, H[j] + pb, bz], [bx, H[j], bz], [ax, H[i], az], nx, 0, nz, CONC.rail);
+            quad(conc, [ax, H[i] + pa, az], [bx, H[j] + pb, bz], [bx, H[j], bz], [ax, H[i], az], fx, 0, fz, CONC.rail);
             // its ends, closed where the run of it begins or ends at height (the side before or after it open)
             if (pa > 0.02 && (i === 0 ? false : !rail(i - 1) || steelAt(i - 1, bit))) quad(conc, [cx, H[i], cz], [ex, H[i] + pa, ez], [ax, H[i] + pa, az], [ax, H[i], az], -RZ[i], 0, RX[i], CONC.rail);
             if (pb > 0.02 && (j === n - 1 ? false : !rail(j) || steelAt(j, bit))) quad(conc, [dx, H[j], dz], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [bx, H[j], bz], RZ[j], 0, -RX[j], CONC.rail);
           }
           { const [ax, az] = at(i, o), [bx, bz] = at(j, oj);                         // (the fascia and the fill's wall at the deck's edge, as before — tested there for paving, walls_as_drawn; a rail outside the edge overhangs it)
           if (sh) quad(conc, [cx, H[i], cz], [dx, H[j], dz], [bx + nx * 0.45, H[j], bz + nz * 0.45], [ax + nx * 0.45, H[i], az + nz * 0.45], 0, -1, 0, CONC.rail);   // (the rail's underside, over the edge)
-          if ((on || (close && !br)) && (br || !free) && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, H[j] - 1.6, bz], [ax, H[i] - 1.6, az], nx, 0, nz, CONC.deck);   // its fascia
-          if ((on || close) && !br && free && (D[i] > 0.005 || D[j] > 0.005)) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, Math.min(Y.base, H[j]), bz], [ax, Math.min(Y.base, H[i]), az], nx, 0, nz, CONC.wall,   // (its foot no lower than its top: where the segment comes up out of a cut one end is below the base, and the face was a bow-tie, half of it inside out)
+          if ((on || (close && !br)) && (br || !free) && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, H[j] - 1.6, bz], [ax, H[i] - 1.6, az], fx, 0, fz, CONC.deck);   // its fascia
+          if ((on || close) && !br && free && (D[i] > 0.005 || D[j] > 0.005)) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, Math.min(Y.base, H[j]), bz], [ax, Math.min(Y.base, H[i]), az], fx, 0, fz, CONC.wall,   // (its foot no lower than its top: where the segment comes up out of a cut one end is below the base, and the face was a bow-tie, half of it inside out)
             [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, 0, S[i] / 3, 0]); }   // fill held by walls
         }
         if ((br || nowall(64) || nowall(128)) && !hide && (up(H[i]) || up(H[j]))) quad(conc, [lx0, H[i] - 1.6, lz0], [rx0, H[i] - 1.6, rz0], [rx1, H[j] - 1.6, rz1], [lx1, H[j] - 1.6, lz1], 0, -1, 0, br ? CONC.pier : CONC.wall);   // the soffit (under fill with a side left open: the fill's underside)
