@@ -17,6 +17,7 @@ import * as STREETS from './streets.js';
 import { LAYERS } from '../south-bay/layers.js';
 import { makeLayers } from '../../engine/world/layers.js';
 import { setupTiles, signalState, setYellows } from '../../engine/world/tiles.js';
+import { asphalt } from '../../engine/world/asphalt.js';
 const { TILES, LANES } = STREETS;
 const HELD = new Set(STREETS.HELD || []), BUILDINGS = MAPPED.filter(([id]) => !HELD.has(id));   // (a building the world's tiles build, from what was SEEN of it, is not built here as well — in the world they bring it, on this page streets.js does)
 setYellows(STREETS.YELLOW);                  // (each signal's yellow as the world's bake timed it: the same lights as the world's)
@@ -114,7 +115,7 @@ function banded(scene, shared, name, fill) {
 }
 
 export function buildTown(scene, shared, ctx) {
-  const roadMat = X.asphalt('#363636', 9), walkMat = new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 });
+  const roadMat = asphalt(), lotMat = asphalt({ tone: 0.7 }), walkMat = new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 });
   /* The streets are the world's, here as everywhere (engine/world): paving, kerbs and walks, lines, crosswalks, the
      median, the signals, the trees and lights along the kerbs — laid out by one set of rules for every street of the
      South Bay (places/south-bay/data/streets.py). In a world its tiles bring them. On this place's own page the same
@@ -135,8 +136,8 @@ export function buildTown(scene, shared, ctx) {
   const ground = part(scene, shared, b => {
     b.box(X.lawn(), -300, -0.06, -280, 800, -0.03, 260, { uv: [2, 2], uvw: true, cast: false });
     // business-park lots east of the hotel and north of Mariposa: asphalt aprons around each building
-    for (const [id, h, kind, name, fl] of MAPPED) { const p = pts(fl), xs = p.map(q => q[0]), zs = p.map(q => q[1]); if (kind === 'house' || kind === 'residential' || kind === 'apartments') continue; b.box(X.asphalt('#404040', 5), Math.min(...xs) - 14, -0.03, Math.min(...zs) - 14, Math.max(...xs) + 14, -0.018, Math.max(...zs) + 14, { uv: [4, 4], uvw: true, cast: false }); }   // (clear of the streets, which lie at 0 here)
-    for (const [kind, fl] of SERVICE) { const p = pts(fl); if (p.length > 1) ribbon(b, X.asphalt('#3d3d3c', 3), p, 6.5, 0.002); }
+    for (const [id, h, kind, name, fl] of MAPPED) { const p = pts(fl), xs = p.map(q => q[0]), zs = p.map(q => q[1]); if (kind === 'house' || kind === 'residential' || kind === 'apartments') continue; b.box(lotMat, Math.min(...xs) - 14, -0.03, Math.min(...zs) - 14, Math.max(...xs) + 14, -0.018, Math.max(...zs) + 14, { uv: [4, 4], uvw: true, cast: false }); }   // (clear of the streets, which lie at 0 here)
+    for (const [kind, fl] of SERVICE) { const p = pts(fl); if (p.length > 1) ribbon(b, lotMat, p, 6.5, 0.002); }
   }, 'ground');
 
   /* ── buildings ── */

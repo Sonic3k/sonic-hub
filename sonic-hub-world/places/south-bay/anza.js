@@ -22,6 +22,7 @@ import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
 import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { solidsAlong } from '../../engine/world/sitekit.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
+import { asphalt } from '../../engine/world/asphalt.js';
 import { buildHome, brickTex, sidingTex, shingleTex } from './anza-home.js';
 import A from './anza.json';
 
@@ -137,7 +138,7 @@ export function buildAnza({ scene, shared, ctx }) {
   const stucco = new THREE.MeshStandardMaterial({ map: stuccoTex('#f2efe8', 6), vertexColors: true, roughness: 0.95 });
   const concM = new THREE.MeshStandardMaterial({ map: concTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const walkM = new THREE.MeshStandardMaterial({ map: concTex('#cfc9bd', 4, true), vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  const asph = X.asphalt('#4d4c49', 9).clone(); asph.polygonOffset = true; asph.polygonOffsetFactor = -1; asph.polygonOffsetUnits = -1;   // (the alley's is old and pale, Street View)
+  const asph = asphalt({ tone: 1.02, offset: -1 });   // (the alley's is old and pale, Street View)
   const blockM = new THREE.MeshStandardMaterial({ map: blockTex(), vertexColors: true, roughness: 0.96 });
   const plainM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 });
   const woodM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 });
