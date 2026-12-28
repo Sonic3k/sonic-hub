@@ -216,6 +216,16 @@
       ]
     },
     {
+      "id": "emerald-park", "region": "south-bay", "name": "Emerald St", "short": "Emerald St", "address": "Emerald St, Torrance",
+      "kind": "bên đường", "level": 3, "site": null,
+      "times": [{ "from": "2022-12-14", "to": "2022-12-14", "what": "đỗ xe cạnh công viên lúc khuya" }],
+      "src": "times: the clock of his pictures IMG_1308-1311 (14/12/2022 22:38-22:39). name: the street's own, on the map. address: the same; no house's number: people live across the lawn. place: solved from the four pictures (places/emerald-park/EVIDENCE.md): 33.841403, -118.359388. No `at` here before the next bake: a drive to it needs its kerb found on the baked streets",
+      "spots": [],
+      "inside": [
+        { "scene": "emerald-park", "name": "Trong xe", "from": "2022-12-14", "to": "2022-12-14", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "doris-way", "region": "south-bay", "name": "Doris Way", "short": "Doris Way", "address": "Avenue H và Doris Way, Redondo Beach – Torrance",
       "kind": "khu phố", "level": 3, "site": null,
       "times": [{ "from": "2021-10-31", "to": "2021-10-31", "what": "đi xem nhà trang trí Halloween" }],
