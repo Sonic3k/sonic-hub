@@ -1,7 +1,7 @@
 /* Where his pictures of 30/8/2015 were taken from, in the engine's axes: [x, y, z, heading, pitch, roll] (heading from north, clockwise). PLACE=hawthorne-344 node tools/standpoints.mjs <out dir> renders the place from each. `taken` is the
-   hub's clock less the fourteen hours the camera was ahead (it was left on Vietnam's). `from`: 'solve' the solve of EVIDENCE.md. `sun`: where the sun's middle stands in the picture, as parts of its width and height; `marks`: things in it,
+   hub's clock less the fourteen hours the camera was ahead (it was left on Vietnam's). `hub`: those hours, for tools/memories.mjs. `from`: 'solve' the solve of EVIDENCE.md. `sun`: where the sun's middle stands in the picture, as parts of its width and height; `marks`: things in it,
    [where they are, where the picture has them]. `mm`: the lens as a full-frame one's. */
-const s = (id, taken, hour, pose, mm, shows, o = {}) => ({ id, taken: '2015-08-30T' + taken, pose, mm, year: 2015, phase: '2015-08-30', hour, from: 'solve', shows, ...o }), px = (x, y) => [+(x / 1600).toFixed(4), +(y / 1200).toFixed(4)], f = F => +(F / 2000 * 43.27).toFixed(2);
+const s = (id, taken, hour, pose, mm, shows, o = {}) => ({ id, taken: '2015-08-30T' + taken, hub: 14, pose, mm, year: 2015, phase: '2015-08-30', hour, from: 'solve', shows, ...o }), px = (x, y) => [+(x / 1600).toFixed(4), +(y / 1200).toFixed(4)], f = F => +(F / 2000 * 43.27).toFixed(2);
 const S1 = [11.3, 27.48, 110], S1b = [12.3, 27.48, 110], S1c = [12.73, 27.48, 110], S2 = [-10.3, 30.12, -92.85];
 const TOWER = { south: [-119.7, 78, 6], bend: [-91.3, 78, -6.2], east: [-70.2, 78, -30.4] }, at = (o, P) => Object.fromEntries(Object.entries(P).map(([k, [x, y]]) => [k, [o[k], px(x, y)]]));
 /** things whose place and height the plan has: the mast by the stop and its arm, the post of 344, the hydrant, two plates by the walk, the far arm and masts at Del Amo Circle */
