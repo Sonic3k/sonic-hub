@@ -278,6 +278,8 @@ load, and what a frame may cost is checked.
       <venv>/bin/python lamps.py ../world                   # the street lights of a street that has its own (Hawthorne Blvd)
       <venv>/bin/python canopy.py ../world                  # the trees and shrubs along his streets, crown by crown
       <venv>/bin/python cover.py ../world                   # what the ground beside his streets is covered with: asphalt, concrete, earth, lawn
+      <venv>/bin/python bedcover.py ../world                # what the beds between two roadways are covered with
+      python3 lines.py ../world                             # the painted lines beside his drives run on from way to way, and swing no more
       <venv>/bin/python rails.py ../world                   # the freight railways: tracks, banks, bridges over streets, level crossings
       python3 onface.py ../world                            # signs, windows and awnings set on the faces they stand on
       <venv>/bin/python walkzone.py osm/*.osm               # last the walk zone, read off those tiles (their fingerprint is in it)
@@ -362,6 +364,9 @@ load, and what a frame may cost is checked.
 - **The rail of a bridge of about 1960** (`roadside.py` `TUBES` → a tile's `sw` of kind 3): the outer barrier is 0.69 m of concrete with a tube of steel on it, its top 0.91 m over the road — I-405 over Rosecrans, Marine, Inglewood, Manhattan Beach Blvd and
   Hawthorne; seen on the southbound side of three and on both sides of the last, taken over for the other side of the same bridge.
 - **A lane line runs on from way to way** (`streets.py` `twin1`): a one-way roadway's line goes on as the next way's nearest one, half of the difference on either side of the joint over 30 m; nearest, not counted: an outer lane may go on as a strip for parked cars.
+- **A painted line neither steps nor swings** (`data/lines.py`, after the bake; `data/lines_seen.json`): each way of a street was measured by itself, and where one ends and the next begins its lines stood up to half a metre beside each other, or swung out and
+  back within ten metres. Beside his drives two ends of one colour that nearly meet are brought together halfway, over 14 m of each, and a run of lines is smoothed over 28 m by a parabola: a bend of the street stays, a swing does not. By 0.45 m at most, by
+  0.12 m beside a raised bed; the two stripes of a double line go together. A line seen elsewhere than the bake lays it has a row of its own.
 - **What stands on a building's face stands on it** (`data/onface.py`, after the bake): a tile keeps a sign's or a window's place to 10 cm and the way it faces to a degree, so one in ten lay inside its wall (the windows of the tower at 2250 E Imperial Hwy
   were 0.4 m in: never seen) and two on one face flickered. Each is put against the outline the tile has, and 14 mm before what it covers of those named before it (`sk`[8], mm).
 - **The freight railways** (`data/rails.json`, `data/rails.py`, a tile's `rl`): the map's tracks joined end to end, and how high each lies over the ground beside it off the public elevation model — a bank where that is a metre and more, for

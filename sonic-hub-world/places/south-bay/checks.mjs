@@ -1112,7 +1112,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const segs = [], grid = new Map(), C = 20, put = (k, v) => { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(v); };
     for (const f of fs.readdirSync(new URL('tiles/', dir))) {
       const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
-      for (const m of t.m || []) if (m[0] === 0 || m[0] === 4 || m[0] === 6) {                       // (YEL, YEL_LONG, YEL_DASH: a line's points in centimetres in its square)
+      for (const m of t.m || []) if ((m[0] === 0 || m[0] === 4 || m[0] === 6) && m[1] < 25) {        // (YEL, YEL_LONG, YEL_DASH: a line's points in centimetres in its square; the 0.3 m lines of a crosswalk by a school are yellow too and lie across the road's own)
         const P = []; for (let i = 2; i + 1 < m.length; i += 2) P.push([m[i] / 100 + ti * 500, m[i + 1] / 100 + tj * 500]);
         const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
         for (let i = 0; i + 1 < P.length; i++) { const s = { a: P[i], b: P[i + 1], l0: L[i], l1: L[i + 1], len: L[L.length - 1], line: segs.length ? segs[segs.length - 1].line + (i === 0 ? 1 : 0) : 0 }; segs.push(s);
@@ -1236,9 +1236,9 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       for (const [k, x, z] of KIT.things) { const r = R[k], ring = [[x, z], [x + r, z], [x - r, z], [x, z + r], [x, z - r]];
         if (ring.some(p => at(p, 'a').length)) { onApron++; if (inRows([x, z])) onApronIn++; }
         if (KIT.pads.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1 + r)) { byPad++; if (inRows([x, z])) byPadIn++; }
-        if (!at([x, z], 'g').length) { const w = at([x, z], 'w')[0]; if (w && (grid.get(Math.floor(x / cell) + ':' + Math.floor(z / cell)) || []).some(([q, kk]) => kk === 'g' && Math.min(...q.map(p => Math.hypot(p[0] - x, p[1] - z))) < 4)) {   // on the walk behind a strip: the room left from its face to the walk's back
+        if (!at([x, z], 'g').length) { const w = at([x, z], 'w')[0]; if (w && (grid.get(Math.floor(x / cell) + ':' + Math.floor(z / cell)) || []).some(([q, kk]) => kk === 'g' && Math.min(...q.map(p => Math.hypot(p[0] - x, p[1] - z))) < 4)) {   // on the walk behind a strip: the room left beside it, before it or behind it, whichever is more
           const bx = (w[2][0] + w[3][0]) / 2, bz = (w[2][1] + w[3][1]) / 2, ax = (w[0][0] + w[1][0]) / 2, az = (w[0][1] + w[1][1]) / 2, l = Math.hypot(bx - ax, bz - az) || 1, o = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l;
-          if (l - o - r < 1.2) behind++; } } }
+          if (Math.max(o, l - o) - r < 1.2) behind++; } } }
       ok('where a row lays a strip: an apron wherever a drive crosses the walk', noApronIn === 0, `${noApronIn} in the rows' stretches; over the map ${noApron}`);
       ok('where a row lays a strip: no tree, palm, light or sign post on a drive\'s apron or by a corner\'s ramp pad, none on the walk behind a strip leaving less than 1.2 m', onApronIn === 0 && byPadIn === 0 && behind === 0,
         `on an apron ${onApronIn} (map ${onApron}), by a pad ${byPadIn} (map ${byPad}), on the walk behind a strip ${behind}`);

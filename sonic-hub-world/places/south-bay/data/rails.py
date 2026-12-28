@@ -162,6 +162,12 @@ def lay(world):
             lots = [r for r in runs(paved) if not any(a - 2 < r[1] and r[0] < b + 2 for a, b in spans + grade)]; j = next(((k, r) for k, (a, b) in enumerate(spans) for r in lots if a - 45 < r[1] and r[0] < b + 45), None)
             if not j: break
             k, r = j; spans[k] = [min(spans[k][0], r[0] - 0.9), max(spans[k][1], r[1] + 0.9)]; A['car park lanes under a bridge'] += 1
+        def whole(r, test):                                                          # (a track that goes over a street aslant: it is let into the paving as far as either of its rails is on it, not its middle alone)
+            on = lambda d: any(test(Point(x - uz * o, z + ux * o)) for x, z, ux, uz in (at(p, c, d),) for o in (-1.5, 1.5)); a, b = r
+            while a - 0.5 >= max(0.0, r[0] - 8) and on(a - 0.5): a -= 0.5
+            while b + 0.5 <= min(L, r[1] + 8) and on(b + 0.5): b += 0.5
+            return [a, b]
+        letin = [whole(r, street) for r in grade] + [whole(r, paved) for r in lots]
         under = runs(deck, 2.0)
         ds, hs = [v[0] for v in ln['h']] or [0], [v[1] for v in ln['h']] or [0.0]
         def h_(d):
@@ -174,14 +180,14 @@ def lay(world):
             for a, b in lots: v = min(v, 0.05 * max(0.0, a - 2 - d, d - b - 2))
             for a, b in under: v = min(v, 0.035 * max(0.0, a - 12 - d, d - b - 12)) if not inside(d, spans, 30) else v
             return max(0.0, v)
-        cut = sorted({round(k * STEP, 1) for k in range(int(L // STEP) + 1)} | {round(L, 1)} | {round(q, 1) for r in spans for q in r} | {round(q, 1) for r in grade + lots for q in (r[0] - 9, r[0] - 0.7, r[1] + 0.7, r[1] + 9)}); cut = [d for d in cut if 0 <= d <= L]; cut = [d for k, d in enumerate(cut) if k == 0 or d - cut[k - 1] > 0.25]
+        cut = sorted({round(k * STEP, 1) for k in range(int(L // STEP) + 1)} | {round(L, 1)} | {round(q, 1) for r in spans for q in r} | {round(q, 1) for r in letin for q in (r[0] - 9, r[0] - 0.7, r[1] + 0.7, r[1] + 9)}); cut = [d for d in cut if 0 <= d <= L]; cut = [d for k, d in enumerate(cut) if k == 0 or d - cut[k - 1] > 0.25]
         H = {d: sum(h_(d + e) for e in (-8, -4, 0, 4, 8)) / 5 if not inside(d, spans, 6) else h_(d) for d in cut}
         for _ in range(3):                                                          # (no step in a bank: 6 % at the most, but where a street at grade and a bridge leave no room for it)
             for seq in (cut, cut[::-1]):
                 for d, e in zip(seq, seq[1:]):
                     if not inside(e, spans, 6): H[e] = min(H[e], H[d] + 0.06 * abs(e - d))
         A['steps'] += sum(1 for d, e in zip(cut, cut[1:]) if abs(H[d] - H[e]) > 0.12 * (e - d) + 0.25)
-        flush = lambda d: min(1.0, max(0.0, min([9.0] + [max(a - 0.7 - d, d - b - 0.7) for a, b in grade + lots]) / 8.3))
+        flush = lambda d: min(1.0, max(0.0, min([9.0] + [max(a - 0.7 - d, d - b - 0.7) for a, b in letin]) / 8.3))
         # the tracks, the banks: piece by piece, a tile's own
         cur = None
         def free(d, sg, want):
@@ -193,7 +199,7 @@ def lay(world):
             return min(want, max(TOP + 0.35, o))
         bank = None
         for d, e in zip(cut, cut[1:]):
-            m = (d + e) / 2; x, z, ux, uz = at(p, c, m); k = (int(x // T), int(z // T)); on = inside(m, spans); st = not on and inside(m, grade + lots, 0.7)
+            m = (d + e) / 2; x, z, ux, uz = at(p, c, m); k = (int(x // T), int(z // T)); on = inside(m, spans); st = not on and inside(m, letin, 0.7)
             fl = (1 if (int(x // 100), int(z // 100)) in RT else 0) + (2 if on else 0) + (4 if st else 0); ox, oz = k[0] * T, k[1] * T
             pt = lambda v: (lambda q: [dm(q[0], ox), dm(q[1], oz), int(round(H[v] * 100 + (2 if st else 2 + 20 * flush(v))))])(at(p, c, v))
             if not (cur and cur[0] == k and cur[1][1] == fl and cur[2] == d): cur = [k, [0, fl] + pt(d), d]; (OUT[k].append(cur[1]) if k in files else None)
