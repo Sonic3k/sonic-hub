@@ -56,7 +56,9 @@
     "golden-cove": { "edge": "hawthorne",
       "src": "guess: no picture of his says which way he took. He came to it from Point Vicente, which stands where Hawthorne Boulevard ends" },
     "esplanade": { "edge": "torrance", "edge_box": [2000.0, 5000.0, 8000.0, 10500.0],
-      "src": "guess: no picture of his says which way he took. Torrance Boulevard runs west from Anza Avenue to the sea, where Esplanade begins; it leaves the baked ground at x 2000 (`edge_box`: the map fetched ends there, inside the great box)" }
+      "src": "guess: no picture of his says which way he took. Torrance Boulevard runs west from Anza Avenue to the sea, where Esplanade begins; it leaves the baked ground at x 2000 (`edge_box`: the map fetched ends there, inside the great box)" },
+    "doris-way": { "edge": "anza-ave",
+      "src": "guess: no picture of his says which way he took. Anza Avenue runs south from the house he lived in to the hillside streets where Doris Way is; it leaves the baked ground on the way" }
   },
   "ways": [
     { "id": "esa-att", "from": "extended-stay", "to": "att", "via": "Mariposa, Nash St", "by": null, "name": "Extended Stay → nhà để xe 940 N Nash",

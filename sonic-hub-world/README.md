@@ -37,6 +37,8 @@ sonic-hub-world/
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
     golden-cove/         the lawn on the cliff where he watched the sun go down, Rancho Palos Verdes, 28/12/2019, 16:29 to 16:50: out of doors, a page of its own
     esplanade/           the beach at Redondo Beach from the bank over it, at sundown on 28/9/2019 and on 29/10/2022: the walk, the stairs, the sand: out of doors, a page of its own
+    columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
+    doris-way/           Avenue H and Doris Way on Halloween, 31/10/2021, 19:56 to 20:15: the houses with their lights, pumpkins and skeletons, by night: out of doors, a page of its own
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
     phuoc-loc-tho/       the forecourt of Phước Lộc Thọ, Westminster: the car park on 29/8/2015, the flower market of 30/1/2022, a page of its own
     main-street-garden-grove/  a block of Main Street, Garden Grove, by night: the terrace of 9/10/2021, the lit trees of 5/12/2021, the old cars of 23/12/2022: out of doors, a page of its own
@@ -269,7 +271,17 @@ load, and what a frame may cost is checked.
       <venv>/bin/python -u world.py ../world osm/*.osm      # tiles, routes, index, places
       python3 wires.py ../world                             # then the power lines over the decks, as high as they must hang
       python3 signs.py ../world                             # the signs over the freeways that somebody saw, in place of the map's
+      <venv>/bin/python heads.py ../world                   # a signal head where one of his drives waits for a light and saw none
+      <venv>/bin/python stations.py ../world                # the light railway's platforms over his streets
       <venv>/bin/python roadside.py ../world                # what stands beside the freeways: banks, sound walls, the trees that were read
+      <venv>/bin/python carlots.py ../world                 # the rows of cars in the dealers' lots (Hawthorne Blvd by W 164th St)
+      <venv>/bin/python lamps.py ../world                   # the street lights of a street that has its own (Hawthorne Blvd)
+      <venv>/bin/python canopy.py ../world                  # the trees and shrubs along his streets, crown by crown
+      <venv>/bin/python cover.py ../world                   # what the ground beside his streets is covered with: asphalt, concrete, earth, lawn
+      <venv>/bin/python bedcover.py ../world                # what the beds between two roadways are covered with
+      python3 lines.py ../world                             # the painted lines beside his drives run on from way to way, and swing no more
+      <venv>/bin/python rails.py ../world                   # the freight railways: tracks, banks, bridges over streets, level crossings
+      python3 onface.py ../world                            # signs, windows and awnings set on the faces they stand on
       <venv>/bin/python walkzone.py osm/*.osm               # last the walk zone, read off those tiles (their fingerprint is in it)
 
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
@@ -280,6 +292,9 @@ load, and what a frame may cost is checked.
   all the lanes or held out by one pole, a pole in the median, a board on posts) and what in it is a guess. `data/signs.py` lays them into the tiles (kinds 3 and 4) and takes away the map's own (`instead`); `engine/world/gantry.js` draws
   them, plain letters, a route's number in a ring, no shields. By day they are lit by the sky, after dark by their lamps and the cars. `sign-checks.mjs` holds the rows to the tiles, the words to their panels, the poles off every route.
   A ramp's meter is a board with lamps (`m`, never lit: they work in the rush hours only), the line before it a row of `bars` (`fb` in the tiles).
+  The lights beside a freeway are rows of the same file (`lights` → `fl`: x, z, the road's height, the arm's way, the foot's height), where they were seen; where a freeway has none nobody saw one there. The yellow diamond at a merge is a sign
+  like the others (`dia`).
+- **The light railway's platforms** (`data/stations.json`, `data/stations.py` → `pf`): the five that stand over or beside his streets, a slab a metre over the rails, its roof as it was seen (a vault, a wing), posts under it. Plain names, no colours of a line.
 - **The power lines over a deck** (`data/wires.py`): a pole is as tall as its kind (`tilework.js` ARMS) and the ground is flat, so a line hung through a freeway on its viaduct, across his windscreen. Where a span crosses a road up on
   its deck its two poles are taller by what is missing for 8.5 m over the road (`pw` fifth number, `pl` eighth and ninth), and of steel when that is much.
 - **How high the freeways and their ramps lie** (`data/ground.py` → `data/deck_heights.json`): over the streets round them, measured — the U.S. Geological Survey's height model where a road lies on fill, in a cut or on the ground, Street View's
@@ -295,6 +310,12 @@ load, and what a frame may cost is checked.
   picture has metres off the map's line is laid where it was seen: `data/freeway.json` `lines` (the middle of its lanes, world metres) and `widths` (between its barriers). A deck up in the air stands some metres off its place in such a picture
   (0.24 m a metre up, to the west, here): its rows have that taken off. A deck's points are written to the centimetre (decimetres with a digit after the point), and closer together where it bends (`geom.py` resample_bend: none turns by more
   than 5°). Two lanes that come together into a ramp of two lie side by side there, each in its own (`lines` rows for both), not both in the ramp's middle; a ramp's end on its freeway's node is drawn in to the line they share like the rest of it.
+- **A freeway's lanes as they were measured** (`data/freeway.json` `mainlines`: a row a freeway, I-405 so far). How wide they are (3.35 m, not 12 ft: a deck's flags hold it above bit 8, in cm), and where they lie: the middle of the barrier between
+  its two directions, followed every 2 m along the aerial picture, is a line of data; `world.py` freeway_lines draws the map's points of both directions onto the middle of the third lane from it, and `xsec.py` lays the lanes about that. Its first
+  lane is asphalt on the old median, the rest concrete, with a gutter past the last line (flag 16). Where one goes in and out of the carpool lane its double line is a broken one (`openings` → a tile's `fo`: deck, first segment, the one past the
+  last). On fill nothing leans in that picture (the elevation model has the road's lowest line under the barrier); on a bridge things do, so the barrier runs straight on over them.
+- **The other cars keep to the lanes the decks draw**: `traffic.py` moves a freeway's and a ramp's lanes by the same shift as their deck (`xsec.shift_at`). Laid about the map's line, they drove astride the lines wherever the map has its line in
+  another lane than the middle one.
 - **What stands beside the freeways** (`data/roadside.py` → `data/roadside_seen.json`). The bake holds every fill between walls. Where there is room for it the fill comes down in a planted bank instead, 1 : 2, behind the same barrier of concrete
   or, where one was seen (`STEEL`, `gr` in the tiles), a guardrail (a deck point's bits 48/49 above the ground; below it they say the same of a cut's side) — never in a walk zone nor within 30 m of one. The trees and shrubs on that land are read off the aerial picture, crown by crown, in
   place of those a rule had stood there (`pn`: how many at the end of a tile's `p`); which of them is a eucalypt, a pine or a shrub goes by the crown's width and by what Street View showed along his way: a guess each, as is where in a
@@ -304,6 +325,66 @@ load, and what a frame may cost is checked.
 - **The streets' kerbs and lines** (`data/kerbs.py` → `data/kerbs_read.json`): where the kerbs of the two-way streets lie, the lines painted on the main ones and how many cars stand along their kerbs, read off the Geological Survey's aerial picture
   (0.6 m a point; its head says how). The bake draws a street's line onto the middle between its kerbs, as wide as it was read, and lays its strips on the lines (`streets.py` `fit_lanes`: a middle lane, a row of parked cars or none, each strip's
   width; `one_way_along`: the same along a street). What somebody measured by eye comes first (`world.py` WIDTHS, `kerb_widths.json`). Good to a metre or so; `KERBS_READ=0` in the environment bakes without it.
+- **The trees along his streets** (`data/canopy.py` → `data/canopy_seen.json.gz`): every crown within 90 m of the ways he drove, read off the Geological Survey's near-infrared aerial picture (what is green there and dark in red is a tree; a lawn is
+  green and pale), its middle and its width; off the lean of the tall ones and the shade to the north-west nothing is known, so a stem is good to a metre or two. They stand in place of the trees a rule had put there (`pc`: how many of a tile's `p`, just
+  before the last `pn`), but where a row names a tree itself, on a lane, in a house or in a place built by hand. What kind each is: what was seen from the street next to it (`canopy_kinds.json`), else a guess by the crown's width.
+- **What the ground beside his streets is covered with** (`data/cover.py` → `data/cover_seen.json.gz`): the asphalt of the yards and car parks the map does not draw, pale concrete, bare earth, read off the same picture (`ac`: how many at the end of a
+  tile's `a`). What a tree, a roof or a car covers is taken for what lies nearest beside it.
+- **A divided street's roadways** (`data/kerbs.py` `roadways` → `kerbs_read.json`): each read by itself off the Geological Survey's aerial picture — the edge of its asphalt asked for 40 m by 40 m from many first guesses, the likeliest run of answers from
+  one end of the street to the other taken for its kerb —, its line drawn onto the middle between its kerbs where nothing turns, so that a pocket is cut into the median and the outer kerb and the through lanes run on past it. The lines between the lanes
+  run on from way to way (`streets.py` `lines_along`). A roadway somebody looked at one by one (`kerb_widths.json`) stays as he saw it.
+- **The bed between a divided street's roadways** (`data/kerbs.py` `beds`, a step of its own after `divided`): where trees stand in it their crowns and their shade are as dark as asphalt, and the reading of a roadway's edge went on under them by three
+  metres and more. So the bed is looked for as a thing of its own, 20 m by 20 m: what lies between the two roadways and is not of the road's tones — leaves by the near infrared, earth and brick warmer, concrete lighter. An edge that lay in it goes back to
+  its side; two roadways read over one another keep a kerb's breadth between them; where asphalt alone lies between, they come together. Nothing is read under a bridge: there the picture shows its deck.
+- **An outer kerb asked twice, and those measured by eye** (`data/kerbs.py` `again`, `data/kerbs_seen.json`): the first reading let a lane to turn right step out of the kerb's line by three metres where it saw no step, and at some places read the walk with
+  the road. A second one asks how much of a roadway's length is asphalt of its own tone at each distance from its line; where it is sure and the two differ by 1.6 m and more, it is taken. The roadways he drives most were then looked at one by one on
+  their own straightened strips: 158 rows, each with the sides that were wrong, metres right of the way's line. A kerb's place: where the asphalt ends, and the gutter's 0.45 m.
+- **A pocket opens before the joint** (`data/streets.py`): where a street's next piece is wider on a side, the narrower one takes up the change in its own last metres at 1 : 7, so that a lane to turn stands at its full breadth where its line begins.
+- **Two-way streets measured strip by strip** (`data/kerbs_seen.json` `ways`; `data/world.py` WAYS_SEEN): where the lanes had come out crooked, short of a cycle lane or a middle lane, the street was straightened out of the aerial picture way by way and
+  every strip from the left kerb to the right one read on it — W 190th Street, Anza Avenue from there to Emerald Street, Inglewood Avenue round the I-405, S Inglewood's end, Del Amo Boulevard and Spencer Street at Hawthorne, 182nd Street's west arm, the
+  streets that run beside Anza and Hawthorne. Good to some 0.3 m. Two roadways with paint between them and no kerb say so (`painted`): their yellow lines run on into the street's own.
+- **A bed goes on over a joint** (`data/streets.py` `round_ends`, `out`): where the map cuts a street in two its bed is one all the same: no end is rounded there, a taper that has no room before a side street begins in the way before it, two pockets back to
+  back give the bed its breadth in turn, and what a rounded end leaves over is road, not bare ground.
+- **The strips beside Anza Avenue** (`kerbs_seen.json` `islands`, `frontage_seen.json` `closes` with `lines`, `lamps.json`): between the avenue and the streets beside it a strip of tan bricks with a clipped hedge on it, open where each light stands. The 74
+  lengths of hedge and the 30 lights were read off the aerial picture (a light by its thin shadow on the asphalt), their looks in Street View of 1/2021 and 7/2022; the hedge's height, the pole's height and the length of its arms are by eye.
+- **What lies behind a kerb** (`data/verges.py` → `data/verges_read.json`): a walk at the kerb, or a strip of grass or earth and the walk behind it, read off the aerial picture way by way — at every fifth of a metre out from the kerb how much of the way's
+  length is pale concrete, grass, bare earth. The bake lays the strips where no row says anything; not where he walks (there each kerb was looked at), and not where the map has a house on the walk's place.
+- **What a bed is covered with** (`data/bedcover.py` → `data/bedcover_seen.json.gz`, a tile's `bd`): read off the aerial picture four points a metre — pale concrete, terracotta paving, bare earth and dry grass, low planting by its colour. On Hawthorne
+  Boulevard in Torrance the panels of paving lie at the one kerb and the other in turn with planting between them, and bare concrete where a lane to turn left narrows the bed; north of 182nd Street dry grass under trees. How high the planting stands and
+  what it is: guessed off its colour. It is read after the trees are laid (a crown and its shade hide what is under them).
+- **A signal that only warns** (`data/streets.py`): a flashing beacon, a ramp's meter and a fire station's light are signals on the map and hold nobody: no limit line, no crosswalk, no wait.
+- **Cars along narrow quiet streets** (`data/world.py`): a two-way street of 9.4 m and more between its kerbs has them on both sides, one from 7.75 m on one side alone (which one: a guess), its lanes never under 2.45 m.
+- **A light he could not see** (`data/heads.py`): a crossing's signals are stood for the streets that meet there, and a shopping centre's way out that a signal holds too had none. Where a drive waits and no head faces the driver, one is stood on the far corner
+  to his right, its arm over his lane (a tile's `s`, its last number −2). That there is a signal is the map's word; where its pole stands is a guess.
+- **The ground close to** (`engine/world/tiles.js` `grained`; a place asks for it with `grain` in its `paving`): blades, soil and drier patches drawn into a lawn's, a bank's and bare earth's plain colour from one small picture laid at three sizes; what counts
+  as ground is told by the colour itself, and from far off the colour stays what it was.
+- **A cut's banks are grown over** (`tilework.js` `shrub`, in the mesh `green`): one shrub to some 6 m², clear of the guardrail, as the aerial picture has every bank of the I-105's and the I-405's ramps; which shrub stands where is a guess. The bank of a fill is
+  bare and dry, as it was seen.
+- **The cars in a dealer's lot** (`data/carlots.json`, `data/carlots.py`): row by row where the aerial picture of 2022 shows them; which car stands in a row changes from week to week, so only the rows are read. Laid as parked cars (`p`, type 5).
+- **The rail of a bridge of about 1960** (`roadside.py` `TUBES` → a tile's `sw` of kind 3): the outer barrier is 0.69 m of concrete with a tube of steel on it, its top 0.91 m over the road — I-405 over Rosecrans, Marine, Inglewood, Manhattan Beach Blvd and
+  Hawthorne; seen on the southbound side of three and on both sides of the last, taken over for the other side of the same bridge.
+- **A lane line runs on from way to way** (`streets.py` `twin1`): a one-way roadway's line goes on as the next way's nearest one, half of the difference on either side of the joint over 30 m; nearest, not counted: an outer lane may go on as a strip for parked cars.
+- **A painted line neither steps nor swings** (`data/lines.py`, after the bake; `data/lines_seen.json`): each way of a street was measured by itself, and where one ends and the next begins its lines stood up to half a metre beside each other, or swung out and
+  back within ten metres. Beside his drives two ends of one colour that nearly meet are brought together halfway, over 14 m of each, and a run of lines is smoothed over 28 m by a parabola: a bend of the street stays, a swing does not. By 0.45 m at most, by
+  0.12 m beside a raised bed; the two stripes of a double line go together. A line seen elsewhere than the bake lays it has a row of its own.
+- **What stands on a building's face stands on it** (`data/onface.py`, after the bake): a tile keeps a sign's or a window's place to 10 cm and the way it faces to a degree, so one in ten lay inside its wall (the windows of the tower at 2250 E Imperial Hwy
+  were 0.4 m in: never seen) and two on one face flickered. Each is put against the outline the tile has, and 14 mm before what it covers of those named before it (`sk`[8], mm).
+- **The freight railways** (`data/rails.json`, `data/rails.py`, a tile's `rl`): the map's tracks joined end to end, and how high each lies over the ground beside it off the public elevation model — a bank where that is a metre and more, for
+  the world's ground is flat. Over a street the map bridges, a span from kerb to kerb with 4.75 m under it, on white abutments, a pier only where the lanes leave room for one; at grade the track is let into the paving, and on either side
+  stands the signal seen at Inglewood Ave (a crossbuck, red lamps, a gate up, an arm over the lanes where there are two and more). What grew or was parked on a track is taken away: so it runs after canopy.py and cover.py. The slopes, the signals
+  elsewhere and the clear height are guesses. `python rails.py read osm/*.osm` reads the tracks again (it wants the model's rasters).
+- **A building the map gives no height** (`world.py` `H_BY_AREA`): the middle height of the buildings of its size that have one (84,000 here), not 7 m: the sheds in the yards stood up like towers. A roof over a block wider than 16 m has a lower slope, not a
+  taller ridge (`tilework.js` `roofRect`): the bake sets its eaves for that.
+- **Walls reach their roof** (`tilework.js`): a building of one storey whose wall is higher than that storey has the rest of it plain up to the eaves; it ended at the storey, and 1,454 roofs hung over a gap of up to 1.6 m.
+- **What stands in a cut stands on its ground** (`roadside.py` `by_decks`): no tree is planted on a sunk roadway or on the slope beside it, where one planted at the world's height hung in the air. A ramp the measured heights put a hand under the
+  ground, and up again within the same way, lies on it (`world.py`): else the ground was opened over it, with walls in the street.
+- **Between two roadways** (`cover.py`) a strip under 6.5 m wide, away from any house, is planted earth: what the aerial picture shows dark there is the shade of its shrubs, not asphalt.
+- **Hedges and ivy walls are leaves** (`tilework.js` `leafy`, the mesh `green`, in the plants' own material): one body a run long under sprays. A shrub (`plants.js` `shrub`) is a mound with a body inside; `canopy.py` moves it, or makes it smaller, until it stands
+  clear of the walks and the garden walls.
+- **The lights of Hawthorne Boulevard** (`data/lamps.json`, `data/lamps.py`): where they were seen from the street, and between them by the step they keep; in the median, with two arms where cars park between the roadways, with one at either edge where it is
+  planted; posts with two globes on the walks (a tile's `p`, type 2, its last number which lamp and which banner).
+- **A shop's sign says what somebody read on it.** The words come from Street View close up (15 to 40 degrees), never from the map's name nor from what the colours suggest: read from afar, a chocolate shop had been made an OPEN sign, a petrol
+  station the wrong company's. A board nobody could read stands without words; a day's advertisement, a price, a telephone number is not taken. Plain capitals in one plain colour, no logo (`tilework.js` STROKE, which has + # ! % / too).
 - **The row of towers on Imperial Highway** (`places/south-bay/imperial.js`, `imperial.json`): the floors' pale lines and the names of the towers by AT&T, the white building of the Los Angeles Times built by hand (the tiles' own block makes
   way for it: `layers.js` `times-by-hand`), and after dark the windows with a light on, row by row as many as his pictures of 29/12/2022 have. The names stand from 2019 on, the white building in every year.
 - **A route's line where the map's line is no lane** (`world.py` route, B1). At a split — a street parting into a pair of
@@ -327,6 +408,8 @@ load, and what a frame may cost is checked.
   has opened (`VEE_FAR`, `DENTS`), with no dent between; where it does on both sides every painted line keeps its place from the middle between the two and goes over
   to the street's own line at the point (`VL`) — or, where the V lies at a crossing and the street has no room for lines of its own, runs straight up to
   where that crossing lets lines come: the lanes' lines ran across the lanes there, each roadway's yellow edge across the other.
+  A street or a freeway the map cuts into several ways is one leg as long as each way goes on where the last one HEADS at its end (`route()`): asked how it began, a freeway that bends by 25° along its way was two, and the car crossed five
+  lanes to the next one's first and came back.
   A drive goes over from the street into the roadway in one leg however steep the map's V is (`past_slant`), and never over more than one lane at a
   joint where it can change lanes further on (`JOINT_MOST`). A corner of a crossing that lies on another street's roadway is not laid.
   A turn bay the map cuts into several ways is one bay: the car takes it from where it begins. A middle
@@ -352,7 +435,10 @@ load, and what a frame may cost is checked.
   over what is there where it is the brighter); which panes are dark and whether the light is warm or white is chance. `built`: a building the map does not have; `outline`: one whose
   walls stand elsewhere than the map's line, which often is its roof's; `gone`: one of the map's that is not there. All three are
   put right in the map's own ways before anything is made of them (`world.py`, `as_built`). A lawn the map lacks is a `built` row too
-  (`landuse=grass`). `node
+  (`landuse=grass`).
+  Rows of 27/12/2026 (the shops and the flats along Inglewood, W 190th, Anza, Manhattan Beach, Del Amo and Hawthorne, read off Street View picture by picture): what stands on a front is given in metres along it and up it, as measured in the
+  picture. `house sides` is for a house or a block of flats: its front is what the rows say, its other walls get plain windows, a floor's row each. A `long balcony` with `bars` has a rail of bars about its floor, else a parapet. A pole sign's
+  `foot` is where its pole begins, for one board that hangs over another on the same pole. A `closes` row with `line` and `behind` says what closes a front and what stands behind it, on a line given in the ground's own metres. `node
   places/south-bay/front-checks.mjs` holds the rows, the tiles and the way from his car to each door.
 - **The census: nothing is lost without a word.** The bake counts what it laid (metres of line and kerb, m² of walk and
   planted ground, trees, lamps, lot fronts…) per tile, per named street in it, and per 50 m in the walk zone:
@@ -1357,6 +1443,31 @@ An ordinary place out of doors, on measured ground like Golden Cove, of two even
   hair, along the lines read off his picture.
 - **The water's edge** (`water.js`): wet sand that shows the sky, a sheet that runs up it, waves that break. One sheet of its own; what it mirrors is the measured sky's own picture.
 - **`marks`** in `standpoints.js`: what stands in a picture, where it stands on the ground and where in the picture; `checks.mjs` holds the place to them.
+
+## columbia-park: what it rests on
+
+An ordinary place out of doors, of two days (`phases`), each with two minutes of its own (`hours`), its own sky and sun, its own grass. Within the baked South Bay the park is a park like any other; this is the place inside it, on the
+ground as it was measured. `plan.js` holds every number: where the walks, the trees, the tables and the garden's plots lie, where he stood; `EVIDENCE.md` says what each rests on.
+
+- **The ground** (`relief.js`, written by `data/relief.py`): the U.S. Geological Survey's heights, 2.5 m a step in the park, 10 m round it, and how green the lawn was, read off the aerial picture's near infrared. `land.js` cuts it finer where he
+  comes near or something lies on it, and leaves the rest in the model's own cells.
+- **The trees he sat under** (`boughs.js`) are grown limb by limb: a crown is a shape, its twigs' ends are strewn through it, each is joined to the nearest wood already there, a limb is as thick as what hangs on it; leaves sit at the twigs' ends alone,
+  so the sky is seen between them. Four sprays and their four masses on one drawn sheet; the masses fill a crown's inside and stand for the whole crown of a tree far off. (`engine/plants.js` lends its cards, its mip levels and its wind.)
+- **The garden** (`garden.js`, `leaves.js`): his plot as the pictures have it, bed by bed; the 124 others where they lie, planted by the machine.
+- **The lines** (`lines.js`): towers, frames and wires between them, a wire never thinner than the screen shows.
+- **`sun` and `marks`** in `standpoints.js`: where the sun is in a picture, and what stands in it; `checks.mjs` holds the place to them.
+
+## doris-way: what it rests on
+
+A street by night, on measured ground, lit by some three hundred small lamps. `plan.js` holds where the streets, lanes and houses lie and where he stood; `town.js` (written by `data/town.py`) the ground, the houses' outlines and the crowns; `scenes.js` the
+six places he stopped at, `decor.js` the pieces people had put out; `EVIDENCE.md` says what each rests on. People live there: no house's number in a file, a name or on a wall.
+
+- **The light** (`engine/nightlight.js`): the engine's own lamps are few and dear, so every lamp of the place is reckoned once, when it is built, onto the corners of what stands round it (`glow`), and a material that asks for it (`lit`) adds that to its
+  light from all sides. `Soup` gathers faces by material and cuts them to a size the pools of light need. `lampsOf(list, most)`: however many lamps meet, no more than `most`, its colour kept — a blue flood stays blue. A street lamp throws the more
+  the further from straight down (`bat`) and little on what stands upright (`down`).
+- **The trees** (`engine/boughs.js`) learned three things from his pictures: `way` (the path a bent trunk takes to its fork), `arms` (limbs of a known path) and `skirt` (strands that hang from the crown's rim).
+- **The cars** near where he stood are lit corner by corner, the others each as its place is (`street.js`, `park`).
+- **`marks`** in `standpoints.js`, as at columbia-park: `checks.mjs` holds what stands in a picture to where the picture has it, and the colour of each light to what it is there.
 
 ## long-beach: what it rests on
 

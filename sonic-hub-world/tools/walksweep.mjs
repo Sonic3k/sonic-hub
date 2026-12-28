@@ -25,7 +25,7 @@ export const SWEEP = () => {
     const pts = [], fences = [], ways = [], water = (t.a || []).filter(a => a[0] === 4).map(a => a.slice(1).map((v, i) => v / 10 + (i % 2 ? oz : ox)));
     for (const k of t.k || []) { const n = (k.length - 1) >> 2; let x = 0, z = 0, pa = null; for (let i = 0; i < n; i++) { x += k[1 + 4 * i]; z += k[2 + 4 * i]; const a = [ox + x / 100, oz + z / 100, ox + (x + k[3 + 4 * i]) / 100, oz + (z + k[4 + 4 * i]) / 100]; if (pa && k[0] < 6) ways.push([pa[0], pa[1], a[0], a[1], a[2], a[3], pa[2], pa[3]]); pa = a; } }
     for (const r of t.r || []) { const hw = r[0] / 10; for (let i = 2; i + 3 < r.length; i += 2) { const ax = ox + r[i] / 10, az = oz + r[i + 1] / 10, bx = ox + r[i + 2] / 10, bz = oz + r[i + 3] / 10, l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * hw, nz = (bx - ax) / l * hw; ways.push([ax + nx, az + nz, bx + nx, bz + nz, bx - nx, bz - nz, ax - nx, az - nz]); } }
-    for (const w of t.bl || []) for (let i = 2; i + 3 < w.length; i += 2) fences.push([BL[w[0] & 15], ox + w[i] / 10, oz + w[i + 1] / 10, ox + w[i + 2] / 10, oz + w[i + 3] / 10]);
+    for (const w of t.bl || []) for (let i = 2; i + 3 < w.length; i += 2) fences.push([BL[w[0] & 15], ox + w[i] / 10, oz + w[i + 1] / 10, ox + w[i + 2] / 10, oz + w[i + 3] / 10, (w[0] & 15) === 4 && !(w[0] >> 10) && w[1] >= 1000 ? Math.floor(w[1] / 1000) / 20 + 0.25 : 0.65]);   // (w31: a wide hedge)
     const add = (n, x, z, r) => pts.push([n, ox + x / 10, oz + z / 10, r]);
     for (const q of t.sk || []) if (SK[q[0]]) add(SK[q[0]], q[1], q[2], Math.max(0.6, q[5] / 200 + 0.5));
     for (const q of t.pw || []) add(q[0] === 0 ? 'lattice tower' : 'power pole', q[1], q[2], q[0] === 0 ? 7 : q.length > 5 ? 5 : 0.8);
@@ -36,7 +36,7 @@ export const SWEEP = () => {
     return { pts, fences, ways, water, blds: (t.b || []).map(b => b.slice(2).map((v, i) => v / 10 + (i % 2 ? oz : ox))) };
   }
   function nameOf(I, x, z) {
-    for (const [n, ax, az, bx, bz] of I.fences) if (segD(x, z, ax, az, bx, bz) < 0.65) { const l = Math.hypot(bx - ax, bz - az) || 1; const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l / l)), px = ax + (bx - ax) * t, pz = az + (bz - az) * t; return I.ways.some(P => inP(P, px, pz)) ? 'gate over a way' : n; }
+    for (const [n, ax, az, bx, bz, r_] of I.fences) if (segD(x, z, ax, az, bx, bz) < r_) { const l = Math.hypot(bx - ax, bz - az) || 1; const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l / l)), px = ax + (bx - ax) * t, pz = az + (bz - az) * t; return I.ways.some(P => inP(P, px, pz)) ? 'gate over a way' : n; }
     let best = null, bd = 1e9; for (const [n, px, pz, r] of I.pts) { const d = Math.hypot(px - x, pz - z); if (d < r && d / r < bd) { bd = d / r; best = n; } }
     if (best) return best;
     for (const P of I.blds) for (let i = 0, n = P.length >> 1, j = n - 1; i < n; j = i++) if (segD(x, z, P[2 * i], P[2 * i + 1], P[2 * j], P[2 * j + 1]) < 3.5) return "a building's part";
@@ -88,6 +88,7 @@ export const SWEEP = () => {
       if (m.name === 'plain' || m.name === 'conc') takeMesh(F, m, '', 0.36, 1.5);
       else if (m.name === 'walls') takeMesh(F, m, 'building', 0.36, 1.5);
       else if (m.name === 'palms') takeMesh(F, m, 'palm', 0.36, 1.5);
+      else if (m.name === 'green') takeMesh(F, m, '', 0.36, 1.5, null, true);   // (w28: a hedge, an ivy wall, a shrub of leaves: its body; the loose sprays on it give way)
     }
     // a fence of bars is drawn by its posts and rails (its pickets only near a route): between them it is as closed as it looks,
     // its plane from rail to rail — for as far as its top rail is DRAWN (a piece cut at a way's edge has none there)

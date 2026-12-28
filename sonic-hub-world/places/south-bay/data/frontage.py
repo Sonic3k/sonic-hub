@@ -47,7 +47,7 @@ THING_COL = [None, 'grey-green', 'pale', 'white', 'blue', 'cream', 'dark', 'grey
 CLOSE_KIND = {'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, 'hedge': 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10, 'screened chain link': 11}   # (run 4, sides) what a `closes` row may be (the tiles' `bl` kinds: tilework.js)
 CLOSE_COL = [None, 'tan stucco', 'pinkish tan', 'black', 'white', 'light tan wood', 'dark brown wood', 'cream', 'brick red', 'tan block', 'pale teal', 'red-tipped', 'dark green', 'pinkish tan stucco', 'slate blue', 'grey', 'bright blue']   # (… and its colour: tilework.js CLOSE_COL, the same order; shades GUESSED from the words)
 PART_BIT = {'carports': 64, 'stair': 128, 'canopy': 256, 'ramp': 512}
-MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536, 'craftsman porch': 131072, 'tile skirt': 262144, 'glass wall': 524288, 'siding': 1048576, 'solar': 2097152, 'three-colour panels': 4194304, 'parapet band': 8388608, 'flat wall': 16777216, 'window row': 33554432}
+MAKE_BIT = {'garages': 1, 'board band': 2, 'two bands': 4, 'battens': 8, 'stone panels': 16, 'brick arches': 32, 'canopies': 64, 'portico': 128, 'eave': 256, 'ridge across': 512, 'deck rail': 1024, 'stairs': 2048, 'ramp at': 4096, 'metal panels': 8192, 'tall mansard': 16384, 'wood panel': 32768, 'recessed balconies': 65536, 'craftsman porch': 131072, 'tile skirt': 262144, 'glass wall': 524288, 'siding': 1048576, 'solar': 2097152, 'three-colour panels': 4194304, 'parapet band': 8388608, 'flat wall': 16777216, 'window row': 33554432, 'house sides': 67108864}
 LOT_GROUND = {'lawn': 1, 'bed': 3, 'paving': 2, 'asphalt': 0, 'gravel': 7, 'salmon paving': 8, 'white rock': 9}   # (run 9: a lot's ground SEEN — the tiles' `a` kinds: 0 asphalt 1 green 2 concrete 3 bare 7 pale gravel 8 salmon paving 9 white rock)
 PITCHED = ('hipped', 'gabled', 'skillion', 'pyramidal')                # (run 5: a row's pitched roof gets its eave — the conductor 18:08: "with an eave overhang of about 0.5 m")
 EAVE_M = 0.5   # (run 4, sides) a front's MAKE a building's row may name — one builder each in tilework.js, reused by every row that names it (bx[17]; its numbers bx[18–23])   # (round 9, sides) a building's front parts a row may name (tile bx flags; tilework.js draws them)                 # (round 9, sides) 0: the rows added in round 9 left out
@@ -141,9 +141,9 @@ def rgb(s):
     return -1
 
 def plain_text(s):
-    """C: a name in plain capitals — the letters a board's plain font has (A–Z, 0–9, & ' - . and space)"""
+    """C: a name in plain capitals — the letters a board's plain font has (A–Z, 0–9, & ' - . + # ! % / and space: tilework.js STROKE)"""
     s = unicodedata.normalize('NFKD', s).encode('ascii', 'ignore').decode().upper()
-    s = ''.join(c if (c.isalnum() or c in "&'-. ") else ' ' for c in s)
+    s = ''.join(c if (c.isalnum() or c in "&'-. +#!%/") else ' ' for c in s)
     return ' '.join(s.split())[:28]
 
 
@@ -728,6 +728,7 @@ class Frontage:
             if q['kind'] == 'street light':                                       # (run 5: a tall steel street light where seen — the tiles' own kind, `p` 2, its arm towards `facing`)
                 t.setdefault('p', []).append([2, int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q.get('facing', 0)))]); A['small things a row stands: street light · map'] += 1; continue
             t.setdefault('sk', []).append([THING_KIND[q['kind']], int(round((x2 - ij[0] * T) * 10)), int(round((z2 - ij[1] * T) * 10)), int(round(q.get('facing', 0))), int(round(q.get('h', 0) * 100)), int(round(q.get('w', 0) * 100)), '|'.join(plain_text(l_) for l_ in q.get('text', '').split('|')) if q.get('text') else '', THING_COL.index(q.get('colour'))])
+            if q['kind'] == 'pole sign' and q.get('bh'): t['sk'][-1] += [int(round(q['bh'] * 100)), q.get('hex', ''), q.get('ink', '')] + ([int(round(q['foot'] * 100))] if q.get('foot') else [])   # (w28: its board's height, its ground's and its letters' colour, where they were seen; foot: where its pole begins, over another board on the same pole)
             A['small things a row stands: %s · map' % q['kind']] += 1
         # barriers: walls, fences, hedges — in pieces of 4 m; a piece on a roadway, a deck or a walk is left out
         BK = {'wall': 0, 'retaining_wall': 0, 'fence': 1, 'hedge': 4}
@@ -926,7 +927,7 @@ class Frontage:
                 txt = {'panel': lambda: ';'.join((cm(f_.get('y0', 0)), {'boards': 'b', 'glass': 'g', 'seams': 's', 'lattice': 'l', 'planks': 'h', 'stone': 't'}.get(f_.get('make'), 'p'), hx) + ((f_['bars'], cm(f_.get('cell', 0.27))) if f_.get('bars') else ())),
                        'arches': lambda: ';'.join((str(int(f_.get('n', 3))), cm(f_.get('out', 1.5)), hx, f_.get('edge', '#a5523a'))),
                        'turret': lambda: ';'.join((cm(f_.get('y0', 3)), cm(f_.get('cone', 1.9)), hx, f_.get('roof', '#5d534c'))),
-                       'long balcony': lambda: ';'.join((cm(f_.get('rail', 1.05)), cm(f_.get('depth', 1.3)), hx)),
+                       'long balcony': lambda: ';'.join((cm(f_.get('rail', 1.05)), cm(f_.get('depth', 1.3)), hx) + (('b', f_.get('floor', '#d9d6cc')) if f_.get('bars') else ())),
                        # (i6: a shop's front part by part, as SEEN: tilework.js `sk` 31-35) a sign {h its board's height, hex the board or 'none', ink, text, | between lines}; a pent roof of tiles {y1 its eave, top, out, hex, fascia, fh, posts, r, post, shape round|square|stone, frame}; an awning {y1 its top, drop, out, hex, strip, seams}; a front with leaning ends {y0, y1, top the share of its foot, hex, edge}; a pillar {at, w, d, y1, shape, hex}
                        'sign': lambda: ';'.join((cm(f_.get('h', 0.6)), '-' if f_.get('hex') in (None, 'none') else hx, f_.get('ink', '#f4f2ea'), '|'.join(plain_text(l_) for l_ in f_['text'].split('|')))),
                        'pent': lambda: ';'.join((cm(f_['top']), cm(f_.get('out', 1.5)), hx, f_.get('fascia', '#e9e4d8'), cm(f_.get('fh', 0.0)), str(int(f_.get('posts', 0))), cm(f_.get('r', 0.15)), f_.get('post', '-'), {'round': 'r', 'stone': 't'}.get(f_.get('shape'), 's'), f_.get('frame', '-'), cm(f_.get('cut0', 0)), cm(f_.get('cut1', 0)), cm(f_.get('bay', 0)), cm(f_.get('first', 0)))),
@@ -1024,6 +1025,24 @@ class Frontage:
         is found (a drive's apron, a crossing) — laid and tested as the map's barriers (lay_line). No row: nothing."""
         rows = [q for q in SEEN.get('closes', ()) if SIDES_ON]
         for q in rows:
+            if q.get('lines'):                                                   # (w31: a hedge in many lengths, read off the aerial picture: each a line on the map; `wide`: how wide a hedge is, in tilework.js's thousands of its height)
+                for P in q['lines']: self.lay_line(tiles, [tuple(p_) for p_ in P], CLOSE_KIND[q['kind']] + 32 * CLOSE_COL.index(q.get('colour')), close_h(q) + 100.0 * round(10 * q.get('wide', 0)), G, incor, A, 'closes'); self.closed.append(SLine(P)); A['closes: lengths read off the aerial picture, m · map'] += round(SLine(P).length, 1)
+                continue
+            if q.get('line') and q.get('behind'):                                # (w28: a wall, a fence or a hedge measured in a picture from the street: a line on the map; where it falls on the walk as the world has it, it stands right behind that)
+                from geom import resample
+                out_ = []
+                for x, z in resample([tuple(p_) for p_ in q['line']], 2.0):
+                    w_ = G.walk_near(x, z, 4.0)
+                    if w_:
+                        (kx, kz), (hx, hz), _ = w_; l_ = math.hypot(hx - kx, hz - kz)
+                        if l_ > 0.3:
+                            ex, ez = (hx - kx) / l_, (hz - kz) / l_; d_ = (x - hx) * ex + (z - hz) * ez
+                            if d_ < 0.15: x += ex * (0.15 - d_); z += ez * (0.15 - d_)
+                    out_.append((x, z))
+                if len(out_) >= 2 and SLine(out_).length > 0.5:
+                    self.closed.append(SLine(out_)); A['closes: measured from the street, m · map'] += round(SLine(out_).length, 1)
+                    self.lay_line(tiles, out_, CLOSE_KIND[q['kind']] + 32 * CLOSE_COL.index(q.get('colour')) + 1024 * int(round(q.get('base', 0.0) * 10)), close_h(q), G, incor, A, 'closes')
+                continue
             if q.get('line'):                                                    # (run 5: a closing at points the row gives — a gate set back across its drive, the wall's returns to it: laid as given, the drive is its place)
                 k = CLOSE_KIND[q['kind']] + 32 * CLOSE_COL.index(q.get('colour')) + 1024 * int(round(q.get('base', 0.0) * 10)); P = [tuple(p_) for p_ in q['line']]
                 mx, mz = P[0]; i, j = int(math.floor(mx / T)), int(math.floor(mz / T)); t = tiles.get((i, j))
@@ -1098,7 +1117,7 @@ class Ground:
     paving where streets meet o, the paved ribbons r 0/1), decks (f, at any height — a thing under a deck is not placed
     by these builders), walks (k 3: kerb edge A, back edge B)"""
     def __init__(self, tiles):
-        roads, decks, walks, drives = [], [], [], set()
+        roads, decks, walks, drives, strips = [], [], [], set(), []
         def quads(A, B):
             out = []
             for i in range(len(A) - 1):
@@ -1118,6 +1137,12 @@ class Ground:
                     for i in range(n - 1):
                         q = quads(A[i:i + 2], B[i:i + 2])
                         if q: walks.append((q[0], SLine(A[i:i + 2]), SLine(B[i:i + 2])))
+            for k in t.get('ks', []):                                                # (w31: the strip between kerb and walk: a hedge may stand in it)
+                n = (len(k) - 1) >> 2; A, B = [], []; x = z = 0
+                for i in range(n):
+                    x += k[1 + 4 * i]; z += k[2 + 4 * i]
+                    A.append((ox + x / 100, oz + z / 100)); B.append((ox + (x + k[3 + 4 * i]) / 100, oz + (z + k[4 + 4 * i]) / 100))
+                strips.extend(quads(A, B))
             for o in t.get('o', []):
                 P = [(ox + o[1 + 2 * i] / 10, oz + o[2 + 2 * i] / 10) for i in range((len(o) - 1) >> 1)]
                 if len(P) >= 3:
@@ -1139,7 +1164,7 @@ class Ground:
                 for i in range(n - 1):
                     seg = SLine([(X[i], Z[i]), (X[i + 1], Z[i + 1])])
                     if seg.length > 0.01: decks.append(seg.buffer((wl + wr) / 2 + 0.5, cap_style=2))
-        self.roads, self.decks, self.walks, self.drives = roads, decks, walks, drives
+        self.roads, self.decks, self.walks, self.drives, self.strips = roads, decks, walks, drives, strips; self.st = STRtree(strips) if strips else None
         self.rt = STRtree(roads) if roads else None; self.dt = STRtree(decks) if decks else None; self.wt = STRtree([w[0] for w in walks]) if walks else None
     def why(self, x, z, r, walk=True):
         """why a thing of radius r may not stand at (x, z): on or within 0.45 m + r of a roadway (AASHTO's 1.5 ft from the
@@ -1171,8 +1196,10 @@ class Ground:
         for i in (self.dt.query(s) if self.dt else ()):
             if self.decks[i].intersection(s).length > tol: return 'deck'
         for i in (self.wt.query(s) if self.wt else ()):
-            g = self.walks[i][0]
-            if g.buffer(-0.05).intersection(s).length > tol: return 'walk'
+            h = self.walks[i][0].buffer(-0.05).intersection(s)
+            if h.length > tol and self.st is not None:
+                for k in self.st.query(h): h = h.difference(self.strips[k].buffer(0.02))
+            if h.length > tol: return 'walk'
         return None
     def walk_near(self, x, z, m):
         """the walk nearest (x, z) within m: its kerb's nearest point, the back edge's point across from it, its direction"""

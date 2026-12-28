@@ -86,7 +86,7 @@ def surfaces(tiles, raw=False):
     return out
 
 
-Y_RAISED = {3: 0.12, 5: 0.04}                     # (tilework.js t.w: a walk, an apron; any other kind a median or an island, 0.15; 17, 18 planted beds at 0.154)
+Y_RAISED = {3: 0.12, 5: 0.04}                     # (tilework.js t.w: a walk, an apron; any other kind a median or an island, 0.15; 16 bricks, 17, 18 planted beds at 0.154)
 Y_STRIP = {3: 0.12, 5: 0.04, 6: 0.15, 7: 0.15, 8: 0.15}   # (tilework.js t.k: Y.walk, Y.apron, Y.median for the halves of medians, paved, planted, under mulch)
 
 
@@ -122,7 +122,7 @@ def raised(tiles):
             if n < 3: continue
             x = z = 0; P = []
             for i in range(n): x += w[at0 + 2 * i]; z += w[at0 + 2 * i + 1]; P.append((x / 100 + ti * T, z / 100 + tj * T))
-            y = 0.154 if kind in (17, 18) else Y_RAISED.get(kind, 0.15)
+            y = 0.154 if kind in (16, 17, 18) else Y_RAISED.get(kind, 0.15)
             for a, b, c in _tris(P): out.append((('walk' if kind == 3 else 'apron' if kind == 5 else 'median', kind, 0, ti, tj, wi, 0), (a[0], y, a[1]), (b[0], y, b[1]), (c[0], y, c[1])))
         # the streets' strips beside the roadway (tilework.js t.k): a walk, an apron, half of a paved or planted median —
         # each a ribbon between its left edge (the kerb, A) and its right (B), at the height the page lays it. Left out

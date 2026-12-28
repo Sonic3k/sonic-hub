@@ -136,7 +136,7 @@ export default {
   interiors: placesOf('south-bay').flatMap(p => (p.inside || []).filter(i => i.door && SCENES[i.scene]).map(i => ({
     id: i.scene, place: SCENES[i.scene], door: i.door, out: i.out, name: i.name, from: i.from, to: i.to, of: p.id }))),
   /* the tiles' streets wear the hotel place's own asphalt and sidewalk, so that a street runs on without a seam */
-  paving: () => ({ road: X.asphalt('#363636', 9), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }) }),
+  paving: () => ({ road: X.asphalt('#363636', 9), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }), grain: true }),
   /* his lists for the road, the one he kept longest first */
   music: { api: API, prefer: ['spotify-sonic3k-driving-1', 'spotify-sonic3k-driving-2', 'spotify-sonic3k-driving-vpop'], fallback: music },
   start: { route: 'esa-att', hour: 'sang' },

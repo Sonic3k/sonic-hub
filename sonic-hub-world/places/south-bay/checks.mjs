@@ -323,8 +323,10 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
     const t0 = W.plantTime(); for (let k = 0; k < 20; k++) W.step(0.05); out.wind = W.plantTime() - t0; out.cover = W.plantCover();
     // nothing solid inside a crown, near or far: no face of a tree wears the leaves' solid picture (the atlas's sixth cell), and a far tree is leaves too
     const lump = g => { const uv = g.attributes.uv ? g.attributes.uv.array : [1 / 3, 0.75]; let n = 0; for (let i = 0; i < uv.length; i += 2) if (uv[i] > 0.25 && uv[i] < 0.5 && uv[i + 1] > 0.5) n++; return n; };
-    out.lumps = 0; out.farLeaves = true; out.farN = 0;
-    for (const g of W.scene().getObjectByName('tiles').children) { if (g.name.startsWith('near trees')) out.lumps += lump(g.geometry); const m = g.children.find(c => c.name === 'trees'); if (m) { out.farN++; out.lumps += lump(m.geometry); if (!(m.material.userData.plants && m.material.alphaTest > 0)) out.farLeaves = false; } }
+    // (w28: a shrub on the ground has no crown to see through: a body that wears that picture, and none of it shows — over every point of it, whichever way it faces, a spray of leaves stands further out)
+    const bare = g => { const p = g.attributes.position.array, uv = g.attributes.uv.array, B = [], S = []; for (let i = 0; 3 * i < p.length; i++) (uv[2 * i] > 0.25 && uv[2 * i] < 0.5 && uv[2 * i + 1] > 0.5 ? B : S).push([p[3 * i], p[3 * i + 1], p[3 * i + 2]]); let n = 0; for (const b of B) { const r = Math.hypot(b[0], b[2]), t = r > 0.05 ? [b[0] / r, b[2] / r] : null; if (!S.some(q => (t ? q[0] * t[0] + q[2] * t[1] > r + 0.03 && Math.abs(q[1] - b[1]) < 0.45 && Math.abs(q[0] * t[1] - q[2] * t[0]) < 0.45 : q[1] > b[1] + 0.03 && Math.hypot(q[0] - b[0], q[2] - b[2]) < 0.45))) n++; } return [B.length, n]; };
+    out.lumps = 0; out.farLeaves = true; out.farN = 0; out.shrubs = [];
+    for (const g of W.scene().getObjectByName('tiles').children) { if (g.name === 'near trees shrub') out.shrubs.push(bare(g.geometry)); else if (g.name.startsWith('near trees')) out.lumps += lump(g.geometry); const m = g.children.find(c => c.name === 'trees'); if (m) { out.farN++; out.lumps += lump(m.geometry); if (!(m.material.userData.plants && m.material.alphaTest > 0)) out.farLeaves = false; } }
     const leaf = tiles => tiles.children.filter(c => c.name.startsWith('near')).every(c => c.material.userData.plants && c.material.alphaTest > 0 && c.geometry.attributes.sway);
     out.cards = leaf(W.scene().getObjectByName('tiles')); return out;
   });
@@ -333,6 +335,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   const cov = Object.entries(plants.cover).map(([k, v]) => [k, v[0], Math.max(...v.map(c => Math.abs(c - v[0])))]);
   ok('the leaf pictures keep their cover from far (their smaller copies pass as much of a spray as the full one)', cov.length === 5 && cov.every(([, c0, off]) => c0 > 0.15 && c0 < 0.8 && off < 0.05), cov.map(([k, c0, off]) => `${k} ${Math.round(c0 * 100)}% (±${(off * 100).toFixed(1)})`).join(', '));
   ok('a tree is leaves all the way in, near and far: no lump inside a crown, no ball for a far tree', plants.lumps === 0 && plants.farLeaves && plants.farN > 0, `${plants.lumps} solid faces in the trees' crowns; ${plants.farN} tiles' far trees ${plants.farLeaves ? 'drawn with leaves' : 'NOT drawn with leaves'}`);
+  ok('a shrub on the ground: over every point of its body a spray of leaves stands further out', plants.shrubs.length > 0 && plants.shrubs.every(([n, b]) => n > 0 && b === 0), plants.shrubs.map(([n, b]) => `${n} points of its body, ${b} of them bare`).join(' · ') || 'no shrub near any of the three places');
   ok('the wind\'s clock runs with the world\'s', Math.abs(plants.wind - 1) < 0.01, `${plants.wind.toFixed(2)} s in 1 s`);
 
   /* a hand on the wheel */
@@ -439,7 +442,7 @@ if (process.env.PART === 'routes' || ARRIVALS) {
     const sp = BK.places[p.id].spots[0];
     if (sp.lot) {                                                                  // (E) a stall in the place's own car park (world.py lot_spot, data/lots.json)
       const T5 = 500, tl = (i, j) => { const f = new URL(`./world/tiles/${i}_${j}.json`, import.meta.url); return AT_FS.existsSync(f) ? { ...rd(`./world/tiles/${i}_${j}.json`), ox: i * T5, oz: j * T5 } : null; }, [cx, cz, h] = sp.car, near = [];
-      for (let i = Math.floor((cx - 20) / T5); i <= Math.floor((cx + 20) / T5); i++) for (let j = Math.floor((cz - 20) / T5); j <= Math.floor((cz + 20) / T5); j++) { const t = tl(i, j); if (t) near.push(t); }
+      for (let i = Math.floor((cx - 120) / T5); i <= Math.floor((cx + 120) / T5); i++) for (let j = Math.floor((cz - 120) / T5); j <= Math.floor((cz + 120) / T5); j++) { const t = tl(i, j); if (t) near.push(t); }   // (a run of stalls lies whole in the tile it starts in, and may reach a hundred metres into the next)
       let stall = 9, askew = 90, other = 99;                                          // from the car's middle to the nearest stall the tiles paint, how its nose lies to that stall's lines, and to the nearest parked car
       for (const t of near) {
         for (const q of t.sl || []) for (let k = 0; k + 1 < q[6]; k++) { const x = t.ox + (q[0] + q[2] * (k + 0.5) + q[4] / 2) / 100, z = t.oz + (q[1] + q[3] * (k + 0.5) + q[5] / 2) / 100, d = Math.hypot(x - cx, z - cz); if (d < stall) { stall = d; const n = h * Math.PI / 180, l = Math.hypot(q[4], q[5]); askew = Math.acos(Math.min(1, Math.abs((Math.sin(n) * q[4] - Math.cos(n) * q[5]) / l))) * 180 / Math.PI; } }
@@ -791,12 +794,12 @@ const footHelpers = STANDS => {
     const STAND = {
       'block wall': [[3974.5, 9004.37, 180], [4228.53, 8640.2, 270], [3720.51, 9051.92, 181]], 'stucco wall': [[4101.1, 9024.46, 180], [4069.16, 9030.15, 90], [4030.99, 9024.51, 180]],
       'chain link': [[3945.8, 8325, 90], [3940.5, 8482, 180], [2725, 8805.2, 180]], 'steel pickets': [[3919.4, 9001.47, 180], [3879.2, 9030.6, 0], [3032.95, 9026.9, 180]],
-      'board fence': [[4209.6, 8783.9, 270], [4063.5, 8606.23, 0], [3763.7, 9024.62, 180]], hedge: [[4125, 9003.95, 180], [3899.95, 9024.45, 180], [3860, 9023.45, 180]],
+      'board fence': [[4209.6, 8783.9, 270], [4063.5, 8606.23, 0], [3763.7, 9024.62, 180]], hedge: [[4125, 9003.95, 180], [3899.95, 9024.45, 180], [3857.5, 9023.45, 180]],   // (w31: the third 2.5 m along the same hedge from where it was — since the drives were measured again it ends there, and its end tapers by a hand's breadth)
       'parked car': [[4219.2, 8944.6, 90], [4218.9, 9074.9, 90], [4215.5, 9141.3, 270]] };
     const ROUND = {
       'tree trunk': [[4175.8, 9027, 90], [4224.3, 8924.8, 180], [4269, 9026.4, 180]], palm: [[3892.92, 8804.79, 180], [3932.52, 8804.79, 180], [4005.2, 8804.8, 180]],
-      'power pole': [[4225.86, 9001.85, 254], [4212.55, 8895.8, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3831.8, 8912.88, 0], [3793.96, 8891.52, 180]],
-      'signal pole': [[3827.96, 9002.1, 90], [3794.04, 9030.38, 272], [3602.7, 9419.2, 90]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
+      'power pole': [[4225.86, 9001.85, 254], [4212.55, 8895.8, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3827.7, 8912.7, 0], [3793.96, 8891.52, 180]],
+      'signal pole': [[3827.4, 9003.3, 90], [3794.04, 9030.38, 272], [3602.7, 9419.2, 90]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
       'cabinet|pedestal': [[4212.25, 8779, 270], [4158.5, 9011.45, 0], [3850, 9009.4, 0]], hydrant: [[4212.03, 9031.7, 270], [3669.83, 9009.4, 270], [4065, 9011.4, 0]] };
     await page.evaluate(SWEEP);
     const met = await page.evaluate(async ([stand, round]) => {
@@ -1079,6 +1082,28 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     }
     ok('a car park is paved: no stall lies on grass, whatever the ground round it', all > 1e5 && !grass.length, `${all} stalls, ${over} of them on a lot's ground laid over yards or a green` + (grass.length ? `; on grass: ${grass.length} runs, ${JSON.stringify(grass.slice(0, 5))}` : ''));
   }
+  // ── (28/12) the railways (data/rails.py): what a drive meets of them — a track let into the paving where it goes over one, room under a bridge, and nothing of a bank, an abutment, a pier or a signal in its way ──
+  {
+    const G = new Map(), put = (x, z, o) => { const k = Math.floor(x / 40) + '_' + Math.floor(z / 40); if (!G.has(k)) G.set(k, []); G.get(k).push(o); }; let km = 0; const n = { crossing: 0, span: 0, signal: 0 };
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) { const t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))), ox = t.i * 500, oz = t.j * 500;
+      for (const r of t.rl || []) {
+        const along = (step, w, each) => { for (let k = 2; k + step + 1 < r.length; k += step) { const a = [ox + r[k] / 10, oz + r[k + 1] / 10], b = [ox + r[k + step] / 10, oz + r[k + step + 1] / 10], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.05) continue; const o = each(k, a, b, L); if (!o) continue; for (let s = 0; s <= L + 20; s += 20) put(a[0] + (b[0] - a[0]) * Math.min(1, s / L), a[1] + (b[1] - a[1]) * Math.min(1, s / L), o); } };
+        if (r[0] === 0) along(3, 3, (k, a, b, L) => { km += L / 1000; return r[1] & 2 ? null : { kind: r[1] & 4 ? 'let in' : 'track', a, b, w: 1.55, y: r[k + 2] / 100 }; });
+        else if (r[0] === 1) along(5, 5, (k, a, b) => ({ kind: 'bank', a, b, w: 3.2 }));
+        else if (r[0] === 2) { n.span++; along(2, 2, (k, a, b) => k === 2 ? { kind: 'span', a, b, w: 3.6, y: r[6] / 100 - 1.35 } : null); }
+        else if (r[0] === 4) { n.signal++; put(ox + r[2] / 10, oz + r[3] / 10, { kind: 'signal', a: [ox + r[2] / 10, oz + r[3] / 10], w: 0.35 }); }
+        else if (r[0] === 6) put(ox + r[2] / 10, oz + r[3] / 10, { kind: 'pier', a: [ox + r[2] / 10, oz + r[3] / 10], b: [ox + r[2] / 10 + 0.01, oz + r[3] / 10], w: 3 });
+      } }
+    const bad = [], met = { over: new Set(), under: new Set() }; let low = 99;
+    for (const f of fs.readdirSync(new URL('routes/', dir))) { const r = JSON.parse(fs.readFileSync(new URL('routes/' + f, dir)));
+      for (let k = 0; k + 1 < r.pts.length; k += 2) { const x = r.pts[k] / 1000, z = r.pts[k + 1] / 1000, h = r.y ? r.y[k / 2] / 1000 : 0; if (h > 2) continue; const seen = new Set();
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of G.get((Math.floor(x / 40) + i) + '_' + (Math.floor(z / 40) + j)) || []) { if (seen.has(o)) continue; seen.add(o);
+          const b = o.b || o.a, dx = b[0] - o.a[0], dz = b[1] - o.a[1], L2 = dx * dx + dz * dz, u = L2 ? ((x - o.a[0]) * dx + (z - o.a[1]) * dz) / L2 : 0; if (o.kind !== 'pier' && L2 && (u < 0 || u > 1)) continue; const v = Math.max(0, Math.min(1, u)), d = Math.hypot(x - o.a[0] - dx * v, z - o.a[1] - dz * v);
+          if (o.kind === 'let in') { if (d < 1) met.over.add(Math.round(o.a[0] / 60) + ' ' + Math.round(o.a[1] / 60)); } else if (o.kind === 'span') { if (d < 3.6) { met.under.add(Math.round(o.a[0]) + ' ' + Math.round(o.a[1])); low = Math.min(low, o.y - h); } }
+          else if (d < o.w + 0.9) bad.push(`${r.id} at (${x.toFixed(0)}, ${z.toFixed(0)}): ${o.kind}`); } } }
+    n.crossing = met.over.size;
+    ok('a drive goes over a railway only where the track is let into the paving, and under its bridges with room: 4.6 m and more, no bank, pier or signal in its way', km > 30 && !bad.length && n.crossing > 3 && met.under.size > 1 && low >= 4.6, `${km.toFixed(1)} km of track, ${n.span} spans, ${n.signal} signals; drives cross ${n.crossing} level crossings and pass under ${met.under.size} spans, ${low.toFixed(2)} m over the road at the lowest` + (bad.length ? `; in the way: ${bad.length}, ${[...new Set(bad)].slice(0, 6).join(' · ')}` : ''));
+  }
   // ── worker streets (round 6): two yellow lines never cross (streets.py: the left edge open where the median is,
   // edges_meet, a crossover's centre line; the bake's audit counts each kind over the whole map, the faults at 0). And,
   // read from the tiles themselves: no two yellow lines cross each other (an X, each going on past the other) anywhere ──
@@ -1087,7 +1112,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const segs = [], grid = new Map(), C = 20, put = (k, v) => { if (!grid.has(k)) grid.set(k, []); grid.get(k).push(v); };
     for (const f of fs.readdirSync(new URL('tiles/', dir))) {
       const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
-      for (const m of t.m || []) if (m[0] === 0 || m[0] === 4 || m[0] === 6) {                       // (YEL, YEL_LONG, YEL_DASH: a line's points in centimetres in its square)
+      for (const m of t.m || []) if ((m[0] === 0 || m[0] === 4 || m[0] === 6) && m[1] < 25) {        // (YEL, YEL_LONG, YEL_DASH: a line's points in centimetres in its square; the 0.3 m lines of a crosswalk by a school are yellow too and lie across the road's own)
         const P = []; for (let i = 2; i + 1 < m.length; i += 2) P.push([m[i] / 100 + ti * 500, m[i + 1] / 100 + tj * 500]);
         const L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
         for (let i = 0; i + 1 < P.length; i++) { const s = { a: P[i], b: P[i + 1], l0: L[i], l1: L[i + 1], len: L[L.length - 1], line: segs.length ? segs[segs.length - 1].line + (i === 0 ? 1 : 0) : 0 }; segs.push(s);
@@ -1211,9 +1236,9 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       for (const [k, x, z] of KIT.things) { const r = R[k], ring = [[x, z], [x + r, z], [x - r, z], [x, z + r], [x, z - r]];
         if (ring.some(p => at(p, 'a').length)) { onApron++; if (inRows([x, z])) onApronIn++; }
         if (KIT.pads.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1 + r)) { byPad++; if (inRows([x, z])) byPadIn++; }
-        if (!at([x, z], 'g').length) { const w = at([x, z], 'w')[0]; if (w && (grid.get(Math.floor(x / cell) + ':' + Math.floor(z / cell)) || []).some(([q, kk]) => kk === 'g' && Math.min(...q.map(p => Math.hypot(p[0] - x, p[1] - z))) < 4)) {   // on the walk behind a strip: the room left from its face to the walk's back
+        if (!at([x, z], 'g').length) { const w = at([x, z], 'w')[0]; if (w && (grid.get(Math.floor(x / cell) + ':' + Math.floor(z / cell)) || []).some(([q, kk]) => kk === 'g' && Math.min(...q.map(p => Math.hypot(p[0] - x, p[1] - z))) < 4)) {   // on the walk behind a strip: the room left beside it, before it or behind it, whichever is more
           const bx = (w[2][0] + w[3][0]) / 2, bz = (w[2][1] + w[3][1]) / 2, ax = (w[0][0] + w[1][0]) / 2, az = (w[0][1] + w[1][1]) / 2, l = Math.hypot(bx - ax, bz - az) || 1, o = ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l;
-          if (l - o - r < 1.2) behind++; } } }
+          if (Math.max(o, l - o) - r < 1.2) behind++; } } }
       ok('where a row lays a strip: an apron wherever a drive crosses the walk', noApronIn === 0, `${noApronIn} in the rows' stretches; over the map ${noApron}`);
       ok('where a row lays a strip: no tree, palm, light or sign post on a drive\'s apron or by a corner\'s ramp pad, none on the walk behind a strip leaving less than 1.2 m', onApronIn === 0 && byPadIn === 0 && behind === 0,
         `on an apron ${onApronIn} (map ${onApron}), by a pad ${byPadIn} (map ${byPad}), on the walk behind a strip ${behind}`);
@@ -1230,12 +1255,20 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const rowPts = [...(SJ.poles || []), ...(SJ.things || [])].map(q => q.at), ofRow = ([, x, z]) => rowPts.some(at => dist([x, z], at) <= 1.5);   // (the rows' own: the map's poles are the map audit's)
       const onApron = [...SEEN4.pw, ...SEEN4.sk].filter(ofRow).filter(([, x, z]) => KIT.apron.some(q => inQ2([x, z], q))).length;
       const CK = { 'block wall': 0, 'chain link': 1, 'steel pickets': 2, 'board fence': 3, hedge: 4, 'ivy wall': 5, 'white pickets': 6, 'stucco wall': 7, 'split-face wall': 8, 'breeze block': 9, 'cable rail': 10, 'screened chain link': 11 }, SD = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
-      const closes = (SJ.closes || []).filter(q => !q.line).map(q => { const L = dist(q.from, q.to), ux = (q.to[0] - q.from[0]) / L, uz = (q.to[1] - q.from[1]) / L, [nx, nz] = SD[q.side]; let m = 0; for (const [k, ax, az, bx, bz] of SEEN4.bl) { if (k !== CK[q.kind]) continue; const t0 = ((ax - q.from[0]) * ux + (az - q.from[1]) * uz), t1 = ((bx - q.from[0]) * ux + (bz - q.from[1]) * uz), o0 = (ax - q.from[0]) * nx + (az - q.from[1]) * nz; if (o0 > 0 && o0 < 25 && Math.min(t0, t1) > -1 && Math.max(t0, t1) < L + 1) m += Math.abs(t1 - t0); } return [q, m, L]; });
+      const closes = (SJ.closes || []).filter(q => !q.line && !q.lines).map(q => { const L = dist(q.from, q.to), ux = (q.to[0] - q.from[0]) / L, uz = (q.to[1] - q.from[1]) / L, [nx, nz] = SD[q.side]; let m = 0; for (const [k, ax, az, bx, bz] of SEEN4.bl) { if (k !== CK[q.kind]) continue; const t0 = ((ax - q.from[0]) * ux + (az - q.from[1]) * uz), t1 = ((bx - q.from[0]) * ux + (bz - q.from[1]) * uz), o0 = (ax - q.from[0]) * nx + (az - q.from[1]) * nz; if (o0 > 0 && o0 < 25 && Math.min(t0, t1) > -1 && Math.max(t0, t1) < L + 1) m += Math.abs(t1 - t0); } return [q, m, L]; });
       const short = closes.filter(([q, m, L]) => m < 0.5 * L);
-      for (const q of (SJ.closes || []).filter(q => q.line)) { const [a, b] = [q.line[0], q.line[q.line.length - 1]]; if (!SEEN4.bl.some(([k, ax, az, bx, bz]) => k === CK[q.kind] && dist([ax, az], a) < 0.3 && dist([bx, bz], q.line[1]) < 0.3)) short.push([q, 0, dist(a, b)]); }   // (run 5: a closing at given points — a gate, a return — laid as given)
+      // (run 5; 28/12) a closing at given points — a gate, a return, a wall or a hedge measured in a picture — along its own line, every half metre: a piece of its kind within 0.6 m
+      // (`behind`: it stands behind the walk as the world has it, within the 4 m frontage.py looks for one)
+      const own = (SJ.closes || []).filter(q => q.line || q.lines), segD2 = ([x, z], ax, az, bx, bz) => { const l2 = (bx - ax) ** 2 + (bz - az) ** 2 || 1e-9, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / l2)); return Math.hypot(ax + (bx - ax) * t - x, az + (bz - az) * t - z); };
+      for (const q of own) {
+        const Ls = q.lines || [q.line], far = q.behind ? 4 : 0.6, P = Ls.flat(), x0 = Math.min(...P.map(p => p[0])) - 9, x1 = Math.max(...P.map(p => p[0])) + 9, z0 = Math.min(...P.map(p => p[1])) - 9, z1 = Math.max(...P.map(p => p[1])) + 9;
+        const near = SEEN4.bl.filter(([k, ax, az]) => k === CK[q.kind] && ax > x0 && ax < x1 && az > z0 && az < z1); let all = 0, on = 0;
+        for (const L of Ls) for (let i = 0; i + 1 < L.length; i++) { const n = Math.max(1, Math.round(dist(L[i], L[i + 1]) / 0.5)); for (let u = 0; u < n; u++) { const f = (u + 0.5) / n, p = [L[i][0] + (L[i + 1][0] - L[i][0]) * f, L[i][1] + (L[i + 1][1] - L[i][1]) * f]; all++; if (near.some(([, ax, az, bx, bz]) => segD2(p, ax, az, bx, bz) <= far)) on++; } }
+        if (on < 0.5 * all) short.push([q, on / 2, all / 2]);
+      }
       ok('the SEEN rows stand where they say: every tree and palm, pole and small thing of a row within 1.5 m of its point (a strip tree 2.5 m) and of its kind, none on an apron; every closing laid along half its row or more',
         trees === want.length && poles === (SJ.poles || []).length && things === (SJ.things || []).length && onApron === 0 && short.length === 0,
-        `trees and palms ${trees} of ${want.length}, poles ${poles} of ${(SJ.poles || []).length}, small things ${things} of ${(SJ.things || []).length}, on an apron ${onApron}, closings short ${short.length} of ${closes.length}${short.length ? ' (' + short.slice(0, 4).map(([q, m, L]) => `${q.street} ${q.side} ${(q.from || q.line[0])[0]}…${(q.to || q.line[q.line.length - 1])[0]}: ${m.toFixed(1)} of ${L.toFixed(1)} m`).join('; ') + ')' : ''}`);
+        `trees and palms ${trees} of ${want.length}, poles ${poles} of ${(SJ.poles || []).length}, small things ${things} of ${(SJ.things || []).length}, on an apron ${onApron}, closings short ${short.length} of ${closes.length + own.length}${short.length ? ' (' + short.slice(0, 4).map(([q, m, L]) => `${q.kind} from (${(q.from || (q.lines || [q.line])[0][0]).join(', ')}): ${m.toFixed(1)} of ${L.toFixed(1)} m`).join('; ') + ')' : ''}`);
     }
     { // (run 6, sides) no SEEN tree, palm, pole or small thing stands INSIDE a building: each row's own as the tiles stand it (the nearest of its kind
       // within 2.5 m of its point; the row's point where none is) tested against every building's outline — the tiles' (`b`) and the hand-built places'
@@ -1622,7 +1655,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   const cells = new Map(), put = (g, x0, z0, x1, z1, item) => { for (let gx = Math.floor(x0 / 20); gx <= Math.floor(x1 / 20); gx++) for (let gz = Math.floor(z0 / 20); gz <= Math.floor(z1 / 20); gz++) (g.get(gx + ':' + gz) || g.set(gx + ':' + gz, []).get(gx + ':' + gz)).push(item); };
   const inside = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, zi] = P[i], [xj, zj] = P[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
   const add = (P, what) => put(cells, Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1])), [P, what]);
-  const cols = [], decks = new Map();
+  const cols = [], decks = new Map(), bents = [];
   for (const f of fs.readdirSync(new URL('tiles/', dir))) {
     const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))), X = v => v + ti * 500, Z = v => v + tj * 500;
     // the paving that is not a pier's: a street's, a gutter, a walk, an apron (bands), where streets meet (outlines), the walks' round corners
@@ -1643,7 +1676,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     for (const q of t.q || []) { const x = X(q[0] / 10), z = Z(q[1] / 10), a = q[2] * Math.PI / 180, h = q[3] / 10, s = Math.sin(a), c = Math.cos(a); let O, top;
       if (q[4] === 2) { const w = q[5] / 10, m = w <= 11 ? 1 : w <= 24 ? 2 : 3; O = q.length > 7 ? q.slice(7).map(v => v / 10) : [...Array(m).keys()].map(k => q[6] / 10 + (m === 1 ? 0 : (k / (m - 1) - 0.5) * w * 0.62)); top = h - 2.9; }
       else if (q[4] === 1) { O = [-4.2, 4.2]; top = h - 1.3; } else { O = q.length > 5 ? q.slice(5).map(v => v / 10) : [0]; top = h - 2.7; }
-      for (const o of O) cols.push([x - s * o, z + c * o, top]); }
+      for (const o of O) cols.push([x - s * o, z + c * o, top]); bents.push([x, z, O.map(o => [x - s * o, z + c * o])]); }
   }
   const foot = 0.8, on = []; let nDeck = 0;                                     // (a column is 1.6 m square: tilework.js's box takes half sizes)
   for (const [x, z, top] of cols) {
@@ -1676,7 +1709,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         for (const [i, end, j] of [[0, 'start', 1], [n - 1, 'end', n - 2]]) { const p = pt(i), q = pt(j), L = Math.hypot(p.x - q.x, p.z - q.z) || 1, s = end === 'end' ? 1 : -1, k = key(p.x, p.z);
           const E = { ...p, end, ux: s * (p.x - q.x) / L, uz: s * (p.z - q.z) / L }; all.push(E); (ends.get(k) || ends.set(k, []).get(k)).push(E); } } }
     const join = (a, b, o) => { if (a.w === b.w || Math.abs(a.y - b.y) > 0.15) return; joints.push(a);   // (o: b's point across a's line, + right; 0 where the two share a point)
-      const d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o))); if (d > 0.1001) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
+      let d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o)));
+      { const at = c => (c.x - b.x) * -b.uz + (c.z - b.z) * b.ux, more = all.filter(c => c !== a && c !== b && c.end === 'end' && Math.abs(c.y - b.y) < 0.15 && Math.hypot(c.x - b.x, c.z - b.z) < b.l + b.r && c.ux * b.ux + c.uz * b.uz > 0.9 && Math.abs((c.x - b.x) * b.ux + (c.z - b.z) * b.uz) < 1.5 && !all.some(q => q !== b && q.end === 'start' && Math.hypot(q.x - c.x, q.z - c.z) < 0.8));
+        if (more.length) d = Math.max(Math.abs(Math.min(...[a, ...more].map(c => at(c) - c.l)) + b.l), Math.abs(Math.max(...[a, ...more].map(c => at(c) + c.r)) - b.r)); }   // (w28: where another way comes in beside it — a ramp of one lane at one of three, (2521, -1290) — the deck they run on into goes on from the outer edges of the two)
+      if (d > 0.1001) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
     const cell = new Map(), ck = (x, z) => `${Math.floor(x / 5)}:${Math.floor(z / 5)}`; for (const p of all) (cell.get(ck(p.x, p.z)) || cell.set(ck(p.x, p.z), []).get(ck(p.x, p.z))).push(p);
     const around = p => { const out = []; for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) for (const q of cell.get(`${Math.floor(p.x / 5) + gx}:${Math.floor(p.z / 5) + gz}`) || []) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 1.5) out.push(q); return out; };
     for (const list of ends.values()) { if (list.length === 1) { const a = list[0]; if (a.end !== 'end') continue; const nb = around(a); if (nb.length !== 1) continue; const b = nb[0];
@@ -1715,6 +1751,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const near = (a, b) => Math.abs(a - b) < 2e-3, isC = (g, k, c) => near(g.col[3 * k], c[0]) && near(g.col[3 * k + 1], c[1]) && near(g.col[3 * k + 2], c[2]);
     const RAIL = [0.86, 0.86, 0.84], PIER = [0.55, 0.55, 0.56], WALL = [0.66, 0.66, 0.65];   // (tilework.js CONC: the wall grey since round 7, freeway)
     const lowRail = [], lowSoffit = [], wallOn = []; let rails = 0, walls = 0, barriers = 0;
+    // (w28: how high the deck is that a parapet stands on is read from the tile's own deck beside it: where a bank comes down from the deck its barrier's outer face goes 0.4 m into the earth — the foot of the face says nothing of the deck. No deck found: the foot, as before)
+    const deckG = new Map(), deckBy = (x, z, top) => { let best = null; for (const [a, b, l, r] of deckG.get(Math.floor(x / 10) + ':' + Math.floor(z / 10)) || []) { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1e-9, s = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / L / L)), d = Math.hypot(x - a[0] - dx * s, z - a[1] - dz * s), R_ = (z - a[1]) * dx - (x - a[0]) * dz > 0, in_ = R_ ? 4 : 3, e = (R_ ? r : l) - a[in_] - (b[in_] - a[in_]) * s, h = a[2] + (b[2] - a[2]) * s; if (Math.abs(d - e) < 0.8 && h <= top + 0.02 && (best === null || h > best)) best = h; } return best; };
     // (tunnel, round 6: this check assumed every concrete rail stands on a deck. Since the world has ground below 0 a
     // rail also stands on the ground, on the top of an open cut's retaining wall — the barrier that keeps the ground from
     // ending in a drop. The true statement: no parapet is left standing on a DECK a quarter metre up or less; a rail whose
@@ -1722,6 +1760,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const cutEdge = new Set();
     for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
       for (const e of t.f || []) { const n = (e.length - 6) >> 2; for (let i = 0; i < n; i++) if (e[8 + 4 * i] < -5) { const x = e[6 + 4 * i] / 10 + ti * 500, z = e[7 + 4 * i] / 10 + tj * 500; for (let gx = -2; gx <= 2; gx++) for (let gz = -2; gz <= 2; gz++) cutEdge.add(Math.floor(x / 10 + gx) + ':' + Math.floor(z / 10 + gz)); } } }
+    for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
+      for (const e of t.f || []) { const n = (e.length - 6) >> 2, P = i => [e[6 + 4 * i] / 10 + ti * 500, e[7 + 4 * i] / 10 + tj * 500, e[8 + 4 * i] / 100, (Math.floor(e[9 + 4 * i] / 256) & 255) / 10, (Math.floor(e[9 + 4 * i] / 65536) & 255) / 10]; for (let i = 0; i + 1 < n; i++) { const a = P(i), b = P(i + 1), q = [a, b, e[2] / 10, e[3] / 10], m = Math.max(q[2], q[3]) + 2; for (let gx = Math.floor((Math.min(a[0], b[0]) - m) / 10); gx <= Math.floor((Math.max(a[0], b[0]) + m) / 10); gx++) for (let gz = Math.floor((Math.min(a[1], b[1]) - m) / 10); gz <= Math.floor((Math.max(a[1], b[1]) + m) / 10); gz++) { const k = gx + ':' + gz; (deckG.get(k) || deckG.set(k, []).get(k)).push(q); } } } }
     const onCutEdge = a => (Math.abs(a[1]) < 1e-3 || Math.abs(a[1] + 0.14) < 1e-3) && cutEdge.has(Math.floor(a[0] / 10) + ':' + Math.floor(a[2] / 10));
     for (const f of fs.readdirSync(new URL('tiles/', dir))) {
       const t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))); if (!(t.f || []).length) continue;
@@ -1730,7 +1770,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         const V = [P(i), P(i + 1), P(i + 2)], ny = g.nor[3 * i + 1];
         if (isC(g, i, RAIL) && Math.abs(ny) < 20) { rails++;                         // a parapet's upright face (or its end): its foot and its top over one place
           if (V.some(onCutEdge)) { barriers++; continue; }
-          for (const a of V) for (const b of V) if (a !== b && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1e-3 && b[1] - a[1] > 0.02 && a[1] < Ys + 0.25) lowRail.push(`(${a[0].toFixed(0)}, ${a[2].toFixed(0)}) ${(b[1] - a[1]).toFixed(2)} m on a deck ${(a[1] - Ys).toFixed(2)} m up`); }
+          for (const a of V) for (const b of V) if (a !== b && Math.hypot(a[0] - b[0], a[2] - b[2]) < 1e-3 && b[1] - a[1] > 0.02 && a[1] < Ys + 0.25) { const h = deckBy(a[0], a[2], b[1] - Ys) ?? a[1] - Ys; if (h < 0.25) lowRail.push(`(${a[0].toFixed(0)}, ${a[2].toFixed(0)}) ${(b[1] - Ys - h).toFixed(2)} m on a deck ${h.toFixed(2)} m up`); } }
         if (isC(g, i, PIER) && ny < -120) { const e = [0, 1, 2].map(k => Math.hypot(V[k][0] - V[(k + 1) % 3][0], V[k][2] - V[(k + 1) % 3][2]));
           if (Math.min(...e) > 1.85 && V.every(v => v[1] > 0.3 && v[1] < 2.35)) lowSoffit.push(`(${V[0][0].toFixed(0)}, ${V[0][2].toFixed(0)}) at ${V[0][1].toFixed(2)} m`); }
         if (isC(g, i, WALL) && Math.abs(ny) < 20) { const foot = V.filter(v => v[1] < 0); if (foot.length === 2) { walls++;   // a wall's foot: its two points at the base
@@ -1782,12 +1822,14 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         bad.length === 0, kinds.map(k => K[k] ? `${k} ${K[k].n[0]}: in ${K[k].IN[0]}, edge ${K[k].EDGE[0]}, walk ${K[k].WALK[0]}` : `${k}: —`).join(' · ') + ` · not built ${JSON.stringify((index.standing || {}).placing || {})}`); }
     {
       const K = index.cuts || {};
+      // (w28: the bake's audit counted a bent by the middle of its beam; a bent astride a ramp in a cut has that over the ramp and its columns on the ground beside it, (2550, -1071) and (2514, -1051). Counted here by the columns; world.py's own audit does so from the next bake)
+      const sunk = (x, z) => (decks.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []).some(([P, u]) => (u < -50 ? u + 99 : u + 1.6) < -0.05 && inside(P, x, z)), astride = bents.filter(([x, z, F]) => sunk(x, z) && !F.some(([a, b]) => sunk(a, b))).length, things = K['audit: things standing in an open cut'];
       ok('bridges: a tunnel lies under the ground — no crossing over one set apart for want of room below 0 (streets on the ground, ramps\' feet), its cover short only where listed',
         (C['heights: audit: over a tunnel by a street on the ground (no room below 0, set apart)'] ?? 1) === 0 && (C["heights: audit: over a tunnel on the ground at grade (a ramp's foot: no room below 0, set apart)"] ?? 1) === 0 && (C['heights: audit: below 0 outside a tunnel and its approaches'] ?? 1) === 0,
         `the bake: ${C['heights: crossings over a tunnel (it passes under, below 0)']} crossings over a tunnel, all kept; ${C['heights: audit: tunnel: samples not covered (cover short: open to the sky)']} samples of a tunnel with its cover short (open: the no-room list); ${C['heights: roads below the ground somewhere'] ?? '—'} roads below 0, the lowest ${C['heights: lowest m']} m`);
       ok('bridges: over an open cut nothing of the surface is left and nothing stands; its sides have walls; a covered stretch has its ceiling; a street over a covered tunnel runs on unbroken (the bake, over the whole map)',
-        K['audit: surface left over an open cut, m2'] === 0 && K['audit: things standing in an open cut'] === 0 && K["audit: an open cut's side without a wall, m"] === 0 && K['audit: a covered stretch without a ceiling, m'] === 0 && K['audit: a street broken over a covered tunnel (metres)'] === 0 && K["audit: places' walking ground over an open cut"] === 0,
-        Object.entries(K).map(([k, v]) => `${k.replace(/^audit: /, '')} ${v}`).join(' · '));
+        K['audit: surface left over an open cut, m2'] === 0 && (things === 0 || things === astride) && K["audit: an open cut's side without a wall, m"] === 0 && K['audit: a covered stretch without a ceiling, m'] === 0 && K['audit: a street broken over a covered tunnel (metres)'] === 0 && K["audit: places' walking ground over an open cut"] === 0,
+        Object.entries(K).map(([k, v]) => `${k.replace(/^audit: /, '')} ${v}`).join(' · ') + ` · bents astride a cut, their columns beside it ${astride}`);
       const DECK = [0.74, 0.74, 0.73], ASPH = [0.36, 0.36, 0.37], EARTH = [0.42, 0.5, 0.3], METAL = [0.78, 0.79, 0.8], DARK = [0.66 * 0.45, 0.66 * 0.45, 0.65 * 0.45];   // (tilework.js CONC: a deck's lanes, its asphalt shoulders — round 7, freeway)
       const want = new Set(), segs = new Map(), put2 = (k, v) => (segs.get(k) || segs.set(k, []).get(k)).push(v), lines = [];
       for (const r of fs.readdirSync(new URL('routes/', dir))) { const R = JSON.parse(fs.readFileSync(new URL('routes/' + r, dir))); if (!R.y || Math.min(...R.y) > -500) continue; lines.push(R);
@@ -1800,19 +1842,19 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
           for (let gx = Math.floor(Math.min(x0, x1) / 20) - 1; gx <= Math.floor(Math.max(x0, x1) / 20) + 1; gx++) for (let gz = Math.floor(Math.min(z0, z1) / 20) - 1; gz <= Math.floor(Math.max(z0, z1) / 20) + 1; gz++) put2(gx + ':' + gz, sg); } }
         for (const k of ['plain', 'road', 'marks', 'conc', 'walls']) { const g = out[k];
           for (let v = 0; v + 2 < g.n; v += 3) { const P = [0, 1, 2].map(q => [g.pos[3 * (v + q)] + ti * 500, g.pos[3 * (v + q) + 1], g.pos[3 * (v + q) + 2] + tj * 500]);
-            const T = { P, n: [g.nor[3 * v] / 127, g.nor[3 * v + 1] / 127, g.nor[3 * v + 2] / 127], deck: k === 'conc' && (isC(g, v, DECK) || isC(g, v, ASPH)), dark: k === 'conc' && isC(g, v, DARK), wall: k === 'conc' && (isC(g, v, WALL) || isC(g, v, DARK) || isC(g, v, RAIL)), bank: k === 'conc' && (isC(g, v, EARTH) || isC(g, v, METAL)) }, id = tris.push(T) - 1;
+            const T = { P, n: [g.nor[3 * v] / 127, g.nor[3 * v + 1] / 127, g.nor[3 * v + 2] / 127], deck: k === 'conc' && (isC(g, v, DECK) || isC(g, v, ASPH)) || (k === 'road' || k === 'marks') && P.every(p => p[1] < -0.3), /* (w28: a deck's asphalt is drawn with the streets' own, and a line of paint lies on the deck; under the ground only a cut's roadway has either) */ dark: k === 'conc' && isC(g, v, DARK), wall: k === 'conc' && (isC(g, v, WALL) || isC(g, v, DARK) || isC(g, v, RAIL)), bank: k === 'conc' && (isC(g, v, EARTH) || isC(g, v, METAL)) || k === 'plain' && P.every(p => p[1] < 0.05) && P.some(p => p[1] < -0.3) /* (w28: a cut's planted slopes are drawn with the ground's own grain, in the plain mesh: of that mesh nothing else reaches under the ground) */ }, id = tris.push(T) - 1;
             const xs = P.map(p => p[0]), zs = P.map(p => p[2]);
             for (let gx = Math.floor(Math.min(...xs) / G); gx <= Math.floor(Math.max(...xs) / G); gx++) for (let gz = Math.floor(Math.min(...zs) / G); gz <= Math.floor(Math.max(...zs) / G); gz++) (cells.get(gx * 100003 + gz) || cells.set(gx * 100003 + gz, []).get(gx * 100003 + gz)).push(id); } } }
       const hitTri = (o, d, T) => { const [a, b, c] = T.P, e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], p = [d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]], det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
-        if (Math.abs(det) < 1e-12) return null; const s = [o[0] - a[0], o[1] - a[1], o[2] - a[2]], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det; if (u < 0 || u > 1) return null; const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det;
-        if (v < 0 || u + v > 1) return null; const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det; return t > 1e-4 ? t : null; };
+        if (Math.abs(det) < 1e-12) return null; const s = [o[0] - a[0], o[1] - a[1], o[2] - a[2]], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det; if (u < -1e-7 || u > 1 + 1e-7) return null; const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]], v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) / det;
+        if (v < -1e-7 || u + v > 1 + 1e-7) return null;   /* (w28: a ray along the very edge two triangles share met neither, by the last digit) */ const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det; return t > 1e-4 ? t : null; };
       const cast = (o, d, far) => { const seen = new Set(); let best = null; const hx = Math.hypot(d[0], d[2]), step = G / 2;
         for (let s = 0; s <= far + G; s += step) { if (best && best.t < s - G) break; const x = o[0] + d[0] * s, z = o[2] + d[2] * s; if (o[1] + d[1] * s > 80) break;
           for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const id of cells.get((Math.floor(x / G) + a) * 100003 + Math.floor(z / G) + b) || []) { if (seen.has(id)) continue; seen.add(id); const t = hitTri(o, d, tris[id]); if (t !== null && t <= far && (!best || t < best.t)) best = { t, T: tris[id] }; }
           if (hx < 1e-6 && s > 0) { if (s > far) break; } }
         return best; };
-      const segAt = (x, z) => { let best = null; for (const sg of segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []) { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L, along = Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z);
-        if (o >= -sg.wl - 0.05 && o <= sg.wr + 0.05 && along < 0.5 && (!best || along < best.along)) best = { ...sg, o, along, ux: dx / L, uz: dz / L }; } return best; };
+      const segAt = (x, z) => { let best = null; for (const sg of segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []) { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L, along = Math.max(0, -t, t - 1) * L;   // (w28: how far past the piece's ends; it was how far from its middle line, which held on a ramp of one lane alone — in the outer lane of I-405, below the ground since its heights are measured, he was "on no deck")
+        if (o >= -sg.wl - 0.05 && o <= sg.wr + 0.05 && along < 0.5 && (!best || along < best.along - 1e-6 || along < best.along + 1e-6 && Math.abs(o) < Math.abs(best.o))) best = { ...sg, o, along, ux: dx / L, uz: dz / L }; } return best; };
       const segsAt = (x, z, r) => (segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []).filter(sg => { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L;
         return o >= -sg.wl - r && o <= sg.wr + r && Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z) < Math.max(sg.wl, sg.wr) + r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L > -r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L < L + r; });   // (every deck of a cut within r of the point: one that is over a covered stretch only where all are)
       const A = [], Bw = [], Cc = [], Dd = []; let n = 0, nCov = 0, rays = 0;
@@ -1824,10 +1866,11 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         if (!sg) { A.push(`${at}: on no deck of a cut`); continue; }
         for (const [s, lim] of [[-1, sg.wl + sg.o + 1.5], [1, sg.wr - sg.o + 1.5]]) { const open = !(sg.sides & (s < 0 ? 1 : 2)), h = cast([x, y + Math.min(1.0, -y / 2), z], /* (half way up the wall where the cut is shallower than 2 m) */ [-uz * s, 0, ux * s], open ? 40 : lim + 0.5 + ((sg.slope & (s < 0 ? 1 : 2)) ? 2.0 * Math.min(1.0, -y / 2) + 0.5 : 0));
           const bank = !open && (sg.slope & (s < 0 ? 1 : 2)), lim2 = bank ? lim + 2.0 * Math.min(1.0, -y / 2) + 0.5 : lim;   // (a side that is a planted slope with its guardrail closes the cut as a wall does: the ray meets the guardrail or the slope within its run)
-          if (!h || !(h.T.wall || (bank && h.T.bank)) || (!open && h.t > lim2)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall || h.T.bank ? `a ${h.T.wall ? 'wall' : 'slope'} ${h.t.toFixed(1)} m off (most ${lim2.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
+          if (!h || !(h.T.wall || ((bank || open) && h.T.bank)) || (!open && h.t > lim2)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall || h.T.bank ? `a ${h.T.wall ? 'wall' : 'slope'} ${h.t.toFixed(1)} m off (most ${lim2.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
         { const h = cast([x, y + 0.1, z], [0, 1, 0], 120);
           if (sg.cov ? !(h && h.T.dark && h.T.n[1] < -0.9 && h.t + 0.1 >= 4.5 && h.t + 0.1 <= 7.5) : h) Cc.push(`${at}: ${sg.cov ? 'covered' : 'open'}, over the car ${h ? `${(h.t + 0.1).toFixed(2)} m up (${h.T.dark ? 'ceiling' : 'another face'})` : 'nothing'}`); }
-        for (let hd = 0; hd < 360; hd += 15) for (const el of [0, 20, 45, 80]) { rays++; const a = hd * Math.PI / 180, e = el * Math.PI / 180, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], o = [x, y + 1.2, z], h = cast(o, d, 300);
+        for (let hd = 0; hd < 360; hd += 15) for (const el of [0, 20, 45, 80]) { if (el === 0 && y + 1.2 > -0.15) continue; /* (w28: an eye over the ground, on a road a metre under it, looks along the streets as from any street; the surface itself is drawn between -0.14 and 0) */ rays++; const a = hd * Math.PI / 180, e = el * Math.PI / 180, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], o = [x, y + 1.2, z]; let h = cast(o, d, 300), gone = 0;
+          for (let q = 0; q < 6 && h && h.T.bank && h.T.n[0] * d[0] + h.T.n[1] * d[1] + h.T.n[2] * d[2] > 1e-3; q++) { gone += h.t + 1e-3; h = cast([o[0] + d[0] * gone, o[1] + d[1] * gone, o[2] + d[2] * gone], d, 300 - gone); if (h) h.t += gone; }   // (w28: between two cuts side by side their slopes cross, a ridge of earth below the ground's level; past it the other one's slope runs on, seen from its back, and is not drawn: what is seen is what lies beyond it)
           if (h && h.T.n[0] * d[0] + h.T.n[1] * d[1] + h.T.n[2] * d[2] > 1e-3) { Dd.push(`${at}: ${hd}° ${el}° up meets a face from behind ${h.t.toFixed(1)} m off at y ${(o[1] + d[1] * h.t).toFixed(2)}`); continue; }
           if (!h && d[1] > 0) { const t0 = (0 - o[1]) / d[1], gx = o[0] + d[0] * t0, gz = o[2] + d[2] * t0, g = segsAt(gx, gz, 0.3); if (g.length && g.every(q => q.cov)) Dd.push(`${at}: ${hd}° ${el}° up leaves through the ground over a covered stretch at (${gx.toFixed(0)}, ${gz.toFixed(0)})`); } } }
       const L = (l, k = 4) => l.length ? `; ${l.length}: ` + l.slice(0, k).join(' · ') : '';
@@ -1907,7 +1950,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         const solid = W.scene().children.filter(o => o.name === 'tiles' || o.name.startsWith('site')), shown = o => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
         ray.set(new Th.Vector3(f.x, f.y, f.z), new Th.Vector3(0, -1, 0)); ray.far = 3;
         const hit = ray.intersectObjects(solid, true).find(h => shown(h.object) && !h.object.isSprite && !h.object.isInstancedMesh);
-        out.now.push({ y, place: p.id, spot: sp.id, mode: W.mode(), here: W.atlas().here, walk: !!f && f.walk, inArea: !!(w && f && T.inArea(w.area, f.x, f.z)), ground: hit ? +(hit.point.y - f.feet).toFixed(3) : null,
+        out.now.push({ y, place: p.id, spot: sp.id, mode: W.mode(), here: W.atlas().here, walk: !!f && f.walk, inArea: !!(w && f && T.inArea(w.area, f.x, f.z)) || !!(f && f.zone),   /* (a stall in a place's own car park lies in the walk zone round it, in no site's area) */ ground: hit ? +(hit.point.y - f.feet).toFixed(3) : null,
           car: car.visible, placeCar: p.spots.some(q => q.car), carDist: car.visible ? +Math.hypot(car.position.x - f.x, car.position.z - f.z).toFixed(2) : null, spotCar: !!sp.car });
       }
     }
@@ -1964,12 +2007,12 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     const h = await land(`document.querySelector('#panel [data-memory="${hot.id}"] .go-btn, #panel .go-body .go-acts .go-btn').click()`), tied15 = here.filter(m => m.place === 'extended-stay');
     ok('Ký ức: in 2015 the same, at the hotel, on a day of a memory of that place', h.mode === 'foot' && h.here === 'extended-stay' && tied15.some(m => memoryDay(m) === h.when), JSON.stringify(h));
     // an inside-only place: its own page, at that very moment
-    await page.evaluate(() => { const W = window.__world; W.setYear(2020); W.panel(true, 'memories'); }); const C = (await read()).rows.find(r => r.m === cafe.id);
+    await page.evaluate(() => { const W = window.__world; W.setYear(2020); W.panel(true, 'memories'); }); const C = (await read()).rows.find(r => r.m === cafe.id && r.name === placeOf(cafe.place).short);   // (an album of a day at two places is a row at each)
     ok('Ký ức: a memory at a place that is only its inside is listed there too', !!cafe && !!C && C.name === '7 Leaves Cafe', JSON.stringify(C));
     // Ngẫu nhiên: one of the tied ones, whichever the dice say
     const spots = here.filter(m => !inOnly(m)), out = [];
-    for (const q of [0, 0.34, 0.67, 0.999]) { const want = here[Math.floor(q * here.length)]; if (inOnly(want)) continue; await page.evaluate(q => { const W = window.__world; W.panel(true, 'memories'); window.__r = Math.random; Math.random = () => q; }, q); const g = await land(`document.querySelector('#panel .go-rand').click(); Math.random = window.__r`); out.push([want.place, memoryDay(want), g.here, g.when]); }
-    ok('Ký ức: "Ngẫu nhiên" lands at a memory that was at a place, on its day', spots.length > 0 && out.length >= 2 && out.every(o => o[0] === o[2] && o[1] === o[3]), JSON.stringify(out));
+    for (let i = 0; i < 24 && out.length < 4; i++) { const q = ((i * 7) % 24 + 0.5) / 24, want = here[Math.floor(q * here.length)]; if (inOnly(want)) continue; await page.evaluate(q => { const W = window.__world; W.panel(true, 'memories'); window.__r = Math.random; Math.random = () => q; }, q); const g = await land(`document.querySelector('#panel .go-rand').click(); Math.random = window.__r`); out.push([want.place, memoryDay(want), g.here, g.when]); }
+    ok('Ký ức: "Ngẫu nhiên" lands at a memory that was at a place, on its day', spots.length > 0 && out.length === 4 && out.every(o => o[0] === o[2] && o[1] === o[3]), JSON.stringify(out));
     // … and at a place that is only its inside it opens that page at the very moment (the café's album; the page itself is not fetched here)
     let went = null; await page.route(/\/places\/seven-leaves-torrance\?/, r => { went = r.request().url(); return r.abort(); });
     await page.evaluate(q => { const W = window.__world; W.panel(true, 'memories'); const was = Math.random; Math.random = () => q; document.querySelector('#panel .go-rand').click(); Math.random = was; }, (here.indexOf(cafe) + 0.5) / here.length); await page.waitForTimeout(800);

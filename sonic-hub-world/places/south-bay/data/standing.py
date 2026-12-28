@@ -305,10 +305,10 @@ def place(G, lights, signs, poles, A, upoles=()):
         lo0 = (x0 - M[0]) * u[0] + (z0 - M[1]) * u[1]                     # (the old rule's place: how far past the limit line its heads hung)
         if not (NEAR_MIN <= lo0 <= FAR_MAX): A['standing: signal heads out of reach of their limit line, by the old rule (40–180 ft past it)'] += 1
         mr = (M[0] - P[0]) * rt[0] + (M[1] - P[1]) * rt[1]
-        def find(along, lo_min, lo_max):
-            """the legal place on the approach's right, lo_min…lo_max past its limit line, nearest the point `along` past it
-            and 2 m right of its lanes → (distance, x, z, how far right of the approach's line) or None"""
-            x0, z0 = M[0] + u[0] * along + rt[0] * (lat[1] - mr + 2.0), M[1] + u[1] * along + rt[1] * (lat[1] - mr + 2.0)
+        def find(along, lo_min, lo_max, left=False):
+            """the legal place on the approach's right (left: on its left), lo_min…lo_max past its limit line, nearest the point `along` past it
+            and 2 m right (left) of its lanes → (distance, x, z, how far right of the approach's line) or None"""
+            aside = lat[0] - mr - 2.0 if left else lat[1] - mr + 2.0; x0, z0 = M[0] + u[0] * along + rt[0] * aside, M[1] + u[1] * along + rt[1] * aside
             best = None
             for dk, K, B in G.kerbs_near(x0, z0, POLE_REACH):
                 L = K.length; k = 0.0
@@ -321,13 +321,13 @@ def place(G, lights, signs, poles, A, upoles=()):
                     for o in offs:
                         px, pz = Kp.x + m[0] * o, Kp.y + m[1] * o
                         la = (px - P[0]) * rt[0] + (pz - P[1]) * rt[1]; lo = (px - M[0]) * u[0] + (pz - M[1]) * u[1]
-                        if la < lat[1] + 0.3 or not (lo_min <= lo <= lo_max): continue
+                        if (la > lat[0] - 0.3 if left else la < lat[1] + 0.3) or not (lo_min <= lo <= lo_max): continue
                         e = math.hypot(px - x0, pz - z0)
                         if best is not None and e >= best[0]: break
                         if G.legal(px, pz, POLE_R, POLE_H, q=Q + 0.06) is None: best = (e, px, pz, la); break   # (w25: a lot's lane is written to the decimetre, its width too)
             return best
-        def put(best, blade=True):
-            _, px, pz, la = best; arm = max(2.0, min(15.0, la - (lat[0] + 1.8)))
+        def put(best, blade=True, left=False):
+            _, px, pz, la = best; arm = -max(2.0, min(15.0, lat[0] + 1.8 - la)) if left else max(2.0, min(15.0, la - (lat[0] + 1.8)))   # (on the left its arm reaches to that traffic's right: below nought)
             out.append(('s', px, pz, [int(round(a)), int(round(arm * 10)), grp, sig] + ([blade_name(info['cross'])] if blade and info.get('cross') else []), ()))
         # the far side: past the crossing as the old rule had it, but no further than the faces may hang (4D.14)
         best = find(max(NEAR_MIN + 1.0, min(FAR_MAX - 2.0, lo0)), NEAR_MIN, FAR_MAX)
@@ -337,6 +337,9 @@ def place(G, lights, signs, poles, A, upoles=()):
         far = find(max(NEAR_MIN + 1.0, min(FAR_WIDE - 2.0, lo0)), NEAR_MIN, FAR_WIDE); near = find(NEAR_SIDE[1] - 2.0, *NEAR_SIDE)
         if far is not None and near is not None:
             put(far); put(near, False); A['standing: signal poles'] += 2; A['standing: signal approaches wider than 180 ft: far pole and a near-side face'] += 1; continue
+        # (w28) no place on the right: the far-left corner, or the median's nose, its arm the other way (GUESSED: where the poles of such a crossing stand nobody saw; the traffic must have a light before it)
+        best = find(max(NEAR_MIN + 1.0, min(FAR_MAX - 2.0, lo0)), NEAR_MIN, FAR_MAX, left=True)
+        if best is not None: put(best, left=True); A['standing: signal poles'] += 1; A['standing: signal poles on the far left (no legal place on the right)'] += 1; continue
         A['standing: signal poles not built (no legal place on the far right within %.0f m)' % POLE_REACH] += 1; NOT_BUILT.append(['signal pole', round(x0, 1), round(z0, 1), 'far' if far is None else 'near side'])
     return out
 
