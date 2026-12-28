@@ -36,6 +36,10 @@ export function makeBuilder() {
   const DASH = { 2: [3.66, 10.97], 3: [0.6, 0.6], 7: [0.6, 0.6], 4: [3.66, 10.97], 5: [2.13, 5.18], 6: [2.13, 5.18] };
   const PAINT = { white: hex('#e8e6dd'), pad: hex('#d8b23a'), yellow: hex('#d9a92b') };
   const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.62, 0.62, 0.63], pier: [0.55, 0.55, 0.56], fwy: [0.74, 0.74, 0.73], asph: [0.36, 0.36, 0.37], median: [0.84, 0.84, 0.82], earth: [0.42, 0.5, 0.3], metal: [0.78, 0.79, 0.8], rail: [0.86, 0.86, 0.84], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.45, 0.66 * 0.45, 0.65 * 0.45] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
+  const FWYLANE = Object.assign([0.9, 0.9, 0.9], { road: true }), GORE = [[1.18, 1.18, 1.17], [1.6, 1.59, 1.56]];   // (w41: a lane of asphalt beside the freeway's concrete, 0.45 as light as it in the aerial picture; a gore's paving, 0.60 where it is painted and 0.82 beyond)
+  /* (w41) how light a deck is, off the aerial picture (data/tones.py `tn.f`: hundredths of clean concrete): what is of asphalt as the streets' is (1.96 times its share), what is of concrete three quarters of a walk's
+     (between what the picture says, that a freeway's is the lighter of the two, and his own of 25/4/2021 on the 110, IMG_7081: its concrete 0.42 as light as its white lines) */
+  const ofAsphalt = v => Object.assign([v * 0.0196, v * 0.0196, v * 0.0195], { road: true }), ofConcrete = v => [v * 0.0075, v * 0.0075, v * 0.0074];
   const FWYASPH = [[0.82, 0.82, 0.83], [0.72, 0.72, 0.73]];                           // (a freeway's asphalt and a ramp's: in the aerial picture and in Street View some 0.62 to 0.79 as light as the concrete beside it)
   const ROADDUST = [[1.18, 0.96, 0.72], [0.92, 0.82, 0.7]].map(c => Object.assign(c, { road: true })), CONCDUST = [[0.35, 0.28, 0.22], [0.55, 0.49, 0.43]];   // (earth and dry leaves on a ramp's shoulder, by its barrier and nearer its lane: on asphalt — a share of its tone — and on concrete)
   const CUSHLID = [0.2, 0.2, 0.2];
@@ -482,6 +486,7 @@ export function makeBuilder() {
        fill the retaining walls down to the ground. Heights are GUESSED (data/heights.py). */
     const noLanes = new Set(); { const q = t.fn || []; for (let k = 0; k + 1 < q.length; k += 2) noLanes.add(q[k] * 100000 + q[k + 1]); }   // (paint: segments whose lane lines lie on another road's lanes — a ramp's)
     const opening = new Set(); { const q = t.fo || []; for (let k = 0; k + 2 < q.length; k += 3) for (let i = q[k + 1]; i < q[k + 2]; i++) opening.add(q[k] * 100000 + i); }   // (where one goes in and out of a carpool lane: data/freeway.json `openings`)
+    const beside = new Map(); { const q = t.fd || []; for (let k = 0; k + 4 < q.length; k += 5) for (let i = q[k + 1]; i < q[k + 2]; i++) beside.set(q[k] * 100000 + i, [q[k + 3], q[k + 4]]); }   // (w41: the line beside a lane that joins, dotted, or that leaves, none: world.py `fd`)
     let fIndex = 0; const carpool = new Set(t.fh || []), noise = new Map(), steel = new Map();
     { const q = t.sw || []; for (let k = 0; k + 5 < q.length; k += 6) for (let i = q[k + 1]; i < q[k + 2]; i++) noise.set(q[k] * 100000 + i * 4 + q[k + 3], [q[k + 4] / 10, q[k + 5]]); }   // (data/roadside.py: a wall against the noise on a deck's barrier, by its deck, segment and side: how high over the road, which blocks; kind 3: no wall, the tube of an old bridge's rail)
     { const q = t.gr || []; for (let k = 0; k + 3 < q.length; k += 4) for (let i = q[k + 1]; i < q[k + 2]; i++) steel.set(q[k] * 100000 + i * 4 + (q[k + 3] & 3), q[k + 3] >> 2); }                                  // (… and where a bank has a guardrail of steel along its shoulder, not a barrier of concrete; its side + 4: nothing but a dike of asphalt)
@@ -490,7 +495,9 @@ export function makeBuilder() {
       if (n < 2) continue;
       const D = new Float32Array(n), C = new Uint8Array(n);                         // (below the ground: its height there, and whether it is covered — bit 24 —: a tunnel)
       for (let i = 0; i < n; i++) { D[i] = f[8 + 4 * i] / 100; C[i] = (f[9 + 4 * i] >> 24) & 3; }       // (bit 25: a portal at this point)
-      const SHOULDER = CONC.asph;   // (dark asphalt — CONC.asph, SEEN.md D, F — only once the two directions are kept apart: xsec.py ON (off as delivered, round 7 xsec); with the moves off the decks of two directions and of ramps overlapped, and a dark shoulder over another's lanes flickered in stripes (round 7, freeway, bake 9 pictures))
+      const tf = t.tn && t.tn.f, tq = k => (tf && tf[3 * fi_ + k]) || 0;                // (w41: how light its lanes, its right shoulder and its strip by the barrier are)
+      const LANE_ = tq(0) ? asphalt ? ofAsphalt(tq(0)) : ofConcrete(tq(0)) : asphalt ? CONC.asph : CONC.fwy, BARR = tq(2) ? ofAsphalt(tq(2)) : CONC.asph;
+      const SHOULDER = tq(1) ? tq(1) < (asphalt ? 95 : 80) ? ofAsphalt(tq(1)) : ofConcrete(tq(1)) : CONC.asph;   // (as light as 0.8 of clean concrete it is of concrete)   // (dark asphalt — CONC.asph, SEEN.md D, F — only once the two directions are kept apart: xsec.py ON (off as delivered, round 7 xsec); with the moves off the decks of two directions and of ramps overlapped, and a dark shoulder over another's lanes flickered in stripes (round 7, freeway, bake 9 pictures))
       const LL = new Float32Array(n), LR = new Float32Array(n), MED = new Uint8Array(n), NOE = new Uint8Array(n);   // (world.py, freeway: its lanes' edges drawn in where a lane tapers — bits 32–39, 40–47 —; bit 31: its left edge the middle of a paved median) (paint: bits 51, 52 — no edge line)
       for (let i = 0; i < n; i++) { const b = deckBits(f[9 + 4 * i]); LL[i] = b.ll; LR[i] = b.lr; MED[i] = b.med; NOE[i] = b.nol | (b.nor << 1); }
       const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
@@ -590,7 +597,7 @@ export function makeBuilder() {
             // another deck lies beside at its level — the shoulder takes the lanes' own colour: one surface, so what two decks
             // lay on one another there (two ramps that part or join, the paved wedge to the nose) is the same colour, not a dark
             // shoulder showing through the other's lanes in steps and stripes (the conductor's pictures of o6, S10, S07, S12)
-            const LANE = asphalt ? CONC.asph : CONC.fwy, SH = br || kind === 1 || (f[1] & 4) ? LANE : SHOULDER, shL = (NOE[i] & 1) || (NOE[j] & 1) ? LANE : SH, shR = (NOE[i] & 2) || (NOE[j] & 2) ? LANE : SH;   // (on a bridge, a ramp and a freeway so marked — f[1] bit 2 — the shoulders are the lanes' own concrete: data/freeway.json `shoulders_as_lanes`)
+            const LANE = LANE_, SH = (br || kind === 1 || (f[1] & 4)) && !tq(1) ? LANE : SHOULDER, shL = (NOE[i] & 1) || (NOE[j] & 1) ? LANE : SH, shR = (NOE[i] & 2) || (NOE[j] & 2) ? LANE : SH;   // (on a bridge, a ramp and a freeway so marked — f[1] bit 2 — the shoulders are the lanes' own concrete: data/freeway.json `shoulders_as_lanes`)
             if (f[1] & 8) {                                                              // (its shoulders lie under earth and dry leaves, thickest along the barrier: data/freeway.json `dirt`)
               const DUST = asphalt ? ROADDUST : CONCDUST, mid = (a, b) => a + (b - a) * 0.45;
               for (const [a0, a1, b0, b1, k] of [[-WL[i], -WL[j], li, lj, 0], [WR[i], WR[j], ri, rj, 1]]) {
@@ -598,8 +605,10 @@ export function makeBuilder() {
                 const m0 = mid(a0, b0), m1 = mid(a1, b1); if (k) { strip(m0, m1, a0, a1, DUST[0]); strip(b0, b1, m0, m1, DUST[1]); } else { strip(a0, a1, m0, m1, DUST[0]); strip(m0, m1, b0, b1, DUST[1]); } }
               strip(li, lj, ri, rj, LANE);
             } else if (f[1] & 16) {                                                      // (its first lane lies on the old median: asphalt from the barrier to 2.3 m past its yellow line, then the lanes' concrete, and past the last lane's line its gutter, 0.7 m, before the shoulder's asphalt — data/freeway.json `mainlines`)
-              const mi = Math.min(ri, li + 2.3), mj = Math.min(rj, lj + 2.3), gi = Math.min(WR[i], ri + (shR === SHOULDER ? 0.7 : 0)), gj = Math.min(WR[j], rj + (shR === SHOULDER ? 0.7 : 0));
-              strip(-WL[i], -WL[j], mi, mj, CONC.asph); strip(mi, mj, gi, gj, LANE); strip(gi, gj, WR[i], WR[j], shR);
+              const mi = Math.min(ri, li + 2.3), mj = Math.min(rj, lj + 2.3), gut = shR === SHOULDER && (shR === CONC.asph || shR.road) ? 0.7 : 0, gi = Math.min(WR[i], ri + gut), gj = Math.min(WR[j], rj + gut);
+              const last = f[1] & 32 ? -tw / 2 + (lanes - 1) * LW + 0.3 : 1e9;              // (w41: its last lane was added beside the concrete, of asphalt)
+              strip(-WL[i], -WL[j], mi, mj, BARR); if (last < 1e9) { strip(mi, mj, Math.min(last, ri), Math.min(last, rj), LANE); strip(Math.min(last, ri), Math.min(last, rj), ri, rj, FWYLANE); strip(ri, rj, WR[i], WR[j], shR === LANE ? FWYLANE : shR); }
+              else { strip(mi, mj, gi, gj, LANE); strip(gi, gj, WR[i], WR[j], shR); }
             } else { strip(-WL[i], -WL[j], li, lj, shL); strip(li, lj, ri, rj, LANE); strip(ri, rj, WR[i], WR[j], shR); }
           } else strip(-WL[i], -WL[j], WR[i], WR[j], CONC.fwy);
           // its lines: the left edge yellow, the right edge white, white 12 ft in every 48 between the lanes (a street's bridge: white edges only)
@@ -618,6 +627,7 @@ export function makeBuilder() {
             if (o < Math.max(el[0], el[1]) + 0.3 || o > Math.min(er[0], er[1]) - 0.3) continue;
             if (k === 1 && kind === 1 && carpool.has(fi_)) { line(o, 0.2, PAINT.white, S[i], S[j], o); continue; }   // (a ramp's carpool lane, past its meter: one solid line, 8 in — Street View 9/2022 on the ramp from Hawthorne Blvd to I-405 north)
             if (k === 1 && carpool.has(fi_) && !opening.has(fi_ * 100000 + i)) { line(o - 0.25, 0.3, PAINT.white, S[i], S[j], o - 0.25); line(o + 0.25, 0.3, PAINT.white, S[i], S[j], o + 0.25); continue; }   // (paint, D: the carpool lane's buffer, a double wide solid white line — data/paint.py)
+            const sp = beside.get(fi_ * 100000 + i); if (sp && sp[0] === k) { if (sp[1]) for (let c = Math.floor(S[i] / 4.57) * 4.57; c < S[j]; c += 4.57) { const a = Math.max(c, S[i]), b = Math.min(c + 0.91, S[j]); if (b > a + 0.05) line(o, 0.2, PAINT.white, a, b, o); } continue; }
             for (let c = Math.floor(S[i] / 14.63) * 14.63; c < S[j]; c += 14.63) { const a = Math.max(c, S[i]), b = Math.min(c + 3.66, S[j]); if (b > a + 0.05) line(o, k === 1 && carpool.has(fi_) ? 0.2 : 0.12, PAINT.white, a, b, o); }
           }
           // a paved median's concrete barrier (bit 31: this deck's left edge is its middle; each direction draws its own half,
@@ -787,11 +797,11 @@ export function makeBuilder() {
        lane edge x, z (dm), h (cm), ramp lane edge x, z, h)] — 1 cm under the decks' own surfaces, the shoulders' dark */
     for (const g of t.ga || []) {
       const n = g[0], P = (k, e) => [g[1 + 6 * k + 3 * e] / 10, g[3 + 6 * k + 3 * e] / 100 + Y.street + 0.012, g[2 + 6 * k + 3 * e] / 10];
-      const surf = g.length > 1 + 6 * n && (g[1 + 6 * n] & 1) ? CONC.asph : CONC.fwy;   // (xsec5: the flag after the rows — its ramp's surface, asphalt or concrete; tiles without it: concrete, as before)
+      const flag = g.length > 1 + 6 * n ? g[1 + 6 * n] : 0, painted = flag & 2 ? flag >> 4 : 0, surf = flag & 3 ? CONC.asph : CONC.fwy;   // (xsec5: the flag after the rows — its ramp's surface, asphalt or concrete; tiles without it: concrete, as before)
       let u = 0;
       for (let k = 0; k + 1 < n; k++) {                                              // (its joints go on from the main road's: across every 15 ft, along from its lane's edge — a point of the texture alone was the joint's own dark)
         const Q = [P(k, 0), P(k + 1, 0), P(k + 1, 1), P(k, 1)], w = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), u1 = u + w(Q[0], Q[1]) / 4.57;
-        if (surf === CONC.asph) quadX(road, ...Q, 0, 1, 0, FWYASPH[1], Q.flatMap(q => [(q[0] + ox) / 4, (q[2] + oz) / 4])); else quadX(conc, ...Q, 0, 1, 0, surf, [u, 0, u1, 0, u1, w(Q[1], Q[2]) / 3.66, u, w(Q[0], Q[3]) / 3.66]);
+        if (surf === CONC.asph && !(flag & 4 && k + 1 < painted)) quadX(road, ...Q, 0, 1, 0, flag & 2 ? GORE[k + 1 < painted ? 0 : 1] : FWYASPH[1], Q.flatMap(q => [(q[0] + ox) / 4, (q[2] + oz) / 4])); else quadX(conc, ...Q, 0, 1, 0, CONC.fwy, [u, 0, u1, 0, u1, w(Q[1], Q[2]) / 3.66, u, w(Q[0], Q[3]) / 3.66]);
         u = u1;
       }
     }
@@ -1819,7 +1829,7 @@ export function makeBuilder() {
        more to the point, so really somewhat more), over the last 50 m to a limit line half as much again; a collector's half of that, a freeway's concrete less; on a home street nothing shows. The lanes are those the other
        cars drive (data/traffic.py `tr`). A strip of `worn`: red its share, green where across it is (0 to 1), its uv the world's metres / 4 */
     for (const r of t.tr || []) {
-      const share = [0, 0.09, 0.17, 0.12, 0.10][r[1]]; if (!share) continue;
+      const share = r[1] === 4 && r[3] ? [0, 0.17, 0.25][r[3]] || 0.08 : [0, 0.09, 0.17, 0.12, 0.10][r[1]]; if (!share) continue;   // (w41: on a freeway most in the two lanes on the right, the trucks': I-405's profile in the aerial picture 0.05, 0.05, 0.20, 0.12 from the barrier out at 0.6 m a point; 0.26 to 0.38 in his picture of 25/4/2021 on the 110, IMG_7081)
       let k = 10 + 2 * r[9]; const up = r[k++], n = (r.length - k) / (up ? 3 : 2), P = []; let x = 0, y = 0, z = 0, l = 0;
       for (let q = 0; q < n; q++) { x += r[k++] / 100; z += r[k++] / 100; if (q) l += Math.hypot(x - P[q - 1][0], z - P[q - 1][2]); P.push([x, 0, z, l]); } if (up) for (let q = 0; q < n; q++) { y += r[k++] / 100; P[q][1] = y; }
       if (l < 6) continue; const wait = r[6] === 1 || r[6] === 2, at = [], over = [0, 4, ...(wait ? [l - 45, l - 22, l - 7] : []), l - 1.5, l].filter(v => v >= 0 && v <= l), S = [...new Set([...P.map(q => q[3]), ...over])].sort((a, b) => a - b);

@@ -86,6 +86,19 @@ def surfaces(tiles, raw=False):
     return out
 
 
+def apron_h(a, b, c, d, x, z):
+    """(w41) the height at (x, z) of a cell of a paved gore as the page draws it: the triangles a, b, c and a, c, d (its corners (x, z, h): the main road's edge at a row and at the next, the ramp's at the next and at this one). By
+    the middle line of the two rows alone — until 28/12 — a gore whose ramp runs a metre lower than its freeway was half a metre off at both its edges: rails stood along it and half of each chevron lay under it"""
+    best = None
+    for p, q, r in ((a, b, c), (a, c, d)):
+        det = (q[0] - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (q[1] - p[1])
+        if abs(det) < 1e-4: continue
+        u = ((x - p[0]) * (r[1] - p[1]) - (r[0] - p[0]) * (z - p[1])) / det; v = ((q[0] - p[0]) * (z - p[1]) - (x - p[0]) * (q[1] - p[1])) / det
+        out = max(0.0, -u, -v, u + v - 1.0); h = p[2] + (q[2] - p[2]) * u + (r[2] - p[2]) * v
+        if best is None or out < best[0]: best = (out, h)
+    H_ = (a[2], b[2], c[2], d[2]); return min(max(H_), max(min(H_), best[1])) if best else sum(H_) / 4
+
+
 Y_RAISED = {3: 0.12, 5: 0.04}                     # (tilework.js t.w: a walk, an apron; any other kind a median or an island, 0.15; 16 bricks, 17, 18 planted beds at 0.154)
 Y_STRIP = {3: 0.12, 5: 0.04, 6: 0.15, 7: 0.15, 8: 0.15}   # (tilework.js t.k: Y.walk, Y.apron, Y.median for the halves of medians, paved, planted, under mulch)
 

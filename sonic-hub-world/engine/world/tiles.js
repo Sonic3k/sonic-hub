@@ -209,7 +209,7 @@ export function setupTiles(scene, o) {
     road: Object.assign(o.road.clone(), { vertexColors: true }),
     wire: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }),      // the wires between the poles: as `flat`, told apart so that a look can keep them lines (engine/look.js: thin)
     marks: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    conc: Object.assign(o.walk.clone(), { vertexColors: true }),
+    conc: Object.assign(o.walk.clone(), { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 1 }),   // (w41: where a deck of concrete and one of asphalt overlap by a hand at one height, the asphalt is seen, not now the one and now the other)
     walls: new THREE.MeshStandardMaterial({ vertexColors: true, map: sheet, emissiveMap: sheetLit, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.86 }),
     tree: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
     palm: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }),

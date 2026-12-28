@@ -132,7 +132,14 @@ def solve(roads, rails=(), report=None, _above=None):
     ground = set()
     for r in roads:
         if street(r): ground |= {n for n in r['nd'] if len(names[n]) > 1}
-    MEAS = _measured()                                                             # (w25)
+    MAP_MEAS = _measured(); MEAS = dict(MAP_MEAS)                                  # (w25)
+    for r in roads:                                                                # (w41: a way cut elsewhere than the map cuts it, world.py slide_node: what was measured along what it is made of)
+        if not r.get('recut'): continue
+        got, s0 = ([], []), 0.0
+        for o, u, v in r['recut']:
+            for k_ in (0, 1): got[k_].extend((s0 + d - u, h) for d, h in MAP_MEAS.get(o, ((), ()))[k_] if u - 1e-6 <= d <= v + 1e-6)
+            s0 += v - u
+        if got[0] or got[1]: MEAS[r['id']] = got
     edge = {n for r in roads if r['cls'].endswith('_link') and not MEAS.get(r['id'], ((), ()))[0] for n in (r['nd'][0], r['nd'][-1]) if len(at[n]) == 1}   # (a measured one: at the height it has there)
     ground |= edge                                                                 # (a ramp that runs off the map's data: what is beyond is not known; a ramp comes down to a street — GUESSED: there on the ground)
     audit['ground: ramp ends at the edge of the data, guessed on the ground'] = len(edge)
@@ -546,7 +553,8 @@ def _ties(roads, rs, cross):
                 if q_ is None or (to is BACK and best is not None and best[0] < q_[0]): continue
                 _, fi, fd, inner = q_
                 if inner and to is out: TIE_IN.add(s)
-                w = [(q, c) for q, c in interp(fi, fd) if q != s and c > 1e-9]
+                w = [(q, c) for q, c in interp(fi, fd) if c > 1e-9]
+                if any(q == s for q, _ in w): continue                                # (w41: the two share this very sample, the node they part or meet at: one height already. Its own share left out of the mean, the rest asked for a part of the next sample's height — and I-405 came down to the ground at every exit whose lane was laid beside its own)
                 if w: to.append((s, w))
     overs = {}
     for s, fi, fd, sg in over: overs[(s, fi)] = (interp(fi, fd), sg)                 # (one per sample and way)

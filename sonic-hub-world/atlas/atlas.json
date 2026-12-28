@@ -217,9 +217,9 @@
     },
     {
       "id": "emerald-park", "region": "south-bay", "name": "Emerald St", "short": "Emerald St", "address": "Emerald St, Torrance",
-      "kind": "bên đường", "level": 3, "site": null,
+      "kind": "bên đường", "level": 3, "site": null, "at": [33.841403, -118.359388], "street": "Emerald Street", "routes": "homes", "dot": [3289.6, 1.95, 9011.4],
       "times": [{ "from": "2022-12-14", "to": "2022-12-14", "what": "đỗ xe cạnh công viên lúc khuya" }],
-      "src": "times: the clock of his pictures IMG_1308-1311 (14/12/2022 22:38-22:39). name: the street's own, on the map. address: the same; no house's number: people live across the lawn. place: solved from the four pictures (places/emerald-park/EVIDENCE.md): 33.841403, -118.359388. No `at` here before the next bake: a drive to it needs its kerb found on the baked streets",
+      "src": "times: the clock of his pictures IMG_1308-1311 (14/12/2022 22:38-22:39). name: the street's own, on the map. address: the same; no house's number: people live across the lawn. at: the middle of his parked car, solved from the four pictures (places/emerald-park/EVIDENCE.md); the kerb there by the rule for every place on a street, so within a few metres of it. dot: over that car's roof (there is no door: the inside is the car)",
       "spots": [],
       "inside": [
         { "scene": "emerald-park", "name": "Trong xe", "from": "2022-12-14", "to": "2022-12-14", "door": null, "out": null }
@@ -227,9 +227,9 @@
     },
     {
       "id": "torrance-july4", "region": "south-bay", "name": "Torrance Civic Center", "short": "Torrance Civic Center", "address": "Madrona Ave, Torrance",
-      "kind": "bãi đậu xe", "level": 3, "site": null,
+      "kind": "bãi đậu xe", "level": 3, "site": null, "at": [33.838741, -118.344535], "street": "Madrona Avenue", "routes": "homes",
       "times": [{ "from": "2021-07-04", "to": "2021-07-04", "what": "trải chăn ngồi xem pháo hoa" }],
-      "src": "times: the clock of his pictures IMG_7199-7205 (4/7/2021 20:29-20:41) and of his clips IMG_7207 and 7212 (20:43, 21:18). name: the map's for the city's grounds the show was given on. address: the street the car park lies on. place: solved from the pictures against the stalls on the aerial picture (places/torrance-july4/EVIDENCE.md): 33.838741, -118.344535. No `at` here before the next bake: a drive to it needs its kerb found on the baked streets",
+      "src": "times: the clock of his pictures IMG_7199-7205 (4/7/2021 20:29-20:41) and of his clips IMG_7207 and 7212 (20:43, 21:18). name: the map's for the city's grounds the show was given on. address: the street the car park lies on. at: where he sat, solved from the pictures against the stalls on the aerial picture (places/torrance-july4/EVIDENCE.md); the car: a stall of that car park, guessed (data/lots.json)",
       "spots": [],
       "inside": [
         { "scene": "torrance-july4", "name": "Bãi cỏ cạnh bãi xe", "from": "2021-07-04", "to": "2021-07-04", "door": null, "out": null }
