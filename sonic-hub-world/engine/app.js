@@ -32,7 +32,7 @@ function start(place) {
   /* what the rooms hand back: bright dots on what can be touched, spots for things that change, shades that glow */
   const lampMats = [], lampCache = new Map();
   const ctx = {
-    hot: [], spots: {}, clocks: [], hour: meta.hours[0].id,
+    hot: [], spots: {}, clocks: [], hour: meta.opens || meta.hours[0].id,
     /** a material that glows when the hour is lit (a lamp shade, a tube): colour, strength lit, its own tint, strength unlit */
     lampMat(c, k = 2, base = 0.9, day = 0) {
       const key = `${c}|${k}|${base}|${day}`; let m = lampCache.get(key);
@@ -75,7 +75,9 @@ function start(place) {
   const at0 = new URLSearchParams(location.search).get('at'), named = place.arrive && readMoment(at0, meta.tz || 0);   // (come at a moment, not to look the place over: he stands where he stood)
   /* where he comes to stand: a place whose days had each its own spot names it in the phase (meta.phases, `start`) */
   const spotOf = id => { const p = PH && PH.find(q => q.id === id); return (p && p.start && place.views[p.start]) || null; };
-  const first = spotOf(phase) || place.views[named ? place.arrive : place.start] || place.views[place.start] || Object.values(place.views)[0];
+  /* …and in the hour (meta.hours, `start`), where one evening had more than one: come at that minute he stands where he stood then */
+  const spotAt = m => { const p = PH && PH.find(q => q.id === phase), hs = m ? meta.hours.filter(h => !p || !p.hours || p.hours.includes(h.id)).sort((a, b) => (a.from ?? 0) - (b.from ?? 0)) : [], h = hs.reduce((got, x) => (m.hour + m.min / 60 >= (x.from ?? 0) ? x : got), hs[0]); return (h && h.start && place.views[h.start]) || null; };
+  const first = spotAt(named) || spotOf(phase) || place.views[named ? place.arrive : place.start] || place.views[place.start] || Object.values(place.views)[0];
   const nav = setupNav(camera, canvas, shared.solids, {
     onTap(ray) {
       let best = null, bd = 1e9;
@@ -147,7 +149,7 @@ function start(place) {
   const want = readMoment(at0, meta.tz || 0);
   if (PH) ui.setPhase(phase, true); else if (Y) ui.setYear(want ? Math.min(Y.to, Math.max(Y.from, want.year)) : ui.year0, true);
   const hourOf = h => { const hs = [...meta.hours].sort((a, b) => (a.from ?? 0) - (b.from ?? 0)); let pick = hs[hs.length - 1]; for (const x of hs) if (h >= (x.from ?? 0)) pick = x; return pick.id; };
-  ui.setHour(want && meta.hours.length > 1 ? hourOf(want.hour + want.min / 60) : meta.hours[0].id, true);   // (to the minute: an hour may begin at 18.3)
+  ui.setHour(want && meta.hours.length > 1 ? hourOf(want.hour + want.min / 60) : meta.opens || meta.hours[0].id, true);   // (to the minute: an hour may begin at 18.3; no moment asked for: the hour the place says it opens at, else its first)
   { const k = viewOfHash(); if (k) nav.setPose(...place.views[k].pose); }
   /* the look to open in: ?look=hoat-hinh, or the one the page itself was made to open in (<html data-look>); this
      also has the card build the programs of whichever way the place is drawn first */

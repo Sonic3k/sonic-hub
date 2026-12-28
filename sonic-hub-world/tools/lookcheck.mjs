@@ -14,7 +14,8 @@ const out = await page.evaluate(async () => {
   const canvas = $('scene'), c2 = document.createElement('canvas'), g = c2.getContext('2d', { willReadFrequently: true });
   // the picture as the screen gets it (read in the same turn it was drawn), as brightness per pixel
   const grab = () => {
-    H.renderOnce(); H.renderOnce();
+    const live = H.live && H.live(), still = live && live.at && (() => live.at(9)); if (still) still();   // (a place with a show of its own is looked at at one second of it: torrance-july4)
+    H.renderOnce(); if (still) still(); H.renderOnce();
     const w = c2.width = canvas.width, h = c2.height = canvas.height; g.drawImage(canvas, 0, 0);
     const d = g.getImageData(0, 0, w, h).data, l = new Float32Array(w * h);
     for (let i = 0; i < l.length; i++) l[i] = 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2];

@@ -37,6 +37,10 @@ sonic-hub-world/
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
     golden-cove/         the lawn on the cliff where he watched the sun go down, Rancho Palos Verdes, 28/12/2019, 16:29 to 16:50: out of doors, a page of its own
     esplanade/           the beach at Redondo Beach from the bank over it, at sundown on 28/9/2019 and on 29/10/2022: the walk, the stairs, the sand: out of doors, a page of its own
+    redondo-pier/        the pier at Redondo Beach at sundown on 31/7/2021 and the sand beside it on 15/7/2022: the decks, the row of houses, the harbour's mouth: out of doors, a page of its own
+    hawthorne-344/       Hawthorne Boulevard at Carson Street, Torrance, on 30/8/2015: the stop where he waited for bus 344 at 18:32, and the next crossing at sundown, 19:13: out of doors, a page of its own
+    emerald-park/        Emerald Street by the park, Torrance, on 14/12/2022, 22:38: he sits at the wheel of his parked car, the dials lit: a seat out of doors by night, a page of its own
+    torrance-july4/      the car park by the Torrance Civic Center on 4/7/2021: blankets at its edge at 20:29, the lamps at 20:41, the fireworks behind the palm at 21:18, a page of its own
     columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
     doris-way/           Avenue H and Doris Way on Halloween, 31/10/2021, 19:56 to 20:15: the houses with their lights, pumpkins and skeletons, by night: out of doors, a page of its own
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
@@ -186,7 +190,7 @@ A folder under `places/` with two files the build looks for, and whatever else i
 `blurb`, `aria`, `plan` (its rooms as rectangles, drawn on its card), `tz` for a place abroad: the hours its clocks
 stood from Vietnam's (Sonic Hub names moments on Vietnam's clock; `?at=` is then read on the place's own), and `phases` for a place that
 looked otherwise from one stretch of days to the next: `[{ id, from, to, tick, label, name, say, hours?, why? }]`, days, oldest first, none left out
-between them (`tick`: the few letters on its button; `hours`: the only hours it knows, with `why` said when another is asked for).
+between them (`tick`: the few letters on its button; `hours`: the only hours it knows, with `why` said when another is asked for). A place opens on its first hour, or on the one `meta.opens` names (torrance-july4: the fireworks).
 
 **`place.js`** — the default export:
 
@@ -1448,6 +1452,64 @@ An ordinary place out of doors, on measured ground like Golden Cove, of two even
   hair, along the lines read off his picture.
 - **The water's edge** (`water.js`): wet sand that shows the sky, a sheet that runs up it, waves that break. One sheet of its own; what it mirrors is the measured sky's own picture.
 - **`marks`** in `standpoints.js`: what stands in a picture, where it stands on the ground and where in the picture; `checks.mjs` holds the place to them.
+
+## redondo-pier: what it rests on
+
+An ordinary place out of doors, on measured ground like the Esplanade a mile to the south, of two evenings (`phases`), each with its own hours, sky, sea and sand. `plan.js` holds every number: the decks and how high they lie, what stands on them,
+where he stood; `EVIDENCE.md` says what each rests on.
+
+- **The sea from close over it** (`engine/chop.js`): short seas with real shape round the eye, each facet mirroring the measured sky or letting the water's own dark through, the sun broken up on them; far out the same slopes only make the mirror
+  rough. `surf`: along a beach the swell comes in as lines that stand up, break and leave their foam behind them as a net. It takes the place of the engine's still sea (`land.sea.mesh`), whose ripples are made for an eye far above the water.
+- **The water's edge** (`engine/shorewater.js`) is the Esplanade's sheet made general; `places/esplanade/water.js` hands it that beach's own numbers. With `waves: false` it is only the wet sand and what runs up it.
+- **Clouds**: `deck()` and `wisps()` of `places/esplanade/sky.js` take another place's data; `paint` lets it lay clouds of its own on the sheet (`scraps` in `sky.js`: a body worn away at its rim into threads).
+- **Two shapes of one beach** (`out` in `plan.js`): the ground is the model's, moved where that evening's pictures have the sand farther out. `ground`, `still`, the sheets and the walker all ask the same function.
+- **`marks`** in `standpoints.js`, as at the Esplanade.
+- **The drive there** runs on the baked streets to the edge of the ground on Torrance Boulevard, as the Esplanade's does, and is that drive under its own name: `python3 places/south-bay/data/far_twin.py redondo-pier esplanade` wrote it from
+  the twin's files, touching no tile; the next bake makes it from the atlas and writes the same.
+
+## hawthorne-344: what it rests on
+
+Fourteen pictures he took on 30/8/2015 between 18:31 and 19:16 (the camera was left on Vietnam's clock: 31/8, 08:31 to 09:16), looked at from a scratch folder and never copied here. `places/hawthorne-344/EVIDENCE.md` says what
+each part rests on, where he stood and what is guessed.
+
+- **The ground** is the height model's, the kerbs, lanes and roofs the public aerial picture's of 2022, set back to 2015 by his pictures: the crossings were two plain lines, the northern one at Carson ran aslant, a strip of bare
+  earth lay beside the walk, the mall across from the round houses was a building site.
+- **Where he stood** is solved: by the post of line 344 at Carson, an arm's length from the kerb (four pictures, within two hand's breadths of one line along the kerb), and at the south-east corner of Del Amo Circle.
+- **The sky** of each minute: colours at each height as his pictures have them (`engine/measuredsky.js`), the clouds from the west round to the north as a coarse table of brightness, the threads that stand out in them drawn stroke
+  by stroke at the bearing and height his pictures have them.
+- **The traffic moves** (`traffic.js`): cars in the lanes, held by the lights and by each other; the bus of line 344 comes up from the south, stands at its post, goes on. When and how many is guessed.
+- **What is far** (`far.js`): the hills' own colour goes over into the air's by the distance, in the colour each evening gave it.
+- `node places/hawthorne-344/checks.mjs` holds all this (the marks of his pictures within two hundredths of the picture).
+
+## emerald-park: what it rests on
+
+Four pictures he took on 14/12/2022 between 22:38:17 and 22:39:06 from the driver's seat of his parked car, looked at from a scratch folder and never copied here. `places/emerald-park/EVIDENCE.md` says what each part rests on and what
+is guessed; `things.js` has a row for each thing that stands there.
+
+- **A seat** (`still: true` in `meta.js`): he looks round and does not walk. The way out is the one dot, on his door.
+- **Where the car stood** is solved from the four pictures together, against the kerbs of the public aerial picture and sizes that are known (a no-parking plate, the wheelbases of three parked cars); `ofCar` in `plan.js` takes a point of the
+  cabin to the street. A tall thing leans 0.27 m to the east in that aerial picture for each metre of its height: taken away before a tree or a wall is set by it.
+- **The light**: every lamp is reckoned once onto what stands round it (`engine/nightlight.js`); the tones are his telephone's, which draws a night far lighter than the eye has it.
+- **The cabin** is that of the South Bay's drives (`engine/world/camry.js`) with what these pictures show changed (`cabin.js`). The glass of the door's mirror is a picture of the street behind, drawn once from where his eye is on the other
+  side of the glass (`mirror.see`), laid on by the place it is seen from, so that it holds when he leans.
+- **The car that goes by** (`passer.js`) is the one thing that moves: two runs in 104 seconds, guessed.
+- **Left out**: the song on the screen, the miles on the dial, the number under the storage's name, makers' names, number plates.
+- `node places/emerald-park/checks.mjs` holds all this (the marks of his pictures within 2.5 % of the picture, the tones of ten patches).
+
+## torrance-july4: what it rests on
+
+Seven pictures and two clips of the evening of 4/7/2021, looked at from a scratch folder and never copied here. `places/torrance-july4/EVIDENCE.md` says what each part rests on and what is guessed; `things.js` has a row for each thing that stands there.
+No one who was there is drawn.
+
+- **Where he sat** is solved from three of the pictures together, against the stalls of the public aerial picture; `standpoints.js` keeps what stands in each picture and where (`film: true`: a frame of the clip, 9 : 16; `tall: true`: a picture held upright).
+- **Three hours**, each by its own picture: 20:29, 20:41 and 21:18. The lamps of the lots, of the street and the orange one over the hall's door are reckoned once onto what stands round them, as three kinds of light; the hour says what colour each kind has and
+  how much of it is seen (`engine/nightlight.js`: `lit(material, { value: Matrix3 })`). The lamp nearest him and the orange one are true lights as well: they throw the shadows.
+- **The show** (`show.js`, read off the clip; `fire.js`, drawn on the card from one clock; `glowAt(t)`, the measured light of the smoke, which the pavement and the palms take) runs 54 seconds and begins again. `live().at(t)` stands at a second of it, for tools and
+  checks. The lights are kept in pieces of three seconds and only those that burn are drawn.
+- **The ground he sat on**: the cracks are those of his pictures (`cracks.js`), the grass before the walk is eight sheets of blades one over the other (`lawn.js`).
+- **The city's three cars** (`white.js`) are drawn over rows of sections, near enough to be looked at; those behind the fence are the streets' plain ones.
+- **Left out**: the telephone number on the pool's wall, the crest on the saloon, makers' names, number plates.
+- `node places/torrance-july4/checks.mjs` holds all this (the marks within 2.5 % of the picture, the tones of seventeen patches, sparks in the sky all through the clip and none after it).
 
 ## columbia-park: what it rests on
 

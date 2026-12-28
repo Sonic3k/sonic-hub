@@ -16,11 +16,11 @@ export function lampsOf(list, most = 0) {
 export function shine(geo, from, wrap) { const p = geo.attributes.position, n = geo.attributes.normal, o = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const c = from(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), wrap); o[3 * i] = c[0]; o[3 * i + 1] = c[1]; o[3 * i + 2] = c[2]; } geo.setAttribute('glow', new THREE.BufferAttribute(o, 3)); return geo; }
 /** another of the same material, with the changes it makes to its own program (a plant's wind) */
 export const twin = m => { const c = m.clone(); c.userData = m.userData; if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } return c; };
-/** a material that takes the light its corners were given */
-export function lit(m) {
-  const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, key = own ? m.customProgramCacheKey.bind(m) : () => '';
-  m.onBeforeCompile = (s, r) => { if (own) own.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glow; varying vec3 vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGlow = glow;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n\tirradiance += vGlow;'); };
-  m.customProgramCacheKey = () => 'lit ' + key(); return m;
+/** a material that takes the light its corners were given; share: how much of it, set by a place of several hours — { value: Vector3 }: red, green, blue; { value: Matrix3 }: the corners' three numbers are three kinds of lamp, its columns their colours; none: all of it */
+export function lit(m, share) {
+  const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, key = own ? m.customProgramCacheKey.bind(m) : () => '', by = !share ? 'vGlow' : share.value.isMatrix3 ? 'uShare * vGlow' : 'vGlow * uShare', kind = !share ? '' : share.value.isMatrix3 ? 'mat3' : 'vec3';
+  m.onBeforeCompile = (s, r) => { if (own) own.call(m, s, r); if (share) s.uniforms.uShare = share; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glow; varying vec3 vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGlow = glow;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vGlow;${kind ? ` uniform ${kind} uShare;` : ''}`).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n\tirradiance += ${by};`); };
+  m.customProgramCacheKey = () => 'lit ' + by + key(); return m;
 }
 
 /** faces gathered for one material, cut to `cell` metres, each corner with its colour */
@@ -41,7 +41,7 @@ export class Soup {
   /** a round bar from a to b, ra and rb thick */
   bar(a, b, ra, rb = ra, seg = 6, o = {}) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d) || 1, w = d.map(v => v / l), e = Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let u = [w[1] * e[2] - w[2] * e[1], w[2] * e[0] - w[0] * e[2], w[0] * e[1] - w[1] * e[0]]; const ul = Math.hypot(...u); u = u.map(v => v / ul); const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]], J = Math.max(1, Math.ceil(l / (o.cell ?? 1.2))), base = this.p.length / 3, col = o.col || [1, 1, 1];
     for (let j = 0; j <= J; j++) for (let i = 0; i <= seg; i++) { const t = j / J, q = i / seg * 6.28319, r = ra + (rb - ra) * t, n = [0, 1, 2].map(k => u[k] * Math.cos(q) + v[k] * Math.sin(q)); this.v([0, 1, 2].map(k => a[k] + d[k] * t + n[k] * r), n, [i / seg * (o.us ?? 1), l * t / (o.vs ?? 1)], col); }
-    for (let j = 0; j < J; j++) for (let i = 0; i < seg; i++) { const q = base + j * (seg + 1) + i; this.i.push(q, q + seg + 2, q + 1, q, q + seg + 1, q + seg + 2); } return this; }
+    for (let j = 0; j < J; j++) for (let i = 0; i < seg; i++) { const q = base + j * (seg + 1) + i; this.i.push(q, q + 1, q + seg + 2, q, q + seg + 2, q + seg + 1); } return this; }
   /** a ball, squashed: middle, half as wide each way */
   ball(p, r, seg = 10, o = {}) { const R = Array.isArray(r) ? r : [r, r, r], J = Math.max(4, Math.round(seg * 0.7)), base = this.p.length / 3, col = o.col || [1, 1, 1]; for (let j = 0; j <= J; j++) for (let i = 0; i <= seg; i++) { const a = i / seg * 6.28319, b = j / J * Math.PI, rib = o.rib ? 1 - o.rib * Math.pow(Math.abs(Math.sin(a * (o.ribs || 5))), 0.5) * Math.sin(b) + o.rib : 1, n = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)]; this.v([p[0] + n[0] * R[0] * rib, p[1] + n[1] * R[1], p[2] + n[2] * R[2] * rib], n, [i / seg, 1 - j / J], o.shade ? col.map(v => v * (1 - o.shade * (1 - (rib - 1 + (o.rib || 0)) / (o.rib || 1)))) : col); } for (let j = 0; j < J; j++) for (let i = 0; i < seg; i++) { const q = base + j * (seg + 1) + i; this.i.push(q, q + 1, q + seg + 2, q, q + seg + 2, q + seg + 1); } return this; }
   get empty() { return !this.i.length; }

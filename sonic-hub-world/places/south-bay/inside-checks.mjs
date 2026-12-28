@@ -4,13 +4,15 @@
 // Run from the module's folder after a build: node places/south-bay/inside-checks.mjs [place ids, comma apart]
 import fs from 'fs';
 import { launch, open as openPage } from '../../tools/lib.mjs';
-import { whenOf } from '../../engine/atlas.js';
+import { whenOf, insideOnly } from '../../engine/atlas.js';
 
 const results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const rd = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), ATL = rd('../../atlas/atlas.json'), BAKED = rd('./world/places.json').places, only = (process.argv[2] || '').split(',').filter(Boolean);
 const P = ATL.places.filter(p => p.region === 'south-bay' && (p.inside || []).some(i => !i.door) && BAKED[p.id] && BAKED[p.id].door && (!only.length || only.includes(p.id))).map(p => ({ id: p.id, inside: p.inside.find(i => !i.door), door: BAKED[p.id].door, foot: BAKED[p.id].spots[0].foot, times: p.times }));
-const none = ATL.places.filter(p => p.region === 'south-bay' && (p.inside || []).some(i => !i.door) && !(p.far) && !(BAKED[p.id] && BAKED[p.id].door)).map(p => p.id);
-ok('every place whose inside has no door of its own in the atlas was given one by the bake', none.length === 0, none.join(' · ') || P.length + ' places');
+const none = ATL.places.filter(p => p.region === 'south-bay' && (p.inside || []).some(i => !i.door) && !(p.far) && !(BAKED[p.id] && BAKED[p.id].door)), alone = none.filter(insideOnly), lost = none.filter(p => !insideOnly(p)).map(p => p.id);
+ok('every place whose inside has no door of its own in the atlas, and that has a point on the streets, was given one by the bake', lost.length === 0, lost.join(' · ') || P.length + ' places');
+// (engine/atlas.js insideOnly) a place with no point there yet is entered by its inside's own page alone: that page is there, and opens on the inside's first day
+for (const p of alone) { const i = p.inside[0], b = await launch(), q = await openPage(b, { width: 480, height: 320, place: i.scene, query: `?at=${i.from}T20:00` }), s = await q.page.evaluate(() => window.__world.phase()); ok(`${p.id}, with no point on the streets, is entered by its own page`, i.from.startsWith(s) && !q.logs.length, `${s}${q.logs.length ? ' · ' + q.logs[0] : ''}`); await b.close(); }
 
 const browser = await launch(), { page, logs } = await openPage(browser, { width: 960, height: 600, mobile: false, place: 'south-bay', query: `?to=${P[0].id}&at=${P[0].inside.from}T23:47` }); page.setDefaultTimeout(0);
 await page.evaluate(() => { const W = window.__world; window.__left = []; W.leaveBy(a => window.__left.push(a)); document.documentElement.classList.remove('intro'); });
