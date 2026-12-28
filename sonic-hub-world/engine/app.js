@@ -32,7 +32,7 @@ function start(place) {
   /* what the rooms hand back: bright dots on what can be touched, spots for things that change, shades that glow */
   const lampMats = [], lampCache = new Map();
   const ctx = {
-    hot: [], spots: {}, clocks: [], hour: meta.hours[0].id,
+    hot: [], spots: {}, clocks: [], hour: meta.opens || meta.hours[0].id,
     /** a material that glows when the hour is lit (a lamp shade, a tube): colour, strength lit, its own tint, strength unlit */
     lampMat(c, k = 2, base = 0.9, day = 0) {
       const key = `${c}|${k}|${base}|${day}`; let m = lampCache.get(key);
@@ -149,7 +149,7 @@ function start(place) {
   const want = readMoment(at0, meta.tz || 0);
   if (PH) ui.setPhase(phase, true); else if (Y) ui.setYear(want ? Math.min(Y.to, Math.max(Y.from, want.year)) : ui.year0, true);
   const hourOf = h => { const hs = [...meta.hours].sort((a, b) => (a.from ?? 0) - (b.from ?? 0)); let pick = hs[hs.length - 1]; for (const x of hs) if (h >= (x.from ?? 0)) pick = x; return pick.id; };
-  ui.setHour(want && meta.hours.length > 1 ? hourOf(want.hour + want.min / 60) : meta.hours[0].id, true);   // (to the minute: an hour may begin at 18.3)
+  ui.setHour(want && meta.hours.length > 1 ? hourOf(want.hour + want.min / 60) : meta.opens || meta.hours[0].id, true);   // (to the minute: an hour may begin at 18.3; no moment asked for: the hour the place says it opens at, else its first)
   { const k = viewOfHash(); if (k) nav.setPose(...place.views[k].pose); }
   /* the look to open in: ?look=hoat-hinh, or the one the page itself was made to open in (<html data-look>); this
      also has the card build the programs of whichever way the place is drawn first */

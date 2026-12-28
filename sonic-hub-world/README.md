@@ -190,7 +190,7 @@ A folder under `places/` with two files the build looks for, and whatever else i
 `blurb`, `aria`, `plan` (its rooms as rectangles, drawn on its card), `tz` for a place abroad: the hours its clocks
 stood from Vietnam's (Sonic Hub names moments on Vietnam's clock; `?at=` is then read on the place's own), and `phases` for a place that
 looked otherwise from one stretch of days to the next: `[{ id, from, to, tick, label, name, say, hours?, why? }]`, days, oldest first, none left out
-between them (`tick`: the few letters on its button; `hours`: the only hours it knows, with `why` said when another is asked for).
+between them (`tick`: the few letters on its button; `hours`: the only hours it knows, with `why` said when another is asked for). A place opens on its first hour, or on the one `meta.opens` names (torrance-july4: the fireworks).
 
 **`place.js`** — the default export:
 

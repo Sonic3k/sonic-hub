@@ -11,7 +11,8 @@ export default {
   tz: -14,
   start: '2021-07-04',
   phases: [{ id: '2021-07-04', from: '2021-07-04', to: '2021-07-04', tick: '4/7', label: '4/7/2021', name: 'Tối 4/7/2021', say: 'trải chăn ở mép bãi xe chờ pháo hoa', hours: ['chieu', 'toi', 'dem'], why: 'ảnh chụp từ 20:29 tới 20:41, clip quay lúc 21:18', start: 'phao-hoa' }],
-  /* the clock of his own pictures and of the clip */
+  /* the clock of his own pictures and of the clip; come without a moment, it is the fireworks he comes to */
+  opens: 'dem',
   hours: [
     { id: 'chieu', from: 0, start: 'bai-co', clock: '20:29', label: '20:29', name: '20:29', say: 'trời còn sáng, chăn trải ở mép bãi xe' },
     { id: 'toi', from: 20.6, start: 'mep-bai', clock: '20:41', label: '20:41', name: '20:41', say: 'trời sẫm dần, đèn trong bãi đã sáng' },
