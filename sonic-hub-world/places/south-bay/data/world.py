@@ -472,6 +472,9 @@ def build(W, bounds):
         for k_, v in alike.items():
             if not isinstance(k_, tuple): continue
             LAID.update(ST.lines_along([(wid, c, L_, *READ_1[way0(wid)], *LAID[wid], base[1], base[3]) for wid, c, L_, w_, base, F in v if wid in LAID]))
+        for wid, (tg, nd) in sorted(W.ways.items()):                                 # (28/12: the few whose lanes were measured one by one, kerbs_seen.json)
+            v = ROADWAYS_SEEN.get(way0(wid), {}).get('lanes')
+            if v and wid in LAID: prof = ST.lanes_of(tg, len(v), True); LAID[wid] = (prof, list(v), (False, False)) if len(prof) == len(v) else LAID[wid]
         KERB_CARS.clear()                                                            # (and how full its kerbs are: the cars counted along each, its own where 120 m of it were looked at, else the street's within 400 m)
         for v in alike.values():
             for wid, c, *_ in v:
@@ -506,17 +509,19 @@ def build(W, bounds):
             mw = re.match(r'^\s*(\d+(?:\.\d+)?)\s*(m)?\s*$', tg.get('width', ''))     # (the map's own width of the paving, metres: kerb to kerb — round 7)
             if mw and not hw.startswith('motorway') and lanes * 2.7 + 0.8 <= float(mw.group(1)) <= lanes * 4.5 + 6.0: w = float(mw.group(1)); wsrc = 'map'
             wk = WIDTHS.get(tg.get('name'))
-            kw = [q for q in KERB_WIDTHS if q['street'] == tg.get('name') and min(ST.seg_dist(q['xz'], a_, b_)[0] for a_, b_ in zip(p, p[1:])) <= 15.0]   # (round 7, oneway: kerb_widths.json first)
+            kw = [q for q in KERB_WIDTHS if q['street'] == tg.get('name') and q.get('way', way0(wid)) == way0(wid) and min(ST.seg_dist(q['xz'], a_, b_)[0] for a_, b_ in zip(p, p[1:])) <= 15.0]   # (round 7, oneway: kerb_widths.json first)
             if kw: wk = (kw[0]['kerb_to_kerb'], kw[0]['lanes'])
             if isinstance(wk, list): wk = next(((w_, s_) for box, w_, s_ in wk if inbox(box)), None)
             if not wk and not esa and not ow: wk = (READ_W[way0(wid)], None) if way0(wid) in READ_W else None   # (w25: read off the aerial picture)
             if wk: wsrc = 'seen'
             if wk and wk[1] is None:                                                 # a street whose width is known, with the map's lanes: cars park along both kerbs in what is left
-                w = wk[0]; mg = 0.8 if ow else 1.2; lw_ = ST.QUIETL if hw in ST.QUIET else LANE; park = (w - mg - lanes * lw_) / 2
+                w = wk[0]; mg = 0.8 if ow else 1.2; lw_ = ST.QUIETL if hw in ST.QUIET else LANE; park = (w - mg - lanes * lw_) / 2; one_ = None
                 if park >= (1.8 if hw in ST.QUIET else 2.3) or kw: park = max(park, 1.5) if park >= 1.5 else None
                 elif (w - mg - 2 * 2.2) / lanes >= 2.85 and (hw in ST.QUIET or ST.parks(tg, hw, prof, ow) or lanes >= 4): park = 2.2   # (w25: the lanes a little narrower, and a car's width along each kerb)
+                elif hw in ST.QUIET and lanes == 2 and ST.parks(tg, hw, prof, ow) and (w - mg - 1.65) / 2 >= 2.45:   # (28/12: a quiet street read narrower than 36 feet, as half of them are: the aerial picture shows cars standing there all the same, a car's width along each kerb from 31 feet on, along one kerb where it is narrower still. GUESSED: which kerb)
+                    park = 1.65; one_ = None if (w - mg - 2 * 1.65) / 2 >= 2.45 else 'p' if (p[-1][1] - p[0][1] < 0 or p[-1][1] == p[0][1] and p[-1][0] > p[0][0]) == (h32('one kerb', tg.get('name', '')) % 2 == 0) else 'q'
                 else: park = None                                                    # (w25: no room beside the lanes: they share what there is)
-                if park: prof = [('q', set())] + prof + [('p', set())]
+                if park: prof = [('q', set())] * (one_ != 'p') + prof + [('p', set())] * (one_ != 'q')
                 fit = LAID.get(wid) if not known else None                            # (w25: its strips by the lines, the cars and the width read on it and on the street beside it)
                 if fit:
                     prof, lws_, mk_ = fit; lanes = sum(1 for d, _ in prof if d not in 'pq'); k_ = len(prof) - lanes; LINES_A['ways laid on the lines read on them' if lws_ else 'ways whose strips share the width'] += 1; LINES_A['m on their lines' if lws_ else 'm sharing it'] += round(lens(p)[-1])
@@ -3847,6 +3852,7 @@ CUTS = {'Emerald Street': [(3213.0, 9017.0), (3312.0, 9017.0), (3415.0, 9017.0)]
 # Service ways whose width is known: the alley behind 20606 Anza (the satellite picture and Street View): its asphalt
 # runs from the block wall on its east to the buildings' aprons on its west — the site (anza.json) lays all of that;
 # the tiles' own strip stays inside it.
+ROADWAYS_SEEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json')))['roadways']
 KERBS_READ, ROADWAYS_READ = (lambda q: (q['ways'], q.get('roadways', {})))(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_read.json')))) if os.environ.get('KERBS_READ', '1') == '1' and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_read.json')) else ({}, {})   # (w25) World.read_lines
 LINES_A = collections.Counter()
 KERB_CARS = {}                                                                     # way → how many of a hundred places along its left kerb, its right one, have a car (make_roads)

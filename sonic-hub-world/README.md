@@ -269,6 +269,7 @@ load, and what a frame may cost is checked.
       <venv>/bin/python -u world.py ../world osm/*.osm      # tiles, routes, index, places
       python3 wires.py ../world                             # then the power lines over the decks, as high as they must hang
       python3 signs.py ../world                             # the signs over the freeways that somebody saw, in place of the map's
+      <venv>/bin/python heads.py ../world                   # a signal head where one of his drives waits for a light and saw none
       <venv>/bin/python stations.py ../world                # the light railway's platforms over his streets
       <venv>/bin/python roadside.py ../world                # what stands beside the freeways: banks, sound walls, the trees that were read
       <venv>/bin/python carlots.py ../world                 # the rows of cars in the dealers' lots (Hawthorne Blvd by W 164th St)
@@ -328,6 +329,20 @@ load, and what a frame may cost is checked.
 - **A divided street's roadways** (`data/kerbs.py` `roadways` → `kerbs_read.json`): each read by itself off the Geological Survey's aerial picture — the edge of its asphalt asked for 40 m by 40 m from many first guesses, the likeliest run of answers from
   one end of the street to the other taken for its kerb —, its line drawn onto the middle between its kerbs where nothing turns, so that a pocket is cut into the median and the outer kerb and the through lanes run on past it. The lines between the lanes
   run on from way to way (`streets.py` `lines_along`). A roadway somebody looked at one by one (`kerb_widths.json`) stays as he saw it.
+- **The bed between a divided street's roadways** (`data/kerbs.py` `beds`, a step of its own after `divided`): where trees stand in it their crowns and their shade are as dark as asphalt, and the reading of a roadway's edge went on under them by three
+  metres and more. So the bed is looked for as a thing of its own, 20 m by 20 m: what lies between the two roadways and is not of the road's tones — leaves by the near infrared, earth and brick warmer, concrete lighter. An edge that lay in it goes back to
+  its side; two roadways read over one another keep a kerb's breadth between them; where asphalt alone lies between, they come together. Nothing is read under a bridge: there the picture shows its deck.
+- **An outer kerb asked twice, and those measured by eye** (`data/kerbs.py` `again`, `data/kerbs_seen.json`): the first reading let a lane to turn right step out of the kerb's line by three metres where it saw no step, and at some places read the walk with
+  the road. A second one asks how much of a roadway's length is asphalt of its own tone at each distance from its line; where it is sure and the two differ by 1.6 m and more, it is taken. The roadways he drives most were then looked at one by one on
+  their own straightened strips: 158 rows, each with the sides that were wrong, metres right of the way's line. A kerb's place: where the asphalt ends, and the gutter's 0.45 m.
+- **A pocket opens before the joint** (`data/streets.py`): where a street's next piece is wider on a side, the narrower one takes up the change in its own last metres at 1 : 7, so that a lane to turn stands at its full breadth where its line begins.
+- **Cars along narrow quiet streets** (`data/world.py`): a two-way street of 9.4 m and more between its kerbs has them on both sides, one from 7.75 m on one side alone (which one: a guess), its lanes never under 2.45 m.
+- **A light he could not see** (`data/heads.py`): a crossing's signals are stood for the streets that meet there, and a shopping centre's way out that a signal holds too had none. Where a drive waits and no head faces the driver, one is stood on the far corner
+  to his right, its arm over his lane (a tile's `s`, its last number −2). That there is a signal is the map's word; where its pole stands is a guess.
+- **The ground close to** (`engine/world/tiles.js` `grained`; a place asks for it with `grain` in its `paving`): blades, soil and drier patches drawn into a lawn's, a bank's and bare earth's plain colour from one small picture laid at three sizes; what counts
+  as ground is told by the colour itself, and from far off the colour stays what it was.
+- **A cut's banks are grown over** (`tilework.js` `shrub`, in the mesh `green`): one shrub to some 6 m², clear of the guardrail, as the aerial picture has every bank of the I-105's and the I-405's ramps; which shrub stands where is a guess. The bank of a fill is
+  bare and dry, as it was seen.
 - **The cars in a dealer's lot** (`data/carlots.json`, `data/carlots.py`): row by row where the aerial picture of 2022 shows them; which car stands in a row changes from week to week, so only the rows are read. Laid as parked cars (`p`, type 5).
 - **The rail of a bridge of about 1960** (`roadside.py` `TUBES` → a tile's `sw` of kind 3): the outer barrier is 0.69 m of concrete with a tube of steel on it, its top 0.91 m over the road — I-405 over Rosecrans, Marine, Inglewood, Manhattan Beach Blvd and
   Hawthorne; seen on the southbound side of three and on both sides of the last, taken over for the other side of the same bridge.
