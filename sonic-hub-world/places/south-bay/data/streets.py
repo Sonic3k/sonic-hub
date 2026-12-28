@@ -70,6 +70,7 @@ TAPER = 12.0                                           # either side of the poin
 EASE = 24.0                                            # … and of the point where its centre line moves sideways (a turn lane beginning: 1 in 28)
 TWO_LEAD_MAX, TWO_LEAD_MIN = 2.4, 16.0                  # (w25) the same on a two-way street: the most a line is led across at a joint, the shortest stretch it takes on either side (GUESSED)
 LINE_W = 0.11                                          # a painted line's width (11 cm, as the marks are drawn): a line within it of another lies on it
+SLIP_APART = 18.0                                       # (w37) m: a turning lane that comes out farther than this from the crossing is not a part of it (nearer, the two outlines would run into each other)
 STUB = 8.0                                             # the shortest piece of median left between a crosswalk's gap and the next opening
 PINCH = 6.0                                            # (w31) m: the shortest a pocket's taper is made, between two pockets back to back (GUESSED)
 NOSE = 1.5                                             # how far a median's nose runs from its tip to its full width
@@ -904,11 +905,17 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # to the next crossing — that point is not part of a crossing: it made Hawthorne's crossings 30 m long, paved across)
     slip_end = {n for n in jnode if all(roads[ri]['cls'].endswith('_link') or roads[ri]['pair'] for ri, k in use[n])
                 and sum(1 for ri, k in use[n] if roads[ri]['pair']) and any(roads[ri]['cls'].endswith('_link') for ri, k in use[n])}
+    # (w37: and where the lane that turns right past a corner comes out on a two-way street, well before or past the crossing, that point is no part of it either: Grant Avenue at Inglewood, 24 m,
+    # Beland Boulevard at Inglewood, 37 m, 177th Street at Hawthorne, 33 m, had the whole piece paved as the crossing, no crosswalk on that arm and its limit line beyond the lane's mouth)
+    slip_mouth = {n for n in jnode if any(not roads[ri]['cls'].endswith('_link') for ri, k in use[n]) and any(roads[ri]['cls'].endswith('_link') for ri, k in use[n])
+                  and all(roads[ri]['cls'].endswith('_link') and roads[ri]['cls'] not in ('motorway_link', 'trunk_link') for ri, k in use[n] if roads[ri]['oneway'])}
     for r in roads:                                                                # the points where a divided road is crossed are one crossing (and any two a street's width apart)
         last = None
         for k, n in enumerate(r['nd']):
             if n not in jnode or n in slip_end: continue
-            if last is not None and r['cl'][k] - r['cl'][last[0]] <= 40 and ((oneway_at[n] and oneway_at[last[1]]) or r['cl'][k] - r['cl'][last[0]] <= 6.0): parent[find(n)] = find(last[1])
+            if last is not None and SLIP_APART < r['cl'][k] - r['cl'][last[0]] <= 40 and oneway_at[n] and oneway_at[last[1]] and (n in slip_mouth) != (last[1] in slip_mouth):
+                audit["turning lanes' mouths well off their crossing: not a part of it"] += 1; WHERE.append(('a turning lane\'s mouth well off its crossing', round(r['p'][k][0], 1), round(r['p'][k][1], 1)))
+            elif last is not None and r['cl'][k] - r['cl'][last[0]] <= 40 and ((oneway_at[n] and oneway_at[last[1]]) or r['cl'][k] - r['cl'][last[0]] <= 6.0): parent[find(n)] = find(last[1])
             last = (k, n)
     # … and so are the points where a street crosses both roadways of a divided road, however wide the room between them
     # (up to PAIRW): the street's piece across that room is inside the crossing. Where the map has nothing across the
