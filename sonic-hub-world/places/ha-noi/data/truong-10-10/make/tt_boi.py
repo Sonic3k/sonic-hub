@@ -116,11 +116,11 @@ def player(k, g, s=.86, q=1):
     A = {1: ((.235, .600, .200), (.420, .640, .030)), -1: ((.235, .600, .200), (.400, .640, .060))} if w < .5 else {1: ((.255, .620, .175), (.250, .800, .060)), -1: ((.235, .600, .200), (.420, .640, .030))} if w < .8 else {1: ((.25, .60, .19), (.55, .68, .06)), -1: ((.21, .56, .19), (.34, .53, .08))}
     with dressed(k, **c): SP.seated(k, q, she, style='tail' if she else 'short', sleeve=1., bow=b, nod=14 + 40 * b, seat=.46, arms={i: (np.array(e) + [0, .19, 0], np.array(h) + [0, .19, 0]) for i, (e, h) in A.items()}, knees=.12, turn=float(g.normal(0, 8)))
 def ban(k):
-    """the day of play with those who play: at more than half of the boards two sit bent over their game; the seat before his own board is left free"""
+    """the day of play with those who play: at three boards of four two sit bent over their game; the seat before his own board is left free"""
     tt.ban(k); g = np.random.default_rng(2004); S = tt.SEATS; hx, hz = next((x, z) for x, z, up, b in S if b == tt.HIS); B = {}
     for x, z, up, b in S: B.setdefault(b, []).append((x, z, up))
     for b, two in B.items():
-        if b != tt.HIS and g.random() > .56: continue
+        if b != tt.HIS and g.random() > .76: continue
         for x, z, up in two:
             if b == tt.HIS and up: continue
             with k.at(x, tt.F0 - .012, z + (-.03 if up else .03), ry=90 if up else -90, s=.88 + float(g.normal(0, .03))): player(k, g, q=int(math.hypot(x - hx, z - hz) < 4.2))

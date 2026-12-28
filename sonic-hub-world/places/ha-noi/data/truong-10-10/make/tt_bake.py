@@ -33,7 +33,7 @@ def eyes(sc, g, name):
             v = np.sort(np.concatenate(L)) if sum(len(l) for l in L) else np.array([.1]); vv = np.exp(np.log(v).mean() * .7 + np.log(np.percentile(v, 80)) * .3); a1 = (.17 / vv) ** .78; a2 = (1.0 if n in OPEN else 1.15) * .82 / np.percentile(v, 92 if n in OPEN else 94); v4.append(float(np.clip((a1 ** -3 + a2 ** -3) ** (-1 / 3), .012, most)))
         if n == 'covua' and g < 50: v4 = [min(e * 1.45, most) for e in v4]      # (a small room behind a corridor's glass: he sits in it, his eye is used to it, and the panes may go white)
         if n in ('hallduoi', 'halltren') and g < 50: m = float(np.exp(np.mean(np.log(v4)))); v4 = [min(1.45 * m * (e / m) ** .6, most) for e in v4]      # (a great room, its lamps on by day: an eye gets used to the room, not to the window it looks at; what lies in the sun outside may go pale, as the photographs of it have it)
-        if n in ('beboi', 'bebac', 'benam', 'duoibe') and g < 50: v4 = [math.sqrt(e * (.33 if n == 'beboi' else .30 if n == 'duoibe' else .16)) for e in v4]      # (under a roof that is open all round his eye keeps half of the yard's brightness, or the yard beside him goes white)
+        if n in ('beboi', 'bebac', 'benam', 'duoibe') and g < 50: v4 = [math.sqrt(e * (.33 if n == 'beboi' and g < 30 else .50 if n == 'beboi' else .30 if n == 'duoibe' else .16)) for e in v4]      # (under a roof that is open all round his eye keeps half of the yard's brightness, or the yard beside him goes white)
         if n in OPEN: m = float(np.exp(np.mean(np.log(v4)))); v4 = [min(max(e, m / 1.5), m * 1.5) for e in v4]
         o[n] = [round(e, 3) for e in v4]; box[n] = boxof(q)
     return dict(eye=o, box=box)

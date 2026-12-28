@@ -664,10 +664,10 @@ def trong(k):
         for s in (-1, 1): k.box(s * .40 - .015, 0, -.02, s * .40 + .015, 2.02, .01, 'pl#e2e3e0', lm=0); k.box(s * .40 - .015, 0, -.10, s * .40 + .015, .03, .30, 'pl#e2e3e0', lm=0)
         k.box(-.40, 1.06, -.012, .40, 1.98, .008, 'mt#a87a20', lm=0); pic(k, -.385, 1.075, .385, 1.965, 'cotuong', .010, 22)
 def folding(k, col='mt#5a1c22'):
-    """a folding chair: bent tube, a seat and a back of dark red plastic; its front to z+"""
+    """a folding chair: bent tube, a seat and a back of dark red plastic, the back's other side a brown plate; its front to z+"""
     s = 'inox#a9a7a0'
     for x in (-.20, .20): k.tube([(x, 0, .24), (x, .44, -.02), (x, .82, -.22)], .010, s, n=4, caps=False); k.tube([(x * .92, 0, -.24), (x * .92, .43, .14)], .010, s, n=4, caps=False)
-    k.box(-.19, .425, -.17, .19, .455, .20, col, r=.012, lm=0); k.box(-.18, .62, -.185, .18, .80, -.155, col, r=.01, lm=0) if 0 else k.quad((-.18, .60, -.125), (.18, .60, -.125), (.18, .80, -.215), (-.18, .80, -.215), col, lm=0); k.quad((.18, .60, -.128), (-.18, .60, -.128), (-.18, .80, -.218), (.18, .80, -.218), 'inox#c2beb4', lm=0); k.tube([(-.20, .82, -.22), (.20, .82, -.22)], .010, s, n=4, caps=False); k.tube([(-.20, .02, .235), (.20, .02, .235)], .008, s, n=3, caps=False)
+    k.box(-.19, .425, -.17, .19, .455, .20, col, r=.012, lm=0); k.box(-.18, .62, -.185, .18, .80, -.155, col, r=.01, lm=0) if 0 else k.quad((-.18, .60, -.125), (.18, .60, -.125), (.18, .80, -.215), (-.18, .80, -.215), col, lm=0); k.quad((.18, .60, -.128), (-.18, .60, -.128), (-.18, .80, -.218), (.18, .80, -.218), 'inox#b29a74', lm=0); k.tube([(-.20, .82, -.22), (.20, .82, -.22)], .010, s, n=4, caps=False); k.tube([(-.20, .02, .235), (.20, .02, .235)], .008, s, n=3, caps=False)
 def longtable(k, L=1.4, W=.62, top='mt#d9d6c8'):
     k.box(-L / 2, .725, -W / 2, L / 2, .755, W / 2, top, r=.004, lm=7); k.box(-L / 2, .70, -W / 2, L / 2, .725, W / 2, 'inox#8f8f8c', lm=0, skip='yY')
     for x in (-L / 2 + .14, L / 2 - .14): [k.tube([(x, 0, s * (W / 2 - .05)), (x + (.10 if x < 0 else -.10), .70, s * (W / 2 - .08))], .012, 'inox#8f8f8c', n=4, caps=False) for s in (-1, 1)]; k.tube([(x, .10, -W / 2 + .05), (x, .10, W / 2 - .05)], .010, 'inox#8f8f8c', n=4, caps=False)
