@@ -27,11 +27,11 @@ const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.
 
 const browser = await launch();
 /** stands somewhere (y: on which floor, where it is not the ground's) and waits for the streets round it, their near shapes and their trees */
-/* (not while a building near him is still on its way either: the ground before its door is not free till then) */
+/* (not while a building near him is still on its way either: the ground before its door is not free till then. A breath between the last steps: in it what stood near the place he was taken from is put away, or its shapes are counted here: 354 calls for 285 on Hàng Khay, come from Lê Thái Tổ) */
 const stand = (page, x, z, a, y = null, r = 300) => page.evaluate(async ([x, z, a, y, r]) => {
   const W = window.__world, S = W.site('pho'), t = performance.now(); W.footTo(x, z, a, 2, y ?? undefined); let n = 0;
   for (; n < 3000; n++) { W.step(0.03); const C = S.city; if (C && n > 8 && C.settled(x, z, r) && C.things.length > 1 && !W.sites().some(q => q.live && q.live.state === 'coming') && ![...C.tiles.values()].some(T => [...T.cells.values()].some(c => !c.mesh && !c.none))) break; await new Promise(q => setTimeout(q, 10)); }
-  for (let i = 0; i < 12; i++) W.step(0.1); W.renderOnce(); const f = W.foot(); return { ms: Math.round(performance.now() - t), n, f, feet: W.walker().feet, info: W.info(), free: W.zoneFree ? W.zoneFree(f.x, f.z) : null, name: document.getElementById('street').textContent };
+  for (let i = 0; i < 12; i++) { W.step(0.1); if (i % 4 === 3) await new Promise(q => setTimeout(q, 40)); } W.renderOnce(); const f = W.foot(); return { ms: Math.round(performance.now() - t), n, f, feet: W.walker().feet, info: W.info(), free: W.zoneFree ? W.zoneFree(f.x, f.z) : null, name: document.getElementById('street').textContent };
 }, [x, z, a, y, r]);
 
 /* ── a wide screen ── */
@@ -99,9 +99,9 @@ const stand = (page, x, z, a, y = null, r = 300) => page.evaluate(async ([x, z, 
   ok('the traffic at Kim Mã: many, clear of one another (now and then two touch where they wait at the corner: not one in two hundred) and of him, next to none through a red light, next to none stuck', road.most > 60 && road.clash < 0.005 && road.near > 0.15 && road.ran <= 3 && road.still <= 6, JSON.stringify(road));
   const rode = await page.evaluate(async () => {
     const W = window.__world, was = W.when(), D = W.site('pho').city.things.find(t => t.driving).driving, out = {};
-    for (const y of [2001, 2013]) { W.setYear(y); for (let n = 0; n < 160; n++) { W.step(0.05); if (n % 10 === 0) await new Promise(r => setTimeout(r, 0)); } const c = [0, 0, 0, 0]; for (let i = 0; i < D.on.length; i++) if (D.on[i]) c[D.sort[i]]++; out[y] = c; } W.setWhen(was); return out;
+    for (const y of [2001, 2013, 2001, 2013, 2001, 2013]) { W.setYear(y); for (let n = 0; n < 160; n++) { W.step(0.05); if (n % 10 === 0) await new Promise(r => setTimeout(r, 0)); } const c = out[y] = out[y] || [0, 0, 0, 0]; for (let i = 0; i < D.on.length; i++) if (D.on[i]) c[D.sort[i]]++; } W.setWhen(was); return out;
   });
-  { const part = (q, k) => q[k] / (q[0] + q[1] + q[2] + q[3]); ok('a third or more of those on the road ride a bicycle in 2001, next to nobody in 2013, and fewer sit in a car', part(rode[2001], 1) > 0.28 && part(rode[2013], 1) < 0.1 && part(rode[2001], 2) < part(rode[2013], 2), JSON.stringify(rode)); }      // (their shares: how many there are in all is up to the dice)
+  { const part = (q, k) => q[k] / (q[0] + q[1] + q[2] + q[3]); ok('a third or more of those on the road ride a bicycle in 2001, next to nobody in 2013, and fewer sit in a car', part(rode[2001], 1) > 0.28 && part(rode[2013], 1) < 0.1 && part(rode[2001], 2) < part(rode[2013], 2), JSON.stringify(rode)); }      // (their shares, over three throws of the dice: in one of them some twenty cars stand for a year, and the years' order is chance)
   const kept = await page.evaluate(() => { const C = window.__world.site('pho').city; return { squares: C.stats.squares, near: C.stats.near }; });
   ok('what lies behind him is given back', kept.squares < 75 && kept.near < 90, JSON.stringify(kept));
   ok('no error on the page', logs.filter(l => !/GPU stall/.test(l)).length === 0, logs.filter(l => !/GPU stall/.test(l)).slice(0, 3).join(' | '));
