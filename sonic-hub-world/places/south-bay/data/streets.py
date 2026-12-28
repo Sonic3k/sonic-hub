@@ -2103,6 +2103,15 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     else: paint(YEL, 11, r, c0, c1, e[i], 'centre')
                     audit['middle lines a row asks for on quiet streets m'] += round(c1 - c0, 1)
         if not quiet and r['cls'] != 'motorway_link':
+            if r.get('yellow'):                                                    # (w31: the yellow lines where they were seen, bent round the lanes to turn left)
+                for l_ in r['yellow']:
+                    for sg_ in (-0.12, 0.12):
+                        pts_ = []; d_ = l_[0][0]
+                        while d_ <= min(L, l_[-1][0]) + 1e-6:
+                            k_ = next((i_ for i_ in range(len(l_) - 1) if l_[i_][0] <= d_ <= l_[i_ + 1][0]), len(l_) - 2); u_ = (d_ - l_[k_][0]) / ((l_[k_ + 1][0] - l_[k_][0]) or 1.0); (px_, pz_), n_ = frame(r, min(L, d_)); o_ = l_[k_][1] + (l_[k_ + 1][1] - l_[k_][1]) * u_ + sg_; pts_.append((px_ + n_[0] * o_, pz_ + n_[1] * o_)); d_ += 0.5
+                        for _ in range(3): pts_ = pts_[:1] + [((a_[0] + 2 * b_[0] + c_[0]) / 4, (a_[1] + 2 * b_[1] + c_[1]) / 4) for a_, b_, c_ in zip(pts_, pts_[1:], pts_[2:])] + pts_[-1:]
+                        if len(pts_) > 1: marks.append((YEL, 11, rdp(pts_, 0.03)))
+                audit['yellow lines where they were seen'] = audit.get('yellow lines where they were seen', 0) + len(r['yellow'])
             for i in range(1, N):
                 x = e[i]; a, b = P[i - 1], P[i]; da, db = a[0], b[0]
                 if da in 'pq' or db in 'pq':                                       # beside the strip where cars park: no line, but where one was seen (w25: solid white — a cycle lane's or a shoulder's edge)
@@ -2115,6 +2124,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if 's' in (da, db):                                                # a shoulder where the stretch has a lane to turn right: the edge line, solid white (3B.06 ¶04)
                     for c0, c1 in keep(L, cutM if not r['oneway'] else cutF, 2.0): paint(WHT, 15, r, c0, c1, x, 'edge')
                     continue
+                if 'm' in (da, db) and r.get('yellow'): continue                   # (w31: its yellow lines are drawn where they were seen, above)
                 if 'm' in (da, db):                                                # a painted median: on a two-way street a double yellow each side (3B.03 ¶06); on a one-way roadway a solid yellow left edge (3B.06 ¶03)
                     for c0, c1 in keep(L, cutM if not r['oneway'] else cutF, 2.0):
                         if r['oneway'] or 'c' in (da, db): paint(YEL, 11, r, c0, c1, x, 'flush')
@@ -2122,6 +2132,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                             o_, i_ = (x - 0.12, x + 0.12) if da == 'b' else (x + 0.12, x - 0.12)
                             paint(YEL, 11, r, c0, c1, o_, 'flush'); paint(YEL, 11, r, c0, c1, i_, 'flush', beside=o_)
                     continue
+                if r.get('yellow') and (da == 'b' and db == 'f'): continue
                 if da == 'b' and db == 'f':                                        # opposite ways: the double yellow
                     for c0, c1 in keep(L, cutM, 2.0):
                         paint(YEL, 11, r, c0, c1, x - 0.12, 'centre'); paint(YEL, 11, r, c0, c1, x + 0.12, 'centre')

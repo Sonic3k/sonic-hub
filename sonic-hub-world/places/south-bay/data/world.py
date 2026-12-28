@@ -550,6 +550,9 @@ def build(W, bounds):
             roads.append(dict(id=wid, nd=nd, p=p, cl=lens(p), name=tg.get('name', ''), cls=hw, lanes=lanes, oneway=ow, w=w,
                               bridge=bool(tg.get('bridge')) and tg.get('bridge') != 'no', layer=layer, esa=esa, v=v, rev=tg.get('oneway') == '-1', tg=tg, prof=prof, wsrc='seen' if esa else wsrc))
             if park is not None: roads[-1]['park'] = park
+            yl_ = (WAYS_SEEN.get(way0(wid)) or {}).get('yellow')
+            if yl_:                                                                  # (w31: its yellow lines where they were seen: about its line, which was drawn onto the middle between its kerbs)
+                of_ = WAYS_SEEN[way0(wid)]['off']; mid_ = lambda s_: next((m0 + (m1 - m0) * (s_ - a0) / (a1 - a0) for (a0, m0), (a1, m1) in zip(of_, of_[1:]) if a0 <= s_ <= a1 and a1 > a0), of_[0][1] if s_ < of_[0][0] else of_[-1][1]); roads[-1]['yellow'] = [[(s_, o_ - mid_(s_)) for s_, o_ in l_] for l_ in yl_]
             if wk and wk[1] is None and fit and lws_: roads[-1]['lws'] = lws_; roads[-1]['edged'] = mk_
             if ow and way0(wid) in READ_1 and not esa and not kw:                     # (w28: a divided street's roadway as its kerbs and its lines were read: laid by streets.py layout, as a seen pair is)
                 hl_, hr_ = READ_1[way0(wid)]; roads[-1]['read1'] = dict(l=hl_, r=hr_, fit=LAID.get(wid))
