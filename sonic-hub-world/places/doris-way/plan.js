@@ -26,11 +26,16 @@ export const STREETS = {
 export const LANES = [[4.2, line([[1946.6, 11430], [1946.6, 11478]])], [4.2, line([[1966.8, 11647], [1965.6, 11640], [1963.4, 11631], [1960.4, 11620], [1958.2, 11610], [1955.5, 11590]])], [4.0, line([[2047, 11487], [2030, 11496], [2006, 11507]])], [4.4, line([[2050, 11591], [2030, 11581], [2003, 11567]])]];
 
 const pts = Object.values(STREETS).map(s => { const P = every(s.line, 3); let y = P.map(p => R.ground(p[0], p[1])); for (let k = 0; k < 3; k++) y = y.map((_, i) => { let a = 0, n = 0; for (let j = Math.max(0, i - 2); j <= Math.min(y.length - 1, i + 2); j++) { a += y[j]; n++; } return a / n; }); return { hw: s.w / 2, P, y }; });
+const apart = (E, N, P, i) => { const [a, c] = P[i - 1], u = P[i][0] - a, v = P[i][1] - c, t = clamp(((E - a) * u + (N - c) * v) / (u * u + v * v)); return [Math.hypot(E - a - t * u, N - c - t * v), t]; };
+/** the ground in squares of 12 m, each with those pieces of each street that can be the nearest to a spot in it (asked for the first time, then kept) */
+const SQ = 12, squares = new Map(), square = (E, N) => { const i = Math.floor(E / SQ), j = Math.floor(N / SQ), k = i * 4096 + j; let q = squares.get(k); if (!q) { const e = (i + 0.5) * SQ, n = (j + 0.5) * SQ; q = pts.map(({ P }) => { const d = P.map((_, m) => (m ? apart(e, n, P, m)[0] : 1e9)), least = Math.min(...d) + SQ * 1.4143; return d.flatMap((v, m) => (v <= least ? [m] : [])); }); squares.set(k, q); } return q; };
+const known = new Map();
 /** how far outside the kerb of the nearest street a spot lies (below nought: on the roadway), the corners between two streets rounded, and how high that street's middle is there */
 export function street(E, N) {
-  let s = 1e9, y = 0; const D = [];
-  for (const { hw, P, y: Y } of pts) { let b = 1e9, h = 0; for (let i = 1; i < P.length; i++) { const [a, c] = P[i - 1], u = P[i][0] - a, v = P[i][1] - c, t = clamp(((E - a) * u + (N - c) * v) / (u * u + v * v)), d = Math.hypot(E - a - t * u, N - c - t * v); if (d < b) { b = d; h = Y[i - 1] + (Y[i] - Y[i - 1]) * t; } } D.push([b - hw, h, b]); }
-  D.sort((a, b) => a[0] - b[0]); s = D[0][0]; y = D[0][1]; const o = D[1][0], k = 6.5; if (o < k && s > -k) { const h = Math.max(0, k - Math.abs(o - s)) / k; s -= h * h * k * 0.25; const w = clamp(0.5 - (o - D[0][0]) / 8, 0, 0.5); y = y * (1 - w) + D[1][1] * w; } return { s, y, d: D[0][2] };
+  const key = Math.round(E * 1000) * 1000003 + Math.round(N * 1000), was = known.get(key); if (was) return was;
+  let s = 1e9, y = 0; const D = [], Q = square(E, N);
+  for (let m = 0; m < pts.length; m++) { const { hw, P, y: Y } = pts[m], q = Q[m]; let b = 1e18, h = 0; for (let j = 0; j < q.length; j++) { const i = q[j], a = P[i - 1], p = P[i], u = p[0] - a[0], v = p[1] - a[1], e = E - a[0], n = N - a[1]; let t = (e * u + n * v) / (u * u + v * v); t = t < 0 ? 0 : t > 1 ? 1 : t; const x = e - t * u, z = n - t * v, d = x * x + z * z; if (d < b) { b = d; h = Y[i - 1] + (Y[i] - Y[i - 1]) * t; } } b = Math.sqrt(b); D.push([b - hw, h, b]); }
+  D.sort((a, b) => a[0] - b[0]); s = D[0][0]; y = D[0][1]; const o = D[1][0], k = 6.5; if (o < k && s > -k) { const h = Math.max(0, k - Math.abs(o - s)) / k; s -= h * h * k * 0.25; const w = clamp(0.5 - (o - D[0][0]) / 8, 0, 0.5); y = y * (1 - w) + D[1][1] * w; } const r = { s, y, d: D[0][2] }; if (known.size < 400000) known.set(key, r); return r;
 }
 /* ── the ground ── */
 const memo = new Map();

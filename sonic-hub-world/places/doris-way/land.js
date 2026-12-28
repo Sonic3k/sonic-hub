@@ -17,7 +17,8 @@ export const TEX = {
 };
 /** the drives and lanes: how far outside the nearest one's edge a spot lies */
 const strips = [...DRIVES.map(d => ({ w: d.w, L: d.line, k: d.brick || 'drive' })), ...LANES.map(([w, L]) => ({ w, L, k: 'drive' })), ...PATHS.map(p => ({ w: p.w, L: p.line, k: p.brick || 'drive', path: true }))].map(s => { const e = s.L.map(p => p[0]), n = s.L.map(p => p[1]), m = s.w / 2 + 2; return { ...s, box: [Math.min(...e) - m, Math.max(...e) + m, Math.min(...n) - m, Math.max(...n) + m] }; });
-export function laid(E, N, paths = true) { let b = 9, k = null; for (const s of strips) { if (s.path && !paths) continue; if (E < s.box[0] || E > s.box[1] || N < s.box[2] || N > s.box[3]) continue; const d = near(s.L, E, N) - s.w / 2; if (d < b) { b = d; k = s.k; } } return [b, k]; }
+const SQ = 12, squares = new Map(), square = (E, N) => { const i = Math.floor(E / SQ), j = Math.floor(N / SQ), k = i * 4096 + j; let q = squares.get(k); if (!q) squares.set(k, q = strips.filter(s => (i + 1) * SQ >= s.box[0] && i * SQ <= s.box[1] && (j + 1) * SQ >= s.box[2] && j * SQ <= s.box[3])); return q; };
+export function laid(E, N, paths = true) { let b = 9, k = null; for (const s of square(E, N)) { if (s.path && !paths) continue; if (E < s.box[0] || E > s.box[1] || N < s.box[2] || N > s.box[3]) continue; const d = near(s.L, E, N) - s.w / 2; if (d < b) { b = d; k = s.k; } } return [b, k]; }
 /** the ground as it is walked on: over the roadway the walks and lawns stand a kerb's height higher, and come down to it where a drive crosses */
 export const kerbAt = (E, N, s) => (s <= 0 ? 0 : KERB * (s > 2.4 ? 1 : 1 - (1 - step(0.0, 0.9, laid(E, N, false)[0])) * (1 - step(0.5, 2.2, s))));
 export const floorAt = (E, N) => { const s = street(E, N).s; return ground(E, N) + kerbAt(E, N, s); };
