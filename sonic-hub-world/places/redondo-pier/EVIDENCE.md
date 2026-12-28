@@ -32,6 +32,9 @@ Heights are metres over the zero of the American height system, which lies close
 `standpoints.js`).
 
 - **The decks** came out level at 7.5 m from the lamps' feet, ten metres from one to the next.
+- **The rail** beside him in IMG_7559, solved against its own posts: they stand 1.52 m apart, the first at the corner before the brown timbers, its top 1.07 m over the deck, its feet a hand's breadth inside the slab's edge; at the third post
+  a round plate, 0.57 m across, two dolphins on it.
+- **The sea** at each minute has the dark, the bright and the grain his pictures have, band by band from the sky's edge to his feet (the mean and the darkest and brightest tenth of each; `FAR` in `place.js`).
 - **The sand** of 15/7/2022 reached some six metres farther out than the height model has it: the crest in IMG_0878, the flags' feet in IMG_0881 (`out` in `plan.js`).
 - **The breakers** of 31/7/2021: a line had broken 24.5 m out from the still water's edge, straight along the shore over 35 m, foam as a net between it and the sand, the next ones standing dark 29 and 48 to 61 m out (IMG_7557, set on the
   sea by its own pose). `SURF` in `place.js` starts there.
@@ -44,7 +47,8 @@ Heights are metres over the zero of the American height system, which lies close
 
 - The sides of the houses no picture shows: the restaurant by the north end, the shops on the terrace, the two low rows on the south arm, the third storey of the long house but for its word.
 - Where each pile stands. Their rows, eight metres apart, and their lean are IMG_7557's.
-- What is on the oval plate in the rail, and how often it comes.
+- How often the round plate comes in the rail (here at every fifth post).
+- The wall under the shops' terrace at the pier's root, and what covers the way behind the sand: the aerial picture has both from above, the height model how high they lie.
 - The cars but for the black one beside him in IMG_7557, which is taken for his own.
 - The boats in the marina, each stone of the moles, each house on the headland. The five boats behind the breakwater, the floats, the palms and the two houses on the point across the harbour's mouth stand on the lines of sight of
   IMG_7558 and 7560; how far off, their waterline says, to a tenth.

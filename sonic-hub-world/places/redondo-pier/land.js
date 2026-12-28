@@ -4,24 +4,31 @@
 import * as THREE from 'three';
 import { fbm, lin, mix, step, buildCoast, noise } from '../../engine/coast.js';
 import { canvasTex, rng } from '../../engine/tex.js';
-import { grid, inGrid, ground, HORIZON, SEA, DECK, WALK, walkY, ROCKS, PLAT, inside, near, still, OFF, STEPS } from './plan.js';
+import { grid, inGrid, ground, HORIZON, SEA, DECK, WALK, walkY, ROCKS, PLAT, inside, near, still, STRAND, strandAt, atRoot, out, OFF, STEPS } from './plan.js';
 
 const C = { sand: lin('#a99c8b'), sand2: lin('#9b8f80'), damp: lin('#7d705e'), rock: lin('#8a857b'), rock2: lin('#6b665e'), wet: lin('#45423c'), stone: lin('#8d887e'), paved: lin('#a5a099'), asphalt: lin('#6f6d69'), roof: lin('#8f887c'), roof2: lin('#76706a'), tree: lin('#4b5538'), grass: lin('#66713f'), bluff: lin('#434a3d'), bluff2: lin('#50543f') };
 const SANDS = { '2021-07-31': { sand: lin('#8e8371'), sand2: lin('#82786a'), damp: lin('#6b6153') }, '2022-07-15': { sand: lin('#b3a28b'), sand2: lin('#ab9a84'), damp: lin('#7f7262') } };
 /** the terrace the shops stand on, south of the car park, one level with it: its outline as the map has it */
 export const TERRACE = [[97.5, 84.4], [139, -11.2], [141.5, -10.1], [142.9, -13.4], [140.7, -16.2], [148.1, -31.9], [153.2, -32.8], [163.1, -27.7], [172.9, -31.7], [175, -40.5], [188.5, -36.6], [191.6, -34.5], [188.1, -21.9], [209.5, -16.1], [262.1, -0.6], [239.6, 40.8], [211, 107.6], [199.2, 133.7], [155.8, 114.9], [148.2, 110.8], [145, 118.2], [125.1, 114.5], [131.2, 98.9], [116.9, 93], [110.4, 95.5], [104.5, 93.5], [101.9, 86.3]];
-const upper = (E, N) => inside(DECK, E, N) || inside(TERRACE, E, N), rim = (E, N) => Math.min(near([...DECK, DECK[0]], E, N), near(TERRACE.slice(0, 11), E, N));
+const upper = (E, N) => inside(DECK, E, N) || inside(TERRACE, E, N), rim = (E, N) => Math.min(near([...DECK, DECK[0]], E, N), near(TERRACE.slice(0, 13), E, N));
 const walkE = N => { const L = WALK.line; if (N > L[0][1]) return L[0][0] - (N - L[0][1]) * 0.44; for (let i = 1; i < L.length; i++) if (N >= L[i][1]) { const [a, n] = L[i - 1], [c, e] = L[i]; return a + (c - a) * (n - N) / (n - e); } return 141; };
 /** the bank of rocks between the walk and the sand (the aerial picture) */
 export const rocky = (E, N) => { if (N > 172 || N < -30) return 0; const d = walkE(N) - WALK.w / 2 - E; return d > -0.6 && ground(E, N) > 1.35 + 0.5 * fbm(E * 0.2, N * 0.2) ? 1 : 0; };
 const mole = (E, N) => ROCKS.some(r => near(r.line, E, N) < r.w * 1.6);
-const beachN = (E, N) => N <= 172 && N >= -36 && E < walkE(N) - 1, beachS = (E, N, h) => N < -36 && N > -900 && h < 4.7 && E < 200 - 0.02 * (N + 90) + Math.max(0, (-320 - N) * 0.02) && E < 215;
+const beachN = (E, N) => N <= 172 && N >= -36 && E < walkE(N) - 1, strand = (E, N) => N < -36 && N > -350 && near(STRAND.line, E, N) < STRAND.w / 2, beachS = (E, N, h) => N < -36 && N > -900 && (N > -340 ? h < 6 && E < strandAt(N) - 3 : h < 4.7 && E < 200 - 0.02 * (N + 90) + Math.max(0, (-320 - N) * 0.02) && E < 215);
 const sandy = (E, N, h) => (beachN(E, N) ? (rocky(E, N) ? 0 : 1) : beachS(E, N, h) ? 1 : 0);
+/** the bank behind the paved way: green on its foot and wherever it is steep */
+const green = (E, N, h, up = 1) => N < -46 && N > -900 && h > 5.6 && h < 21 && E < 262 && (N > -340 ? E > strandAt(N) + STRAND.w / 2 : E > 200) && (up < 0.965 || E < (N > -340 ? strandAt(N) : 204) + 13);
+/** laid by hand: the way behind the sand, the terraces and the ground about the pier's root */
+const laid = (E, N) => strand(E, N) || (E > 96 && E < 206 && N > -46 && N < 178 && !beachN(E, N) && !rocky(E, N) && !mole(E, N));
+/** concrete, grey, joints in it; five metres of it */
+const pavedTex = () => canvasTex(1024, 1024, (g, w, h) => { const G = rng(48); g.fillStyle = '#c0c0bf'; g.fillRect(0, 0, w, h); for (let i = 0; i < 90; i++) { const x = G() * w, y = G() * h, r = 40 + 120 * G(), v = G() < 0.5 ? '255,255,255' : '110,110,110', q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${v},0.10)`); q.addColorStop(1, `rgba(${v},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); } for (let i = 0; i < 40000; i++) { const v = 130 + 110 * G() | 0; g.fillStyle = `rgba(${v},${v},${v},0.22)`; g.fillRect(G() * w, G() * h, 1 + G() * 1.6, 1 + G() * 1.6); } for (const p of [0, w / 2]) { g.fillStyle = 'rgba(80,80,80,0.6)'; g.fillRect(p, 0, 2.4, h); g.fillRect(0, p, w, 2.4); } });
 let sea = SEA; const CRESTS = 'ew';
 function colour(E, N, h, up, far) {
   const big = fbm(E * 0.035, N * 0.035), fine = fbm(E * 0.35 + 40, N * 0.35), mid = fbm(E * 0.12 + 7, N * 0.12);
-  if (sandy(E, N, h) && h < 5.2) { const wet = still(N, sea) + 9 - E; let c = mix(C.sand, C.sand2, step(0.4, 0.65, big)); c = mix(c, C.damp, step(-4, 6, wet + (mid - 0.5) * 6) * 0.85); const k = 0.94 + 0.12 * fine; return [c[0] * k, c[1] * k, c[2] * k]; }
-  if (E > 188 && E < 262 && N < -92 && N > -900 && h > 4.6 && h < 21 && up < 0.965) { const t = fbm(E * 0.09 + 5, N * 0.09, 3), c = mix(C.bluff, C.bluff2, step(0.38, 0.66, t)), k = 0.9 + 0.2 * fine; return [c[0] * k, c[1] * k, c[2] * k]; }   // (the bank behind the beach, green all over: IMG_0881)
+  if (strand(E, N)) { const k = 0.96 + 0.08 * fine; return C.paved.map(v => v * k); }
+  if (sandy(E, N, h) && h < 6) { const wet = still(N, sea) + 9 - E; let c = mix(C.sand, C.sand2, step(0.4, 0.65, big)); c = mix(c, C.damp, step(-4, 6, wet + (mid - 0.5) * 6) * 0.85); const k = 0.94 + 0.12 * fine; return [c[0] * k, c[1] * k, c[2] * k]; }
+  if (green(E, N, h, up)) { const t = fbm(E * 0.09 + 5, N * 0.09, 3), c = mix(C.bluff, C.bluff2, step(0.38, 0.66, t)), k = 0.9 + 0.2 * fine; return [c[0] * k, c[1] * k, c[2] * k]; }   // (the bank behind the beach, green all over: IMG_0881)
   if (rocky(E, N) || mole(E, N)) { let c = mix(C.rock2, C.rock, step(0.3, 0.7, fine)); c = mix(c, C.wet, step(2.2, 1.2, h)); return c; }
   if (upper(E, N) || (E > 40 && E < 205 && N > -110 && N < 178)) { const c = mix(C.paved, C.asphalt, step(0.45, 0.6, big) * (N < -36 ? 0.7 : 0.25)); const k = 0.94 + 0.12 * fine; return [c[0] * k, c[1] * k, c[2] * k]; }
   const r = fbm(E * 0.045 + 3, N * 0.045, 2), t = fbm(E * 0.021 + 9, N * 0.021 + 4, 3); let c = mix(C.roof, C.roof2, step(0.35, 0.65, r)); c = mix(c, C.asphalt, step(0.55, 0.7, big) * 0.7); c = mix(c, C.tree, step(0.5, 0.62, t)); if (h < 4.5 && E < 60) c = mix(c, C.paved, 0.6); return c;
@@ -31,9 +38,9 @@ const level = (id, E, N, h) => {
   if (id !== 'gan') return inGrid(grid('gan'), E, N, 0.01) ? h - 0.6 : h;
   const low = walkY(N) - 0.16, d = rim(E, N);
   if (upper(E, N)) return d < 1.6 ? Math.min(h, low) : Math.min(h, inside(DECK, E, N) ? 9.4 : h - 0.1);
-  if (d < 4.5 && E < 150) return Math.min(h, N < 131 ? low : 7.3);
+  if (d < 4.5 && E < 174) return Math.min(h, N > 131 ? 7.3 : E > 148 ? 5.78 : N < -20 ? Math.min(low, 5.78) : low);
   if (near(WALK.line, E, N) < WALK.w / 2 + 0.5) return Math.min(h, low);
-  if (inside(PLAT, E, N)) return Math.min(h, 5.45); if (N < 176 && N > 126 && E > 44 && E < 72) return Math.min(h, 7.3);
+  if (inside(PLAT, E, N)) return Math.min(h, E > 150 && near([...PLAT, PLAT[0]], E, N) < 4 ? 5.75 : 5.45); h = atRoot(E, N, h); if (N < 176 && N > 126 && E > 44 && E < 72) return Math.min(h, 7.3);
   if (Math.abs(E - STEPS.turn[0]) < 4 && Math.abs(N - STEPS.turn[1]) < 6) return Math.min(h, 7.2); return h;
 };
 
@@ -50,7 +57,7 @@ export const LID = { uLo: { value: 60 }, uHi: { value: 0 }, uC: { value: new THR
 const lidded = m => { m.onBeforeCompile = s => { Object.assign(s.uniforms, { uLo: LID.uLo, uHi: LID.uHi, uC: LID.uC }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <project_vertex>', '#include <project_vertex>\n vec4 wU = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wU = instanceMatrix * wU;\n#endif\n vUp = (modelMatrix * wU).y;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp; uniform float uLo, uHi; uniform vec3 uC;').replace('#include <color_fragment>', '#include <color_fragment>\n if (uHi > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, uC, smoothstep(uLo, uHi, vUp));'); }; m.customProgramCacheKey = () => 'lidded'; return m; };
 export function buildLand(scene, day) {
   Object.assign(C, SANDS[day]); sea = day === '2021-07-31' ? 1.0 : 0.7;
-  const L = buildCoast(scene, { rough: 0, crests: CRESTS, skin: { map: sandTex, across: 12, grain: 0.16, at: (id, E, N) => (id === 'pho' ? 0 : sandy(E, N, ground(E, N))) }, grid, inGrid, ground, SEA, HORIZON, SKERRIES: [], C, colour, level, finest: 'gan', top: 60,
+  const L = buildCoast(scene, { rough: 0, crests: CRESTS, skin: { map: sandTex, across: 12, grain: 0.16, at: (id, E, N) => (id === 'pho' ? 0 : strand(E, N) ? 0 : sandy(E, N, ground(E, N))), cover: { map: pavedTex, across: 5, even: true, at: (id, E, N) => (id === 'pho' ? 0 : laid(E, N) ? 1 : 0) } }, grid, inGrid, ground, SEA, HORIZON, SKERRIES: [], C, colour, level, laid: (id, E, N) => (id === 'gan' && out(E, N) ? ground(E, N) : null), finest: 'gan', top: 60,
     sheets: [['gan', []], ['cang', ['gan']], ['pho', ['cang']]], far: 'pv', dim: 'monica', eye: [40, 110], mid: [-200, 100], shore: [-420, 120, 130, 120], stones: { e: [0, 0.1], n: [0, 0.1], dry: 0, wet: 0, fine: 0 } });
   /* the headland's own colours: dark trees in the folds, dry grass on the open slopes, bare brown cliffs at the sea (IMG_7557, 7559) */
   scene.traverse(o => { if (o.name !== 'pv') return; const p = o.geometry.attributes.position, c = o.geometry.attributes.color; for (let i = 0; i < p.count; i++) { const E = p.getX(i), h = p.getY(i), N = -p.getZ(i), t = fbm(E * 0.0042 + 3, N * 0.0042 + 1, 4), f = fbm(E * 0.0011 + 8, N * 0.0011, 3), v = c.getX(i), low = step(75, 20, h + 40 * (t - 0.5)); let k = mix([0.74, 0.86, 0.80], [1.10, 1.06, 0.92], step(0.40, 0.64, t * 0.7 + f * 0.3)); k = mix(k, [1.34, 1.06, 0.84], low); c.setXYZ(i, v * k[0], v * k[1], v * k[2]); } c.needsUpdate = true; });

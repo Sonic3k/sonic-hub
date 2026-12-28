@@ -75,7 +75,9 @@ function start(place) {
   const at0 = new URLSearchParams(location.search).get('at'), named = place.arrive && readMoment(at0, meta.tz || 0);   // (come at a moment, not to look the place over: he stands where he stood)
   /* where he comes to stand: a place whose days had each its own spot names it in the phase (meta.phases, `start`) */
   const spotOf = id => { const p = PH && PH.find(q => q.id === id); return (p && p.start && place.views[p.start]) || null; };
-  const first = spotOf(phase) || place.views[named ? place.arrive : place.start] || place.views[place.start] || Object.values(place.views)[0];
+  /* …and in the hour (meta.hours, `start`), where one evening had more than one: come at that minute he stands where he stood then */
+  const spotAt = m => { const p = PH && PH.find(q => q.id === phase), hs = m ? meta.hours.filter(h => !p || !p.hours || p.hours.includes(h.id)).sort((a, b) => (a.from ?? 0) - (b.from ?? 0)) : [], h = hs.reduce((got, x) => (m.hour + m.min / 60 >= (x.from ?? 0) ? x : got), hs[0]); return (h && h.start && place.views[h.start]) || null; };
+  const first = spotAt(named) || spotOf(phase) || place.views[named ? place.arrive : place.start] || place.views[place.start] || Object.values(place.views)[0];
   const nav = setupNav(camera, canvas, shared.solids, {
     onTap(ray) {
       let best = null, bd = 1e9;

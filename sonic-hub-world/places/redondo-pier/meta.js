@@ -16,9 +16,9 @@ export default {
   ],
   /* the clock of his own pictures */
   hours: [
-    { id: 'xe', from: 0, clock: '19:20', label: '19:20', name: '19:20', say: 'đứng ở bãi đậu xe tầng trên, nhìn xuống cầu' },
-    { id: 'goc', from: 19.4, clock: '19:26', label: '19:26', name: '19:26', say: 'ra góc cầu, nắng loang trên mặt biển' },
-    { id: 'lan', from: 19.7, clock: '19:49', label: '19:49', name: '19:49', say: 'mặt trời chạm biển sau đê chắn sóng' },
+    { id: 'xe', from: 0, start: 'bai-xe', clock: '19:20', label: '19:20', name: '19:20', say: 'đứng ở bãi đậu xe tầng trên, nhìn xuống cầu' },
+    { id: 'goc', from: 19.4, start: 'goc-cau', clock: '19:26', label: '19:26', name: '19:26', say: 'ra góc cầu, nắng loang trên mặt biển' },
+    { id: 'lan', from: 19.7, start: 'goc-cau', clock: '19:49', label: '19:49', name: '19:49', say: 'mặt trời chạm biển sau đê chắn sóng' },
     { id: 'cat', from: 0, clock: '18:15', label: '18:15', name: '18:15', say: 'trên bãi cát cạnh cầu, mây thấp che kín trời' },
   ],
   intro: 'Cầu tàu Redondo Beach: chiều 31/7/2021 anh đứng trên cầu ngắm mặt trời lặn, chiều 15/7/2022 trên bãi cát cạnh cầu. Đi được khắp mặt cầu, bãi đậu xe và bãi cát.',

@@ -1,11 +1,13 @@
 /* Redondo Beach's pier as measured: the ground from the height model of the U.S. Geological Survey (relief.js), the decks and what stands on them from OpenStreetMap and the public aerial picture, and where he stood,
    how high each roof, mast and lamp is, solved from his own pictures of 31/7/2021 and 15/7/2022 (EVIDENCE.md). Places are written [E, N]: metres east and north of 33.8395 N, 118.3925 W; the engine's own axes are
    x = E, z = −N, y = metres above the sea's zero (NAVD88). The far land is the Esplanade's, a mile to the south: its point lies at OFF from this one. */
-import { RELIEF as OWN, EDGE } from './relief.js';
+import { RELIEF as OWN, EDGE as NEAR } from './relief.js';
 import { RELIEF as THEIRS } from '../esplanade/relief.js';
 import { reliefOf } from '../../engine/coast.js';
 import { inside, near, eastAt } from '../../engine/laid.js';
 import { rng } from '../../engine/tex.js';
+/** the water's edge at 0.9 m from south to north: relief.js's, and past its south end what the wider model of the coast gives */
+const EDGE = [[143, -800], [146.2, -760], [147.8, -720], [152.5, -680], [158, -640], [165.8, -600], [171.8, -560], [176.8, -520], [177, -500], ...NEAR];
 export { EDGE, inside, near, eastAt };
 
 export const OFF = [212.9, -1475.3];
@@ -13,7 +15,7 @@ const moved = THEIRS.filter(g => ['pho', 'pv', 'monica'].includes(g.id)).map(g =
 const model = reliefOf([...OWN, ...moved], ['gan', 'cang', 'pho', 'pv']); export const { grid, inGrid } = model;
 let day = '2021-07-31';
 /** the beach south of the pier as it lay on 15/7/2022: the sand's crest and the feet of the flags stand six metres farther out than the height model has them (IMG_0878, 0881) */
-const OUT = 6; export const out = (E, N) => (day === '2022-07-15' && N < -62 && E > 90 && E < 176 ? OUT * Math.min(1, (-62 - N) / 14) * Math.min(1, (176 - E) / 22) : 0);
+const outAt = N => (day === '2022-07-15' ? 6 * Math.max(0, Math.min(1, (-62 - N) / 14, (N + 480) / 80)) : 0); export const out = (E, N) => (E > 90 && E < 176 ? outAt(N) * Math.min(1, (176 - E) / 22) : 0);
 /** how high the ground lies there */
 export const ground = (E, N) => model.ground(E + out(E, N), N);
 /** the two days, and how high the water stood at his minutes (measured at Santa Monica by NOAA) */
@@ -23,7 +25,7 @@ export const SEA = 1.0, HORIZON = 5900;                               // (the fl
 /* ── the decks ── */
 export const TOP = 7.5, ROOT = 5.8, PARK = 9.62, LIFT = 0.05;
 /** the concrete deck: the terrace round the restaurant, the north arm, the wide corner, the south-west leg */
-export const CONC = [[13.2, 156], [20.2, 145], [13.2, 127.5], [10.7, 128], [7.2, 128.5], [3.7, 126.5], [0.7, 120], [-5.9, 118.1], [-14.08, 97.9], [-10.5, 92], [-12.3, 84], [-10.8, 81], [-6.8, 79], [-8.3, 73], [-10.8, 71.5], [-12.3, 64], [-13.3, 60], [-15.5, 58.5], [-17.5, 51], [-24.3, 30], [-35.5, 10.2], [-16, 2], [-13, -10.7], [-9.6, -22.7], [-11, -23.7], [-9, -31], [-7.3, -31.7], [-4, -45.3], [-0.3, -56], [0.7, -63.3], [4, -70], [7.7, -83.3], [8.7, -88.7], [20.7, -84.6], [15.4, -69.3], [12.7, -62], [10, -49.3], [8, -36], [5.4, -30], [3.7, -20], [2, -19.3], [1.7, -15.3], [3.4, -12], [5.4, -6.3], [13, -9.7], [18.4, 0.7], [7.7, 5], [-5.3, 36], [-6.3, 40], [-6.1, 45], [-3.8, 46], [-0.3, 59], [2.7, 67], [5.7, 77], [9.7, 87], [13.7, 96], [18.2, 106], [20.7, 115], [23.7, 123], [30, 124.5], [35.7, 111.3], [72.6, 127.5], [53.4, 171], [48.7, 171]].reverse();
+export const CONC = [[13.2, 156], [20.2, 145], [13.2, 127.5], [10.7, 128], [7.2, 128.5], [3.7, 126.5], [0.7, 120], [-5.76, 118.04], [-13.92, 97.88], [-10.4, 92], [-12.3, 84], [-10.8, 81], [-6.8, 79], [-8.3, 73], [-10.8, 71.5], [-12.3, 64], [-13.3, 60], [-15.5, 58.5], [-17.5, 51], [-24.3, 30], [-35.5, 10.2], [-16, 2], [-13, -10.7], [-9.6, -22.7], [-11, -23.7], [-9, -31], [-7.3, -31.7], [-4, -45.3], [-0.3, -56], [0.7, -63.3], [4, -70], [7.7, -83.3], [8.7, -88.7], [20.7, -84.6], [15.4, -69.3], [12.7, -62], [10, -49.3], [8, -36], [5.4, -30], [3.7, -20], [2, -19.3], [1.7, -15.3], [3.4, -12], [5.4, -6.3], [13, -9.7], [18.4, 0.7], [7.7, 5], [-5.3, 36], [-6.3, 40], [-6.1, 45], [-3.8, 46], [-0.3, 59], [2.7, 67], [5.7, 77], [9.7, 87], [13.7, 96], [18.2, 106], [20.7, 115], [23.7, 123], [30, 124.5], [35.7, 111.3], [73.75, 126.05], [67.35, 140.2], [68.8, 140.7], [68.5, 144.0], [65.65, 143.9], [53.4, 171], [48.7, 171]].reverse();
 /** the two older arms that lead back to the land, and the platform they start from: [edge on one side, edge on the other] and the deck's height along them */
 export const MID = { n: [[18.4, 0.7], [18.7, 3.3], [26, 0.3], [25.7, -2.3], [32.7, -5.0], [37, -6.2], [66, -15.4], [69.5, -14.5], [81.5, -19.0], [88, -20.6], [96.6, -24.0], [108, -28.4]], s: [[13, -9.7], [12.7, -12.3], [19.4, -15.3], [20.4, -12.7], [27.4, -15.7], [27.7, -17.7], [34, -20.7], [43.4, -22.7], [41.7, -29.3], [62.7, -37], [73.1, -41.5], [92.5, -47.7], [104, -52]] };
 export const SUD = { n: [[15.4, -69.3], [17.3, -70], [40, -63.5], [73.1, -53.8], [92.5, -47.7], [104, -44]], s: [[20.7, -84.6], [62.7, -72.7], [71.5, -70.8], [80, -68], [104, -61]] };
@@ -51,7 +53,7 @@ export const walkY = N => { const L = [[130, 7.5], [122, 7.35], [114, 7.05], [10
 
 /* ── on the pier ── */
 /** lamps: those on the wide corner and its south side as IMG_7557 has them, those on the sea's side from the aerial picture; the rest set in the same step */
-export const LAMPS = [[6.5, 7.1], [3.0, 15.4], [-1.0, 24.8], [-5.0, 34.4], [-7.0, 43.2], [-9, -0.8], [-17.8, 3.2], [-24.8, 6.3], [-34.7, 10.4], [-28.9, 19.4], [-23.5, 31.0], [-18.9, 44.8], [-10.0, 91.7], [-10.9, 104.6], [-8.2, 111], [-5.4, -37.6], [-1.0, -52.3], [2.9, -66.6], [8.9, -87.8], [9.6, -48.5], [5.0, -29], [14.8, -69], [33.3, -5.8], [43, -23.4], [92, -46.9], [36.9, 112.6], [73.0, 126.9], [62.6, 122.9], [50, 169], [15, 154.4]];
+export const LAMPS = [[6.5, 7.1], [3.0, 15.4], [-1.0, 24.8], [-5.0, 34.4], [-7.0, 43.2], [-9, -0.8], [-17.8, 3.2], [-24.8, 6.3], [-34.7, 10.4], [-28.9, 19.4], [-23.5, 31.0], [-18.9, 44.8], [-10.0, 91.7], [-10.9, 104.6], [-8.2, 111], [-5.4, -37.6], [-1.0, -52.3], [2.9, -66.6], [8.9, -87.8], [9.6, -48.5], [5.0, -29], [14.8, -69], [33.3, -5.8], [43, -23.4], [92, -46.9], [36.9, 112.6], [72.46, 125.9, 0.4], [63.3, 122.75, 0.4], [50, 169], [15, 154.4]];
 /** and along the lower walk: the first two as IMG_7557 has them */
 export const LOW_LAMPS = [[79.0, 113.4], [82.9, 105.0], [90.4, 85.6], [98.4, 66.8], [106.6, 47.4], [114.8, 28], [123, 9], [131, -10]];
 /** the sails, in pairs side by side: [middle, half length along the deck, half width, bearing of its long side, which of the two stands high at the near end] */
@@ -60,7 +62,7 @@ export const SAILS = [[[15.6, 107], 3.9, 3.0, 22, 0], [[10.6, 91], 4.6, 3.0, 22,
 export const TABLES = [[7.7, 116], [5.7, 109], [2.7, 103], [-0.3, 96], [-3.3, 88.5]];
 export const BENCHES = [[5.7, 124, 200], [-4.3, 114, 290], [-6.8, 107, 290], [-9.3, 100, 290], [-8.8, 83, 290], [-9.3, 69, 290], [-14.3, 54.5, 290], [-12.8, 45, 290], [-19.3, 34, 290], [-22.6, 27, 290], [-9.3, 35, 110], [-5.3, 26, 110], [-1.3, 17, 110], [2.7, 8, 110], [-6.9, -20, 250], [3.4, -52, 70], [6.2, -62, 70]];
 /** groups of old timber posts standing up through the rail: at the corner by which he stood on 31/7/2021 (IMG_7559), and along the sails */
-export const POSTS = [[[-13.88, 97.84], 'fir'], [[-13.68, 97.37], 'fir'], [[-13.99, 97.50], 'fir'], [[-12.50, 96.87], 'grey'], [[-33.5, 9.6], 'grey'], [[-32.8, 9.2], 'grey'], [[8.4, -88.2], 'grey'], [[9.2, -88.2], 'grey'], [[-2.9, 48.0], 'grey'], [[-2.7, 48.7], 'grey'], [[0.4, 59.4], 'grey'], [[0.7, 60.1], 'grey'], [[2.7, 68.4], 'grey'], [[3.0, 69.1], 'grey'], [[6.4, 78.4], 'grey'], [[6.7, 79.1], 'grey'], [[13.0, 94.2], 'grey'], [[13.3, 94.9], 'grey'], [[18.0, 105.4], 'grey'], [[36.3, 111.9], 'white'], [[36.9, 112.2], 'white'], [[62.7, 123.4], 'white'], [[69.6, 126.2], 'grey'], [[70.2, 126.4], 'grey'], [[70.8, 126.7], 'grey']];
+export const POSTS = [[[-13.88, 97.84], 'fir'], [[-13.68, 97.37], 'fir'], [[-13.99, 97.50], 'fir'], [[-12.50, 96.87], 'grey'], [[-33.5, 9.6], 'grey'], [[-32.8, 9.2], 'grey'], [[8.4, -88.2], 'grey'], [[9.2, -88.2], 'grey'], [[-2.9, 48.0], 'grey'], [[-2.7, 48.7], 'grey'], [[0.4, 59.4], 'grey'], [[0.7, 60.1], 'grey'], [[2.7, 68.4], 'grey'], [[3.0, 69.1], 'grey'], [[6.4, 78.4], 'grey'], [[6.7, 79.1], 'grey'], [[13.0, 94.2], 'grey'], [[13.3, 94.9], 'grey'], [[18.0, 105.4], 'grey'], [[36.3, 111.9], 'white'], [[36.9, 112.2], 'white'], [[64.8, 123.3], 'white'], [[63.7, 123.0], 'white'], [[69.05, 124.55], 'grey'], [[68.68, 124.41], 'grey'], [[68.24, 124.22], 'grey'], [[73.6, 126.32], 'grey'], [[73.24, 126.2], 'grey'], [[72.88, 126.05], 'grey'], [[72.06, 125.75], 'grey'], [[71.77, 125.62], 'grey']];
 
 /* ── the buildings on it ── */
 /** the restaurant by the pier's north end: the map's outline, its height from the map */
@@ -83,6 +85,14 @@ export const long = (s, off = 0) => [LONG.a[0] + LONG.u[0] * s + LONG.u[1] * off
     (the aerial picture's roof, its leaning taken out), its floor, the wall's head, the roof's top and how far the eaves stand out: south and west, east (IMG_0878) */
 export const RESTO = { a: [84.2, -95.4], turn: 15.1, long: 28, deep: 10, floor: 5.15, head: 8.1, roof: 8.72, over: [2.2, 1.3] };
 const restoAt = (x, z) => { const t = RESTO.turn * Math.PI / 180; return [RESTO.a[0] + x * Math.cos(t) - z * Math.sin(t), RESTO.a[1] + x * Math.sin(t) + z * Math.cos(t)]; };   // (x along the face to the east, z behind it to the north)
+
+/** the paved way behind the sand, from the pier's root south along the bank's foot (the aerial picture; the height model has it level at 6 m): its middle line, and how wide it is */
+export const STRAND = { w: 8, line: [[172.5, -40], [178, -52], [184.5, -62], [185.5, -72], [185.5, -92], [187.5, -102], [190, -112], [192, -130], [193, -150], [196, -180], [199, -220], [204, -300], [208, -345]] };
+/** how far east its middle lies at a northing */
+export const strandAt = N => { const L = STRAND.line; if (N >= L[0][1]) return L[0][0]; for (let i = 1; i < L.length; i++) if (N >= L[i][1]) { const [a, n] = L[i - 1], [c, e] = L[i]; return a + (c - a) * (n - N) / (n - e); } return L[L.length - 1][0]; };
+
+/** the ground round the timbers of the pier's root meets them level, and rises to its own height over the next few metres (east of them the lane under the terrace's wall climbs, the model's slope there taken for that wall) */
+export const atRoot = (E, N, h) => { if (E < 150 || N > -26 || N < -72 || h < ROOT - 0.02) return h; if (E > 174 && E < 194 && N > -44) h = Math.min(h, 6.2 + (E - 174) * 0.09); const d = near([...PLAT, PLAT[0]], E, N), t = Math.max(0, Math.min(1, (d - 1.5) / 6)); return ROOT - 0.02 + (h - ROOT + 0.02) * t; };
 
 /* ── the harbour ── */
 /** the rocks: middle line, half width at the water, height; the beacon on the breakwater's end */
@@ -108,7 +118,7 @@ const by = (az, d) => { const a = az * Math.PI / 180; return [153.7 + d * Math.s
 /** the flags on the wet sand's edge: one by the long house, then two with a pair of crossed ones and a red board between them; the barrels in a row down the beach, some in a blue dress (IMG_0881; IMG_0878 has the first flag) */
 export const FLAGS = [[122.5, -81.6], by(205.59, 37.7), by(216.6, 32)], CROSSED = by(212.67, 34.5), BOARD = by(211.48, 34.8);
 export const BINS = [by(227.5, 4.1), [151.3, -96.3], [153.1, -100.4, 1], [155.6, -110.6], [157.4, -120.9, 1], [159.9, -129.3], [161.8, -135.9]];
-export const still = (N, sea) => eastAt(EDGE, N) - (0.9 - sea) * 18 - (day === '2022-07-15' ? OUT * Math.max(0, Math.min(1, (-62 - N) / 14)) : 0);
+export const still = (N, sea) => eastAt(EDGE, N) - (0.9 - sea) * (day === '2022-07-15' ? 8.5 : 18) - outAt(N);
 
 /* ── where he may walk ── */
 export const poly = (P, E, N) => inside(P, E, N);
@@ -136,9 +146,9 @@ export function walk(E, N) {
   if (onMid(E, N) && (N < line(MID.n, E) - 0.4) && (N > line(MID.s, E) + 0.4)) return midY(E);
   if (onSud(E, N) && (N < line(SUD.n, E) - 0.4) && (N > line(SUD.s, E) + 0.4)) return sudY(E);
   if (inside(PLAT, E, N) && (rim(PLAT, E, N) > 0.45 || E < 106 || (E > 166 && N < -42))) return ROOT;
-  // the way down from the pier's root to the beach, and the sand
-  if (E > 172 && E < 200 && N <= -42 && N > -87 && Math.abs(E - (176 + (-42 - N) * 0.42)) < 3.2) return ROOT + (ground(196, -86) + LIFT - ROOT) * Math.min(1, (-42 - N) / 44);
-  if (N < -70 && N > -330) { const s = long(0, 0), t = (E - s[0]) * LONG.u[0] + (N - s[1]) * LONG.u[1], q = (E - s[0]) * LONG.u[1] - (N - s[1]) * LONG.u[0]; if (t < 58 && q < 0.4) return null; if (E > still(N, sea) + 1.2 && E < 199 - 0.02 * (N + 90) && N < -83.5 + (E - 120) * 0.27) { if (day === '2022-07-15' && [...FLAGS, CROSSED, BOARD, ...BINS].some(p => Math.hypot(E - p[0], N - p[1]) < 0.5)) return null; return ground(E, N); } }
+  // the way from the pier's root down behind the sand, and the sand
+  if (N < -39 && N > -332 && near(STRAND.line, E, N) < STRAND.w / 2 - 0.1 && (E < 174.1 || N < -41.4 + (E - 175) * 0.289)) return atRoot(E, N, ground(E, N)) + 0.02;
+  if (N < -70 && N > -330) { const s = long(0, 0), t = (E - s[0]) * LONG.u[0] + (N - s[1]) * LONG.u[1], q = (E - s[0]) * LONG.u[1] - (N - s[1]) * LONG.u[0]; if (t < 58 && q < 0.4) return null; if (E > still(N, sea) + 1.2 && E < strandAt(N) - 3 && N < -83.5 + (E - 120) * 0.27) { if (day === '2022-07-15' && [...FLAGS, CROSSED, BOARD, ...BINS].some(p => Math.hypot(E - p[0], N - p[1]) < 0.5)) return null; return ground(E, N); } }
   return null;
 }
 export const BOUNDS = { x0: -40, x1: 210, z0: -176, z1: 335 };
@@ -147,7 +157,7 @@ const on = (E, N, eye = EYE) => +((walk(E, N) ?? ground(E, N)) + eye).toFixed(2)
 /** the places he can be put (made when asked for: the ground is read then) */
 export const views = () => ({
   'goc-cau': { name: 'Góc cầu nhìn ra biển', pose: at(-11.25, 102.75, 284, 0.5), phase: '2021-07-31' },
-  'bai-xe': { name: 'Bãi đậu xe tầng trên', pose: at(76.72, 133.12, 199.1, 0.5, 1.58), phase: '2021-07-31' },
+  'bai-xe': { name: 'Bãi đậu xe tầng trên', pose: at(76.78, 133.28, 199.1, 0.5, 1.58), phase: '2021-07-31' },
   'mui-cau': { name: 'Mũi cầu phía tây', pose: at(-29, 14, 70, -1), phase: '2021-07-31' },
   'day-quan': { name: 'Dãy quán trên cầu', pose: at(40, -21, 100, 2), phase: '2021-07-31' },
   'bai-cat': { name: 'Bãi cát cạnh cầu', pose: at(153, -85.4, 286, 2), phase: '2022-07-15' },
