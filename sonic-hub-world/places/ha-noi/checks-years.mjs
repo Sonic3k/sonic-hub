@@ -59,6 +59,12 @@ for (const y of [1998, 2010, 2014]) {
   const day = await who(true), v = await onFoot([859.27, 400.46], [868.1, 362, 3.2], [836, 338, 936, 420], [[863.3, 364.07, 0.3, 0.8], [853.9, 362.6, 4.6, 5.2], [880.72, 366.8, 4.6, 5.2]], 'truong-10-10');
   ok('2002: a summer morning, a swimming class is in the pool, and he goes from the yard up to it, all round it and down into the water', /tt-boi/.test(day.sets) && / pool$/.test(day.water) && v.found && !v.stuck && v.feet > 3.3 && v.feet < 4 && v.step < 0.4 && v.open === '111', JSON.stringify([day, v]));
   await page.evaluate(() => window.__world.setHour('toi')); const night = await who(false); await stand(null, '2003-10-15', 859.27, 400.46, 57.7); await page.evaluate(() => window.__world.setHour('sang')); const autumn = await who(false); ok('the class has gone home by evening, and there is none in the autumn', !/tt-boi/.test(night.sets) && !/tt-boi/.test(autumn.sets) && autumn.when === '2003-10-15', JSON.stringify([night.sets, autumn.sets]));
+  /* the chess players' lesson, on the evenings his card of the district's team names: Thursday to Sunday. There are pupils on the benches and a teacher at the board then; from the door he still comes along the window, before the board and up the aisle between them; by day, and on a Monday, the room is empty */
+  await stand(null, '2004-10-15', 883.02, 375.24, 173.7, -9.53); const room = await page.evaluate(async () => {
+    const W = window.__world, S = W.site('truong-10-10'), B = W.walkSite('truong-10-10'), out = [], open = ([u, v]) => { const h = B.floor(873 + u * 0.9293 - v * 0.3694, 393 + u * 0.3694 + v * 0.9293, -9.53); return h !== null && Math.abs(h + 9.53) < 0.3 ? 1 : 0; };
+    for (const [d, h, on] of [['2004-10-15', 'toi', true], ['2004-10-15', 'chieu', false], ['2004-10-18', 'toi', false]]) { W.setWhen(d); W.setHour(h); for (let i = 0; i < 400; i++) { W.step(0.04); await new Promise(q => setTimeout(q, 15)); if (i > 60 && S.sets.has('tt-lop') === on) break; } out.push([d, h, S.sets.has('tt-lop'), [[2.75, -20.2], [4.6, -18], [6.5, -15.32]].map(open).join('')]); }
+    return out;
+  }); ok('2004: on a Friday evening the lesson sits in the class-room of the chess players and leaves him its aisle; by day, and on a Monday, nobody is there', JSON.stringify(room.map(q => q.slice(2))) === '[[true,"110"],[false,"111"],[false,"111"]]', JSON.stringify(room));
 }
 await page.close();
 /* by an address that says when, where and which spot: there he stands once the ground has come, on a floor over the street too; one that is not there on that day (a class-room of the school that was pulled down) leads to the place's first */
@@ -77,6 +83,18 @@ for (const [day, id, of, to = id] of [['1998-05-20', 'san-truong', NBN], ['2014-
     const a = await there(), free = goes(); W.setWhen('2013-06-15'); const b = await there(); return { then: a.name, free, now: b.name, off: +Math.hypot(b.at[0] - a.at[0], b.at[2] - a.at[2]).toFixed(1), free2: goes() };
   }, TN);
   ok('the year turns round him in a class-room that is pulled down: he stands beside, on ground he can walk on', /lớp học/.test(r.then) && r.free > 0.5 && !/lớp học/.test(r.now) && r.off > 3 && r.off < 6.5 && r.free2 > 0.8, JSON.stringify(r)); await p3.close();
+}
+/* the ground is there before the page draws again (a slow machine, a quick line): he stands on the floor he was meant for, his eye over it, and not in the storey below or with his eye at his belt */
+{
+  const own = browser.newContext.bind(browser), out = []; browser.newContext = async o => { const c = await own(o); await c.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window), held = []; let hold = false, since = 0; window.requestAnimationFrame = f => (hold ? held.push(f) : raf(f));
+    const t = setInterval(() => { const W = window.__world, f = W && W.foot && W.foot(); if (!f) return; if (!since) { since = performance.now(); hold = true; } if (f.zone || performance.now() - since > 60000) { clearInterval(t); hold = false; for (const g of held.splice(0)) raf(g); } }, 3);
+  }); return c; };
+  for (const [when, id] of [['2004-10-15T19:30', 'lop-co'], ['2004-08-29T08:00', 'hoi-truong'], ['2002-07-10T08:00', 'be-boi']]) {
+    const { foot } = JSON.parse(fs.readFileSync('atlas/atlas.json')).places.find(p => p.id === 'truong-10-10').spots.find(s => s.id === id), { page: p4 } = await openPage(browser, { width: 640, height: 400, mobile: false, place: 'ha-noi', query: `?at=${when}&to=truong-10-10&spot=${id}` });
+    const f = await p4.evaluate(async () => { const W = window.__world; for (let i = 0; i < 40; i++) { W.step(0.04); await new Promise(q => setTimeout(q, 30)); } return W.foot(); }); out.push([id, +(f.y - f.feet).toFixed(2), +(f.feet - foot[3]).toFixed(2)]); await p4.close();
+  }
+  browser.newContext = own; ok('the ground comes before the next picture: he stands on the floor he was meant for, his eye over it', out.every(q => Math.abs(q[1] - 1.52) < 0.02 && Math.abs(q[2]) < 0.05), JSON.stringify(out));
 }
 const bad = logs.filter(l => !/GPU stall/.test(l)); ok('no error on the page', bad.length === 0, [...new Set(bad)].slice(0, 4).join(' | '));
 await browser.close(); console.log(results.every(Boolean) ? `all ${results.length} hold` : `${results.filter(v => !v).length} of ${results.length} FAIL`); process.exit(results.every(Boolean) ? 0 : 1);

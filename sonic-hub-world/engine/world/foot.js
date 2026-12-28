@@ -160,6 +160,7 @@ export function setupFoot(o) {
     const q = zone && zone.at(x, z); if (!q || (zone.own ? zone.ready(x, z) && q.loaded : q.loaded)) return;
     zone.load(q.id).then(() => {
       if (!q.loaded || mode !== 'foot' || !out || out.zone) return; const p = nav.pos, w = walkAt(p.x, p.z); if (zone.at(p.x, p.z) !== q || !w || !w.zone) return;
+      if (zone.own && put && put.at && Math.hypot(p.x - put.at[0], p.z - put.at[1]) < 0.3) return standAt(put.x, put.z, nav.heading, nav.pitch, put.ground);      // (as settle does, and either may be the first: on the floor he was meant for — a class-room upstairs, a hall half a metre over the street — and his eye over that)
       zid = q.id; nav.setWorld(zoneWorld()); out = { site: w.site || null, walk: true, zone: true }; if (Math.hypot(w.x - p.x, w.z - p.z) > 0.05) nav.setPose(w.x, nav.feet + EYE, w.z, nav.heading, nav.pitch); if (put) put.at = [nav.pos.x, nav.pos.z];      // (moved, not walked: see settle)
     });
   }
