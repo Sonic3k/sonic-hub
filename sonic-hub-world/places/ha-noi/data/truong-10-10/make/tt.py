@@ -11,9 +11,9 @@ from sk import *; import smats; from xedap import rank, bicycle
 M = smats.M; P = smats.P; PIC = smats.PIC; PLACE = (873.0, 393.0, -21.68)
 cutm = lambda m, r=.7, **k: dict(map=m, color='#ffffff', tile=[1, 1], clamp=True, rough=r, alpha='blend', **k)
 M['glowlop'] = dict(color='#ffffff', rough=.5, emi=(1, 1, 1), lamp='lop')
-M.update(vang=P('tt_vang', '#fff0de', 4.2, .93, nmap='lime_n', nk=.35), cot=P('tt_vang', '#f7eed6', 4.2, .9, nmap='lime_n', nk=.3), kem=P('tt_son', '#f4eabe', 3., .92, nmap='lime_n', nk=.2, even=True), kemr=P('tt_son', '#f7efcf', 3., .92, nmap='lime_n', nk=.2, even=True), trang=P('tt_son', '#f6f2ea', 3., .92, nmap='lime_n', nk=.2, even=True), gach40=P('tt_gachsan', '#ffffff', 2., .24), matban=dict(map='tt_matban', color='#ffffff', tile=[1, 1], clamp=True, rough=.30), cotuong=PIC('tt_cotuong', .4), dongho2=PIC('tt_dongho2', .3), bat=P('tt_bat', '#ffffff', 3.2, .95), hal=dict(color='#ffffff', rough=.4, emi=(1., .97, .88), lamp='hal'), xanhtran=P('tt_son', '#b4d4d4', 3., .9),
+M.update(vang=P('tt_vang', '#fff0de', 4.2, .93, nmap='lime_n', nk=.35), cot=P('tt_vang', '#f7eed6', 4.2, .9, nmap='lime_n', nk=.3), kem=P('tt_son', '#f6eec4', 3., .92, nmap='lime_n', nk=.2, even=True), kemr=P('tt_son', '#f7efcf', 3., .92, nmap='lime_n', nk=.2, even=True), trang=P('tt_son', '#f6f2ea', 3., .92, nmap='lime_n', nk=.2, even=True), gach40=P('tt_gachsan', '#ffffff', 2., .24), matban=dict(map='tt_matban', color='#ffffff', tile=[1, 1], clamp=True, rough=.30), cotuong=PIC('tt_cotuong', .4), dongho2=PIC('tt_dongho2', .3), bat=P('tt_bat', '#ffffff', 3.2, .95), hal=dict(color='#ffffff', rough=.4, emi=(1., .97, .88), lamp='hal'), xanhtran=P('tt_son', '#dfe9ed', 3., .9),
  thap=P('tt_thap', '#ffffff', 1.32, .3), san=P('tt_san', '#f7efe1', 4., .94, nmap='concrete_n', nk=.3), da=P('tt_da', '#ffffff', 2.6, .5), datdo=P('tt_datdo', '#ffffff', 6., .98), co=P('tt_co', '#ffffff', 4., .96), xm=P('tn_xm', '#ffffff', 5., .94, nmap='concrete_n', nk=.3), dat=P('tn_dat', '#ffffff', 4., .98, nmap='concrete_n', nk=.8),
- nhom=dict(color='#a8aeb4', rough=.36, metal=.25), kinh=dict(color='#3b7a67', rough=.05, opacity=.50, two=True, shine=1.), kinht=dict(color='#8aa79c', rough=.05, opacity=.20, two=True, shine=.9), go=P('tt_sango', '#ffffff', [2.4, 1.52], .26), sanxanh=dict(color='#2c7360', rough=.42), buoc=P('tt_buoc', '#ffffff', 1.2, .5), bebe=dict(map='tt_gachbe', color='#c2c0be', tile=[1, 1], rough=.05), bathtile=P('tt_gachnho', '#ffffff', 1., .2), cotbe=P('tt_son', '#f1e298', 3., .9, nmap='lime_n', nk=.2), gachtuong=P('tt_gachtuong', '#ffffff', 1.2, .22), sannuoc=P('tt_sannuoc', '#ffffff', 2.6, .32), tranbe=dict(map='tt_tranbe', color='#ffffff', tile=[3.91, 3.84], rough=.85), tuongbe=P('tt_son', '#f0e2a8', 3., .92, nmap='lime_n', nk=.2), rembe=dict(color='#4d6250', rough=.8, two=True, thin=.12), ro=dict(color='#c4383a', rough=.45, two=True), dongho=PIC('tt_dongho', .3), noiquy=PIC('tt_noiquy', .6), so=PIC('tt_so', .7), moc=cutm('tt_moc', .4), phuhuynh=cutm('tt_phuhuynh', .4), toe=dict(map='tt_toe', color='#ffffff', tile=[1, 1], clamp=True, rough=.4, alpha='blend', two=True, sway=[.012, .05, .012, 5.]), nuoi=PIC('tt_nuoi', .6), gachbon=P('whitetile', '#c9d0d0', .9, .3),
+ nhom=dict(color='#a8aeb4', rough=.36, metal=.25), kinh=dict(color='#3b7a67', rough=.05, opacity=.50, two=True, shine=1.), kinht=dict(color='#8aa79c', rough=.05, opacity=.20, two=True, shine=.9), go=P('tt_sango', '#ffffff', [2.4, 1.52], .26), sanxanh=dict(color='#2c7360', rough=.42), buoc=P('tt_buoc', '#ffffff', 1.2, .5), bebe=dict(map='tt_gachbe', color='#b4c0cc', tile=[1, 1], rough=.05), bathtile=P('tt_gachnho', '#ffffff', 1., .2), cotbe=P('tt_son', '#f1e298', 3., .9, nmap='lime_n', nk=.2), gachtuong=P('tt_gachtuong', '#ffffff', 1.2, .22), sannuoc=P('tt_sannuoc', '#ffffff', 2.6, .27), tranbe=dict(map='tt_tranbe', color='#ffffff', tile=[3.91, 3.84], rough=.85), tuongbe=P('tt_son', '#f0e2a8', 3., .92, nmap='lime_n', nk=.2), rembe=dict(color='#4d6250', rough=.8, two=True, thin=.12), ro=dict(color='#c4383a', rough=.45, two=True), dongho=PIC('tt_dongho', .3), noiquy=PIC('tt_noiquy', .6), so=PIC('tt_so', .7), moc=cutm('tt_moc', .4), phuhuynh=cutm('tt_phuhuynh', .4), toe=dict(map='tt_toe', color='#ffffff', tile=[1, 1], clamp=True, rough=.4, alpha='blend', two=True, sway=[.012, .05, .012, 5.]), nuoi=PIC('tt_nuoi', .6), gachbon=P('whitetile', '#c9d0d0', .9, .3),
  maihall=P('tin', '#ffffff', .76, .5, nmap='tin_n', nk=.8), maibe=P('tin', '#ffffff', .76, .5, nmap='tin_n', nk=.8), maib=P('tin', '#6f9c94', .76, .5, nmap='tin_n', nk=.8), vong=cutm('tt_vong'), mon=cutm('tt_mon'), bien=PIC('tt_bien', .3), thongbao=PIC('tt_thongbao', .6), banco=PIC('tt_banco', .4), treo=PIC('tt_treo', .8), bangvang=PIC('tt_bangvang', .3), khung=PIC('tt_khung', .3), cua=PIC('tt_cua', .35), bg08=PIC('tt_bg08', .8), bg11=PIC('tt_bg11', .8), bg01=PIC('tt_bg01', .8), den=PIC('tt_baihoc', .6), tin_=PIC('tt_tin', .5),
  vet=dict(map='tt_vet', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), chan=dict(map='tt_chan', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), inox=dict(color='#ffffff', rough=.34), reu=dict(map='tn_reu', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), reud=dict(map='tn_reud', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), luoi=dict(map='tt_luoi', color='#22392c', tile=[.24, .24], rough=.8, alpha='blend', two=True), luoit=dict(map='tt_luoi', color='#e4e6e0', tile=[.20, .20], rough=.8, alpha='blend', two=True), man=dict(color='#a98a52', rough=.9, two=True, thin=.2), rem=dict(color='#33443a', rough=.8, two=True), tan=dict(color='#5f7a3c', rough=.7, two=True, thin=.30), bulbg=dict(color='#fff0d8', rough=.5, emi=(1., .80, .52), lamp='bulb'), halo=dict(color='#ffffff', rough=.4, emi=(1., .97, .90), lamp='halo'))
 IRON = 'mt#23282a'; ALU = 'pl#e9ecec'; INOX = 'inox#c0c6c9'; STEP = 'buoc'; SOF = 'trang#e6e4da'; PALE = 'trang'; DARK = 'gl#1d2624'
@@ -53,11 +53,14 @@ def rail(k, pts, h=.85, step=.14, r=.018, mat=INOX, low=.12, mid=True, ends=True
 
 # ── the hall from outside ──
 def shape(z0y=0.): return None
-SM = [9.94, 16.09, 22.31]; WW = .84; WU, WL = (8.13, 10.98), (.98, 4.92); LG = (.48, 6.60); LR = [3.45, 3.70, 4.92, 6.23, 7.45, 8.76, 9.97, 11.22]
-def sidewin(k, x0, y0, x1, y1, open_=0, z=-.10):
-    """a tall window of white aluminium: two lights side by side over two that open outward, panes above; thin bars behind it"""
-    glass(k, x0, y0, x1, y1, z - .03, 'kinht'); frame(k, x0, y0, x1, y1, .05, .07, ALU, z); h = y1 - y0; m = (x0 + x1) / 2; w4 = (x1 - x0) / 4; k.box(m - .035, y0 + .05, z - .07, m + .035, y1 - .05, z, ALU, lm=0); rows(k, (y0 + h * .42, y0 + h * .70), x0 + .05, x1 - .05, z, .06, .07); bars(k, (x0 + w4, x1 - w4), y0 + h * .42, y1 - .05, z, .035, .05); [k.box(x0 + .05, y0 + .10 + i * .15, z - .16, x1 - .05, y0 + .112 + i * .15, z - .148, 'pl#d9dcd8', lm=0, skip='xX') for i in range(int(h * .42 / .15))]
-    if open_: awning(k, x0 + .05, y0 + .04, m - .03, y0 + h * .42, open_, z + .02, 'kinht'); awning(k, m + .03, y0 + .04, x1 - .05, y0 + h * .42, open_ * .8, z + .02, 'kinht')
+SM = [9.94, 16.09, 22.31]; WW = 1.02; WU, WL = (8.30, 11.26), (1.74, 4.89)
+# (the halls' windows: 2.04 m wide, their sills 1.44 m over the floor, 3.15 m high: three photographs of the lower hall and one of the upper, each solved for its camera, agree on that to a pixel or two)
+LG = (.48, 6.60); LR = [3.45, 3.70, 4.92, 6.23, 7.45, 8.76, 9.97, 11.22]
+def sidewin(k, x0, y0, x1, y1, open_=0, z=-.10, n=3):
+    """a window of white aluminium as the halls have them: two rows of panes, three to a row, and under them three lights hung at their top and pushed out; the one toward the field is four panes wide and slides"""
+    h = y1 - y0; t, r = y0 + h * .40, y0 + h * .765; w = (x1 - x0) / n; X = [x0 + w * i for i in range(1, n)]; glass(k, x0, t, x1, y1, z - .03, 'kinht'); frame(k, x0, y0, x1, y1, .05, .07, ALU, z); rows(k, (t,), x0 + .05, x1 - .05, z, .10, .08); rows(k, (r,), x0 + .05, x1 - .05, z, .05, .06); bars(k, X, t, y1 - .05, z, .05, .06)
+    if n == 3 and open_: bars(k, X, y0 + .05, t, z, .07, .07); [awning(k, a + .03, y0 + .04, a + w - .03, t - .05, open_ * q, z + .02, 'kinht') for a, q in zip([x0] + X, (1., .9, 1.05))]
+    else: glass(k, x0, y0, x1, t, z - .03, 'kinht'); bars(k, X if n == 3 else [x0 + w * q for q in (.92, 2.0, 3.08)], y0 + .05, t, z, .08, .07)
 def vent(k, x, y):
     """the green tin mouth of a fan high on the wall"""
     k.box(x - .36, y, 0, x + .36, y + .78, .10, 'mt#4c5a50', lm=0, skip='z'); A = [(.10, y + .78), (.62, y + .50), (.62, y + .30), (.10, y + .02)]; prism(k, A, x - .36, x + .36, 'mt#5a6f60', 0)
@@ -69,10 +72,10 @@ def laneside(k):
         a, b = np.array(a), np.array(b); d = b - a; n = np.array([d[1], -d[0]]) / np.hypot(*d); A = [(*a, 0), (*a, -.5), (*b, -.5), (*b, 0)]; k.quad(*(A if np.cross(np.array(A[1]) - A[0], np.array(A[3]) - A[0]) @ np.array([*n, 0]) > 0 else A[::-1]), 'vang', lm=8)
     k.box(.63, .83, -.06, 3.06, 2.09, -.02, 'mt#3a3d3d', skip='z', lm=0); pic(k, .66, .86, 3.03, 2.06, 'thongbao', -.018, 24)
     for c in SM:
-        for y, h in ((11.16, .13), (5.10, .13)): k.box(c - 2.7, y, 0, c + 2.7, y + h, .42, 'trang#e9e0c2', lm=8, skip='z'); run(k, c - 2.6, c - 1.9, y - 1.2, y, .008)
-        k.box(c - 2.7, 7.94, 0, c + 2.7, 8.03, .16, 'trang#e9e0c2', lm=6, skip='z')
+        for y, h in ((WU[1] + .15, .13), (WL[1] + .19, .13)): k.box(c - 2.7, y, 0, c + 2.7, y + h, .42, 'trang#e9e0c2', lm=8, skip='z'); run(k, c - 2.6, c - 1.9, y - 1.2, y, .008)
+        k.box(c - 2.7, WU[0] - .19, 0, c + 2.7, WU[0] - .10, .16, 'trang#e9e0c2', lm=6, skip='z')
         for s in (-1, 1):
-            x = c + s * 1.28; sidewin(k, x - WW, WU[0], x + WW, WU[1], 26 if (int(c) + s) % 3 else 0); sidewin(k, x - WW, WL[0], x + WW, WL[1], 22 if (int(c) + s) % 2 else 0); k.box(x - WW - .05, WL[0] - .08, -.02, x + WW + .05, WL[0], .07, 'trang#e9e0c2', lm=0)
+            x = c + s * 1.28; sidewin(k, x - WW, WU[0], x + WW, WU[1], 24 if (int(c) + s) % 3 else 0); sidewin(k, x - WW, WL[0], x + WW, WL[1], 21); k.box(x - WW - .05, WL[0] - .08, -.02, x + WW + .05, WL[0], .07, 'trang#e9e0c2', lm=0)
     [vent(k, x, 12.0) for x in (8.87, 14.2, 16.75, 22.95)]
     # the glazed bay
     x0, x1 = LG; bars(k, [x0 + (x1 - x0) * i / 8 for i in range(9)], LR[0], LR[-1], -.05, .055, .09); bars(k, [(x0 + x1) / 2], LR[0], LR[-1], -.045, .16, .10); rows(k, LR[1:-1], x0, x1, -.05, .055, .09); [rows(k, [y], x0, x1, -.05, .07, .09) for y in (LR[0] + .03, LR[-1] - .03)]; glass(k, x0, LR[0], x1, LR[-1], -.09); k.box(-.0, LR[0] - .12, 0, LG[1] + .25, LR[0], .10, 'trang#e9e0c2', lm=6, skip='z')
@@ -88,18 +91,18 @@ def swell(k, z0, z1, x, y0, y1, mat, out=0., n=36, lm=6, inside=False):
 def swellflat(k, z0, z1, xa, xb, y, mat, up=True, oa=0., ob=0., bend=(0, 1), n=36, lm=6):
     """a flat piece from x = xa to xb, either edge of which may follow the swelling"""
     z = np.linspace(z0, z1, n + 1); A = xa + oa + bend[0] * cupola(z); B = xb + ob + bend[1] * cupola(z); Pt = np.r_[np.c_[A, np.full(n + 1, y), z], np.c_[B, np.full(n + 1, y), z]]; T = np.array([t for i in range(n) for t in ([i, n + 1 + i, n + 2 + i], [i, n + 2 + i, i + 1])]); a, b, c = Pt[T[0]]; s = np.cross(b - a, c - a)[1]; T = T if (s > 0) == up else T[:, ::-1]; Lt = Pt[:, [0, 2]]; k.add(Pt, np.tile([0, 1. if up else -1., 0], (len(Pt), 1)), Lt, T, mat, Lt, lm)
-BAYF = [3.58, 9.3, 15.1, 20.95, 26.8, 32.7]; TALL = 1.5
-def tallwin(k, c, y, h=4.3, op=False, z=-.10):
-    """a window from the floor up, four lights wide: a door of two leaves in its middle, panes over it"""
-    x0, x1 = c - TALL, c + TALL; glass(k, x0, y, x1, y + h, z - .03, 'kinht') if not op else ([glass(k, a, y, b, y + 2.2, z - .03, 'kinht') for a, b in ((x0, c - .72), (c + .72, x1))], glass(k, x0, y + 2.2, x1, y + h, z - .03, 'kinht')); frame(k, x0, y, x1, y + h, .06, .08, ALU, z, bottom=False); rows(k, (y + 2.23, y + 3.25), x0, x1, z, .08, .08); bars(k, (c - .75, c + .75), y, y + h, z, .07, .08); bars(k, (c,), y + 2.23, y + h, z, .05, .06); rows(k, (y + 1.05,), x0, c - .75, z, .05, .06); rows(k, (y + 1.05,), c + .75, x1, z, .05, .06)
+BAYF = [3.70, 9.3, 15.1, 20.95, 26.8, 32.35]; TALL, TH = 1.93, 4.5; EW = (1.46, 1.72, 4.96)      # (toward the field: from the floor up, 3.86 m wide; the two at the ends no more than windows)
+def tallwin(k, c, y, h=TH, op=False, z=-.10):
+    """a window from the floor up: two rows of three panes; under them a glass door of two leaves between lights that slide, glass below those too"""
+    x0, x1 = c - TALL, c + TALL; d = .66; glass(k, x0, y + 2.63, x1, y + h, z - .03, 'kinht'); frame(k, x0, y, x1, y + h, .06, .08, ALU, z, bottom=False); rows(k, (y + 2.63,), x0, x1, z, .10, .08); rows(k, (y + 3.92,), x0, x1, z, .05, .06); bars(k, (c - d, c + d), y, y + h, z, .07, .08)
+    for a, b in ((x0, c - d), (c + d, x1)): glass(k, a, y, b, y + 2.63, z - .03, 'kinht'); rows(k, (y + 1.28,), a, b, z, .07, .07); rows(k, (y + .03,), a, b, z, .06, .07); bars(k, ((a + b) / 2,), y + 1.28, y + 2.6, z, .08, .06)
     for s in (-1, 1):
-        with k.at(c + s * .72, 0, z - .03, ry=(0 if s < 0 else 180) + (0 if not op else (100 if s < 0 else -96))):
-            w = .71; [k.box(a, y + .02, -.02, a + .07, y + 2.18, .02, ALU, lm=0) for a in (0, w - .07)]; [k.box(.07, y + b, -.02, w - .07, y + b + .07, .02, ALU, lm=0) for b in (.02, .90, 2.11)]; glass(k, .07, y + .97, w - .07, y + 2.11, 0, 'kinht'); k.quad((.07, y + .09, .0), (w - .07, y + .09, 0), (w - .07, y + .90, 0), (.07, y + .90, 0), 'pl#dfe3e2', lm=0, two=True)
+        with k.at(c + s * (d - .03), 0, z - .03, ry=(0 if s < 0 else 180) + (0 if not op else (100 if s < 0 else -96))): w = .62; [k.box(a, y + .02, -.02, a + .07, y + 2.55, .02, ALU, lm=0) for a in (0, w - .07)]; [k.box(.07, y + b, -.02, w - .07, y + b + .07, .02, ALU, lm=0) for b in (.02, .86, 1.66, 2.48)]; glass(k, .07, y + .09, w - .07, y + 2.48, 0, 'kinht')
 def fieldside(k):
     """its face to the field: below a wall with windows from the floor up, set back under a ledge; over it a wall of glass, gently swollen, its ends in steps"""
     with k.at(**face('E', LX, 0)):
-        L = -HZ; H = [rect(c - 1.42, 1.0, c + 1.42, 4.55) for c in (BAYF[0], BAYF[-1])] + [rect(c - TALL, F0, c + TALL, F0 + 4.3) for c in BAYF[1:-1]]; poly(k, rect(0, 0, L, 6.26), H, 'vang', 0, lm=14); [reveal(k, h, 0, -.22, 'vang', 6) for h in H]
-        for c in (BAYF[0], BAYF[-1]): sidewin(k, c - 1.42, 1.0, c + 1.42, 4.55, 0); k.box(c - 1.5, .92, -.02, c + 1.5, 1.0, .08, 'trang#e9e0c2', lm=0)
+        L = -HZ; H = [rect(c - EW[0], EW[1], c + EW[0], EW[2]) for c in (BAYF[0], BAYF[-1])] + [rect(c - TALL, F0, c + TALL, F0 + TH) for c in BAYF[1:-1]]; poly(k, rect(0, 0, L, 6.26), H, 'vang', 0, lm=14); [reveal(k, h, 0, -.22, 'vang', 6) for h in H]
+        for c in (BAYF[0], BAYF[-1]): sidewin(k, c - EW[0], EW[1], c + EW[0], EW[2], 0, n=4); k.box(c - EW[0] - .06, EW[1] - .08, -.02, c + EW[0] + .06, EW[1], .08, 'trang#e9e0c2', lm=0)
         for i, c in enumerate(BAYF[1:-1]): tallwin(k, c, F0, op=i == 1)
         foot(k, 0, L, .012, .55, F0, 7); [run(k, x, x + .5, 3.4, 6.2) for x in (.1, 6.2, 12.0, 17.9, 23.8, 29.6, 35.5)]
     # the ledge the glass stands on: its white underside, its grey edge
@@ -171,7 +174,7 @@ def roof(k):
 
 # ── the pool on its columns, the round tower, the two winding flights ──
 WX, WZ, DK, WB = -29.25, -19.55, 4.78, -35.75; CX = [WX + 1.78 + 3.91 * i for i in range(7)]; CZ = [-21.38, -25.22, -29.06, -32.9]; TC, TR, TO = (-3.93, -17.6), 1.41, 2.9
-POOL = (-27.2, -32.65, -4.62, -21.65); CT, WAT, DEEP, LANE = DK + .06, DK - .06, (1.0, 1.35), (-23.03, -25.75, -28.43, -31.15); XE, SO, CE, BH = -1.42, 8.23, 8.46, 8.28
+POOL = (-27.2, -32.65, -4.62, -21.65); CT, WAT, DEEP, LANE = DK + .06, DK - .06, (1.0, 1.35), (-23.03, -25.75, -28.43, -31.15); XE, SO, CE, BH = -1.42, 8.23, 8.46, 8.34
 """(the basin, x and z of its corners; the top of its rim, the water, how deep it is under the pillars at the far end and at the blocks (red marks on the pillars: 1m, 1m20, 1m30), the middles of its four lanes; the wall at its end; the soffit outside the pillars, the ceiling inside them, the beams' underside. All of it reckoned from three pictures taken on the deck, their places solved from the pillars, the lanes seen through the water: ../README.md)"""
 PIT = (-3.02, -23.7, -1.20, -22.1)                                               # (the steps up to the deck: x of their head, z of their far side, x of their foot on the landing, z of their near side)
 def column(k, x, z, y0, y1, r=.25, low=None):
@@ -302,12 +305,12 @@ def under(k, x3):
     for x in (-12., -20.): tubelamp(k, x, 4.19, -20.5)
 def overpool(k):
     """over the pool: a white soffit from the pillars out, with small round lamps; inside it, a hand higher, square boards painted pale blue between beams from pillar to pillar"""
-    a, b, c, d = CX[0], XE - .32, CZ[3], CZ[0]; w = 'trang#eef0ea'; bl = 'xanhtran#eef6f4'
+    a, b, c, d = CX[0], XE - .32, CZ[3], CZ[0]; w = 'trang#eef0ea'; bl = 'xanhtran'
     for x0, z0, x1, z1 in ((WX, WB, XE, c), (WX, d, -.05, WZ), (WX, c, a, d), (b, c, XE, d), (XE, PIT[1] - .02, -.05, d)): k.quad((x0, SO, z0), (x1, SO, z0), (x1, SO, z1), (x0, SO, z1), w, lm=6)
     k.quad((a, SO, c), (b, SO, c), (b, CE, c), (a, CE, c), w, lm=0); k.quad((b, SO, d), (a, SO, d), (a, CE, d), (b, CE, d), w, lm=0); k.quad((a, SO, d), (a, SO, c), (a, CE, c), (a, CE, d), w, lm=0); k.quad((b, SO, c), (b, SO, d), (b, CE, d), (b, CE, c), w, lm=0)
     k.quad((a, CE, c), (b, CE, c), (b, CE, d), (a, CE, d), 'tranbe', [(0, 0), (b - a, 0), (b - a, d - c), (0, d - c)], 7); X = CX + [b]
-    for z in CZ[1:3]: [k.box(p + .13, BH, z - .13, q - .13, CE, z + .13, bl, lm=0, skip='YxX') for p, q in zip(X[:-1], X[1:])]
-    for x in CX[1:]: [k.box(x - .13, BH - .004, p + (.10 if i in (0,) else 0), x + .13, CE, q, bl, lm=0, skip='YzZ') for i, (p, q) in enumerate(zip(sorted(CZ)[:-1], sorted(CZ)[1:]))]
+    for z in CZ[1:3]: [k.box(p + .10, BH, z - .10, q - .10, CE, z + .10, bl, lm=6, skip='YxX') for p, q in zip(X[:-1], X[1:])]
+    for x in CX[1:]: [k.box(x - .10, BH - .004, p + (.10 if i in (0,) else 0), x + .10, CE, q, bl, lm=6, skip='YzZ') for i, (p, q) in enumerate(zip(sorted(CZ)[:-1], sorted(CZ)[1:]))]
     R = [(x + 1.955, z) for x in CX[:6] for z in (-34.3, -20.45)] + [(-28.4, (p + q) / 2) for p, q in zip(CZ[:-1], CZ[1:])]
     for i, (x, z) in enumerate(R):
         with k.at(x, SO, z): k.lathe([(.12, 0), (.12, -.05), (.10, -.085)], 'pl#d9d8d0', 14); k.lathe([(.10, -.085), (1e-3, -.088)], 'halo', 14); k.lamp('halo', 0, (0, -.10, 0), r=.09) if i % 4 in (0, 3) or x < -28 else None
@@ -460,8 +463,8 @@ def stand(k):
     for x, z in ((-4.80, -2.30), (-4.35, .85)): k.box(x - .52, -.01, z - .30, x + .52, .010, z + .30, 'concrete#aaa188', lm=0); [k.box(*q, 'mt#6e6a5c', lm=0) for q in ((x - .54, 0, z - .32, x + .54, .007, z - .30), (x - .54, 0, z + .30, x + .54, .007, z + .32), (x - .54, 0, z - .32, x - .52, .007, z + .32), (x + .52, 0, z - .32, x + .54, .007, z + .32))]
     for i, x in enumerate((-27.9, -25.4, -23.0, -20.4, -17.6, -14.6, -9.2, -7.6)): potted(k, x, -18.05 + .12 * (i % 3), (1.0, .8, 1.3, .7, 1.15, .9, 1.4, 1.0)[i], i, .20 + .05 * (i % 3), ('mt#8a5a44', 'mt#5b4a3c', 'mt#a9a08c')[i % 3])
 def bulblamp(k, x, y, z, arm=.45):
-    k.cyl((x, y + .12, z), (x, y + .16, z + arm), .012, 'mt#3a3d3c', n=5)
-    with k.at(x, y, z + arm): k.lathe([(.02, .16), (.035, .13), (.14, .04), (.145, .03), (.12, .045), (.02, .10)], 'mt#7d8784', 12); k.ball(0, .015, 0, .042, 'bulbg', 8, 6); k.lamp('bulb', 0, (0, .01, 0), r=.05)
+    k.cyl((x, y + .10, z), (x, y + .16, z + arm), .018, 'mt#6d7472', n=6)
+    with k.at(x, y, z + arm): k.lathe([(.02, .16), (.035, .13), (.14, .04), (.145, .03), (.12, .045), (.02, .10)], 'mt#9aa5a0', 12); k.ball(0, .015, 0, .042, 'bulbg', 8, 6); k.lamp('bulb', 0, (0, .01, 0), r=.05)
 def walls(k):
     fence(k, X0 + .1, -6.35, seed=3); fence(k, KX[1] + .1, X1 - .1, seed=11)
     with k.at(**face('E', X0 + .22, Z1)): oldwall(k, Z1 - Z0, 2.3, 21)
@@ -490,7 +493,7 @@ def lowerhall(k, bare=True):
     """the lower hall: a floor of boards, walls of cream, deep beams under a white ceiling, bell lamps and green fans, brown curtains"""
     x0, z0, x1, z1 = HL; L, D = x1 - x0, z1 - z0; top = 6.60
     k.quad((x0, F0, z1), (x1, F0, z1), (x1, F0, z0), (x0, F0, z0), 'go', [(z1 * 1., x0), (z1 * 1., x1), (z0 * 1., x1), (z0 * 1., x0)], 7); k.quad((x0, top, z0), (x1, top, z0), (x1, top, z1), (x0, top, z1), 'trang#f4f1ec', lm=4)
-    iw(k, 'N', x1, z1, L, F0, top, [(x1 - (c + s * 1.28 + WW), WL[0], x1 - (c + s * 1.28 - WW), WL[1]) for c in SM for s in (-1, 1)]); iw(k, 'W', x1, z0, D, F0, top, [(-z0 - c - 1.42, 1.0, -z0 - c + 1.42, 4.55) for c in (BAYF[0], BAYF[-1])] + [(-z0 - c - TALL, F0, -z0 - c + TALL, F0 + 4.3) for c in BAYF[1:-1]]); iw(k, 'S', x0, z0, L, F0, top)
+    iw(k, 'N', x1, z1, L, F0, top, [(x1 - (c + s * 1.28 + WW), WL[0], x1 - (c + s * 1.28 - WW), WL[1]) for c in SM for s in (-1, 1)]); iw(k, 'W', x1, z0, D, F0, top, [(-z0 - c - EW[0], EW[1], -z0 - c + EW[0], EW[2]) for c in (BAYF[0], BAYF[-1])] + [(-z0 - c - TALL, F0, -z0 - c + TALL, F0 + TH) for c in BAYF[1:-1]]); iw(k, 'S', x0, z0, L, F0, top)
     U = lambda z: z1 - z; dr = U((LOB[0] + LOB[1]) / 2); wn = [(U(z) - .45, 5.86, U(z) + .45, 6.44) for z in WINZ]; iw(k, 'E', x0, z1, D, F0, top, [(dr - .95, F0, dr + .95, 2.6)] + wn)
     with k.at(**face('E', x0, z1)):
         reveal(k, rect(dr - .95, F0, dr + .95, 2.6), 0, -.2, 'kem', 0); [reveal(k, rect(*h), 0, -.2, 'kem', 0) for h in wn]; [k.box(q - .05, F0, -.2, q + .05, 2.65, .03, ALU, lm=0) for q in (dr - .95, dr + .95)]; k.box(dr - .95, 2.6, -.2, dr + .95, 2.7, .03, ALU, lm=0)
@@ -501,29 +504,28 @@ def lowerhall(k, bare=True):
         with k.at(x0 - .10, 5.86, h + .45, ry=90): small(k, 1, .9, .58)
     for z in (-6.5, -12.3, -18.0, -23.9, -29.7): k.box(x0, top - .92, z - .17, x1, top, z + .17, 'kem#f3ecd2', lm=5, skip='Y'); k.box(x1 - .34, F0, z - .24, x1, top - .9, z + .24, 'kem', lm=5, skip='yYX'); k.box(x0, F0, z - .20, x0 + .12, top - .9, z + .20, 'kem', lm=0, skip='yYx')
     zz = [z1, -6.5, -12.3, -18.0, -23.9, -29.7, z0]
-    for x in (10.5, 13.5, 16.5, 19.5, 22.5):
-        for a, b in zip(zz[1:], zz[:-1]): k.box(x - .11, top - .44, a + .17, x + .11, top, b - .17, 'kem#f3ecd2', lm=0, skip='YzZ')
+    for x in (9.94, 13.0, 16.09, 19.2, 22.3):
+        for a, b in zip(zz[1:], zz[:-1]): k.box(x - .11, top - .62, a + .17, x + .11, top, b - .17, 'kem#f3ecd2', lm=0, skip='YzZ')
     for i, (a, b) in enumerate(zip(zz[1:], zz[:-1])):
         m = (a + b) / 2; [dome(k, x, top, m, .95, 'hal') for x in ((12., 18., 24.) if i % 2 == 0 else (9., 15., 21.))]; [fan(k, x, top, m, 23 * i + 40 * j, .62) for j, x in enumerate((9., 15., 21.) if i % 2 == 0 else (12., 18., 24.))]
     for s, x, z, a, b in (('N', x1, z1, 0, L), ('W', x1, z0, 0, D), ('S', x0, z0, 0, L), ('E', x0, z1, 0, dr - 1.), ('E', x0, z1, dr + 1., D)):
         if s != 'W': skirt(k, s, x, z, a, b, F0)
-    for c in BAYF[1:-1]:                                                          # curtains gathered at either side of the tall windows
-        for s in (-1, 1): curtain(k, x1 - .10, -c + s * (TALL + .24), F0 + .08, F0 + 4.7, .34, int(c * 7 + s))
+    for i, z in enumerate((-12.3, -18.0, -23.9)):                                 # brown curtains to part the hall with, gathered at the pillars, on a wire from wall to wall (pictures of 2019 and later)
+        curtain(k, x1 - .16, z - .56, F0 + .06, F0 + 4.78, .46, 71 + i); curtain(k, x0 + .34, z - .52, F0 + .06, F0 + 4.78, .42, 81 + i); k.tube([(x0 + .1, F0 + 4.83, z - .5), ((x0 + x1) / 2, F0 + 4.74, z - .5), (x1 - .1, F0 + 4.83, z - .5)], .007, 'mt#4c4a42', n=3, caps=False)
     for x, z, h in ((x0 + .16, -13.6, 90), (x0 + .16, -24.6, 90), (x1 - .16, -12.2, -90), (x1 - .16, -23.9, -90)):
         with k.at(x, F0 + 3.95, z, ry=h, rx=0):
             with k.at(0, 0, .10, rx=14): k.box(-.17, -.26, -.12, .17, .26, .12, 'mt#1b1d1f', r=.01, lm=0); k.quad((-.15, -.24, .122), (.15, -.24, .122), (.15, .24, .122), (-.15, .24, .122), 'mt#2c2f31', lm=0)
-    curtain(k, x1 - .42, -18.0, F0 + .05, top - .95, .55, 71); curtain(k, x0 + .62, -18.0, F0 + .05, top - .95, .50, 72); k.box(x0 + .1, top - .96, -18.03, x1 - .3, top - .93, -17.97, 'inox#8d8c86', lm=0)
-    with k.at(**face('N', x1, z1)): [k.tube([(.4, F0 + y, .05), (L * .5, F0 + y - .01, .05), (L - .3, F0 + y, .05)], .022, 'mt#c9c7bb', n=6) for y in (.52, .24)]
+    with k.at(**face('N', x1, z1)): [k.tube([(.2, F0 + y, .05), (L * .5, F0 + y - .01, .05), (L - .3, F0 + y, .05)], .024, 'inox#c9cac4', n=6) for y in (.85, .23)]; k.box(.02, F0 + 4.84, 0, L - .02, F0 + 4.88, .025, 'mt#d9d3b0', lm=0, skip='z')      # (two pipes along its foot, a cable's cover over the windows)
     for a, b in ((x0 + 2.6, x1 - 2.6),): [k.quad((a, F0 + .003, z + .025), (b, F0 + .003, z + .025), (b, F0 + .003, z - .025), (a, F0 + .003, z - .025), 'pl#e8e4d6', lm=0) for z in (z1 - 2.4, z0 + 2.4)]; [k.quad((x - .025, F0 + .003, z1 - 2.4), (x + .025, F0 + .003, z1 - 2.4), (x + .025, F0 + .003, z0 + 2.4), (x - .025, F0 + .003, z0 + 2.4), 'pl#e8e4d6', lm=0) for x in (a, b)]
 WINZ = [-15.65 - .96 * i for i in range(5)] + [-26.4 - .96 * i for i in range(5)] + [-31.8 - .96 * i for i in range(4)]
 def curtain(k, x, z, y0, y1, w, seed):
     """a brown cloth drawn together, seen from the hall (it hangs along z)"""
     g = np.random.default_rng(abs(seed)); u = np.linspace(0, 1, 15); ph = g.uniform(0, 6); P_ = np.array([[(x - .05 - .07 * math.sin(q * 25 + ph) * (.6 + .4 * t), y1 - (y1 - y0) * t, z + (q - .5) * w * (1 + .25 * math.sin(t * 3.0))) for q in u] for t in (0, .33, .66, 1.)]); k.net(P_, 'man', two=False, lm=0)
 def upperhall(k):
-    """the upper hall under the roof itself: green floor with the lines of three courts, steel under the sheets; beyond its tall windows a gallery behind the swollen glass"""
+    """the upper hall under the roof itself: dark boards with the lines of three courts, steel under the sheets; beyond its tall windows a gallery behind the swollen glass"""
     x0, z0, x1, z1 = HL; L, D = x1 - x0, z1 - z0; ry = lambda x: EAVE - .02 + (RIDGE - EAVE) * (x / RX if x < RX else (HX - x) / (HX - RX))
-    k.quad((x0, F2, z1), (x1, F2, z1), (x1, F2, z0), (x0, F2, z0), 'sanxanh', lm=6)
-    iw(k, 'N', x1, z1, L, F2, lambda q: ry(x1 - q), [(x1 - (c + s * 1.28 + WW), WU[0], x1 - (c + s * 1.28 - WW), WU[1]) for c in SM for s in (-1, 1)]); iw(k, 'S', x0, z0, L, F2, lambda q: ry(x0 + q), [(c - 1.4 - x0, 8.4, c + 1.4 - x0, 10.4) for c in (10., 16.2, 22.4)]); H = [(-z0 - c - TALL, F2, -z0 - c + TALL, F2 + 4.3) for c in BAYF]; iw(k, 'W', x1, z0, D, F2, ry(x1), H)
+    k.quad((x0, F2, z1), (x1, F2, z1), (x1, F2, z0), (x0, F2, z0), 'go#6a6b62', [(z1 * 1., x0), (z1 * 1., x1), (z0 * 1., x1), (z0 * 1., x0)], 6)      # (dark boards on a picture of summer 2015; the green skin of the later ones came after)
+    iw(k, 'N', x1, z1, L, F2, lambda q: ry(x1 - q), [(x1 - (c + s * 1.28 + WW), WU[0], x1 - (c + s * 1.28 - WW), WU[1]) for c in SM for s in (-1, 1)]); iw(k, 'S', x0, z0, L, F2, lambda q: ry(x0 + q), [(c - 1.4 - x0, 8.4, c + 1.4 - x0, 10.4) for c in (10., 16.2, 22.4)]); H = [(-z0 - c - TALL, F2, -z0 - c + TALL, F2 + TH) for c in BAYF]; iw(k, 'W', x1, z0, D, F2, ry(x1), H)
     U = lambda z: z1 - z; dr = U((PASS2[0] + PASS2[1]) / 2); wn = [(U(z) - .45, 9.2, U(z) + .45, 9.75) for z in (-22.4, -23.4, -24.4, -25.4, -29.4, -30.4, -31.4, -8.8, -9.8, -10.8)] + [(U(z) - .45, 12.4, U(z) + .45, 12.95) for z in (-20.6, -21.6, -22.6, -26.4, -27.4, -28.4, -9.8, -10.8, -11.8)]; iw(k, 'E', x0, z1, D, F2, ry(x0), [(dr - .80, F2, dr + .80, F2 + 2.35)] + wn)
     with k.at(**face('E', x0, z1)):
         reveal(k, rect(dr - .8, F2, dr + .8, F2 + 2.35), 0, -.2, 'kem', 0)
@@ -531,14 +533,14 @@ def upperhall(k):
         for s, a in ((-1, -104), (1, 104)):
             with k.at(dr + s * .78, 0, .02, ry=(0 if s < 0 else 180) + a): leaf2(k, .74, F2, 2.28)
     # the gallery behind the glass
-    with k.at(**face('E', LX, 0)): poly(k, rect(0, F2, -HZ, ry(LX)), [rect(c - TALL, F2, c + TALL, F2 + 4.3) for c in BAYF], 'kem', 0, lm=5); [reveal(k, rect(c - TALL, F2, c + TALL, F2 + 4.3), 0, -.22, 'kem', 0) for c in BAYF]; [tallwin(k, c, F2, op=i in (1, 4)) for i, c in enumerate(BAYF)]
+    with k.at(**face('E', LX, 0)): poly(k, rect(0, F2, -HZ, ry(LX)), [rect(c - TALL, F2, c + TALL, F2 + TH) for c in BAYF], 'kem', 0, lm=5); [reveal(k, rect(c - TALL, F2, c + TALL, F2 + TH), 0, -.22, 'kem', 0) for c in BAYF]; [tallwin(k, c, F2, op=i in (1, 4)) for i, c in enumerate(BAYF)]
     swellflat(k, HZ + .2, -.2, LX, HX, F2, 'gach40#e4dccb', True, 0, -.10, lm=5); a, b = -2.9, HZ + 2.9
     for j, e in enumerate((2.9, 4.0, 5.15)): y0, y1 = (F2, 8.82, 10.40)[j], (8.82, 10.40, 13.0)[j]; swell(k, -e, -.2, HX, y0, y1, 'kem', -.10, 5, 4, True); swell(k, HZ + .2, HZ + e, HX, y0, y1, 'kem', -.10, 5, 4, True)
     swell(k, HZ + 5.15, -5.15, HX, 12.20, 13.0, 'kem', -.10, 26, 3, True); iw(k, 'N', HX, -.2, HX - LX, F2, 13.1, mat='kem', lm=3); iw(k, 'S', LX, HZ + .2, HX - LX, F2, 13.1, mat='kem', lm=3); rail(k, [(HX - .22 + float(cupola(z)), F2, z) for z in np.linspace(HZ + 3.1, -3.1, 26)], 1.0, .5, .02)
     # the roof's underside, its steel
     for xa, xb in ((IN - 7.2, RX), (RX, HX + .3)):
         ya, yb = ry(xa) if xa < RX else RIDGE - .02, ry(xb) if xb <= RX else ry(HX) - .03; q = [(xa, ya, HZ + .1), (xb, yb, HZ + .1), (xb, yb, -.1), (xa, ya, -.1)]; n = 6
-        for i in range(n): t0, t1 = i / n, (i + 1) / n; k.quad((xa, ya, HZ + .1 + (-HZ - .2) * t0), (xb, yb, HZ + .1 + (-HZ - .2) * t0), (xb, yb, HZ + .1 + (-HZ - .2) * t1), (xa, ya, HZ + .1 + (-HZ - .2) * t1), 'tin#cfd2cc', lm=4)
+        for i in range(n): t0, t1 = i / n, (i + 1) / n; k.quad((xa, ya, HZ + .1 + (-HZ - .2) * t0), (xb, yb, HZ + .1 + (-HZ - .2) * t0), (xb, yb, HZ + .1 + (-HZ - .2) * t1), (xa, ya, HZ + .1 + (-HZ - .2) * t1), 'trang#e4e9e6', lm=4)      # (white boards under the sheets: pictures of 2015 and later)
     zz = [-.45, -6.5, -12.3, -18.0, -23.9, -29.7, HZ + .5]
     for z in zz:
         for xa, xb in ((x0, RX), (RX, x1)): ya, yb = ry(xa) - .16, ry(xb) - .16; prism(k, [(z - .07, 0), (z + .07, 0)], 0, 1, 'kem') if 0 else None; d = np.array([xb - xa, yb - ya, 0]); l = np.linalg.norm(d); e = math.degrees(math.atan2(yb - ya, xb - xa)); k_ = k.at(xa, ya, z, rz=e); k_.__enter__(); k.box(0, -.34, -.012, l, .06, .012, 'mt#e6ddb8', lm=0); k.box(0, -.36, -.09, l, -.34, .09, 'mt#e6ddb8', lm=0); k.box(0, .04, -.09, l, .06, .09, 'mt#e6ddb8', lm=0); k_.__exit__(None, None, None)
@@ -547,7 +549,7 @@ def upperhall(k):
         m = (a + b) / 2; [dome(k, x, ry(x) - .1, m, 1.5) for x in ((11., 19.) if i % 2 else (15., 23.))]
     # three courts, side by side along the hall
     for c in (-6.6, -18.2, -29.8):
-        xa, xb = 9.7, 23.1; w = 3.05; W_ = lambda x_0, z_0, x_1, z_1: k.quad((x_0, F2 + .003, z_1), (x_1, F2 + .003, z_1), (x_1, F2 + .003, z_0), (x_0, F2 + .003, z_0), 'pl#eef0ea', lm=0); t = .04
+        xa, xb = 9.7, 23.1; w = 3.05; W_ = lambda x_0, z_0, x_1, z_1: k.quad((x_0, F2 + .003, z_1), (x_1, F2 + .003, z_1), (x_1, F2 + .003, z_0), (x_0, F2 + .003, z_0), 'pl#a9cf96', lm=0); t = .04
         for z in (c - w, c - w + .46, c + w - .46, c + w): W_(xa, z - t / 2, xb, z + t / 2)
         m = (xa + xb) / 2
         for x in (xa, xa + .76, m - 1.98, m + 1.98, xb - .76, xb): W_(x - t / 2, c - w, x + t / 2, c + w)
@@ -697,7 +699,7 @@ def ban(k):
 def bg(which):
     """the cloth behind the judges, its words by his papers; and on one board the men as they stood when his second game of 12 November 2004 ended (his own score sheet), at the other two tournaments as they stand before the first move"""
     def f(k):
-        with k.at(**face('N', HL[2], HL[3])): m = HL[2] - 16.1; pic(k, m - 2.80, 1.95, m + 2.80, 5.09, which, .07, 16); [k.tube([(m - 2.85, y, .06), (m + 2.85, y, .06)], .02, 'mt#8b8a84', n=5) for y in (5.10, 1.95)]      # (over the middle pair of windows)
+        with k.at(**face('N', HL[2], HL[3])): m = HL[2] - 16.22; pic(k, m - 3.03, F0 + .87, m + 3.03, F0 + 4.97, which, .11, 16); [k.tube([(m - 3.06, y, .10), (m + 3.06, y, .10)], .018, 'mt#8b8a84', n=5) for y in (F0 + 4.98, F0 + .87)]; [k.tube([(m + q * 3.03, F0 + 4.98, .10), (m + q * 3.02, 5.98, .06)], .006, 'mt#4c4a42', n=3, caps=False) for q in (-1, 1)]      # (6.05 m by 4.10, over the middle pair of windows, hung from the ends of two beams: both photographs of 2019 say so)
         g = np.random.default_rng(5); c, r, q, a = HIS; x, z = next((x, z) for x, z, c_, r_ in TABLES if (c_, r_) == (c, r))
         with k.at(x + q + a, F0 + .759, z):
             men(k, 0, 0, 0, 0, g, .48 * .89, fen='8/8/8/p6p/P4k1K/8/7P/8' if which == 'bg11' else GAMES[4])
@@ -710,10 +712,10 @@ def edge(k): return None
 
 # ── the playing field, what lies round it, and what was built beyond it ──
 """the trees (x, z, kind, height): from their crowns from the air in 2002, 2009 and 2013 and from pictures over the walls; the kinds by those pictures where one sees leaves, else guessed. Those on the walk before the fence are the lane's (data/city/drawn)"""
-WEST = [(-33.9, -24.5, 'sau', 11.), (-34.2, -31.0, 'sau', 12.), (-34.2, -39.0, 'xa-cu', 13.)]; BACK = [(-27.4, 7.2), (-24.6, 6.6), (-21.9, 7.4), (-19.2, 6.8), (-16.6, 7.1), (-9.2, 7.3), (-6.4, 6.6), (-3.4, 7.0)]
-OLDT = WEST + [(x, -38.4 - .5 * (i % 2), 'cau', h) for i, (x, h) in enumerate(BACK)] + [(-13.0, -38.6, 'lieu', 7.6), (5.0, -39.6, 'cau', 8.5), (12.5, -39.5, 'sau', 10.5), (20.5, -39.6, 'xa-cu', 13.), (-31.2, -16.2, 'sau', 9.), (-30.5, -12.6, 'nhan', 5.2), (-31.2, -9.2, 'sau', 9.5), (-30.5, -6.2, 'nhan', 4.8), (-31.2, -2.8, 'xa-cu', 9.), (-30.5, .6, 'nhan', 5.4), (-31.1, 4.6, 'sau', 8.5),
+WEST = [(-33.9, -24.5, 'sau', 11.), (-34.2, -31.0, 'sau', 12.), (-34.2, -39.0, 'xa-cu', 13.)]; BACK = [(-27.4, 7.2), (-24.6, 6.6), (-21.9, 7.4), (-19.2, 6.8), (-16.6, 7.1), (-9.2, 7.3), (-6.4, 6.6), (-3.4, 7.0)]; FORE = [(-26.0, 6.1), (-23.2, 6.6), (-20.5, 5.9), (-17.9, 6.4), (-10.9, 6.2), (-7.8, 6.6), (-5.0, 6.0), (-2.0, 6.3)]
+OLDT = WEST + [(x, -38.4 - .5 * (i % 2), 'cau', round(h * 1.08, 1)) for i, (x, h) in enumerate(BACK)] + [(x, -37.3 + .3 * (i % 2), 'cau', h) for i, (x, h) in enumerate(FORE)] + [(-28.9, -39.9, 'nhan', 6.6), (-14.9, -40.0, 'nhan', 7.0), (-0.8, -39.9, 'nhan', 6.8), (-13.0, -38.6, 'lieu', 8.0), (5.0, -39.6, 'cau', 8.5), (12.5, -39.7, 'sau', 8.6), (20.5, -39.8, 'sau', 9.0), (-31.2, -16.2, 'sau', 9.), (-30.5, -12.6, 'nhan', 5.2), (-31.2, -9.2, 'sau', 9.5), (-30.5, -6.2, 'nhan', 4.8), (-31.2, -2.8, 'xa-cu', 9.), (-30.5, .6, 'nhan', 5.4), (-31.1, 4.6, 'sau', 8.5),
  (33.5, -40.2, 'xa-cu', 13.5), (41.0, -40.3, 'sau', 12.), (49.2, -40.2, 'xa-cu', 14.), (57.0, -40.3, 'muong', 12.), (66.8, -38.6, 'xa-cu', 14.5), (73.4, -34.6, 'xa-cu', 14.), (67.4, -29.8, 'sau', 12.), (73.2, -25.2, 'xa-cu', 15.), (67.8, -20.6, 'muong', 11.), (73.0, -15.8, 'sau', 12.), (68.4, -11.4, 'bang', 9.)]
-NEWT = [(x, z, q, h * (1.38 if z < -38.2 and x < 0 and q in ('cau', 'lieu') else 1.)) for x, z, q, h in OLDT if x < 62] + [(73.6, -37.6, 'xa-cu', 15.), (74.0, -29.6, 'sau', 13.), (74.0, -21.6, 'xa-cu', 15.5), (74.0, -13.8, 'sau', 12.5)]
+NEWT = [(x, z, q, h * (1.32 if z < -36.9 and x < 0 and q in ('cau', 'lieu') else 1.)) for x, z, q, h in OLDT if x < 62] + [(73.6, -37.6, 'xa-cu', 15.), (74.0, -29.6, 'sau', 13.), (74.0, -21.6, 'xa-cu', 15.5), (74.0, -13.8, 'sau', 12.5)]
 LANET = [(x, 9.0, 'muong', h) for x, h in ((-28.0, 9.5), (-21.4, 10.), (-15.0, 9.), (-8.7, 10.5), (15.2, 9.5), (21.2, 10.), (27.4, 9.), (33.7, 10.5), (40.2, 9.5), (46.8, 10.), (53.2, 9.), (59.8, 10.), (66.4, 9.5), (72.4, 9.))]      # (on the walk before the fence: here for the tracer's shade only)
 TREES = OLDT
 def patch(k, pts, mat, lm=6, y=0., uv=1.):

@@ -124,4 +124,4 @@ def ban(k):
         for x, z, up in two:
             if b == tt.HIS and up: continue
             with k.at(x, tt.F0 - .012, z + (-.03 if up else .03), ry=90 if up else -90, s=.88 + float(g.normal(0, .03))): player(k, g, q=int(math.hypot(x - hx, z - hz) < 4.2))
-    for x, z, h, p, D in ((9.4, -9.6, 100, 'fold', dict(top='#24324e')), (17.0, -20.4, 200, 'hold', dict(top='#e8e6de')), (22.9, -14.2, 262, 'hips', dict(top='#2f5f8f'))): stand(k, x, z, tt.F0, h, g, p, s=1., style='short', shoe='#241c18', legs='#23262c', **D)
+    for x, z, h, p, D in ((8.35, -5.4, 100, 'fold', dict(top='#24324e')), (17.0, -20.4, 200, 'hold', dict(top='#e8e6de')), (22.9, -14.2, 262, 'hips', dict(top='#2f5f8f'))): stand(k, x, z, tt.F0, h, g, p, s=1., style='short', shoe='#241c18', legs='#23262c', **D)

@@ -115,7 +115,7 @@ export function asSite(B, city, base) {
       const rooms = new Map(); let asOf = '';
       const returned = () => {
         const now = hour + ' ' + [...sets.keys()].join(); if (asOf !== now) { asOf = now; for (const r of rooms.values()) r.old = true; } let at = null;
-        for (const s of sets.values()) { if (s.hour !== hour) return; for (const z of (s.head && s.head.zones) || []) { const d = Math.hypot(Math.max(z.lo[0] - last.x, 0, last.x - z.hi[0]), Math.max(z.lo[1] - last.y, 0, last.y - z.hi[1]) * 4, Math.max(z.lo[2] - last.z, 0, last.z - z.hi[2])); if (d < 9 && (!at || d < at.d)) at = { d, id: z.id }; } }
+        for (const s of sets.values()) { if (s.hour !== hour) return; for (const z of (s.head && s.head.zones) || []) { const t = (z.turn || 0) * Math.PI / 180, a = last.x - z.eye[0], b = last.z - z.eye[2], X = z.eye[0] + a * Math.cos(t) - b * Math.sin(t), Z = z.eye[2] + a * Math.sin(t) + b * Math.cos(t), d = Math.hypot(Math.max(z.lo[0] - X, 0, X - z.hi[0]), Math.max(z.lo[1] - last.y, 0, last.y - z.hi[1]) * 4, Math.max(z.lo[2] - Z, 0, Z - z.hi[2])); if (d < 9 && (!at || d < at.d)) at = { d, id: z.id }; } }
         const r = at && rooms.get(at.id); if (!at || (r && !r.old)) return; const in_ = [...sets.values()].filter(s => s.zones.has(at.id)), by = in_[in_.length - 1]; let top = scene; while (top.parent) top = top.parent;
         const rt = by.mirror(renderer, top, [...(C ? [C.group] : []), ...unseen(), ...[...ponds.values()].flatMap(w => w.faces)], at.id); if (!rt) return; for (const s of in_) s.wear(at.id, rt.texture); if (r) r.rt.dispose(); rooms.set(at.id, { rt, old: false });
       };

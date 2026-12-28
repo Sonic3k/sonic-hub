@@ -116,10 +116,15 @@ def frames(n=384):
     for j in range(2):
         for i in range(8): px = x + n * (.17 + .094 * i); py = n * (.46 + .16 * j); c = tuple(int(v) for v in r.integers(60, 220, 3)); d.rectangle([px - 12, py, px + 12, py + 52], fill=c); d.ellipse([px - 9, py - 20, px + 9, py - 1], fill=(150, 116, 92))
     a = np.array(im, np.float32); a[:, 2 * n + b:3 * n - b] = cv2.GaussianBlur(a[:, 2 * n + b:3 * n - b], (0, 0), 4.5); return a
-def hang(lines, W=1536, H=860):
-    """a cloth behind the judges' table on the day of a tournament: blue, letters in yellow and white, a board fading out at its foot. The words are guessed"""
-    y, x = np.mgrid[0:H, 0:W].astype(np.float32); t = (y / H)[..., None]; a = np.array((60, 140, 206), np.float32) * (1 - t) + np.array((150, 196, 226), np.float32) * t; h = H * .66; u = (x - W / 2) / np.maximum(y - h + 60, 1) * 2.2; v = 240 / np.maximum(y - h + 60, 1) * 4; q = ((np.floor(u) + np.floor(v)) % 2 > 0) & (y > h); a = np.where(q[..., None], a * .72, a); a *= (1 + .03 * np.sin(x / W * 60 + np.sin(y / H * 4)))[..., None]; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
-    for s, f, z, yy, c, w in lines: text(im, s, f, z, (W / 2 + 4, H * yy + 5), (20, 50, 96), w=w); text(im, s, f, z, (W / 2, H * yy), c, w=w)
+PAWN = [(0, .30), (.06, .30), (.10, .27), (.14, .20), (.22, .15), (.45, .10), (.58, .09), (.60, .17), (.64, .17), (.66, .10), (.70, .14), (.80, .18), (.90, .15), (.97, .07), (1, 0)]
+KING = [(0, .22), (.05, .22), (.08, .19), (.12, .145), (.20, .10), (.45, .07), (.60, .075), (.62, .125), (.65, .125), (.67, .08), (.72, .10), (.80, .125), (.84, .115), (.86, .045), (.89, .026), (.91, .026), (.91, .062), (.935, .062), (.935, .026), (1, .026), (1, 0)]
+def hang(lines, W=1536, H=1040):
+    """a cloth behind the judges' table on the day of a tournament, half as broad again as it is high: blue that pales toward its foot, a board running into it with a few men out of focus, letters in yellow and white. The words are after the papers he kept, what it looked like is guessed"""
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32); t = np.clip(y / H, 0, 1)[..., None]; a = np.array((52, 134, 204), np.float32) * (1 - t) ** 1.2 + np.array((186, 214, 232), np.float32) * (1 - (1 - t) ** 1.2); h = H * .70; g = np.maximum(y - h + 54, 1); u = (x - W / 2) / g * 2.0; v = 250 / g * 4; q = ((np.floor(u) + np.floor(v)) % 2 > 0).astype(np.float32); q = cv2.GaussianBlur(q, (0, 0), 2.2) * np.clip((y - h) / 90, 0, 1); a = a * (1 - .62 * q[..., None]) + np.array((118, 74, 56), np.float32) * .62 * q[..., None]
+    for X, base, z, prof, c, b in ((.16, .90, .34, KING, (236, 226, 204), 7), (.84, .92, .36, KING, (74, 50, 42), 7), (.30, .955, .22, PAWN, (240, 232, 214), 5), (.70, .965, .23, PAWN, (66, 44, 38), 5)):
+        m = np.zeros((H, W), np.float32); P_ = [(W * X + r * z * H, H * (base - q_ * z)) for q_, r in prof] + [(W * X - r * z * H, H * (base - q_ * z)) for q_, r in prof[::-1]]; cv2.fillPoly(m, [np.round(np.array(P_)).astype(np.int32)], 1.); s_ = np.clip((x - W * X) / (z * H * .34), -1, 1); m = cv2.GaussianBlur(m, (0, 0), b)[..., None]; body = np.array(c, np.float32) * (.86 - .22 * s_ + .16 * np.exp(-((s_ + .35) / .22) ** 2))[..., None]; a = a * (1 - .86 * m) + body * .86 * m
+    a *= (1 + .022 * np.sin(x / W * 47 + np.sin(y / H * 3.1)))[..., None]; im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    for s, f, z, yy, c, w in lines: text(im, s, f, z, (W / 2 + (4 if sum(c) > 380 else 2), H * yy + (5 if sum(c) > 380 else 2)), (20, 50, 96) if sum(c) > 380 else (214, 230, 240), w=w); text(im, s, f, z, (W / 2, H * yy), c, w=w)
     return np.array(im, np.float32)
 def lesson(W=1536, H=1104):
     """the lesson on the black board of the class-room: the first moves of the game that hangs beside it, in the letters Vietnamese players write"""
@@ -194,26 +199,26 @@ def squareclock(n=384):
     for t, l, w in ((210, .19, 9), (0, .28, 6)): t = math.radians(t); d.line([(c, c), (c + n * l * math.sin(t), c - n * l * math.cos(t))], fill=(24, 24, 28), width=w)
     return np.array(im, np.float32)
 def hallboards(W=1536, H=972, seed=441):
-    """the hall's floor: boards of nineteen centimetres, brown with a red breath, varnished, their ends out of step; 2.4 m by 1.52"""
+    """the hall's floor: boards of nineteen centimetres, a middling brown (golden under the lamps, redder by day: pictures of both), varnished, their ends out of step; 2.4 m by 1.52"""
     r = np.random.default_rng(seed); k = 8; h = H / k; g = cv2.GaussianBlur(r.normal(0, 1, (H, W)).astype(np.float32), (0, 0), sigmaX=34, sigmaY=.9); g /= g.std(); f = cv2.GaussianBlur(r.normal(0, 1, (H, W)).astype(np.float32), (0, 0), sigmaX=90, sigmaY=7); f /= f.std(); a = np.zeros((H, W, 3), np.float32); j_ = np.zeros((H, W), np.float32)
     for j in range(k):
         y0, y1 = int(j * h), int((j + 1) * h); o = int((j * .37 % 1) * W / 2)
         for q in range(-1, 2):
-            x0, x1 = o + q * W // 2, o + (q + 1) * W // 2; c = np.array((126, 80, 54), np.float32) * (1 + r.normal(0, .07)) * (1 + r.normal(0, .015, 3))
+            x0, x1 = o + q * W // 2, o + (q + 1) * W // 2; c = np.array((146, 101, 67), np.float32) * (1 + r.normal(0, .07)) * (1 + r.normal(0, .015, 3))
             for d in (-W, 0, W): u, v = max(0, x0 + d), min(W, x1 + d); (a[y0:y1, u:v].__setitem__(slice(None), c), j_[y0:y1, max(0, u - 1):u + 1].__setitem__(slice(None), 1.)) if v > u else None
         j_[max(0, y0 - 1):y0 + 1] = 1
-    a *= (1 + .075 * g + .05 * f)[..., None]; return mix(a, (52, 32, 22), .75 * cv2.GaussianBlur(j_, (0, 0), .6))
+    a *= (1 + .075 * g + .05 * f)[..., None]; return mix(a, (62, 41, 27), .75 * cv2.GaussianBlur(j_, (0, 0), .6))
 def tarpaulin(n=1024, seed=439):
     """the sheet laid over the hall's boards on a day of play: old yellow canvas, creased where it was folded, trodden grey along the ways"""
     a = flat(n, (196, 170, 98), seed, .012, .015); x = np.abs(((np.arange(n) / n * 5) % 1) - .5) * 2; l = np.exp(-((1 - x) * 60) ** 2).astype(np.float32); a *= (1 - .10 * l[None, :] - .08 * l[:, None])[..., None]; a = mix(a, (170, 150, 100), .28 * S(cloud(n, 3, seed + 1), .2, 1.9)); a = mix(a, (212, 190, 122), .18 * S(cloud(n, 6, seed + 2), .5, 1.8)); return a * (1 + .020 * runs(n, seed + 3, sx=60, sy=60))[..., None]
-def mosaic(n=1000, k=40, seed=411, base=(150, 206, 212), joint=(196, 222, 220)):
+def mosaic(n=1000, k=40, seed=411, base=(146, 204, 221), joint=(194, 221, 226)):
     """the basin's floor: small glazed tiles of two and a half centimetres, pale turquoise, one metre of them; no two quite alike"""
     r = np.random.default_rng(seed); c = np.array(base, np.float32); t = c * (1 + r.normal(0, .035, (k, k, 1)) + r.normal(0, .012, (k, k, 3))); a = cv2.resize(t.astype(np.float32), (n, n), interpolation=cv2.INTER_NEAREST); s = n // k; f = np.zeros((n, n), np.float32)
     for i in range(k + 1): p = i * s; f[:, max(0, p - 1):p + 2] = 1; f[max(0, p - 1):p + 2] = 1
     f = cv2.GaussianBlur(f, (0, 0), .7); return mix(a, joint, .75 * f)
 def deckpaint(n=1024, seed=415):
     """the deck round the pool: turquoise paint on smooth cement, 2.6 m of it: gone thin where feet go, wet in places, the cement showing in scuffs"""
-    a = flat(n, (86, 178, 172), seed, .02, .025); a = mix(a, (112, 194, 187), .30 * S(cloud(n, 4, seed + 2), .1, 1.7)); a = mix(a, (64, 150, 147), .28 * S(cloud(n, 5, seed + 3), .4, 1.8)); a = mix(a, (168, 190, 182), .55 * S(cloud(n, 22, seed + 4) + .6 * cloud(n, 70, seed + 5), 1.5, 2.6)); return cv2.GaussianBlur(a, (0, 0), .8)
+    a = flat(n, (98, 182, 164), seed, .02, .025); a = mix(a, (124, 198, 181), .30 * S(cloud(n, 4, seed + 2), .1, 1.7)); a = mix(a, (74, 154, 140), .28 * S(cloud(n, 5, seed + 3), .4, 1.8)); a = mix(a, (168, 190, 182), .55 * S(cloud(n, 22, seed + 4) + .6 * cloud(n, 70, seed + 5), 1.5, 2.6)); return cv2.GaussianBlur(a, (0, 0), .8)
 def walltile(n=768, seed=417):
     """glazed wall tiles of twenty by thirty centimetres set upright, white with a breath of blue, grey joints: 1.2 m by 1.2 m"""
     r = np.random.default_rng(seed); a = np.zeros((n, n, 3), np.float32); w, h = n // 6, n // 4
@@ -226,7 +231,7 @@ def panels(n=1152, k=6, seed=419):
     """the ceiling over the pool, one bay from beam to beam: thirty-six square boards painted a pale blue, dark joints between them"""
     r = np.random.default_rng(seed); a = np.zeros((n, n, 3), np.float32); s = n // k
     for j in range(k):
-        for i in range(k): a[j * s:(j + 1) * s, i * s:(i + 1) * s] = np.array((186, 216, 224), np.float32) * (1 + r.normal(0, .014)) * (1 + r.normal(0, .004, 3))
+        for i in range(k): a[j * s:(j + 1) * s, i * s:(i + 1) * s] = np.array((185, 215, 232), np.float32) * (1 + r.normal(0, .014)) * (1 + r.normal(0, .004, 3))
     a *= (1 + .012 * cloud(n, 60, seed + 1) + .015 * cloud(n, 4, seed + 2))[..., None]; g = np.zeros((n, n), np.float32)
     for i in range(k + 1): p = i * s; g[:, max(0, p - 1):p + 2] = 1; g[max(0, p - 1):p + 2] = 1
     return mix(a, (92, 116, 124), .8 * cv2.GaussianBlur(g, (0, 0), .8))
@@ -276,9 +281,10 @@ PICS = dict(tt_vang=(paint,), tt_san=(pavers, 86), tt_thap=(tower,), tt_da=(craz
  tt_gachbe=(mosaic, 88), tt_sannuoc=(deckpaint, 84), tt_gachnho=(lambda: mosaic(800, 20, 433, (208, 224, 229), (176, 190, 194)), 88), tt_gachtuong=(walltile, 86), tt_tranbe=(panels, 86), tt_moc=(marks, 90), tt_noiquy=(rules, 88), tt_dongho=(dial, 88), tt_so=(lanes_, 88), tt_phuhuynh=(stencil, 90), tt_toe=(splash, 88), tt_nuoi=(under, 88))
 def cloths():
     Y, WH, SC = (250, 214, 64), (250, 250, 246), 'TRƯỜNG THỂ THAO THIẾU NIÊN 10-10'
-    save('tt_bg08', hang([(SC, ARI, 54, .10, (238, 244, 248), 900), ('GIẢI CỜ VUA', HEL, 200, .32, Y, 1000), ('TRUYỀN THỐNG MỞ RỘNG', HEL, 112, .54, WH, 1160), ('NĂM 2004', HEL, 92, .70, WH, 420)]), 90)
-    save('tt_bg11', hang([('ỦY BAN NHÂN DÂN QUẬN BA ĐÌNH', ARI, 54, .10, (238, 244, 248), 780), ('GIẢI CỜ VUA, CỜ TƯỚNG', HEL, 176, .32, Y, 1340), ('HỌC SINH QUẬN BA ĐÌNH', HEL, 108, .54, WH, 1120), ('NĂM 2004', HEL, 92, .70, WH, 420)]), 90)
-    save('tt_bg01', hang([(SC, ARI, 54, .10, (238, 244, 248), 900), ('GIẢI CỜ CHỚP, CỜ NHANH', HEL, 170, .32, Y, 1380), ('TRUYỀN THỐNG LẦN THỨ NHẤT', HEL, 104, .54, WH, 1220), ('NĂM 2005', HEL, 92, .70, WH, 420)]), 90)
+    DAY = lambda q, w: (q, ARI, 58, .725, (24, 52, 104), w)
+    save('tt_bg08', hang([(SC, ARI, 60, .09, (238, 244, 248), 980), ('GIẢI CỜ VUA', HEL, 224, .285, Y, 1080), ('TRUYỀN THỐNG MỞ RỘNG', HEL, 122, .47, WH, 1240), ('NĂM 2004', HEL, 104, .60, WH, 460), DAY('Hà Nội, ngày 29 tháng 8 năm 2004', 860)]), 90)
+    save('tt_bg11', hang([('ỦY BAN NHÂN DÂN QUẬN BA ĐÌNH', ARI, 60, .09, (238, 244, 248), 900), ('GIẢI CỜ VUA, CỜ TƯỚNG', HEL, 196, .285, Y, 1390), ('HỌC SINH QUẬN BA ĐÌNH', HEL, 120, .47, WH, 1200), ('NĂM 2004', HEL, 104, .60, WH, 460), DAY('Ba Đình, ngày 12 – 14/11/2004', 780)]), 90)
+    save('tt_bg01', hang([(SC, ARI, 60, .09, (238, 244, 248), 980), ('GIẢI CỜ CHỚP, CỜ NHANH', HEL, 188, .285, Y, 1410), ('TRUYỀN THỐNG LẦN THỨ NHẤT', HEL, 114, .47, WH, 1280), ('NĂM 2005', HEL, 104, .60, WH, 460), DAY('Hà Nội, ngày 8 – 9/1/2005', 700)]), 90)
 if __name__ == '__main__':                                   # python3 tttex.py [name,name]: these only
     A = sys.argv[1].split(',') if len(sys.argv) > 1 else [*PICS, 'cloths']
     for n in A: cloths() if n == 'cloths' else save(n, PICS[n][0](), *PICS[n][1:]); print(n)

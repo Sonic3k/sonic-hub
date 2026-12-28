@@ -60,7 +60,7 @@ const BODY = `
     vec2 k = vec2(1.0, 0.5) / (uBasin.zw - uBasin.xy), m = (vOwn.xz + R.xz * (0.24 / max(-R.y, 0.2)) - uBasin.xy) * k, f = (h.xz - uBasin.xy) * k; got *= 1.0 - 0.40 * uUnder * texture2D(tUnder, vec2(f.x, 1.0 - clamp(f.y, 0.0, 0.497)), 4.0).a;
     vec4 b = texture2D(tUnder, vec2(m.x, 1.0 - clamp(m.y, 0.001, 0.499)), 1.0); got = mix(got, b.rgb * lit * vec3(0.80, 0.95, 0.95), b.a * 0.86 * uUnder);
   }
-  vec3 dim = exp(-vec3(0.42, 0.040, 0.026) * (deep + t)); got = got * dim * 0.92 + lit * vec3(0.012, 0.080, 0.100) * (1.0 - exp(-0.55 * t));
+  vec3 dim = exp(-vec3(0.42, 0.040, 0.020) * (deep + t)); got = got * dim * 1.02 + lit * vec3(0.012, 0.082, 0.116) * (1.0 - exp(-0.55 * t));
   // up: what stands round it
   vec3 r = reflect(V, N); r.y = max(r.y, 0.015); vec3 g = max((uHiR - vOwn) / (r + 1e-5), (uLoR - vOwn) / (r + 1e-5)); vec3 way3 = vOwn + r * min(min(g.x, g.y), g.z) - uEyeR; vec3 up = mix(lit * 0.55, min(textureCube(tRound, way3, 0.4 + 0.9 * uStir).rgb, vec3(12.0)), uRoundOn);
   vec3 all_ = mix(got, up, F);
