@@ -66,7 +66,8 @@ class Piece:
         self.H = [F[8 + 4 * i] / 100 + (0.03 if self.FL[i] & 4 else 0.0) for i in range(n)]      # (the deck's top less the page's Y.street + 0.012)
         wl, wr = F[2] / 10, F[3] / 10
         self.WL = [wl - ((f >> 8) & 255) / 10 for f in self.FL]; self.WR = [wr - ((f >> 16) & 255) / 10 for f in self.FL]
-        self.tw = self.lanes * 3.66 if self.kind < 2 else wl + wr - 4.2
+        self.lw = (F[1] >> 8) / 100 if F[1] >> 8 else 3.66                               # (w28: a deck's own lanes' width, world.py deck_lane)
+        self.tw = self.lanes * self.lw if self.kind < 2 else wl + wr - 4.2
         LL = [((f >> 32) & 255) / 10 for f in self.FL]; LR = [((f >> 40) & 255) / 10 for f in self.FL]
         if self.kind < 2: self.EL = [-self.tw / 2 + a for a in LL]; self.ER = [self.tw / 2 - b for b in LR]
         else: self.EL = [-self.tw / 2 + (wl - a) for a in self.WL]; self.ER = [self.tw / 2 - (wr - b) for b in self.WR]
@@ -173,7 +174,7 @@ def page_lines(p, bits=True):
             out.append((col, W_NORMAL, [p.at(i, o_i), p.at(j, o_j)], 'edge ' + side, i))
         if p.kind < 2 and not (bits and (p.FL[i] & BIT_NOLANE and p.FL[j] & BIT_NOLANE)):
             for k in range(1, p.lanes):
-                o = -p.tw / 2 + k * 3.66
+                o = -p.tw / 2 + k * p.lw
                 if o < max(p.EL[i], p.EL[j]) + 0.3 or o > min(p.ER[i], p.ER[j]) - 0.3: continue
                 out.append((WHITE, 0.12, [p.at(i, o), p.at(j, o)], 'lane', i))
     return out
@@ -365,12 +366,12 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
     for p in D.pieces:
         for i in range(p.n - 1):
             for oi, oj, bit in ((p.EL[i], p.EL[i + 1], BIT_NOL), (p.ER[i], p.ER[i + 1], BIT_NOR)):
-                A, B = p.at(i, oi), p.at(i + 1, oj); n = max(1, int(math.hypot(B[0] - A[0], B[1] - A[1]) / 1.0))
+                A, B = p.at(i, oi), p.at(i + 1, oj); n = max(2, int(math.hypot(B[0] - A[0], B[1] - A[1]) / 0.5))   # (w28: every half metre: a line of 3.9 m looked at in 4 places crossed a ramp's lane between two of them)
                 if any(D.on_other_lanes(A[0] + (B[0] - A[0]) * k / n, A[1] + (B[1] - A[1]) * k / n, p.H[i] + (p.H[i + 1] - p.H[i]) * k / n, p) for k in range(n + 1)):
                     p.FL[i] |= bit; p.FL[i + 1] |= bit; nflag += 1
             if p.kind == 1 and p.lanes > 1:                                             # (a ramp's lane lines likewise)
                 for k in range(1, p.lanes):
-                    o = -p.tw / 2 + k * 3.66; A, B = p.at(i, o), p.at(i + 1, o); n = max(1, int(math.hypot(B[0] - A[0], B[1] - A[1]) / 1.0))
+                    o = -p.tw / 2 + k * p.lw; A, B = p.at(i, o), p.at(i + 1, o); n = max(1, int(math.hypot(B[0] - A[0], B[1] - A[1]) / 1.0))
                     if any(D.on_other_lanes(A[0] + (B[0] - A[0]) * m / n, A[1] + (B[1] - A[1]) * m / n, p.H[i], p) for m in range(n + 1)):
                         p.FL[i] |= BIT_NOLANE; p.FL[i + 1] |= BIT_NOLANE; nflag += 1; break
     # 2. each terminal: the gore's paint; its main road's near edge line from the theoretical gore to the nose and the
@@ -567,7 +568,7 @@ def loose_ends(D, terminals, paint, bits=True):
             # (only out to the description's end: beyond it the roads' own lines)
             while s <= C[-1]:
                 x, z = point_at(P, C, s); pt = SPoint(x, z)
-                hit = any(segs[m].distance(pt) < 0.5 for m in tree.query(pt.buffer(0.6)))
+                hit = tree is not None and any(segs[m].distance(pt) < 0.5 for m in tree.query(pt.buffer(0.6)))
                 if not hit: run_ += 0.5
                 else:
                     if run_ > 3.0: n += 2; at.append([round(x, 1), round(z, 1), round(run_, 1)])
@@ -652,7 +653,7 @@ def signs(tiles, terminals, roads, ways, ntag, paved, audit, D=None):
                     num, word = route_number(o['tg'].get('destination:ref', '') or (o['tg'].get('ref', '') if o['cls'] == 'motorway' else ''))
                     if num: break
                 q = nxt[0] if nxt else None
-        P = r['p']; C = cum(P); xs = r.get('xs') or dict(tw=r['lanes'] * 3.66, shr=2.4)
+        P = r['p']; C = cum(P); xs = r.get('xs') or dict(tw=r['lanes'] * XS.lane_w(r['tg']), shr=2.4)
         at_ = stand(P, C, min(FOOT_ALONG, C[-1] * 0.4), xs['tw'] / 2 + xs['shr'] + KERB_OFF + 0.3, (0, -4, 4, 8, -8, 12), KERB_OFF)
         if at_ is None: blocked.append(['entrance', r['id'], [round(P[0][0], 1), round(P[0][1], 1)]]); continue
         out.append((0, at_[0], at_[1], 0.0, at_[2], 0.0, ['FREEWAY ENTRANCE', num, word]))

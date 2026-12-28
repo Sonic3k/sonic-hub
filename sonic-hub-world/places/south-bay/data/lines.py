@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""The painted lines beside his drives run on. A street is many ways of the map, each measured by itself off the aerial picture (kerbs.py, kerbs_seen.json): where one begins and the other ends its lines stood a hand's breadth to half a metre
+beside each other, and within one they swung out and back where the measured offset did. On the road they are straight or bend with it.
+   · <world>            into the tiles (`m`), after the bake and before the page is built; any number of times (what is joined and smooth already stays as it is)
+   1. what a row of lines_seen.json says: a line that is not there, or lies elsewhere, each with its source
+   2. two lines of one colour whose ends meet but for up to 0.9 m to the side are brought together halfway, over 14 m of each. A double line is met by a double line, its left stripe by the left one
+   3. each line, with those it runs on in, smoothed over 28 m by a parabola (Savitzky-Golay): a bend of the street stays, a swing of 10 m does not. By 0.45 m at most; by 0.12 m where a raised bed or an island stands beside it
+   Not at a crossing (what does not meet does not run on), nor on the decks, whose lines are the freeways' (xsec.py), nor further than REACH from a drive's line on the ground"""
+import collections, json, math, os, sys
+import numpy as np
+T, HERE = 500, os.path.dirname(os.path.abspath(__file__))
+REACH, SIDE, ALONG, EASE, HALF, MOST, BESIDE = 32.0, 0.9, 1.6, 14.0, 14, 0.45, 0.12
+YELLOW, WHITE = (0, 4, 6), (1, 2, 5)
+colour = lambda k: 0 if k in YELLOW else 1
+
+def tiles_of(world): return {(t['i'], t['j']): t for t in (json.load(open(os.path.join(world, 'tiles', f))) for f in sorted(os.listdir(os.path.join(world, 'tiles'))))}
+def beside_drives(world):
+    near = set(); C = 8.0; r = int(REACH // C) + 1
+    for f in os.listdir(os.path.join(world, 'routes')):
+        q = json.load(open(os.path.join(world, 'routes', f))); p, y = q['pts'], q.get('y')
+        for i in range(0, len(p) // 2, 12):
+            if y and y[i] > 1000: continue
+            a, b = int(p[2 * i] / 1000 // C), int(p[2 * i + 1] / 1000 // C)
+            if (a, b, 0) in near: continue
+            near.add((a, b, 0)); near.update((a + u, b + v) for u in range(-r, r + 1) for v in range(-r, r + 1))
+    return lambda x, z: (int(x // C), int(z // C)) in near
+def raised(tiles):
+    """points every half metre along the edges of what is raised between roadways: beds, islands, medians"""
+    E = set(); put = lambda x, z: E.add((int(x // 0.5), int(z // 0.5)))
+    def run(P):
+        for (ax, az), (bx, bz) in zip(P, P[1:]):
+            n = max(1, int(math.hypot(bx - ax, bz - az) / 0.4))
+            for k in range(n + 1): put(ax + (bx - ax) * k / n, az + (bz - az) * k / n)
+    for (i, j), t in tiles.items():
+        ox, oz = i * T, j * T
+        for k in t.get('k', []):
+            if k[0] not in (6, 7, 8): continue
+            x = z = 0; P = []
+            for q in range(1, len(k) - 3, 4): x += k[q]; z += k[q + 1]; P.append((ox + x / 100, oz + z / 100))
+            run(P)
+        for w in t.get('w', []):
+            if w[0] not in (6, 7, 8): continue
+            x = z = 0; P = []
+            for q in range(2 + 2 * w[1], len(w) - 1, 2): x += w[q]; z += w[q + 1]; P.append((ox + x / 100, oz + z / 100))
+            run(P + P[:1])
+    return lambda x, z: any((int(x // 0.5) + a, int(z // 0.5) + b) in E for a in (-1, 0, 1) for b in (-1, 0, 1))
+
+class Line:
+    def __init__(s, key, n, kind, wide, P): s.key, s.n, s.kind, s.wide, s.P, s.moved, s.next = key, n, kind, wide, P, False, [None, None]   # (next[0], next[1]: the line, and its end, that its beginning, its end run on into)
+    def end(s, e):                                                                 # → its end's point, the way it leaves by
+        P = s.P if e else s.P[::-1]; p = P[-1]; k = len(P) - 2
+        while k > 0 and math.dist(P[k], p) < 4.0: k -= 1
+        l = math.dist(P[k], p) or 1e-9; return p, ((p[0] - P[k][0]) / l, (p[1] - P[k][1]) / l)
+
+def seen(tiles):
+    """the rows of lines_seen.json"""
+    f = os.path.join(HERE, 'lines_seen.json'); n = [0, 0]
+    if not os.path.exists(f): return n
+    for row in json.load(open(f))['rows']:
+        for x, z in row.get('gone', ()):
+            best = None
+            for a in (-1, 0, 1):
+                for b in (-1, 0, 1):
+                    k = (int(x // T) + a, int(z // T) + b); t = tiles.get(k)
+                    for i, l in enumerate(t['m'] if t else ()):
+                        for q in range(2, len(l) - 3, 2):
+                            ax, az, bx, bz = k[0] * T + l[q] / 100, k[1] * T + l[q + 1] / 100, k[0] * T + l[q + 2] / 100, k[1] * T + l[q + 3] / 100; L = (bx - ax) ** 2 + (bz - az) ** 2 or 1e-9
+                            u = max(0.0, min(1.0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / L)); d = math.hypot(ax + (bx - ax) * u - x, az + (bz - az) * u - z)
+                            if d < 0.3 and (best is None or d < best[0]): best = (d, k, i)
+            if best: del tiles[best[1]]['m'][best[2]]; n[0] += 1
+        for kind, wide, P in row.get('lay', ()):
+            k = (int(P[0][0] // T), int(P[0][1] // T)); m = [kind, wide] + [int(round((v - o * T) * 100)) for q in P for v, o in zip(q, k)]
+            if k in tiles and m not in tiles[k].get('m', []): tiles[k].setdefault('m', []).append(m); n[1] += 1
+    return n
+
+def lay(world):
+    tiles = tiles_of(world); was = {k: json.dumps(t.get('m')) for k, t in tiles.items()}; A = collections.Counter(); A['rows: lines taken away'], A['rows: lines laid'] = seen(tiles); near = beside_drives(world)
+    L, own = [], {}
+    for key, t in tiles.items():
+        ox, oz = key[0] * T, key[1] * T
+        for n, l in enumerate(t.get('m', [])):
+            if l[0] not in YELLOW + WHITE or l[1] >= 25 or len(l) < 6: continue
+            P = [(ox + l[q] / 100, oz + l[q + 1] / 100) for q in range(2, len(l) - 1, 2)]; P = [p for i, p in enumerate(P) if i == 0 or math.dist(p, P[i - 1]) > 0.02]
+            if len(P) < 2 or not any(near(*p) for p in (P[0], P[len(P) // 2], P[-1])): continue
+            L.append(Line(key, n, l[0], l[1], P))
+    A['lines beside a drive'] = len(L)
+    G = collections.defaultdict(list)
+    for i, s in enumerate(L):
+        for e in (0, 1): p, d = s.end(e); G[(int(p[0] // 3), int(p[1] // 3))].append((i, e, p, d))
+    def around(p): return [q for a in (-1, 0, 1) for b in (-1, 0, 1) for q in G.get((int(p[0] // 3) + a, int(p[1] // 3) + b), ())]
+    def mate(i, e, p, d):                                                          # which stripe of a double line this is, as seen along d: -1 left, 1 right, 0 by itself
+        for j, f, q, g in around(p):
+            if j == i or colour(L[j].kind) or colour(L[i].kind) or d[0] * g[0] + d[1] * g[1] < 0.97: continue
+            u, v = (q[0] - p[0]) * d[0] + (q[1] - p[1]) * d[1], (q[1] - p[1]) * d[0] - (q[0] - p[0]) * d[1]
+            if abs(u) < 0.8 and 0.12 < abs(v) < 0.4: return -1 if v > 0 else 1
+        return 0
+    C = []
+    for i, s in enumerate(L):
+        for e in (0, 1):
+            p, d = s.end(e); m = mate(i, e, p, d)
+            for j, f, q, g in around(p):
+                if (j, f) <= (i, e) or j == i or colour(L[j].kind) != colour(s.kind) or d[0] * g[0] + d[1] * g[1] > -0.955: continue
+                u, v = (q[0] - p[0]) * d[0] + (q[1] - p[1]) * d[1], (q[1] - p[1]) * d[0] - (q[0] - p[0]) * d[1]
+                if abs(u) > ALONG or abs(v) > SIDE: continue
+                w = mate(j, f, q, g)
+                if m and w and m != -w: continue                                   # (looked at the other way round, a left stripe is the right one)
+                C.append((abs(v) + 0.3 * abs(u) + (0.25 if bool(m) != bool(w) else 0.0), i, e, j, f, v))
+    C.sort(key=lambda c: c[:5])
+    for _, i, e, j, f, v in C:
+        if L[i].next[e] is None and L[j].next[f] is None: L[i].next[e] = (j, f); L[j].next[f] = (i, e); A['joints'] += 1; A['joints brought together (over 3 cm)'] += abs(v) > 0.03; A['the widest, cm'] = max(A['the widest, cm'], int(round(100 * abs(v))))
+    def fine(P):
+        s = np.r_[0, np.cumsum([math.dist(a, b) for a, b in zip(P, P[1:])])]; n = max(2, int(round(s[-1])) + 1); q = np.unique(np.r_[np.linspace(0, s[-1], n)]); return np.c_[np.interp(q, s, [p[0] for p in P]), np.interp(q, s, [p[1] for p in P])], q
+    F = [fine(s.P) for s in L]
+    # 2. the joints: each end goes halfway, eased along the line
+    M = [np.zeros_like(q[0]) for q in F]
+    for i, s in enumerate(L):
+        for e in (0, 1):
+            if s.next[e] is None: continue
+            j, f = s.next[e]; p = F[i][0][-1 if e else 0]; q = F[j][0][-1 if f else 0]; g = (q - p) / 2; d = s.end(e)[1]; g = g - np.array(d) * (g @ np.array(d)) if math.hypot(*(q - p)) > 0 else g
+            c = F[i][1]; r = (c[-1] - c) if e else c; w = np.clip(1 - r / min(EASE, max(2.0, c[-1] * 0.6)), 0, 1); w = w * w * (3 - 2 * w); M[i] += g[None] * w[:, None]
+    F = [(q[0] + m, q[1]) for q, m in zip(F, M)]
+    for i, s in enumerate(L):
+        for e in (0, 1):
+            if s.next[e] is not None and (s.next[e][0], s.next[e][1]) > (i, e):
+                j, f = s.next[e]; a, b = F[i][0], F[j][0]; k, l = (-1 if e else 0), (-1 if f else 0); c = (a[k] + b[l]) / 2
+                if math.dist(a[k], b[l]) < 0.4: a[k] = c; b[l] = c
+    # 3. what runs on, smoothed together
+    done = set(); k = np.arange(-HALF, HALF + 1); V = np.stack([np.ones_like(k, float), k, k * k], 1); W = np.linalg.pinv(V)[0]; stands = raised(tiles)
+    for i in range(len(L)):
+        if i in done: continue
+        a, e, seq, met = i, 0, [], {i}                                             # back to where the run begins
+        while L[a].next[e] is not None and L[a].next[e][0] not in met: a, f = L[a].next[e]; e = 1 - f; met.add(a)
+        b = a; out = 1 - e
+        while True:
+            seq.append((b, out)); done.add(b)
+            n = L[b].next[out]
+            if n is None or n[0] in done: break
+            b, out = n[0], 1 - n[1]
+        P = np.concatenate([F[q][0] if o else F[q][0][::-1] for q, o in seq]); at = np.concatenate([np.full(len(F[q][0]), h) for h, (q, o) in enumerate(seq)])
+        if len(P) < 9: continue
+        s = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; keep = np.r_[True, np.diff(s) > 1e-6]; q = np.linspace(0, s[-1], int(round(s[-1])) + 1); R = np.c_[np.interp(q, s[keep], P[keep, 0]), np.interp(q, s[keep], P[keep, 1])]
+        h = min(HALF, (len(R) - 1) // 2)
+        if h < 4: continue
+        w = W if h == HALF else np.linalg.pinv(np.stack([np.ones(2 * h + 1), np.arange(-h, h + 1), np.arange(-h, h + 1) ** 2], 1))[0]
+        pad = np.r_[2 * R[0] - R[h:0:-1], R, 2 * R[-1] - R[-2:-h - 2:-1]]; S = np.stack([np.convolve(pad[:, c], w[::-1], 'valid') for c in (0, 1)], 1)
+        D = np.c_[np.interp(s, q, S[:, 0]), np.interp(s, q, S[:, 1])] - P; g = np.gradient(R, axis=0); g = np.c_[np.interp(s, q, g[:, 0]), np.interp(s, q, g[:, 1])]; g /= np.maximum(np.hypot(*g.T), 1e-9)[:, None]; D -= g * (D * g).sum(1)[:, None]; far = np.hypot(*D.T);   # (to the side alone)
+        most = np.array([BESIDE if stands(*p) else MOST for p in P]); lo = most.copy()
+        for r in range(1, 7): lo[r:] = np.minimum(lo[r:], most[:-r] + 0.055 * r); lo[:-r] = np.minimum(lo[:-r], most[r:] + 0.055 * r)   # (no step where the bed begins)
+        D *= np.minimum(1.0, lo / np.maximum(far, 1e-9))[:, None]; P2 = P + D
+        for hh, (qi, o) in enumerate(seq):
+            X = P2[at == hh]; X = X if o else X[::-1]; F[qi] = (X, F[qi][1])
+        A['runs smoothed'] += 1; A['the most a line moved, cm'] = max(A['the most a line moved, cm'], int(round(100 * float(np.hypot(*D.T).max()))))
+    def slim(P, eps=0.012):
+        keep = [0, len(P) - 1]; todo = [(0, len(P) - 1)]
+        while todo:
+            a, b = todo.pop()
+            if b - a < 2: continue
+            u = P[b] - P[a]; l = math.hypot(*u) or 1e-9; d = np.abs((P[a + 1:b, 0] - P[a, 0]) * u[1] - (P[a + 1:b, 1] - P[a, 1]) * u[0]) / l; k_ = int(d.argmax())
+            if d[k_] > eps: keep.append(a + 1 + k_); todo += [(a, a + 1 + k_), (a + 1 + k_, b)]
+        return P[sorted(keep)]
+    # the two stripes of a double line go together: each by the mean of what the two would
+    O = [fine(s.P)[0] for s in L]; Y = [i for i, s in enumerate(L) if not colour(s.kind)]; pair = collections.defaultdict(list)
+    for i in Y:
+        for k_, p in enumerate(O[i]): pair[(int(p[0] // 0.5), int(p[1] // 0.5))].append((i, k_))
+    D = {i: F[i][0] - O[i] for i in Y}
+    for i in Y:
+        E = D[i].copy()
+        for k_, p in enumerate(O[i]):
+            best = None
+            for a in (-1, 0, 1):
+                for b in (-1, 0, 1):
+                    for j, h in pair.get((int(p[0] // 0.5) + a, int(p[1] // 0.5) + b), ()):
+                        if j == i: continue
+                        d = math.dist(p, O[j][h])
+                        if d < 0.62 and (best is None or d < best[0]): best = (d, j, h)
+            if best and abs((O[best[1]][best[2]] - p) @ np.array(L[i].end(1)[1])) < 0.56: E[k_] = (D[i][k_] + D[best[1]][best[2]]) / 2
+        F[i] = (O[i] + E, F[i][1])
+    for i, s in enumerate(L):
+        o0 = fine(s.P)[0]; mv = np.hypot(*(F[i][0] - o0).T).max()
+        if mv < 0.03: continue
+        A['lines moved'] += 1; A['m of lines moved by over 10 cm'] += int((np.hypot(*(F[i][0] - o0).T) > 0.1).sum()); Q = slim(F[i][0]); ox, oz = s.key[0] * T, s.key[1] * T
+        tiles[s.key]['m'][s.n] = [s.kind, s.wide] + [int(round(v)) for x, z in Q for v in ((x - ox) * 100, (z - oz) * 100)]
+    size, n = {}, 0
+    for k_, t in tiles.items():
+        if json.dumps(t.get('m')) != was[k_]: s = json.dumps(t, separators=(',', ':')); open(os.path.join(world, 'tiles', '%d_%d.json' % k_), 'w').write(s); size[k_] = len(s); n += 1
+    ix = json.load(open(os.path.join(world, 'index.json')))
+    for q in ix['tiles']: q[2] = size.get((q[0], q[1]), q[2])
+    json.dump(ix, open(os.path.join(world, 'index.json'), 'w'), separators=(',', ':')); print('lines:', dict(A), n, 'tiles written')
+
+if __name__ == '__main__': lay(sys.argv[1])

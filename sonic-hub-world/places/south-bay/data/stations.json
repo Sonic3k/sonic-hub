@@ -1,0 +1,10 @@
+{
+  "note": "The light rail's platforms (stations.py puts them in the tiles, `pf`; engine/world/tilework.js draws them). from, to: the middle of the platform's two ends, metres of the South Bay world; w: how wide — the map's own outline (OpenStreetMap, railway=platform). canopy: `flat` a flat roof on posts, `vault` a round one of blue sheets on white ribs; mast: a lattice mast with a globe on top, at these metres from the first end; lift: a glazed lift from the street up to the platform, where it stands.",
+  "rows": [
+    {"id": "redondo-beach", "way": "540100314", "from": [2359.8, 3100.5], "to": [2415.5, 3150.8], "w": 6.0, "canopy": "vault", "colour": "#2f8fd0", "mast": [4.0, 62.0], "lift": [2366.4, 3103.8], "src": "seen: Street View from I-405 southbound at (2443, 2955), 9/2021, and at (2448, 2989), 9/2025, some 150 m off: a round canopy of blue sheets on white ribs over most of the platform, a white lattice mast with a globe at each end, rising some 9 m over it; from Marine Avenue at (2367, 3130), 6/2024: the lift's tower of blue glass", "guess": "the canopy's section; how high the masts are, to two metres"},
+    {"id": "mariposa", "way": "534896703", "from": [684.3, -57.3], "to": [684.5, 4.3], "w": 7.4, "canopy": "flat", "colour": "#3f6d8f", "src": "as places/esa-el-segundo-2015 has it (town.js): a long canopy over an island platform", "guess": "the canopy's height and colour"},
+    {"id": "el-segundo", "way": "536934234", "from": [723.8, 701.7], "to": [795.5, 771.9], "w": 6.8, "canopy": "flat", "colour": "#8a8f92", "src": "the map's outline of the platform", "guess": "its canopy: a flat one, grey"},
+    {"id": "douglas", "way": "536934235", "from": [1072.2, 1924.9], "to": [1125.2, 1973.9], "w": 6.2, "canopy": "flat", "colour": "#8a8f92", "src": "the map's outline of the platform", "guess": "its canopy: a flat one, grey"},
+    {"id": "aviation-imperial", "way": "536131666", "from": [1618.9, -744.8], "to": [1675.0, -744.1], "w": 8.8, "canopy": "flat", "colour": "#8a8f92", "src": "the map's outline of the platform", "guess": "its canopy: a flat one, grey"}
+  ]
+}

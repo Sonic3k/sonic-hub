@@ -206,6 +206,17 @@
       ]
     },
     {
+      "id": "doris-way", "region": "south-bay", "name": "Doris Way", "short": "Doris Way", "address": "Avenue H và Doris Way, Redondo Beach – Torrance",
+      "kind": "khu phố", "level": 3, "site": null,
+      "times": [{ "from": "2021-10-31", "to": "2021-10-31", "what": "đi xem nhà trang trí Halloween" }],
+      "src": "times: the clock of his pictures IMG_8301-8320 (31/10/2021 19:56-20:15). name: the street's own, on the map. place: solved from the pictures against the houses' outlines (places/doris-way/EVIDENCE.md). address: the two streets, no house's number: people live there",
+      "far": { "point": [33.819630, -118.375320], "from": "anza-20606", "note": "outside the baked South Bay (the tiles end at z 10500 there), some 3 km from Anza, where he lived that autumn: a drive there ends in a cut to this scene. `point`: the crossing of Avenue H and Massena Avenue; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "doris-way", "name": "Khu phố tối Halloween", "from": "2021-10-31", "to": "2021-10-31", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "esplanade", "region": "south-bay", "name": "Esplanade", "short": "Esplanade", "address": "Esplanade, Redondo Beach",
       "kind": "bờ biển", "level": 3, "site": null,
       "times": [
@@ -896,6 +907,46 @@
      ]
     },
     {
+     "id": "columbia-park",
+     "region": "south-bay",
+     "name": "Columbia Park",
+     "short": "Columbia Park",
+     "address": "4045 190th St, Torrance",
+     "kind": "công viên",
+     "level": 3,
+     "site": null,
+     "at": [
+      33.859167,
+      -118.345781
+     ],
+     "street": "West 190th Street",
+     "routes": "homes",
+     "times": [
+      {
+       "from": "2022-02-13",
+       "to": "2022-02-13",
+       "what": "chơi trên bãi cỏ, ra vườn rau cộng đồng lúc mặt trời lặn"
+      },
+      {
+       "from": "2022-03-27",
+       "to": "2022-03-27",
+       "what": "nướng thịt, ăn trưa"
+      }
+     ],
+     "src": "times: the clock of his pictures IMG_9304-9331 (13/2/2022 15:42-17:19) and IMG_9824-9839 (27/3/2022 12:26-13:41). name: the two albums' own. address: the City of Torrance's page of the park. at: the table he sat at on 27/3, solved from those pictures (places/columbia-park/EVIDENCE.md); the car: a stall of the park's south car park, guessed (data/lots.json)",
+     "spots": [],
+     "inside": [
+      {
+       "scene": "columbia-park",
+       "name": "Bãi cỏ, bàn nướng và vườn rau",
+       "from": "2022-02-13",
+       "to": "2022-03-27",
+       "door": null,
+       "out": null
+      }
+     ]
+    },
+    {
       "id": "gardena-2112", "region": "south-bay", "name": "2112 W 157th St, Gardena", "short": "2112 W 157th St", "address": "Gardena",
       "kind": "nhà", "level": 1, "site": null, "at": [33.8876214, -118.316249], "street": "West 157th Street",
       "guess": "nhà nào trong dãy: hai cách đọc rời nhau cùng chỉ một khối (bản đồ: way 442240529, khối 5 căn xây 1960 phía nam W 157th St) — nhà mà ảnh phố 1/2022 (xem 22/12/2026) đứng tên số 2112 và tâm các ảnh chụp ở nhà. Còn đoán: cửa phòng ở đâu trong khối, lối từ phố vào cửa. Nguồn, đọc 22/12/2026: 85 ảnh trong 26 ngày (29/8–29/12/2022) có tâm 33.88762 N, 118.31620 W; ảnh của căn phòng cho cùng chỗ ấy; bản đồ (osm/b7_3) có W 157th St cách tâm 30 m về phía bắc, Target (2169 W Redondo Beach Blvd) cách 126 m, Van Ness Ave cách 154 m về phía tây. Bản đồ không có số nhà trên phố này",
@@ -928,7 +979,7 @@
         { "from": "2022-05-03", "to": "2022-05-03", "what": "chụp phố phượng tím lúc chập tối" }
       ],
       "spots": [
-        { "id": "goc-w-154th", "name": "góc W 154th St, nhìn lên phố", "foot": [7292.6, 3430.8, 0], "car": null, "src": "the walk across W 154th St from Cimarron Ave's mouth, where IMG_0244 to 0248 look up the street from (he stood a few metres nearer, in the road)" }
+        { "id": "goc-w-154th", "name": "góc W 154th St, nhìn lên phố", "foot": [7292.6, 3429.6, 0], "car": null, "src": "the walk across W 154th St from Cimarron Ave's mouth, where IMG_0244 to 0248 look up the street from (he stood a few metres nearer, in the road)" }
       ],
       "src": "times: the clock of his pictures IMG_0244-0266 (3/5/2022 19:17-19:23). place: the street sign in IMG_0244 (154th St 2100, Cimarron Av), the yellow hydrant and the leaning tree, against Street View of 15325 Cimarron Ave (looked at on 26/12/2026)"
     },

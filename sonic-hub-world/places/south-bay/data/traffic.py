@@ -17,6 +17,7 @@ Not said by the map and so GUESSED: who gives way at a crossing with no sign (th
 import sys, os, math, json, glob, collections, bisect
 
 import streets as ST
+import xsec as XS
 
 T = 500.0
 CLS = {'motorway': 4, 'motorway_link': 3, 'trunk': 2, 'trunk_link': 3, 'primary': 2, 'primary_link': 3, 'secondary': 2, 'secondary_link': 3, 'tertiary': 1, 'tertiary_link': 3, 'residential': 0, 'unclassified': 0, 'living_street': 0}
@@ -24,13 +25,14 @@ HOOK, TAPER, STAND = 45.0, 16.0, 9.0                                            
 lens = ST.lens; at = ST.at; sub = ST.sub; right = ST.right; unit = ST.unit
 
 def offset(p, o):
-    n = len(p); out = []
+    """a line moved o metres to its right (o: one number, or one for each of its points)"""
+    n = len(p); out = []; o = o if isinstance(o, list) else [o] * n
     for i in range(n):
         a, b = p[max(0, i - 1)], p[min(n - 1, i + 1)]; f0 = unit(p[i][0] - a[0], p[i][1] - a[1]) if i else None; f1 = unit(b[0] - p[i][0], b[1] - p[i][1]) if i < n - 1 else None
         if f0 and f1:
             m = unit(f0[0] + f1[0], f0[1] + f1[1]); k = 1.0 / max(0.7, m[0] * f0[0] + m[1] * f0[1])
         else: m = f0 or f1; k = 1.0
-        r = right(m); out.append((p[i][0] + r[0] * o * k, p[i][1] + r[1] * o * k))
+        r = right(m); out.append((p[i][0] + r[0] * o[i] * k, p[i][1] + r[1] * o[i] * k))
     return out
 
 def thin(P, tol=0.04):
@@ -95,8 +97,10 @@ def lanes(roads, S, height, stats=None):
                     else: m = min(max((a + b) / 2, d0 + min(1.5, (d1 - d0) / 2)), d1 - min(1.5, (d1 - d0) / 2)); k = min(1.5, (d1 - d0) / 2 - 0.05); past = 0.0 if line is None else (m + k) - line if fwd else line - (m - k); a, b = m - k, m + k
                 P = sub(r['p'], r['cl'], a, b); y = lambda d: height(r['hp'], d) if r.get('hp') else 0.0
                 cp = lens(P); P3 = [(q[0], q[1]) for q in P]; hs = [y(a + c) for c in cp]
-                if r.get('hp'):                                                      # (a deck's height bends between the map's points)
+                if r.get('hp') or r.get('xs'):                                       # (a deck's height bends between the map's points)
                     dd = [a + (b - a) * i / max(1, int((b - a) / 8)) for i in range(max(1, int((b - a) / 8)) + 1)]; P3 = [at(r['p'], r['cl'], d)[0] for d in dd]; hs = [y(d) for d in dd]
+                if r.get('xs') and len(P3) > 1:                                      # (w28: a freeway's and a ramp's lanes lie where its deck is drawn, xsec.py: laid about the map's line, the cars drove astride the lines wherever the map has its line in another lane than the middle one)
+                    P3 = offset(P3, [XS.shift_at(r, d) for d in dd])
                 if not fwd: P3 = P3[::-1]; hs = hs[::-1]
                 inn, out = (l0, l1) if fwd else (l1, l0); prof = r['prof']; mine = lane_list(r, fwd); aim = None
                 if arr is not None and arr.get('lineD') and r['cls'].endswith('_link') and edge(arr, True) > edge(arr, False) + 0.5:      # (a ramp that waits before its crosswalk turns on the way from there: where it heads is where it comes to the street)
@@ -559,7 +563,7 @@ def rows(L):
         out[(i, j)].append(row)
     return out
 
-KEEP = ('id', 'p', 'cl', 'nd', 'cls', 'name', 'oneway', 'rev', 'w', 'hw', 'v', 'hp', 'prof', 'lws', 'park', 'inset', 'mw', 'sw', 'sh')
+KEEP = ('id', 'p', 'cl', 'nd', 'cls', 'name', 'oneway', 'rev', 'w', 'hw', 'v', 'hp', 'prof', 'lws', 'park', 'inset', 'mw', 'sw', 'sh', 'xs')
 def plain(roads, S):
     """what lanes() reads of the bake's roads and crossings, with no loops in it: to be kept in a file (and whole() makes it what it was)"""
     key = lambda l: None if l is None else (l['ri'], l['k'], l['sgn'])

@@ -160,15 +160,32 @@ SHADE = 7.0
 WALLS = [dict(box=(2262.0, 2345.0, 1195.0, 2062.0), way=(0, -1), top=37, block=0, line=[(2294.1, 2065.9), (2293.2, 2006.0), (2293.1, 1956.1), (2293.1, 1906.0), (2292.8, 1855.9), (2292.5, 1755.9), (2293.4, 1655.9), (2292.3, 1505.9), (2293.7, 1355.9), (2293.8, 1255.9), (2298.0, 1205.9), (2301.4, 1155.9), (2306.2, 1105.9), (2311.6, 1056.0), (2317.9, 991.3)], src='seen: Street View on I-405 northbound at (2290, 1546), 9/2025: a wall of brown blocks, 3.5 to 4 m, on the concrete barrier; its two ends by its shade on the shoulder in the aerial picture (NAIP): from z 2060 to z 990'),
          dict(box=(2262.0, 2345.0, 985.0, 1195.0), way=(0, -1), kind=1, top=37, block=0, src='the same, on along the exit to El Segundo Blvd'),
          dict(box=(3375.0, 3560.0, 3740.0, 3892.0), way=(-0.76, -0.65), top=28, block=1, line=[(3563.2, 3891.0), (3491.0, 3829.1), (3453.3, 3796.2), (3416.7, 3762.2), (3380.5, 3727.5), (3344.4, 3693.0), (3324.0, 3673.7)], src='seen: Street View on I-405 northbound at (3448, 3802), 10/2026, and on the exit to Inglewood Ave at (3334, 3705), 11/2026: sand-coloured blocks on the barrier, a little over the camera; it ends some 45 m past the second. Its beginning by its shade in the aerial picture, z 3890'),
-         dict(box=(3240.0, 3400.0, 3672.0, 3760.0), way=(-0.76, -0.65), kind=1, top=28, block=1, src='the same, along the exit')]   # (heights: GUESSED to a quarter of a metre)
+         dict(box=(3240.0, 3400.0, 3672.0, 3760.0), way=(-0.76, -0.65), kind=1, top=28, block=1, src='the same, along the exit'),
+         dict(box=(2225.0, 2256.0, 1462.0, 1512.0), way=(0, 1), kind=0, top=25, block=1, src='seen: Street View on I-405 southbound at (2246, 1439), 9/2021: on the bridge over W 135th Street a wall of sand-coloured blocks on the barrier, level with the camera')]   # (heights: GUESSED to a quarter of a metre)
 # where the fill was seen to stand in walls, with car parks up to their foot; and the fences of chain link behind a barrier (`sw`, kind 2; `side`: 1 the left, 2 the right)
 UPRIGHT = [dict(box=(880.0, 945.0, -735.0, -636.0), src='seen: Street View 11/2020 up the first on-ramp to I-105 from Atwood Way, five views from (903.6, -657.5) on: concrete barriers on upright walls, a car park on either hand; the aerial picture (NAIP) has its stalls at the walls\' feet')]
 FENCES = [dict(box=(895.0, 906.0, -693.0, -641.0), way=(0, -1), kind=1, side=1, top=28, block=2, src='seen: the same views: a fence of chain link behind the left barrier, from the street to some 35 m up the ramp, its top 2.8 m over the road (by the camera 2.45 m up: 2.75, 2.77 and 2.88)'),
           dict(box=(902.0, 945.0, -663.0, -641.0), way=(-0.77, -0.63), kind=1, side=2, top=28, block=2, src='the same, along the lane that turns up from the east'),
           dict(box=(905.0, 916.0, -688.0, -660.0), way=(-0.2, -0.98), kind=1, side=2, top=28, block=2, src='the same, on along the right barrier')]
 BARE = [dict(box=(884.0, 902.0, -660.0, -636.0), src='seen: Street View 8/2025 from (902.9, -637.8): no tree at the corner of the car park by the ramp\'s foot')]
-STEEL = [dict(box=(2340.0, 2420.0, 118.0, 172.0), way=(0, 1), src='seen: Street View on I-405 southbound at (2394, 103), 4/2021: a guardrail along the shoulder before the post of the signs over the road')]
+STEEL = [dict(box=(2340.0, 2420.0, 118.0, 172.0), way=(0, 1), src='seen: Street View on I-405 southbound at (2394, 103), 4/2021: a guardrail along the shoulder before the post of the signs over the road'),
+         dict(box=(2225.0, 2256.0, 1425.0, 1462.0), way=(0, 1), kind=0, src='seen: Street View on I-405 southbound at (2246, 1439), 9/2021: a W-beam guardrail up to the bridge\'s barrier'),
+         dict(box=(2230.0, 2256.0, 2238.0, 2300.0), way=(0, 1), kind=0, src='seen: Street View on I-405 southbound at (2251, 2189), 9/2021: a W-beam guardrail before the bridge over Rosecrans Avenue'),
+         dict(box=(2278.0, 2300.0, 2300.0, 2470.0), way=(0, -1), kind=0, src='seen: Street View on I-405 northbound at (2283, 2415), 3/2021: a W-beam guardrail on wooden posts between the freeway and the entrance from Rosecrans Avenue'),
+         dict(box=(2278.0, 2300.0, 1000.0, 1110.0), way=(0, -1), kind=0, src='seen: Street View on I-405 northbound at (2280, 1066), 4/2021: a W-beam guardrail between the freeway and the exit to El Segundo Boulevard, grass behind it'),
+         dict(box=(2290.0, 2340.0, 500.0, 700.0), way=(0.18, -0.98), kind=0, src='seen: Street View on I-405 northbound at (2315, 621), 4/2021: a W-beam guardrail on wooden posts beside the ramp\'s bridge')]
 DIKES = [dict(box=(2150.0, 2420.0, 172.0, 2660.0), way=(0, 1), src='seen: Street View on I-405 southbound at z 499, 802, 1033 (4/2021), 1298, 1699, 2106 and 2502 (9/2021): no guardrail and no barrier, the asphalt of the shoulder ends at a low dike and the bank begins behind it, earth, dry grass, shrubs and trees (the steel guardrails of the pictures of 2025 came with the works since 2023); at z 2798 a barrier of concrete')]
+# the outer rail of the freeway's older bridges: concrete lower than elsewhere and a tube of steel on it (`sw`, kind 3), on the stretch drawn as a bridge
+TUBES = [dict(box=(2235.0, 2275.0, 2290.0, 2350.0), way=(0, 1), kind=0, src='seen: Street View on I-405 southbound at (2250, 2278), 9/2021: a tube on the barrier over Rosecrans Avenue'),
+         dict(box=(2275.0, 2305.0, 2290.0, 2355.0), way=(0, -1), kind=0, src='GUESSED: the other side of the same bridge'),
+         dict(box=(2560.0, 2630.0, 3080.0, 3145.0), way=(0.76, 0.65), kind=0, src='seen: Street View on I-405 southbound at (2566, 3077), 12/2022: the same over Marine Avenue'),
+         dict(box=(2630.0, 2715.0, 3095.0, 3170.0), way=(-0.76, -0.65), kind=0, src='GUESSED: the other side of the same bridge'),
+         dict(box=(3065.0, 3130.0, 3515.0, 3575.0), way=(0.73, 0.68), kind=0, src='seen from afar: Street View on I-405 southbound at (3083, 3520), 12/2022, over Inglewood Avenue'),
+         dict(box=(3080.0, 3155.0, 3480.0, 3550.0), way=(-0.73, -0.68), kind=0, src='GUESSED: the other side of the same bridge'),
+         dict(box=(3490.0, 3565.0, 3885.0, 3950.0), way=(0.76, 0.65), kind=0, src='seen: Street View on I-405 southbound at (3507, 3894), 4/2021: the same over Manhattan Beach Boulevard'),
+         dict(box=(3495.0, 3580.0, 3865.0, 3955.0), way=(-0.76, -0.65), kind=0, src='GUESSED: the other side of the same bridge'),
+         dict(box=(3790.0, 3995.0, 4095.0, 4305.0), way=(-0.76, -0.65), kind=0, src='seen: Street View on I-405 northbound at (3934, 4221), 3/2021: a tube on posts some 3 m apart over the barrier of the bridge over Hawthorne Boulevard, on either side of the freeway'),
+         dict(box=(3790.0, 3995.0, 4095.0, 4305.0), way=(0.76, 0.65), kind=0, src='the same view')]
 def shade(x, z):
     """whether what is dark there lies on the road's side of a wall that was seen, in its shade"""
     for w in WALLS:
@@ -188,7 +205,7 @@ def along(g, R, w):
         while e < n - 1 and on[e]: e += 1
         yield k, e, sum(math.hypot(R[m + 1][0] - R[m][0], R[m + 1][1] - R[m][1]) for m in range(k, e)); k = e
 def sides(tiles):
-    """the walls against the noise that stand on a deck's outer barrier (`sw`: which deck of `f`, from which of its points, to which, its side: 1 left | 2 right, how high over the road (dm), which blocks: 0 brown | 1 sand | 2 none, a fence of chain link) and the guardrails of steel that stand on a bank in the barrier's place (`gr`: deck, from, to, side; side + 4: only a dike of asphalt)"""
+    """the walls against the noise that stand on a deck's outer barrier (`sw`: which deck of `f`, from which of its points, to which, its side: 1 left | 2 right, how high over the road (dm), which blocks: 0 brown | 1 sand | 2 none, a fence of chain link | 3 none, a tube of steel on a low barrier) and the guardrails of steel that stand on a bank in the barrier's place (`gr`: deck, from, to, side; side + 4: only a dike of asphalt)"""
     A = collections.Counter()
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; sw, gr = [], []
@@ -199,10 +216,18 @@ def sides(tiles):
                 for k, e, m in along(g, R, w): sw += [fi, k, e, 2, w['top'], w['block']]; A['m of sound wall'] += m
             for w in FENCES:
                 for k, e, m in along(g, R, w): sw += [fi, k, e, w['side'], w['top'], w['block']]; A['m of fence on a barrier'] += m
-            for w in STEEL:
-                for k, e, m in along(g, R, w): gr += [fi, k, e, 2]
+            for w in TUBES:
+                for k, e, m in along(g, R, w):
+                    a = k
+                    while a < e:
+                        if not R[a][5] & R[a + 1][5] & 32: a += 1; continue
+                        b = a
+                        while b < e and R[b][5] & R[b + 1][5] & 32: b += 1
+                        sw += [fi, a, b, 2, 9, 3]; A['m of tube on a bridge\'s barrier'] += sum(math.hypot(q[0] - p[0], q[1] - p[1]) for p, q in zip(R[a:b], R[a + 1:b + 1])); a = b
             for w in DIKES:
                 for k, e, m in along(g, R, w): gr += [fi, k, e, 6]; A['m of dike'] += m
+            for w in STEEL:                                                       # (after the dikes: where both are said the guardrail stands)
+                for k, e, m in along(g, R, w): gr += [fi, k, e, 2]
         for key, v in (('sw', sw), ('gr', gr)):
             t.pop(key, None)
             if v: t[key] = v
@@ -216,19 +241,24 @@ def kind_of(x, z, r, v):
     return 'gum' if r > 2.4 else 'round'
 SPOTS = [((2190.0, 2262.0, 1380.0, 1780.0), 75, 'pine'), ((2190.0, 2280.0, 2440.0, 2600.0), 45, 'pine')]   # (Street View along I-405 southbound, 8–10/2025: tall pines on the bank at z 1523; figs and pines at z 2513; eucalypts at z 534 and z 863)
 def by_decks(tiles, m=2.0, up=0.5):
-    """→ whether a point lies within m of the edge of a deck that stands more than `up` off the ground (each side of it as wide as it is): a trunk there would come up through its barrier"""
+    """→ whether a point lies within m of the edge of a deck that stands more than `up` off the ground (each side of it as wide as it is): a trunk there would come up through its barrier — or (w28) in an open cut:
+    on its roadway or its planted slope (1 : 2, world.py SLOPE_RUN), where what is planted at the ground's height hung in the air"""
     g = collections.defaultdict(list)
     for (i, j), t in tiles.items():
         for f in t.get('f', []):
-            P = [(i * T + f[6 + 4 * k] / 10, j * T + f[7 + 4 * k] / 10, f[8 + 4 * k] / 100) for k in range((len(f) - 6) >> 2)]
+            P = [(i * T + f[6 + 4 * k] / 10, j * T + f[7 + 4 * k] / 10, f[8 + 4 * k] / 100, f[9 + 4 * k]) for k in range((len(f) - 6) >> 2)]
             for a, b in zip(P, P[1:]):
-                if max(a[2], b[2]) <= up: continue
-                for u in range(int((min(a[0], b[0]) - 25) // 50), int((max(a[0], b[0]) + 25) // 50) + 1):
-                    for v in range(int((min(a[1], b[1]) - 25) // 50), int((max(a[1], b[1]) + 25) // 50) + 1): g[(u, v)].append((a, b, f[2] / 10, f[3] / 10))
+                low = max(-a[2], -b[2])
+                if max(a[2], b[2]) > up: row = (a, b, f[2] / 10 + m, f[3] / 10 + m)
+                elif low > 0.05 and not (a[3] >> 24 & 1 and b[3] >> 24 & 1): row = (a, b, *(f[q] / 10 + 0.4 + (2.0 * low if (a[3] | b[3]) >> bit & 1 else 0.0) for q, bit in ((2, 48), (3, 49))))
+                else: continue
+                e = max(row[2], row[3]) + 1
+                for u in range(int((min(a[0], b[0]) - e) // 50), int((max(a[0], b[0]) + e) // 50) + 1):
+                    for v in range(int((min(a[1], b[1]) - e) // 50), int((max(a[1], b[1]) + e) // 50) + 1): g[(u, v)].append(row)
     def near_(x, z):
         for a, b, l, r in g.get((int(x // 50), int(z // 50)), ()):
             dx, dz = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dz) or 1e-9; s = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[1]) * dz) / L / L)); d = math.hypot(x - a[0] - dx * s, z - a[1] - dz * s)
-            if d < (r if (z - a[1]) * dx - (x - a[0]) * dz > 0 else l) + m: return True
+            if d < (r if (z - a[1]) * dx - (x - a[0]) * dz > 0 else l): return True
         return False
     return near_
 def plant(tiles, seen, keep_out):
@@ -239,7 +269,7 @@ def plant(tiles, seen, keep_out):
     deck = by_decks(tiles, 2.1)                                                    # (the tiles keep decimetres)
     for x, z, r, v in seen['trees']:
         if not any(k.contains(Point(x, z)) for k in KO) and not shade(x, z):
-            if deck(x, z): A['too near a raised deck: left out'] += 1; continue
+            if deck(x, z): A['too near a raised deck, or in a cut: left out'] += 1; continue
             by[(int(x // T), int(z // T))].append((x, z, r, v))
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; P = t.get('p', []); P = P[:len(P) - t.pop('pn', 0)]
@@ -271,4 +301,11 @@ if __name__ == '__main__':
     for k, t in tiles.items():
         s = json.dumps(t, separators=(',', ':'))
         if s != was[k]: open(os.path.join(W, 'tiles', '%d_%d.json' % k), 'w').write(s); n += 1
+    f = os.path.join(W, 'index.json'); ix = json.load(open(f))                    # (the points index.json lists for the page's reader of a deck's flags, world.py xsec_probe: the banks laid here are in them)
+    for q in ix.get('xsec_probe', []):
+        t = tiles.get(tuple(map(int, q[0].split('_'))))
+        if t and q[1] < len(t.get('f', [])) and 9 + 4 * q[2] < len(t['f'][q[1]]): v = t['f'][q[1]][9 + 4 * q[2]]; q[3:7] = [((v >> 32) & 255) / 10, ((v >> 40) & 255) / 10, (v >> 31) & 1, (v >> 48) & 3]
+    for q in ix['tiles']:
+        if (q[0], q[1]) in tiles: q[2] = os.path.getsize(os.path.join(W, 'tiles', '%d_%d.json' % (q[0], q[1])))
+    json.dump(ix, open(f, 'w'), separators=(',', ':'))
     print({k: round(v) for k, v in A.items()}, n, 'tiles written')

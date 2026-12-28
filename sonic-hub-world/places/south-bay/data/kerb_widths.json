@@ -81,6 +81,26 @@
    "lanes": null,
    "src": "seen",
    "seen": "the USGS aerial picture (NAIP), 27/12/2026: the brightness across the street, the middle value over the block z 3830 to 3915: asphalt to concrete at x 7917.8 and 7940.3, and 0.7 m on for the gutter to the kerb's face (so much the streets measured at the picture's closest, Amie, Emerald and Anza, come out wider than they are read this way)"
+  },
+  {
+   "street": "West Carson Street",
+   "way": "46161793",
+   "lat": 33.83096,
+   "lon": -118.35825,
+   "kerb_to_kerb": 7.0,
+   "lanes": null,
+   "src": "seen",
+   "seen": "the USGS aerial picture (NAIP), 28/12/2026: the frontage road along West Carson Street, some 7 m from kerb to kerb, a planted island of 3 m between it and the main roadway; `way`: this way of the map alone, the main roadway has the same name"
+  },
+  {
+   "street": "Carson Street",
+   "way": "46161810",
+   "lat": 33.83064,
+   "lon": -118.35825,
+   "kerb_to_kerb": 7.0,
+   "lanes": null,
+   "src": "seen",
+   "seen": "the USGS aerial picture (NAIP), 28/12/2026: the frontage road along West Carson Street, some 7 m from kerb to kerb, a planted island of 3 m between it and the main roadway; `way`: this way of the map alone, the main roadway has the same name"
   }
  ],
  "lines_note": "(w25) a street's LINE as seen from above: `mid`, the middle between its two kerbs, as points [x, z] in the world's metres from one end of the stretch to the other; the map's points of that street are drawn onto it, little by little over the first and the last `fade` metres (world.py World.seen_lines). For a street whose line the map draws beside its middle; its width there is a `widths` row.",

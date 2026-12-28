@@ -45,6 +45,7 @@ W_SEEN, SEEN_TOL, LOOK_TOL = 600.0, 0.25, 0.5                                   
 W_GM, W_KM, KAPPA_M = 8000.0, 2e5, 1.0 / 2500.0                                      # a freeway's own carriageway, where it must leave what was measured (it clears a street that lies in a dip under it in reality, on the ground here): not
                                                                                     # over its gentle 3 %, and its crests and sags no sharper than 2500 m (at 29 m/s a third of a metre per second squared), or it would hop over each street
 MAIN = (set(), set())                                                               # the edges and the triples of a freeway's carriageway
+FLAT_UP = 0.6                                                                       # m: what lies nowhere higher than this over 60 m of way is no fill
 CUT_MIN = 1.5                                                                       # m: what lies nowhere deeper than this is no cut
 SEEN, LOOK = {}, set()                                                              # road id → [(d, h), …] measured, set by solve · the samples that a look from Street View gave
 def _measured():
@@ -200,9 +201,24 @@ def solve(roads, rails=(), report=None, _above=None):
     under = {root(q) for ur, ud, lo, c in cross_all if ur is not None and lo[0] == 'r' and not is_tun(lo) and roads[ur]['cls'] not in FWY and roads[ur]['cls'] != RAIL for q in (sample(lo[1], lo[2]),) if q in low}
     deep = {}
     for q in low: deep[root(q)] = min(deep.get(root(q), 0.0), tgt[q][0])
+    dips = set()                                                                   # (w28: runs that begin at a street which dips there itself — Sepulveda Boulevard before its tunnel under the airport —: the streets lie on the ground, so does what leaves them)
+    for ri, row in enumerate(rs):
+        mod = MEAS.get(roads[ri]['id'], ((), ()))[0] if roads[ri]['cls'] in FWY else ()
+        for (da, a), (db, b) in list(zip(row, row[1:])) + [(v, u) for u, v in zip(row, row[1:])]:
+            if mod and a in fixed and fixed[a] == 0.0 and b in low and min(mod, key=lambda q: abs(q[0] - da))[1] < -0.3: dips.add(root(b))
     for q in sorted(low):
         if root(q) in under: tgt[q] = (0.0, tgt[q][1]); audit['measured: samples of an open cut under a street, kept on the ground'] += 1
-        elif deep[root(q)] > -CUT_MIN: tgt[q] = (0.0, tgt[q][1]); audit['measured: samples a little under the streets round them, kept on the ground'] += 1   # (ground that lies a little lower, no cut)
+        elif deep[root(q)] > -(2 * CUT_MIN if root(q) in dips else CUT_MIN): tgt[q] = (0.0, tgt[q][1]); audit['measured: samples a little under the streets round them, kept on the ground'] += 1   # (ground that lies a little lower, no cut)
+    # (w28: a stretch that runs on 60 m and more a little over the ground — nowhere more than FLAT_UP — lies on it: ground that is a little higher there, no fill; held up it was a deck a hand high with a stump of a barrier)
+    flat = {s for s, (t, _) in tgt.items() if -0.3 <= t <= FLAT_UP}; run = {s: s for s in flat}; far_ = collections.defaultdict(float)
+    for row in rs:
+        for (d0, a), (d1, b) in zip(row, row[1:]):
+            if a in flat and b in flat: run[root(a)] = root(b)
+    for row in rs:
+        for (d0, a), (d1, b) in zip(row, row[1:]):
+            if a in flat and b in flat: far_[root(a)] += d1 - d0
+    for q in sorted(flat):
+        if far_[root(q)] >= 60.0 and tgt[q][0] != 0.0: tgt[q] = (0.0, tgt[q][1]); audit['measured: samples a little over the streets round them, kept on the ground'] += 1
     audit['measured: samples held to it'] = len(tgt)
     tun = 0; lo_b = [0.0] * N; hi_b = [math.inf] * N; cover = {}
     if _above is not None and not _above: cross = [q for q in cross if not is_tun(q[2])]; _above['?'] = True   # (the first pass: without the tunnels' crossings)

@@ -1,0 +1,8 @@
+{
+ "note": "Painted lines put right where they were seen, one row a place; lines.py lays them into a baked world's tiles (`m`). gone: points on lines that are not there; lay: [kind, width in cm, its points] (kinds as streets.py's: 0 yellow, 1 white, 2 and 5 white broken). src: where it was seen.",
+ "rows": [
+  {"where": "Hawthorne Boulevard southbound at 162nd Street, the lanes to turn left", "gone": [[3910.45, 5296.63], [3913.95, 5270.0]],
+   "lay": [[0, 11, [[3913.91, 5230.9], [3913.95, 5296.0], [3915.3, 5299.9], [3916.7, 5304.7], [3917.5, 5310.0], [3918.3, 5316.6], [3918.95, 5323.0]]], [1, 15, [[3914.0, 5299.6], [3914.03, 5322.6]]]],
+   "src": "seen: the aerial picture of 2022 (NAIP): one solid line between the lanes that go straight on and those that turn, beside a bed cut back for them; the middle line of the way that turns off crossed two lanes and the yellow line (28/12/2026)"}
+ ]
+}
