@@ -323,8 +323,10 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
     const t0 = W.plantTime(); for (let k = 0; k < 20; k++) W.step(0.05); out.wind = W.plantTime() - t0; out.cover = W.plantCover();
     // nothing solid inside a crown, near or far: no face of a tree wears the leaves' solid picture (the atlas's sixth cell), and a far tree is leaves too
     const lump = g => { const uv = g.attributes.uv ? g.attributes.uv.array : [1 / 3, 0.75]; let n = 0; for (let i = 0; i < uv.length; i += 2) if (uv[i] > 0.25 && uv[i] < 0.5 && uv[i + 1] > 0.5) n++; return n; };
-    out.lumps = 0; out.farLeaves = true; out.farN = 0;
-    for (const g of W.scene().getObjectByName('tiles').children) { if (g.name.startsWith('near trees')) out.lumps += lump(g.geometry); const m = g.children.find(c => c.name === 'trees'); if (m) { out.farN++; out.lumps += lump(m.geometry); if (!(m.material.userData.plants && m.material.alphaTest > 0)) out.farLeaves = false; } }
+    // (w28: a shrub on the ground has no crown to see through: a body that wears that picture, and none of it shows — over every point of it, whichever way it faces, a spray of leaves stands further out)
+    const bare = g => { const p = g.attributes.position.array, uv = g.attributes.uv.array, B = [], S = []; for (let i = 0; 3 * i < p.length; i++) (uv[2 * i] > 0.25 && uv[2 * i] < 0.5 && uv[2 * i + 1] > 0.5 ? B : S).push([p[3 * i], p[3 * i + 1], p[3 * i + 2]]); let n = 0; for (const b of B) { const r = Math.hypot(b[0], b[2]), t = r > 0.05 ? [b[0] / r, b[2] / r] : null; if (!S.some(q => (t ? q[0] * t[0] + q[2] * t[1] > r + 0.03 && Math.abs(q[1] - b[1]) < 0.45 && Math.abs(q[0] * t[1] - q[2] * t[0]) < 0.45 : q[1] > b[1] + 0.03 && Math.hypot(q[0] - b[0], q[2] - b[2]) < 0.45))) n++; } return [B.length, n]; };
+    out.lumps = 0; out.farLeaves = true; out.farN = 0; out.shrubs = [];
+    for (const g of W.scene().getObjectByName('tiles').children) { if (g.name === 'near trees shrub') out.shrubs.push(bare(g.geometry)); else if (g.name.startsWith('near trees')) out.lumps += lump(g.geometry); const m = g.children.find(c => c.name === 'trees'); if (m) { out.farN++; out.lumps += lump(m.geometry); if (!(m.material.userData.plants && m.material.alphaTest > 0)) out.farLeaves = false; } }
     const leaf = tiles => tiles.children.filter(c => c.name.startsWith('near')).every(c => c.material.userData.plants && c.material.alphaTest > 0 && c.geometry.attributes.sway);
     out.cards = leaf(W.scene().getObjectByName('tiles')); return out;
   });
@@ -333,6 +335,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   const cov = Object.entries(plants.cover).map(([k, v]) => [k, v[0], Math.max(...v.map(c => Math.abs(c - v[0])))]);
   ok('the leaf pictures keep their cover from far (their smaller copies pass as much of a spray as the full one)', cov.length === 5 && cov.every(([, c0, off]) => c0 > 0.15 && c0 < 0.8 && off < 0.05), cov.map(([k, c0, off]) => `${k} ${Math.round(c0 * 100)}% (±${(off * 100).toFixed(1)})`).join(', '));
   ok('a tree is leaves all the way in, near and far: no lump inside a crown, no ball for a far tree', plants.lumps === 0 && plants.farLeaves && plants.farN > 0, `${plants.lumps} solid faces in the trees' crowns; ${plants.farN} tiles' far trees ${plants.farLeaves ? 'drawn with leaves' : 'NOT drawn with leaves'}`);
+  ok('a shrub on the ground: over every point of its body a spray of leaves stands further out', plants.shrubs.length > 0 && plants.shrubs.every(([n, b]) => n > 0 && b === 0), plants.shrubs.map(([n, b]) => `${n} points of its body, ${b} of them bare`).join(' · ') || 'no shrub near any of the three places');
   ok('the wind\'s clock runs with the world\'s', Math.abs(plants.wind - 1) < 0.01, `${plants.wind.toFixed(2)} s in 1 s`);
 
   /* a hand on the wheel */
@@ -795,8 +798,8 @@ const footHelpers = STANDS => {
       'parked car': [[4219.2, 8944.6, 90], [4218.9, 9074.9, 90], [4215.5, 9141.3, 270]] };
     const ROUND = {
       'tree trunk': [[4175.8, 9027, 90], [4224.3, 8924.8, 180], [4269, 9026.4, 180]], palm: [[3892.92, 8804.79, 180], [3932.52, 8804.79, 180], [4005.2, 8804.8, 180]],
-      'power pole': [[4225.86, 9001.85, 254], [4212.55, 8895.8, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3831.8, 8912.88, 0], [3793.96, 8891.52, 180]],
-      'signal pole': [[3827.96, 9002.1, 90], [3794.04, 9030.38, 272], [3602.7, 9419.2, 90]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
+      'power pole': [[4225.86, 9001.85, 254], [4212.55, 8895.8, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3827.7, 8912.7, 0], [3793.96, 8891.52, 180]],
+      'signal pole': [[3827.4, 9003.3, 90], [3794.04, 9030.38, 272], [3602.7, 9419.2, 90]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
       'cabinet|pedestal': [[4212.25, 8779, 270], [4158.5, 9011.45, 0], [3850, 9009.4, 0]], hydrant: [[4212.03, 9031.7, 270], [3669.83, 9009.4, 270], [4065, 9011.4, 0]] };
     await page.evaluate(SWEEP);
     const met = await page.evaluate(async ([stand, round]) => {

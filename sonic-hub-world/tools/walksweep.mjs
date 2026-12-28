@@ -88,6 +88,7 @@ export const SWEEP = () => {
       if (m.name === 'plain' || m.name === 'conc') takeMesh(F, m, '', 0.36, 1.5);
       else if (m.name === 'walls') takeMesh(F, m, 'building', 0.36, 1.5);
       else if (m.name === 'palms') takeMesh(F, m, 'palm', 0.36, 1.5);
+      else if (m.name === 'green') takeMesh(F, m, '', 0.36, 1.5, null, true);   // (w28: a hedge, an ivy wall, a shrub of leaves: its body; the loose sprays on it give way)
     }
     // a fence of bars is drawn by its posts and rails (its pickets only near a route): between them it is as closed as it looks,
     // its plane from rail to rail — for as far as its top rail is DRAWN (a piece cut at a way's edge has none there)
