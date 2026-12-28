@@ -550,6 +550,17 @@ def build(W, bounds):
             roads.append(dict(id=wid, nd=nd, p=p, cl=lens(p), name=tg.get('name', ''), cls=hw, lanes=lanes, oneway=ow, w=w,
                               bridge=bool(tg.get('bridge')) and tg.get('bridge') != 'no', layer=layer, esa=esa, v=v, rev=tg.get('oneway') == '-1', tg=tg, prof=prof, wsrc='seen' if esa else wsrc))
             if park is not None: roads[-1]['park'] = park
+            if way0(wid) in VERGES and not esa:                                        # (w31: a strip of grass or earth and the walk behind it, where the aerial picture shows one; not where the map has a house on the walk's place)
+                vg_ = []
+                for sg_, q_ in zip((-1, 1), VERGES[way0(wid)]):
+                    o_ = ((READ_1[way0(wid)][1] if ow and way0(wid) in READ_1 else w / 2) + q_[0] + q_[1]) if q_ else 0.0
+                    if q_ and q_[0] >= 0.6:
+                        cl_ = lens(p); n_ = max(2, int(cl_[-1] / 5)); hit_ = 0
+                        for k_ in range(n_ + 1):
+                            (x_, z_), i_ = at(p, cl_, cl_[-1] * k_ / n_); rt_ = right(unit(p[i_ + 1][0] - p[i_][0], p[i_ + 1][1] - p[i_][1])); hit_ += built(x_ + rt_[0] * o_ * sg_, z_ + rt_[1] * o_ * sg_)
+                        if hit_ > 0.08 * n_: q_ = None; HAUDIT['strips by the kerb read where a house stands (left out)'] += 1
+                    vg_.append(q_)
+                roads[-1]['verge'] = vg_
             yl_ = (WAYS_SEEN.get(way0(wid)) or {}).get('yellow')
             if yl_:                                                                  # (w31: its yellow lines where they were seen: about its line, which was drawn onto the middle between its kerbs)
                 of_ = WAYS_SEEN[way0(wid)]['off']; mid_ = lambda s_: next((m0 + (m1 - m0) * (s_ - a0) / (a1 - a0) for (a0, m0), (a1, m1) in zip(of_, of_[1:]) if a0 <= s_ <= a1 and a1 > a0), of_[0][1] if s_ < of_[0][0] else of_[-1][1]); roads[-1]['yellow'] = [[(s_, o_ - mid_(s_)) for s_, o_ in l_] for l_ in yl_]
@@ -3865,6 +3876,7 @@ CUTS = {'Emerald Street': [(3213.0, 9017.0), (3312.0, 9017.0), (3415.0, 9017.0)]
 ROADWAYS_SEEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json')))['roadways']
 KERBS_READ, ROADWAYS_READ = (lambda q: (q['ways'], q.get('roadways', {})))(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_read.json')))) if os.environ.get('KERBS_READ', '1') == '1' and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_read.json')) else ({}, {})   # (w25) World.read_lines
 WAYS_SEEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('ways', {}) if KERBS_READ else {}   # (w31) two-way streets measured one by one on the aerial picture: their strips from the left kerb to the right one, how wide each is, where their middle runs
+VERGES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verges_read.json')))['ways'] if KERBS_READ and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verges_read.json')) else {}   # (w31) what lies behind each kerb: verges.py
 ST.ISLAND_ROWS[:] = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('islands', []) if KERBS_READ else []   # (w31: what an island between two roadways is paved with where it was seen)
 for w_, v_ in WAYS_SEEN.items(): KERBS_READ[w_] = [round(sum(v_['w']), 2), v_['off'], [], (KERBS_READ.get(w_) or [])[3] if len(KERBS_READ.get(w_) or []) > 3 else [0, 0, 0]]
 LINES_A = collections.Counter()

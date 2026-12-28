@@ -492,6 +492,10 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     r.setdefault('walk', {})[s] = w + gs                           # (what lies behind the kerb: strip and walk, one strip of the tiles — `k` 3 —, its left edge the kerb)
                     if gs > 0: r.setdefault('strip', {})[s] = gs
                     if gs > 0 and len(row) > 4: r.setdefault('strip_kind', {})[s] = row[4]   # (run 4: (its kind, [(from, to, another kind)]))
+    for r in roads:                                                                # (w31) and what was read behind a kerb off the aerial picture (verges_read.json), where no row says anything and the map does not say there is no walk
+        for s, q in zip((-1, 1), r.get('verge') or ()):
+            if not q or q[0] < 0.6 or s in r.get('walk', {}) or side_of(r, s)[1] < 1.2: continue
+            r.setdefault('walk', {})[s] = q[0] + q[1]; r.setdefault('strip', {})[s] = q[0]; r.setdefault('strip_kind', {})[s] = (q[2], ())
 
     # (round 9, sides) the middle lines a row asks for on a quiet street (frontage_seen.json `paint`): {street: [(box,
     # line)]}, a way taken by its middle point — 'yellow', 'double yellow', 'broken yellow'

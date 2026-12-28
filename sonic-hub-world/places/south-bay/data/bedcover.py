@@ -3,7 +3,7 @@
 is a kerb's breadth of pale concrete, panels of terracotta-coloured paving at the one side and the other in turn, low planting between them, and bare concrete where a lane to turn left narrows it; north of there dry grass under trees.
    · read <world>       after a bake, in the folder that keeps the pictures (canopy.py: c_<i>_<j>.jpg near infrared, red, green; one folder up kerbs.py's n_<i>_<j>.jpg red, green, blue): bedcover_seen.json.gz. Four points a metre, smoothed over 0.5 m:
                         planting where the near infrared outweighs the red or the ground is dark, else terracotta where red outweighs green by a twelfth, else concrete where it is pale, else earth. What a tree, its shade or a car covers is taken for
-                        what lies nearest beside it; a strip of asphalt at the edge is the kerb (it was read half a metre aside). Only within REACH of a route's line, not in a place built by hand
+                        what lies nearest beside it; a strip of asphalt at the edge is the kerb (it was read half a metre aside). Only within REACH of a route's line
    · <world>            into the tiles (`bd`: [what, its first point, the steps to the others, cm]), any number of times. What: 0 concrete, 1 terracotta, 2 earth, 3 grass, 4-7 planting: dark green, yellow-green, grey-green, rust (engine/world/tilework.js)"""
 import collections, gzip, json, math, os, sys
 T, HERE = 500, os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -27,7 +27,7 @@ def outlines(t):
 def read(world):
     import cv2, numpy as np, canopy as CN, kerbs as K
     from cover import nearest
-    zones = [[(z['ring'][q], z['ring'][q + 1]) for q in range(0, len(z['ring']) - 1, 2)] for z in json.load(open(os.path.join(world, 'zones.json')))]; far = CN.near(world, REACH); out, A = [], collections.Counter(); here = os.getcwd()
+    far = CN.near(world, REACH); out, A = [], collections.Counter(); here = os.getcwd()
     have = {}
     def tile(a, b):
         if (a, b) not in have:
@@ -50,7 +50,6 @@ def read(world):
             for x, z, h in t['trees']:
                 r = min(7.0, .45 * h)
                 for q in (0.0, .3, .5, .7, .9): cv2.circle(hid, (int((x + a * T - .77 * h * q + PAD) * PX), int((z + b * T - .41 * h * q + PAD) * PX)), int((r + .4) * PX), 1, -1)
-        for z in zones: cv2.fillPoly(M, [np.array([[int((x - i * T + PAD) * PX), int((y - j * T + PAD) * PX)] for x, y in z], np.int32)], 0)
         if M.sum() < 40 * PX * PX: continue
         nc, L, st, _ = cv2.connectedComponentsWithStats(M, connectivity=8); N_, R_, G_, _, pad = CN.bands(i, j, 12.0); nd_ = cv2.GaussianBlur((N_ - R_) / (N_ + R_ + 1), (0, 0), .5 * CN.PX)
         for c in range(1, nc):

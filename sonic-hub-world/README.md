@@ -345,6 +345,8 @@ load, and what a frame may cost is checked.
   back give the bed its breadth in turn, and what a rounded end leaves over is road, not bare ground.
 - **The strips beside Anza Avenue** (`kerbs_seen.json` `islands`, `frontage_seen.json` `closes` with `lines`, `lamps.json`): between the avenue and the streets beside it a strip of tan bricks with a clipped hedge on it, open where each light stands. The 74
   lengths of hedge and the 30 lights were read off the aerial picture (a light by its thin shadow on the asphalt), their looks in Street View of 1/2021 and 7/2022; the hedge's height, the pole's height and the length of its arms are by eye.
+- **What lies behind a kerb** (`data/verges.py` → `data/verges_read.json`): a walk at the kerb, or a strip of grass or earth and the walk behind it, read off the aerial picture way by way — at every fifth of a metre out from the kerb how much of the way's
+  length is pale concrete, grass, bare earth. The bake lays the strips where no row says anything; not where he walks (there each kerb was looked at), and not where the map has a house on the walk's place.
 - **What a bed is covered with** (`data/bedcover.py` → `data/bedcover_seen.json.gz`, a tile's `bd`): read off the aerial picture four points a metre — pale concrete, terracotta paving, bare earth and dry grass, low planting by its colour. On Hawthorne
   Boulevard in Torrance the panels of paving lie at the one kerb and the other in turn with planting between them, and bare concrete where a lane to turn left narrows the bed; north of 182nd Street dry grass under trees. How high the planting stands and
   what it is: guessed off its colour. It is read after the trees are laid (a crown and its shade hide what is under them).
