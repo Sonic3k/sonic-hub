@@ -50,12 +50,12 @@ export const HOUSE = Object.fromEntries(HOUSES.map(h => [h.id, h]));
 export const EYE = 1.56;
 const stand = (E, N, h, pitch) => [E, ground(E, N) + EYE + (street(E, N).s > 0 ? KERB : 0), -N, h, pitch];
 export const VIEWS = {
-  'dau-pho': { name: 'Đầu Avenue H', pose: stand(...at(1811, 11422), 78, 2) },
-  'nha-tim': { name: 'Trước nhà đèn tím', pose: stand(...at(1852, 11426), 20, 4) },
+  'dau-pho': { name: 'Đầu Avenue H', pose: stand(...at(1818.2, 11422.3), 92, 3) },
+  'nha-tim': { name: 'Trước nhà đèn tím', pose: stand(...at(1851.6, 11424.6), 16, 6) },
   'nha-trang': { name: 'Nhà trắng', pose: stand(...at(1954.6, 11435.6), 158, 6) },
-  'bi-ngo': { name: 'Cửa sổ bí ngô', pose: stand(...at(2001.5, 11448), 205, 3) },
-  'bo-xuong': { name: 'Bãi cỏ bộ xương', pose: stand(...at(2020, 11462), 225, 3) },
-  'cuoi-duong': { name: 'Khúc quanh, đèn đỏ', pose: stand(...at(1966, 11648), 303, 5) },
+  'bi-ngo': { name: 'Cửa sổ bí ngô', pose: stand(...at(2008.8, 11444.6), 210.6, 0) },
+  'bo-xuong': { name: 'Bãi cỏ bộ xương', pose: stand(...at(2015.8, 11452.4), 176, 0) },
+  'cuoi-duong': { name: 'Khúc quanh, đèn đỏ', pose: stand(...at(1968.8, 11645.2), 296, 7) },
 };
 export const BOUNDS = { x0: -148, x1: 122, z0: -125, z1: 158 };
 export const isIn = inside, nearTo = near, points = every;
