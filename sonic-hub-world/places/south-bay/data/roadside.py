@@ -241,19 +241,24 @@ def kind_of(x, z, r, v):
     return 'gum' if r > 2.4 else 'round'
 SPOTS = [((2190.0, 2262.0, 1380.0, 1780.0), 75, 'pine'), ((2190.0, 2280.0, 2440.0, 2600.0), 45, 'pine')]   # (Street View along I-405 southbound, 8–10/2025: tall pines on the bank at z 1523; figs and pines at z 2513; eucalypts at z 534 and z 863)
 def by_decks(tiles, m=2.0, up=0.5):
-    """→ whether a point lies within m of the edge of a deck that stands more than `up` off the ground (each side of it as wide as it is): a trunk there would come up through its barrier"""
+    """→ whether a point lies within m of the edge of a deck that stands more than `up` off the ground (each side of it as wide as it is): a trunk there would come up through its barrier — or (w28) in an open cut:
+    on its roadway or its planted slope (1 : 2, world.py SLOPE_RUN), where what is planted at the ground's height hung in the air"""
     g = collections.defaultdict(list)
     for (i, j), t in tiles.items():
         for f in t.get('f', []):
-            P = [(i * T + f[6 + 4 * k] / 10, j * T + f[7 + 4 * k] / 10, f[8 + 4 * k] / 100) for k in range((len(f) - 6) >> 2)]
+            P = [(i * T + f[6 + 4 * k] / 10, j * T + f[7 + 4 * k] / 10, f[8 + 4 * k] / 100, f[9 + 4 * k]) for k in range((len(f) - 6) >> 2)]
             for a, b in zip(P, P[1:]):
-                if max(a[2], b[2]) <= up: continue
-                for u in range(int((min(a[0], b[0]) - 25) // 50), int((max(a[0], b[0]) + 25) // 50) + 1):
-                    for v in range(int((min(a[1], b[1]) - 25) // 50), int((max(a[1], b[1]) + 25) // 50) + 1): g[(u, v)].append((a, b, f[2] / 10, f[3] / 10))
+                low = max(-a[2], -b[2])
+                if max(a[2], b[2]) > up: row = (a, b, f[2] / 10 + m, f[3] / 10 + m)
+                elif low > 0.05 and not (a[3] >> 24 & 1 and b[3] >> 24 & 1): row = (a, b, *(f[q] / 10 + 0.4 + (2.0 * low if (a[3] | b[3]) >> bit & 1 else 0.0) for q, bit in ((2, 48), (3, 49))))
+                else: continue
+                e = max(row[2], row[3]) + 1
+                for u in range(int((min(a[0], b[0]) - e) // 50), int((max(a[0], b[0]) + e) // 50) + 1):
+                    for v in range(int((min(a[1], b[1]) - e) // 50), int((max(a[1], b[1]) + e) // 50) + 1): g[(u, v)].append(row)
     def near_(x, z):
         for a, b, l, r in g.get((int(x // 50), int(z // 50)), ()):
             dx, dz = b[0] - a[0], b[1] - a[1]; L = math.hypot(dx, dz) or 1e-9; s = max(0.0, min(1.0, ((x - a[0]) * dx + (z - a[1]) * dz) / L / L)); d = math.hypot(x - a[0] - dx * s, z - a[1] - dz * s)
-            if d < (r if (z - a[1]) * dx - (x - a[0]) * dz > 0 else l) + m: return True
+            if d < (r if (z - a[1]) * dx - (x - a[0]) * dz > 0 else l): return True
         return False
     return near_
 def plant(tiles, seen, keep_out):
@@ -264,7 +269,7 @@ def plant(tiles, seen, keep_out):
     deck = by_decks(tiles, 2.1)                                                    # (the tiles keep decimetres)
     for x, z, r, v in seen['trees']:
         if not any(k.contains(Point(x, z)) for k in KO) and not shade(x, z):
-            if deck(x, z): A['too near a raised deck: left out'] += 1; continue
+            if deck(x, z): A['too near a raised deck, or in a cut: left out'] += 1; continue
             by[(int(x // T), int(z // T))].append((x, z, r, v))
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; P = t.get('p', []); P = P[:len(P) - t.pop('pn', 0)]

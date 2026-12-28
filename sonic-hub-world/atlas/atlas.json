@@ -1100,6 +1100,28 @@
       "src": "OpenStreetMap; the school before and after it was built anew: buildings/truong-thong-nhat, data/thong-nhat; the lanes to it and past it: data/city/drawn (ngo-210, ngach-210-41, muong-ke-khe, ngach-294-2, ngo-294); times: his class pictures of 2002 to 2005 and his own page of those years (the pictures dated 1/2016 there are the scans of them, not a visit)"
     },
     {
+      "id": "truong-10-10", "region": "ha-noi", "name": "Trường Thể thao Thiếu niên 10-10", "short": "Trường 10-10", "address": "C5A khu tập thể Giảng Võ, Ba Đình, Hà Nội", "kind": "trường thể thao", "level": 2, "site": "truong-10-10",
+      "times": [
+        { "from": "2004-06", "to": "2005-01-10", "what": "học cờ vua, tập đội tuyển quận Ba Đình", "guess": "thư của trường ngày 15/8/2004 nói ba tháng tập hè, nên lấy từ tháng 6; ngày cuối là hạn ghi trên thẻ đội tuyển" }
+      ],
+      "stages": [
+        { "from": "2000", "to": "2010-01", "at": "2004-08-29", "what": "mái nhà thi đấu đỏ, bể bơi trên cột, sân bóng đất; ngày 29/8/2004 là hôm giải cờ vua truyền thống, bàn cờ bày kín hội trường" },
+        { "from": "2010-02", "to": "2013-10", "at": "2012-06-15", "what": "thêm nhà hai tầng bên kia sân bóng, rồi lợp lại mái xanh" },
+        { "from": "2013-11", "to": "2018", "at": "2014-06-15", "what": "sân cỏ nhân tạo, lưới quây quanh" }
+      ],
+      "spots": [
+        {"id": "cong", "name": "trước cổng trường, trong ngõ khu tập thể Giảng Võ", "foot": [869.98, 404.93, 5.7], "car": null, "src": "in the lane before the gate, as a picture of 2019 looks in"},
+        {"id": "san", "name": "giữa sân, nhìn lên tháp tròn và nhà thi đấu", "foot": [860.7, 389.83, 57.7], "car": null, "src": "in the yard, a few steps from where a picture of 2014 was taken"},
+        {"id": "lop-co", "name": "phòng học cờ, tầng hai", "foot": [883.02, 375.24, 173.7, -9.53], "car": null, "src": "just inside its door, the board on the wall before him; which room it was is guessed"},
+        {"id": "hoi-truong", "name": "hội trường tầng dưới, nơi thi đấu cờ", "foot": [885.94, 384.8, 161.7, -12.97], "car": null, "src": "by the doors to the lobby, looking across the hall; on the days of the three tournaments the tables stand there"},
+        {"id": "be-boi", "name": "lối đi quanh bể bơi, tầng hai", "foot": [872.21, 370.63, 329.7, -8.49], "car": null, "src": "on the walk behind the band with the five reliefs"},
+        {"id": "nha-thi-dau", "name": "nhà thi đấu tầng trên", "foot": [888.38, 379.75, 133.7, -6.37], "car": null, "src": "at the door from the winding stairs"},
+        {"id": "san-bong", "name": "thềm nhà thi đấu, nhìn ra sân bóng", "foot": [900.34, 405.16, 83.7, -12.97], "car": null, "src": "on the end of the terrace by the lane side"},
+        {"id": "ngo", "name": "ngõ trước trường, sát hàng rào", "foot": [893.51, 414.5, 319.7], "car": null, "src": "in the lane, near where an all-round picture of 12/2/2015 was taken"}
+      ],
+      "src": "OpenStreetMap; pictures from the air of 2002 to 2013 and other people's pictures of 2014 to 2019: buildings/truong-10-10, data/truong-10-10; times: his own papers of 2004 and 2005 (the chess folder of 12/2004)"
+    },
+    {
       "id": "truong-giang-vo", "region": "ha-noi", "name": "Trường THCS Giảng Võ", "short": "THCS Giảng Võ", "address": "1 Trần Huy Liệu, Ba Đình, Hà Nội",
       "kind": "trường học", "level": 1, "site": null,
       "spots": [

@@ -1,0 +1,51 @@
+# The lane before Trường Thể thao Thiếu niên 10-10, khu tập thể Giảng Võ, from ngõ 12 Phố Núi Trúc in the west (s 0) to ngõ 1 Phố Trần Huy Liệu in the east (s 111). Left is north, the school; right south
+# The line lies in the school's own axes (buildings/truong-10-10): s = x + 33.5, 12.05 before the hall's corner. Read off an all-round picture from the lane of 12/2/2015, one from the yard of 9/2015, pictures over the fence of 2014 to 2019, the map's outlines, the air
+# Seen: four metres of asphalt between kerbs of concrete, a walk of pink cement tiles with a round in a round under the trees along the school's fence, a narrow one opposite, bundles of cables; the two-storey house with green shutters, the old small one with a tiled roof
+# and an iron door beyond the side lane, low sheds under dark red sheet across from the gate, open ground with trees west of them. Guessed: that it all looked so in 2004 (the café of 2015 was not there yet), which trees stood, kinds and heights, the wall in the east.
+lay road 0:-1.95:1.95 111:-1.95:1.95
+lay rosemoons 0:-4:-1.95 32.2:-4:-1.95
+lay rosemoons 37.7:-4:-1.95 110:-4:-1.95
+lay rosemoons 38:1.95:3.1 66.8:1.95:3.1
+lay alley 71:1.95:3.6 110:1.95:3.4
+lay alley 0:1.95:3.4 38:1.95:3.4
+lay green 2:3.4:8.4 37.6:3.4:8.4
+mouth left 32.2-37.7 to=4 r=.8
+mouth right 67-70.8 to=22 r=1 alley
+way 0:-1.9:1.9 111:-1.9:1.9
+poles heavy 9.6:-2.5 41.9:-2.45 72.4:-2.5 103:-2.5
+lamps arm 9.6:-2.6 41.9:-2.55 72.4:-2.6 103:-2.6
+side left 4
+tree 5.5 muong 9.5 @3.05
+tree 12.1 muong 10 @3.05
+tree 18.5 muong 9 @3.05
+tree 24.8 muong 10.5 @3.05
+tree 48.7 muong 9.5 @3.05
+tree 54.7 muong 10 @3.05
+tree 60.9 muong 9 @3.05
+tree 67.2 muong 10.5 @3.05
+tree 73.7 muong 9.5 @3.05
+tree 80.3 muong 10 @3.05
+tree 86.7 muong 9 @3.05
+tree 93.3 muong 10 @3.05
+tree 99.9 muong 9.5 @3.05
+tree 105.9 muong 9 @3.05
+bikes 50-64 -3.2 88 step=2.2 p=.3
+bikes 40-46 2.7 90 step=1.4 p=.45
+thing pot2 47.4:2.7:0 66.2:2.7:0
+thing stool 41:2.5:0 43.6:2.6:0
+side right 3.1
+clear 0-38 @8.4
+38.4-48.4   0/3   #83403a g_sheet+g_pho+g_sheet     -             t_tin   @3.1-9.6 r=clay b=pho
+49-66.6     1/7.2 #e8e6da g_folding+g_shop+g_house+g_folding u_shut t_hip @3-12 -2013 r=clay b=work
+49-66.6     1/7.2 #e8e6da g_cafe+g_cafe+g_house+g_cafe u_shut     t_hip   @3-12 2014- r=clay b=cafe
+71-77.6     0/3.5 #d6c69a g_house+g_sheet           -             t_hip   @3.6-10 r=clay
+wall 78-88 w_old #d9c99a @3.4 h=2.1
+wall 88-109.6 w_wall #dccf9f @3.4 h=2.2
+tree 4.6 sau 9.5 @5.4
+tree 11 xa-cu 12 @5.8
+tree 18 bang 8 @5.2
+tree 25 sau 10 @5.9
+tree 32.6 xa-cu 12.5 @5.6
+tree 81 nhan 7 @4.9
+tree 91 bang-lang 7 @4.8
+tree 101 sau 9 @5

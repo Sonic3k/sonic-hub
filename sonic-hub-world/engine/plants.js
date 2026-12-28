@@ -433,11 +433,15 @@ function pollard(A, o) {
 }
 /** (run 9, sides) a clipped round SHRUB sitting on the ground: a ball of leaf cards, no stem. Unit: its radius (r 1), h 2. */
 function shrub(A, o) {
-  const R = rng(o.seed), r = o.r, C = [0, r, 0];
-  for (let i = 0; i < 26; i++) {
-    const y = 1 - (i + 0.5) / 26 * 1.8, rr = Math.sqrt(Math.max(0, 1 - y * y)), ph = i * 2.39996 + R() * 0.3, dir = [Math.cos(ph) * rr, y, Math.sin(ph) * rr], c = add(C, mul(dir, r * 0.82));
-    const ex = unit(cross(Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], dir)), light = 0.8 + R() * 0.2;
-    A.card(c, ex, cross(dir, ex), r * 0.42, r * 0.42, 'round', R() < 0.5, p => mul(o.tint, light * (0.6 + 0.4 * clamp(p[1] / (2 * r) + 0.3))), () => dir, () => r * 0.02);
+  const R = rng(o.seed), r = o.r, H = 1.86 * r, N = 42, shade = p => 0.5 + 0.5 * clamp(0.1 + 0.9 * p[1] / H), normal = p => unit([p[0] / r, (p[1] - 0.8 * r) / r + 0.35, p[2] / r]);
+  // (w28: it was a hollow ball of sprays — one saw through it, and it balanced on a point. Now a mound as wide at its foot as at its middle: inside it a body that wears the leaves' solid picture and lets no light through, the sprays close together over it)
+  const rings = [[0, 0.74], [0.42, 0.84], [0.76, 0.66], [0.94, 0.26]].map(([y, w], k) => Array.from({ length: 8 }, (_, a) => { const f = a * 0.7854 + k * 0.3, q = w * (0.94 + R() * 0.12) * r, p = [Math.cos(f) * q, y * H, Math.sin(f) * q]; return A.v(p, normal(p), uvOf('mass', a % 2, k % 2, 3), mul(o.tint, 0.84 * shade(p)), 0); }));
+  for (let k = 0; k < 3; k++) for (let a = 0; a < 8; a++) A.quad(rings[k][a], rings[k + 1][a], rings[k + 1][(a + 1) % 8], rings[k][(a + 1) % 8]);
+  { const p = [0, H * 0.97, 0], c = A.v(p, [0, 1, 0], uvOf('mass', 0.5, 0.5, 3), mul(o.tint, 0.84), 0); for (let a = 0; a < 8; a++) A.tri(rings[3][a], c, rings[3][(a + 1) % 8]); }
+  for (let i = 0; i < N; i++) {
+    const y = 1 - (i + 0.5) / N * 1.86, rr = y > 0 ? Math.sqrt(1 - y * y) : 1 - 0.1 * y * y, ph = i * 2.39996 + R() * 0.3, c = [Math.cos(ph) * rr * r * 0.8, r * (0.98 + 0.78 * y), Math.sin(ph) * rr * r * 0.8];
+    const m = unit(add(unit([Math.cos(ph) * rr, Math.max(y, -0.1), Math.sin(ph) * rr]), mul([R() - 0.5, R() - 0.5, R() - 0.5], 0.85))), ex = unit(cross(Math.abs(m[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], m)), light = 0.86 + R() * 0.24, z = r * (0.4 + R() * 0.14);
+    A.card(c, ex, cross(m, ex), z, z, 'round', R() < 0.5, p => mul(o.tint, light * shade(p)), normal, () => r * 0.02);
   }
 }
 /** (run 4, sides) a queen palm's head, at the top of its trunk (the origin), metres: feather fronds — a long rachis arching

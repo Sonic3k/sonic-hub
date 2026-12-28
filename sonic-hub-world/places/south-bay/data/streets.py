@@ -213,7 +213,7 @@ def lines_along(S, near=700.0):
         at_ = lambda j: [(q[11][j], v) for q, v in A if j in q[11]]
         if not any(q[12] for q, _ in A) or any(not at_(j) for j in range(1, n)): out[w] = (P, None, (False, False)); continue
         T = [mid(at_(0)) if (p or rp) and at_(0) else r - (2.6 if p else 3.3 * rp)] + [mid(at_(j)) for j in range(1, n)] + [l]; ws = [u - v for u, v in zip(T, T[1:])][::-1] + [(r - T[0]) / (rp or 1)] * (rp or int(p))
-        ok = len(ws) == len(P) and all(v >= (2.0 if d == 'p' else 2.45) for v, (d, _) in zip(ws, P)) and max(ws[:-1] or [0]) < 5.6 and ws[-1] < (7.0 if P[-1][0] != 'p' else 5.6); out[w] = (P, [round(v, 2) for v in ws], mk) if ok else (P, None, (False, False))
+        ok = len(ws) == len(P) and all(v >= (2.0 if d == 'p' else 2.45) for v, (d, _) in zip(ws, P)) and max(ws[:-1] or [0]) < 5.6 and ws[-1] < ((7.0 if r - l < 20 else 8.6) if P[-1][0] != 'p' else 5.6); out[w] = (P, [round(v, 2) for v in ws], mk) if ok else (P, None, (False, False))
     return out
 
 def lane_edges(r):
@@ -721,6 +721,21 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 r['ee'][e] = ((own[0] + oe[0]) / 2, own[1]); continue
             r['ee'][e] = ((own[0] + oe[0]) / 2, (own[1] + oe[1]) / 2)
         r['tz'] = [abs(r['ee'][e][0] - own[0]) > 1e-6 or abs(r['ee'][e][1] - own[1]) > 1e-6 for e in (0, 1)]
+    # (w28) a roadway READ off the aerial picture and wider than the next one on a side (a lane to turn from, into the median or
+    # along the outer kerb): it has its width from the joint on — the map's way begins where the lane is there — and the narrower
+    # one takes up the change before it, 1:7 (as seen on Hawthorne Blvd at z 5802, 7110, 7554, 7946 and Inglewood Ave at 5440)
+    for ri, r in enumerate(roads):
+        if not r.get('read1') or r.get('seen_pair'): continue
+        own = (r['sh'] - r['hw'], r['sh'] + r['hw'])
+        for e in (0, 1):
+            if r['onr'][e] is None or at_crossing(r['nd'][0 if e == 0 else -1]): continue
+            o, e2 = roads[r['onr'][e][0]], r['onr'][e][1]
+            if not o.get('read1') or o.get('seen_pair') or e == e2 or o['onr'][e2] is None or o['onr'][e2][0] != ri: continue
+            oown = (o['sh'] - o['hw'], o['sh'] + o['hw']); out = (own[0] < oown[0] - 0.5, own[1] > oown[1] + 0.5)
+            if not any(out): continue
+            r['ee'][e] = tuple(own[k] if out[k] else r['ee'][e][k] for k in (0, 1)); o['ee'][e2] = tuple(own[k] if out[k] else o['ee'][e2][k] for k in (0, 1))
+            r['tz'][e] = max(abs(r['ee'][e][k] - own[k]) for k in (0, 1)) > 1e-6; o['tz'][e2] = True
+            dd = max(abs(own[k] - oown[k]) for k in (0, 1) if out[k]); o['tap'][e2] = max(1.0, min(max(TAPER, 7.0 * dd), 36.0, o['cl'][-1] - (min(TAPER, 0.4 * o['cl'][-1]) if o['tz'][1 - e2] else 0.0))); audit['tapers taken up before a wider roadway'] += 1
     # (round 8, lines3) where a SEEN pair's stretch ends between two ways (not at a crossing), the seen way keeps its seen
     # edges to the joint and the next (unseen, guessed) way takes the change over the seen taper (SEEN.md I1: Hawthorne
     # Blvd, 60 → 95 m south of W 190th St) or, where none was seen, 1:20 (GUESSED) — up to its own length

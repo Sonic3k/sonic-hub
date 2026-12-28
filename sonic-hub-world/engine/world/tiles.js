@@ -101,6 +101,40 @@ function facadeSheet(lit) {
   return t;
 }
 
+/* (w28) What the ground wears close to: where a tile's plain colour is a lawn's, a dry bank's or bare earth's and faces up, blades, soil and patches of drier growth are drawn into it from one small picture laid three times over at three sizes (the
+   sizes go into a tile's 500 m a whole number of times, so that no seam shows). From far off the picture is an even grey and the colour stays what it was. Paving, roofs, posts keep theirs: what counts as ground is told by the colour itself. */
+let sod = null;
+function groundSheet() {
+  if (sod) return sod; const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); let s = 9; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const over = (x, y, r, f) => { for (const dx of [0, x < r ? S : x > S - r ? -S : null]) for (const dy of [0, y < r ? S : y > S - r ? -S : null]) if (dx !== null && dy !== null) f(x + dx, y + dy); };
+  const lay = f => { g.fillStyle = '#6e6e6e'; g.fillRect(0, 0, S, S); f(); const d = g.getImageData(0, 0, S, S).data, o = new Float32Array(S * S); let m = 0; for (let i = 0; i < o.length; i++) m += (o[i] = d[4 * i]) / o.length; for (let i = 0; i < o.length; i++) o[i] *= 128 / m; return o; };
+  const blades = lay(() => { for (let k = 0; k < 4; k++) for (let i = 0; i < 4200; i++) { const x = R() * S, y = R() * S, a = R() * 6.2832, l = 9 + 16 * R(), v = (34 + 46 * k + 58 * R()) | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1 + 1.5 * R(); over(x, y, 28, (X, Y) => { g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + Math.cos(a) * l * 0.6, Y + Math.sin(a) * l * 0.6, X + Math.cos(a + 0.5 * (R() - 0.5)) * l, Y + Math.sin(a + 0.3) * l); g.stroke(); }); } });
+  const soil = lay(() => { for (let i = 0; i < 900; i++) { const x = R() * S, y = R() * S, r = 5 + 13 * R(), v = (70 + 90 * R()) | 0; g.fillStyle = `rgba(${v},${v},${v},0.35)`; over(x, y, 20, (X, Y) => { g.beginPath(); g.ellipse(X, Y, r, r * 0.65, i, 0, 7); g.fill(); }); } for (let i = 0; i < 15000; i++) { const x = R() * S, y = R() * S, r = 0.6 + 1.9 * R() * R(), v = (40 + 170 * R()) | 0; g.fillStyle = `rgb(${v},${v},${v})`; over(x, y, 4, (X, Y) => { g.beginPath(); g.ellipse(X, Y, r * 1.3, r, i, 0, 7); g.fill(); }); } for (let i = 0; i < 1500; i++) { const x = R() * S, y = R() * S, a = R() * 6.2832, l = 5 + 13 * R(), v = (120 + 110 * R()) | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 0.8 + 0.7 * R(); over(x, y, 20, (X, Y) => { g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); g.stroke(); }); } });
+  const cell = n => { const t = Float32Array.from({ length: n * n }, R); return (x, y) => { const a = x / S * n, b = y / S * n, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, w = q => q * q * (3 - 2 * q), at = (p, q) => t[(q % n) * n + p % n]; return (at(i, j) * (1 - w(u)) + at(i + 1, j) * w(u)) * (1 - w(v)) + (at(i, j + 1) * (1 - w(u)) + at(i + 1, j + 1) * w(u)) * w(v); }; }, N = [cell(5), cell(11), cell(23), cell(48)];
+  const im = g.createImageData(S, S); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = y * S + x, b = 0.46 * N[0](x, y) + 0.27 * N[1](x, y) + 0.17 * N[2](x, y) + 0.1 * N[3](x, y); im.data[4 * i] = blades[i]; im.data[4 * i + 1] = soil[i]; im.data[4 * i + 2] = 255 * b; im.data[4 * i + 3] = 255; } g.putImageData(im, 0, 0);
+  sod = new THREE.CanvasTexture(c); sod.wrapS = sod.wrapT = THREE.RepeatWrapping; sod.anisotropy = 8; sod.name = 'ground close to'; return sod;
+}
+/** lets a tile's plain colours wear it */
+function grained(m) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uSod = { value: groundSheet() };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSod;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSod = vec3( position.x, normal.y, position.z );');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSod; varying vec3 vSod;').replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    vec3 c = diffuseColor.rgb, fine = texture2D( uSod, vSod.xz * ( 263.0 / 500.0 ) ).rgb, mid = texture2D( uSod, vSod.zx * ( 68.0 / 500.0 ) + 0.37 ).rgb, wide = texture2D( uSod, vSod.xz * ( 16.0 / 500.0 ) + 0.11 ).rgb;
+    float g = max( c.g, 1e-4 ), dull = ( c.g - c.b ) / g, red = c.r / g, up = smoothstep( 0.55, 0.8, vSod.y );
+    float lawn = smoothstep( 0.40, 0.50, dull ) * ( 1.0 - smoothstep( 1.16, 1.34, red ) ), earth = smoothstep( 0.28, 0.35, dull ) * ( 1.0 - lawn ) * ( 1.0 - smoothstep( 2.3, 2.7, red ) );
+    vec3 t = c * mix( 1.0, ( 0.22 + 1.56 * fine.r ) * ( 0.66 + 0.68 * mid.r ) * ( 0.62 + 0.76 * wide.b ), lawn ) * mix( 1.0, ( 0.36 + 1.28 * fine.g ) * ( 0.6 + 0.8 * mid.g ) * ( 0.66 + 0.68 * wide.b ), earth );
+    t *= mix( vec3( 1.0 ), vec3( 1.62, 1.16, 0.92 ), lawn * smoothstep( 0.50, 0.72, 0.6 * wide.b + 0.4 * mid.b ) * 0.6 );
+    #ifdef TOON
+      up *= 0.45;
+    #endif
+    diffuseColor.rgb = mix( c, t, up );
+  }`);
+  };
+  m.customProgramCacheKey = () => 'grained'; return m;
+}
+
 /* ── the things that stand along a street, one geometry each (drawn many times over) ── */
 function wobble(geo, amt, seed) {
   const p = geo.attributes.position, v = new THREE.Vector3();
@@ -158,7 +192,7 @@ export function setupTiles(scene, o) {
   const root = new THREE.Group(); root.name = 'tiles'; scene.add(root);
   const sheet = facadeSheet(false), sheetLit = facadeSheet(true);
   const M = {
-    flat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }),      // the ground's flat colours, the roofs, poles and posts: one mesh a square
+    flat: (m => (o.grain ? grained(m) : m))(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })),      // the ground's flat colours, the roofs, poles and posts: one mesh a square
     road: Object.assign(o.road.clone(), { vertexColors: true }),
     wire: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }),      // the wires between the poles: as `flat`, told apart so that a look can keep them lines (engine/look.js: thin)
     marks: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
@@ -392,6 +426,7 @@ export function setupTiles(scene, o) {
     add('plain', M.flat, true, true); t.road = add('road', M.road, false, true, true); t.marks = add('marks', M.marks, false, true);
     t.conc = add('conc', M.conc, true, true, true); add('walls', M.walls, true, true, true);
     t.shops = add('shops', M.shops, false, false); if (t.shops) t.shops.visible = night;
+    if (d.green) add('green', plantMaterial(), true, true, true);                   // (w28: hedges and ivy walls)
     { const w = add('wires', M.wire, true, true); if (w) { w.geometry.setAttribute('wire', new THREE.BufferAttribute(d.wires.way, 4)); t.bytes += d.wires.way.byteLength; } }
     const inst = (geo, mat, n, each, cast) => { if (!n) return null; const m = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) { each(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); } m.castShadow = cast; m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = true; m.computeBoundingSphere(); grp.add(m); return m; };
     const tr = d.trees, nt = tr.length / 6;                                        // each: x, z, its crown's radius, its turn, how squat it is, its tint (0…15) + 16 × its kind

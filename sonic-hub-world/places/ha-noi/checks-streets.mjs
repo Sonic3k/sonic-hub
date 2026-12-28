@@ -8,13 +8,13 @@ import fs from 'fs';
 import zlib from 'zlib';
 
 const here = f => new URL(f, import.meta.url), CITY = './world/city/', rd = f => JSON.parse(fs.readFileSync(here(f))), GROUND = -13.4;
-const CEIL = { calls: 340, tris: 1.15e6, kit: 8.8e6, all: 18e6, block: 1.2e5 }, SMALL = { calls: 230, tris: 8e5 };      // (what a frame on a street may cost, on a wide screen and on a telephone, both at the mouth of alley 34, where most is to be seen; what the kit, the whole city and one file of squares may weigh: the kit has in it what is written down of the streets read off pictures, some thirty kilobytes a long street, a kind of tree of some fifty each with its shapes, the four old sấu of Phan Đình Phùng two hundred)
+const CEIL = { calls: 340, tris: 1.15e6, kit: 8.1e6, all: 18e6, block: 1.2e5 }, SMALL = { calls: 230, tris: 8e5 };      // (what a frame on a street may cost, on a wide screen and on a telephone, both at the mouth of alley 34, where most is to be seen; what the kit, the whole city and one file of squares may weigh on their way to him, where all that is written in letters travels packed (Caddyfile: gzip): the kit has in it what is written down of the streets read off pictures, some ten kilobytes a long street, a kind of tree of some fifty each with its shapes, the four old sấu of Phan Đình Phùng two hundred, the galleried blocks of the khu Giảng Võ a hundred)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.region === 'ha-noi' && p.id !== 'van-bao-507');
 
 /* ── the data ── */
 {
-  const size = f => { try { return fs.statSync(here(CITY + f)).size; } catch { return 0; } }, idx = rd(CITY + 'index.json'), files = idx.blocks.map(b => `sq/${b}.bin`), sum = files.reduce((a, f) => a + size(f), 0);
+  const size = f => { try { return f.endsWith('.json') ? zlib.gzipSync(fs.readFileSync(here(CITY + f))).length : fs.statSync(here(CITY + f)).size; } catch { return 0; } }, idx = rd(CITY + 'index.json'), files = idx.blocks.map(b => `sq/${b}.bin`), sum = files.reduce((a, f) => a + size(f), 0);
   ok('the squares of the whole map are there', idx.squares.length > 3800 && files.every(f => size(f) > 60), `${idx.squares.length} squares in ${files.length} files, ${(sum / 1e6).toFixed(1)} MB`);
   ok('no file of squares is too heavy to come in while he walks', Math.max(...files.map(size)) < CEIL.block, `the heaviest ${Math.round(Math.max(...files.map(size)) / 1e3)} kB`);
   const kit = fs.readdirSync(here(CITY)).filter(f => /\.(webp|bin|json)$/.test(f) && f !== 'index.json'); ok('the kit, the trees and the pictures are there', ['kit.json', 'kit.bin', 'kit.webp', 'ground.webp', 'boards.webp', 'trees.bin', 'trees.webp', 'far.bin', 'names.json', 'street.bin', 'street-kit.bin', 'traffic.bin', 'drawn.json'].every(f => size(f) > 300), `${kit.length} files, ${(kit.reduce((a, f) => a + size(f), 0) / 1e6).toFixed(1)} MB`);

@@ -7,9 +7,9 @@
      of a metre wide, good to about that much
    · then each stretch is looked at once more, closer (`closer`): over the whole of it, where the road's colour steps to that of what lies beside it. What is read is the asphalt; the gutter's concrete (0.6 m), less the picture's blur, comes to
      EDGE a side: so the streets measured at the picture's closest (Anza Avenue 24.4 m) come out
-   · a divided street's two roadways each by themselves (`roadway`): the edge of the asphalt is asked for from many first guesses, 40 m by 40 m, and the likeliest run of answers from one end of the street to the other is the kerb
+   · a divided street's two roadways each by themselves (`roadway`): the edge of the asphalt is asked for from many first guesses, 40 m by 40 m, and the likeliest run of answers from one end of the street to the other is the kerb; then the bed between the two is looked for as a thing of its own (`beds`)
 Run in a folder that keeps the pictures (n_<i>_<j>.jpg: 500 m each):   python3 -I <repo>/…/data/kerbs.py <repo>/…/data [picture <street>… | roadways]     (picture: the straightened street with what was read, to be looked at;
-roadways: only the divided streets' ones, the others kept as they were read; nofetch: with the pictures that are there). What is known by eye or by hand comes first: world.py WIDTHS, kerb_widths.json, the hand-built places' own streets."""
+roadways: only the divided streets' ones, the others kept as they were read; beds: only the bed between them; nofetch: with the pictures that are there). What is known by eye or by hand comes first: world.py WIDTHS, kerb_widths.json, the hand-built places' own streets."""
 import collections, glob, json, math, os, pickle, sys, time, urllib.parse, urllib.request, warnings, xml.etree.ElementTree as ET
 import numpy as np
 from PIL import Image, ImageDraw
@@ -366,6 +366,115 @@ def divided(W, J, seen, A):
         q = roadway(W, ch, P, at, L, J, paired(W, ch, P, L)); rw.update(q); A['roadways'] += 1; A['their ways'] += len(q)
     pickle.dump(VOTES, open(f, 'wb')); return rw
 
+# ── the bed between a divided street's two roadways ──
+def leaves(X, Z):
+    """how much of a leaf each point is (NDVI, by the near infrared pictures canopy.py keeps: ir/c_<i>_<j>.jpg in the same folder, 1000 points a side; nan where there is none)"""
+    out = np.full(X.shape, np.nan, 'f4'); I = np.floor(X / 500).astype(int); J = np.floor(Z / 500).astype(int)
+    for i, j in {(a, b) for a, b in zip(I.ravel(), J.ravel())}:
+        if (i, j) not in _r: f = 'ir/c_%d_%d.jpg' % (i, j); _r[(i, j)] = np.asarray(Image.open(f).convert('RGB'), np.uint8) if os.path.exists(f) else None
+        if _r[(i, j)] is None: continue
+        m = (I == i) & (J == j); c = np.clip(((X[m] - i * 500) * 2).astype(int), 0, 999); r = np.clip(((Z[m] - j * 500) * 2).astype(int), 0, 999); q = _r[(i, j)][r, c].astype('f4'); out[m] = (q[:, 0] - q[:, 1]) / (q[:, 0] + q[:, 1] + 1)
+    return out
+_r = {}
+BED_GAP = 0.5                                                                                            # m: what is left between two roadways where no bed is seen: a kerb's breadth, a yellow line at either side
+def beds(W, rw, A):
+    """(w28) `roadway` asks where the asphalt ends; where trees stand in the bed their crowns and their shade are as dark as asphalt, and it went on under them by three metres and more (Marine Avenue, Manhattan Beach Boulevard). So the bed is looked for as a thing of
+    its own: 20 m by 20 m, what between the two roadways is not of the road's tones — leaves (by the near infrared), earth and brick (warmer), concrete (lighter) — over most of the length is the bed. A roadway whose edge lay in it is taken back to its side, never narrower
+    than its lanes are; where the two were read over one another a kerb's breadth is left between them; and where asphalt alone is seen between them (a lane to turn from in the middle, W Carson Street) they come together"""
+    D, G = {}, collections.defaultdict(list); O = np.arange(-26, 8.01, .25); nd = collections.Counter(n for w, (tg, p, ns) in W.items() if road(tg) for n in set(ns)); want = {}
+    for w in rw:
+        if w not in W: continue
+        q, x, z, ux, uz = along(W[w][1]); o = np.interp(q, [t[0] for t in rw[w][1]], [t[1] for t in rw[w][1]]); D[w] = (x - uz * o, z + ux * o, ux, uz)
+        for k in range(0, len(q), 2): G[(int(D[w][0][k] // 20), int(D[w][1][k] // 20))].append((w, k))
+    H = collections.defaultdict(list)                                                                    # what lies over the streets — bridges, viaducts: under them the picture shows their deck, not the street
+    for w, (tg, p, ns) in W.items():
+        if tg.get('highway') in (None, 'footway', 'path', 'cycleway', 'steps', 'pedestrian') or not (tg.get('bridge') not in (None, 'no') or (tg.get('layer') or '0').lstrip('+').split(';')[0].isdigit() and int((tg.get('layer') or '0').lstrip('+').split(';')[0]) > 0): continue
+        hw = (int(tg['lanes']) if (tg.get('lanes') or '').isdigit() else 2 if 'link' in tg['highway'] else 4) * 1.85 + 3.0
+        for a, b in zip(p, p[1:]):
+            m = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) // 5))
+            for k in range(m + 1): c = (a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m); H[(int(c[0] // 40), int(c[1] // 40))].append((c[0], c[1], hw, w))
+    def under(w):
+        """metre by metre: is something over the bed beside it"""
+        x, z, ux, uz = D[w]; return np.array([any(v != w and math.hypot(a - x[k] - 5 * uz[k], b - z[k] + 5 * ux[k]) < hw + 7 for i in (-1, 0, 1) for j in (-1, 0, 1) for a, b, hw, v in H.get((int(x[k] // 40) + i, int(z[k] // 40) + j), ())) for k in range(len(x))], bool)
+    def beside(w):
+        """metre by metre the nearest roadway of the same name that runs the other way: (how far its line lies to the right of this one's, −, its number)"""
+        x, z, ux, uz = D[w]; out = []
+        for k in range(len(x)):
+            best = None
+            for v, m in (t for a in (-2, -1, 0, 1, 2) for b in (-2, -1, 0, 1, 2) for t in G.get((int(x[k] // 20) + a, int(z[k] // 20) + b), ())):
+                if v == w or W[v][0].get('name') != W[w][0].get('name') or D[v][2][m] * ux[k] + D[v][3][m] * uz[k] > -.8: continue
+                dx, dz = D[v][0][m] - x[k], D[v][1][m] - z[k]; r = -dx * uz[k] + dz * ux[k]
+                if abs(dx * ux[k] + dz * uz[k]) < 2.5 and r < -4 and (best is None or r > best[0]): best = (r, v)
+            out.append(best)
+        return out
+    pair = {}
+    for w in sorted(D):
+        x, z, ux, uz = D[w]; n = len(x); (e0, e1), by = rw[w][0], beside(w) if n >= 16 else []
+        if sum(b is not None for b in by) < .5 * max(16, n): continue
+        ob = np.array([b[0] if b else np.nan for b in by]); pair[w] = [(o, float(np.median([b[0] for b in by if b and b[1] == o])), sum(1 for b in by if b and b[1] == o), float(np.percentile([b[0] for k, b in enumerate(by) if b and b[1] == o and (n < 40 or 10 <= k < n - 10)] or [b[0] for b in by if b and b[1] == o], 88))) for o in sorted({b[1] for b in by if b})]   # (…, and how near it comes: at its narrowest but for the ends)
+        X = x[:, None] - uz[:, None] * O[None]; Z = z[:, None] + ux[:, None] * O[None]; C = sample(X, Z); V = leaves(X, Z); L = C.mean(2); warm = C[:, :, 0] - C[:, :, 2]; green = C[:, :, 1] - (C[:, :, 0] + C[:, :, 2]) / 2; ir = np.isfinite(V).mean() > .9
+        s_, cl, ns = 0.0, [0.0], W[w][2]; far = ~under(w)
+        for a, b in zip(W[w][1], W[w][1][1:]): s_ += math.hypot(b[0] - a[0], b[1] - a[1]); cl.append(s_)
+        for c, k in zip(cl, ns):
+            if nd[k] > (2 if k in (ns[0], ns[-1]) else 1): far[max(0, int(c) - 12):int(c) + 12] = False
+        res = []
+        for a in range(0, n, 20):
+            t = slice(max(0, a - 10), min(n, a + 30)); ok = far[t] & np.isfinite(ob[t]) & np.isfinite(L[t]).all(1)
+            if ok.sum() < 14: continue
+            l, wa, v, g = L[t][ok], warm[t][ok], V[t][ok], green[t][ok]; m_ = float(np.median(ob[t][ok])); here = (O > max(e0 + 3.2, -3)) & (O < min(e1 - 3, 3.5)); there = np.abs(O - m_) < 2.2; la, lb = np.median(l[:, here]), np.median(l[:, there]) if there.any() else np.median(l[:, here])
+            top, wt = max(la, min(lb, la + 45)), max(np.median(wa[:, here]), min(np.median(wa[:, there]) if there.any() else -99, np.median(wa[:, here]) + 10)); leaf = v > .09 if ir else g - np.median(g[:, here]) > 5; light = l > top + 22; earth = wa - wt > 15; dark = (l < min(la, lb) - 26) & ~leaf; f = ((leaf | light | earth) & ~dark).sum(0) / np.maximum(1, (~dark).sum(0)); f[(~dark).sum(0) < .25 * len(l)] = -1
+            f3 = np.convolve(np.maximum(f, 0), np.ones(3) / 3, 'same'); room = (O > m_ + 2.6) & (O < -2.6); f3[~room] = 0; k = int(f3.argmax()); p = float(f3[k]); i0 = i1 = k; T = .62 * p
+            gap = (O > m_ - rw[pair[w][0][0]][0][0] + .8) & (O < e0 - .8); bare = bool(gap.sum() >= 3 and (f[gap] >= 0).all() and f[gap].mean() < .22)   # (its middle: a yellow line may run along either side of it)
+            if p < .42: res.append((None, None, bare)); continue
+            while i0 > 0 and (f3[i0 - 1] >= T or (i0 > 3 and f3[i0 - 3:i0].max() >= T * 1.05)): i0 -= 1
+            while i1 < len(O) - 1 and (f3[i1 + 1] >= T or (i1 < len(O) - 4 and f3[i1 + 1:i1 + 4].max() >= T * 1.05)): i1 += 1
+            b = slice(i0, i1 + 1); lf, er = float(leaf[:, b].mean()), float(earth[:, b].mean()); wide = float(O[i1] - O[i0]) + .25
+            res.append((float(O[i1]) + .12 - (.35 if lf > .3 else .1), lf, bare) if wide >= 1.5 or lf > .25 or er > .3 else (None, None, bare))   # (narrower than that, and white: a painted line)
+        got = [r for r in res if r[0] is not None]; A['beds: roadways with another beside them'] += 1
+        if got and len(got) >= .5 * len(res):
+            c = turning(W[w][0])[0] or max(1, round((e1 - e0) / 3.5)); at_ = min(float(np.median([r[0] for r in got])), e1 - 3.15 * c - .3)
+            if at_ - e0 > .5: want[w] = at_; A['beds: edges taken out of the bed'] += 1; A['beds: … m of them'] += n
+        elif len(res) >= 2 and sum(r[2] for r in res) >= .7 * len(res): want[w] = None
+    for w, v in want.items():
+        if v is not None: rw[w][0][0] = round(v, 2); rw[w][2] = [t for t in rw[w][2] if t[1] > v + .7]     # (what was read as a line there lay along the bed)
+    move = collections.defaultdict(float)
+    for w in sorted(pair):
+        for o, m_, k, m1 in pair[w]:
+            if o not in rw or k < 12: continue
+            room = rw[w][0][0] - (m1 - rw[o][0][0])                                                      # (at the narrowest: the two may draw together along their way)
+            if room < BED_GAP: move[w] = max(move[w], (BED_GAP - room) / 2); move[o] = max(move[o], (BED_GAP - room) / 2)
+            elif room > .8 and w in want and want[w] is None and want.get(o, 0) is None and move[w] <= 0: move[w] = max(move[w] or -9, -min(2.6, (room - BED_GAP) / 2))   # (by the least of its neighbours' rooms)
+    for w, d in move.items():
+        if d > 0: c = turning(W[w][0])[0] or max(1, round((rw[w][0][1] - rw[w][0][0]) / 3.5)); d = min(d, max(0, rw[w][0][1] - rw[w][0][0] - 2.9 * c - .2))
+        if abs(d) < .05: continue
+        rw[w][0][0] = round(rw[w][0][0] + d, 2); A['beds: a kerb\'s breadth left between two read over one another' if d > 0 else 'beds: roadways that come together, asphalt alone between them'] += 1
+    return rw
+
+def again(W, rw, A):
+    """(28/12) a roadway's outer kerb asked a second time, another way: how much of its length is asphalt of its own tone, at each distance from its line; the kerb is where that falls away (and the gutter's 0.45 m beyond). `roadway` had let a lane to turn right step out
+    of the kerb's line by three metres where it saw no step, and at some places read the walk with the road: looked at by eye on 115 of the ways he drives, this one was right on nine of ten where the two differ by 1.6 m and more and it is sure of itself. Taken
+    there only, on dark asphalt, where the lanes still fit; what is wider than it was read, only on 40 m and more"""
+    O = np.arange(-17, 17.01, .1); nd = collections.Counter(n for w, (tg, p, ns) in W.items() if road(tg) for n in set(ns)); near = lambda M, i: np.nanmedian(M[:, i], 1)[:, None]
+    for w in sorted(rw):
+        if w not in W: continue
+        tg, P, ns = W[w]; q, x, z, ux, uz = along(P, 1.0); off = np.interp(q, [t[0] for t in rw[w][1]], [t[1] for t in rw[w][1]]); x, z = x - uz * off, z + ux * off; cl = [0.0]; e0, e1 = rw[w][0]
+        for a, b in zip(P, P[1:]): cl.append(cl[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        ok = np.ones(len(q), bool)
+        for c, n in zip(cl, ns):
+            if nd[n] > (2 if n in (ns[0], ns[-1]) else 1): ok &= abs(q - c) > 9
+        C = sample(x[:, None] - uz[:, None] * O[None], z[:, None] + ux[:, None] * O[None])[ok]; i = (O > e0 + 1.2) & (O < e1 - 1.2)
+        if len(C) < 10 or np.isfinite(C).mean() < .95 or i.sum() < 20: continue
+        L, warm, green = C.mean(2), C[:, :, 0] - C[:, :, 2], C[:, :, 1] - (C[:, :, 0] + C[:, :, 2]) / 2; La = near(L, i)
+        f = ((abs(L - La) < 17) & (abs(warm - near(warm, i)) < 10) & (abs(green - near(green, i)) < 7)).mean(0); f = np.convolve(np.pad(f, 2, 'edge'), np.ones(5) / 5, 'valid'); fin = float(np.median(f[i])); k = last = int(np.argmin(abs(O - (max(e0, -6) + min(e1, 6)) / 2))); gap = 0
+        while k < len(O) and gap <= 12:                                            # (a painted line is no kerb: 1.2 m at most without its asphalt)
+            if f[k] >= .45 * fin: last, gap = k, 0
+            else: gap += 1
+            k += 1
+        sure = (f[last] - f[min(last + 4, len(O) - 1)]) / max(.05, fin); r = float(O[last]) + .45; n = turning(tg)[0] or max(1, round((e1 - e0) / 3.5))
+        if np.nanmedian(La) >= 150 or fin < .7 or sure < .2 or abs(r - e1) < 1.6 or not n * 2.75 + .5 <= r - e0 <= n * 4.6 + 5.0 or r > e1 and cl[-1] < 40: continue
+        rw[w][0][1] = round(r, 2); rw[w][2] = [t for t in rw[w][2] if t[1] < r - .7]; A['roadways whose outer kerb the second reading moved ' + ('in' if r < e1 else 'out')] += 1
+    return rw
+
 def picture(name, W, J):
     for ch, P, at, L in chains(W):
         if W[ch[0][0]][0]['name'] != name: continue
@@ -391,12 +500,18 @@ if __name__ == '__main__':
     beside(W); J = {n for n, s in names.items() if len(s) > 1}
     if len(sys.argv) > 2 and sys.argv[2] == 'picture': [picture(n, W, J) for n in sys.argv[3:]]; sys.exit()
     T = [t[:2] for t in json.load(open(os.path.join(data, '..', 'world', 'index.json')))['tiles']]; [fetch(T) if 'nofetch' not in sys.argv[2:] else None]; have = {(i, j) for i, j in T}; out, A, F = {}, collections.Counter(), os.path.join(data, 'kerbs_read.json'); seen = lambda P: any((int(x // 500), int(z // 500)) in have for x, z in P)
-    if 'roadways' in sys.argv[2:]: out = json.load(open(F))['ways']                 # (the two-way streets as they were read before)
+    if 'roadways' in sys.argv[2:] or 'beds' in sys.argv[2:]: out = json.load(open(F))['ways']                 # (the two-way streets as they were read before)
     else:
         for ch, P, at, L in chains(W):
             if L < 60 or one(W[ch[0][0]][0]) or not seen(P): continue
             q, n = street(W, ch, P, at, L, J); out.update(q); A['streets'] += 1; A['blocks read'] += n; A['ways'] += len(q); A['ways with a width'] += sum(1 for v in q.values() if v[0])
-    rw = divided(W, J, seen, A)
+    rw = beds(W, json.load(open(F))['roadways'] if 'beds' in sys.argv[2:] else divided(W, J, seen, A), A)     # (beds: that alone, on the roadways as they were read)
+    rw = again(W, rw, A)
+    for w, q in json.load(open(os.path.join(data, 'kerbs_seen.json')))['roadways'].items():                    # (and those measured by eye, over what was read; the lines read outside them go)
+        if q.get('new'): rw[w] = [[q['l'], q['r']], [[0.0, 0.0], [round(sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(W[w][1], W[w][1][1:])), 1), 0.0]], [['w', x, 15.0, 0.0] for x in q.get('lines', [])], [0, 0, 0]]
+        if w not in rw: continue
+        if 'shift' in q: a, b = q['shift']; z = rw[w][1][-1][0] or 1.0; rw[w][1] = [[t, round(m + a + (b - a) * t / z, 2)] for t, m in rw[w][1]]; rw[w][2] = []
+        e = rw[w][0] = [q.get('l', rw[w][0][0]), q.get('r', rw[w][0][1])]; rw[w][2] = [t for t in rw[w][2] if e[0] + .7 < t[1] < e[1] - .7]; A['roadways with an edge measured by eye'] += 1
     json.dump({'note': 'the streets\' kerbs as read off the aerial picture (NAIP, U.S. Geological Survey, public domain) on 27/12/2026 by kerbs.py: a way of the map (its number) → [its width from kerb to kerb, m (null: not read), [[metres along it from its first point, how far to the right of the map\'s line the middle between the kerbs lies, m], …], [metres along it where its painted lines were read, the middle\'s offset there, [y yellow or w white, how far to the right of that middle, m, how much it stands out, how near to yellow: 0 … 1], …], [metres of it looked at for cars, how many stand along its left kerb, how many along its right one]]. Read by a rule, not by eye; world.py takes it where nothing is known by eye',
                'roadways_note': 'the one-way roadways of the divided streets: a way → [[its left kerb, its right one: metres from the line it is drawn on, − to the left], [[metres along it from its first point, how far to the right of the map\'s line that line lies: the middle between its kerbs where it has no lane to turn from], …], [the lines painted on it, about that line: as above], [metres looked at for cars, along its left kerb, along its right one]]',
                'ways': {w: out[w] for w in sorted(out)}, 'roadways': {w: rw[w] for w in sorted(rw)}}, open(F, 'w'), separators=(',', ':')); print(dict(A))

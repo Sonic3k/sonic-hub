@@ -366,7 +366,7 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
     for p in D.pieces:
         for i in range(p.n - 1):
             for oi, oj, bit in ((p.EL[i], p.EL[i + 1], BIT_NOL), (p.ER[i], p.ER[i + 1], BIT_NOR)):
-                A, B = p.at(i, oi), p.at(i + 1, oj); n = max(1, int(math.hypot(B[0] - A[0], B[1] - A[1]) / 1.0))
+                A, B = p.at(i, oi), p.at(i + 1, oj); n = max(2, int(math.hypot(B[0] - A[0], B[1] - A[1]) / 0.5))   # (w28: every half metre: a line of 3.9 m looked at in 4 places crossed a ramp's lane between two of them)
                 if any(D.on_other_lanes(A[0] + (B[0] - A[0]) * k / n, A[1] + (B[1] - A[1]) * k / n, p.H[i] + (p.H[i + 1] - p.H[i]) * k / n, p) for k in range(n + 1)):
                     p.FL[i] |= bit; p.FL[i + 1] |= bit; nflag += 1
             if p.kind == 1 and p.lanes > 1:                                             # (a ramp's lane lines likewise)
