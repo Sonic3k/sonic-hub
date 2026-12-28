@@ -276,10 +276,11 @@ load, and what a frame may cost is checked.
       python3 wires.py ../world                             # then the power lines over the decks, as high as they must hang
       python3 signs.py ../world                             # the signs over the freeways that somebody saw, in place of the map's
       <venv>/bin/python heads.py ../world                   # a signal head where one of his drives waits for a light and saw none
-      <venv>/bin/python stations.py ../world                # the light railway's platforms over his streets
+      <venv>/bin/python stations.py ../world                # the light railway in the air: its girders and piers as he photographed them, its platforms
       <venv>/bin/python roadside.py ../world                # what stands beside the freeways: banks, sound walls, the trees that were read
       <venv>/bin/python carlots.py ../world                 # the rows of cars in the dealers' lots (Hawthorne Blvd by W 164th St)
-      <venv>/bin/python lamps.py ../world                   # the street lights of a street that has its own (Hawthorne Blvd)
+      <venv>/bin/python lamps.py ../world                   # the street lights of a street that has its own (Hawthorne Blvd), the lamps under the light railway on Nash St, which lamps burn white or orange
+      python3 planted.py ../world                           # the trees and palms seen one by one in his own pictures (Nash St), in place of the rule's
       <venv>/bin/python canopy.py ../world                  # the trees and shrubs along his streets, crown by crown
       <venv>/bin/python cover.py ../world                   # what the ground beside his streets is covered with: asphalt, concrete, earth, lawn
       <venv>/bin/python bedcover.py ../world                # what the beds between two roadways are covered with
@@ -292,6 +293,12 @@ load, and what a frame may cost is checked.
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
   `../../esa-el-segundo-2015/streets.js` beside it. The map changes daily: a world is the same bytes only from the same files.
   A road the map calls a freeway's ramp, and is a street, is held to its class by a row in `road_class.json`.
+- **After dark, and after rain.** `engine/world/tiles.js` draws what burns as the eye has it: a street lamp a bright point with a little glare and a pool of light under it; where the world says `sparks: true` also the signals' lamps and the
+  other cars', from however far (one draw call for all of them, `lamps’ glare`). A lamp is warm where nothing says otherwise, white or orange where it was seen so (`data/lamps.json` `lit`, `hung`; `tints` out of `tilework.js`).
+  A day may have a weather of its own: a world's `weather(date, hour)` gives `{ wet, sheen, sky }` or null (`places/south-bay/weather.json`, a row a day with what was seen of it). `engine/world/wet.js` then makes the roads darker and a rough
+  mirror of the low sky, and stands every light within 190 m in the road a second time: one strip a light, laid on the card from the light's place and the eye's, drawn on what is paved only (a picture of the paving round the eye, taken from
+  above every 40 m); and puts drops on the car's windscreen that catch those lights, fewer where the wipers go. The first such day is 29/12/2022, the evening he left; `wet-checks.mjs` looks for it in the picture the page makes.
+- **A moment's hour is the sun's** where `meta.js` says `sun: { at, zone, low, dark }`: twenty past five is broad day in July and night in December. Else it is the clock's, by each hour's `from`.
 - **The signs over the freeways.** What the map alone gives (`fs` kinds 0–2: a FREEWAY ENTRANCE post, a panel put together from the ways' names) stands where nobody has looked. On his two ways between AT&T and Anza the signs
   are those that stand there: `data/signs_seen.json`, a row each with its words where they stand on the panel, its place (solved on the aerial picture and in Street View), what it hangs from (a bent arm, an arch, a beam of thin steel over
   all the lanes or held out by one pole, a pole in the median, a board on posts) and what in it is a guess. `data/signs.py` lays them into the tiles (kinds 3 and 4) and takes away the map's own (`instead`); `engine/world/gantry.js` draws

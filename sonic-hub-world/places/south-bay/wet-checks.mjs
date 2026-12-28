@@ -3,6 +3,7 @@
 //   - on that evening the road shines: under a lamp ahead there is a column of its light in the road, a signal's colour under a signal, the road between them dark;
 //     the same spot at the same minute on a dry evening of that month has neither
 //   - the way there from Gardena is his: on the I-105 past the towers, and out at Nash Street
+//   - Nash Street under the light rail as his clip of that evening and his picture of 22/9/2015 have it: the piers, the lamps under the girder in the order they burn white and orange, the girder 6.1 m over the street
 //   - in the car: drops on the glass, fewer where the wipers go; the mirrors dark after dark
 //   - another day, another hour: dry again, at once; and none of it costs more than a few draw calls
 // Run from the module's folder after a build: node places/south-bay/wet-checks.mjs
@@ -16,6 +17,16 @@ ok('every day with a weather of its own says what was seen of it', DAYS.length >
   // where he was at 17:19:04, :06, :08 and :14, solved on the towers' corners in IMG_7295, 7297, 7298, 7300 (imperial.json); and the telephone's own word for 17:19:49, on the way out (IMG_7305), as good as that is in a moving car
   const off = (x, z) => Math.min(...at.map(p => Math.hypot(p[0] - x, p[1] - z))), d = [[1156, -926], [1111, -937], [1065, -941], [912, -920]].map(p => off(...p)), out = off(711, -980);
   ok('the drive from Gardena to the garage goes the way he came that evening: past the towers on the I-105, out at Nash Street', d.every(v => v < 16) && out < 45, d.map(v => v.toFixed(0) + ' m').join(', ') + `; the way out ${out.toFixed(0)} m`); }
+
+{ /* Nash Street: what was read off the clip and the picture (data/stations.json, lamps.json, planted.json) stands in the tiles, once each */
+  const T = 500, tile = (x, z) => rd(`./world/tiles/${Math.floor(x / T)}_${Math.floor(z / T)}.json`), S = rd('./data/stations.json'), L = rd('./data/lamps.json'), G = rd('./data/planted.json').rows, V = S.viaducts[0], seen = new Map(), get = (x, z) => { const k = Math.floor(x / T) + '_' + Math.floor(z / T); return seen.get(k) || seen.set(k, tile(x, z)).get(k); };
+  const at = (list, x, z, say) => (list || []).filter(q => Math.hypot(q[say] / 10 + Math.floor(x / T) * T - x, q[say + 1] / 10 + Math.floor(z / T) * T - z) < 0.08);
+  const lost = V.piers.filter(([x, z, kind]) => { const h = at(get(x, z).q, x, z, 0); return h.length !== 1 || h[0][4] !== kind; }), more = [...seen.values()].flatMap(t => (t.q || []).filter(q => [0, 3, 4].includes(q[4])).map(q => [t.i * T + q[0] / 10, t.j * T + q[1] / 10])).filter(([x, z]) => x > V.clear[0] && x < V.clear[1] && z > V.clear[2] && z < V.clear[3]).length;
+  ok('the light rail over Nash Street stands on the piers he photographed, and on no other', !lost.length && more === V.piers.length, `${V.piers.length} piers${lost.length ? ', not there: ' + JSON.stringify(lost.slice(0, 4)) : ''}, ${more} in the tiles`);
+  const hung = L.hung.flatMap(r => r.at.map(q => [...q, r.y])), dark = hung.filter(([x, z, light, y]) => { const h = at((get(x, z).p || []).filter(p => p[0] === 6), x, z, 1); return h.length !== 1 || h[0][4] !== light || Math.abs(h[0][3] / 10 - y) > 0.06; }), poles = L.hung.flatMap(r => (get(r.box[0], (r.box[2] + r.box[3]) / 2).p || []).filter(p => p[0] === 2).map(p => [Math.floor(r.box[0] / T) * T + p[1] / 10, Math.floor(r.box[2] / T) * T + p[2] / 10]).filter(([x, z]) => x > r.box[0] && x < r.box[1] && z > r.box[2] && z < r.box[3]));
+  ok('the lamps under its girder hang where the clip has them, white and orange in its order; no lamp post stands through the girder', !dark.length && !poles.length && hung.some(q => q[2] === 2) && hung.some(q => q[2] === 1), `${hung.length} lamps${dark.length ? ', not there: ' + JSON.stringify(dark.slice(0, 3)) : ''}, ${poles.length} posts`);
+  const up = (get(690, -300).e || []).filter(e => e[0] === 0).map(e => e[1] / 10 - 2.3); ok('its underside is 6.1 m over the street', up.length > 20 && up.every(v => Math.abs(v - 6.1) < 0.15), `${Math.min(...up).toFixed(2)} to ${Math.max(...up).toFixed(2)} m`);
+  const trees = G.flatMap(r => [...r.palms.map(q => [1, ...q]), ...r.trees.map(q => [0, ...q])]), gone = trees.filter(([k, x, z]) => at((get(x, z).p || []).filter(p => p[0] === k), x, z, 1).length !== 1); ok('the palms in their groups and the trees of its east walk stand where he passed them', !gone.length, `${trees.length} of them${gone.length ? ', not there: ' + JSON.stringify(gone.slice(0, 3)) : ''}`); }
 
 const b = await launch();
 const { page, logs } = await open(b, { width: 800, height: 450, place: 'south-bay', query: '?at=2022-12-30T07:22&to=att', pause: false }); page.setDefaultTimeout(0);

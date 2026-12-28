@@ -141,7 +141,7 @@ async function start(world) {
   const light = setupLight(renderer, scene, world.weather ? { ...world.light, at: id => (world.weather(when, id) || {}).sky || null } : world.light);
   const layers = world.layers ? makeLayers(world.layers) : null;                // (the years' layers: what stood on some dates only)
   if (layers && zones && zones.unless) zones.unless((x, z) => layers.gone(x, z, when));
-  const tiles = setupTiles(scene, { base: base + 'tiles/', index, layers, when, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, wet: !!world.weather, sparks: !!world.sparks, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
+  const tiles = setupTiles(scene, { base: base + 'tiles/', index, layers, when, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, wet: !!world.weather, sparks: !!world.sparks, renderer, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
   const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
 
   /* (A3) the other cars, where the world's tiles hold its lanes (traffic.js drives them, fleet.js draws them). They keep clear of him:

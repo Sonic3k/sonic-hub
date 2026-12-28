@@ -35,7 +35,9 @@ export function makeBuilder() {
   const MARK = [hex('#d9b030'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#d9b030'), hex('#e8e6dd'), hex('#d9b030'), hex('#d9b030')];   // (7: a crosswalk's bars in yellow, by a school)
   const DASH = { 2: [3.66, 10.97], 3: [0.6, 0.6], 7: [0.6, 0.6], 4: [3.66, 10.97], 5: [2.13, 5.18], 6: [2.13, 5.18] };
   const PAINT = { white: hex('#e8e6dd'), pad: hex('#d8b23a'), yellow: hex('#d9a92b') };
-  const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.62, 0.62, 0.63], pier: [0.55, 0.55, 0.56], fwy: [0.63, 0.63, 0.62], asph: [0.36, 0.36, 0.37], median: [0.84, 0.84, 0.82], earth: [0.42, 0.5, 0.3], metal: [0.78, 0.79, 0.8], rail: [0.86, 0.86, 0.84], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.45, 0.66 * 0.45, 0.65 * 0.45] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
+  /* a face that is given no place on the concrete's picture wears a piece of it between two joints (until 29/12/2026 it was one point of it, the joint's own dark: every parapet, bridge's edge and underside was half as light as the concrete it is of) */
+  const CLEAN = [0.06, 0.06, 0.94, 0.06, 0.94, 0.94, 0.06, 0.94];
+  const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.6, 0.6, 0.59], pier: [0.55, 0.55, 0.56], fwy: [0.63, 0.63, 0.62], asph: [0.36, 0.36, 0.37], median: [0.62, 0.62, 0.61], earth: [0.42, 0.5, 0.3], metal: [0.42, 0.43, 0.44], rail: [0.62, 0.62, 0.61], girder: [0.72, 0.72, 0.71], under: [1.5, 1.47, 1.4], groove: [0.3, 0.3, 0.3], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.22, 0.66 * 0.22, 0.65 * 0.22] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
   const FWYLANE = Object.assign([0.9, 0.9, 0.9], { road: true }), GORE = [[1.18, 1.18, 1.17], [1.6, 1.59, 1.56]];   // (w41: a lane of asphalt beside the freeway's concrete, 0.45 as light as it in the aerial picture; a gore's paving, 0.60 where it is painted and 0.82 beyond)
   /* (w41) how light a deck is, off the aerial picture (data/tones.py `tn.f`: hundredths of clean concrete): what is of asphalt as the streets' is (1.96 times its share), what is of concrete 0.58 of a walk's
      (his own picture of 25/4/2021 on the 110, IMG_7081, has a freeway's concrete 0.42 as light as its white lines; here 0.5: as a walk's, which is what the aerial picture says, the lines hardly showed on it) */
@@ -255,7 +257,8 @@ export function makeBuilder() {
         const K = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [[0, 1, 2].map(q => c[q] + (ex[q] * u + ey[q] * v) * w), n.map(v_ => v_ / nl), uv(1, (u * fl + 1) / 2, (v + 1) / 2), up * 0.8 + 0.12 * v + 0.12]); for (const q of [0, 1, 2, 0, 2, 3]) put(K[q]); }
     };
     SOLID = []; ON = zone; KIND = 0; const gates = [], cuts = [];                       // (zone: a walk zone touches this tile — only then are solids noted. gates [x0, z0, x1, z1, kind of fence], cuts [x, z, metres, kind])
-    const trees = [], palms = [], lamps = [], pools = [], stops = [], heads = [], cars = [], blades = [], tlamps = [];
+    const tints = [], trees = [], palms = [], lamps = [], pools = [], stops = [], heads = [], cars = [], blades = [], tlamps = [];
+    const tinted = (l0, q0, hue) => { if (hue) { for (let k = l0; k < lamps.length / 3; k++) tints.push(0, k, hue); for (let k = q0; k < pools.length / 5; k++) tints.push(1, k, hue); } };   // (a lamp's own light, where it was seen: 1 white, 2 orange; else warm)
 
     /* the ground: what lies under everything, land use, lots and greens */
     if (!t.n && t.h) for (const g of t.h) (t.g ? flat : road).up(Y.base, BASE[t.g ? 1 : 0], g.map(v => v / 10), ox, oz, t.g ? 1 : 4);   // (h: the tile's square with the open cuts taken out of it — world.py ground_with_cuts —, as triangles in decimetres)
@@ -471,7 +474,9 @@ export function makeBuilder() {
     }
     /* decks in the air: a girder along the line, piers under it */
     for (const e of t.e || []) {
-      const p = line(e, 3), h = e[1] / 10, hw = e[2] / 10, rail = e[0] === 0, depth = rail ? 1.7 : 1.3, [L, R] = sides(p, -hw, hw), n = p.length >> 1;
+      if (e[0] === 0) continue;                                                      // (the light rail's: below, with its piers)
+      if (e[0] === 2) { const [x0, z0, x1, z1] = line(e, 3), h = e[1] / 10; conc.box((x0 + x1) / 2, (z0 + z1) / 2, Math.atan2(z1 - z0, x1 - x0), Math.hypot(x1 - x0, z1 - z0) / 2, e[2] / 10, h - 2.3, h - 0.02, CONC.girder); continue; }   // (a beam from one of its girders to the other, over a pair of piers)
+      const p = line(e, 3), h = e[1] / 10, hw = e[2] / 10, rail = false, depth = 1.3, [L, R] = sides(p, -hw, hw), n = p.length >> 1;
       ribbon(conc, L, R, h, CONC.deck, ox, oz, 3);
       for (let i = 0; i < n - 1; i++) {
         conc.wall(R[2 * i], R[2 * i + 1], R[2 * i + 2], R[2 * i + 3], h - depth, h + (rail ? 0.25 : 0.95), CONC.deck, 0, 1, 0, 1);
@@ -511,7 +516,7 @@ export function makeBuilder() {
         const side = (a, b, c) => { const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = b[0] - a[0], vy = b[1] - a[1], vz = b[2] - a[2], X = uy * vz - uz * vy, Yy = uz * vx - ux * vz, Z = ux * vy - uy * vx; return [X * nx + Yy * ny + Z * nz, Math.hypot(X, Yy, Z)]; };
         // (w28: each of the two by itself: where a deck's edges cross at a narrow end the second lay the other way round from the first. One of less than 40 cm² is left out: a hair, no face)
         const a1 = side(p0, p1, p2), a2 = side(p0, p2, p3), f1 = (a1[1] > 1e-6 ? a1 : a2)[0] >= 0, f2 = a2[1] > 1e-6 ? a2[0] >= 0 : f1;
-        for (const k of [...(a1[1] < 0.008 ? [] : f1 ? [0, 2, 1] : [0, 1, 2]), ...(a2[1] < 0.008 ? [] : f2 ? [0, 3, 2] : [0, 2, 3])]) { const q = [p0, p1, p2, p3][k]; A.v(q[0], q[1], q[2], nx, ny, nz, c, uv ? uv[2 * k] : 0, uv ? uv[2 * k + 1] : 0); } };
+        for (const k of [...(a1[1] < 0.008 ? [] : f1 ? [0, 2, 1] : [0, 1, 2]), ...(a2[1] < 0.008 ? [] : f2 ? [0, 3, 2] : [0, 2, 3])]) { const q = [p0, p1, p2, p3][k]; A.v(q[0], q[1], q[2], nx, ny, nz, c, (uv || CLEAN)[2 * k], (uv || CLEAN)[2 * k + 1]); } };
       /* which way the faces along a deck's edge from P to Q look, on the side of (nx, nz): where a deck narrows, or its median opens, within a few metres, the edge runs aslant and they look as it runs, not as the deck does */
       const edgeWay = (P, Q, nx, nz) => { const x = Q[0] - P[0], z = Q[1] - P[1], l = Math.hypot(x, z); if (l < 0.05 || Math.abs(x * nx + z * nz) <= 0.3 * l) return [nx, nz]; const g = (x * nz - z * nx > 0 ? 1 : -1) / l; return [-z * g, x * g]; };
       const up = h => h > 0.25;
@@ -701,7 +706,7 @@ export function makeBuilder() {
           if ((on || close) && !br && free && (D[i] > 0.005 || D[j] > 0.005)) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, Math.min(Y.base, H[j]), bz], [ax, Math.min(Y.base, H[i]), az], fx, 0, fz, CONC.wall,   // (its foot no lower than its top: where the segment comes up out of a cut one end is below the base, and the face was a bow-tie, half of it inside out)
             [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, 0, S[i] / 3, 0]); }   // fill held by walls
         }
-        if ((br || nowall(64) || nowall(128)) && !hide && (up(H[i]) || up(H[j]))) quad(conc, [lx0, H[i] - 1.6, lz0], [rx0, H[i] - 1.6, rz0], [rx1, H[j] - 1.6, rz1], [lx1, H[j] - 1.6, lz1], 0, -1, 0, br ? CONC.pier : CONC.wall);   // the soffit (under fill with a side left open: the fill's underside)
+        if ((br || nowall(64) || nowall(128)) && !hide && (up(H[i]) || up(H[j]))) quad(conc, [lx0, H[i] - 1.6, lz0], [rx0, H[i] - 1.6, rz0], [rx1, H[j] - 1.6, rz1], [lx1, H[j] - 1.6, lz1], 0, -1, 0, br ? CONC.under : CONC.wall);   // the soffit (under fill with a side left open: the fill's underside)
         /* below the ground (a depressed roadway): in an OPEN CUT a retaining wall each side from the roadway up to the
            ground, its top WALL_T thick and a barrier on it, so that the ground does not end in a drop; under COVER (a
            cut-and-cover tunnel) the two walls up to a ceiling HEAD over the road. Inside the box the concrete is darker
@@ -777,7 +782,7 @@ export function makeBuilder() {
     const quadX = (A, p0, p1, p2, p3, nx, ny, nz, c, uv) => {                           // (as the decks' quad above: wound to face the way its normal says)
       const side = (a, b, c) => { const ux = c[0] - a[0], uy = c[1] - a[1], uz = c[2] - a[2], vx = b[0] - a[0], vy = b[1] - a[1], vz = b[2] - a[2], X = uy * vz - uz * vy, Yy = uz * vx - ux * vz, Z = ux * vy - uy * vx; return [X * nx + Yy * ny + Z * nz, Math.hypot(X, Yy, Z)]; };
       const a1 = side(p0, p1, p2), a2 = side(p0, p2, p3), f1 = (a1[1] > 1e-6 ? a1 : a2)[0] >= 0, f2 = a2[1] > 1e-6 ? a2[0] >= 0 : f1;
-      for (const k of [...(a1[1] < 0.008 ? [] : f1 ? [0, 2, 1] : [0, 1, 2]), ...(a2[1] < 0.008 ? [] : f2 ? [0, 3, 2] : [0, 2, 3])]) { const q = [p0, p1, p2, p3][k]; A.v(q[0], q[1], q[2], nx, ny, nz, c, uv ? uv[2 * k] : 0, uv ? uv[2 * k + 1] : 0); } };
+      for (const k of [...(a1[1] < 0.008 ? [] : f1 ? [0, 2, 1] : [0, 1, 2]), ...(a2[1] < 0.008 ? [] : f2 ? [0, 3, 2] : [0, 2, 3])]) { const q = [p0, p1, p2, p3][k]; A.v(q[0], q[1], q[2], nx, ny, nz, c, (uv || CLEAN)[2 * k], (uv || CLEAN)[2 * k + 1]); } };
     for (const e of t.x || []) {
       const ax = e[0] / 10, az = e[1] / 10, bx = e[2] / 10, bz = e[3] / 10, l = Math.hypot(bx - ax, bz - az); if (l < 0.01) continue;
       const rx = -(bz - az) / l, rz = (bx - ax) / l, h = e[4] / 100 + Y.street + 0.012, p = 0.86 * Math.max(0, Math.min(1, (h - Y.street - 0.25) / 0.75)), ph = p < 0.05 ? 0 : p;
@@ -815,7 +820,40 @@ export function makeBuilder() {
       if (ON) solidBox(KIND, x, z, 1, 0, 0.42, 0.42, 0, y, y + 0.9);
     };
     for (const d of t.d || []) { const h = d[0] / 100 + Y.street + 0.012; for (let q = 1; q + 1 < d.length; q += 2) barrel(d[q] / 10, d[q + 1] / 10, h); }
-    /* their piers: one column with a hammerhead under a track or a narrow deck, two under a wide one */
+    /* the light rail in the air, as he photographed it from under it (Nash Street, 22/9/2015, IMG_1787; the clip of 29/12/2022, IMG_7310): each track on a girder of its own, 5 m over the street — a slab 5.2 m wide with a low wall
+       along either edge and a wire fence on that, under it a box, 2.3 m from top to bottom, whose sides come in; the track on two strips. Where two girders lie side by side no wall stands between them */
+    const boxDeep = h => 2.3 - 0.6 * Math.max(0, Math.min(1, (h - 8.6) / 2.2));      // (over a freeway it lies higher and shallower: what clearance the heights gave it)
+    { const G = (t.e || []).filter(e => e[0] === 0).map(e => { const p = line(e, 3); return [p[0], p[1], p[p.length - 2], p[p.length - 1], e[1] / 10]; });
+      const beside = (x, z, g) => G.some(o => { if (o === g) return false; const dx = o[2] - o[0], dz = o[3] - o[1], q = Math.max(0, Math.min(1, ((x - o[0]) * dx + (z - o[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.abs(o[4] - g[4]) < 1 && Math.hypot(o[0] + dx * q - x, o[1] + dz * q - z) < 2.7; });
+      for (const g of G) {
+        const [x0, z0, x1, z1, h] = g, l = Math.hypot(x1 - x0, z1 - z0), B = -boxDeep(h); if (l < 0.05) continue; const ux = (x1 - x0) / l, uz = (z1 - z0) / l, a = Math.atan2(uz, ux), E = 0.07;   // (E: each piece runs a little into the next, so that a bend shows no crack)
+        const P = (s, o, y) => [x0 + ux * s - uz * o, h + y, z0 + uz * s + ux * o], face = (o0, y0, o1, y1, c, out, up) => quadX(conc, P(-E, o0, y0), P(l + E, o0, y0), P(l + E, o1, y1), P(-E, o1, y1), -uz * out, up, ux * out, c, [0.08, 0.08, 0.92, 0.08, 0.92, 0.92, 0.08, 0.92]);   // (a face along the girder between two points of its section, and which way it looks: to the right, up)
+        face(-2.6, 0, 2.6, 0, CONC.deck, 0, 1); face(1.3, B, -1.3, B, CONC.under, 0, -1);
+        for (const s of [1, -1]) {
+          face(1.6 * s, -0.6, 1.3 * s, B, CONC.girder, 0.985 * s, -0.17); face(2.6 * s, -0.32, 1.6 * s, -0.6, CONC.under, 0.27 * s, -0.963);
+          const [mx, , mz] = P(l / 2, 2.6 * s, 0); if (beside(mx, mz, g)) { face(2.6 * s, 0, 2.6 * s, -0.32, CONC.girder, s, 0); continue; }
+          const [wx, , wz] = P(l / 2, 2.5 * s, 0); conc.box(wx, wz, a, l / 2 + E, 0.1, h - 0.32, h + 0.55, CONC.girder);
+          metal.box(wx, wz, a, l / 2 + E, 0.022, h + 1.6, h + 1.645, METAL.light); for (let q = 1.25; q < l; q += 2.5) { const [px, , pz] = P(q, 2.5 * s, 0); metal.box(px, pz, a, 0.025, 0.025, h + 0.55, h + 1.6, METAL.light); }
+        }
+        for (const o of [-0.72, 0.72]) { const [px, , pz] = P(l / 2, o, 0); conc.box(px, pz, a, l / 2, 0.24, h, h + 0.12, CONC.groove); metal.box(px, pz, a, l / 2, 0.04, h + 0.12, h + 0.27, METAL.light); }
+      } }
+    /* a girder's pier: one column 1.7 m across the track, fluted, widening over its last two metres to the width of the box it carries; over it the pole of the track's wire, on the side the other track is */
+    const YB = [hex('#d9b22c'), hex('#1b1c1d')].map(c => c.map(v => v / 0.55));            // (the concrete's own colour taken out: these are tiles)
+    const railPier = (x, z, ang, h, dn, wide, tiled) => {                                // (wide: under two girders side by side; tiled: by the Mariposa station, a band of yellow and black tiles up each face — his clip IMG_7310)
+      const c = Math.cos(ang), s = Math.sin(ang), at = (a, b, y) => [x + c * a - s * b, y, z + s * a + c * b], top = h - boxDeep(h), neck = top - 1.9, A = 0.62, B = 0.85, W = wide ? 3.0 : 1.3, uv = [0.08, 0.1, 0.92, 0.1, 0.92, 0.9, 0.08, 0.9], tip = 1.9 / Math.hypot(1.9, W - B), low = -(W - B) / Math.hypot(1.9, W - B);
+      conc.box(x, z, ang, A, B, -dn, neck, CONC.pier); if (wide) conc.box(x, z, ang, A, W, top - 0.01, top + 0.4, CONC.pier);
+      for (const e of [1, -1]) {
+        quadX(conc, at(A * e, -B, neck), at(A * e, B, neck), at(A * e, W, top), at(A * e, -W, top), c * e, 0, s * e, CONC.pier, uv); quadX(conc, at(-A, B * e, neck), at(A, B * e, neck), at(A, W * e, top), at(-A, W * e, top), -s * e * tip, low, c * e * tip, CONC.pier, uv);
+        for (const g of [-0.5, 0, 0.5]) {                                            // the grooves
+          const f = (A + 0.008) * e, b = g * B, w = g * W; quadX(conc, at(f, b - 0.045, 0.25 - dn), at(f, b + 0.045, 0.25 - dn), at(f, b + 0.045, neck), at(f, b - 0.045, neck), c * e, 0, s * e, CONC.groove, uv); quadX(conc, at(f, b - 0.045, neck), at(f, b + 0.045, neck), at(f, w + 0.06, top), at(f, w - 0.06, top), c * e, 0, s * e, CONC.groove, uv);
+          if (tiled && !g) { const S = 0.21, n = Math.floor((neck - 0.3) / S); for (const [face, m] of [[A, 0], [B, 1]]) for (let r = 0; r < n; r++) for (const s2 of [0, 1]) { const y = 0.3 + r * S, o0 = (s2 - 1) * S, d = (face + 0.014) * e, p = (o, yy) => (m ? at(o, d, yy) : at(d, o, yy)); quadX(conc, p(o0, y), p(o0 + S, y), p(o0 + S, y + S), p(o0, y + S), m ? -s * e : c * e, 0, m ? c * e : s * e, YB[(r + s2) % 2], uv); } }
+          const k = g * A * 1.3, r = (B + 0.008) * e, q = (W + 0.008) * e; quadX(conc, at(k - 0.045, r, 0.25 - dn), at(k + 0.045, r, 0.25 - dn), at(k + 0.045, r, neck), at(k - 0.045, r, neck), -s * e, 0, c * e, CONC.groove, uv); quadX(conc, at(k - 0.045, r, neck), at(k + 0.045, r, neck), at(k + 0.045, q, top), at(k - 0.045, q, top), -s * e * tip, low, c * e * tip, CONC.groove, uv);
+        }
+      }
+      let to = 1, near = 16; for (const o of t.q || []) { if (o[4] !== 0 && o[4] !== 3 && o[4] !== 4) continue; const dx = o[0] / 10 - x, dz = o[1] / 10 - z, d = Math.hypot(dx, dz), v = dx * -s + dz * c; if (d > 3 && d < near && Math.abs(v) > 0.6 * d) { near = d; to = v > 0 ? 1 : -1; } }
+      const [px, , pz] = at(0, wide ? 0 : 2.3 * to, 0), [mx, , mz] = at(0, wide ? 0 : 1.15 * to, 0); metal.box(px, pz, ang, 0.1, 0.1, h, h + 6.3, METAL.light); metal.box(mx, mz, ang, 0.03, 1.15, h + 5.6, h + 5.66, METAL.light);
+    };
+    /* the other decks' piers: one column with a hammerhead under a narrow deck, two under a wide one */
     const deepFoot = new Map(); for (let k = 0; k + 1 < (t.qd || []).length; k += 2) deepFoot.set(t.qd[k], t.qd[k + 1] / 10);   // (a bent whose foot stands in a cut's slope: down to the cut's floor — world.py ground_with_cuts)
     let qIndex = 0;
     for (const q of t.q || []) {
@@ -835,12 +873,13 @@ export function makeBuilder() {
         continue;
       }
       if (q[4] === 0 && q.length > 5) {                                            // (a rail's bent with its column moved, or a straddle bent: world.py's bent_at)
-        const O = q.slice(5).map(v => v / 10), sx = Math.sin(ang), cz = Math.cos(ang), a = Math.min(-2.2, Math.min(...O) - 0.85), b = Math.max(2.2, Math.max(...O) + 0.85), top = h - depth;
+        const O = q.slice(5).map(v => v / 10), sx = Math.sin(ang), cz = Math.cos(ang), a = Math.min(-2.2, Math.min(...O) - 0.85), b = Math.max(2.2, Math.max(...O) + 0.85), top = h - boxDeep(h);
         for (const o of O) conc.box(x - sx * o, z + cz * o, ang, 0.85, 0.7, Y.base - dn, top - 1.0, CONC.pier);
         conc.box(x - sx * (a + b) / 2, z + cz * (a + b) / 2, ang, 0.9, (b - a) / 2, top - 1.0, top, CONC.pier);
         continue;
       }
-      if (q[4] !== 1) { conc.box(x, z, ang, 0.85, 0.7, -dn, h - depth - 0.9, CONC.pier); conc.box(x, z, ang, 0.9, 2.2, h - depth - 0.9, h - depth, CONC.pier); }
+      if (q[4] === 0 || q[4] === 3 || q[4] === 4) railPier(x, z, ang, h, dn, q[4] === 3, q[4] === 4);
+      else if (q[4] !== 1) { conc.box(x, z, ang, 0.85, 0.7, -dn, h - depth - 0.9, CONC.pier); conc.box(x, z, ang, 0.9, 2.2, h - depth - 0.9, h - depth, CONC.pier); }
       else for (const s of [-1, 1]) conc.box(x - Math.sin(ang) * s * 4.2, z + Math.cos(ang) * s * 4.2, ang, 0.8, 0.8, -dn, h - depth, CONC.pier);
     }
 
@@ -1584,6 +1623,7 @@ export function makeBuilder() {
       else if (k === 23) {                                                            // … a playing field's LIGHT MAST: a tall pole, two cross arms w wide, a row of lamps on each looking at the field (the way it faces)
         const y1 = h || 21, G_ = [0.5, 0.51, 0.51]; metal.box(x, z, side, 0.16, 0.16, 0, y1, G_);
         for (const y of [y1 - 0.15, y1 - 1.5]) { metal.box(x, z, side, (w || 4) / 2, 0.06, y, y + 0.12, G_); for (let q = -2; q <= 2; q++) metal.box(x - fz * q * (w || 4) / 5 + fx * 0.22, z + fx * q * (w || 4) / 5 + fz * 0.22, side, 0.26, 0.16, y + 0.14, y + 0.62, [0.72, 0.73, 0.72]); }
+        for (const [o, y] of [[-1.2, y1 + 0.2], [1.2, y1 + 0.2], [0, y1 - 1.1]]) { const l0 = lamps.length / 3, q0 = pools.length / 5; lamps.push(x - fz * o + fx * 0.4, y, z + fx * o + fz * 0.4); if (!o) pools.push(x + fx * 26, 0, z + fz * 26, 46, 1.5); tinted(l0, q0, 1); }   // (after dark they burn, white: his clip of 29/12/2022)
       }
       else if (k === 24) {                                                            // … a MOUND of dug earth: w across, h high, uneven (the seed is where it stands)
         const R_ = (w || 8) / 2, E = C || [0.35, 0.25, 0.16], hv = hash(q[1], q[2], 24), n = 12, P = [[], []];
@@ -1754,7 +1794,7 @@ export function makeBuilder() {
     }
     /* things along the streets */
     for (const p of t.p || []) {
-      const x = p[1] / 10, z = p[2] / 10;
+      const x = p[1] / 10, z = p[2] / 10, l0 = lamps.length / 3, q0 = pools.length / 5;
       if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (p.length > 5 ? p[5] : (hh >>> 16) % 6) + 16 * Math.min(15, Math.max(0, p[3] | 0))); }   // (run 4: p[5] a row's own tint — 6 a dark glossy crown, 7 a dark one)   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum … 8: engine/plants.js TREE_KINDS)
       else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5, Math.max(0, p[3] | 0)); }   // (run 4: p[3] the palm's kind — 0 a fan palm, 1 a queen palm)
       else if (p[0] === 2) {                                                          // a street light: a pole, an arm over the road, the lamp's box
@@ -1773,10 +1813,13 @@ export function makeBuilder() {
           for (const sg of kd === 3 ? [] : kd ? [1, -1] : [1]) { const vx = ux * sg, vz = uz * sg; metal.box(x + vx * 1.25, z + vz * 1.25, a, 1.25, 0.05, H - 0.14, H - 0.04, METAL.light); metal.box(x + vx * 2.45, z + vz * 2.45, a, 0.38, 0.17, H - 0.18, H - 0.02, METAL.light); lamps.push(x + vx * 2.45, H - 0.2, z + vz * 2.45); pools.push(x + vx * 3.6, 0, z + vz * 3.6, 1.8 * H, 1); }
           banner(0.12, 0.62, 5.0, 6.7);
         }
+        tinted(l0, q0, p[5]);
       } else if (p[0] === 3) {                                                        // a street light on a wooden utility pole (the pole is frontage's): its arm and lamp only, some 8 m up
         const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
         metal.box(x + ux * 1.2, z + uz * 1.2, a, 1.05, 0.05, 7.86, 7.96, METAL.light); metal.box(x + ux * 2.25, z + uz * 2.25, a, 0.38, 0.17, 7.82, 7.98, METAL.light);
         lamps.push(x + ux * 2.25, 7.8, z + uz * 2.25); pools.push(x + ux * 3.2, 0, z + uz * 3.2, 14, 0.9);
+      } else if (p[0] === 6) {                                                        // a drum of a lamp hung under a bridge (data/lamps.json `hung`): p[3] its lower edge over the street (dm), p[4] its light
+        const y = p[3] / 10; for (const a of [0, Math.PI / 4]) metal.box(x, z, a, 0.23, 0.23, y, y + 0.42, METAL.globe); lamps.push(x, y - 0.02, z); pools.push(x, 0, z, 11, 1.15); tinted(l0, q0, p[4]);
       } else if (p[0] === 5) cars.push(x, z, p[3] * Math.PI / 180, p[4]);
       else if (p[0] === 4) { const a = p[3] * Math.PI / 180; metal.box(x, z, a, 0.03, 0.03, 0, 2.15, METAL.post); stops.push(x + Math.cos(a) * 0.04, 2.25, z + Math.sin(a) * 0.04, a); }
     }
@@ -1842,10 +1885,10 @@ export function makeBuilder() {
     }
 
     const out = { i: t.i, j: t.j, buildings: nb, solid: new Float32Array(SOLID), gates: new Float32Array(gates), cuts: new Float32Array(cuts), plain: flat.done(), road: road.done(), marks: marks.done(), conc: conc.done(), walls: walls.done(), shops: shops.done(), green: green.done(), worn: worn.done(), wires: Object.assign(wires.done(), { way: new Float32Array(wireWay) }),
-      trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), pools: new Float32Array(pools), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), blades: new Float32Array(blades), sn: t.sn || [], tlamps: new Float32Array(tlamps), fs: t.fs || [], tx: t.tx, tr: t.tr || null };   // (tr: the lanes, for the other cars — traffic.js) (fs: the freeway's signs — tiles.js draws them, data/paint.py)
+      trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), pools: new Float32Array(pools), tints: new Float32Array(tints), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), blades: new Float32Array(blades), sn: t.sn || [], tlamps: new Float32Array(tlamps), fs: t.fs || [], tx: t.tx, tr: t.tr || null };   // (tr: the lanes, for the other cars — traffic.js) (fs: the freeway's signs — tiles.js draws them, data/paint.py)
     out.tris = (out.plain.n + out.road.n + out.marks.n + out.conc.n + out.walls.n + out.wires.n + out.shops.n + out.green.n + out.worn.n) / 3;
     out.ms = now() - t0;
-    const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.pools.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.blades.buffer, out.tlamps.buffer, out.solid.buffer, out.gates.buffer, out.cuts.buffer];
+    const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.pools.buffer, out.tints.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.blades.buffer, out.tlamps.buffer, out.solid.buffer, out.gates.buffer, out.cuts.buffer];
     for (const k of ['plain', 'road', 'marks', 'conc', 'walls', 'wires', 'shops', 'green', 'worn']) for (const a of ['pos', 'nor', 'col', 'uv', 'way']) if (out[k][a]) transfer.push(out[k][a].buffer);
     return { tile: out, transfer };
   }
