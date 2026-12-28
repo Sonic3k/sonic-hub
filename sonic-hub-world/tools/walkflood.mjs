@@ -55,7 +55,7 @@ export const FLOOD = async ({ seed, zone = 'anza', C = 0.25 }) => {
 /** the page opened standing in each zone, and a point of a street to flood it from */
 export const ZONES_AT = { anza: '?to=amie-20710&at=2019-06-15T09:00', 'el-segundo': '?to=extended-stay&by=foot&at=2015-09-10T09:00' }, SEEDS = { anza: '3725,9012', 'el-segundo': '600,-79' };
 /** the row of frontage_seen.json's `closes` a gate was laid from */
-export const rowOf = (g, closes) => { const x = (g.x0 + g.x1) / 2, z = (g.z0 + g.z1) / 2; for (const q of closes) { const [a, b] = q.line || [q.from, q.to]; if (Math.abs((a[0] + b[0]) / 2 - x) < 1 && Math.abs((a[1] + b[1]) / 2 - z) < 1) return q.src; } return null; };
+export const rowOf = (g, closes) => { const x = (g.x0 + g.x1) / 2, z = (g.z0 + g.z1) / 2; for (const q of closes) for (const [a, b] of q.lines || [q.line || [q.from, q.to]]) if (Math.abs((a[0] + b[0]) / 2 - x) < 1 && Math.abs((a[1] + b[1]) / 2 - z) < 1) return q.src; return null; };
 
 if (import.meta.url === 'file://' + process.argv[1]) {
   const { launch, open } = await import('./lib.mjs'), browser = await launch();

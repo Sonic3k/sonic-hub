@@ -442,7 +442,7 @@ if (process.env.PART === 'routes' || ARRIVALS) {
     const sp = BK.places[p.id].spots[0];
     if (sp.lot) {                                                                  // (E) a stall in the place's own car park (world.py lot_spot, data/lots.json)
       const T5 = 500, tl = (i, j) => { const f = new URL(`./world/tiles/${i}_${j}.json`, import.meta.url); return AT_FS.existsSync(f) ? { ...rd(`./world/tiles/${i}_${j}.json`), ox: i * T5, oz: j * T5 } : null; }, [cx, cz, h] = sp.car, near = [];
-      for (let i = Math.floor((cx - 20) / T5); i <= Math.floor((cx + 20) / T5); i++) for (let j = Math.floor((cz - 20) / T5); j <= Math.floor((cz + 20) / T5); j++) { const t = tl(i, j); if (t) near.push(t); }
+      for (let i = Math.floor((cx - 120) / T5); i <= Math.floor((cx + 120) / T5); i++) for (let j = Math.floor((cz - 120) / T5); j <= Math.floor((cz + 120) / T5); j++) { const t = tl(i, j); if (t) near.push(t); }   // (a run of stalls lies whole in the tile it starts in, and may reach a hundred metres into the next)
       let stall = 9, askew = 90, other = 99;                                          // from the car's middle to the nearest stall the tiles paint, how its nose lies to that stall's lines, and to the nearest parked car
       for (const t of near) {
         for (const q of t.sl || []) for (let k = 0; k + 1 < q[6]; k++) { const x = t.ox + (q[0] + q[2] * (k + 0.5) + q[4] / 2) / 100, z = t.oz + (q[1] + q[3] * (k + 0.5) + q[5] / 2) / 100, d = Math.hypot(x - cx, z - cz); if (d < stall) { stall = d; const n = h * Math.PI / 180, l = Math.hypot(q[4], q[5]); askew = Math.acos(Math.min(1, Math.abs((Math.sin(n) * q[4] - Math.cos(n) * q[5]) / l))) * 180 / Math.PI; } }
@@ -794,7 +794,7 @@ const footHelpers = STANDS => {
     const STAND = {
       'block wall': [[3974.5, 9004.37, 180], [4228.53, 8640.2, 270], [3720.51, 9051.92, 181]], 'stucco wall': [[4101.1, 9024.46, 180], [4069.16, 9030.15, 90], [4030.99, 9024.51, 180]],
       'chain link': [[3945.8, 8325, 90], [3940.5, 8482, 180], [2725, 8805.2, 180]], 'steel pickets': [[3919.4, 9001.47, 180], [3879.2, 9030.6, 0], [3032.95, 9026.9, 180]],
-      'board fence': [[4209.6, 8783.9, 270], [4063.5, 8606.23, 0], [3763.7, 9024.62, 180]], hedge: [[4125, 9003.95, 180], [3899.95, 9024.45, 180], [3860, 9023.45, 180]],
+      'board fence': [[4209.6, 8783.9, 270], [4063.5, 8606.23, 0], [3763.7, 9024.62, 180]], hedge: [[4125, 9003.95, 180], [3899.95, 9024.45, 180], [3857.5, 9023.45, 180]],   // (w31: the third 2.5 m along the same hedge from where it was — since the drives were measured again it ends there, and its end tapers by a hand's breadth)
       'parked car': [[4219.2, 8944.6, 90], [4218.9, 9074.9, 90], [4215.5, 9141.3, 270]] };
     const ROUND = {
       'tree trunk': [[4175.8, 9027, 90], [4224.3, 8924.8, 180], [4269, 9026.4, 180]], palm: [[3892.92, 8804.79, 180], [3932.52, 8804.79, 180], [4005.2, 8804.8, 180]],

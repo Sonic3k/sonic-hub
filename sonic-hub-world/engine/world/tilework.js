@@ -241,11 +241,11 @@ export function makeBuilder() {
     const t0 = now(), ox = t.i * T, oz = t.j * T;
     const flat = Acc(false), road = Acc(true), marks = Acc(false), conc = Acc(true), walls = Acc(true), wires = Acc(false), wireWay = [], roofs = flat, metal = flat, shops = Acc(false), green = Acc(true);   // (green, w28: the leaves of hedges and ivy walls, in the plants' own material) roofs, poles and the flat ground share one mesh; shops: what of a shop's front is lit after dark (tiles.js: drawn at night alone, over what is there)
     /* (w28) a SHRUB on a freeway's bank: a dark heart of leaves (the plants' sheet: its solid picture, the 6th square, once to each of its sides) with sprays standing all over it (the 2nd). x, y, z its foot, r how wide, h how high, C its colour */
-    const shrub = (x, y0, z, r, h, C, seed) => {
+    const shrub = (x, y0, z, r, h, C, seed, body = 1) => {   // (body: how much of its height the closed body takes; the sprays stand as high as ever)
       let q_ = (seed * 7919 + 17) >>> 0; const R = () => ((q_ = (Math.imul(q_, 1664525) + 1013904223) >>> 0) / 4294967296), N = 6, a0 = R() * 6.2832, uv = (k, u, v) => { const m = 3 / 512; return [((k % 4) + m + u * (1 - 2 * m)) / 4, (((k / 4) | 0) + m + (1 - v) * (1 - 2 * m)) / 2]; }, k0 = 0.85 + 0.3 * R(), ROUND = [0, 0.94, 0.1, 1, 0.06, 0.9, 0];
       const tint = f => { const k = (0.36 + 0.64 * Math.max(0, Math.min(1, f))) * k0; return [C[0] * k * 1.75, C[1] * k * 1.68, C[2] * k * 1.35]; }, put = q => green.v(...q[0], ...q[1], tint(q[3]), q[2][0], q[2][1]);
-      const ring = (f, up, nu, v) => { const P = Array.from({ length: N }, (_, k) => { const a = a0 + (k + (R() - 0.5) * 0.4) / N * 6.2832, q = r * f * (0.85 + 0.3 * R()), l = Math.hypot(1, nu); return [[x + Math.cos(a) * q, y0 + h * up * (0.9 + 0.2 * R()), z + Math.sin(a) * q], [Math.cos(a) / l, nu / l, Math.sin(a) / l]]; }); return Array.from({ length: N + 1 }, (_, k) => [...P[k % N], uv(5, ROUND[k], v), up * 0.5]); };
-      const lo = ring(0.86, -0.3, 0.1, 0), mid = ring(0.74, 0.5, 0.8, 0.9), top = [[x, y0 + h * 0.86, z], [0, 1, 0], uv(5, 0.5, 0.2), 0.7];
+      const ring = (f, up, nu, v) => { const P = Array.from({ length: N }, (_, k) => { const a = a0 + (k + (R() - 0.5) * 0.4) / N * 6.2832, q = r * f * (0.85 + 0.3 * R()), l = Math.hypot(1, nu); return [[x + Math.cos(a) * q, y0 + h * body * up * (0.9 + 0.2 * R()), z + Math.sin(a) * q], [Math.cos(a) / l, nu / l, Math.sin(a) / l]]; }); return Array.from({ length: N + 1 }, (_, k) => [...P[k % N], uv(5, ROUND[k], v), up * 0.5]); };
+      const lo = ring(0.86, -0.3, 0.1, 0), mid = ring(0.74, 0.5, 0.8, 0.9), top = [[x, y0 + h * body * 0.86, z], [0, 1, 0], uv(5, 0.5, 0.2), 0.7];
       for (let k = 0; k < N; k++) for (const q of [lo[k], mid[k], mid[k + 1], lo[k], mid[k + 1], lo[k + 1], mid[k], top, mid[k + 1]]) put(q);
       const M = 13; for (let i = 0; i < M; i++) { const up = i < 7 ? 0.12 + 0.3 * R() : i < 12 ? 0.55 + 0.25 * R() : 0.95, f = i < 7 ? 0.92 : i < 12 ? 0.62 : 0.08, a = a0 + i * 2.4 + 0.5 * R(), c = [x + Math.cos(a) * r * f, y0 + h * up, z + Math.sin(a) * r * f], w = (0.42 + 0.16 * R()) * Math.min(1.15, r), n = [Math.cos(a) * f, 0.35 + up, Math.sin(a) * f], nl = Math.hypot(...n), t = a + (R() - 0.5) * 1.5, ex = [-Math.sin(t), (R() - 0.5) * 0.6, Math.cos(t)], ey = [Math.cos(t) * 0.45, 0.9, Math.sin(t) * 0.45], fl = R() < 0.5 ? 1 : -1;
         const K = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [[0, 1, 2].map(q => c[q] + (ex[q] * u + ey[q] * v) * w), n.map(v_ => v_ / nl), uv(1, (u * fl + 1) / 2, (v + 1) / 2), up * 0.8 + 0.12 * v + 0.12]); for (const q of [0, 1, 2, 0, 2, 3]) put(K[q]); }
@@ -428,7 +428,7 @@ export function makeBuilder() {
         const h = hash(gx, gz, 37), px = (gx + 0.2 + (h % 600) / 1000) * S, pz = (gz + 0.2 + ((h >>> 9) % 600) / 1000) * S; let on = false;
         for (let i = 0, j = n - 1; i < n; j = i++) if ((P[i][1] > pz) !== (P[j][1] > pz) && px < P[i][0] + (pz - P[i][1]) / (P[j][1] - P[i][1]) * (P[j][0] - P[i][0])) on = !on;
         if (!on) continue; const r = 0.42 + ((h >>> 17) % 100) / 100 * 0.3;
-        shrub(px, Y.median - 0.04, pz, r, C[1] * (0.8 + ((h >>> 5) % 100) / 100 * 0.45), C[0], h % 100003);
+        const tall = C[1] * (0.8 + ((h >>> 5) % 100) / 100 * 0.45); shrub(px, Y.median - 0.04, pz, r, tall, C[0], h % 100003, Math.min(1, 0.38 / (0.86 * tall)));   // (its body no higher than his knee: he wades through the leaves over it)
       }
     }
     /* painted lines (centimetres) */
