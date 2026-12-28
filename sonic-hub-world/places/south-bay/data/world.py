@@ -1705,7 +1705,7 @@ def build(W, bounds):
                 if abs(d - mine) < theirs - 0.3: fl[i] &= ~(2 if side > 0 else 1)
                 if d + far < theirs - 0.2: fl[i] &= ~(1 if side > 0 else 2)
                 if r.get('xs') and q.get('xs') and r['cls'] == q['cls'] == 'motorway': continue   # (two freeway carriageways xsec.py lays: terminal_sides draws each on its own side of the line between them, exactly — this test, on the map's lines and one width a way, hid a ramp where the freeway's deck was not, round 7)
-                if wl + wr < qwl + qwr and d < mine + theirs: fl[i] |= 4
+                if wl + wr < qwl + qwr and d < mine + theirs and not (r.get('gore') and q['cls'] == 'motorway'): fl[i] |= 4   # (w41: … not a ramp laid beside its freeway as seen: neither lies on the other, and raised it hid the line painted between them)
                 if r.get('xs') and q.get('xs') and XS.ON:                            # (xsec5: two decks xsec.py lays — a ramp beside a freeway it does not meet at a node —: "wholly within" read on the decks AS LAID (lines moved by their shifts, the header's widths), not on the map's lines and one width a way: a 2-lane ramp beside I-405 at (2437, −1690) was left out by the map's lines while its laid deck reached 1.7 m past the freeway's — decks that meet with a gap, 'hidden')
                     if wl + wr < qwl + qwr and not past:
                         kq_ = min(len(q['p']) - 2, max(0, bisect.bisect_right(q['cl'], qd) - 1)); vq_ = unit(q['p'][kq_ + 1][0] - q['p'][kq_][0], q['p'][kq_ + 1][1] - q['p'][kq_][1])
@@ -3224,6 +3224,9 @@ def route(W, roads, service, S, spec):
     for (kind, wid), nd in legs:
         rec = rid[wid] if kind == 'r' else sid[wid]
         p = [W.xz[n] for n in nd]
+        if kind == 'r' and len(nd) > 1:                                            # (w41: a ramp laid beside its freeway as seen begins, or ends, on its own lane abreast of the node, not at the node in the freeway's middle: its road does so too, make_roads)
+            if (nd[0], nd[1]) in W.abreast: p[0] = W.abreast[(nd[0], nd[1])]
+            if (nd[-1], nd[-2]) in W.abreast: p[-1] = W.abreast[(nd[-1], nd[-2])]
         fwd = rec['nd'].index(nd[0]) < rec['nd'].index(nd[1]) if nd[0] != nd[1] else True
         parts.append(dict(p=p, rec=rec, kind=kind, fwd=fwd, nd=nd))
     # consecutive pieces of one street read as one leg (a way is often cut where its lane count changes); and the pieces

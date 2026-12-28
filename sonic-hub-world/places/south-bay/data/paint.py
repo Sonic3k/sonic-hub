@@ -330,6 +330,8 @@ def gore_paint(t, d):
                 if not g.is_empty: out.append((WHITE, g))
             s += CHEV_EVERY
         # (the apex: the point of the chevron faces the traffic that comes — the arms open downstream)
+    if 'laid' in t:                                                                      # (w41: past the painted nose the ramp's own left edge line, yellow, beside the gore's paving: the page draws a ramp's edge line by its barrier, and there is none here)
+        out += [(YELLOW, g) for k in range(kn, len(R) - 1) for g in solid(R[k:k + 2], W_NORMAL)]
     return out
 
 
