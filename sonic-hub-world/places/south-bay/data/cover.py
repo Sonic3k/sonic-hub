@@ -31,6 +31,8 @@ def masks(world, i, j, tiles, zones, far, banks):
                 x = z = 0; Q = []
                 for q in range(1, len(v) - 1, 2): x += v[q]; z += v[q + 1]; Q.append((x / 100, z / 100))
                 if len(Q) >= 3: cv2.fillPoly(no, [P(Q, a, b)], 1, shift=4)
+            for v in t.get('sl', []):                                             # a run of stalls is asphalt, also where the map draws no car park under it (what reads as a lawn there is a tree over the cars)
+                (x, y), (e, g_), (l, m) = v[:2], [q * (v[6] - 1) for q in v[2:4]], v[4:6]; Q = P([(p / 100, q / 100) for p, q in ((x, y), (x + e, y + g_), (x + e + l, y + g_ + m), (x + l, y + m))], a, b); cv2.fillPoly(no, [Q], 1, shift=4); cv2.polylines(no, [Q], True, 1, 3, shift=4)
             for v in t.get('r', []):
                 Q = [(v[q] / 10, v[q + 1] / 10) for q in range(2, len(v) - 1, 2)]
                 if len(Q) >= 2: cv2.polylines(no, [P(Q, a, b)], False, 1, max(1, int(2 * v[0] / 10 * PX)), shift=4)

@@ -3062,15 +3062,17 @@ def route(W, roads, service, S, spec):
         r_ = q['rec']
         if not r_['oneway'] or not r_['name'] or r_['cls'].endswith('_link') or r_['cls'] == 'motorway': return False
         return any(any(not o['oneway'] and bare(o['name']) == bare(r_['name']) for o in at_end[n_]) and sum(1 for o in at_end[n_] if o['oneway'] and bare(o['name']) == bare(r_['name']) and not o['cls'].endswith('_link')) == 2 for n_ in (r_['nd'][0], r_['nd'][-1]))
+    def lead(p):                                                                   # the point p's heading at its beginning is read to: the next one, or 6 m on where the map's own first step is a metre or two (at Torrance Blvd × Village Lane that step points backwards — the street and its roadway were two legs, and the car drove up the lane to turn left and swung over two lanes on the crossing)
+        c = lens(p); return p[1] if c[1] >= 3.0 or c[-1] < 3.0 else at(p, c, min(c[-1], 6.0))[0]
     def past_slant(q, start):                                                      # which way a piece runs at its beginning (its end): a roadway of a split past the map's slant (streets.py VEE)
         p = q['p'] if start else q['p'][::-1]; c = lens(p); far_ = near_split(q) and c[-1] > ST.VEE + 6.0
-        a_, b_ = (at(p, c, ST.VEE)[0], at(p, c, min(c[-1], ST.VEE + 20.0))[0]) if far_ else (p[0], p[1])
+        a_, b_ = (at(p, c, ST.VEE)[0], at(p, c, min(c[-1], ST.VEE + 20.0))[0]) if far_ else (p[0], lead(p))
         u = unit(b_[0] - a_[0], b_[1] - a_[1]); return u if start else (-u[0], -u[1])
     for q in parts:
         if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and way_of(merged[-1]['segs'][-1]['rec']['id']) == way_of(q['rec']['id']) and merged[-1]['segs'][-1]['nd'][-1] == q['nd'][0]:
             merged[-1]['segs'].append(q); continue
         if merged and q['kind'] == 'r' and merged[-1]['kind'] == 'r' and q['rec']['name'] and (merged[-1]['segs'][-1]['rec']['name'] == q['rec']['name'] or bare(merged[-1]['segs'][-1]['rec']['name']) == bare(q['rec']['name']) and (near_split(merged[-1]['segs'][-1]) or near_split(q))):   # (B1: at a split the two names are one street; elsewhere West and East of a street stay two legs)
-            m = merged[-1]; mp_ = m['segs'][-1]['p']; a = unit(mp_[-1][0] - mp_[-2][0], mp_[-1][1] - mp_[-2][1]); b = unit(q['p'][1][0] - q['p'][0][0], q['p'][1][1] - q['p'][0][1])   # (w28: the way its LAST piece heads where this one begins — asked of its first piece, a street or a freeway that bends 25° along its way was two legs at the bend, and the bend a turn: on I-405 the car went over five lanes to the left for it, into the carpool lane, and back)
+            m = merged[-1]; mp_ = m['segs'][-1]['p']; la_, lb_ = lead(mp_[::-1]), lead(q['p']); a = unit(mp_[-1][0] - la_[0], mp_[-1][1] - la_[1]); b = unit(lb_[0] - q['p'][0][0], lb_[1] - q['p'][0][1])   # (w28: the way its LAST piece heads where this one begins — asked of its first piece, a street or a freeway that bends 25° along its way was two legs at the bend, and the bend a turn: on I-405 the car went over five lanes to the left for it, into the carpool lane, and back)
             if a[0] * b[0] + a[1] * b[1] > (0.7 if near_split(m['segs'][-1]) or near_split(q) else 0.9): m['segs'].append(q); continue   # (B1: near a split the map's slant is no turn — split_runs)
             if near_split(m['segs'][-1]) or near_split(q):                              # (B3: … however steep: each roadway's way past its slant counts — Torrance Blvd at Village Lane opens at 43°, was two legs, each with its lanes planned alone, and the car went over two lanes on the crossing)
                 a, b = past_slant(m['segs'][-1], False), past_slant(q, True)
@@ -5827,6 +5829,19 @@ def main():
                     left.append(q)
                 t['p'] = left
     counts['cars at the kerb'] -= gone
+    # … nor within a car and a half's width (2.2 m) of the line of one of his drives, where that runs on the ground
+    cells = collections.defaultdict(list); way = set()
+    for (i, j), t in tiles.items():
+        for q in t.get('p', []):
+            if q[0] == 5: x, z = q[1] / 10 + i * T, q[2] / 10 + j * T; cells[(int(x // 10), int(z // 10))].append((x, z, (i, j), id(q)))
+    for r in routes:
+        for k in range(0, len(r['pts']) // 2, 4):
+            if r.get('y') and r['y'][k] > 1000: continue
+            x, z = r['pts'][2 * k] / 1000.0, r['pts'][2 * k + 1] / 1000.0; cx, cz = int(x // 10), int(z // 10)
+            for u in (-1, 0, 1):
+                for v in (-1, 0, 1): way.update((c[2], c[3]) for c in cells.get((cx + u, cz + v), ()) if (c[0] - x) ** 2 + (c[1] - z) ** 2 < 2.3 ** 2)
+    for ij in {w_[0] for w_ in way}: tiles[ij]['p'] = [q for q in tiles[ij]['p'] if (ij, id(q)) not in way]
+    counts['cars at the kerb'] -= len(way); counts["parked cars that stood in a drive's way, taken away"] = len(way)
     keep = {(i, j) for i in range(-2, 4) for j in range(-4, 2)}
     for r in routes:
         for k in range(0, len(r['pts']) // 2, 40):
