@@ -234,7 +234,7 @@ uniform float uSoft, uSheen; uniform vec3 uEnvTint; uniform sampler2D uEnv;
     }
     t.map = m.map; t.emissiveMap = m.emissiveMap; t.alphaMap = m.alphaMap; t.emissiveIntensity = m.emissiveIntensity; t.opacity = m.opacity; t.visible = m.visible;
     // a surface that repeats loses its grain; a picture (a print, a label, a screen) keeps every line
-    s.sheen.value = P.sheen * (1 - (m.metalness || 0)) + 0.04 * (m.clearcoat || 0);
+    s.sheen.value = P.sheen * (m.userData.sheen ?? 1) * (1 - (m.metalness || 0)) + 0.04 * (m.clearcoat || 0);   // (userData.sheen: a night lit by strong lamps wants its blacks black: a share of it)
     s.soft.value = m.map && m.map.wrapS === THREE.RepeatWrapping && m.alphaTest === 0 ? P.soft + dense : 0;
     return t;
   }
