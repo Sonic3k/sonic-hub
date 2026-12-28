@@ -7,7 +7,7 @@ import { every, way } from '../../engine/laid.js';
 import { carBody, carMaterial } from '../../engine/world/cars.js';
 import { buildCarBody } from '../../engine/world/carbody.js';
 import { top, skirt, railing, timber, lamp } from './deck.js';
-import { DECK, RAIL, rail, PARK, STEPS, WALK, LOW_LAMPS, walkY, ground, inside, near, LIFT } from './plan.js';
+import { DECK, RAIL, rail, CARS, PARK, STEPS, WALK, LOW_LAMPS, walkY, ground, inside, near, LIFT } from './plan.js';
 import { TERRACE, rocky } from './land.js';
 
 const nc = { cast: false }, D = 180 / Math.PI;
@@ -26,7 +26,7 @@ export function buildPark({ b, scene, S, W }) {
   const post = d => { const [E, N] = at(d); b.push(E, K, -N, dir); b.box(S.teal, -0.052, 0, -0.052, 0.052, RAIL.h + 0.02, 0.052); b.geo(S.teal, dome()); b.box(S.teal, -0.12, 0, -0.12, 0.12, 0.016, 0.12, nc); for (const [x, z] of [[0.09, 0.09], [-0.09, 0.09], [0.09, -0.09], [-0.09, -0.09]]) b.cyl(S.bolt, x, 0.016, z, 0.014, 0.018, { seg: 6, ...nc }); b.pop(); };
   const dome = () => { const g = new THREE.CylinderGeometry(0.052, 0.052, 0.104, 14, 1, false, -Math.PI / 2, Math.PI); g.rotateZ(Math.PI / 2); g.translate(0, RAIL.h + 0.02, 0); return g; };
   const bar = (d0, d1) => { const A = at(d0), C = at(d1); b.bar(S.teal, A[0], K + RAIL.h - 0.045, -A[1], C[0], K + RAIL.h - 0.045, -C[1], 0.088, { round: true, seg: 12 }); }, ropes = (d0, d1, buckle) => { const A = at(d0), C = at(d1); for (let i = 0; i < 6; i++) { const y = K + 0.09 + i * 0.093, q = 0.045 * Math.sin(i); b.bar(S.cable, A[0], y, -A[1], C[0], y, -C[1], 0.0135, { round: true, seg: 5, ...nc }); if (buckle) { const f = 0.34 + q * 0.4, p = t => [A[0] + (C[0] - A[0]) * t, A[1] + (C[1] - A[1]) * t], a = p(f), c = p(f + 0.075), e = p(f + 0.235), g = p(f + 0.31); b.bar(S.swage, a[0], y, -a[1], c[0], y, -c[1], 0.036, { round: true, seg: 8, ...nc }); b.bar(S.rust, c[0], y, -c[1], e[0], y, -e[1], 0.017, { round: true, seg: 6, ...nc }); b.bar(S.swage, e[0], y, -e[1], g[0], y, -g[1], 0.036, { round: true, seg: 8, ...nc }); } } };
-  const pair = d => { for (const t of PAIR) { const p = at(d + t); timber(b, S, p[0], p[1], K, 'park', 1.10); } const p = at(d + DRUM); b.cyl(S.teal, p[0], K, -p[1], 0.092, 0.74, { seg: 18 }); b.push(p[0], K, -p[1], dir); b.box(S.teal, -0.15, 0, -0.15, 0.15, 0.018, 0.15, nc); b.pop(); for (let i = 0; i < 6; i++) { const y = K + 0.09 + i * 0.093, A = at(d - 0.02), C = at(d + 1.34); b.bar(S.cable, A[0], y, -A[1], C[0], y, -C[1], 0.0135, { round: true, seg: 5, ...nc }); } };
+  const pair = d => { for (const t of PAIR) { const p = at(d + t); timber(b, S, p[0], p[1], K, 'park', 1.0); } const p = at(d + DRUM); b.cyl(S.teal, p[0], K, -p[1], 0.092, 0.74, { seg: 18 }); b.push(p[0], K, -p[1], dir); b.box(S.teal, -0.15, 0, -0.15, 0.15, 0.018, 0.15, nc); b.pop(); for (let i = 0; i < 6; i++) { const y = K + 0.09 + i * 0.093, A = at(d - 0.02), C = at(d + 1.34); b.bar(S.cable, A[0], y, -A[1], C[0], y, -C[1], 0.0135, { round: true, seg: 5, ...nc }); } };
   /* the run of them */
   for (let k = -8; k < 18; k++) { const g = FIRST + k * STEP; if (g < RAIL.from + 1 || g + STEP > RAIL.to) continue; pair(g); post(g); post(g + 1.32); post(g + 3.09); bar(g + 1.32, g + 3.09); bar(g + 3.09, g + STEP); ropes(g + 1.32, g + 3.09, true); ropes(g + 3.09, g + STEP, false); }
   /* its north end and its landward side: a plain rail */
@@ -59,11 +59,11 @@ function windows(b, W, Q, y0, h, G) { Q.forEach((a, i) => { const c = Q[(i + 1) 
 
 /** cars nosed up to the rail: the black one beside him, the rest guessed after the aerial picture */
 function cars(scene) {
-  const G = rng(31), L = [], COL = ['#d6d7d6', '#17191c', '#8d9196', '#4d535a', '#22344f', '#7d2a26', '#c3c4c0', '#31363b']; for (let i = -13; i < 29; i++) { const d = i * 2.62 + 2.95; if (Math.abs(d + 1.2) < 5.2) continue; if (G() < 0.5) L.push([d, 3.3 + 0.3 * G(), G() < 0.8 ? 0 : 180, COL[G() * 8 | 0], [0, 1, 2, 2, 3][G() * 5 | 0]]); if (G() < 0.42) L.push([d, 27.2, G() < 0.5 ? 0 : 180, COL[G() * 8 | 0], [0, 1, 2, 2, 3][G() * 5 | 0]]); }
+  const L = CARS.filter(c => c[4] !== 'his');
   const by = {}; for (const c of L) (by[c[4]] ||= []).push(c); const mat = carMaterial(), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), head = Math.atan2(RAIL.u[0], RAIL.u[1]) + Math.PI / 2, R = new THREE.Group();
   for (const k in by) { let g; try { g = carBody(+k, 0); } catch { continue; } const o = new THREE.InstancedMesh(g, mat, by[k].length); by[k].forEach(([d, off, turn, c], i) => { const [E, N] = rail(d, off); if (!inside(DECK, E, N)) return; o.setMatrixAt(i, M4.compose(new THREE.Vector3(E, PARK, -N), q.setFromAxisAngle(up, -(head + turn / D)), one)); o.setColorAt(i, new THREE.Color(c)); }); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; o.name = 'cars ' + k; R.add(o); } R.name = 'cars'; scene.add(R);
   /* the black one beside him: taken to be his own Camry (IMG_7557 has only its nose) */
-  const mine = buildCarBody(), [E, N] = rail(2.95, 2.95); mine.position.set(E, PARK, -N); mine.rotation.y = -(head - Math.PI / 2); mine.name = 'his car'; scene.add(mine);
+  const mine = buildCarBody(), his = CARS.find(c => c[4] === 'his'), [E, N] = rail(his[0], his[1]); mine.position.set(E, PARK, -N); mine.rotation.y = -(head - Math.PI / 2); mine.name = 'his car'; scene.add(mine);
 }
 /** the bank of rocks under the walk (the aerial picture: broken stone from the walk to the sand) */
 function rocks(scene) {

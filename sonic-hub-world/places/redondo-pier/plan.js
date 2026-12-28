@@ -5,6 +5,7 @@ import { RELIEF as OWN, EDGE } from './relief.js';
 import { RELIEF as THEIRS } from '../esplanade/relief.js';
 import { reliefOf } from '../../engine/coast.js';
 import { inside, near, eastAt } from '../../engine/laid.js';
+import { rng } from '../../engine/tex.js';
 export { EDGE, inside, near, eastAt };
 
 export const OFF = [212.9, -1475.3];
@@ -37,7 +38,7 @@ export { line as northOf };
 
 /* ── the car park over the beach, and the walk below it ── */
 /** its west rail: a line through R0 at this bearing; he stood 1.5 m inside it at 19:20. Posts, timber posts and the steel drum along it, metres from R0 toward the south-east, as IMG_7557 has them */
-const B = 156.19 * Math.PI / 180; export const RAIL = { at: [76.77, 129.58], u: [Math.sin(B), Math.cos(B)], from: -40, to: 82, kerb: 10.0, h: 0.72, bay: 1.77 };
+const B = 156.19 * Math.PI / 180; export const RAIL = { at: [76.77, 129.58], u: [Math.sin(B), Math.cos(B)], from: -40, to: 82, kerb: 10.0, h: 0.69, bay: 1.77 };
 export const rail = (d, off = 0) => [RAIL.at[0] + RAIL.u[0] * d - RAIL.u[1] * off, RAIL.at[1] + RAIL.u[1] * d + RAIL.u[0] * off];   // (off: to the land's side)
 export const offRail = (E, N) => { const x = E - RAIL.at[0], y = N - RAIL.at[1]; return [x * RAIL.u[0] + y * RAIL.u[1], -(x * RAIL.u[1] - y * RAIL.u[0])]; };
 /** the flat top: from the rail to the marina side, from its north end to the shops */
@@ -119,6 +120,8 @@ const small = [...LAMPS.map(p => [p, 0.24]), ...LOW_LAMPS.map(p => [p, 0.2]), ..
 export function sailPosts([[E, N], a, b, deg]) { const t = deg * Math.PI / 180, u = [Math.sin(t), Math.cos(t)], v = [Math.cos(t), -Math.sin(t)]; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [E + u[0] * a * p + v[0] * b * q, N + u[1] * a * p + v[1] * b * q]); }
 const EYE = 1.6, M = 0.32, rim = (P, E, N) => near([...P, P[0]], E, N);
 const CONC2 = CONC, seaRim = (E, N) => { const d = rim(CONC2, E, N); if (d > 0.45) return true; return onMid(E, N) || onSud(E, N) || onMid(E + 0.6, N) || onSud(E + 0.6, N) || near(WALK.line, E, N) < WALK.w / 2 || (E > 50 && N > 140); };   // (at its edge there is the rail, but for where another deck goes on)
+/** the cars on the car park's top: [along the rail, in from it, turned about?, colour, which], two rows; the black one beside him is where IMG_7557 has its nose, the rest a guess */
+export const CARS = (() => { const G = rng(31), L = [[0.45, 2.7, 0, '#17191c', 'his']], COL = ['#d6d7d6', '#17191c', '#8d9196', '#4d535a', '#22344f', '#7d2a26', '#c3c4c0', '#31363b']; for (let i = -13; i < 29; i++) { const d = i * 2.62 + 2.95; if (Math.abs(d + 1.2) >= 5.2 && G() < 0.5) L.push([d, 3.3 + 0.3 * G(), G() < 0.8 ? 0 : 180, COL[G() * 8 | 0], [0, 1, 2, 2, 3][G() * 5 | 0]]); if (G() < 0.42) L.push([d, 27.2, G() < 0.5 ? 0 : 180, COL[G() * 8 | 0], [0, 1, 2, 2, 3][G() * 5 | 0]]); } return L.filter(([d, o]) => inside(DECK, ...rail(d, o))); })();
 /** which step of the wooden stairs, or null */
 export function stairAt(E, N) { const S = STEPS, seg = (a, b, y0, y1, k) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uy = (b[1] - a[1]) / l, s = (E - a[0]) * ux + (N - a[1]) * uy, d = Math.abs((E - a[0]) * uy - (N - a[1]) * ux); if (s < -0.05 || s > l + 0.05 || d > S.w / 2 - 0.12) return null; return y0 + (y1 - y0) * Math.min(k, Math.floor(s / l * k) + 1) / k; }; const y0 = walkY(136), one = S.rise / 12; return seg(S.foot, S.turn, y0, y0 + one * 7, 7) ?? seg(S.turn, S.head, y0 + one * 7, y0 + one * 12, 5) ?? (Math.hypot(E - S.turn[0], N - S.turn[1]) < S.w / 2 ? y0 + one * 7 : null); }
 let sea = SEA; export const setDay = d => { day = d; sea = DAYS[d].sea; };
@@ -126,7 +129,7 @@ let sea = SEA; export const setDay = d => { day = d; sea = DAYS[d].sea; };
 export function walk(E, N) {
   const st = stairAt(E, N); if (st !== null) return st;
   for (const [p, r] of small) if (Math.abs(E - p[0]) < r && Math.abs(N - p[1]) < r) return null;
-  const [d, off] = offRail(E, N); if (off > 0.42 && d > -37 && d < 79 && inside(DECK, E, N) && rim(DECK, E, N) > 0.35) return PARK;   // the car park's top
+  const [d, off] = offRail(E, N); if (off > 0.42 && d > -37 && d < 79 && inside(DECK, E, N) && rim(DECK, E, N) > 0.35) return CARS.some(c => Math.abs(d - c[0]) < 1.12 && Math.abs(off - c[1]) < 2.55) ? null : PARK;   // the car park's top
   if (solid.some(h => h(E, N, M))) return null;
   if (near(WALK.line, E, N) < WALK.w / 2 - 0.25 && N < 131) return walkY(N) + LIFT;
   if (inside(CONC, E, N) && seaRim(E, N)) return TOP;
@@ -144,7 +147,7 @@ const on = (E, N, eye = EYE) => +((walk(E, N) ?? ground(E, N)) + eye).toFixed(2)
 /** the places he can be put (made when asked for: the ground is read then) */
 export const views = () => ({
   'goc-cau': { name: 'Góc cầu nhìn ra biển', pose: at(-11.25, 102.75, 284, 0.5), phase: '2021-07-31' },
-  'bai-xe': { name: 'Bãi đậu xe tầng trên', pose: at(76.78, 133.28, 199.1, 0.5, 1.58), phase: '2021-07-31' },
+  'bai-xe': { name: 'Bãi đậu xe tầng trên', pose: at(76.72, 133.12, 199.1, 0.5, 1.58), phase: '2021-07-31' },
   'mui-cau': { name: 'Mũi cầu phía tây', pose: at(-29, 14, 70, -1), phase: '2021-07-31' },
   'day-quan': { name: 'Dãy quán trên cầu', pose: at(40, -21, 100, 2), phase: '2021-07-31' },
   'bai-cat': { name: 'Bãi cát cạnh cầu', pose: at(153, -85.4, 286, 2), phase: '2022-07-15' },
