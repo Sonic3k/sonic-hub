@@ -430,10 +430,12 @@ export function makeTraffic(o = {}) {
   }
 
   const used = new Set(), hold = (q, c) => { q.held.add(c); used.add(q); };
+  /** every car off the road, and what each had claimed of it: a claim left behind by a car that is gone holds the others at a crossing for good */
+  function empty() { for (const c of cars) unclaim(c); cars.length = 0; for (const l of lanes.values()) l.cars.length = 0; for (const l of lanes.values()) if (l.joins) for (const q of l.joins) { q.cars.length = 0; q.held.clear(); q.near.length = 0; } used.clear(); }
   /** who: { him: [his car, he], eye, hour: 'sang' …, came: the squares whose ground has just come up round him, their cars with it } · jumped: he was put somewhere else, the page black: the streets are filled at once */
   function step(dt, now, who, jumped) {
     time = now; hims = who.him || []; eye = who.eye; hour = HOUR[who.hour] ?? 1; if (!(dt > 0) && !jumped) return; if (!lanes.size) return;
-    shutLanes(); lay(); if (jumped) { for (const c of cars) unclaim(c); cars.length = 0; for (const l of lanes.values()) l.cars.length = 0; for (const l of lanes.values()) if (l.joins) for (const q of l.joins) { q.cars.length = 0; q.held.clear(); q.near.length = 0; } used.clear(); around(); come(1500, true); }
+    shutLanes(); lay(); if (jumped) { empty(); around(); come(1500, true); }
     file(); tick++;
     /* who is on what */
     for (const q of used) { q.cars.length = 0; if (!q.lane) { q.held.clear(); q.near.length = 0; } } used.clear();      // (only what somebody was on: thousands of lanes lie round him)
@@ -498,5 +500,5 @@ export function makeTraffic(o = {}) {
     for (let k = cars.length - 1; k >= 0; k--) { const c = cars[k], d = Math.hypot(c.x - eye.x, c.z - eye.z), end = c.way[c.way.length - 1], out = end.lane && !joins(end).length && c.way[c.k] === end && end.len - c.s < 8; if ((d > OUT + 60 || out || c.stood > 130 || (c.stood > 40 && c.why === 'claim')) && !seen(c.x, c.z)) { unclaim(c); cars.splice(k, 1); } }   // (out of his sight, too: one that stands in another, or will not get away)
     if (who.came && who.came.size) come(who.came.size * 160, true, who.came); come(8, false);
   }
-  return { addTile, addLaps, laps, lay, clear, dropTile, step, cars, lanes, part, aheadOf, joins, meets, at, has: key => tiles.has(key), keys: () => [...tiles.keys()], stats: () => ({ cars: cars.length, wanted: Math.round(wanted * hour), lanes: lanes.size }) };
+  return { addTile, addLaps, laps, lay, clear, dropTile, step, empty, cars, lanes, part, aheadOf, joins, meets, at, has: key => tiles.has(key), keys: () => [...tiles.keys()], stats: () => ({ cars: cars.length, wanted: Math.round(wanted * hour), lanes: lanes.size }) };
 }

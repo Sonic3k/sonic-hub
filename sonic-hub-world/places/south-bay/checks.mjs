@@ -164,7 +164,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
     }, [r.id, FEEL.sideJerkAbove, FEEL.red.line, str.on]);
     // the same drive on an empty road (its cars taken off, and put on again after): the old sum, as it always was
     const alone = await page.evaluate(async id => {
-      const W = window.__world, T = W.traffic(); if (!T) return null; const step = T.step, st = W.drive().state, out = { pedal: 0, jerk: 0, cars: 0, arrived: false }; T.step = () => {}; T.cars.length = 0;
+      const W = window.__world, T = W.traffic(); if (!T) return null; const step = T.step, st = W.drive().state, out = { pedal: 0, jerk: 0, cars: 0, arrived: false }; T.step = () => {}; T.empty();
       await W.route(id); W.at(0); W.go(); W.step(1e-6); let side = 0, a = st.acc;
       for (let k = 0; k < 60000 && !out.arrived; k++) { W.step(0.05); const s = st.acc > 0.3 ? 1 : st.acc < -0.3 ? -1 : 0; if (s && s !== side) { if (side) out.pedal++; side = s; } out.jerk = Math.max(out.jerk, Math.abs(st.acc - a) / 0.05); a = st.acc; out.cars = Math.max(out.cars, T.cars.length); out.arrived = st.phase === 'arrived'; if (k % 2000 === 1999) await new Promise(f => setTimeout(f, 0)); }
       T.step = step; return out; }, r.id);
