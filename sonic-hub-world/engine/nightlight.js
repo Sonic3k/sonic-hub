@@ -16,11 +16,11 @@ export function lampsOf(list, most = 0) {
 export function shine(geo, from, wrap) { const p = geo.attributes.position, n = geo.attributes.normal, o = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const c = from(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), wrap); o[3 * i] = c[0]; o[3 * i + 1] = c[1]; o[3 * i + 2] = c[2]; } geo.setAttribute('glow', new THREE.BufferAttribute(o, 3)); return geo; }
 /** another of the same material, with the changes it makes to its own program (a plant's wind) */
 export const twin = m => { const c = m.clone(); c.userData = m.userData; if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; } return c; };
-/** a material that takes the light its corners were given */
-export function lit(m) {
-  const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, key = own ? m.customProgramCacheKey.bind(m) : () => '';
-  m.onBeforeCompile = (s, r) => { if (own) own.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glow; varying vec3 vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGlow = glow;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n\tirradiance += vGlow;'); };
-  m.customProgramCacheKey = () => 'lit ' + key(); return m;
+/** a material that takes the light its corners were given; share: how much of it, set by a place of several hours — { value: Vector3 }: red, green, blue; { value: Matrix3 }: the corners' three numbers are three kinds of lamp, its columns their colours; none: all of it */
+export function lit(m, share) {
+  const own = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null, key = own ? m.customProgramCacheKey.bind(m) : () => '', by = !share ? 'vGlow' : share.value.isMatrix3 ? 'uShare * vGlow' : 'vGlow * uShare', kind = !share ? '' : share.value.isMatrix3 ? 'mat3' : 'vec3';
+  m.onBeforeCompile = (s, r) => { if (own) own.call(m, s, r); if (share) s.uniforms.uShare = share; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 glow; varying vec3 vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvGlow = glow;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vGlow;${kind ? ` uniform ${kind} uShare;` : ''}`).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n\tirradiance += ${by};`); };
+  m.customProgramCacheKey = () => 'lit ' + by + key(); return m;
 }
 
 /** faces gathered for one material, cut to `cell` metres, each corner with its colour */
