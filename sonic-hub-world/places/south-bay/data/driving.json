@@ -65,7 +65,7 @@
   "ways": [
     { "id": "esa-att", "from": "extended-stay", "to": "att", "via": "Mariposa, Nash St", "by": null, "name": "Extended Stay → nhà để xe 940 N Nash",
       "leave": { "head_name": null }, "arrive": { "b": [692.1, -795.5] } },
-    { "id": "att-esa", "from": "att", "to": "extended-stay", "via": "Nash St, Mariposa", "by": null, "name": "Nhà để xe 940 N Nash → Extended Stay",
+    { "id": "att-esa", "from": "att", "to": "extended-stay", "via": "Maple Ave, Lairport St", "by": null, "name": "Nhà để xe 940 N Nash → Extended Stay",
       "arrive": { "tail_name": null } },
     { "id": "att-anza-1a", "from": "att", "to": "anza-20606", "spot": "sau-nha", "via": "Inglewood Ave", "by": "qua 105, 405, Inglewood Ave", "stages": ["trunk-out", "inglewood-in", "spencer", "anza-alley"] },
     { "id": "att-anza-1b", "from": "att", "to": "anza-20606", "spot": "spencer-earl", "via": "Inglewood Ave", "by": "qua 105, 405, Inglewood Ave", "stages": ["trunk-out", "inglewood-in", "spencer"] },
@@ -108,6 +108,11 @@
     { "from": "amie-20710", "to": "anza-20606", "spot": "spencer-earl", "via": "Emerald St, Anza Ave, Spencer St", "stages": ["amie-drive", "emerald", "anza-ave", "spencer"] },
     { "from": "amie-20710", "to": "anza-20606", "spot": "emerald", "via": "Emerald St", "stages": ["amie-drive", "emerald"] },
     { "from": "amie-20710", "to": "pho-hue-oi", "via": "Inglewood Ave", "stages": ["amie-drive", "emerald", "inglewood-out"] },
-    { "from": "pho-hue-oi", "to": "amie-20710", "via": "Inglewood Ave", "stages": ["inglewood-in", "emerald", "amie-drive"] }
+    { "from": "pho-hue-oi", "to": "amie-20710", "via": "Inglewood Ave", "stages": ["inglewood-in", "emerald", "amie-drive"] },
+
+    { "id": "att-esa-nash", "from": "att", "to": "extended-stay", "via": "Nash St, Mariposa Ave", "by": "qua Nash St, Mariposa Ave", "name": "Nhà để xe 940 N Nash → Extended Stay (qua Nash St, Mariposa Ave)", "stages": ["nash", ["name", "East Mariposa Avenue"]], "arrive": {"tail_name": null},
+      "src": "his own way of 29/12/2022: the clip IMG_7310 goes south on Nash Street from Maple Avenue, under the light rail, and turns right into Mariposa Avenue, the street of the hotel" },
+    { "from": "gardena-2112", "to": "att", "via": "105", "by": "qua 405, 105", "stages": [["name", "West 157th Street"], "any", "trunk-in"], "src": "the last leg, west on the I-105 past the towers and out at Nash Street, is his own of 29/12/2022, 17:18 to 17:20 (IMG_7289 to 7307, the clip IMG_7309), when he passed by once more before he flew; the way from Gardena to it: GUESSED (the quickest by the streets' speeds was Imperial Highway, under it)" },
+    { "from": "att", "to": "gardena-2112", "via": "105", "by": "qua 105, 405", "stages": ["trunk-out", "any", ["name", "West 157th Street"]], "src": "the same freeways the other way: GUESSED" }
   ]
 }

@@ -2117,7 +2117,7 @@
   ],
   "routes": {
     "esa-att":     { "from": "extended-stay", "to": "att", "spot": "nha-de-xe", "via": "Mariposa, Nash St" },
-    "att-esa":     { "from": "att", "to": "extended-stay", "spot": "bai-xe", "via": "Nash St, Mariposa" },
+    "att-esa":     { "from": "att", "to": "extended-stay", "spot": "bai-xe", "via": "Maple Ave, Lairport St" },
     "att-anza-1a": { "from": "att", "to": "anza-20606", "spot": "sau-nha", "via": "Inglewood Ave" },
     "att-anza-1b": { "from": "att", "to": "anza-20606", "spot": "spencer-earl", "via": "Inglewood Ave" },
     "att-anza-1c": { "from": "att", "to": "anza-20606", "spot": "emerald", "via": "Inglewood Ave" },

@@ -10,6 +10,7 @@ import { plantMaterial, plantTime, treeUnit, treeFarUnit, palmHead, TREE_KINDS, 
 import { makeBuilder } from './tilework.js';
 import { makeSolids } from './solids.js';
 import { worn } from './asphalt.js';
+import { WET, streaks, wetten } from './wet.js';
 import { drawSign, steel, faceOf, GREEN, WHITE, BLACK } from './gantry.js';
 
 const T = 500;
@@ -175,11 +176,12 @@ function poolTexture() {
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 /** a street lamp as the eye has it at night: a bright point, a little glare round it, never less than a few pixels */
-function glareMaterial() {
+function glareMaterial(each = false) {                                                   // (each: a colour and a size of its own for every point)
   const n = 64, d = new Uint8Array(4 * n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = Math.hypot(x - n / 2 + 0.5, y - n / 2 + 0.5) / (n / 2), v = q >= 1 ? 0 : Math.min(1, 1.7 * Math.exp(-q * q * 34) + 0.075 * (1 - q) ** 3), i = 4 * (y * n + x); d[i] = d[i + 1] = d[i + 2] = 255 * v; d[i + 3] = 255; }
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
   const m = new THREE.PointsMaterial({ map: t, color: '#ffdca8', size: 3.4, sizeAttenuation: true, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
-  m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', 'gl_PointSize = max( gl_PointSize, scale * 0.02 );\n#include <fog_vertex>'); }; m.customProgramCacheKey = () => 'lamp glare'; return m;
+  if (each) { m.color.set('#ffffff'); m.vertexColors = true; }
+  m.onBeforeCompile = sh => { if (each) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float big;').replace('gl_PointSize = size;', 'gl_PointSize = size * big;'); sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', `gl_PointSize = max( gl_PointSize, scale * ${each ? '0.016' : '0.02'} );\n#include <fog_vertex>`); }; m.customProgramCacheKey = () => 'lamp glare' + each; return m;
 }
 function stopTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -224,6 +226,7 @@ export function setupTiles(scene, o) {
     car: carMaterial(),
   };
   for (const k of ['road', 'marks']) M[k].userData.noCast = true;
+  if (o.wet) { wetten(M.road); wetten(M.conc, 0.6); wetten(M.marks, 0.4); }              // (a world some of whose days are wet: setWet)
   M.wire.userData.thin = 0.025;                                                        // (half a wire's thickness, as tilework.js draws it)
   const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), pool: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8', '#8d9a88', '#7f8a78'].map(c => new THREE.Color(c));   // (run 4: 6, 7 a row's dark glossy / dark crown — SEEN-9 B2's big street trees)
@@ -532,13 +535,47 @@ export function setupTiles(scene, o) {
   const pools = new THREE.InstancedMesh(G.pool, M.pool, 640); pools.count = 0; pools.visible = false; pools.frustumCulled = false; pools.matrixAutoUpdate = false; pools.renderOrder = 2; pools.name = 'street lamps’ light'; pools.setColorAt(0, col.setScalar(1)); root.add(pools);
   const glare = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 6000), 3).setUsage(THREE.DynamicDrawUsage)), M.glare); glare.visible = false; glare.frustumCulled = false; glare.matrixAutoUpdate = false; glare.renderOrder = 4; glare.name = 'street lamps’ glare'; root.add(glare);
   function refreshLit(x, z) {
-    glare.visible = pools.visible = night; if (!night) return; litAt.x = x; litAt.z = z; litAt.dirty = false; const P = glare.geometry.attributes.position, near = Math.min(LIT_NEAR, FLAT); let n = 0, m = 0;
+    glare.visible = pools.visible = night; if (!night) return; if (shine) listStanding(x, z); litAt.x = x; litAt.z = z; litAt.dirty = false; const P = glare.geometry.attributes.position, near = Math.min(LIT_NEAR, FLAT); let n = 0, m = 0;
     for (const t of tiles.values()) {
       if (t.state !== 'live' || !t.lamps) continue; const ox = t.i * T, oz = t.j * T, L = t.lamps, Q = t.pools;
       for (let k = 0; k < L.length && n < P.count; k += 3) if (Math.hypot(ox + L[k] - x, oz + L[k + 2] - z) < 1.6 * FLAT) P.setXYZ(n++, ox + L[k], L[k + 1], oz + L[k + 2]);
       for (let k = 0; k < Q.length && m < 640; k += 5) if (Math.hypot(ox + Q[k] - x, oz + Q[k + 2] - z) < near) { dummy.position.set(ox + Q[k], Q[k + 1] + 0.17, oz + Q[k + 2]); dummy.scale.set(Q[k + 3], 1, Q[k + 3]); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); pools.setMatrixAt(m, dummy.matrix); pools.setColorAt(m++, col.setScalar(Q[k + 4])); }
     }
     glare.geometry.setDrawRange(0, n); P.clearUpdateRanges(); P.addUpdateRange(0, 3 * n); P.needsUpdate = true; pools.count = m; pools.instanceMatrix.needsUpdate = true; pools.instanceColor.needsUpdate = true;
+  }
+
+  /* a wet road after dark (wet.js): every light within SHINE of the eye stands in it a second time. What stands still is listed when the lamps' light is; the signals change, the cars move: each frame */
+  const SHINE = 190, shine = o.wet ? streaks(root, 700, 'lights on the wet road') : null, stand = [];
+  const POOLED = M.pool.color.clone(), WARM = [0.62, 0.42, 0.2], SIGNAL = [[0.9, 0.06, 0.03], [0.85, 0.5, 0.05], [0.03, 0.8, 0.4]];
+  function listStanding(x, z) {
+    stand.length = 0; for (const t of tiles.values()) {
+      if (t.state !== 'live' || !t.lamps) continue; const ox = t.i * T, oz = t.j * T, L = t.lamps, Q = t.pools;
+      for (let k = 0; k < L.length; k += 3) {
+        const a = ox + L[k], c = oz + L[k + 2]; if (Math.hypot(a - x, c - z) > SHINE + 40) continue;
+        let low = 0, b = 9; for (let q = 0; q < Q.length; q += 5) { const d = Math.hypot(Q[q] - L[k], Q[q + 2] - L[k + 2]); if (d < b) { b = d; low = Q[q + 1]; } } stand.push(a, L[k + 1], c, low);
+      }
+    }
+  }
+  /* what burns as the eye has it at night, from however far: a bright point with a little glare round it — the signals' lamps and the cars' (the street lamps have theirs above). One draw call for all */
+  const SPARKS = 700, FAR_ON = 420, spark = o.sparks ? new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * SPARKS), 3).setUsage(THREE.DynamicDrawUsage)).setAttribute('color', new THREE.BufferAttribute(new Float32Array(3 * SPARKS), 3).setUsage(THREE.DynamicDrawUsage)).setAttribute('big', new THREE.BufferAttribute(new Float32Array(SPARKS), 1).setUsage(THREE.DynamicDrawUsage)), glareMaterial(true)) : null;
+  if (spark) { spark.visible = spark.frustumCulled = spark.matrixAutoUpdate = false; spark.renderOrder = 4; spark.name = 'lamps’ glare'; root.add(spark); }
+  function lightsOn(x, z, low, cars) {
+    const wet = shine && WET.uWet.value > 0, A = spark && spark.geometry.attributes; let n = 0;
+    const same = (l, d) => Math.abs(l - low) < 1.2 + 0.06 * d;                     // (a light over another road than his, a bridge's or the street under it, is not in the one he is on)
+    const each = (a, y, c, l, r, g, b, broad, d) => {
+      if (spark && n < SPARKS) { const t = 0.3 / Math.max(d, 1); A.position.setXYZ(n, a + (x - a) * t, y, c + (z - c) * t); A.color.setXYZ(n, r, g, b); A.big.setX(n++, broad < 0.3 ? 0.34 : 0.3 + 0.2 * broad); }
+      if (wet && d < SHINE && same(l, d)) shine.put(a, y, c, l, r, g, b, broad);
+    };
+    if (wet) { shine.begin(x, z); WET.uWetLow.value = low; for (let k = 0; k < stand.length; k += 4) { const d = Math.hypot(stand[k] - x, stand[k + 2] - z); if (d < SHINE && same(stand[k + 3], d)) shine.put(stand[k], stand[k + 1], stand[k + 2], stand[k + 3], ...WARM, 0.5); } }
+    for (const t of tiles.values()) {
+      if (t.state !== 'live' || !t.headData || !t.heads || !t.heads.visible) continue; const hd = t.headData, ox = t.i * T, oz = t.j * T;
+      for (let k = 0; k < hd.length; k += 7) {
+        const a = ox + hd[k], c = oz + hd[k + 2], l = hd[k + 6], d = Math.hypot(a - x, c - z); if (d > FAR_ON || (x - a) * Math.cos(hd[k + 3]) + (z - c) * Math.sin(hd[k + 3]) > -0.1 * d) continue;
+        if (signalState(hd[k + 5], hd[k + 4], time) === l) each(a, hd[k + 1], c, 0, ...SIGNAL[l], 0.26, d);
+      }
+    }
+    if (cars.length) fleet.lights(cars, x, z, FAR_ON, each); if (wet) shine.end(); else if (shine) shine.mesh.visible = false;
+    if (spark) { spark.visible = n > 0; spark.geometry.setDrawRange(0, n); for (const k of ['position', 'color', 'big']) { const q = A[k]; q.clearUpdateRanges(); q.addUpdateRange(0, q.itemSize * n); q.needsUpdate = true; } }
   }
 
   if (own) { for (const { i, j } of have.values()) want(i, j); while (ready.length) raise(ready.shift()); }
@@ -587,6 +624,14 @@ export function setupTiles(scene, o) {
     },
     /** the date shown: the squares held on which other layers hold then are built anew */
     setWhen(d) { const was = when; when = d; if (LY && was !== d) for (const key of LY.keys) if (tiles.has(key) && LY.say(key, was) !== LY.say(key, d)) renew(key); },
+    /** how wet the roads are (0 dry, 1 just rained on) and the sky's light low over the road (a colour): wet.js */
+    setWet(v, sheen) { if (!shine) return; WET.uWet.value = v; if (sheen) WET.uWetSky.value.set(sheen); M.pool.color.copy(POOLED).multiplyScalar(1 - 0.45 * v); if (!v) shine.mesh.visible = false; },
+    /** what burns in the frame now: { strips: how many lights stand in the wet road, sparks: how many lamps are bright points, wet } (the tools) */
+    lit: () => ({ strips: shine && shine.mesh.visible ? shine.mesh.geometry.instanceCount : 0, sparks: spark && spark.visible ? spark.geometry.drawRange.count : 0, wet: WET.uWet.value }),
+    /** the brightest of the lights round the eye, on a wet evening (the drops on a car's glass catch them) */
+    brightest: () => (shine && night ? shine.best : []),
+    /** each frame, once the cars are where they are: what burns after dark, and stands in a wet road; low: the ground under the eye */
+    gleam(x, z, low, cars) { if (night) lightsOn(x, z, low, cars); else { if (spark) spark.visible = false; if (shine) shine.mesh.visible = false; } },
     setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const f of FACES.values()) f.mat.emissiveIntensity = v ? LIT : 0; for (const t of tiles.values()) { if (t.glow) t.glow.visible = v; if (t.shops) t.shops.visible = v; } },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),

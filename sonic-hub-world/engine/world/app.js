@@ -117,7 +117,14 @@ async function start(world) {
   /* ── the sites: the places built by hand, each in its own group ── */
   const lampMats = [], lampCache = new Map();
   const hourOf = h => { const hs = [...meta.hours].sort((a, b) => (a.from ?? 0) - (b.from ?? 0)); let pick = hs[hs.length - 1]; for (const x of hs) if (h >= (x.from ?? 0)) pick = x; return pick.id; };
-  let night = false; const hourId = { v: askedAt ? hourOf(askedAt.hour) : (world.start && world.start.hour) || meta.hours[0].id };
+  /* a moment's hour is the sun's where the region says so (meta.sun: { at: [lat, long], zone, low, dark }): twenty past five is broad day in July and night in December.
+     w: the region's day and its wall clock, as his telephone showed it (zone: how far that is behind UTC on the day). The sun by the plain formula: right to half a degree */
+  const hourFor = w => {
+    const by = hourOf(w.hour), S = meta.sun; if (!S) return by; const R = Math.PI / 180, behind = 20 - +new Intl.DateTimeFormat('en-US', { timeZone: S.zone, hour: 'numeric', hourCycle: 'h23' }).format(new Date(w.when + 'T20:00Z')), t = Date.parse(w.when + 'T00:00Z') + (w.hour * 60 + (w.min || 0) + behind * 60) * 6e4, y = new Date(t).getUTCFullYear(), n = (t - Date.UTC(y, 0, 1)) / 864e5 + 1, B = 360 / 365 * (n - 81) * R;
+    const dec = -23.44 * Math.cos(360 / 365 * (n + 10) * R) * R, turn = (((t % 864e5) / 6e4 + 4 * S.at[1] + 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B) + 1440) % 1440) / 4 - 180, la = S.at[0] * R;
+    const up = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(turn * R)) / R; return up < -4 ? S.dark : turn > 0 && up < 22 ? S.low : by === S.dark ? S.low : by;
+  };
+  let night = false; const hourId = { v: askedAt ? hourFor(askedAt) : (world.start && world.start.hour) || meta.hours[0].id };
   const sites = world.sites.map(s => {
     const group = new THREE.Group(); group.name = 'site ' + s.id; scene.add(group);
     const shared = { solids: [] };
@@ -129,10 +136,12 @@ async function start(world) {
     const fine = s.near ? group.children.filter(c => !s.near.far.test(c.name || '')) : [];   // what only shows from close by
     return { ...s, group, live, fine, shared, ctx };
   });
-  const light = setupLight(renderer, scene, world.light);
+  /* a day whose weather was another than the hours' own (world.weather(date, hour) → { wet, sheen, sky } or null): its sky, and how wet the roads are (wet.js) */
+  const weather = () => (world.weather ? world.weather(when, hourId.v) : null); let wet = null;
+  const light = setupLight(renderer, scene, world.weather ? { ...world.light, at: id => (world.weather(when, id) || {}).sky || null } : world.light);
   const layers = world.layers ? makeLayers(world.layers) : null;                // (the years' layers: what stood on some dates only)
   if (layers && zones && zones.unless) zones.unless((x, z) => layers.gone(x, z, when));
-  const tiles = setupTiles(scene, { base: base + 'tiles/', index, layers, when, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
+  const tiles = setupTiles(scene, { base: base + 'tiles/', index, layers, when, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, wet: !!world.weather, sparks: !!world.sparks, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
   const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
 
   /* (A3) the other cars, where the world's tiles hold its lanes (traffic.js drives them, fleet.js draws them). They keep clear of him:
@@ -317,7 +326,7 @@ async function start(world) {
     d = firstDay(d); if (d === when && !quiet) { panel.refresh(); return; }
     const hadCar = myCar.visible; when = d; document.documentElement.dataset.era = eraOf(year()).key; title();
     for (const s of sites) { if (s.live.setYear) s.live.setYear(year(), when); if (s.live.setWhen) s.live.setWhen(when); }             // (a site may show another year's face: a tower not yet built; or another day's: a feast, a street of flowers)
-    tiles.setWhen(when); walker.afresh();
+    tiles.setWhen(when); walker.afresh(); if (world.weather && walker.mode !== 'inside' && weather() !== wet) worldHour();
     if (walker.mode === 'inside') {                                              // an inside whose door is not there then lets him out
       const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setWhen(when);
     } else if (!carNow()) {                                                       // no car his then: on foot where he is
@@ -342,8 +351,9 @@ async function start(world) {
       clock asked for while its hour holds, else at the world's hour (sáng 9:00, chiều 18:00, tối 21:00 there) */
   function moment(d = when) {
     d = firstDay(d);
-    if (askedAt && hourOf(askedAt.hour) === hourId.v) return atOf(d, askedAt.hour, askedAt.min, meta.tz || 0);
-    return atOf(d, { sang: 9, chieu: 18, toi: 21 }[hourId.v] ?? 12, 0, meta.tz || 0);
+    if (askedAt && hourFor(askedAt) === hourId.v) return atOf(d, askedAt.hour, askedAt.min, meta.tz || 0);
+    let h = { sang: 9, chieu: 18, toi: 21 }[hourId.v] ?? 12; while (meta.sun && h > 12 && h < 20 && hourFor({ when: d, hour: h, min: 0 }) !== hourId.v) h--;   // (a winter's late afternoon ends before six)
+    return atOf(d, h, 0, meta.tz || 0);
   }
   /** the page's own title says the moment he is in, to the month ("South Bay · 4/2019") */
   function title() { const h = document.querySelector('#name h1'), t = `${REG.short || meta.title} · ${sayWhen(when.slice(0, 7))}`; if (h) h.textContent = t; document.title = t; subLine(); }
@@ -371,7 +381,7 @@ async function start(world) {
     routesTo, goNow: (id, spot, d) => goTo(id, { spot, when: d }), findStreet: zones && zones.find ? q => zones.find(q, [eyeWorld.x, eyeWorld.z]) : null, goStreet: s => goStreet(s),
     /* (a moment without a clock time keeps the part of the day he is in) */
     hourAt: at => { const w = whenOf(at, meta.tz || 0); return w ? w.hour + w.min / 60 : null; },
-    goAt: (id, at) => { const w = whenOf(at, meta.tz || 0); return goTo(id, w ? { when: w.when, hour: hourOf(w.hour) } : { when: at }); }, drive: id => driveRoute(id), moment,
+    goAt: (id, at) => { const w = whenOf(at, meta.tz || 0); return goTo(id, w ? { when: w.when, hour: hourFor(w) } : { when: at }); }, drive: id => driveRoute(id), moment,
     inside: () => (walker.mode === 'inside' && walker.it ? { of: walker.it.of } : null), leave: () => walker.leave(), spot: () => hereSpot,
     enter: id => { if (walker.mode === 'foot') return walker.enter(id); const p = placeOf(here); return p ? new Promise(done => fadeThen(() => { standAt(p, hereSpot); done(); })).then(() => walker.enter(id, true)) : null; },
     onOpen: v => { woke = performance.now(); $('b-where').setAttribute('aria-expanded', v); if (v) closeMarks(); },
@@ -423,13 +433,13 @@ async function start(world) {
     for (const m of lampMats) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     for (const s of sites) if (s.live.setHour) s.live.setHour(id);
     walker.afresh();
-    night = lit; tiles.setNight(lit); lamps();
+    night = lit; tiles.setNight(lit); wet = weather(); tiles.setWet(wet ? wet.wet : 0, wet && wet.sheen); cabin.setWet(wet ? wet.wet : 0); lamps();
     cabin.setEnv(scene.environment, scene.environmentIntensity);
     renderer.shadowMap.needsUpdate = true;
   }
 
   /** his headlamps: after dark, while he is at the wheel — a car he has left stands with its lights out (a world without a route has no car of his) */
-  function lamps() { const v = night && routes.size && walker.mode !== 'foot' ? 80 : 0; if (beams.intensity !== v) beams.intensity = v; }
+  function lamps() { const v = night && routes.size && walker.mode !== 'foot' ? (wet ? 80 * (1 - 0.4 * wet.wet) : 80) : 0; if (beams.intensity !== v) beams.intensity = v; }
   /** puts the eye where the car is (and the car where its route says) */
   function pose(dt) {
     lamps();
@@ -547,12 +557,12 @@ async function start(world) {
     if (!st.auto) { input.steer = keys.has('arrowleft') || keys.has('a') ? -1 : keys.has('arrowright') || keys.has('d') ? 1 : (keys.size ? 0 : input.steer); if (keys.has('arrowup') || keys.has('w')) input.gas = 1; else if (keys.size) input.gas = 0; if (keys.has('arrowdown') || keys.has('s') || keys.has(' ')) input.brake = 1; else if (keys.size) input.brake = 0; }
     if (running) drive.update(dt, clock, input);
     if (running && !cutting && drive.route && drive.route.open && (st.phase === 'arrived' || drive.route.length - st.s < st.v * BLACK)) outOfHere();
-    const hr = hours[hourId.v], sd = hr.dir || world.light.sun, c = Math.cos(Math.PI / 2 + st.heading), s = Math.sin(Math.PI / 2 + st.heading);
+    const hr = (wet && wet.sky) || hours[hourId.v], sd = hr.dir || world.light.sun, c = Math.cos(Math.PI / 2 + st.heading), s = Math.sin(Math.PI / 2 + st.heading);
     sunCar.set(sd[0] * c + sd[2] * s, sd[1], -sd[0] * s + sd[2] * c);                    // the sunlight's travel, seen from the car
     cabin.update(st, dt, sunCar, hr, held);
     if (walker.mode === 'foot') { walker.update(dt, clock); if (zones) zones.near(eyeWorld.x, eyeWorld.z, 300); }   // (a zone's ground is fetched when he is on foot by it: a drive past asks for none)
     pose(dt);
-    tiles.update(eyeWorld.x, eyeWorld.z, clock); if (traffic) others(dt);
+    tiles.update(eyeWorld.x, eyeWorld.z, clock); if (traffic) others(dt); if (wet || world.sparks) gleam();
     for (const sI of sites) {
       const d = Math.hypot(eyeWorld.x - sI.at[0], eyeWorld.z - sI.at[1]); sI.group.visible = d < sI.reach;
       if (sI.near) { const on = Math.hypot(eyeWorld.x - sI.near.at[0], eyeWorld.z - sI.near.at[1]) < sI.near.reach; if (on !== sI.fineOn) { sI.fineOn = on; for (const c of sI.fine) c.visible = on; renderer.shadowMap.needsUpdate = true; } }
@@ -563,6 +573,8 @@ async function start(world) {
     if (arrivedAt && clock - arrivedAt > 1.4 && !told) arrived();
     hud(false); unit.tick();
   }
+  /** after dark: what burns, as the eye has it; after rain: that it stands in the road, and the drops it lights on the car's glass */
+  function gleam() { const on = walker.mode === 'foot', f = on && walker.state(); tiles.gleam(eyeWorld.x, eyeWorld.z, on ? (f ? f.feet : 0) : st.y + 0.02, traffic ? traffic.cars : []); if (wet && !walker.mode) cabin.drops(tiles.brightest(), rig, clock); }
   function draw() {
     if (look.on && !over) { drawLook(); return; }
     if (walker.mode === 'inside') { walker.draw(); return; }
@@ -667,6 +679,8 @@ async function start(world) {
     site: id => (sites.find(s => s.id === id) || {}).live, sites: () => sites.map(s => ({ id: s.id, live: s.live })),
     /** the plan round (x, z), `span` metres across, cut at `cut` metres above the ground (0: nothing cut); over() goes back to the car */
     over: (x, z, span = 120, cut = 0) => { over = x == null ? null : { x, z, span, cut }; pose(0); },
+    /** the day's own weather, if it has one ({ wet, sheen, sky }), and what burns now: { strips, sparks, wet } (engine/world/wet.js) */
+    weather: () => wet, lit: () => tiles.lit(),
     /** the world seen from a point towards another ([x, y, z] each); from() goes back to the car */
     from: (eye, at, fov) => { free = eye ? { eye, at, fov } : null; pose(0); },
     /** for a tool that takes the world's picture its own way (places/nang-huong/data/make/outlook.mjs: with how far everything is) */

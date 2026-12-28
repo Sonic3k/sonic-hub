@@ -14,6 +14,7 @@ export default {
     { id: 'chieu', from: 16, label: 'Chiều' },
     { id: 'toi', from: 20, label: 'Tối' },
   ],
+  sun: { at: [33.9, -118.35], zone: 'America/Los_Angeles', low: 'chieu', dark: 'toi' },                        // (whose sun says which hour a moment is: engine/world/app.js)
   intro: 'Tuyến đầu tiên: từ bãi xe Extended Stay ra Mariposa, lên Lairport, sang Maple, Nash, Atwood Way, vào bãi xe của khu AT&T (năm 2015 còn là DirecTV). Dài 1,7 km trên mạng đường thật của OpenStreetMap. Xe tự lái; anh cầm lái lúc nào cũng được.',
   blurb: 'Vùng South Bay quanh El Segundo, tải dần theo từng ô 500 m khi xe chạy. Ngồi trong chiếc Camry đen 2014, xe tự lái từ Extended Stay tới khu AT&T, màn hình giữa phát danh sách nhạc lái xe của anh.',
   aria: 'Lái xe qua El Segundo, California, dựng 3D: từ khách sạn Extended Stay tới khu văn phòng AT&T.',

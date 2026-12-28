@@ -41,6 +41,15 @@ export function setupFleet(root, material, most = 260) {
       }
       near.forEach((q, k) => { q.count = Math.min(60, a[k]); show(q); }); far.forEach((q, k) => { q.count = Math.min(most, b[k]); show(q); }); lamps.count = nl; show(lamps); under.count = ns; show(under); pool.count = np; show(pool); void c;
     },
+    /** after dark: the lamps he sees of the cars round him, each(x, y, z, the road's height there, r, g, b, how broad, how far off). A car shows him the lamps of the side it turns to him; from 60 m on the two of a pair are one */
+    lights(cars, x, z, far, each) {
+      for (const v of cars) {
+        const dx = v.x - x, dz = v.z - z, d = Math.hypot(dx, dz); if (d > far || d < 2.5) continue;
+        const cs = Math.cos(v.a), sn = Math.sin(v.a), f = -(dx * cs + dz * sn) / d, front = f > 0, k = front ? f ** 3 : Math.min(1, -1.4 * f); if (k < 0.08) continue;
+        const L = LAMP[v.kind], w = front ? L.hx : L.tx, y = v.y + (front ? L.hy : L.ty), n = -(front ? L.hz : L.tz), C = front ? [0.95, 0.85, 0.66] : v.brake ? [0.95, 0.05, 0.03] : [0.5, 0.03, 0.018], px = v.x + cs * n, pz = v.z + sn * n;
+        if (d > 60) each(px, y, pz, v.y, C[0] * k, C[1] * k, C[2] * k, 1, d); else for (const s of [-1, 1]) each(px - sn * w * s, y, pz + cs * w * s, v.y, C[0] * k, C[1] * k, C[2] * k, 0.4, d);
+      }
+    },
     ZERO,
   };
 }

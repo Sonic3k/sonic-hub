@@ -1,0 +1,53 @@
+// South Bay's weather by the day (weather.json): 29/12/2022, the evening he left. What his pictures of it show, looked for in the picture the page makes:
+//   - a moment's hour is the sun's: a quarter past five is evening in December and broad day in July
+//   - on that evening the road shines: under a lamp ahead there is a column of its light in the road, a signal's colour under a signal, the road between them dark;
+//     the same spot at the same minute on a dry evening of that month has neither
+//   - the way there from Gardena is his: on the I-105 past the towers, and out at Nash Street
+//   - in the car: drops on the glass, fewer where the wipers go; the mirrors dark after dark
+//   - another day, another hour: dry again, at once; and none of it costs more than a few draw calls
+// Run from the module's folder after a build: node places/south-bay/wet-checks.mjs
+import fs from 'fs';
+import { launch, open } from '../../tools/lib.mjs';
+const results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
+const rd = f => JSON.parse(fs.readFileSync(new URL(f, import.meta.url))), DAYS = rd('./weather.json').days;
+
+ok('every day with a weather of its own says what was seen of it', DAYS.length > 0 && DAYS.every(d => /^\d{4}-\d\d-\d\d$/.test(d.when) && ['sang', 'chieu', 'toi'].includes(d.hour) && d.wet >= 0 && d.wet <= 1 && /IMG_\d+/.test(d.src) && /GUESSED/.test(d.src)));
+{ const R = rd('./world/routes/gardena-2112-att.json'), at = [], P = R.pts; for (let k = 0; k < P.length; k += 2) at.push([P[k] / 1000, P[k + 1] / 1000]);
+  // where he was at 17:19:04, :06, :08 and :14, solved on the towers' corners in IMG_7295, 7297, 7298, 7300 (imperial.json); and the telephone's own word for 17:19:49, on the way out (IMG_7305), as good as that is in a moving car
+  const off = (x, z) => Math.min(...at.map(p => Math.hypot(p[0] - x, p[1] - z))), d = [[1156, -926], [1111, -937], [1065, -941], [912, -920]].map(p => off(...p)), out = off(711, -980);
+  ok('the drive from Gardena to the garage goes the way he came that evening: past the towers on the I-105, out at Nash Street', d.every(v => v < 16) && out < 45, d.map(v => v.toFixed(0) + ' m').join(', ') + `; the way out ${out.toFixed(0)} m`); }
+
+const b = await launch();
+const { page, logs } = await open(b, { width: 800, height: 450, place: 'south-bay', query: '?at=2022-12-30T07:22&to=att', pause: false }); page.setDefaultTimeout(0);
+const S = await page.evaluate(async () => {
+  const W = window.__world, out = {}; W.hideIntro && W.hideIntro(); await W.loadAll(); W.pause(true);
+  out.open = { hour: document.querySelector('[id^=h-][aria-pressed=true]').id, when: W.when(), wet: W.lit().wet };
+  W.route('att-esa'); W.go();
+  const gl = document.getElementById('scene'), c2 = document.createElement('canvas'); c2.width = 800; c2.height = 450; const g = c2.getContext('2d', { willReadFrequently: true });
+  const shot = () => { W.draw(); g.drawImage(gl, 0, 0, 800, 450); return g.getImageData(0, 0, 800, 450).data; };
+  const stand = async s => { W.at(s); for (let k = 0; k < 160; k++) { W.step(0.05); if (k > 12 && W.settled(2)) break; await new Promise(q => setTimeout(q, 30)); } };
+  /* the road ahead from his seat without the car: how bright its brightest and its middling pixels are, and the brightest of a colour */
+  const road = d => { const L = [], C = { red: 0, green: 0 }; for (let y = 250; y < 330; y++) for (let x = 200; x < 640; x++) { const i = 4 * (y * 800 + x), R = d[i], G = d[i + 1], B = d[i + 2]; L.push(0.3 * R + 0.59 * G + 0.11 * B); if (R - Math.max(G, B) > C.red) C.red = R - Math.max(G, B); if (G - R > C.green) C.green = G - R; } L.sort((a, b) => a - b); return { mid: Math.round(L[L.length >> 1]), top: Math.round(L[Math.floor(L.length * 0.995)]), ...C }; };
+  const at = async (s, day) => { if (day) W.setWhen(day); W.setHour('toi'); await stand(s); W.setView('road'); for (let k = 0; k < 30; k++) W.step(0.05); const d = shot(), r = { ...road(d), ...W.lit(), sky: [] }; for (const [x, y] of [[300, 30], [500, 60]]) { const i = 4 * (y * 800 + x); r.sky.push(d[i], d[i + 1], d[i + 2]); } r.cost = W.cost(); return r; };
+  out.wet = await at(700); out.dry = await at(700, '2022-12-14'); out.again = await at(700, '2022-12-29');
+  W.setHour('chieu'); W.step(0.05); shot(); out.day = W.lit(); out.dayWeather = W.weather();
+  W.setHour('toi'); W.step(0.05); W.setView('cabin'); W.step(0.05); out.lit = W.lit();
+  /* the glass: the same frame with and without the drops */
+  { const cab = W.cabin(), drops = []; cab.scene.traverse(o => { if (o.name === 'drops on the glass') drops.push(o); }); out.drops = drops.length; const A = shot().slice(); drops.forEach(o => { o.visible = false; }); const B = shot().slice(); drops.forEach(o => { o.visible = true; });
+    const share = (x0, y0, x1, y1) => { let n = 0, t = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = 4 * (y * 800 + x); t++; if (A[i] + A[i + 1] + A[i + 2] - B[i] - B[i + 1] - B[i + 2] > 6) n++; } return +(n / t).toFixed(3); };
+    out.glass = { high: share(330, 4, 640, 40), swept: share(300, 150, 560, 200), below: share(300, 260, 500, 440) }; const c = W.cost(); out.cabin = c.cabin; const m = []; cab.scene.traverse(o => { if (o.isMesh && o.material && o.material.isMeshBasicMaterial && o.material.map && o.material.map.image && o.material.map.image.width === 128 && o.material.map.image.height === 64) m.push(o.material.color.r); }); out.mirror = m; }
+  return out;
+});
+ok('17:22 on 29/12/2022 opens in the evening, on a wet road', S.open.hour === 'h-toi' && S.open.when === '2022-12-29' && S.open.wet === 1, JSON.stringify(S.open));
+ok('the lights stand in the wet road: columns of the lamps’ light in it, a signal’s red or green, the road between them dark', S.wet.strips >= 12 && S.wet.top > S.wet.mid + 60 && Math.max(S.wet.red, S.wet.green) > 60 && S.wet.mid < 110, JSON.stringify({ ...S.wet, cost: undefined }));
+ok('two weeks before, at the same spot, the road is dry: no column and no colour in it, and paler', S.dry.strips === 0 && S.dry.wet === 0 && S.dry.mid > S.wet.mid + 12 && Math.max(S.dry.red, S.dry.green) < 50, JSON.stringify({ ...S.dry, cost: undefined }));
+ok('back to that day it is wet again', S.again.strips >= 12 && S.again.wet === 1);
+ok('the sky of that evening is its own: grey, paler than a clear night’s', S.wet.sky.slice(0, 3).reduce((a, v) => a + v, 0) > S.dry.sky.slice(0, 3).reduce((a, v) => a + v, 0) + 24 && Math.max(...S.wet.sky.slice(0, 3)) - Math.min(...S.wet.sky.slice(0, 3)) < 16, `${S.wet.sky.slice(0, 3)} against ${S.dry.sky.slice(0, 3)}`);
+ok('by day there is none of it', S.day.strips === 0 && S.day.sparks === 0 && S.day.wet === 0 && S.dayWeather === null, JSON.stringify(S.day));
+ok('after dark the signals and the other cars are bright points, on dry evenings too', S.dry.sparks >= 3 && S.wet.sparks >= 3, `${S.wet.sparks} and ${S.dry.sparks}`);
+ok('drops on the glass, fewer where the wipers go, none on the dashboard', S.drops === 1 && S.glass.high > 0.03 && S.glass.high > 1.5 * S.glass.swept && S.glass.below === 0, JSON.stringify(S.glass));
+ok('the mirrors are dark after dark', S.mirror.length > 0 && S.mirror.every(v => v < 0.2), String(S.mirror));
+ok('it costs a few draw calls', S.wet.cost.world.calls - S.dry.cost.world.calls <= 3 && S.wet.cost.world.calls < 460 && S.cabin.calls <= 60, `${S.wet.cost.world.calls} on the wet road, ${S.dry.cost.world.calls} on the dry; the cabin ${S.cabin.calls}`);
+{ const { page: p2 } = await open(b, { width: 400, height: 300, place: 'south-bay', query: '?at=2021-07-05T07:18&to=att', pause: true }); ok('the same clock in July is broad day', (await p2.evaluate(() => document.querySelector('[id^=h-][aria-pressed=true]').id)) === 'h-chieu'); await p2.close(); }
+ok('nothing went wrong on the page', !logs.length, logs.slice(0, 2).join(' | '));
+await b.close(); const bad = results.filter(r => !r).length; console.log(bad ? `${bad} of ${results.length} checks FAILED` : `all ${results.length} checks passed`); process.exit(bad ? 1 : 0);
