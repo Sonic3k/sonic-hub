@@ -27,7 +27,7 @@ function sheets() {
   }
   m /= S * S; const st = new Uint8Array(4 * S * S), enc = c => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
   for (let i = 0; i < S * S; i++) { const k = v[i] / m; for (let c = 0; c < 3; c++) st[4 * i + c] = Math.min(255, enc(TONE[c] * k) + 0.5); st[4 * i + 3] = 255; }
-  const tex = (d, n) => { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 16; t.needsUpdate = true; return t; };
+  const tex = (d, n, slant = 16) => { const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = slant; t.needsUpdate = true; return t; };
   const stones = tex(st, S); stones.colorSpace = THREE.SRGBColorSpace; stones.name = 'asphalt'; stones.repeat.set(4 / STONE, 4 / STONE);
 
   /* the wear: red the net of cracks, alpha the cracks poured full of tar, green smudges a hand to a stride wide, blue a slow change of tone */
@@ -47,7 +47,7 @@ function sheets() {
   const cell = n => { const t = Float32Array.from({ length: n * n }, R), w = new Float32Array(W), at = new Int32Array(W); for (let i = 0; i < W; i++) { const a = i / W * n, f = a - Math.floor(a); at[i] = Math.floor(a); w[i] = f * f * (3 - 2 * f); } return (x, y) => { const i = at[x], j = at[y], u = w[x], q = w[y], i1 = (i + 1) % n, j1 = (j + 1) % n; return (t[j * n + i] * (1 - u) + t[j * n + i1] * u) * (1 - q) + (t[j1 * n + i] * (1 - u) + t[j1 * n + i1] * u) * q; }; };
   const F = [cell(9), cell(23), cell(61)], B = [cell(4), cell(9), cell(21)], d = new Uint8Array(4 * W * W);
   for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const i = 4 * (y * W + x); d[i] = net[i]; d[i + 1] = 255 * (0.42 * F[0](x, y) + 0.36 * F[1](x, y) + 0.22 * F[2](x, y)); d[i + 2] = 255 * (0.52 * B[0](x, y) + 0.3 * B[1](x, y) + 0.18 * B[2](x, y)); d[i + 3] = tar[i]; }
-  const wear = tex(d, W); wear.name = 'asphalt’s wear';
+  const wear = tex(d, W, 4); wear.name = 'asphalt’s wear';
   return (made = { stones, wear });
 }
 
