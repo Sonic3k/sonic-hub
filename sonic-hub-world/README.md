@@ -38,6 +38,7 @@ sonic-hub-world/
     golden-cove/         the lawn on the cliff where he watched the sun go down, Rancho Palos Verdes, 28/12/2019, 16:29 to 16:50: out of doors, a page of its own
     esplanade/           the beach at Redondo Beach from the bank over it, at sundown on 28/9/2019 and on 29/10/2022: the walk, the stairs, the sand: out of doors, a page of its own
     redondo-pier/        the pier at Redondo Beach at sundown on 31/7/2021 and the sand beside it on 15/7/2022: the decks, the row of houses, the harbour's mouth: out of doors, a page of its own
+    hawthorne-344/       Hawthorne Boulevard at Carson Street, Torrance, on 30/8/2015: the stop where he waited for bus 344 at 18:32, and the next crossing at sundown, 19:13: out of doors, a page of its own
     columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
     doris-way/           Avenue H and Doris Way on Halloween, 31/10/2021, 19:56 to 20:15: the houses with their lights, pumpkins and skeletons, by night: out of doors, a page of its own
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
@@ -1456,6 +1457,20 @@ where he stood; `EVIDENCE.md` says what each rests on.
 - **Clouds**: `deck()` and `wisps()` of `places/esplanade/sky.js` take another place's data; `paint` lets it lay clouds of its own on the sheet (`scraps` in `sky.js`: a body worn away at its rim into threads).
 - **Two shapes of one beach** (`out` in `plan.js`): the ground is the model's, moved where that evening's pictures have the sand farther out. `ground`, `still`, the sheets and the walker all ask the same function.
 - **`marks`** in `standpoints.js`, as at the Esplanade.
+
+## hawthorne-344: what it rests on
+
+Fourteen pictures he took on 30/8/2015 between 18:31 and 19:16 (the camera was left on Vietnam's clock: 31/8, 08:31 to 09:16), looked at from a scratch folder and never copied here. `places/hawthorne-344/EVIDENCE.md` says what
+each part rests on, where he stood and what is guessed.
+
+- **The ground** is the height model's, the kerbs, lanes and roofs the public aerial picture's of 2022, set back to 2015 by his pictures: the crossings were two plain lines, the northern one at Carson ran aslant, a strip of bare
+  earth lay beside the walk, the mall across from the round houses was a building site.
+- **Where he stood** is solved: by the post of line 344 at Carson, an arm's length from the kerb (four pictures, within two hand's breadths of one line along the kerb), and at the south-east corner of Del Amo Circle.
+- **The sky** of each minute: colours at each height as his pictures have them (`engine/measuredsky.js`), the clouds from the west round to the north as a coarse table of brightness, the threads that stand out in them drawn stroke
+  by stroke at the bearing and height his pictures have them.
+- **The traffic moves** (`traffic.js`): cars in the lanes, held by the lights and by each other; the bus of line 344 comes up from the south, stands at its post, goes on. When and how many is guessed.
+- **What is far** (`far.js`): the hills' own colour goes over into the air's by the distance, in the colour each evening gave it.
+- `node places/hawthorne-344/checks.mjs` holds all this (the marks of his pictures within two hundredths of the picture).
 
 ## columbia-park: what it rests on
 
