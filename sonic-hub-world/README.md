@@ -1457,6 +1457,8 @@ where he stood; `EVIDENCE.md` says what each rests on.
 - **Clouds**: `deck()` and `wisps()` of `places/esplanade/sky.js` take another place's data; `paint` lets it lay clouds of its own on the sheet (`scraps` in `sky.js`: a body worn away at its rim into threads).
 - **Two shapes of one beach** (`out` in `plan.js`): the ground is the model's, moved where that evening's pictures have the sand farther out. `ground`, `still`, the sheets and the walker all ask the same function.
 - **`marks`** in `standpoints.js`, as at the Esplanade.
+- **The drive there** runs on the baked streets to the edge of the ground on Torrance Boulevard, as the Esplanade's does, and is that drive under its own name: `python3 places/south-bay/data/far_twin.py redondo-pier esplanade` wrote it from
+  the twin's files, touching no tile; the next bake makes it from the atlas and writes the same.
 
 ## hawthorne-344: what it rests on
 

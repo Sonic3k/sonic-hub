@@ -206,6 +206,16 @@
       ]
     },
     {
+      "id": "hawthorne-344", "region": "south-bay", "name": "Hawthorne Blvd & Carson St", "short": "Trạm xe buýt 344", "address": "Hawthorne Blvd & Carson St, Torrance",
+      "kind": "trạm xe buýt", "level": 3, "site": null,
+      "times": [{ "from": "2015-08-30", "to": "2015-08-30", "what": "chờ xe buýt 344 lúc chiều tối" }],
+      "src": "times: the clock of his pictures IMG_0922-0945 (30/8/2015 18:31-19:16; the camera was left on Vietnam's clock). name: the plate over the crossing. address: the same. No `at`: in 2015 he had no car, and the streets baked round it are those of 2021-2022; the place is entered by its own page (places/hawthorne-344/EVIDENCE.md)",
+      "spots": [],
+      "inside": [
+        { "scene": "hawthorne-344", "name": "Trạm xe buýt và ngã tư", "from": "2015-08-30", "to": "2015-08-30", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "doris-way", "region": "south-bay", "name": "Doris Way", "short": "Doris Way", "address": "Avenue H và Doris Way, Redondo Beach – Torrance",
       "kind": "khu phố", "level": 3, "site": null,
       "times": [{ "from": "2021-10-31", "to": "2021-10-31", "what": "đi xem nhà trang trí Halloween" }],
@@ -228,6 +238,20 @@
       "spots": [],
       "inside": [
         { "scene": "esplanade", "name": "Bờ biển", "from": "2019-09-28", "to": "2022-10-29", "door": null, "out": null }
+      ]
+    },
+    {
+      "id": "redondo-pier", "region": "south-bay", "name": "Redondo Beach Pier", "short": "Redondo Beach Pier", "address": "Redondo Beach",
+      "kind": "cầu tàu, bãi biển", "level": 3, "site": null,
+      "times": [
+        { "from": "2021-07-31", "to": "2021-07-31", "what": "ngắm mặt trời lặn từ góc cầu" },
+        { "from": "2022-07-15", "to": "2022-07-15", "what": "ra bãi cát cạnh cầu lúc chiều tối" }
+      ],
+      "src": "times: the clock of his pictures IMG_7557-7562 (31/7/2021 19:20-19:49) and of his clips IMG_0878-0881 (15/7/2022 18:15). name: the map's. place: solved from the pictures against the pier's outlines on the map (places/redondo-pier/EVIDENCE.md)",
+      "far": { "point": [33.84043, -118.39262], "from": ["anza-20606", "gardena-2112"], "note": "outside the baked South Bay, where Torrance Boulevard ends at the sea: a drive there ends in a cut to this scene. In July 2021 he lived at Anza, in July 2022 at Gardena. `point`: the corner of the north arm he watched the sun go down from; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "redondo-pier", "name": "Trên cầu và bãi cát", "from": "2021-07-31", "to": "2022-07-15", "door": null, "out": null }
       ]
     },
     {
