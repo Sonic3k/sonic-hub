@@ -33,6 +33,8 @@
   { "id": "crenshaw-157", "name": "Crenshaw Blvd và W 157th St", "ring": [[6236, 3735], [6338, 3735], [6338, 3880], [6236, 3880]], "sites": [],
     "src": "read: the places he went to there (Triple-T: atlas.json); guess: the frame — their car parks, the shops' fronts and the walks round them, out to the streets' far walks" },
   { "id": "hawthorne-154", "name": "Hawthorne Blvd và 154th St", "ring": [[3890, 3480], [4002, 3480], [4002, 3625], [3890, 3625]], "sites": [],
-    "src": "read: the places he went to there (Lawndale Plaza: atlas.json); guess: the frame — their car parks, the shops' fronts and the walks round them, out to the streets' far walks" }
+    "src": "read: the places he went to there (Lawndale Plaza: atlas.json); guess: the frame — their car parks, the shops' fronts and the walks round them, out to the streets' far walks" },
+  { "id": "columbia-park", "name": "Columbia Park, W 190th St", "ring": [[4462, 6984], [4604, 6984], [4604, 7160], [4462, 7160]], "sites": [],
+    "src": "read: the park he went to there (Columbia Park: atlas.json); guess: the frame — the south car park, the grass from it to the table he sat at, out to the street's far walk" }
  ]
 }
