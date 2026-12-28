@@ -1025,6 +1025,9 @@ class Frontage:
         is found (a drive's apron, a crossing) — laid and tested as the map's barriers (lay_line). No row: nothing."""
         rows = [q for q in SEEN.get('closes', ()) if SIDES_ON]
         for q in rows:
+            if q.get('lines'):                                                   # (w31: a hedge in many lengths, read off the aerial picture: each a line on the map; `wide`: how wide a hedge is, in tilework.js's thousands of its height)
+                for P in q['lines']: self.lay_line(tiles, [tuple(p_) for p_ in P], CLOSE_KIND[q['kind']] + 32 * CLOSE_COL.index(q.get('colour')), close_h(q) + 100.0 * round(10 * q.get('wide', 0)), G, incor, A, 'closes'); self.closed.append(SLine(P)); A['closes: lengths read off the aerial picture, m · map'] += round(SLine(P).length, 1)
+                continue
             if q.get('line') and q.get('behind'):                                # (w28: a wall, a fence or a hedge measured in a picture from the street: a line on the map; where it falls on the walk as the world has it, it stands right behind that)
                 from geom import resample
                 out_ = []
@@ -1114,7 +1117,7 @@ class Ground:
     paving where streets meet o, the paved ribbons r 0/1), decks (f, at any height — a thing under a deck is not placed
     by these builders), walks (k 3: kerb edge A, back edge B)"""
     def __init__(self, tiles):
-        roads, decks, walks, drives = [], [], [], set()
+        roads, decks, walks, drives, strips = [], [], [], set(), []
         def quads(A, B):
             out = []
             for i in range(len(A) - 1):
@@ -1134,6 +1137,12 @@ class Ground:
                     for i in range(n - 1):
                         q = quads(A[i:i + 2], B[i:i + 2])
                         if q: walks.append((q[0], SLine(A[i:i + 2]), SLine(B[i:i + 2])))
+            for k in t.get('ks', []):                                                # (w31: the strip between kerb and walk: a hedge may stand in it)
+                n = (len(k) - 1) >> 2; A, B = [], []; x = z = 0
+                for i in range(n):
+                    x += k[1 + 4 * i]; z += k[2 + 4 * i]
+                    A.append((ox + x / 100, oz + z / 100)); B.append((ox + (x + k[3 + 4 * i]) / 100, oz + (z + k[4 + 4 * i]) / 100))
+                strips.extend(quads(A, B))
             for o in t.get('o', []):
                 P = [(ox + o[1 + 2 * i] / 10, oz + o[2 + 2 * i] / 10) for i in range((len(o) - 1) >> 1)]
                 if len(P) >= 3:
@@ -1155,7 +1164,7 @@ class Ground:
                 for i in range(n - 1):
                     seg = SLine([(X[i], Z[i]), (X[i + 1], Z[i + 1])])
                     if seg.length > 0.01: decks.append(seg.buffer((wl + wr) / 2 + 0.5, cap_style=2))
-        self.roads, self.decks, self.walks, self.drives = roads, decks, walks, drives
+        self.roads, self.decks, self.walks, self.drives, self.strips = roads, decks, walks, drives, strips; self.st = STRtree(strips) if strips else None
         self.rt = STRtree(roads) if roads else None; self.dt = STRtree(decks) if decks else None; self.wt = STRtree([w[0] for w in walks]) if walks else None
     def why(self, x, z, r, walk=True):
         """why a thing of radius r may not stand at (x, z): on or within 0.45 m + r of a roadway (AASHTO's 1.5 ft from the
@@ -1187,8 +1196,10 @@ class Ground:
         for i in (self.dt.query(s) if self.dt else ()):
             if self.decks[i].intersection(s).length > tol: return 'deck'
         for i in (self.wt.query(s) if self.wt else ()):
-            g = self.walks[i][0]
-            if g.buffer(-0.05).intersection(s).length > tol: return 'walk'
+            h = self.walks[i][0].buffer(-0.05).intersection(s)
+            if h.length > tol and self.st is not None:
+                for k in self.st.query(h): h = h.difference(self.strips[k].buffer(0.02))
+            if h.length > tol: return 'walk'
         return None
     def walk_near(self, x, z, m):
         """the walk nearest (x, z) within m: its kerb's nearest point, the back edge's point across from it, its direction"""

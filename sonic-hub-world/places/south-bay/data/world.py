@@ -253,7 +253,7 @@ class World:
             if len(P) < 2 or tg.get('highway') not in ROAD or tg.get('oneway') in ('yes', '1', 'true', '-1') or self.esa(nd) or by_hand(tg, [q for _, q in P]): A['left: one-way, or known by hand'] += 1; continue
             if wd: READ_W[w] = wd; A['widths'] += 1
             if len(KERBS_READ[w]) > 3: READ_C[w] = tuple(KERBS_READ[w][3])
-            draw.append((P, off, deaf))
+            draw.append((P, off, 0.0 if w in WAYS_SEEN else deaf))
         for w, (kb, off, ln, cr) in ROADWAYS_READ.items():                              # (w28: a divided street's roadway)
             tg, nd = self.ways.get(w, ({}, [])); P = [(n, self.xz[n]) for n in nd if n in self.xz]
             if len(P) < 2 or tg.get('highway') not in ROAD or tg.get('oneway') not in ('yes', '1', 'true') or self.esa(nd) or by_hand(tg, [q for _, q in P]): A['roadways left: known by hand'] += 1; continue
@@ -473,14 +473,20 @@ def build(W, bounds):
             if not isinstance(k_, tuple): continue
             LAID.update(ST.lines_along([(wid, c, L_, *READ_1[way0(wid)], *LAID[wid], base[1], base[3]) for wid, c, L_, w_, base, F in v if wid in LAID]))
         for wid, (tg, nd) in sorted(W.ways.items()):                                 # (28/12: the few whose lanes were measured one by one, kerbs_seen.json)
-            v = ROADWAYS_SEEN.get(way0(wid), {}).get('lanes')
+            v = ROADWAYS_SEEN.get(way0(wid), {}).get('lanes'); q = ROADWAYS_SEEN.get(way0(wid), {})
+            if q.get('prof') and way0(wid) in READ_1: LAID[wid] = (ST.strips_of(q['prof'], tg, q.get('turns')), list(v), tuple(q.get('line') or (False, q['prof'][-1] == 'p'))); continue
             if v and wid in LAID: prof = ST.lanes_of(tg, len(v), True); LAID[wid] = (prof, list(v), (False, False)) if len(prof) == len(v) else LAID[wid]
+        for wid, (tg, nd) in sorted(W.ways.items()):                                 # (w31: and the two-way ones: every strip as it was seen)
+            v = WAYS_SEEN.get(way0(wid))
+            if v and way0(wid) in READ_W: LAID[wid] = (ST.strips_of(v['prof'], tg, v.get('turns')), list(v['w']), tuple(v.get('line') or (v['prof'][0] == 'q', v['prof'][-1] == 'p')))
         KERB_CARS.clear()                                                            # (and how full its kerbs are: the cars counted along each, its own where 120 m of it were looked at, else the street's within 400 m)
         for v in alike.values():
             for wid, c, *_ in v:
                 own = READ_C.get(way0(wid)); by_ = [READ_C[way0(w2)] for w2, c2, *_ in v if way0(w2) in READ_C and math.hypot(c2[0] - c[0], c2[1] - c[1]) < 400.0]; m_ = sum(q[0] for q in by_)
                 if own and own[0] >= 120: KERB_CARS[wid] = tuple(min(55, round(9.0 * 100 * own[k] / own[0])) for k in (1, 2))
                 elif m_ >= 120: KERB_CARS[wid] = (min(55, round(9.0 * 100 * sum(q[1] + q[2] for q in by_) / 2 / m_)),) * 2
+        for wid in LAID:
+            if (WAYS_SEEN.get(way0(wid)) or {}).get('cars') is not None: KERB_CARS[wid] = tuple(WAYS_SEEN[way0(wid)]['cars'])
         for wid, (tg, nd) in sorted(W.ways.items()):
             hw = tg.get('highway')
             if hw not in ROAD and hw != 'service': continue
@@ -547,6 +553,7 @@ def build(W, bounds):
             if wk and wk[1] is None and fit and lws_: roads[-1]['lws'] = lws_; roads[-1]['edged'] = mk_
             if ow and way0(wid) in READ_1 and not esa and not kw:                     # (w28: a divided street's roadway as its kerbs and its lines were read: laid by streets.py layout, as a seen pair is)
                 hl_, hr_ = READ_1[way0(wid)]; roads[-1]['read1'] = dict(l=hl_, r=hr_, fit=LAID.get(wid))
+                if ROADWAYS_SEEN.get(way0(wid), {}).get('painted'): roads[-1]['painted'] = True   # (w31: paint between it and the roadway beside it, no kerb)
             if sp:
                 q_ = sp['q']; roads[-1]['seen_pair'] = dict(id=q_['id'], K=q_['kerb_to_kerb'], taper=q_['lay'].get('taper_m'), prof=sprof, w=rw['w'], lanes=sum(1 for c in rw['lanes'] if c != 'K'),
                                                             lws=list(rw['widths']) if rw.get('widths') and len(rw['widths']) == len(sprof) else None)
@@ -3854,6 +3861,9 @@ CUTS = {'Emerald Street': [(3213.0, 9017.0), (3312.0, 9017.0), (3415.0, 9017.0)]
 # the tiles' own strip stays inside it.
 ROADWAYS_SEEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json')))['roadways']
 KERBS_READ, ROADWAYS_READ = (lambda q: (q['ways'], q.get('roadways', {})))(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_read.json')))) if os.environ.get('KERBS_READ', '1') == '1' and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_read.json')) else ({}, {})   # (w25) World.read_lines
+WAYS_SEEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('ways', {}) if KERBS_READ else {}   # (w31) two-way streets measured one by one on the aerial picture: their strips from the left kerb to the right one, how wide each is, where their middle runs
+ST.ISLAND_ROWS[:] = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('islands', []) if KERBS_READ else []   # (w31: what an island between two roadways is paved with where it was seen)
+for w_, v_ in WAYS_SEEN.items(): KERBS_READ[w_] = [round(sum(v_['w']), 2), v_['off'], [], (KERBS_READ.get(w_) or [])[3] if len(KERBS_READ.get(w_) or []) > 3 else [0, 0, 0]]
 LINES_A = collections.Counter()
 KERB_CARS = {}                                                                     # way → how many of a hundred places along its left kerb, its right one, have a car (make_roads)
 LAID = {}                                                                          # way → (its strips, their widths on the lines read on it, or None): make_roads
@@ -3952,7 +3962,8 @@ ANZA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '
 CARPORTS = {f['way']: f['x'] - (f['depth'] + 0.4 if f['kind'] == 'carport' else 0.5) for f in ANZA['faces'] if f.get('way')}
 # The planted islands in Maple's middle lane between Lairport and Nash (the satellite picture, 26/11/2026; x to about a
 # metre): each from one end to the other. The one at x 383–397 is the refuge of the crosswalk in mid-block.
-ISLANDS = {'East Maple Avenue': [((x0, -441.6), (x1, -441.6)) for x0, x1 in ((160.0, 197.6), (255.2, 268.6), (314.7, 348.5), (383.2, 391.2), (395.4, 397.6), (497.3, 538.2), (604.4, 640.1))]}
+ISLANDS = {'East Maple Avenue': [((x0, -441.6), (x1, -441.6)) for x0, x1 in ((160.0, 197.6), (255.2, 268.6), (314.7, 348.5), (383.2, 391.2), (395.4, 397.6), (497.3, 538.2), (604.4, 640.1))],
+           'West 190th Street': [((2606.0, 7147.5), (2720.5, 7146.8), 'paved')]}   # (w31: a bare kerbed island down the middle of its west arm at Anza Avenue: aerial 2022)
 # Crosswalks that the map does not have (the satellite picture): [(one end, the other end)], across the street from kerb
 # to kerb. Maple's, in mid-block, between the two parts of its refuge island.
 CROSSWALKS = [((393.3, -455.0), (393.3, -428.0))]

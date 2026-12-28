@@ -46,6 +46,7 @@ export function makeBuilder() {
   const STRIP_GROUND = { 14: [hex('#6f8a4a'), hex('#7d8f52'), 0.5], 13: [hex('#bcb8ae'), hex('#b3afa5'), 0.5], 9: [hex('#6b7446'), hex('#a39a66'), 0.5], 10: [hex('#8a7356'), hex('#9c8462'), 0.5], 11: [hex('#9a4f3c'), hex('#874535'), 0.5], 12: [hex('#8c8a5c'), hex('#a39b6a'), 0.5] };
   const KERB_RED = hex('#a8352b'), KERB_RED_C = [1.05, 0.33, 0.27];                    // (round 9, sides) a kerb painted red: flat paint on its top; its face, the concrete's texture multiplied
   const BANKC = [hex('#6f6a45'), hex('#786c48'), hex('#66693f')], SHRUB = [hex('#5d683a'), hex('#4d6136'), hex('#68704c'), hex('#6b6844'), hex('#717042')], DRYBANK = hex('#c6c2b8');   // (w28) a cut's planted bank: the ground under its shrubs, and them (olive, brown and dark green mixed, as the aerial picture of the I-105's ramps has them; shades GUESSED) · a fill's bare one: this times the shade it is given
+  const BRICKS = hex('#a08b76');                                                         // (w31) the tan bricks on the strip between Anza Avenue and the streets beside it, seen from the street
   const MULCH = hex('#5a4030');                                                          // bark mulch: a median's bed under its trees
   /* figures painted on the road, in metres: u along the travel they are read from, v to its right. Each a list of
      outlines turning the way a strip's corners do (left start, left end, right end, right start). */
@@ -378,13 +379,13 @@ export function makeBuilder() {
     /* what of a walk, a kerb, an apron or a median lay on a roadway and was cut from it (streets.py: the roadway comes
        first): [kind, how many runs of kerb, (first edge, how many edges) for each, then the outline in centimetres — its
        first point and the steps to the others — turning the positive way]. Kinds as the strips': 3 a walk, 5 an apron,
-       6 a paved median, 7 a planted one's kerb (its bed: 17), 8 a mulched one's (its bed: 18). Edge i runs from point i
+       6 a paved median (16: tan bricks inside its kerb), 7 a planted one's kerb (its bed: 17), 8 a mulched one's (its bed: 18). Edge i runs from point i
        to the next; a run of kerb has the gutter before it, in the road. A walk and a median stand on walls all round. */
     for (const w of t.w || []) {
       const kind = w[0], nr = w[1], at0 = 2 + 2 * nr, n = (w.length - at0) >> 1; if (n < 3) continue;
       const P = [], fl = [0];
       for (let i = 0, x = 0, z = 0; i < n; i++) { x += w[at0 + 2 * i]; z += w[at0 + 2 * i + 1]; P.push([x / 100, z / 100]); fl.push(x / 10, z / 10); }
-      if (kind === 17 || kind === 18) { poly(flat, Y.median + 0.004, kind === 18 ? MULCH : LAWN, fl, 1, ox, oz, 1); continue; }
+      if (kind === 16 || kind === 17 || kind === 18) { poly(flat, Y.median + 0.004, kind === 16 ? BRICKS : kind === 18 ? MULCH : LAWN, fl, 1, ox, oz, 1); continue; }
       const y = kind === 3 ? Y.walk : kind === 5 ? Y.apron : Y.median;
       poly(conc, y, kind === 5 ? CONC.apron : CONC.walk, fl, 1, ox, oz, 1.5);
       if (kind !== 5) for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; conc.wall(b[0], b[1], a[0], a[1], Y.kerbFoot, y, CONC.walk, 0, 1, 0, 0.1); }   // (facing out: the outline turns the positive way)
@@ -1331,7 +1332,7 @@ export function makeBuilder() {
     };
     /** 0 over no way · 1 a drive · 2 a street, a walk, an apron */
     const overWay = (x, z) => { let on = 0; for (const w of NEAR) { if (x < w[0] || z < w[1] || x > w[2] || z > w[3]) continue; const P = w[4]; let c = false; for (let i = 0, n = P.length, j = n - 2; i < n; j = i, i += 2) if ((P[i + 1] > z) !== (P[j + 1] > z) && x < P[i] + (z - P[i + 1]) / (P[j + 1] - P[i + 1]) * (P[j] - P[i])) c = !c; if (c) { if (w[5]) return 2; on = 1; } } return on; };
-    const fencePiece = (k, ax, az, ca, sa, L, y0, y1, gate) => { const e = FENCE_EXT[k] ?? 0; solidBox(gate ? 12 : 1, ax + ca * L / 2, az + sa * L / 2, ca, sa, L / 2 + e, FENCE_HW[k] ?? 0.03, 0, y0, y1); };
+    const fencePiece = (k, ax, az, ca, sa, L, y0, y1, gate, wide) => { const e = FENCE_EXT[k] ?? 0; solidBox(gate ? 12 : 1, ax + ca * L / 2, az + sa * L / 2, ca, sa, L / 2 + e, wide || (FENCE_HW[k] ?? 0.03), 0, y0, y1); };
     /** the pieces as they are laid: [a line of the tile's `bl`, which of its pieces are gates] */
     const laid = () => {
       if (!zone) return (t.bl || []).map(w => [w, null]);
@@ -1387,14 +1388,14 @@ export function makeBuilder() {
     };
     KIND = 0;                                                                       // (its boxes are drawn as they were; what stops him is the piece, once)
     for (const [w, shut] of laid()) {
-      const k = w[0] & 15, near = w[0] & 16, ci = (w[0] >> 5) & 31, y0 = (w[0] >> 10) / 10, hgt = (w[1] % 1000) / 10, bci = Math.floor(w[1] / 1000) - 1, n = (w.length - 2) >> 1; if (n < 2) continue;   // (run 8: the thousands of w[1] — a low wall of that colour under a raised fence)
+      const k = w[0] & 15, near = w[0] & 16, ci = (w[0] >> 5) & 31, y0 = (w[0] >> 10) / 10, hgt = (w[1] % 1000) / 10, wide = k === 4 && !y0 ? Math.floor(w[1] / 1000) / 20 : 0, bci = wide ? -1 : Math.floor(w[1] / 1000) - 1, n = (w.length - 2) >> 1; if (n < 2) continue;   // (run 8: the thousands of w[1] — a low wall of that colour under a raised fence; w31: of a hedge on the ground its width, dm)
       const Q = line(w, 2), hb = hash(w[2], w[3], 13), CC = CLOSE_COL[ci] || null;
       if (bci >= 0 && y0 > 0) for (let i = 0; i + 1 < n; i++) { const ax = Q[2 * i], az = Q[2 * i + 1], bx = Q[2 * i + 2], bz = Q[2 * i + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue; conc.box((ax + bx) / 2, (az + bz) / 2, Math.atan2(bz - az, bx - ax), L / 2 + 0.08, 0.12, 0, y0, CLOSE_COL[bci] || BLOCK); }
-      const LEAVES = (k === 4 || k === 5) && (near || ci); if (LEAVES) leafy(Q, n, y0, hgt, k === 4 ? 0.45 : 0.2, CC || (k === 4 ? HEDGE : IVY), ci === 11, hb);
+      const LEAVES = (k === 4 || k === 5) && (near || ci); if (LEAVES) leafy(Q, n, y0, hgt, k === 4 ? wide || 0.45 : 0.2, CC || (k === 4 ? HEDGE : IVY), ci === 11, hb);
       for (let i = 0; i + 1 < n; i++) {
         const ax = Q[2 * i], az = Q[2 * i + 1], bx = Q[2 * i + 2], bz = Q[2 * i + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
         const cx = (ax + bx) / 2, cz = (az + bz) / 2, a = Math.atan2(bz - az, bx - ax), ca = Math.cos(a), sa = Math.sin(a);
-        if (zone) { fencePiece(k, ax, az, ca, sa, L, bci >= 0 ? 0 : y0, y0 + hgt, shut.has(i)); if (bci >= 0 && y0 > 0) solidBox(1, cx, cz, ca, sa, L / 2 + 0.08, 0.12, 0, 0, y0); }   // (and the low wall it stands on, as thick as it is drawn)
+        if (zone) { fencePiece(k, ax, az, ca, sa, L, bci >= 0 ? 0 : y0, y0 + hgt, shut.has(i), wide); if (bci >= 0 && y0 > 0) solidBox(1, cx, cz, ca, sa, L / 2 + 0.08, 0.12, 0, 0, y0); }   // (and the low wall it stands on, as thick as it is drawn)
         const bar = (s0, s1, y0, y1, col) => quadV([ax + ca * s0, y0, az + sa * s0], [ax + ca * s1, y0, az + sa * s1], [ax + ca * s1, y1, az + sa * s1], [ax + ca * s0, y1, az + sa * s0], -sa, 0, ca, col);
         if (k === 0) { conc.box(cx, cz, a, L / 2 + 0.1, 0.1, y0, y0 + hgt, CC || BLOCK); conc.box(cx, cz, a, L / 2 + 0.1, 0.13, y0 + hgt, y0 + hgt + 0.08, CC ? CC.map(v => v * 1.08) : BLOCKCAP); }
         else if (k === 7 || k === 8) { const C7 = CC || BLOCK; (k === 7 ? flat : conc).box(cx, cz, a, L / 2 + 0.08, k === 7 ? 0.1 : 0.14, y0, y0 + hgt, C7); if (k === 7) flat.box(cx, cz, a, L / 2 + 0.08, 0.14, y0 + hgt, y0 + hgt + 0.07, C7.map(v => Math.min(1, v * 1.1))); else if (near) for (let y = 0.2; y < hgt - 0.05; y += 0.2) for (const sd of [-1, 1]) { const ox_ = -sa * 0.142 * sd, oz_ = ca * 0.142 * sd; quadV([ax + ox_, y0 + y, az + oz_], [bx + ox_, y0 + y, bz + oz_], [bx + ox_, y0 + y + 0.012, bz + oz_], [ax + ox_, y0 + y + 0.012, az + oz_], 0, 0, 1, C7.map(v => v * 0.72)); } }   // (8: a split-face block's courses near a route)
@@ -1413,7 +1414,7 @@ export function makeBuilder() {
           bar(-0.03, 0.03, y0, y0 + hgt, col); bar(0, L, y0 + hgt - 0.04, y0 + hgt, col); for (const f of [0.2, 0.4, 0.6, 0.8]) bar(0, L, y0 + hgt * f, y0 + hgt * f + 0.012, col);
         }
         else if (LEAVES) continue;                                                      // (w28: drawn above, the whole run at once)
-        else if (k === 4 || k === 5) flat.box(cx, cz, a, L / 2 + 0.15, k === 4 ? 0.45 : 0.22, y0, y0 + hgt, (CC || (k === 4 ? HEDGE : IVY)).map(v => v * (0.92 + ((hb + i) % 7) / 50)));
+        else if (k === 4 || k === 5) flat.box(cx, cz, a, L / 2 + 0.15, k === 4 ? wide || 0.45 : 0.22, y0, y0 + hgt, (CC || (k === 4 ? HEDGE : IVY)).map(v => v * (0.92 + ((hb + i) % 7) / 50)));
         else if (k === 3) flat.box(cx, cz, a, L / 2, 0.03, y0, y0 + hgt, CC || BOARDS);
         else {                                                                        // posts and rails; near a route its pickets (or a chain link's wires) too
           const col = CC || (k === 1 ? CHAIN : k === 6 ? PICKET : RAIL);
@@ -1714,16 +1715,19 @@ export function makeBuilder() {
       if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (p.length > 5 ? p[5] : (hh >>> 16) % 6) + 16 * Math.min(15, Math.max(0, p[3] | 0))); }   // (run 4: p[5] a row's own tint — 6 a dark glossy crown, 7 a dark one)   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum … 8: engine/plants.js TREE_KINDS)
       else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5, Math.max(0, p[3] | 0)); }   // (run 4: p[3] the palm's kind — 0 a fan palm, 1 a queen palm)
       else if (p[0] === 2) {                                                          // a street light: a pole, an arm over the road, the lamp's box
-        const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a), kd = (p[4] | 0) % 4, cloth = (p[4] | 0) >> 2;   // (w28: which lamp it is, data/lamps.json: 0 one arm, 1 two arms in a median, 2 a post with two globes on a walk; + 4 a banner on it, teal, + 8 orange)
+        const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a), kd = (p[4] | 0) % 4, cloth = (p[4] | 0) >> 2;   // (w28: which lamp it is, data/lamps.json: 0 one arm, 1 two arms in a median, 2 a post with two globes on a walk, 3 (w31) two arms, a long one and lower down a short one; + 4 a banner on it, teal, + 8 orange)
         const banner = (o, w, y0, y1) => { if (cloth) for (const e of [0.012, -0.012]) { const bx = x - uz * e, bz = z + ux * e, q = e > 0 ? [o, o + w] : [o + w, o]; flatW(bx + ux * q[0], bz + uz * q[0], bx + ux * q[1], bz + uz * q[1], y0, y1, CLOTH[cloth - 1]); } };
         if (kd === 2) {
           metal.box(x, z, a, 0.19, 0.19, 0, 0.62, METAL.globe); metal.box(x, z, a, 0.13, 0.13, 0.62, 0.9, METAL.globe); metal.box(x, z, a, 0.075, 0.075, 0.9, 4.95, METAL.globe); metal.box(x, z, a, 0.56, 0.05, 4.82, 4.95, METAL.globe); metal.box(x, z, a, 0.11, 0.11, 4.6, 4.82, METAL.globe);
           for (const e of [0.48, -0.48]) { const gx = x + ux * e, gz = z + uz * e; metal.box(gx, gz, a, 0.09, 0.09, 4.95, 5.08, METAL.globe); for (const [r_, y0, y1] of [[0.15, 5.08, 5.2], [0.2, 5.2, 5.5], [0.14, 5.5, 5.64], [0.05, 5.64, 5.78]]) { metal.box(gx, gz, a, r_, r_ * 0.62, y0, y1, METAL.glass); metal.box(gx, gz, a + Math.PI / 2, r_, r_ * 0.62, y0, y1, METAL.glass); } lamps.push(gx, 5.35, gz); }
           banner(0.1, 0.5, 3.0, 4.2);
         } else {
-          const H = kd ? 10.4 : 9.0;
-          metal.box(x, z, a, 0.08, 0.08, 0, H, METAL.light);
-          for (const sg of kd ? [1, -1] : [1]) { const vx = ux * sg, vz = uz * sg; metal.box(x + vx * 1.25, z + vz * 1.25, a, 1.25, 0.05, H - 0.14, H - 0.04, METAL.light); metal.box(x + vx * 2.45, z + vz * 2.45, a, 0.38, 0.17, H - 0.18, H - 0.02, METAL.light); lamps.push(x + vx * 2.45, H - 0.2, z + vz * 2.45); }
+          const H = kd === 1 ? 10.4 : 9.0;
+          if (kd === 3) {                                                              // (w31, on the strip between a main street and the one beside it: a stout pole, a long arm over the main street and lower down a short one the other way)
+            metal.box(x, z, a, 0.13, 0.13, 0, 4.4, METAL.light); metal.box(x, z, a, 0.1, 0.1, 4.4, 8.7, METAL.light); metal.box(x, z, a, 0.24, 0.24, 0, 0.12, METAL.light);
+            for (const [sg, y, l] of [[1, 8.9, 1.05], [-1, 7.4, 0.8]]) { const vx = ux * sg, vz = uz * sg; metal.box(x + vx * (l + 0.05), z + vz * (l + 0.05), a, l, 0.05, y - 0.2, y - 0.1, METAL.light); metal.box(x + vx * (2 * l + 0.3), z + vz * (2 * l + 0.3), a, 0.36, 0.16, y - 0.18, y, METAL.light); lamps.push(x + vx * (2 * l + 0.3), y - 0.2, z + vz * (2 * l + 0.3)); }
+          } else metal.box(x, z, a, 0.08, 0.08, 0, H, METAL.light);
+          for (const sg of kd === 3 ? [] : kd ? [1, -1] : [1]) { const vx = ux * sg, vz = uz * sg; metal.box(x + vx * 1.25, z + vz * 1.25, a, 1.25, 0.05, H - 0.14, H - 0.04, METAL.light); metal.box(x + vx * 2.45, z + vz * 2.45, a, 0.38, 0.17, H - 0.18, H - 0.02, METAL.light); lamps.push(x + vx * 2.45, H - 0.2, z + vz * 2.45); }
           banner(0.12, 0.62, 5.0, 6.7);
         }
       } else if (p[0] === 3) {                                                        // a street light on a wooden utility pole (the pole is frontage's): its arm and lamp only, some 8 m up

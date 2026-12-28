@@ -1,591 +1,251 @@
 {
-"note": "Roadways of divided streets whose kerbs kerbs.py read wrong, measured by eye on 28/12/2026 on each one's own straightened strip of the aerial picture (NAIP 2022, U.S. Geological Survey, public domain; good to some 0.3 m): the way → its left kerb (l) and its right one (r), metres to the right of the line it is drawn on (kerbs_read.json); a side not given stands as it was read. The outer kerb: where the asphalt ends, and the gutter's 0.45 m. kerbs.py lays them over what it read (beds); new: a roadway it had not read at all, with the white lines seen on it (lines: metres right of its line). shift: its line moved to the right by so much at its start and at its end, before the kerbs are laid. lanes: how wide each of its lanes is, from the left, where they are not alike.",
-"roadways": {
-"403678696": {
-"r": 10.35,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"403678702": {
-"l": -8.9,
-"r": 13.65,
-"why": "read 3.4 m aside"
-},
-"403678693": {
-"l": -9.5,
-"r": 13.25,
-"why": "read 3 m aside, its right lane left out"
-},
-"403678700": {
-"r": 8.05
-},
-"403688435": {
-"r": 5.85,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"403688442": {
-"r": 11.2,
-"why": "two lanes to turn left, two on, and by the kerb, beyond a painted island, one to turn right (Street View)",
-"lanes": [
-3.15,
-3.3,
-3.1,
-3.65,
-8.36
-]
-},
-"1205578055": {
-"l": -4.8,
-"why": "the median lay in it"
-},
-"403823169": {
-"r": 7.05
-},
-"398225190": {
-"r": 8.3
-},
-"403678698": {
-"l": -10.7
-},
-"403678705": {
-"l": -5.7
-},
-"403678685": {
-"r": 5.9
-},
-"403678695": {
-"r": 6.2
-},
-"403688403": {
-"l": -11.6
-},
-"403672756": {
-"l": -11.0
-},
-"403672743": {
-"r": 8.85
-},
-"403672725": {
-"r": 5.85,
-"why": "the walk was read with it"
-},
-"1036234128": {
-"r": 5.35,
-"why": "the walk was read with it"
-},
-"403672728": {
-"r": 5.55,
-"why": "the walk was read with it"
-},
-"549606673": {
-"l": -4.6,
-"why": "an island lay in it"
-},
-"398219873": {
-"l": -5.6,
-"r": 8.2
-},
-"398219874": {
-"r": 4.65,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"398219865": {
-"r": 5.35,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"398263754": {
-"r": 7.55
-},
-"398222535": {
-"r": 5.25,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"398222501": {
-"l": -7.8,
-"r": 5.2,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"400032458": {
-"r": 6.25,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"398222500": {
-"l": -6.7,
-"r": 6.25,
-"why": "the lane to turn right lies within the kerb's own line; a median of concrete lay in it"
-},
-"400046016": {
-"l": -9.2,
-"r": 4.3,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"308509260": {
-"r": 5.9
-},
-"379877729": {
-"r": 4.15
-},
-"1127641290": {
-"r": 6.45,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"404032711": {
-"l": -9.7,
-"r": 5.9,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"398032833": {
-"r": 7.25
-},
-"308486760": {
-"l": -3.1,
-"r": 7.0,
-"why": "half of it left out"
-},
-"1098139286": {
-"l": -3.2,
-"r": 6.5,
-"why": "half of it left out"
-},
-"1098139282": {
-"l": -4.0,
-"r": 6.9
-},
-"398244667": {
-"r": 6.5
-},
-"398032834": {
-"r": 7.7
-},
-"403834102": {
-"l": -7.2
-},
-"403834103": {
-"l": -3.4,
-"r": 6.9
-},
-"398235828": {
-"r": 6.5
-},
-"398235829": {
-"r": 6.0,
-"why": "the lane to turn right lies within the kerb's own line"
-},
-"1205580714": {
-"r": 5.1
-},
-"398216062": {
-"l": -9.3,
-"r": 7.9
-},
-"398219907": {
-"l": -8.5,
-"r": 5.15,
-"why": "read 1.7 m aside"
-},
-"379734073": {
-"l": -8.0,
-"r": 4.2,
-"why": "its lane to turn left left out"
-},
-"398219909": {
-"r": 5.5
-},
-"398233678": {
-"r": 6.6
-},
-"166319289": {
-"l": -4.0
-},
-"398219899": {
-"l": -4.7
-},
-"398260926": {
-"r": 5.3
-},
-"398219911": {
-"r": 4.2
-},
-"398755166": {
-"l": -9.6,
-"why": "a median of red paving, 2 m wide, lay in it"
-},
-"398734864": {
-"r": 10.6,
-"why": "its right lane left out"
-},
-"398734867": {
-"r": 7.95
-},
-"398734863": {
-"l": -4.3
-},
-"398734861": {
-"r": 7.6
-},
-"398545667": {
-"l": -4.95,
-"r": 5.7,
-"why": "a median of brick lay in it"
-},
-"398545669": {
-"l": -10.8,
-"r": 7.5
-},
-"398545659": {
-"l": -4.3,
-"why": "a median of brick lay in it",
-"r": 5.2
-},
-"379370067": {
-"r": 3.8,
-"why": "the walk was read with it"
-},
-"379521533": {
-"l": -5.25
-},
-"398545672": {
-"l": -5.65,
-"why": "a median of brick lay in it"
-},
-"379521531": {
-"l": -4.4,
-"why": "a median of brick lay in it"
-},
-"398802427": {
-"r": 5.6
-},
-"1426200959": {
-"l": -2.6,
-"r": 5.0,
-"why": "an island lay in it"
-},
-"308526943": {
-"l": -4.9,
-"r": 3.0
-},
-"383955785": {
-"l": -4.9,
-"r": 7.2,
-"new": true,
-"lines": [
--1.9,
-1.2,
-4.3
-],
-"why": "not read before"
-},
-"1102183380": {
-"r": 5.9,
-"why": "cars stand along the kerb"
-},
-"47244816": {
-"r": 3.3,
-"why": "a wall's shadow over the kerb"
-},
-"1411719104": {
-"l": -5.4,
-"r": 4.8,
-"why": "its right lane of another asphalt"
-},
-"1419901603": {
-"l": -0.35,
-"r": 8.45
-},
-"398235817": {
-"r": 6.9,
-"why": "cars stand along the kerb"
-},
-"398238219": {
-"r": 7.0,
-"why": "cars stand along the kerb"
-},
-"379931464": {
-"r": 6.6,
-"why": "cars stand along the kerb"
-},
-"398263745": {
-"r": 8.15,
-"why": "cars stand along the kerb"
-},
-"400023772": {
-"r": 8.0,
-"why": "cars stand along the kerb"
-},
-"398235825": {
-"r": 8.05
-},
-"398235826": {
-"r": 7.15
-},
-"403672746": {
-"r": 9.4
-},
-"403678690": {
-"r": 9.0,
-"why": "the right lane runs on, part of it concrete"
-},
-"403678687": {
-"r": 9.25
-},
-"379742921": {
-"r": 8.9
-},
-"403672759": {
-"r": 5.65
-},
-"379509247": {
-"r": 5.35
-},
-"241287258": {
-"r": 5.6
-},
-"379745809": {
-"r": 5.05
-},
-"403672717": {
-"l": -13.25,
-"r": 7.65
-},
-"403672716": {
-"l": -12.2,
-"r": 11.5
-},
-"403676417": {
-"l": -13.1
-},
-"1326143625": {
-"l": -4.1,
-"r": 4.95
-},
-"379735448": {
-"l": -5.4,
-"r": 4.6
-},
-"379747010": {
-"r": 6.1
-},
-"379772480": {
-"l": -5.3,
-"r": 4.3
-},
-"398222502": {
-"r": 4.65
-},
-"398222505": {
-"r": 4.95
-},
-"643682589": {
-"r": 4.7
-},
-"1426893642": {
-"l": -2.9,
-"r": 6.55
-},
-"379718122": {
-"l": -10.35,
-"r": 7.5
-},
-"1343687159": {
-"r": 8.45
-},
-"398027476": {
-"l": -10.3,
-"r": 8.0
-},
-"379715766": {
-"r": 4.7
-},
-"398216063": {
-"r": 7.3
-},
-"398219906": {
-"r": 3.9
-},
-"398219908": {
-"r": 4.3
-},
-"403829828": {
-"r": 8.3
-},
-"1098139283": {
-"l": -3.6,
-"r": 6.9
-},
-"346655705": {
-"l": -3.3,
-"r": 6.6
-},
-"398032832": {
-"l": -8.2
-},
-"398032838": {
-"l": -4.8,
-"r": 4.8,
-"shift": [
--4.85,
--0.3
-],
-"why": "its line runs slantwise to its kerbs"
-},
-"607179408": {
-"l": -2.9,
-"r": 5.0
-},
-"379716510": {
-"r": 4.4
-},
-"403674752": {
-"l": -11.55,
-"r": 6.9
-},
-"398023689": {
-"r": 6.1
-},
-"159926163": {
-"r": 6.5
-},
-"379554288": {
-"r": 6.35
-},
-"379554290": {
-"l": -8.0,
-"r": 3.25
-},
-"398263736": {
-"l": -6.2,
-"r": 4.3
-},
-"398263738": {
-"r": 3.4
-},
-"398263741": {
-"r": 7.2
-},
-"400023745": {
-"r": 7.9
-},
-"400023768": {
-"l": -7.0,
-"r": 6.7
-},
-"75206063": {
-"l": -6.5,
-"r": 4.8
-},
-"112932682": {
-"l": -6.05,
-"r": 6.9
-},
-"159591754": {
-"l": -10.9,
-"r": 9.7
-},
-"398185779": {
-"l": -7.6,
-"r": 8.5
-},
-"403704184": {
-"l": -7.3,
-"r": 4.75
-},
-"398755167": {
-"l": -8.15
-},
-"1585151377": {
-"r": 5.5
-},
-"403672733": {
-"r": 5.95
-},
-"1411097364": {
-"r": 8.3
-},
-"398219881": {
-"r": 8.3
-},
-"398545646": {
-"l": -13.8,
-"r": 4.8
-},
-"397501314": {
-"r": 7.2
-},
-"398033552": {
-"l": -10.8,
-"r": 6.6,
-"why": "trees over the kerb: by its five lanes"
-},
-"403672738": {
-"r": 6.6
-},
-"398422883": {
-"r": 7.4
-},
-"398734870": {
-"r": 6.6
-},
-"398188882": {
-"r": 6.6
-},
-"398811848": {
-"r": 10.7
-},
-"398189568": {
-"l": -13.6,
-"r": 8.1
-},
-"397547563": {
-"l": -14.7,
-"r": 7.75
-},
-"1192110362": {
-"l": -3.4,
-"r": 7.1
-},
-"403688440": {
-"l": -5.5,
-"r": 5.2
-},
-"379878138": {
-"l": -5.1
-},
-"1127641302": {
-"l": -5.3
-},
-"397512125": {
-"r": 5.9
-},
-"398222513": {
-"r": 4.95
-},
-"398222499": {
-"r": 5.15
-},
-"398222532": {
-"r": 4.6
-},
-"398222524": {
-"r": 4.9
-},
-"398222533": {
-"r": 5.05
-},
-"398222523": {
-"r": 4.9
-},
-"46161788": {
-"r": 2.4,
-"why": "a planted island between it and the frontage road"
-},
-"442854936": {
-"r": 3.8,
-"why": "a planted island between it and the frontage road"
-},
-"398709692": {
-"r": 2.05
-},
-"398709395": {
-"r": 1.9
-}
-}
+ "note": "Roadways of divided streets whose kerbs kerbs.py read wrong, measured by eye on 28/12/2026 on each one's own straightened strip of the aerial picture (NAIP 2022, U.S. Geological Survey, public domain; good to some 0.3 m): the way → its left kerb (l) and its right one (r), metres to the right of the line it is drawn on (kerbs_read.json); a side not given stands as it was read. The outer kerb: where the asphalt ends, and the gutter's 0.45 m. kerbs.py lays them over what it read (beds); new: a roadway it had not read at all, with the white lines seen on it (lines: metres right of its line). shift: its line moved to the right by so much at its start and at its end, before the kerbs are laid. lanes: how wide each of its lanes is, from the left, where they are not alike. prof, line, turns: its strips and what is painted in them, as for the two-way streets below (28/12/2026). painted: between it and the roadway beside it there is paint, no kerb.",
+ "roadways": {
+  "403678696": {"r": 10.35, "why": "the lane to turn right lies within the kerb's own line"},
+  "403678702": {"l": -8.9, "r": 13.65, "why": "read 3.4 m aside"},
+  "403678693": {"l": -9.5, "r": 13.25, "why": "read 3 m aside, its right lane left out"},
+  "403678700": {"r": 8.05},
+  "403688435": {"r": 5.85, "why": "the lane to turn right lies within the kerb's own line"},
+  "403688442": {"r": 11.2, "why": "two lanes to turn left, two on, and by the kerb, beyond a painted island, one to turn right (Street View)", "lanes": [3.15, 3.3, 3.1, 3.65, 8.36]},
+  "1205578055": {"l": -4.8, "why": "the median lay in it"},
+  "403823169": {"r": 7.05},
+  "398225190": {"r": 8.3},
+  "403678698": {"l": -10.7},
+  "403678705": {"l": -5.7},
+  "403678685": {"r": 5.9},
+  "403678695": {"r": 6.2},
+  "403688403": {"l": -11.6},
+  "403672756": {"l": -11.0},
+  "403672743": {"r": 8.85},
+  "403672725": {"r": 5.85, "why": "the walk was read with it"},
+  "1036234128": {"r": 5.35, "why": "the walk was read with it"},
+  "403672728": {"r": 5.55, "why": "the walk was read with it"},
+  "549606673": {"l": -4.6, "why": "an island lay in it"},
+  "398219873": {"l": -5.6, "r": 8.2},
+  "398219874": {"r": 4.65, "why": "the lane to turn right lies within the kerb's own line"},
+  "398219865": {"r": 5.35, "why": "the lane to turn right lies within the kerb's own line"},
+  "398263754": {"r": 7.55},
+  "398222535": {"r": 5.25, "why": "the lane to turn right lies within the kerb's own line"},
+  "398222501": {"l": -7.8, "r": 5.2, "why": "the lane to turn right lies within the kerb's own line"},
+  "400032458": {"r": 6.25, "why": "the lane to turn right lies within the kerb's own line"},
+  "398222500": {"l": -6.7, "r": 6.25, "why": "the lane to turn right lies within the kerb's own line; a median of concrete lay in it"},
+  "400046016": {"l": -9.2, "r": 4.3, "why": "the lane to turn right lies within the kerb's own line"},
+  "308509260": {"r": 5.9},
+  "379877729": {"r": 4.15},
+  "1127641290": {"r": 6.45, "why": "the lane to turn right lies within the kerb's own line"},
+  "404032711": {"l": -9.7, "r": 5.9, "why": "the lane to turn right lies within the kerb's own line"},
+  "398032833": {"r": 7.25},
+  "308486760": {"l": -3.1, "r": 7.0, "why": "half of it left out"},
+  "1098139286": {"l": -3.2, "r": 6.5, "why": "half of it left out"},
+  "1098139282": {"l": -4.0, "r": 6.9},
+  "398244667": {"r": 6.5},
+  "398032834": {"r": 7.7},
+  "403834102": {"l": -7.2},
+  "403834103": {"l": -3.4, "r": 6.9},
+  "398235828": {"r": 6.5},
+  "398235829": {"r": 6.0, "why": "the lane to turn right lies within the kerb's own line"},
+  "1205580714": {"r": 5.1},
+  "398216062": {"l": -9.3, "r": 7.9},
+  "398219907": {"l": -8.5, "r": 5.15, "why": "read 1.7 m aside"},
+  "379734073": {"l": -8.0, "r": 4.2, "why": "its lane to turn left left out"},
+  "398219909": {"r": 5.5},
+  "398233678": {"r": 6.6},
+  "166319289": {"l": -4.0},
+  "398219899": {"l": -4.7},
+  "398260926": {"r": 5.3},
+  "398219911": {"r": 4.2},
+  "398755166": {"l": -9.6, "why": "a median of red paving, 2 m wide, lay in it"},
+  "398734864": {"r": 10.6, "why": "its right lane left out"},
+  "398734867": {"r": 7.95},
+  "398734863": {"l": -4.3},
+  "398734861": {"r": 7.6},
+  "398545667": {"l": -4.95, "r": 5.7, "why": "a median of brick lay in it"},
+  "398545669": {"l": -10.8, "r": 7.5},
+  "398545659": {"l": -4.3, "why": "a median of brick lay in it", "r": 5.2},
+  "379370067": {"r": 3.8, "why": "the walk was read with it"},
+  "379521533": {"l": -5.25},
+  "398545672": {"l": -5.65, "why": "a median of brick lay in it"},
+  "379521531": {"l": -4.4, "why": "a median of brick lay in it"},
+  "398802427": {"r": 5.6},
+  "1426200959": {"l": -2.6, "r": 5.0, "why": "an island lay in it"},
+  "308526943": {"l": -4.9, "r": 3.0},
+  "383955785": {"l": -4.9, "r": 7.2, "new": true, "lines": [-1.9, 1.2, 4.3], "why": "not read before"},
+  "1102183380": {"r": 5.9, "why": "cars stand along the kerb"},
+  "47244816": {"r": 3.3, "why": "a wall's shadow over the kerb"},
+  "1411719104": {"l": -5.4, "r": 4.8, "why": "its right lane of another asphalt"},
+  "1419901603": {"l": -0.35, "r": 8.45},
+  "398235817": {"r": 6.9, "why": "cars stand along the kerb"},
+  "398238219": {"r": 7.0, "why": "cars stand along the kerb"},
+  "379931464": {"r": 6.6, "why": "cars stand along the kerb"},
+  "398263745": {"r": 8.15, "why": "cars stand along the kerb"},
+  "400023772": {"r": 8.0, "why": "cars stand along the kerb"},
+  "398235825": {"r": 8.05},
+  "398235826": {"r": 7.15},
+  "403672746": {"r": 9.4},
+  "403678690": {"r": 9.0, "why": "the right lane runs on, part of it concrete"},
+  "403678687": {"r": 9.25},
+  "379742921": {"r": 8.9},
+  "403672759": {"r": 5.65},
+  "379509247": {"r": 5.35},
+  "241287258": {"r": 5.6},
+  "379745809": {"r": 5.05},
+  "403672717": {"l": -13.25, "r": 7.65},
+  "403672716": {"l": -12.2, "r": 11.5},
+  "403676417": {"l": -13.1},
+  "1326143625": {"l": -4.1, "r": 4.95},
+  "379735448": {"l": -5.4, "r": 4.6},
+  "379747010": {"r": 6.1},
+  "379772480": {"l": -5.3, "r": 4.3},
+  "398222502": {"r": 4.65},
+  "398222505": {"r": 4.95},
+  "643682589": {"r": 4.7},
+  "1426893642": {"l": -2.9, "r": 6.55},
+  "379718122": {"l": -10.35, "r": 7.5},
+  "1343687159": {"r": 8.45},
+  "398027476": {"l": -10.3, "r": 8.0},
+  "379715766": {"r": 4.7},
+  "398216063": {"r": 7.3},
+  "398219906": {"r": 3.9},
+  "398219908": {"r": 4.3},
+  "403829828": {"r": 8.3},
+  "1098139283": {"l": -3.6, "r": 6.9},
+  "346655705": {"l": -3.3, "r": 6.6},
+  "398032832": {"l": -8.2},
+  "398032838": {"l": -4.8, "r": 4.8, "shift": [-4.85, -0.3], "why": "its line runs slantwise to its kerbs"},
+  "607179408": {"l": -2.9, "r": 5.0},
+  "379716510": {"r": 4.4},
+  "403674752": {"l": -11.55, "r": 6.9},
+  "398023689": {"r": 6.1},
+  "159926163": {"r": 6.5},
+  "379554288": {"r": 6.35},
+  "379554290": {"l": -8.0, "r": 3.25},
+  "398263736": {"l": -6.2, "r": 4.3},
+  "398263738": {"r": 3.4},
+  "398263741": {"r": 7.2},
+  "400023745": {"r": 7.9},
+  "400023768": {"l": -7.0, "r": 6.7},
+  "75206063": {"l": -6.5, "r": 4.8},
+  "112932682": {"l": -6.05, "r": 6.9},
+  "159591754": {"l": -10.9, "r": 9.7},
+  "398185779": {"l": -7.6, "r": 8.5},
+  "403704184": {"l": -7.3, "r": 4.75},
+  "398755167": {"l": -8.15},
+  "1585151377": {"r": 5.5},
+  "403672733": {"r": 5.95},
+  "1411097364": {"r": 8.3},
+  "398219881": {"r": 8.3},
+  "398545646": {"l": -13.8, "r": 4.8},
+  "397501314": {"r": 7.2},
+  "398033552": {"l": -10.8, "r": 6.6, "why": "trees over the kerb: by its five lanes"},
+  "403672738": {"r": 6.6},
+  "398422883": {"r": 7.4},
+  "398734870": {"r": 6.6},
+  "398188882": {"r": 6.6},
+  "398811848": {"r": 10.7},
+  "398189568": {"l": -13.6, "r": 8.1},
+  "397547563": {"l": -14.7, "r": 7.75},
+  "1192110362": {"l": -3.4, "r": 7.1},
+  "403688440": {"l": -5.5, "r": 5.2},
+  "379878138": {"l": -5.1},
+  "1127641302": {"l": -5.3},
+  "397512125": {"r": 5.9},
+  "398222513": {"r": 4.95},
+  "398222499": {"r": 5.15},
+  "398222532": {"r": 4.6},
+  "398222524": {"r": 4.9},
+  "398222533": {"r": 5.05},
+  "398222523": {"r": 4.9},
+  "46161788": {"r": 2.4, "why": "a planted island between it and the frontage road"},
+  "442854936": {"r": 3.8, "why": "a planted island between it and the frontage road"},
+  "398709692": {"r": 2.05},
+  "398709395": {"r": 1.9},
+  "1452514645": {"new": true, "l": -4.2, "r": 6.7, "prof": "ffp", "lanes": [4.0, 3.9, 3.0], "painted": true, "why": "the two roadways of Anza Avenue at West 190th Street part round a painted band 2 m wide, no kerb: measured as the ways are"},
+  "1452514648": {"new": true, "l": -4.2, "r": 6.7, "prof": "ffp", "lanes": [4.0, 3.9, 3.0], "painted": true},
+  "1452514649": {"new": true, "l": -3.5, "r": 7.75, "prof": "ffp", "lanes": [3.6, 3.8, 3.85], "painted": true, "turns": {"f": ["left", "right"]}},
+  "1452514644": {"new": true, "l": -3.5, "r": 7.75, "prof": "ffp", "lanes": [3.6, 3.8, 3.85], "painted": true},
+  "403823171": {"new": true, "l": -10.85, "r": 6.0, "prof": "ffffp", "lanes": [3.35, 3.7, 3.2, 3.7, 2.9], "turns": {"f": ["left", "", "", ""]}, "why": "the lane to turn left into 162nd Street lies beside the bed; by the walk a strip of concrete for the bus"}
+ },
+ "ways_note": "Two-way streets measured in the same way, each on its own straightened strip (28/12/2026): prof, the strips from its left kerb to its right one, the way it runs (b, f: a lane against it, along it; c: a middle lane to turn from; m: a painted median; q, p: the strip at the left and the right kerb, for cars or for cycles); w, how wide each is, metres; off, how far right of the line the map has their middle runs, from place to place along it (metres from its start, metres); line: is a white line painted beside the strip at the left kerb, at the right one (not given: where there is such a strip, yes); cars: of a hundred places along each kerb how many have a car; turns: the turns painted in its lanes where the map has none (or another street's). Laid by world.py (WAYS_SEEN) before what kerbs.py read.",
+ "ways": {
+  "1452514646": {"prof": "bbbbff", "w": [4.6, 3.3, 3.4, 3.3, 3.5, 4.0], "off": [[0.0, -0.35], [44.0, -0.45]], "line": [false, false]},
+  "380740215": {"prof": "qbbbbff", "w": [2.3, 3.1, 3.25, 3.5, 3.2, 3.45, 4.3], "off": [[0.0, -0.95], [76.0, -0.79], [84.0, -0.75]], "line": [false, false], "cars": [35, 0]},
+  "403688425": {"prof": "qbbmff", "w": [2.3, 3.4, 3.3, 6.6, 3.3, 4.3], "off": [[0.0, -0.98], [48.0, -0.8]], "line": [false, false], "cars": [40, 0]},
+  "403688430": {"prof": "qbbbmff", "w": [2.2, 3.5, 3.3, 2.8, 3.85, 3.35, 4.2], "off": [[0.0, -0.78], [32.0, -0.6]], "line": [false, false], "cars": [30, 0]},
+  "403688432": {"prof": "qbbmff", "w": [2.4, 3.4, 3.6, 5.5, 4.1, 4.2], "off": [[0.0, -0.35], [16.0, -0.35], [36.0, -0.77], [56.0, -0.45]], "line": [false, false], "cars": [40, 0]},
+  "403688423": {"prof": "bbffff", "w": [5.8, 3.5, 3.2, 3.3, 3.3, 4.0], "off": [[0.0, -0.55], [16.0, -0.55]], "line": [false, false]},
+  "1257711445": {"prof": "bbffff", "w": [5.8, 3.5, 3.2, 3.3, 3.3, 4.0], "off": [[0.0, -0.75]], "line": [false, false]},
+  "1257711446": {"prof": "bbffff", "w": [5.6, 3.5, 3.2, 3.3, 3.5, 4.1], "off": [[0.0, -0.2], [52.0, -0.46], [76.0, -0.4]], "line": [false, false]},
+  "1452514643": {"prof": "qbbffp", "w": [2.6, 4.0, 4.4, 4.6, 4.2, 2.4], "off": [[0.0, -0.0], [24.0, 0.2]], "cars": [0, 0]},
+  "13435026": {"prof": "qbbffp", "w": [2.7, 4.0, 4.85, 4.2, 4.25, 2.6], "off": [[0.0, -0.1], [8.0, -0.1]], "cars": [0, 0]},
+  "793419079": {"prof": "qbbffp", "w": [2.7, 3.7, 5.65, 4.2, 4.05, 2.4], "off": [[0.0, -0.45], [16.0, -0.45]], "cars": [0, 0]},
+  "793419078": {"prof": "qbbffp", "w": [2.4, 3.7, 5.3, 5.2, 4.1, 2.1], "off": [[0.0, -0.9], [16.0, -0.98], [28.0, -0.68], [40.0, -0.18], [44.0, -0.1]], "cars": [0, 0]},
+  "793419077": {"prof": "qbbfffp", "w": [2.3, 3.6, 3.9, 3.2, 3.8, 3.8, 2.2], "off": [[0.0, 0.2], [4.0, 0.2]], "cars": [0, 0]},
+  "403688383": {"prof": "qbbfffp", "w": [2.3, 3.8, 3.8, 3.3, 3.8, 3.7, 2.2], "off": [[0.0, 0.35], [48.0, 0.65]], "cars": [0, 0]},
+  "403688377": {"prof": "qbbffp", "w": [2.4, 4.0, 5.5, 5.4, 3.9, 2.0], "off": [[0.0, 0.3], [20.0, 0.26], [40.0, -0.08], [44.0, -0.1]], "cars": [0, 0]},
+  "403688382": {"prof": "qbbbffp", "w": [2.3, 3.7, 3.8, 3.4, 3.7, 3.8, 2.2], "off": [[0.0, -0.25], [36.0, -0.15]], "cars": [0, 0]},
+  "403688387": {"prof": "qbbcffp", "w": [2.2, 3.7, 3.8, 3.2, 3.9, 3.7, 2.1], "off": [[0.0, -0.3], [40.0, -0.14], [52.0, -0.14], [76.0, 0.52], [96.0, 0.9], [112.0, 1.26], [136.0, 1.5], [152.0, 1.7], [184.0, 1.46], [212.0, 1.02]], "cars": [0, 0]},
+  "403688378": {"prof": "qbbfffp", "w": [2.3, 3.6, 4.0, 3.1, 3.9, 3.8, 2.1], "off": [[0.0, 0.98], [24.0, 0.7], [40.0, 0.7]], "cars": [0, 0]},
+  "403688375": {"prof": "qbbbffp", "w": [2.2, 3.7, 3.9, 3.2, 4.0, 3.6, 2.1], "off": [[0.0, 0.33], [28.0, -0.05], [48.0, 0.03]], "cars": [0, 0]},
+  "403672683": {"prof": "qbbcffp", "w": [2.2, 3.7, 3.6, 3.55, 3.85, 3.7, 2.2], "off": [[0.0, 0.0], [60.0, 0.16], [84.0, 0.68], [104.0, 0.6]], "cars": [0, 0]},
+  "403688385": {"prof": "qbbbffp", "w": [2.2, 3.7, 3.8, 3.3, 3.8, 3.7, 2.3], "off": [[0.0, 0.4], [28.0, 0.46], [56.0, 0.6]], "cars": [0, 0]},
+  "1139735944": {"prof": "qbbbffp", "w": [2.3, 3.5, 3.9, 3.35, 3.95, 3.6, 2.2], "off": [[0.0, 0.52], [16.0, 0.6]], "cars": [0, 0]},
+  "403688380": {"prof": "qbbffp", "w": [2.2, 3.8, 5.6, 5.2, 3.9, 2.1], "off": [[0.0, 0.56], [16.0, 0.28]], "cars": [0, 0]},
+  "403672689": {"prof": "qbbfffp", "w": [2.2, 3.8, 3.65, 3.4, 3.9, 3.8, 2.25], "off": [[0.0, 0.2], [28.0, 0.3]], "cars": [0, 0]},
+  "403672688": {"prof": "qbbbffp", "w": [2.5, 3.6, 4.0, 3.4, 3.7, 3.9, 2.1], "off": [[0.0, 0.6], [20.0, 0.66], [36.0, 1.18], [44.0, 1.42]], "cars": [0, 0]},
+  "403672702": {"prof": "qbbcffp", "w": [2.2, 3.7, 3.85, 3.3, 3.75, 3.7, 2.2], "off": [[0.0, 1.95], [20.0, 1.71], [52.0, 1.13], [128.0, 0.65], [132.0, 0.65]], "cars": [0, 0]},
+  "1119669840": {"prof": "qbbcffp", "w": [2.2, 3.7, 3.75, 3.4, 3.85, 3.6, 2.1], "off": [[0.0, 0.7], [8.0, 0.7]], "cars": [0, 0]},
+  "1119669839": {"prof": "qbbcffp", "w": [2.2, 3.8, 3.75, 3.55, 3.7, 3.65, 2.05], "off": [[0.0, 0.55], [4.0, 0.55]], "cars": [0, 0]},
+  "1386566360": {"prof": "qbbfffp", "w": [2.2, 3.9, 3.9, 4.0, 3.6, 3.7, 1.7], "off": [[0.0, 0.3], [24.0, 0.5], [40.0, 0.7]], "cars": [0, 0]},
+  "1386566356": {"prof": "qbbfffp", "w": [2.2, 3.9, 3.95, 3.75, 3.8, 3.5, 1.7], "off": [[0.0, 0.7], [20.0, 0.6]], "cars": [0, 0]},
+  "1386566359": {"prof": "qbbfffp", "w": [2.1, 3.7, 4.1, 3.9, 3.7, 3.7, 1.6], "off": [[0.0, 0.4]], "cars": [0, 0]},
+  "403672693": {"prof": "qbbfffp", "w": [2.2, 3.6, 4.25, 3.75, 3.5, 3.5, 2.2], "off": [[0.0, 0.38], [28.0, -0.1]], "cars": [0, 0]},
+  "403672686": {"prof": "qbbbffp", "w": [3.2, 3.3, 3.1, 2.7, 3.5, 3.9, 2.7], "off": [[0.0, 0.2], [40.0, 0.58], [48.0, 0.54]], "cars": [0, 15]},
+  "403672697": {"prof": "qbbcffp", "w": [3.6, 3.3, 2.9, 3.15, 3.25, 3.3, 3.6], "off": [[0.0, 0.55], [31.1, 0.59], [51.8, 0.47], [82.9, 0.49], [196.9, 0.41], [243.5, 0.53], [274.6, 0.65], [310.9, 0.65]], "cars": [10, 55]},
+  "403672685": {"prof": "qbbfffp", "w": [3.4, 3.4, 3.3, 2.5, 3.6, 3.5, 2.9], "off": [[0.0, 0.4], [40.0, 0.32]], "cars": [0, 20]},
+  "403672684": {"prof": "qbbbffp", "w": [3.6, 3.1, 3.5, 2.6, 3.4, 3.6, 3.0], "off": [[0.0, 0.2], [40.0, 0.1]], "cars": [0, 30]},
+  "403672694": {"prof": "qbbcffp", "w": [3.7, 3.3, 3.3, 2.8, 3.3, 3.5, 3.9], "off": [[0.0, 0.4], [74.3, 0.36], [159.2, 0.24], [185.7, 0.16], [265.3, 0.12], [291.8, 0.04], [318.4, 0.1]], "cars": [8, 45]},
+  "403672687": {"prof": "qbbfffp", "w": [3.5, 3.0, 3.7, 2.55, 3.35, 3.6, 3.0], "off": [[0.0, -0.05], [40.0, -0.15]], "cars": [0, 0]},
+  "539397705": {"prof": "bbbfff", "w": [3.05, 3.25, 3.3, 3.3, 3.5, 3.3], "off": [[0.0, -1.45], [20.0, -1.45]]},
+  "539397704": {"prof": "bbbffp", "w": [3.1, 3.1, 3.1, 3.55, 3.25, 3.1], "off": [[0.0, -1.2], [4.0, -1.2]], "line": [false, false], "cars": [0, 0]},
+  "159780452": {"prof": "bbbffp", "w": [3.2, 3.05, 3.05, 3.55, 3.25, 3.0], "off": [[0.0, -1.45], [40.0, -1.45]], "line": [false, true], "cars": [0, 45]},
+  "731386545": {"prof": "bbbffp", "w": [3.35, 3.05, 2.9, 3.15, 3.1, 3.15], "off": [[0.0, -1.45], [36.0, -1.37], [76.0, -1.17], [140.0, -1.45], [156.0, -1.45]], "line": [false, false], "cars": [0, 25]},
+  "398209981": {"prof": "bbbffp", "w": [3.4, 3.1, 3.0, 3.1, 3.0, 3.2], "off": [[0.0, -0.6], [8.0, -0.6]], "line": [false, false], "cars": [0, 0]},
+  "398204299": {"prof": "bbbbff", "w": [3.1, 3.15, 3.15, 2.7, 3.3, 3.7], "off": [[0.0, -1.25], [76.0, -1.25]]},
+  "398010572": {"prof": "bbfff", "w": [4.15, 3.9, 3.3, 3.45, 3.3], "off": [[0.0, 0.15], [24.0, -0.21], [48.0, 0.25]]},
+  "1073693266": {"prof": "bbfff", "w": [4.3, 3.3, 3.6, 2.8, 3.1], "off": [[0.0, 0.25], [4.0, 0.25]]},
+  "1073693267": {"prof": "bbff", "w": [4.25, 3.4, 3.5, 5.45], "off": [[0.0, 0.0]]},
+  "1001883874": {"prof": "bbff", "w": [4.1, 3.3, 3.7, 4.2], "off": [[0.0, -0.55], [8.0, -0.55]]},
+  "1040461230": {"prof": "bbcff", "w": [3.8, 3.1, 3.65, 3.7, 5.4], "off": [[0.0, 0.58], [60.0, 0.62], [88.0, 0.78], [104.0, 0.88], [120.0, 1.08], [136.0, 1.08]]},
+  "1040461229": {"prof": "bbcff", "w": [3.6, 3.0, 4.7, 3.4, 5.0], "off": [[0.0, 0.95], [36.0, 0.85]]},
+  "1372810025": {"prof": "bbcff", "w": [3.6, 3.2, 4.0, 4.4, 4.7], "off": [[0.0, 0.65], [8.0, 0.65]]},
+  "807408130": {"prof": "bbffff", "w": [3.8, 3.35, 2.75, 3.05, 3.15, 5.0], "off": [[0.0, 0.85], [28.0, 0.55]], "turns": {"f": ["left", "left", "", ""]}},
+  "398020024": {"prof": "bbfffff", "w": [3.2, 3.2, 2.85, 3.25, 3.1, 3.0, 2.9], "off": [[0.0, 1.25], [44.0, 1.05]]},
+  "1343687147": {"prof": "bbf", "w": [2.8, 3.15, 5.45], "off": [[0.0, 0.3], [32.0, 0.3]]},
+  "1343687149": {"prof": "bff", "w": [5.95, 3.05, 3.1], "off": [[0.0, 0.75], [28.0, 0.75]]},
+  "307809552": {"prof": "bfp", "w": [2.6, 2.6, 2.0], "off": [[0, 0.55], [70, 0.55], [190, 0.6], [330, 0.85], [389, 0.9]], "line": [false, false], "cars": [0, 40]},
+  "307809551": {"prof": "bfp", "w": [2.8, 2.8, 2.0], "off": [[0, -0.2], [50, -0.2], [170, -0.3], [290, -0.7], [332, -0.7]], "line": [false, false], "cars": [0, 40]},
+  "919184296": {"prof": "bfp", "w": [2.7, 2.7, 2.0], "off": [[0, 1.0], [40, 1.0], [120, 0.3], [153, 0.3]], "line": [false, false], "cars": [0, 15]},
+  "919184298": {"prof": "bfp", "w": [2.9, 2.9, 2.0], "off": [[0, -0.75], [40, -0.75], [160, 0.0], [215, 0.0]], "line": [false, false], "cars": [0, 40]},
+  "366174373": {"prof": "bfp", "w": [2.65, 2.65, 2.0], "off": [[0, 0.4], [172, 0.35]], "line": [false, false], "cars": [0, 15]},
+  "366174375": {"prof": "bfp", "w": [3.05, 3.05, 2.1], "off": [[0, -0.25], [50, -0.25], [130, 0.35], [167, 0.35]], "line": [false, false], "cars": [0, 45]},
+  "45584282": {"prof": "qbf", "w": [2.0, 2.9, 3.0], "off": [[0, -0.3], [70, -0.3], [290, 0.05], [543, 0.15]], "line": [false, false], "cars": [15, 0]},
+  "45584525": {"prof": "bfp", "w": [3.0, 3.0, 2.0], "off": [[0, 0.1], [229, 0.15]], "line": [false, false], "cars": [0, 15]},
+  "801429219": {"prof": "bbbbmff", "w": [3.3, 3.0, 3.1, 3.1, 1.2, 4.1, 4.15], "off": [[0.0, -2.22]]},
+  "168385033": {"prof": "bbbbmff", "w": [3.45, 3.0, 3.1, 3.0, 2.1, 3.1, 4.1], "off": [[0.0, -1.83]]},
+  "398211318": {"prof": "bbbff", "w": [3.55, 3.2, 3.5, 3.8, 6.25], "off": [[0.0, 0.3]]},
+  "168385032": {"prof": "bbbfff", "w": [3.3, 3.2, 3.6, 3.4, 3.4, 3.3], "off": [[0.0, 0.4]]},
+  "168385031": {"prof": "bbbfff", "w": [3.25, 3.15, 3.5, 3.3, 3.4, 3.3], "off": [[0.0, -1.3], [69.0, 0.35]]},
+  "398211311": {"prof": "bbbfff", "w": [3.05, 3.25, 3.3, 3.3, 3.5, 3.3], "off": [[0.0, -1.45]]},
+  "398328033": {"prof": "bbbfff", "w": [3.05, 3.25, 3.3, 3.3, 3.5, 3.3], "off": [[0.0, -1.45]]},
+  "1098622721": {"prof": "bbcff", "w": [5.7, 5.6, 5.9, 4.1, 4.2], "off": [[0.0, 0.15]]},
+  "403688418": {"prof": "bbcff", "w": [5.7, 5.6, 5.9, 4.1, 4.2], "off": [[0.0, 0.15]]},
+  "1083441672": {"prof": "bbcff", "w": [5.55, 5.6, 5.55, 4.1, 4.65], "off": [[0.0, 0.22]]},
+  "403688420": {"prof": "bbcfff", "w": [5.35, 5.6, 4.3, 2.9, 3.1, 4.15], "off": [[0.0, 0.35]]},
+  "1452543696": {"prof": "bbcfff", "w": [5.6, 5.6, 4.3, 2.9, 3.1, 4.15], "off": [[0.0, 0.23]]},
+  "13444588": {"prof": "bbbbff", "w": [5.2, 3.5, 3.0, 3.3, 3.3, 3.6], "off": [[0.0, -1.95]], "turns": {"b": ["right", "", "", "left"]}}
+ },
+ "islands_note": "What an island between two roadways is paved with, where it was seen (28/12/2026): box, x from, to, z from, to; ground: pavers, tan bricks inside its kerb, whatever its width. Streets.py lays them (ISLAND_ROWS); the others are planted or paved by their width.",
+ "islands": [
+  {"box": [2700.0, 3075.0, 7320.0, 8115.0], "ground": "pavers", "src": "Anza Avenue's strips to the streets beside it: aerial 2022 (NAIP) and Street View 1/2021, 7/2022, 8/2025 at z 7540: tan bricks between a clipped hedge and the kerbs, open at each light"}
+ ]
 }
