@@ -10,7 +10,7 @@ export const STANDPOINTS = [
   s('IMG_0922', '18:31', 'cho', [...S1c, 326.54, 4.58, 0.76], f(1394), 'the bank\'s tower, the walk to the north, the strip of bare earth', { marks: at(T, { south: [348.4, 271.8], bend: [608, 260.2], east: [872, 286.9], stopping: [1242.5, 595], limit: [1408.5, 652] }) }),
   s('IMG_0927', '18:32', 'cho', [...S1, 190.5, 4.2, 0], f(1240), 'line 344\'s post, Carson Street, the hills to the south', { marks: at(T, { mastTop: [384, 113], armBase: [377, 491], armTip: [1232, 421], post: [279, 386], hydrant: [238, 865], dark: [487, 653] }) }),
   s('IMG_0931', '18:35', 'cho', [...S1b, 301.44, 5.45, 0.45], f(1240), 'the round houses, the low curved house, the tower', { marks: at(T, { south: [944, 350.4], bend: [1173, 307.8], east: [1445, 296.2], bow: [309, 508], bowEnd: [1068, 536] }) }),
-  s('IMG_0930', '18:32', 'cho', [...S1, 176.8, 3.05, 0], f(18900), 'the dark tower to the south, the hills behind it', {}),
+  s('IMG_0930', '18:32', 'cho', [...S1, 173.94, 1.6, 0], f(19500), 'the dark tower to the south, the hills behind it', {}),
   s('IMG_0936', '19:12', 'lan', [...S2, 293.03, 5.9, 0.79], f(1234), 'the sun going down behind the flats, the hotel', { marks: at(T, { hotelS: [822, 503], hotelN: [1141, 534], farArm: [1307, 549], lamp: [310, 617] }) }),
   s('IMG_0937', '19:13', 'lan', [...S2, 292.0, 1.91, -0.2], f(2122), 'the hotel, the light at Del Amo Circle', { marks: at(T, { hotelS: [873, 277], hotelN: [1431, 326], mastA: [941, 730], mastB: [1134, 724] }) }),
   s('IMG_0940', '19:13', 'lan', [...S2, 281.4, 0.6, 0], f(4290), 'the sun behind the little tower of the flats', {}),
