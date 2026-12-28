@@ -1,6 +1,6 @@
 // The streets that stand in other years — the old Nguyễn Bá Ngọc school, Đội Cấn before it, Liễu Giai — as a visitor meets them:
 // in each period the plots stand in the shape of that year and in no other, their ground has no hole one could fall into, and he
-// goes on foot, by the keys, from Đội Cấn down the lane, through the gate, over the yard and up the stairs.
+// goes on foot, by the keys, from Đội Cấn down the lane, through the gate, over the yard and up the stairs; so he does in the sports school 10-10.
 // Run from the module's folder after a build: node places/ha-noi/checks-years.mjs
 import fs from 'fs';
 import { launch, open as openPage } from '../../tools/lib.mjs';
@@ -28,24 +28,31 @@ const told = y => JSON.stringify(seen[y]); ok('every period has its own shapes',
 ok('the ground of the Lotte tower is what it was that day', lots.length === 4 && lots.every(([d, s]) => s === lot.stage(d)) && new Set(lots.map(q => q[1])).size === 3, lots.map(q => q.join(' ')).join(', '));
 ok('a frame there costs what it may', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris, `${worst.calls} calls (${worst.at}), ${Math.round(worst.tris / 1000)}k triangles (${worst.on})`);
 
-/* on foot into the school */
-for (const y of [1998, 2010, 2014]) {
-  await stand(y, null, -537.3, -147.6, 177); const w = await page.evaluate(async ([G0]) => {
-    const W = window.__world, k = W.walker(), F = W.site('pho').city.walk, D = 0.15, from = [-537.3, -147.6, G0], key = (x, z, h) => `${Math.round(x / D)},${Math.round(z / D)},${Math.round(h * 2)}`;
-    const Q = [[from]], was = new Map([[key(...from), null]]); let end = null, cells = 0; const goal = (x, z, h) => Math.hypot(x + 567.95, z + 75.1) < 0.6 && h > G0 + 3;            // (the upper gallery)
-    const rooms = [[-568.47, -96.39, 0.05, 0.6], [-565.03, -55.6, 3.3, 4], [-552.86, -60.51, 0.05, 0.6]], been = [0, 0, 0];                                         // (the inside of the communal house, before its altar; the terrace behind the stair's head; a class-room of the southern row)
+/** on foot, by the keys, the shortest way from where he was put to a goal ([x, z, more than so high over the street]) over ground within a box; `rooms`: what else has to be open to him from there ([x, z, from how high over the street, to how high]); `own`: the building on whose own net of floors part of the way lies */
+const onFoot = (start, goal_, box, rooms, own = null) => page.evaluate(async ([G0, start, goal_, box, rooms, own]) => {
+    const W = window.__world, k = W.walker(), C = W.site('pho').city.walk, B = own && W.walkSite(own), its = (x, z, h) => (B ? B.floor(x, z, h) : null), F = { free: (x, z, h) => its(x, z, h) !== null || C.free(x, z, h), floor: (x, z, h) => its(x, z, h) ?? C.floor(x, z, h) }, D = 0.15, from = [...start, G0], key = (x, z, h) => `${Math.round(x / D)},${Math.round(z / D)},${Math.round(h * 2)}`;
+    const Q = [[from]], was = new Map([[key(...from), null]]); let end = null, cells = 0; const goal = (x, z, h) => Math.hypot(x - goal_[0], z - goal_[1]) < 0.6 && h > G0 + goal_[2], been = rooms.map(() => 0);
     /* the shortest way that keeps clear of the walls where it can: a step with no elbow-room (a door, the narrow stair) counts as four */
     for (let c = 0; c < Q.length && !(end && been.every(Boolean)); c++) for (const p of Q[c] || []) {
       const [x, z, h] = p; cells++; if (!end && goal(x, z, h)) end = p; rooms.forEach(([u, v, lo, hi], j) => { if (Math.hypot(x - u, z - v) < 0.8 && h - G0 > lo && h - G0 < hi) been[j] = 1; });
-      for (const [a, b] of [[D, 0], [-D, 0], [0, D], [0, -D]]) { const u = x + a, v = z + b; if (u < -592 || u > -522 || v < -152 || v > -40 || !F.free(u, v, h)) continue; const g = F.floor(u, v, h), q = key(u, v, g); if (Math.abs(g - h) > 0.45 || was.has(q)) continue; was.set(q, p); const n = c + ([[0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]].every(([a, b]) => F.free(u + a, v + b, g)) ? 1 : 4); (Q[n] ||= []).push([u, v, g]); }
+      for (const [a, b] of [[D, 0], [-D, 0], [0, D], [0, -D]]) { const u = x + a, v = z + b; if (u < box[0] || u > box[2] || v < box[1] || v > box[3] || !F.free(u, v, h)) continue; const g = F.floor(u, v, h), q = key(u, v, g); if (Math.abs(g - h) > 0.36 || was.has(q)) continue; was.set(q, p); const n = c + ([[0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]].every(([a, b]) => F.free(u + a, v + b, g)) ? 1 : 4); (Q[n] ||= []).push([u, v, g]); }
     }
     if (!end) return { found: false, cells, open: been.join('') }; const way = [], open = been.join(''); for (let q = end; q; q = was.get(key(...q))) way.unshift(q); const press = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true })); let far = 0, step = 0, last = k.feet, high = -99;
     /* (caught at a corner of what stands there, he takes a step to one side, then to the other, as anyone would) */
     for (let i = 4; i < way.length; i += 4) { const [x, z] = way[Math.min(i, way.length - 1)]; let d = 9; for (let n = 0; n < 260; n++) { const q = k.at(); d = Math.hypot(x - q[0], z - q[2]); if (d < 0.3) break; press('keyup'); k.setPose(q[0], q[1], q[2], Math.atan2(x - q[0], -(z - q[2])) * 180 / Math.PI + (n % 60 > 47 ? (n % 120 > 60 ? 70 : -70) : 0), 0); press('keydown'); W.step(0.03); step = Math.max(step, Math.abs(k.feet - last)); last = k.feet; high = Math.max(high, last); } press('keyup'); far = Math.max(far, d); if (d > 1.2) return { found: true, stuck: [x, z], at: k.at().map(v => +v.toFixed(2)), of: way.length, i }; if (i % 40 === 0) await new Promise(r => setTimeout(r, 0)); }
     return { found: true, metres: Math.round(way.length * D), far: +far.toFixed(2), step: +step.toFixed(2), feet: +(k.feet - G0).toFixed(2), open };
-  }, [G0]);
+  }, [G0, start, goal_, box, rooms, own]);
+
+/* on foot into the school */
+for (const y of [1998, 2010, 2014]) {
+  await stand(y, null, -537.3, -147.6, 177); const w = await onFoot([-537.3, -147.6], [-567.95, -75.1, 3], [-592, -152, -522, -40], [[-568.47, -96.39, 0.05, 0.6], [-565.03, -55.6, 3.3, 4], [-552.86, -60.51, 0.05, 0.6]]);      // (to the upper gallery; the inside of the communal house, before its altar; the terrace behind the stair's head; a class-room of the southern row)
   ok(`${y}: on foot from Đội Cấn down the lane, through the gate, over the yard and up the stairs`, w.found && !w.stuck && w.feet > 3 && w.step < 0.4, JSON.stringify(w));
   ok(`${y}: the communal house in the yard is open to him, the terrace behind the stair's head, a class-room under tin`, w.open === '111', w.open);
+}
+/* the sports school 10-10, in the autumn he trained there: from the lane through its gate, over the yard, up the stairs into the chess players' class-room */
+{
+  await stand(null, '2004-10-15', 859.27, 400.46, 57.7); const w = await onFoot([859.27, 400.46], [884.3, 378.12, 3.4], [836, 338, 936, 420], [[872.21, 370.63, 4.5, 5.3], [888.38, 379.75, 6.6, 7.4], [885.94, 384.8, 0.2, 0.7], [920.4, 395.7, -0.2, 0.6], [877.81, 376.4, 2.4, 3], [873.83, 376.28, 5.3, 5.9]], 'truong-10-10');
+  ok('2004: on foot from the lane into the school 10-10, and up its stairs to the class-room of the chess players', w.found && !w.stuck && w.feet > 3.4 && w.step < 0.4, JSON.stringify(w)); ok('2004: the pool, both great halls, the playing field and both winding stairs are open to him', w.open === '111111', w.open);
 }
 await page.close();
 /* by an address that says when, where and which spot: there he stands once the ground has come, on a floor over the street too; one that is not there on that day (a class-room of the school that was pulled down) leads to the place's first */

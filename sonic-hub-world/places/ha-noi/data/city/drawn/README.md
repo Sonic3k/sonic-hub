@@ -1,6 +1,6 @@
 # The streets that are written down, front by front, from 2000 to 2017
 
-Twelve streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; Phố Nhà Thờ with the square before the cathedral, and Lý Quốc Sư, which leaves it to the north; and the lanes behind his second school with the canal they cross, from Đội Cấn through to Kim Mã. They are not guessed by kind as the rest of the city is: every house and wall along
+Sixteen streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; Phố Nhà Thờ with the square before the cathedral, and Lý Quốc Sư, which leaves it to the north; the lanes behind his second school with the canal they cross, from Đội Cấn through to Kim Mã; and round the school 10-10, where he learned chess, Núi Trúc, Nam Cao, Trần Huy Liệu along hồ Giảng Võ and the lane before its gate. They are not guessed by kind as the rest of the city is: every house and wall along
 them that a picture shows is written down here, one file a street, with the years it stood. `make/drawn.py` lays them into the city's
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
@@ -262,6 +262,37 @@ What the ten files brought with them:
 - **A wall follows its line round a bend** in as many pieces as that takes; before, one of 14 m could stand across a lane.
 - **`stay`** also for a wall that is meant to stand where another written street's way runs (a yard's wall beside a path).
 
+## Round the school 10-10
+
+The khu tập thể Giảng Võ between Kim Mã and the lake, as he came to it from the summer of 2004 on: down Núi Trúc between the blocks, along Nam Cao, through the gate of two concrete slabs into the lane, to the school. Four files; the school itself with its ground is a building of its own (`../../truong-10-10/README.md`).
+
+| file | what | s |
+|---|---|---|
+| `nui-truc.txt` | Phố Núi Trúc from Kim Mã to Giảng Võ: on the left the row of narrow houses with their shops, on the right the block at Kim Mã's corner (until 2011), B8 and B5 with shops built out from their foot, the walls round the schools with old trees behind them, the institute, the tower at no. 20 (from 2012) | 0–505 |
+| `nam-cao.txt` | Phố Nam Cao from Núi Trúc to the lake: ochre walls and the lane's gate on the left, on the right block B6 until 2006, the works since | 0–183 |
+| `tran-huy-lieu.txt` | Phố Trần Huy Liệu along hồ Giảng Võ, past Nam Cao's mouth and THCS Giảng Võ to the hotel, and between its two roadways past block B1 to Giảng Võ | 150–663 |
+| `ngo-truong-10-10.txt` | the lane before the school's gate and along its field, from ngõ 12 Núi Trúc in the west to ngõ 1 Trần Huy Liệu in the east; its line lies in the school's own axes | 0–111 |
+
+| what | how sure |
+|---|---|
+| kerbs, walls, gates, fronts, trees near the street, poles, crossings | read off Google's all-round pictures of 6/2017 (some thirty places along the three streets, sideways and along), the lane off one of 12/2/2015, and what other people took in 10/2018, 12/2023 and 7/2024 between them; the page was then photographed from the very same spots and laid under each picture: ± 0.4 m near one, ± 1.5 m between two |
+| which house, block and tree stood when | the air of 5/11/2002, 24/5/2004, 12/2009 and 13/6/2013 |
+| block B6 | rated in danger of falling (grade D) in 2004, the ground cleared before the end of 2008 (baodautu.vn, 25/5/2015); it stands here until 2006, the year is a guess, its face is that of the blocks that still stand |
+| the cables | by the middle of February 2017 the overhead ones of fourteen out of eighteen streets on the list of 2016 lay in the ground, Trần Huy Liệu and Núi Trúc among them (vietnamnet.vn, 2/2017): old bundles until 2016, two or three thin ones since. That Nam Cao went the same way is a guess |
+| the lake's shore | walk, lawn and trees from the pictures of 2017 and from the air; the path of grey stone along the water is on both, its lamps and benches before 2013 are a guess. No railing: the pictures show none |
+| the shops of 2004 | guessed by kind; where the row before a block already stood on the air of 2002 or 2004 it is here in those years |
+
+**Known and not made yet**: the works' cranes over Nam Cao (2015 to 2017), the painted box by the lawn before Nam Cao, the hotel's own forecourt.
+
+What these four brought with them:
+
+- **Blocks with galleries** (`k_gal`, `k_gal2` … `k_gal5`, with `k_side` for the bay at a block's end, `k_stairs` for the open stair, `k_under` for what is under them, `t_slab` on top): the blocks of the khu Giảng Võ, whose floors stand on concrete fins with a gallery between them, half of them shut by then with iron, tin and glass.
+  Everywhere else in this quarter the city's own guesses of that kind wear the same face (`rules.js`: the kind's `here`, a box of the region and what is different in it).
+- **Years** also on rows of what is parked and on lines of poles and lamps (`cars … 2008-`, `poles -2016 …`, `poles light 2017- …`).
+- **`around=<gables>/<back>`**: a block whose ends and back are not like its front: parts for the two gables, then for the back, each bay by bay (`around=k_side/k_gal+k_gal3+k_stairs`).
+- **`w_pylon`**: Nam Cao's gate, two slabs of unequal height with a beam run through them, a rusty leaf, bougainvillea over it.
+- What the city had guessed as a wall and what now stands a metre or more inside a written walk or roadway goes; of a guessed wall that a written house cuts, no piece under five metres is left standing.
+
 ## What the five have besides houses and walls
 
 `s:v` is a place: metres along the street's line, metres to its right (left with a minus). A run of places is a line, or a strip where each has two distances (`40:-2.7:5.8`: from 2.7 left to 5.8 right).
@@ -277,15 +308,15 @@ What the ten files brought with them:
 | `without 738-1262 4:20`, `go one 4.6 s:v …`, `go two 4 s:v …` | the map's ways that run wholly in there are none (`any`: whatever they are called); a roadway the map has not, half as wide as that, one way as it is written or both |
 | `step 761-1117 @8.72 h=.42 w=.3`, `stairs 1123.6-1119.4 @8.7-10.3` | the ground to the right lies lower (`make/relief.py`): the wall that holds the left, the stone on it (`h=0`: no stone, the ground only breaks off there, `w` how high over it lies what is on it: at a gap, at the wall's ends); a flight along it, from its foot to its head |
 | `rail` `hedge` `shrubs` `rim` (a hedge a foot high) `kerb` (red and white) `bed` (red leaves) `bedg` (green, red flowers over it) `trans` (a transformer between two poles) | what runs along a line |
-| `poles s:v …`, `poles light s:v …`, `lamps two s:v …` | concrete poles with their cables, in the order they are wired (`light`: two or three thin ones only, where most lie in the ground; `heavy`: a whole bundle); lamps: `arm` `two` `globe` `mast` |
+| `poles s:v …`, `poles light 2017- s:v …`, `lamps two s:v …` | (years before the places, where it was so then only) concrete poles with their cables, in the order they are wired (`light`: two or three thin ones only, where most lie in the ground; `heavy`: a whole bundle); lamps: `arm` `two` `globe` `mast` |
 | `tree 45.6 bang-non 7 @2 2016-`, `felled 33-48 v:v`, `round s v r` | a tree: kind, height, distance (`lime`: its foot whitewashed, `lime=-2015`: until then); where the city's own go; a ring round a trunk |
-| `cars 32-42 34.6 0 step=5.4 p=.7`, `bikes …` | rows of what is parked: from-to, distance, which way it looks, how close, how full |
+| `cars 32-42 34.6 0 step=5.4 p=.7`, `bikes …` | rows of what is parked: from-to, distance, which way it looks, how close, how full; at the end the years, where it was so then only (`cars 447-491 -7.4 90 step=2.7 p=.8 2008-`) |
 | `thing <shape> [years] s:v:heading …`, `names s:v Phố_X@90 …` | signs, boxes, barriers of the street's own kit; a post with the streets' names |
-| `quiet s:v …` | within this the city puts no railings between roadways |
+| `quiet s:v …` | within this the city puts no railings between roadways, and none along a lake |
 | `bare s:v …` | the same, and none of the crossings the map has there: only what is written here |
 | `zebra 210.3-213.5 -4:7` | a crossing of white bars: from-to along the street, from edge to edge of the roadway |
 
-For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower), with `among` after it where it leans on neighbours (only its front and what looks on a street has openings: at sharp corners the rooms of two faces would run through each other); `stay` a wall that is meant to stand in a roadway or in another written street's way; `foot=.42` one that begins so high (a railing on a stone); `r=blue`, `r=green` roofs of sheet.
+For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower), with `among` after it where it leans on neighbours (only its front and what looks on a street has openings: at sharp corners the rooms of two faces would run through each other); `stay` a wall that is meant to stand in a roadway or in another written street's way; `foot=.42` one that begins so high (a railing on a stone); `r=blue`, `r=green` roofs of sheet; `around=k_side/k_gal+k_stairs` parts for a free-standing block's gables and, after the stroke, for its back.
 
 ## Trần Nhân Tông
 

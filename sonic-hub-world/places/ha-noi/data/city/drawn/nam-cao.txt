@@ -1,0 +1,133 @@
+# Phố Nam Cao from the middle of Núi Trúc (s 0) down to Trần Huy Liệu by the lake (s 183). Left is south-east; right north-west, where block B6 of the khu tập thể Giảng Võ stood
+# Read off eleven of Google's all-round pictures of 6/2017 (sideways at seven places, along the street at one, both ways), laid out straight; from the air 5/11/2002, 24/5/2004, 12/2009, 13/6/2013.
+# Seen: 9.5 m of asphalt, a broad walk of small brown-red blocks on the left under bằng lăng, behind it ochre walls with a railing on top, the gate with two slabs of concrete and a beam run through them, a door in the wall with stools before it, tall straight trees behind;
+# on the right in 2017 green sheet round the works, in June 2013 the bare cleared ground, in 12/2009 a pit where B6 had stood; at the lake end a block with a white rim of roof, there in 2002 and 12/2009, gone in 6/2013.
+# B6: rated in danger of falling in 2004, the ground cleared before the end of 2008 (baodautu.vn, 25/5/2015); here it stands until 2006. Guessed: its face (that of the block that still stands on Núi Trúc), the sheds and trees before it, that the left side looked in 2004 as in 2017.
+
+lay walk front 9 176
+lay road 11:-4.7:4.8 178:-4.7:4.8
+# (the lots round B6 and the block at the lake end: nothing of the city's own guesses)
+lay -2006 alley 36:10.4:15.2 152:10.4:15.2
+lay -2011 alley 152:10.4:13.2 175:10.4:13.2
+way 9:-4.5:4.5 181:-4.5:4.5
+mouth left 49.6-61.6 51-58 to=11 r=2.4
+mouth left 133.4-138.4 to=12 r=1.4
+mouth right 27.6-32.8 to=40 r=1.2
+line dash .12 14:0 60:0 110:0 160:0 172:0
+line solid .12 14:-4.2 49:-4.2
+line solid .12 62:-4.2 133:-4.2
+line solid .12 139:-4.2 170:-4.2
+zebra 16.4-19.2 -4.5:4.6
+zebra 170-172.8 -4.5:4.6
+lamps arm 40.3:-5.4 72:-5.4 104:-5.4 136:-5.4 165:-5.4
+poles -2016 26.4:6.2 52:6.3 82:6.4 111.5:6.3 142:6.4 169:6.6
+poles light 2017- 26.4:6.2 52:6.3 82:6.4 111.5:6.3 142:6.4 169:6.6
+thing nopark 167.2:-5.5:0
+thing cab1 14.6:-7.4:0
+thing bin 45.6:-5.7:0 111:-5.7:0
+thing tea 91.4:-7.4:0 140.6:-7.2:0
+thing stool 122.4:-9:0 125.2:-9.1:0 127.6:-9.3:0 93.6:-7.8:0
+thing parasol 9.8:-6.6:0 140.6:-7:0
+thing tea 10.2:-7:0
+cars 64-132 -3.7 0 step=6.6 p=.3
+cars 40-168 3.7 180 step=6.4 p=.55 2007-
+cars 40-150 3.7 180 step=8 p=.12 -2006
+bikes 11-24 -8.6 270 step=.78 p=.6
+bikes 86-96 -8.8 270 step=1.2 p=.5
+bikes 142-152 -9.4 270 step=1.3 p=.35
+
+side left 10.3
+front 9:10.2 33:10.3 49.6:10.4 58.6:11.2 122:11.3 138:11.8 176:11.8
+wall 9-33 w_wall #d2ab5b @10.2 h=2.35
+wall 33-49.6 w_wall #cda556 @10.4 h=2.2
+wall 50.4-59 w_pylon #d9cca2 @12.8 h=7.2 stay
+wall 59.2-68.8 w_wall #dcb562 @11.2 h=2.1
+wall 68.8-122.8 w_wall #cfa95d @11.2 h=2.3
+wall 68.8-122.8 w_iron #6f6a54 @11.25 foot=2.3 h=.7
+wall 122.8-124.8 w_door #cfb06a @11.4 h=2.4
+wall 124.8-133.4 w_wall #dcc07c @11.5 h=2.3
+wall 133.6-138.2 w_gate #c9b06c @12 stay
+wall 138.6-168.4 w_wall #d3b167 @11.8 h=2.3
+wall 138.6-168.4 w_iron #6f6a54 @11.85 foot=2.3 h=.7
+hedge 47:-10 49.4:-10.4
+# the bằng lăng along the kerb, some newly set on stakes in 2017
+tree 11 bang-lang 6.8 @6.4
+tree 17 bang-lang 7.2 @5.6
+tree 28.3 bang-lang 6 @5.4
+tree 35.4 bang-lang 8.4 @5.6
+tree 47.4 bang-lang 7.2 @5.6
+tree 64.6 bang-lang 7 @5.4 2014-
+tree 64.6 xa-cu 11 @5.4 -2013
+tree 71 sau 10 @5.6
+tree 77 bang-non 5 @5.4 2015-
+tree 77.6 xa-cu 12 @5.6 -2014
+tree 84 bang-lang 6.6 @5.5
+tree 91.2 bang-lang 8.4 @5.8
+tree 102.6 bang-non 6 @5.4 2015-
+tree 102.6 xa-cu 12.6 @5.6 -2014
+tree 111 bang-lang 8 @5.5
+tree 120.2 bang-lang 8.6 @5.7
+tree 131.8 xa-cu 9.4 @6.2
+tree 144.6 bang-lang 9 @5.8
+tree 155.8 bang-lang 11 @5.7
+tree 166.4 bang-lang 8.4 @5.8
+# behind the wall: tall, thin, straight, in two rows
+tree 13 sau 12.5 @14.6
+tree 21 xa-cu 14 @15.4
+tree 24.6 sau 11.5 @13.8
+tree 40 xa-cu 12 @15
+tree 45.8 sau 10 @14.4
+tree 64 xa-cu 12 @16
+tree 74 hoa-sua 14 @13.6
+tree 79.6 hoa-sua 15.4 @14.4
+tree 85.4 hoa-sua 14.6 @13.4
+tree 90.6 hoa-sua 16 @14.6
+tree 96 hoa-sua 15 @13.6
+tree 101.4 hoa-sua 14.4 @14.8
+tree 106.6 hoa-sua 15.6 @13.6
+tree 112.4 hoa-sua 14 @14.4
+tree 118 hoa-sua 13 @13.8
+
+side right 6.2
+clear 34-182 @40
+front 9:12.8 26.6:12.8 27.6:11 33:10.4 176:10.4
+# the corner house of the newspaper stands with its long side to this street: written in nui-truc.txt
+thing cab2 12.6:7.4:180
+21.4-26     0/3   #b3332c g_booth+g_booth           -             t_flat  @10.4-12.6 b=shop 2008-
+bikes 8-20 10.2 90 step=.8 p=.55
+tree 13.4 bang-lang 5.4 @9.4
+tree 23.6 bang-non 4.6 @8.6 2012-
+tree 22.6 sau 8 @7 -2011
+# until 2006: block B6, four storeys of concrete panels, low sheds before it, trees between
+40.4-150    3/12.8 #b0905c k_under k_side+k_gal4+k_gal3+k_gal2+k_stairs+k_gal5+k_gal3+k_gal4+k_gal2+k_gal4+k_gal2+k_gal4+k_gal2+k_gal3+k_stairs+k_gal3+k_gal+k_gal3+k_gal4+k_gal2+k_stairs+k_gal4+k_gal2+k_gal+k_gal4+k_gal3+k_gal+k_gal+k_gal3+k_stairs+k_gal2+k_cage2+k_gal3+k_side,k_side+k_gal5+k_gal3+k_gal5+k_stairs+k_cage2+k_gal4+k_gal2+k_gal3+k_gal4+k_tin+k_gal+k_gal+k_gal3+k_stairs+k_gal5+k_gal3+k_gal+k_gal4+k_gal2+k_stairs+k_gal+k_gal3+k_gal+k_gal5+k_gal2+k_gal5+k_gal5+k_gal4+k_stairs+k_gal3+k_gal+k_gal4+k_side,k_side+k_gal+k_gal+k_gal4+k_stairs+k_gal2+k_gal5+k_gal5+k_gal5+k_gal5+k_tin+k_gal+k_gal5+k_gal3+k_stairs+k_gal5+k_tin+k_gal5+k_tin+k_gal4+k_stairs+k_gal2+k_gal4+k_gal+k_gal4+k_gal3+k_gal2+k_gal+k_gal3+k_stairs+k_gal5+k_gal+k_gal3+k_side t_slab @15-26 around=k_side/k_win+k_tin+k_cage2+k_cage+k_win -2006
+41-48.6     0/3   #a9917a g_pho+g_sheet             -             t_tin   @10.6-14.4 -2006 b=pho
+52-58       0/2.9 #8f9a8a g_folding+g_sheet         -             t_tin   @11-14.4 -2006
+63.4-72     0/3   #b39a74 g_shop+g_roller           -             t_tin   @10.6-14.4 -2006 b=shop
+80.6-86.6   0/2.8 #9c8f80 g_sheet+g_sheet           -             t_tin   @11-14.4 -2006
+94-104      0/3.1 #b8a27c g_cafe+g_shop+g_folding   -             t_tin   @10.4-14.4 -2006 b=work
+112.6-118   0/2.9 #8d8f86 g_sheet                   -             t_tin   @11-14.4 -2006
+126-136.6   0/3   #ab9a80 g_pho+g_folding+g_sheet   -             t_tin   @10.6-14.4 -2006 b=pho
+142.4-148   0/2.9 #9a9486 g_roller                  -             t_tin   @11-14.4 -2006
+tree 38 bang 7.6 @6.4 -2006
+tree 50.4 xa-cu 12.4 @7 -2010
+tree 61 bang 8 @6.8 -2006
+tree 76 xa-cu 13 @7 -2010
+tree 90.2 xa-cu 14 @7.2 2000-
+tree 98.4 sau 10 @6.8 2000-
+tree 108.6 bang 7.8 @6.6 -2006
+tree 121.4 xa-cu 12.6 @7 -2010
+tree 139 sau 10.4 @6.8 -2010
+tree 157 bang 7 @6.6
+bikes 42-60 9.4 90 step=.86 p=.35 -2006
+bikes 64-104 9.4 90 step=.9 p=.3 -2006
+bikes 112-148 9.6 90 step=.9 p=.3 -2006
+# the block at the lake end, five storeys with a white rim round its roof, until 2011 (there in 12/2009, gone on 13/6/2013)
+153-174.6   4/16   #c0ad84 k_under k_gal+k_gal3+k_gal2+k_gal3+k_gal5+k_gal+k_gal4,k_gal+k_gal+k_tin+k_gal2+k_gal4+k_gal2+k_gal3,k_gal5+k_gal2+k_gal4+k_gal2+k_gal3+k_gal2+k_gal5,k_gal3+k_gal2+k_gal5+k_gal+k_gal4+k_gal+k_gal3 t_flat @13-29 around=k_gal+k_gal3+k_side+k_gal4+k_gal2/k_win+k_cage2 -2011
+154-162     0/3    #b0986f g_pho+g_shop              -             t_tin   @9.2-12.8 -2011 b=pho
+165-173     0/3    #a8a08c g_shop+g_folding          -             t_tin   @9.2-12.8 -2011 b=shop
+bikes 153-172 7.8 90 step=.86 p=.45 -2011
+# since then: the works. A pit in 2009, white sand in 2013, the first storeys rising in 2017
+lay 2007- works 39:7.2:37 151:7.2:37
+lay 2012- works 151:7.2:37 172:7.2:34
+wall 34-152 w_sheet #2f5f4a @7 h=2.9 2007-
+wall 152-172.6 w_sheet #35604e @7 h=2.8 2012-
