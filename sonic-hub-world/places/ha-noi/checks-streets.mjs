@@ -29,7 +29,7 @@ const browser = await launch();
 /** stands somewhere (y: on which floor, where it is not the ground's) and waits for the streets round it, their near shapes and their trees */
 const stand = (page, x, z, a, y = null, r = 300) => page.evaluate(async ([x, z, a, y, r]) => {
   const W = window.__world, S = W.site('pho'), t = performance.now(); W.footTo(x, z, a, 2, y ?? undefined); let n = 0;
-  for (; n < 3000; n++) { W.step(0.03); const C = S.city; if (C && n > 8 && C.settled(x, z, r) && C.things.length > 1 && ![...C.tiles.values()].some(T => [...T.cells.values()].some(c => !c.mesh && !c.none))) break; await new Promise(q => setTimeout(q, 10)); }
+  for (; n < 3000; n++) { W.step(0.03); const C = S.city; if (C && n > 8 && C.settled(x, z, r) && C.things.length > 1 && !W.sites().some(q => q.live && q.live.state === 'coming') && ![...C.tiles.values()].some(T => [...T.cells.values()].some(c => !c.mesh && !c.none))) break;      // (nor while a building near him is still on its way: the ground before its door is not free till then) await new Promise(q => setTimeout(q, 10)); }
   for (let i = 0; i < 12; i++) W.step(0.1); W.renderOnce(); const f = W.foot(); return { ms: Math.round(performance.now() - t), n, f, feet: W.walker().feet, info: W.info(), free: W.zoneFree ? W.zoneFree(f.x, f.z) : null, name: document.getElementById('street').textContent };
 }, [x, z, a, y, r]);
 
