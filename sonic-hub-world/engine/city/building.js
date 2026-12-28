@@ -12,7 +12,7 @@
      dir        the folder of its sets and their pictures under world/<region>/ (default 'b/'; '': the region's own, whose pictures it shares)
      glow       or: the names of its sets there (engine/glow.js), shapes and light made beforehand. What was there
                 only some of the years: { set, from?, to? } in place of a name (dates as the atlas writes them, '2010', '2010-10',
-                '2010-10-01', both counted in): it is fetched when the moment lies in them, and gives way when it does not.
+                '2010-10-01', both counted in): it is fetched when the moment lies in them, and gives way when it does not. when(date, hour): the same by a rule of its own (a class that is held on summer mornings).
                 In such an entry too, near: [x, z, metres]: what one sees from close by only (what stands in a hall): fetched and drawn when he is that near, given back when he has gone;
                 cells: metres, the squares this one set is cut into, however few its corners; upto: metres, no square of it that lies farther off than this is drawn (small plants: nobody can make them out)
      gleam      true: the rooms its sets speak of (the zones in their heads, engine/glow.js) have what stands in them drawn once, when he comes near, for their lacquer, gold and bronze to return
@@ -35,9 +35,10 @@
      within     (x, z) → does what its light says of an eye hold there (left out: anywhere its boxes reach)
      eye        or: (p, d, eyes) → how far the eye opens at p looking along d on its ground (null: not here); eyes: what its sets have written down of it for the hour, by names of its own
      mirror     a pattern (/^vm$/): the sets whose water returns what stands round it (engine/city/water.js); other water is even and dark. houses: true: the city's houses too (a lake in the open)
+     pool       a basin of clear water in one of its sets (engine/city/pool.js): { set, mat, box, level, deep, lanes, round, stir, stirred, by, under } in that set's own axes
      nameAt     (x, z, y) → what the part of it is called where he stands
-     guests     (date) → the rows of those who stand about on its ground that day (engine/city/city.js: invite)
-     parked     (date) → the rows of the motorbikes and cars that stand along it that day (engine/city/city.js: give, bikes)
+     guests     (date, hour) → the rows of those who stand about on its ground then (engine/city/city.js: invite)
+     parked     (date, hour) → the rows of the motorbikes and cars that stand along it then (engine/city/city.js: give, bikes)
      dots       [{ id, pos: [x, y, z], r }]: the bright dots on it, and card(id, { date, hour }) → { title, body } what each says (engine/world/foot.js)
      solids     what stops him, boxes { x0, y0, z0, x1, y1, z1 } (or (date, hour) → such a list: what stops him just then); walk: { area, floor } where he may go on its own ground
      from, to   between which days it stood at all (dates as above; left out: always); on(date, hour): or whether it stood there on that day at that hour (a street given to those on foot at the week's end)
@@ -52,10 +53,11 @@
    asSite(building, city, base) → what a world's `sites` takes; city: () → a promise of the city (engine/city/city.js).
    standing: the ids of those that stand just now (for whoever drew the same thing from afar until then). */
 import * as THREE from 'three';
-import { glow } from '../glow.js';
+import { glow, picture } from '../glow.js';
 import { inPiece } from '../nav.js';
 import { walknet } from './walknet.js';
 import { still } from './water.js';
+import { pool } from './pool.js';
 
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 export const standing = new Set();
@@ -65,7 +67,7 @@ const nets = []; export const pending = (x, z) => nets.some(n => n.wait() && x >
 const seers = []; export const eyesAt = p => { for (const f of seers) { const e = f(p); if (e) return e; } return null; }, seer = f => { seers.push(f); };
 /** the same where a building answers for itself (`eye`): how far the eye opens at p, looking along d; null where none does */
 const lookers = new Map(); export const eyeAt = (p, d) => { for (const f of lookers.values()) { const k = f(p, d); if (k) return k; } return null; };
-const inTime = (q, d) => (!q.from || q.from <= d) && (!q.to || d <= q.to + '~');
+const inTime = (q, d, h) => (!q.from || q.from <= d) && (!q.to || d <= q.to + '~') && (!q.when || q.when(d, h));
 export function asSite(B, city, base) {
   const reach = B.reach || 260, from = base + (B.dir ?? 'b/'), sets_ = (B.glow || []).map(q => (typeof q === 'string' ? { set: q } : q)), last = { x: 0, y: 0, z: 0, off: 1e9 };
   let state = 'away', net = null, asked = null, live = false, on = false;
@@ -84,16 +86,16 @@ export function asSite(B, city, base) {
     build({ scene, shared, ctx, renderer }) {
       let early = null, C = null, obj = null, sets = new Map(), ponds = new Map(), pics = new Map(), hour = ctx.hour, year = null, date = null, stage = null, shown = null, turn = 0; for (const h of B.dots || []) ctx.hot.push(h);
       /** does it stand there on the moment's day at its hour (from, to, on) */
-      const there = () => !date || (inTime(B, date) && (!B.on || B.on(date, hour)));
+      const there = () => !date || (inTime(B, date, hour) && (!B.on || B.on(date, hour)));
       const block = () => { shared.solids.length = 0; for (const s of typeof B.solids === 'function' ? B.solids(date, hour) : there() ? B.solids || [] : []) shared.solids.push(s); }; block();
-      const close = new Set(), wanted = () => [...new Set(sets_.filter(q => (!date || inTime(q, date)) && (!q.near || close.has(q))).map(q => q.set))];
+      const close = new Set(), wanted = () => [...new Set(sets_.filter(q => (date ? inTime(q, date, hour) : !q.when) && (!q.near || close.has(q))).map(q => q.set))];
       /** which of those that are seen from close by only he is near enough to: true when that has changed */
-      const nearer = () => { let turn_ = false; for (const q of sets_) if (q.near) { const was = close.has(q), is = Math.hypot(last.x - q.near[0], last.z - q.near[1]) < q.near[2] + (was ? 10 : 0); if (is !== was) { if (is) close.add(q); else close.delete(q); turn_ = turn_ || !date || inTime(q, date); } } return turn_; };
+      const nearer = () => { let turn_ = false; for (const q of sets_) if (q.near) { const was = close.has(q), is = Math.hypot(last.x - q.near[0], last.z - q.near[1]) < q.near[2] + (was ? 10 : 0); if (is !== was) { if (is) close.add(q); else close.delete(q); turn_ = turn_ || !date || inTime(q, date, hour); } } return turn_; };
       /** the city's own sun and the pictures of its trees' shadow, by which the sun under this building's trees falls through the leaves (engine/ground.js) */
       const sun = () => (C && C.shade ? { ...Object.fromEntries(['tLeafNear', 'tLeafFar', 'uNearAt', 'uFarAt', 'uLeafWayA', 'uLeafWayB'].map(k => [k, C.shade.U[k]])), uSunA: C.U.uSunA, uSunB: C.U.uSunB, uUp: C.U.uUp, uWayA: { value: new THREE.Vector3(...C.suns[0]).normalize() }, uWayB: { value: new THREE.Vector3(...C.suns[1]).normalize() } } : null);
       const own = n => (sets_.find(q => q.set === n && q.cells) || {}).cells, opened = n => glow(from, n, { hour, pictures: B.pictures && base + B.pictures, cells: own(n) || B.cells || 72, least: own(n) ? 6000 : 45000, rooms: B.rooms && B.rooms.of, quiet: true, pics, soil: B.soil && { ...B.soil, sun: sun() }, flat: COARSE, aniso: COARSE ? 2 : 8 });
       /** how much of the hour's sun the leaves let through where he stands and before him, 0 to 1 (null: no sun, or not known yet) */
-      const sunAhead = (p, d) => { if (!C || !C.shade || hour === 'toi') return null; const q = Math.hypot(d.x, d.z) || 1, i = hour === 'chieu' ? 1 : 0; let n = 0, s = 0; for (const [r, w] of [[0, 1], [6, 1], [14, 0.8], [26, 0.5]]) { const u = C.shade.at(p.x + d.x / q * r, p.z + d.z / q * r); if (u) { n += w; s += w * (1 - u[i]); } } return n ? s / n : null; };
+      const sunAhead = (p, d) => { if (!C || !C.shade || hour === 'toi') return null; const q = Math.hypot(d.x, d.z) || 1, i = hour === 'chieu' ? 1 : 0, b = C.suns[i], high = b[1] / Math.hypot(...b); let n = 0, s = 0; for (const [r, w] of [[0, 1], [6, 1], [14, 0.8], [26, 0.5]]) { const X = p.x + d.x / q * r, Z = p.z + d.z / q * r, u = C.shade.at(X, Z), m = u && C.lightAt(X, Z); if (m) { n += w; s += w * (1 - u[i]) * Math.min(1, m[1 + i] / high); } } return n ? s / n : null; };      // (what lies in a house's shade is no sun either)
       if (!B.eye) seers.push(p => { if (state !== 'here' || (B.within && !B.within(p.x, p.z))) return null; for (const s of sets.values()) { const e = s.eyes; if (e) return { by: e, box: s.boxes, open: B.open, sunAhead }; } return null; });
       /** what need not be drawn a second time in the water: the streets and what goes in them (the houses too, but for a lake they stand round: `houses`); the bright dots that open a card */
       const unseen = () => { let top = scene; while (top.parent) top = top.parent; return [...(C ? C.group.children.filter(o => o.name !== 'trees' && !(B.houses && !o.name)) : []), ...['foot dots', 'foot mark'].map(n => top.getObjectByName(n)).filter(Boolean)]; };
@@ -113,7 +115,7 @@ export function asSite(B, city, base) {
       const rooms = new Map(); let asOf = '';
       const returned = () => {
         const now = hour + ' ' + [...sets.keys()].join(); if (asOf !== now) { asOf = now; for (const r of rooms.values()) r.old = true; } let at = null;
-        for (const s of sets.values()) { if (s.hour !== hour) return; for (const z of (s.head && s.head.zones) || []) { const d = Math.hypot(Math.max(z.lo[0] - last.x, 0, last.x - z.hi[0]), Math.max(z.lo[1] - last.y, 0, last.y - z.hi[1]) * 4, Math.max(z.lo[2] - last.z, 0, last.z - z.hi[2])); if (d < 9 && (!at || d < at.d)) at = { d, id: z.id }; } }
+        for (const s of sets.values()) { if (s.hour !== hour) return; for (const z of (s.head && s.head.zones) || []) { const t = (z.turn || 0) * Math.PI / 180, a = last.x - z.eye[0], b = last.z - z.eye[2], X = z.eye[0] + a * Math.cos(t) - b * Math.sin(t), Z = z.eye[2] + a * Math.sin(t) + b * Math.cos(t), d = Math.hypot(Math.max(z.lo[0] - X, 0, X - z.hi[0]), Math.max(z.lo[1] - last.y, 0, last.y - z.hi[1]) * 4, Math.max(z.lo[2] - Z, 0, Z - z.hi[2])); if (d < 9 && (!at || d < at.d)) at = { d, id: z.id }; } }
         const r = at && rooms.get(at.id); if (!at || (r && !r.old)) return; const in_ = [...sets.values()].filter(s => s.zones.has(at.id)), by = in_[in_.length - 1]; let top = scene; while (top.parent) top = top.parent;
         const rt = by.mirror(renderer, top, [...(C ? [C.group] : []), ...unseen(), ...[...ponds.values()].flatMap(w => w.faces)], at.id); if (!rt) return; for (const s of in_) s.wear(at.id, rt.texture); if (r) r.rt.dispose(); rooms.set(at.id, { rt, old: false });
       };
@@ -124,20 +126,22 @@ export function asSite(B, city, base) {
         const n = ++turn, names = wanted(), fresh = names.filter(k => !sets.has(k)).map(k => [k, opened(k)]); await Promise.all(fresh.map(async ([k, s]) => { try { await s.built; await s.settled(); } catch (e) { console.warn('building', B.id + ':', k, e && e.message || e); } }));
         for (let h = null; h !== hour && n === turn;) { h = hour; await Promise.all(fresh.map(([, s]) => s.setHour(h).catch(() => {}))); }      // (the hour may have turned while their light was on its way: they were not among `sets` yet, and so not told)
         if (n !== turn || state === 'away') { for (const [, s] of fresh) s.dispose(); return false; }
-        for (const [k, s] of [...sets]) if (!names.includes(k)) { sets.delete(k); s.dispose(); if (ponds.has(k)) { ponds.get(k).dispose(); ponds.delete(k); } } for (const [k, s] of fresh) { sets.set(k, s); obj.add(s.group); const w = still(s, { mirror: !!(B.mirror && B.mirror.test(k)), plain: on => { if (C) for (const t of C.things) if (t.plain) t.plain(on); }, hide: () => [...unseen(), ...sets_.filter(q => q.near && sets.has(q.set)).map(q => sets.get(q.set).group)] }); if (w) ponds.set(k, w); } if (net && net.setLayers(names) && state === 'here' && C) C.walk.turn++; colour(); for (const s of sets.values()) s.group.visible = true; return true;
+        for (const [k, s] of [...sets]) if (!names.includes(k)) { sets.delete(k); s.dispose(); if (ponds.has(k)) { ponds.get(k).dispose(); ponds.delete(k); } } for (const [k, s] of fresh) { sets.set(k, s); obj.add(s.group); const w = still(s, { mirror: !!(B.mirror && B.mirror.test(k)), plain: on => { if (C) for (const t of C.things) if (t.plain) t.plain(on); }, hide: () => [...unseen(), ...sets_.filter(q => q.near && sets.has(q.set)).map(q => sets.get(q.set).group)] }); if (w) ponds.set(k, w); else if (B.pool && B.pool.set === k) { const q = pool(s, { ...B.pool, under: B.pool.under && (() => picture(from + B.pool.under + '.webp', { repeat: false, aniso: 2 })) }, { renderer, there: n => sets.has(n), hide: () => [...unseen(), ...sets_.filter(e => e.near && sets.has(e.set)).map(e => sets.get(e.set).group)] }); if (q) ponds.set(k, q); } } if (net && net.setLayers(names) && state === 'here' && C) C.walk.turn++; colour(); for (const s of sets.values()) s.group.visible = true; return true;
       }
       /* where the city has not built its squares yet (the page opens here, or he is set down here) its plot is given away at once: the city's guess at a house is not made, to be taken down again a moment later, and the squares are made once.
          early: for which of its stages that has been done, while nothing of its own stands there yet: if it does not come after all, the city has its ground back */
       const forestall = (more, k) => { if (!obj && B.ring && (early !== null || C.unmade(B.ring)) && early !== k) { early = k; C.give(B.id, B.ring, more); } }, back = () => { if (early !== null) { early = null; C.give(B.id, null); } }, given = async (more, k) => { const was = early; early = null; if (was !== k) await C.give(B.id, B.ring, more); };
+      /** who stands about and what is parked there, now that the day or the hour is another */
+      const turned_ = () => { if (state !== 'here' || !C) return; if (B.guests) C.invite(B.id, B.guests(date, hour)); if (B.parked) C.park(B.id, B.parked(date, hour)); };
       /** what the city is told of its plot, and what grows there, on the moment's day */
-      let mass = null, grown = null; const told = () => ({ ground: !!B.ground, bare: !!B.bare, ...(B.ways && { ways: B.ways }), ...(B.shut && { shut: B.shut }), ...(B.parked && { bikes: B.parked(date) }), ...(B.solid && { solid: mass = B.solid(date), stage: mass.map(q => q.h).join() }) });
+      let mass = null, grown = null; const told = () => ({ ground: !!B.ground, bare: !!B.bare, ...(B.ways && { ways: B.ways }), ...(B.shut && { shut: B.shut }), ...(B.parked && { bikes: B.parked(date, hour) }), ...(B.solid && { solid: mass = B.solid(date), stage: mass.map(q => q.h).join() }) });
       const planted = more => { grown = typeof B.plants === 'function' ? B.plants(date) : base + 'b/' + B.plants; return C.plant(B.id, grown, more); };
       const aged = () => { if (state !== 'here') return; if (B.solid && B.solid(date) !== mass) C.give(B.id, B.ring, told()); if (typeof B.plants === 'function' && B.plants(date) !== grown) planted(told()); };
       async function come() {
         state = 'coming'; if (B.net) fetchNet(); C = C || await city(); if (state !== 'coming') return; let o; const more = told(); forestall(more, '');
         if (B.glow) { o = obj = new THREE.Group(); if (B.stand) { o.position.set(...B.stand.at); o.rotation.y = B.stand.turn; } while (!await fit()) if (state !== 'coming') break; if (B.net) { await asked; if (net) net.setLayers(wanted()); } }
         else { o = await B.make({ THREE, city: C, hour }); await C.dress(o, B.ring); }
-        if (state !== 'coming') { gone(o); back(); return; } o.name = 'building ' + B.id; obj = o; if (B.setHour) B.setHour(hour, o); if (B.setYear && year != null) B.setYear(year, o); if (B.setWhen && date) B.setWhen(date, o, C); if (B.plants && C.plant) await planted(more); if (B.guests) await C.invite(B.id, B.guests(date), false); await given(more, ''); if (B.parked) C.park(B.id, B.parked(date)); if (state !== 'coming') { if (B.guests) C.invite(B.id, null, false); C.give(B.id, null); if (C.plant) C.plant(B.id, null); gone(o); return; } scene.add(o); state = 'here'; live = true; o.visible = shows(); if (o.visible) standing.add(B.id);
+        if (state !== 'coming') { gone(o); back(); return; } o.name = 'building ' + B.id; obj = o; if (B.setHour) B.setHour(hour, o); if (B.setYear && year != null) B.setYear(year, o); if (B.setWhen && date) B.setWhen(date, o, C); if (B.plants && C.plant) await planted(more); if (B.guests) await C.invite(B.id, B.guests(date, hour), false); await given(more, ''); if (B.parked) C.park(B.id, B.parked(date, hour)); if (state !== 'coming') { if (B.guests) C.invite(B.id, null, false); C.give(B.id, null); if (C.plant) C.plant(B.id, null); gone(o); return; } scene.add(o); state = 'here'; live = true; o.visible = shows(); if (o.visible) standing.add(B.id);
         if (B.eye) lookers.set(B.id, (p, d) => { const s = [...sets.values()].find(q => q.eyes); return s ? B.eye(p, d, s.eyes) : null; });
       }
       /** the same for one that was another thing at another time (B.stage): what stands there on the day is made and set down, and what stood there before it goes only then. Of several asked for one after the other the last stays */
@@ -157,11 +161,11 @@ export function asSite(B, city, base) {
         get waiting() { return (on && state !== 'here' && state !== 'failed') || leapt && (due || fitting > 0) && state === 'here' || state === 'coming' && last.off < (B.waited ?? 150) || !!B.net && (state === 'coming' || state === 'away') && last.x > B.box[0] - 30 && last.x < B.box[2] + 30 && last.z > B.box[1] - 30 && last.z < B.box[3] + 30; },
         /** it is on its way and shows from where he is: the page keeps its cover on for that too, if not for ever (engine/world/app.js: DUE) */
         get due() { return state === 'coming' && shows(); },
-        setHour(id) { hour = id; if (B.on || typeof B.solids === 'function') block(); for (const s of sets.values()) s.setHour(id); if (obj && B.setHour) B.setHour(id, obj); },
+        setHour(id) { hour = id; turned_(); if (B.on || typeof B.solids === 'function') block(); for (const s of sets.values()) s.setHour(id); if (sets_.some(q => q.when)) due = true; if (obj && B.setHour) B.setHour(id, obj); },
         setYear(y) { year = y; if (obj && B.setYear) B.setYear(y, obj); },
         setWhen(d) {
           date = d; block(); if (obj && B.setWhen) B.setWhen(d, obj, C); if (B.stage) { const s = B.stage(d); if (s !== stage) { stage = s; if (state === 'here' || state === 'coming') fetch_(); } return; }
-          if (state === 'here' && B.glow) { fit(); aged(); } else if (state === 'coming') turn++; if (state === 'here' && B.guests) C.invite(B.id, B.guests(d)); if (state === 'here' && B.parked) C.park(B.id, B.parked(d));
+          if (state === 'here' && B.glow) { fit(); aged(); } else if (state === 'coming') turn++; turned_();
         },
         animate(dt, clock, cam) {
           if (!cam) return; const far = Math.hypot(cam.position.x - last.x, cam.position.z - last.z); last.x = cam.position.x; last.y = cam.position.y; last.z = cam.position.z; const d = last.off = Math.hypot(cam.position.x - B.at[0], cam.position.z - B.at[1]); on = !!(B.walk && B.walk.area) && d < reach && B.walk.area.some(a => inPiece(a, last.x, last.z));
@@ -171,7 +175,7 @@ export function asSite(B, city, base) {
           if (state === 'here' && due && B.glow) { due = false; fit(); }
           if (state === 'here' && seen) for (const q of sets_) if (q.upto && sets.has(q.set)) sets.get(q.set).upto(...onOwn(last.x, last.z), q.upto);
           if (state === 'here' && seen && B.rooms) { const show = B.rooms.seen(last), k = show.map(Number).join(''); for (const s of sets.values()) if (s.showing !== k) { s.rooms(show); s.showing = k; } }
-          if (state === 'here' && seen) { if (B.gleam && renderer) returned(); for (const s of sets.values()) s.tick(dt); for (const w of ponds.values()) w.tick(dt); if (B.tick) B.tick(dt, clock, cam, obj); }
+          if (state === 'here' && seen) { if (B.gleam && renderer) returned(); for (const s of sets.values()) s.tick(dt); for (const w of ponds.values()) w.tick(dt, cam); if (B.tick) B.tick(dt, clock, cam, obj); }
         },
       };
     },

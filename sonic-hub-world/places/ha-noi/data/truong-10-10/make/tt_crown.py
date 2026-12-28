@@ -1,6 +1,6 @@
 """Crowns for the tracer alone: a cloud of leaves over a trunk, as thick as the city's own trees are, so that the ground under them gets as little of the sky as it should (the leaves one sees, and the shadow they throw, are the city's: engine/city/shade.js)"""
 import math, numpy as np
-FORM = {'bang-lang': (.62, .30, .5), 'phuong': (.85, .42, .42), 'xa-cu': (.62, .40, .62), 'sao-den': (.34, .36, .62), 'muong': (.70, .42, .48), 'bang': (.72, .30, .5), 'da': (.75, .34, .62), 'nhan': (.62, .34, .56), 'sau': (.55, .34, .6), 'bang-non': (.4, .4, .4), 'cau': (.3, .75, .22), 'dai': (.8, .35, .5)}      # how wide its crown is (of its height), where it begins, how deep it is
+FORM = {'bang-lang': (.62, .30, .5), 'phuong': (.85, .42, .42), 'xa-cu': (.62, .40, .62), 'sao-den': (.34, .36, .62), 'muong': (.70, .42, .48), 'bang': (.72, .30, .5), 'da': (.75, .34, .62), 'nhan': (.62, .34, .56), 'sau': (.55, .34, .6), 'bang-non': (.4, .4, .4), 'cau': (.3, .75, .22), 'dai': (.8, .35, .5), 'lieu': (.62, .28, .62)}      # how wide its crown is (of its height), where it begins, how deep it is
 def crowns(k, trees, seed=3, leaf=.42):
     g = np.random.default_rng(seed)
     for x, z, kind, h in trees:
