@@ -88,7 +88,7 @@ export function worn() {
   m.onBeforeCompile = sh => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '').replace('#include <color_fragment>', `
   {
-    vec2 w = vMapUv * 4.0; float u = ( vColor.g - 0.5 ) * 3.0, far = 1.0 - smoothstep( 120.0, 260.0, 1.0 / max( gl_FragCoord.w, 1e-6 ) );
+    vec2 w = vMapUv * 4.0; float u = ( vColor.g - 0.5 ) * 3.0, far = 1.0 - smoothstep( 70.0, 150.0, 1.0 / max( gl_FragCoord.w, 1e-6 ) );
     float n = texture2D( map, w / 23.0 ).b + 0.6 * texture2D( map, w.yx / 7.0 + 0.4 ).g - 0.3;
     float k = vColor.r * ( exp( - u * u / 0.62 ) - 0.026 ) * clamp( 0.35 + 1.3 * n, 0.3, 1.5 ) * far;
     diffuseColor = vec4( vec3( 1.0 - clamp( k, 0.0, 0.6 ) ), 1.0 );

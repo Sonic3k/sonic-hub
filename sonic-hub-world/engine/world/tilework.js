@@ -1824,6 +1824,9 @@ export function makeBuilder() {
       for (let q = 0; q < n; q++) { x += r[k++] / 100; z += r[k++] / 100; if (q) l += Math.hypot(x - P[q - 1][0], z - P[q - 1][2]); P.push([x, 0, z, l]); } if (up) for (let q = 0; q < n; q++) { y += r[k++] / 100; P[q][1] = y; }
       if (l < 6) continue; const wait = r[6] === 1 || r[6] === 2, at = [], over = [0, 4, ...(wait ? [l - 45, l - 22, l - 7] : []), l - 1.5, l].filter(v => v >= 0 && v <= l), S = [...new Set([...P.map(q => q[3]), ...over])].sort((a, b) => a - b);
       for (let q = 0, i = 0; q < S.length; q++) { const v = S[q]; if (q && v - at[at.length - 1][3] < 0.4 && v < l) continue; while (i + 2 < P.length && P[i + 1][3] <= v) i++; const a = P[i], b = P[i + 1], f = (v - a[3]) / ((b[3] - a[3]) || 1), dx = b[0] - a[0], dz = b[2] - a[2], d = Math.hypot(dx, dz) || 1; at.push([a[0] + dx * f, a[1] + (b[1] - a[1]) * f, a[2] + dz * f, v, -dz / d, dx / d, share * (r[5] ? Math.min(1, 0.25 + v / 5) : 1) * (wait ? 1 + 0.75 * Math.max(0, Math.min(1, (v - l + 45) / 38)) : 1) * (r[5] && v > l - 0.1 ? 0 : 1)]); }
+      /* (a point that lies on the line between its neighbours, as deep and as dark, says nothing: left out) */
+      const lies = (A, B, C) => { const f = (B[3] - A[3]) / ((C[3] - A[3]) || 1), g = i => Math.abs(A[i] + (C[i] - A[i]) * f - B[i]); return Math.hypot(g(0), g(2)) < 0.02 && g(1) < 0.004 && g(6) < 0.004; };
+      for (let q = 1, from = [at[0]]; q + 1 < at.length;) { if (from.concat([at[q]]).slice(1).every(B => lies(from[0], B, at[q + 1]))) from.push(...at.splice(q, 1)); else from = [at[q++]]; }
       const H = 1.5, put = (q, e) => { const X = q[0] + q[4] * H * e, Z = q[2] + q[5] * H * e; worn.v(X, q[1] + 0.012, Z, 0, 1, 0, [q[6], e > 0 ? 1 : 0, 0], (X + ox) / 4, (Z + oz) / 4); };
       for (let q = 0; q + 1 < at.length; q++) { const A = at[q], B = at[q + 1]; put(A, -1); put(A, 1); put(B, -1); put(A, 1); put(B, 1); put(B, -1); }
     }
