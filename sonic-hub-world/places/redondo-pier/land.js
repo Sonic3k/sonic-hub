@@ -6,8 +6,8 @@ import { fbm, lin, mix, step, buildCoast, noise } from '../../engine/coast.js';
 import { canvasTex, rng } from '../../engine/tex.js';
 import { grid, inGrid, ground, HORIZON, SEA, DECK, WALK, walkY, ROCKS, PLAT, inside, near, still, OFF, STEPS } from './plan.js';
 
-const C = { sand: lin('#a99c8b'), sand2: lin('#9b8f80'), damp: lin('#7d705e'), rock: lin('#8a857b'), rock2: lin('#6b665e'), wet: lin('#45423c'), stone: lin('#8d887e'), paved: lin('#a5a099'), asphalt: lin('#6f6d69'), roof: lin('#8f887c'), roof2: lin('#76706a'), tree: lin('#4b5538'), grass: lin('#66713f') };
-const SANDS = { '2021-07-31': { sand: lin('#8e8371'), sand2: lin('#82786a'), damp: lin('#6b6153') }, '2022-07-15': { sand: lin('#aca091'), sand2: lin('#a09485'), damp: lin('#82766a') } };
+const C = { sand: lin('#a99c8b'), sand2: lin('#9b8f80'), damp: lin('#7d705e'), rock: lin('#8a857b'), rock2: lin('#6b665e'), wet: lin('#45423c'), stone: lin('#8d887e'), paved: lin('#a5a099'), asphalt: lin('#6f6d69'), roof: lin('#8f887c'), roof2: lin('#76706a'), tree: lin('#4b5538'), grass: lin('#66713f'), bluff: lin('#434a3d'), bluff2: lin('#50543f') };
+const SANDS = { '2021-07-31': { sand: lin('#8e8371'), sand2: lin('#82786a'), damp: lin('#6b6153') }, '2022-07-15': { sand: lin('#c3b09b'), sand2: lin('#b9a692'), damp: lin('#8a7b6a') } };
 /** the terrace the shops stand on, south of the car park, one level with it: its outline as the map has it */
 export const TERRACE = [[97.5, 84.4], [139, -11.2], [141.5, -10.1], [142.9, -13.4], [140.7, -16.2], [148.1, -31.9], [153.2, -32.8], [163.1, -27.7], [172.9, -31.7], [175, -40.5], [188.5, -36.6], [191.6, -34.5], [188.1, -21.9], [209.5, -16.1], [262.1, -0.6], [239.6, 40.8], [211, 107.6], [199.2, 133.7], [155.8, 114.9], [148.2, 110.8], [145, 118.2], [125.1, 114.5], [131.2, 98.9], [116.9, 93], [110.4, 95.5], [104.5, 93.5], [101.9, 86.3]];
 const upper = (E, N) => inside(DECK, E, N) || inside(TERRACE, E, N), rim = (E, N) => Math.min(near([...DECK, DECK[0]], E, N), near(TERRACE.slice(0, 11), E, N));
@@ -21,6 +21,7 @@ let sea = SEA; const CRESTS = 'ew';
 function colour(E, N, h, up, far) {
   const big = fbm(E * 0.035, N * 0.035), fine = fbm(E * 0.35 + 40, N * 0.35), mid = fbm(E * 0.12 + 7, N * 0.12);
   if (sandy(E, N, h) && h < 5.2) { const wet = still(N, sea) + 9 - E; let c = mix(C.sand, C.sand2, step(0.4, 0.65, big)); c = mix(c, C.damp, step(-4, 6, wet + (mid - 0.5) * 6) * 0.85); const k = 0.94 + 0.12 * fine; return [c[0] * k, c[1] * k, c[2] * k]; }
+  if (E > 188 && E < 262 && N < -92 && N > -900 && h > 4.6 && h < 21 && up < 0.965) { const t = fbm(E * 0.09 + 5, N * 0.09, 3), c = mix(C.bluff, C.bluff2, step(0.38, 0.66, t)), k = 0.9 + 0.2 * fine; return [c[0] * k, c[1] * k, c[2] * k]; }   // (the bank behind the beach, green all over: IMG_0881)
   if (rocky(E, N) || mole(E, N)) { let c = mix(C.rock2, C.rock, step(0.3, 0.7, fine)); c = mix(c, C.wet, step(2.2, 1.2, h)); return c; }
   if (upper(E, N) || (E > 40 && E < 205 && N > -110 && N < 178)) { const c = mix(C.paved, C.asphalt, step(0.45, 0.6, big) * (N < -36 ? 0.7 : 0.25)); const k = 0.94 + 0.12 * fine; return [c[0] * k, c[1] * k, c[2] * k]; }
   const r = fbm(E * 0.045 + 3, N * 0.045, 2), t = fbm(E * 0.021 + 9, N * 0.021 + 4, 3); let c = mix(C.roof, C.roof2, step(0.35, 0.65, r)); c = mix(c, C.asphalt, step(0.55, 0.7, big) * 0.7); c = mix(c, C.tree, step(0.5, 0.62, t)); if (h < 4.5 && E < 60) c = mix(c, C.paved, 0.6); return c;
@@ -36,22 +37,24 @@ const level = (id, E, N, h) => {
   if (Math.abs(E - STEPS.turn[0]) < 4 && Math.abs(N - STEPS.turn[1]) < 6) return Math.min(h, 7.2); return h;
 };
 
-/** the sand from above, twelve metres of it: trodden all over by feet and wheels, no line in it (IMG_0878) */
-const sandTex = () => canvasTex(1024, 1024, (g, w, h) => {
-  const G = rng(47); g.fillStyle = '#bcbcbc'; g.fillRect(0, 0, w, h); const wrap = f => { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { g.save(); g.translate(dx, dy); f(); g.restore(); } };
-  for (let i = 0; i < 26; i++) { const x = G() * w, y = G() * h, r = 60 + 130 * G(), v = G() < 0.5 ? '255,255,255' : '96,96,96'; wrap(() => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(${v},0.12)`); q.addColorStop(1, `rgba(${v},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }); }
-  for (let i = 0; i < 4200; i++) { const x = G() * w, y = G() * h, r = 5 + 8 * G(), t = G() * 6.283, k = 0.16 + 0.20 * G(), edge = x < 30 || y < 30 || x > w - 30 || y > h - 30, f = () => { g.save(); g.translate(x, y); g.rotate(t); g.fillStyle = `rgba(80,80,80,${k.toFixed(2)})`; g.beginPath(); g.ellipse(0, 0, r, r * 0.6, 0, 0, 7); g.fill(); g.fillStyle = `rgba(250,250,250,${(k * 0.95).toFixed(2)})`; g.beginPath(); g.ellipse(r * 0.55, r * 0.45, r * 0.85, r * 0.36, 0, 0, 7); g.fill(); g.restore(); }; if (edge) wrap(f); else f(); }
-  for (let i = 0; i < 26000; i++) { const v = 128 + 118 * G() | 0; g.fillStyle = `rgba(${v},${v},${v},0.22)`; g.fillRect(G() * w, G() * h, 1 + G() * 1.6, 1 + G() * 1.6); }
+/** the sand from above, twelve metres of it: trodden all over, small soft hollows each with its lit rim, close together, no line in it (IMG_0878) */
+const sandTex = () => canvasTex(2048, 2048, (g, w, h) => {
+  const G = rng(47); g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, w, h); const at = (x, y, m, f) => { for (const dx of x < m ? [0, w] : x > w - m ? [0, -w] : [0]) for (const dy of y < m ? [0, h] : y > h - m ? [0, -h] : [0]) { g.save(); g.translate(x + dx, y + dy); f(); g.restore(); } };
+  const n = 74, p = w / n, L = []; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) L.push([(i + 0.5 + 0.9 * (G() - 0.5)) * p, (j + 0.5 + 0.9 * (G() - 0.5)) * p]); for (let i = L.length - 1; i > 0; i--) { const j = G() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; }
+  for (const [x, y] of L) { const r = 13 + 13 * G(), t = G() * 6.283, k = 0.10 + 0.14 * G(), sq = 0.34 + 0.26 * G(); at(x, y, 60, () => { g.rotate(t); const q = g.createRadialGradient(0, 0, r * 0.15, 0, 0, r); q.addColorStop(0, `rgba(86,86,86,${(k * 1.5).toFixed(3)})`); q.addColorStop(0.75, `rgba(98,98,98,${(k * 0.7).toFixed(3)})`); q.addColorStop(1, 'rgba(110,110,110,0)'); g.save(); g.scale(1, sq); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore(); g.strokeStyle = `rgba(255,255,255,${(k * 1.7).toFixed(3)})`; g.lineCap = 'round'; g.lineWidth = r * 0.22; g.beginPath(); g.ellipse(0, r * 0.05, r * 0.98, r * sq * 1.05, 0, 0.35, 2.75); g.stroke(); }); }
+  for (let i = 0; i < 70000; i++) { const v = 130 + 120 * G() | 0; g.fillStyle = `rgba(${v},${v},${v},0.22)`; g.fillRect(G() * w, G() * h, 1 + G() * 1.6, 1 + G() * 1.6); }
 });
 
-/** how what is far away stands at each minute: the colour of the headland's houses against it */
+/** the far land's tops lost in the low cloud (15/7/2022: IMG_0881): from `lo` to `hi` metres over the sea it goes over into the sky's own colour; hi 0: it does not */
+export const LID = { uLo: { value: 60 }, uHi: { value: 0 }, uC: { value: new THREE.Color('#8f9ba8') } };
+const lidded = m => { m.onBeforeCompile = s => { Object.assign(s.uniforms, { uLo: LID.uLo, uHi: LID.uHi, uC: LID.uC }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <project_vertex>', '#include <project_vertex>\n vec4 wU = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\n wU = instanceMatrix * wU;\n#endif\n vUp = (modelMatrix * wU).y;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp; uniform float uLo, uHi; uniform vec3 uC;').replace('#include <color_fragment>', '#include <color_fragment>\n if (uHi > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, uC, smoothstep(uLo, uHi, vUp));'); }; m.customProgramCacheKey = () => 'lidded'; return m; };
 export function buildLand(scene, day) {
   Object.assign(C, SANDS[day]); sea = day === '2021-07-31' ? 1.0 : 0.7;
   const L = buildCoast(scene, { rough: 0, crests: CRESTS, skin: { map: sandTex, across: 12, grain: 0.8, at: (id, E, N) => (id === 'pho' ? 0 : sandy(E, N, ground(E, N))) }, grid, inGrid, ground, SEA, HORIZON, SKERRIES: [], C, colour, level, finest: 'gan', top: 60,
     sheets: [['gan', []], ['cang', ['gan']], ['pho', ['cang']]], far: 'pv', dim: 'monica', eye: [40, 110], mid: [-200, 100], shore: [-420, 120, 130, 120], stones: { e: [0, 0.1], n: [0, 0.1], dry: 0, wet: 0, fine: 0 } });
   /* the headland's own colours: dark trees in the folds, dry grass on the open slopes, bare brown cliffs at the sea (IMG_7557, 7559) */
   scene.traverse(o => { if (o.name !== 'pv') return; const p = o.geometry.attributes.position, c = o.geometry.attributes.color; for (let i = 0; i < p.count; i++) { const E = p.getX(i), h = p.getY(i), N = -p.getZ(i), t = fbm(E * 0.0042 + 3, N * 0.0042 + 1, 4), f = fbm(E * 0.0011 + 8, N * 0.0011, 3), v = c.getX(i), low = step(75, 20, h + 40 * (t - 0.5)); let k = mix([0.74, 0.86, 0.80], [1.10, 1.06, 0.92], step(0.40, 0.64, t * 0.7 + f * 0.3)); k = mix(k, [1.34, 1.06, 0.84], low); c.setXYZ(i, v * k[0], v * k[1], v * k[2]); } c.needsUpdate = true; });
-  L.homes = homes(scene); return L;
+  L.homes = homes(scene); lidded(L.far); lidded(L.homes.material); return L;
 }
 /** the houses on the headland, seen from the pier: rows of pale walls among trees (IMG_7557). Which house stands where is a guess: how thick they stand at each height is the picture's */
 function homes(scene) {

@@ -37,6 +37,7 @@ sonic-hub-world/
     point-vicente/       the bluff where he watched the lighthouse, Rancho Palos Verdes, 28/12/2019 and 3/7/2021: out of doors, a page of its own
     golden-cove/         the lawn on the cliff where he watched the sun go down, Rancho Palos Verdes, 28/12/2019, 16:29 to 16:50: out of doors, a page of its own
     esplanade/           the beach at Redondo Beach from the bank over it, at sundown on 28/9/2019 and on 29/10/2022: the walk, the stairs, the sand: out of doors, a page of its own
+    redondo-pier/        the pier at Redondo Beach at sundown on 31/7/2021 and the sand beside it on 15/7/2022: the decks, the row of houses, the harbour's mouth: out of doors, a page of its own
     columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
     doris-way/           Avenue H and Doris Way on Halloween, 31/10/2021, 19:56 to 20:15: the houses with their lights, pumpkins and skeletons, by night: out of doors, a page of its own
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
@@ -1443,6 +1444,18 @@ An ordinary place out of doors, on measured ground like Golden Cove, of two even
   hair, along the lines read off his picture.
 - **The water's edge** (`water.js`): wet sand that shows the sky, a sheet that runs up it, waves that break. One sheet of its own; what it mirrors is the measured sky's own picture.
 - **`marks`** in `standpoints.js`: what stands in a picture, where it stands on the ground and where in the picture; `checks.mjs` holds the place to them.
+
+## redondo-pier: what it rests on
+
+An ordinary place out of doors, on measured ground like the Esplanade a mile to the south, of two evenings (`phases`), each with its own hours, sky, sea and sand. `plan.js` holds every number: the decks and how high they lie, what stands on them,
+where he stood; `EVIDENCE.md` says what each rests on.
+
+- **The sea from close over it** (`engine/chop.js`): short seas with real shape round the eye, each facet mirroring the measured sky or letting the water's own dark through, the sun broken up on them; far out the same slopes only make the mirror
+  rough. `surf`: along a beach the swell comes in as lines that stand up, break and leave their foam behind them as a net. It takes the place of the engine's still sea (`land.sea.mesh`), whose ripples are made for an eye far above the water.
+- **The water's edge** (`engine/shorewater.js`) is the Esplanade's sheet made general; `places/esplanade/water.js` hands it that beach's own numbers. With `waves: false` it is only the wet sand and what runs up it.
+- **Clouds**: `deck()` and `wisps()` of `places/esplanade/sky.js` take another place's data; `paint` lets it lay clouds of its own on the sheet (`scraps` in `sky.js`: a body worn away at its rim into threads).
+- **Two shapes of one beach** (`out` in `plan.js`): the ground is the model's, moved where that evening's pictures have the sand farther out. `ground`, `still`, the sheets and the walker all ask the same function.
+- **`marks`** in `standpoints.js`, as at the Esplanade.
 
 ## columbia-park: what it rests on
 
