@@ -1,10 +1,10 @@
 /* What the site needs to know about this place before any of it is built. Data only (the build reads it in Node). */
 export default {
   id: 'torrance-july4',
-  title: 'Pháo hoa 4/7 ở Torrance',
-  sub: 'Torrance Civic Center',
-  kind: 'Bãi xe ngoài trời',
-  where: 'Madrona Ave, Torrance Civic Center, Torrance, California',
+  title: 'Torrance Civic Center',
+  sub: 'Torrance',
+  kind: 'Bãi đậu xe',
+  where: 'Madrona Ave, Torrance, California',
   years: { from: 2021, to: 2021, start: 2021 },
   spots: 'Chỗ đứng',
   /* Sonic Hub names moments on Vietnam's clock; California's stood 14 hours behind it that day */

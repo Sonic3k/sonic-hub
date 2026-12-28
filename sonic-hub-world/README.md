@@ -40,6 +40,7 @@ sonic-hub-world/
     redondo-pier/        the pier at Redondo Beach at sundown on 31/7/2021 and the sand beside it on 15/7/2022: the decks, the row of houses, the harbour's mouth: out of doors, a page of its own
     hawthorne-344/       Hawthorne Boulevard at Carson Street, Torrance, on 30/8/2015: the stop where he waited for bus 344 at 18:32, and the next crossing at sundown, 19:13: out of doors, a page of its own
     emerald-park/        Emerald Street by the park, Torrance, on 14/12/2022, 22:38: he sits at the wheel of his parked car, the dials lit: a seat out of doors by night, a page of its own
+    torrance-july4/      the car park by the Torrance Civic Center on 4/7/2021: blankets at its edge at 20:29, the lamps at 20:41, the fireworks behind the palm at 21:18, a page of its own
     columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
     doris-way/           Avenue H and Doris Way on Halloween, 31/10/2021, 19:56 to 20:15: the houses with their lights, pumpkins and skeletons, by night: out of doors, a page of its own
     long-beach/          the waterfront at Shoreline Aquatic Park, Long Beach, by night: New Year's night 2020 with its fireworks, and the evening of 12/9/2015: out of doors, a page of its own
@@ -1489,6 +1490,21 @@ is guessed; `things.js` has a row for each thing that stands there.
 - **The car that goes by** (`passer.js`) is the one thing that moves: two runs in 104 seconds, guessed.
 - **Left out**: the song on the screen, the miles on the dial, the number under the storage's name, makers' names, number plates.
 - `node places/emerald-park/checks.mjs` holds all this (the marks of his pictures within 2.5 % of the picture, the tones of ten patches).
+
+## torrance-july4: what it rests on
+
+Seven pictures and two clips of the evening of 4/7/2021, looked at from a scratch folder and never copied here. `places/torrance-july4/EVIDENCE.md` says what each part rests on and what is guessed; `things.js` has a row for each thing that stands there.
+No one who was there is drawn.
+
+- **Where he sat** is solved from three of the pictures together, against the stalls of the public aerial picture; `standpoints.js` keeps what stands in each picture and where (`film: true`: a frame of the clip, 9 : 16; `tall: true`: a picture held upright).
+- **Three hours**, each by its own picture: 20:29, 20:41 and 21:18. The lamps of the lots, of the street and the orange one over the hall's door are reckoned once onto what stands round them, as three kinds of light; the hour says what colour each kind has and
+  how much of it is seen (`engine/nightlight.js`: `lit(material, { value: Matrix3 })`). The lamp nearest him and the orange one are true lights as well: they throw the shadows.
+- **The show** (`show.js`, read off the clip; `fire.js`, drawn on the card from one clock; `glowAt(t)`, the measured light of the smoke, which the pavement and the palms take) runs 54 seconds and begins again. `live().at(t)` stands at a second of it, for tools and
+  checks. The lights are kept in pieces of three seconds and only those that burn are drawn.
+- **The ground he sat on**: the cracks are those of his pictures (`cracks.js`), the grass before the walk is eight sheets of blades one over the other (`lawn.js`).
+- **The city's three cars** (`white.js`) are drawn over rows of sections, near enough to be looked at; those behind the fence are the streets' plain ones.
+- **Left out**: the telephone number on the pool's wall, the crest on the saloon, makers' names, number plates.
+- `node places/torrance-july4/checks.mjs` holds all this (the marks within 2.5 % of the picture, the tones of seventeen patches, sparks in the sky all through the clip and none after it).
 
 ## columbia-park: what it rests on
 

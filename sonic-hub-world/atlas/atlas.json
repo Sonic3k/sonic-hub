@@ -226,6 +226,16 @@
       ]
     },
     {
+      "id": "torrance-july4", "region": "south-bay", "name": "Torrance Civic Center", "short": "Torrance Civic Center", "address": "Madrona Ave, Torrance",
+      "kind": "bãi đậu xe", "level": 3, "site": null,
+      "times": [{ "from": "2021-07-04", "to": "2021-07-04", "what": "trải chăn ngồi xem pháo hoa" }],
+      "src": "times: the clock of his pictures IMG_7199-7205 (4/7/2021 20:29-20:41) and of his clips IMG_7207 and 7212 (20:43, 21:18). name: the map's for the city's grounds the show was given on. address: the street the car park lies on. place: solved from the pictures against the stalls on the aerial picture (places/torrance-july4/EVIDENCE.md): 33.838741, -118.344535. No `at` here before the next bake: a drive to it needs its kerb found on the baked streets",
+      "spots": [],
+      "inside": [
+        { "scene": "torrance-july4", "name": "Bãi cỏ cạnh bãi xe", "from": "2021-07-04", "to": "2021-07-04", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "doris-way", "region": "south-bay", "name": "Doris Way", "short": "Doris Way", "address": "Avenue H và Doris Way, Redondo Beach – Torrance",
       "kind": "khu phố", "level": 3, "site": null,
       "times": [{ "from": "2021-10-31", "to": "2021-10-31", "what": "đi xem nhà trang trí Halloween" }],
