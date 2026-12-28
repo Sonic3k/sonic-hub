@@ -48,8 +48,10 @@ export const FLAGPOLE = [44.6, -4.8, 9.8];
 export const LAMP = { p: [17.6, -25.0], h: 9.2, arm: 2.2, rise: 0.62, turn: 22 };                      // the lamp with two arms in the lot: its pole's top, how far each arm reaches and climbs; turn: the bearing its arms lie along
 /** the other lamps of the lots: [E, N, the pole's top, how far its arm reaches, the arm's bearing, one arm or two, how bright each of them was: at 20:29 and at 20:41] */
 export const LAMPS = [[67.3, -27.9, 8.7, 2.2, -16, 2, 60, 60], [49.7, -37.7, 8.6, 2.3, 30, 2, 60, 0], [113.1, -36.2, 8.3, 2.2, 10, 2, 8, 0], [108.6, -55.9, 8.1, 2.0, 25, 1, 26, 0], [82.2, -48.6, 8.5, 2.3, 30, 1, 60, 30], [90.2, -17.3, 9.0, 2.2, 190, 2, 0, 46], [81.9, -82.1, 8.9, 0.9, 210, 1, 60, 60], [40.4, -63.7, 8.1, 0.8, 200, 1, 80, 80], [60.3, -103.2, 7.8, 0.5, 60, 1, 60, 60]];
-/** the cable that comes to the hall from the street over his head: its two ends (the engine's axes; the pole it comes from throws its shadow across the street in the aerial picture; how high it hangs there is guessed), how much it hangs */
-export const CABLE = { a: [14.0, 4.52, -1.28], b: [-8.4, 6.6, -2.0], sag: 0.27 };
+/** the cable that comes to the hall from over the street and passes over his head: its two ends (the engine's axes), how much it hangs. Three of his pictures have it, each from another side; the pole it comes from is guessed */
+export const CABLE = { a: [14.0, 4.52, -1.28], b: [-36.6, 8.5, 2.7], sag: 0.41 };
+/** the street's lamp behind him: its shadow lies across the street in the aerial picture */
+export const STREETLAMP = [-8.6, 2.1];
 /** the lamp of the lot that stood by him, a little south, out of every picture: by how the shadow falls of a child who stands near him in IMG_7199 */
 export const NEAR = { p: [-2.6, -2.1], h: 9.2, arm: 2.2, rise: 0.62, turn: 22 };
 export const MAST = { p: [278.4, -83.2], h: 57.5, red: [32.4, 57.4] };                                 // the lattice mast at the city's yard, its red lamps

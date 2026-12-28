@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { rng } from '../../engine/tex.js';
 import { lin } from '../../engine/coast.js';
 import { TOWN } from './town.js';
-import { HALL, SCREEN, HEDGE, SODIUM, GLOBE, SIGNS, FLAGPOLE, LAMP, LAMPS, NEAR, CABLE, MAST, POOL, FENCE, KERB, ground, floorAt, at } from './plan.js';
+import { HALL, SCREEN, HEDGE, SODIUM, GLOBE, SIGNS, FLAGPOLE, LAMP, LAMPS, NEAR, CABLE, STREETLAMP, MAST, POOL, FENCE, KERB, ground, floorAt, at } from './plan.js';
 
 const W3 = v => [v, v, v], mul = (c, k) => c.map(v => v * k), D = Math.PI / 180;
 /** the band on the pool's wall, drawn: what is taught there, in plain white letters on blue; no telephone number */
@@ -30,7 +30,7 @@ export function buildAll({ S, lamps, dots }) {
     /* the pipe the street's cable comes to, its loop, the cable itself: three strands wound round each other, over his head */
     { const { a, b, sag } = CABLE, P = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 4 * sag * t * (1 - t), a[2] + (b[2] - a[2]) * t], K = [0.42, 0.34, 0.25]; S.metal.bar([a[0] + 0.05, top + 0.3, a[2]], [a[0] + 0.05, a[1] - 0.06, a[2]], 0.045, 0.045, 9, { col: [0.36, 0.33, 0.30], cell: 0.4 }); S.metal.ball([a[0] + 0.05, a[1], a[2]], 0.085, 8, { col: [0.12, 0.10, 0.09] });
       for (const z of [0, 0.10]) { let p = null; for (let i = 0; i <= 12; i++) { const t = i / 12 * 5.4 - 0.3, q = [a[0] + 0.02, a[1] - 0.22 + 0.16 * Math.sin(t) - z, a[2] - 0.16 + 0.15 * Math.cos(t) - z * 0.4]; if (p) S.metal.bar(p, q, 0.012, 0.012, 5, { col: [0.05, 0.05, 0.05], cell: 9 }); p = q; } }
-      const m = 260; for (let k = 0; k < 3; k++) { let p = null; for (let i = 0; i <= m; i++) { const t = i / m, w0 = t * 22.3 / 0.34 * 6.28319 + k * 2.0944, c = P(t), q = [c[0], c[1] + 0.013 * Math.sin(w0), c[2] + 0.013 * Math.cos(w0)]; if (p) S.cable.bar(p, q, 0.0115, 0.0115, 4, { col: k ? [0.05, 0.05, 0.05] : K, cell: 9 }); p = q; } }
+      const m = 440; for (let k = 0; k < 3; k++) { let p = null; for (let i = 0; i <= m; i++) { const t = (i / m) ** 1.5, w0 = t * 50.7 / 0.34 * 6.28319 + k * 2.0944, c = P(t), q = [c[0], c[1] + 0.013 * Math.sin(w0), c[2] + 0.013 * Math.cos(w0)]; if (p) S.cable.bar(p, q, 0.0115, 0.0115, 4, { col: k ? [0.05, 0.05, 0.05] : K, cell: 9 }); p = q; } }
       const o = g0(b[0], -b[2]); S.trunk.bar([b[0], o - 0.2, b[2]], [b[0], o + 9.4, b[2]], 0.17, 0.12, 12, { col: [0.30, 0.22, 0.16], cell: 0.7, us: 0.6, vs: 2 }); S.wood.box(b[0], o + 8.5, b[2], 0.06, 1.1, 0.11, 0, { col: [0.28, 0.21, 0.16], cell: 9 }); }
     /* the wall of brick left of the door, the hedge before it */
     S.brick.box((HEDGE.e + 0.5 + w) / 2, y, -HEDGE.s + 0.1, (w - HEDGE.e - 0.5) / 2, 0.1, 2.35, 0, { col: BR, us: 1.62, vs: 0.81, cell: 0.35 }); S.brick.box(HEDGE.e + 0.45, y, -(HEDGE.s + HEDGE.n) / 2, 0.1, (HEDGE.n - HEDGE.s) / 2, 2.35, 0, { col: BR, us: 1.62, vs: 0.81, cell: 0.7 });
@@ -43,7 +43,7 @@ export function buildAll({ S, lamps, dots }) {
   post(LAMP.p, LAMP.h, LAMP.arm, LAMP.turn, 2, 150, 150, LAMP.rise); post(NEAR.p, NEAR.h, NEAR.arm, NEAR.turn, 2, 0, 0, NEAR.rise); post([-2.6, 24], 9.2, 2.2, 22, 2, 120, 120, 0.6, [1, 0.96, 0.66]); for (const [E, N, h, arm, turn, n, a, b] of LAMPS) post([E, N], h, arm, turn, n, a, b);
   /** a lamp on one arm along a street or a path */
   const one = (E, N, h, k, col, turn = 0, arm = 1.6) => { const y = g0(E, N), s = Math.sin(turn * D), c = Math.cos(turn * D), p = [E + s * arm, y + h, -N - c * arm]; S.metal.bar([E, y, -N], [E, y + h - 0.3, -N], 0.08, 0.06, 7, { col: steel, cell: 4 }); S.metal.bar([E, y + h - 0.35, -N], p, 0.035, 0.03, 6, { col: steel, cell: 9 }); S.metal.box(p[0], p[1], p[2], 0.12, 0.26, 0.09, turn, { col: [0.25, 0.25, 0.25], cell: 9 }); lamps.push({ p: [p[0], p[1] - 0.08, p[2]], c: col.map(v => v * k), r: 40, dir: [0, -1, 0], cone: -0.02, soft: 0.14, bat: 1.4, top: 4, down: 0.8, size: 1.8 }); dots.push([p[0], p[1] - 0.05, p[2], 0.11, ...col, 4]); };
-  for (const [E, N] of [[-22.8, 30], [-22.8, -18], [-22.8, -66], [-22.8, 78]]) one(E, N, 9.2, 55, [1, 0.78, 0.46], E < 0 ? 90 : -90, 2.2);
+  for (const [E, N] of [[-22.8, 30], [-22.8, -18], [-22.8, -66], [-22.8, 78]]) one(E, N, 9.2, 55, [1, 0.78, 0.46], E < 0 ? 90 : -90, 2.2); one(...STREETLAMP, 9.8, 60, [1, 0.78, 0.46], 270, 2.4);
   /* lamps he had no sight of, by what they light: the lawn before the hall and the palm's foot, the pool's wall */
   lamps.push({ p: [34, 8.5, -6.0], c: [720, 760, 470], r: 32, size: 1.2 }, { p: [19.5, 7.4, 54], c: [210, 220, 190], r: 26, size: 1.6 }, { p: [11.2, 0.7, -2.4], c: [2.6, 1.1, 0.25], r: 8, size: 0.8 });
   /* white lamps on the wall of the long low house at the lots' far side; small lights farther off (which: guessed) */
