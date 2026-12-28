@@ -1,0 +1,13 @@
+/* Where his pictures of 31/7/2021 and his clips of 15/7/2022 were taken from, in the engine's axes: [x, y, z, heading, pitch, roll] (heading from north, clockwise). PLACE=redondo-pier node tools/standpoints.mjs <out dir>
+   renders the place from each. `taken` is the clock his telephone showed, which is the place's own. `from`: 'solve' the solve of EVIDENCE.md. `sun`: where the sun's middle stands in the picture, as parts of its width and
+   height; `marks`: things in it, [where they are, where the picture has them]. */
+const s = (id, taken, phase, hour, pose, mm, from, shows, o = {}) => ({ id, taken, pose, mm, year: +taken.slice(0, 4), phase, hour, from, shows, ...o }), px = (x, y, w = 1400, h = 1050) => [+(x / w).toFixed(4), +(y / h).toFixed(4)];
+export const STANDPOINTS = [
+  s('IMG_7557', '2021-07-31T19:20', '2021-07-31', 'xe', [76.78, 11.2, -133.28, 199.08, 1.99, -0.74], 26, 'solve', 'the whole pier from the car park, the headland behind it', { marks: { tower: [[83.0, 17.14, 26.4], px(284.6, 524.6)], bow: [[35.2, 10.05, 10.5], px(648, 571)], mast2: [[46.0, 18.45, 14.4], px(565, 511.8)], lamp1: [[3.0, 12.75, -15.4], px(941, 546)], lamp2: [[-5.0, 12.75, -34.4], px(1092, 543.2)], cap: [[76.37, 11.26, -130.48], px(506.6, 562)] } }),
+  s('IMG_7558', '2021-07-31T19:26', '2021-07-31', 'goc', [-10.91, 9.1, -102.63, 285.35, -0.23, 0.24], 26, 'solve', 'the sun over the breakwater, its light on the water', { up: true, sun: [0.5581, 0.4343], marks: { beacon: [[-250.5, 9.9, -172.4], px(515, 686, 1050, 1400)] } }),
+  s('IMG_7559', '2021-07-31T19:26', '2021-07-31', 'goc', [-10.91, 9.15, -102.63, 220.36, -1.72, 1.12], 26, 'solve', 'the rail, the three brown posts, the gull', { up: true, marks: { post: [[-13.6, 8.96, -98.0], px(363, 694, 1050, 1400)], corner: [[-33.2, 12.7, -10.3], px(18, 617, 1050, 1400)] } }),
+  s('IMG_7560', '2021-07-31T19:49', '2021-07-31', 'lan', [-10.91, 9.1, -102.63, 292.11, 1.2, 1.5], 26, 'solve', 'the sun on the breakwater', { sun: [0.495, 0.5095], marks: { beacon: [[-250.5, 9.9, -172.4], px(564, 533)] } }),
+  s('IMG_7562', '2021-07-31T19:49', '2021-07-31', 'lan', [-10.91, 9.1, -102.63, 276.11, 0.01, 0.03], 26, 'solve', 'the same, further to the left', { sun: [0.7107, 0.4905], marks: { beacon: [[-250.5, 9.9, -172.4], px(857, 516)] } }),
+  s('IMG_0878', '2022-07-15T18:16', '2022-07-15', 'cat', [153.7, 5.55, 84.6, 291.8, -0.7, 0.3], 29, 'solve', 'the long house from the sand, gulls', {}),
+  s('IMG_0881', '2022-07-15T18:15', '2022-07-15', 'cat', [153.7, 5.55, 84.6, 214, 4.0, 0], 29, 'solve', 'the beach to the south, the barrels, the flags', {}),
+];
