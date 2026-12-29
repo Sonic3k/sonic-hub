@@ -27,7 +27,7 @@ Verdict per terminal: FAIL where any route through it has a fault in the zone. O
 import sys, os, json, math, time, glob, pickle, hashlib, subprocess, collections, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); os.chdir(HERE)
-OSM = sorted(glob.glob('/home/claude/sonic-hub/sonic-hub-world/places/south-bay/data/osm/*.osm*'))
+OSM = sorted(glob.glob(os.environ.get('BENCH_OSM') or os.path.join(HERE, 'osm', '*.osm*')))   # (the map's data, as world.py is given it)
 CACHE = os.environ.get('BENCH_CACHE', '/tmp/xsec-bench')
 REF = os.path.join(HERE, '..', 'world')                                            # the last bake: its terminals and its routes
 BOX, LEAD, AFTER, ZONE, NEAR = 800.0, 620.0, 520.0, 250.0, 20.0                    # m

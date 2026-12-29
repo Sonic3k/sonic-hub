@@ -57,6 +57,8 @@ DETAIL_M = 60.0                     # F: full detail within this of a route offe
 T = 500.0
 
 # the kinds (the tile's b[1]); 0–8 as before round 7, 9– new
+import roofs as RF
+AIR = RF.Seen()                                                      # (w41) the roofs' colours off the aerial picture
 KINDS = ['house', 'apartments', 'glass tower', 'office', 'industrial shed', 'shop', 'parking structure', 'hotel', 'roof only',
          'terraced home', 'strip mall', 'petrol kiosk', 'big store', 'utility shed', 'garage', 'plain']
 K = {n: i for i, n in enumerate(KINDS)}
@@ -377,8 +379,13 @@ class Frontage:
             elif k == 1 and side.get('roofs') == 'red tile': r['roof'], r['roof_src'] = 1, 'guess: SEEN on %s, red tile' % st['id']
             elif k == 14 and r['landuse'] in ('residential', None) and r['area'] < 90: r['roof'], r['roof_src'] = 2, 'guess: a home\'s garage, gabled'
             else: r['roof'], r['roof_src'] = 0, 'guess: flat (its kind)'
-        rc = rgb(tg.get('roof:colour'))
+        rc = rgb(tg.get('roof:colour')); air = None if r['roof'] == 5 else AIR.at(r['x'], r['z'], r['area'])   # (w41: roofs.py — a mansard's tiles hang round a flat middle, and that is what the picture sees)
         if rc >= 0: r['roof_rgb'], r['roof_rgb_src'] = rc, 'map'
+        elif air is not None:
+            air, red, rim = air; r['roof_rgb'], r['roof_rgb_src'] = air, 'seen: the aerial picture (NAIP 2022), roofs.py'
+            if rim is not None and r['roof'] == 0 and k in (1, 3, 5, 9, 10, 15): r['roof'], r['roof_src'], r['roof_rgb'] = 5, 'seen: red tiles round a flat middle in the aerial picture', rim; self.audit['roofs of red tiles round a flat middle, as in the aerial picture'] += 1
+            elif red and r['roof'] == 0 and k in (0, 1, 9, 14, 15) and r['area'] < 1500: r['roof'], r['roof_src'] = 1, 'guess: hipped, for it is of red tiles in the aerial picture'; self.audit['roofs of red tiles in the aerial picture, pitched though their kind has flat ones'] += 1
+            self.audit['roofs coloured as in the aerial picture'] += 1
         else:
             name = side.get('roofs') if r['roof'] else None
             if r['roof'] and not name: name = 'grey shingle' if k in (0, 14, 15) else 'red tile' if k in (9, 1) else 'grey shingle'

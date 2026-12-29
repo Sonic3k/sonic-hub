@@ -10,7 +10,7 @@ paint says. A lane begins where a crossing's paving ends and ends at its limit l
 make into the lanes that leave the crossing. Where a street goes on as another of the map's ways a lane leads on into the nearest one,
 and into a pocket that begins there; where a ramp leaves or joins, off the lane beside it some way back (HOOK).
 
-A row of a tile's `tr`: [id, class, speed (dm/s), 0, 0, crossing, end, signal, group, how many it leads into, (id, turn) …, 1 if it has
+A row of a tile's `tr`: [id, class, speed (dm/s), on a freeway which lane it is from the right (1, 2 …; else 0), 0, crossing, end, signal, group, how many it leads into, (id, turn) …, 1 if it has
 heights, x, z of its first point (cm in the tile), dx, dz of each next one, (its heights: y, dy …, cm)]. class: 0 a home street 1 a
 collector 2 an arterial 3 a ramp 4 a freeway. end: 0 it runs on 1 a signal 2 a stop sign 3 it gives way. turn: −1 left, 0 on, 1 right.
 Not said by the map and so GUESSED: who gives way at a crossing with no sign (the lesser street); no turn of 180°."""
@@ -49,9 +49,9 @@ def thin(P, tol=0.04):
 def wrap(a): return (a + math.pi) % (2 * math.pi) - math.pi
 
 class Lane:
-    __slots__ = ('p', 'cl', 'cls', 'v', 'road', 'fwd', 'idx', 'turns', 'start', 'end', 'next', 'J', 'kind', 'sig', 'group', 'id', 'o', 'came', 'over', 'past', 'aim')
+    __slots__ = ('p', 'cl', 'cls', 'v', 'road', 'fwd', 'idx', 'turns', 'start', 'end', 'next', 'J', 'kind', 'sig', 'group', 'id', 'o', 'came', 'over', 'past', 'aim', 'of')
     def __init__(s, p, **k):
-        s.p = p; s.cl = None; s.next = []; s.J = 0; s.kind = 0; s.sig = 0; s.group = 0; s.id = 0; s.came = 0; s.turns = set(); s.start = s.end = None; s.idx = 0; s.o = 0.0; s.over = None; s.past = 0.0; s.aim = None
+        s.p = p; s.cl = None; s.next = []; s.J = 0; s.kind = 0; s.sig = 0; s.group = 0; s.id = 0; s.came = 0; s.turns = set(); s.start = s.end = None; s.idx = 0; s.o = 0.0; s.over = None; s.past = 0.0; s.aim = None; s.of = 0
         for a, b in k.items(): setattr(s, a, b)
         s.cl = lens([(q[0], q[1]) for q in p])
     @property
@@ -106,7 +106,7 @@ def lanes(roads, S, height, stats=None):
                 if arr is not None and arr.get('lineD') and r['cls'].endswith('_link') and edge(arr, True) > edge(arr, False) + 0.5:      # (a ramp that waits before its crosswalk turns on the way from there: where it heads is where it comes to the street)
                     d = d1 - edge(arr, False) if fwd else d0 + edge(arr, False); (xa, za), (xb, zb) = at(r['p'], r['cl'], max(0.0, d - 1.0))[0], at(r['p'], r['cl'], min(Ltot, d))[0]; aim = math.atan2(zb - za, xb - xa) if fwd else math.atan2(za - zb, xa - xb)
                 for i, (o, tn) in enumerate(mine):
-                    Q = offset(P3, o); ln = Lane([(q[0], q[1], h) for q, h in zip(Q, hs)], cls=CLS[r['cls']], v=r['v'], road=ri, fwd=fwd, idx=i, turns=tn, start=inn, end=out, o=o, over=over, past=past, aim=aim); L.append(ln)
+                    Q = offset(P3, o); ln = Lane([(q[0], q[1], h) for q, h in zip(Q, hs)], cls=CLS[r['cls']], v=r['v'], road=ri, fwd=fwd, idx=i, turns=tn, start=inn, end=out, o=o, over=over, past=past, aim=aim, of=len(mine)); L.append(ln)
                     if out is not None: arriving[id(out['j'])].append((ln, out, len(mine)))
                     else: end_at[r['nd'][-1 if fwd else 0]].append(ln)
                     if inn is not None: leaving[id(inn['j'])].append((ln, inn, len(mine)))
@@ -517,7 +517,7 @@ def hooks(L, stats):
     def split(q, d):
         """q cut in two at d (a metre between): the second half → a new lane that leads where q led"""
         if d < 12 or q.L - d < 12: return None
-        r = Lane(q.cut(d + 0.5, q.L), cls=q.cls, v=q.v, road=q.road, fwd=q.fwd, idx=q.idx, turns=q.turns, start=None, end=q.end, o=q.o); r.next = q.next; r.J, r.kind, r.sig, r.group = q.J, q.kind, q.sig, q.group
+        r = Lane(q.cut(d + 0.5, q.L), cls=q.cls, v=q.v, road=q.road, fwd=q.fwd, idx=q.idx, turns=q.turns, start=None, end=q.end, o=q.o, of=q.of); r.next = q.next; r.J, r.kind, r.sig, r.group = q.J, q.kind, q.sig, q.group
         q.p = q.cut(0.0, d - 0.5); q.cl = lens([(p[0], p[1]) for p in q.p]); q.next = [(r, 0)]; q.J = q.kind = q.sig = q.group = 0; new.append(r); file(r); return r
     jn = 200000
     for ln in list(L):
@@ -556,7 +556,7 @@ def rows(L):
     for k, ln in enumerate(L): ln.id = k + 1
     for ln in L:
         P = thin(ln.p); i, j = int(P[0][0] // T), int(P[0][1] // T); q = [(int(round((x - i * T) * 100)), int(round((z - j * T) * 100)), int(round(y * 100))) for x, z, y in P]; up = any(p[2] for p in q)
-        nx = [(n, t) for n, t in ln.next if id(n) in live]; row = [ln.id, ln.cls, int(round(ln.v * 10)), 0, 0, ln.J, ln.kind, ln.sig, ln.group, len(nx)] + [v for n, t in nx for v in (n.id, t)] + [1 if up else 0]
+        nx = [(n, t) for n, t in ln.next if id(n) in live]; row = [ln.id, ln.cls, int(round(ln.v * 10)), max(1, ln.of - ln.idx) if ln.cls == 4 and ln.of > 2 else 0, 0, ln.J, ln.kind, ln.sig, ln.group, len(nx)] + [v for n, t in nx for v in (n.id, t)] + [1 if up else 0]
         for a, b in zip([(0, 0, 0)] + q, q): row += [b[0] - a[0], b[1] - a[1]]
         if up:
             for a, b in zip([(0, 0, 0)] + q, q): row.append(b[2] - a[2])

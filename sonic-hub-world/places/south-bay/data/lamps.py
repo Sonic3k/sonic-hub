@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The street lights of a street that has its own (lamps.json), where they were seen and by the step they keep between: laid into a world's tiles in place of the rule's lights there. A tile's `p` of type 2: [2, x, z, the way its arm points, which lamp: 0 one arm · 1 two
-arms, one each way · 2 a post with two globes · 3 (w31) two arms, a long one and lower down a short one; + 4 a teal banner on it, + 8 an orange one] (engine/world/tilework.js draws them).
+arms, one each way · 2 a post with two globes · 3 (w31) two arms, a long one and lower down a short one; + 4 a teal banner on it, + 8 an orange one, (its light: 1 white, 2 orange)], of type 6 a lamp hung
+under a bridge: [6, x, z, its lower edge over the street (dm), its light] (engine/world/tilework.js draws them).
 usage: <venv>/bin/python lamps.py <world>      after the bake, before walkzone.py; any number of times
    · between the roadways: across the street at each place, what is no roadway (frontage.py Ground: 0.45 m off every kerb, no walk narrowed under 1.2 m). Where an aisle for parked cars runs in the median one light with two arms stands near its middle, clear of the
      aisle; else one at either edge, 0.9 m in from the kerb, its arm over the roadway beside it
@@ -18,13 +19,32 @@ def places(q):
         else: n = max(1, round((v - u) / st)); out += [(u + (v - u) * k / n, False) for k in range(1, n)]
     return sorted(out)
 
+def hung_and_lit(world, D, A, done):
+    """the lamps hung under a bridge (`hung`: in their box the rule's lights go: no pole stands through the girder), and what light the others of a street have (`lit`: box, light)"""
+    n = 0
+    for f in sorted(glob.glob(os.path.join(world, 'tiles', '*.json'))):
+        s = open(f).read(); t = json.loads(s); i, j = t['i'], t['j']; ox, oz = i * T, j * T; box = lambda b: b[0] < ox + T and b[1] > ox and b[2] < oz + T and b[3] > oz
+        H = [r for r in D.get('hung', []) if box(r['box'])]; L = [r for r in D.get('lit', []) if box(r['box'])]
+        if not H and not L: continue
+        P = t.get('p', []); own = t.get('pn', 0) + t.get('pc', 0); head, tail = (P[:len(P) - own], P[len(P) - own:]) if own else (P, []); at = lambda q, b: b[0] <= ox + q[1] / 10 <= b[1] and b[2] <= oz + q[2] / 10 <= b[3]
+        keep = [q[:5] if q[0] == 2 else q for q in head if q[0] != 6 and not (q[0] == 2 and any(at(q, r['box']) for r in H))]; A['lights of the rule under a bridge taken away'] += sum(1 for q in head if q[0] == 2) - sum(1 for q in keep if q[0] == 2)
+        for q in keep:
+            if q[0] != 2: continue
+            for r in L:
+                if at(q, r['box']): q += [r['light']]; A['lights with a light of their own'] += 1; break
+        new = [[6, round((x - ox) * 10), round((z - oz) * 10), round(r['y'] * 10), light] for r in H for x, z, light in r['at'] if ox <= x < ox + T and oz <= z < oz + T]; A['hung under a bridge'] += len(new); t['p'] = keep + new + tail
+        first = ('v', 'i', 'j', 'g'); w = json.dumps({**{k: t[k] for k in first if k in t}, **{k: t[k] for k in sorted(t) if k not in first}}, separators=(',', ':'))
+        if w != s: open(f, 'w').write(w); n += 1; done[(i, j)] = len(w)
+    return n
+
 def lay(world):
     sys.path.insert(0, HERE); import frontage as FR
     from shapely.geometry import LineString, Point
     from shapely.strtree import STRtree
     import collections
     A = collections.Counter(); n = 0; done = {}
-    for row in json.load(open(os.path.join(HERE, 'lamps.json')))['rows']:
+    ROWS = json.load(open(os.path.join(HERE, 'lamps.json'))); n += hung_and_lit(world, ROWS, A, done)
+    for row in ROWS['rows']:
         x0, x1, z0, z1 = row['box']; tiles = {}
         for i in range(int(x0 // T) - 1, int(x1 // T) + 2):
             for j in range(int(z0 // T) - 1, int(z1 // T) + 2):

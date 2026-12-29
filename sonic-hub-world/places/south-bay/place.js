@@ -30,6 +30,7 @@ import { buildHueOi } from './hueoi.js';
 import HUEOI from './hueoi.json';
 import G from './garage.json';
 import AZ from './anza.json';
+import WEATHER from './weather.json';
 import anza20606 from '../anza-20606/place.js';
 import gardena2112 from '../gardena-2112/place.js';
 import phoHueOi from '../pho-hue-oi/place.js';
@@ -79,13 +80,18 @@ const garageWalk = { area: [[G.x0, G.z0, G.x1, G.zc - 0.5], [G.x0, G.zc - 0.5, G
    builds anything there; the entry only says where he may go on foot (no draw call) */
 const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });
 
+/* the days whose weather his pictures show to have been another than the hours' own (weather.json): the hour's light, with what was other that day laid over it */
+const DAYS = WEATHER.days.map(w => ({ ...w, sky: { ...esa.light.hours[w.hour], ...w.light } }));
+
 export default {
+  sparks: true,                                                                   // after dark the signals' lamps and the other cars' are bright points from however far (engine/world/tiles.js)
   traffic: true,                                                                  // (A3) other cars on its streets: its tiles hold their lanes (data/traffic.py)
   zones: true,                                                                    // (run 10) this world has a walk zone: world/zones.json, a list (data/walkzone.py); engine/world/app.js fetches it only when a place says so
   meta,
   far: 1500,
   /* the sky and sun of the hotel place: the same mornings and evenings over the same streets */
   light: esa.light,
+  weather: (when, hour) => DAYS.find(w => w.when === when && w.hour === hour) || null,   // (a day whose weather was another: engine/world/app.js)
   data: '../world/south-bay/',
   layers: LAYERS,                                                                 // (what of the ground stood there on some dates only: 2015's, along his walk)
   sites: [

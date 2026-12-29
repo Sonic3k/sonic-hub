@@ -5,6 +5,8 @@
     "edges": { "north": ["Del Amo Boulevard"], "south": ["Torrance Boulevard"], "west": ["Victor Street"], "east": ["Madrona Avenue"] },
     "shops": { "name": "In-N-Out Burger", "at": ["Hawthorne Boulevard", "Del Amo Boulevard"], "near": 300 },
     "sites": [["amie.json", "building", "outer"], ["anza.json", "house", "outline"]],
+    "also": [[4640, 9262], [4740, 9262], [4740, 9346], [4640, 9346]],
+    "also_src": "read: the car park across Madrona Avenue his car stood in on 4/7/2021 and its kerb he sat on (places/torrance-july4/EVIDENCE.md); guess: the frame, out to the lawns round it",
     "src": "read: the owner's own frame (Project doc south-bay-mo-rong-ca-vung.md, 25/11) and the shops' block at Hawthorne and Del Amo with In-N-Out" },
   { "id": "el-segundo", "name": "El Segundo 2015", "out": 18,
     "edges": { "north": ["Imperial Highway"], "south": ["East Grand Avenue"], "west": ["North Pacific Coast Highway"], "east": ["North Douglas Street"] },

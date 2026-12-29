@@ -12,9 +12,10 @@ import { X, concTex } from './mat.js';
 import { P, palm, car, glare } from './props.js';
 import { hipRoof } from './hotel.js';
 import { swarm, pickKind, pickColour } from './cars.js';
-import { BUILDINGS as MAPPED, SERVICE, RAIL, PLATFORM } from './osm.js';
+import { BUILDINGS as MAPPED, SERVICE, PLATFORM } from './osm.js';
 import * as STREETS from './streets.js';
 import { LAYERS } from '../south-bay/layers.js';
+import RAILWAY from '../south-bay/data/stations.json';
 import { makeLayers } from '../../engine/world/layers.js';
 import { setupTiles, signalState, setYellows } from '../../engine/world/tiles.js';
 import { asphalt } from '../../engine/world/asphalt.js';
@@ -44,16 +45,6 @@ function ribbon(b, mat, p, w, y, o = {}) {
   const n = g.attributes.normal; let flip = false; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) { flip = true; break; }
   if (flip) { g.setIndex(idx.map((v, i) => idx[i - (i % 3) + [0, 2, 1][i % 3]])); g.computeVertexNormals(); }
   b.geo(mat, g, { cast: false, recv: true });
-}
-/** points along a polyline every `step` metres: [x, z, heading of travel] */
-function along(p, step, from = 0) {
-  const out = []; let carry = from;
-  for (let i = 0; i < p.length - 1; i++) {
-    const [x0, z0] = p[i], [x1, z1] = p[i + 1], L = Math.hypot(x1 - x0, z1 - z0), h = Math.atan2(x1 - x0, -(z1 - z0)) * 180 / Math.PI;
-    let t = carry; while (t < L) { out.push([x0 + (x1 - x0) * t / L, z0 + (z1 - z0) * t / L, h]); t += step; }
-    carry = t - L;
-  }
-  return out;
 }
 
 /* ── façades: drawn per kind, with a second sheet of the windows lit at night ── */
@@ -125,6 +116,7 @@ export function buildTown(scene, shared, ctx) {
   /* (the world's layers of the years on this page too: what of these tiles was not there in his weeks of 2015 — the office and the garage by the
      field on Nash — and what was) */
   const then = ctx.world ? null : makeLayers(LAYERS), OWN = then && Object.fromEntries(Object.entries(TILES).map(([k, t]) => [k, then.alter(k, JSON.parse(JSON.stringify(t)), '2015-08-20')]));
+  if (OWN) railway(OWN);
   const streets = ctx.world ? null : setupTiles(scene, { tiles: OWN, road: roadMat, walk: walkMat });
   if (streets) for (const t of Object.values(TILES)) for (const p of t.p || []) {
     if (p[0] !== 2) continue;                                                        // under each street light a pool of light after dark, and its glare
@@ -298,38 +290,23 @@ function sonesta(b) {
     hipRoof(b, tile, a0 - 0.5, c0 - 0.5, a1 + 0.5, c1 + 0.5, h, 0.4, null);
   }
 }
-/* ── the Green Line: each track on its own box girder about 9 m up, single piers with hammerhead caps (photograph
-   1787, under the viaduct on Nash St); the Mariposa station's island platform between the two ── */
-const segs = (p, fn) => { for (let i = 0; i < p.length - 1; i++) { const [x0, z0] = p[i], [x1, z1] = p[i + 1], len = Math.hypot(x1 - x0, z1 - z0); if (len > 0.05) fn((x0 + x1) / 2, (z0 + z1) / 2, len, Math.atan2(x1 - x0, -(z1 - z0)) * 180 / Math.PI); } };
-function viaduct(b, ctx) {
-  const conc = X.conc('#b3b0a8', 9, false), soffit = X.conc('#9d9a93', 9, false), dark = M.plain('#3a3a3a', 0.6, 0.5), steel = M.plain('#8a8d90', 0.4, 0.8), deckY = 8.6;
-  const pl = PLATFORM.map(fl => { const q = pts(fl), xs = q.map(v => v[0]), zs = q.map(v => v[1]); return [Math.min(...xs) - 0.8, Math.min(...zs) - 1, Math.max(...xs) + 0.8, Math.max(...zs) + 1]; });
-  const atStation = (x, z) => pl.some(([a, c, e, f]) => x > a && x < e && z > c && z < f);
-  for (const [bridge, fl] of RAIL) {
-    if (!bridge) continue;
-    const p = pts(fl);
-    // the map stops the east track at the station's north end; it runs on north beside the other (the photograph shows two girders)
-    if (Math.min(...p.map(q => q[1])) > -100) { const n = p[p.length - 1][1] < p[0][1] ? p : p.reverse(); n.push([688.4, -110], [687.4, -170], [686.6, -259]); }
-    ribbon(b, conc, p, 5.2, deckY, { tile: 2 });
-    segs(p, (x, z, len, hd) => {
-      b.rbox(soffit, x, deckY - 0.18, z, 5.2, 0.36, len + 0.05, hd, {});                       // the deck slab and its cantilevers
-      b.rbox(soffit, x, deckY - 1.35, z, 3.3, 2.0, len + 0.05, hd, {});                         // the box below it
-    });
-    for (const side of [-1, 1]) segs(offsetLine(p, side * 2.48), (x, z, len, hd) => { if (!atStation(x, z)) b.rbox(conc, x, deckY + 0.5, z, 0.24, 1.0, len + 0.05, hd, {}); });
-    for (const side of [-1, 1]) segs(offsetLine(p, side * 2.48), (x, z, len, hd) => { if (!atStation(x, z)) b.rbox(steel, x, deckY + 1.75, z, 0.04, 0.04, len + 0.05, hd, { cast: false }); });
-    // (a pier every 30 m — but none in Mariposa: one that would stand in its roadway, on its walks or where its crosswalks
-    // land, as the world lays that street out (z −92 … −66.4 here), stands at the nearer side of it instead)
-    for (const [x, z0, hd] of along(p, 30, 8)) {
-      const z = z0 > -93.2 && z0 < -65.2 ? (z0 < -79.2 ? -93.2 : -65.2) : z0;
-      b.rbox(conc, x, (deckY - 3.6) / 2, z, 1.7, deckY - 3.6, 1.5, hd, {});                    // the pier, its hammerhead
-      b.rbox(conc, x, deckY - 3.0, z, 4.4, 1.3, 1.9, hd, {});
-      b.solid(x - 1, 0, z - 1, x + 1, 6, z + 1); b.solids.push({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.55, z1: z + 0.55, y0: 0, y1: 6, core: true });   // (core: its inside, hollow as drawn: in the walk zone no ground)
-    }
-    // the track: a plinth and a rail each side, the overhead wire on poles
-    for (const side of [-0.72, 0.72]) { ribbon(b, dark, offsetLine(p, side), 0.5, deckY + 0.12); ribbon(b, steel, offsetLine(p, side), 0.08, deckY + 0.28); }
-    segs(p, (x, z, len, hd) => b.rbox(M.plain('#4a4a4a', 0.5, 0.5), x, deckY + 5.4, z, 0.03, 0.03, len + 0.05, hd, { cast: false }));
-    for (const [x, z, hd] of along(offsetLine(p, 2.2), 48, 20)) { b.cyl(steel, x, deckY, z, 0.12, 6.1, { seg: 8 }); b.push(x, deckY + 5.6, z, hd + 270); b.bar(steel, 0, 0, 0, 0, 0, 2.3, 0.08, { round: true, seg: 6 }); b.pop(); }
+/* ── the Green Line: its girders and piers are the tiles' (engine/world/tilework.js, the light rail in the air; places/south-bay/data/stations.json
+   says where they stand, by the photograph 1787 taken under the viaduct on Nash St). This place's own page has its tiles without them, cut to
+   its ground: they are put in here. What stands beside them is drawn here for both: the Mariposa station's island platform between the two ── */
+function railway(tiles) {
+  const V = RAILWAY.viaducts[0], h = Math.round(V.h * 10), put = (x, z, key, v) => { const i = Math.floor(x / 500), j = Math.floor(z / 500), t = tiles[i + '_' + j]; if (t) (t[key] = t[key] || []).push(v(i * 500, j * 500)); };
+  const north = [[[689.5, -58.1], [689.2, -287], [689.3, -446]], [[683.2, -259.4], [684.2, -340], [685.1, -446]]];   // (the two tracks beyond this ground, as the world's tiles have them)
+  for (const L of [...V.lines, ...north]) for (let k = 0; k + 1 < L.length; k++) {
+    const [ax, az] = L[k], [bx, bz] = L[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 10));
+    for (let q = 0; q < n; q++) { const p = [ax + (bx - ax) * q / n, az + (bz - az) * q / n], r = [ax + (bx - ax) * (q + 1) / n, az + (bz - az) * (q + 1) / n]; put((p[0] + r[0]) / 2, (p[1] + r[1]) / 2, 'e', (ox, oz) => [0, h, 21, ...[p[0] - ox, p[1] - oz, r[0] - ox, r[1] - oz].map(v => Math.round(v * 10))]); }
   }
+  for (const [a, b, z] of V.beams) put((a + b) / 2, z, 'e', (ox, oz) => [2, h, 8, ...[a - ox, z - oz, b - ox, z - oz].map(v => Math.round(v * 10))]);
+  for (const [x, z, kind] of V.piers) put(x, z, 'q', (ox, oz) => [Math.round((x - ox) * 10), Math.round((z - oz) * 10), 90, h, kind]);
+}
+function viaduct(b, ctx) {
+  const deckY = 8.4;
+  // (a walker on this page's own ground is stopped by the piers here; in the world by the tiles' own list)
+  if (!ctx.world) for (const [x, z] of RAILWAY.viaducts[0].piers) { b.solid(x - 1, 0, z - 1, x + 1, 6, z + 1); b.solids.push({ x0: x - 0.85, x1: x + 0.85, z0: z - 0.62, z1: z + 0.62, y0: 0, y1: 6, core: true }); }
   // the station: a platform between the tracks and a long canopy, a stair tower down to Nash St
   for (const fl of PLATFORM) {
     const p = pts(fl), xs = p.map(q => q[0]), zs = p.map(q => q[1]);

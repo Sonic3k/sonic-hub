@@ -5,7 +5,9 @@ beside each other, and within one they swung out and back where the measured off
    1. what a row of lines_seen.json says: a line that is not there, or lies elsewhere, each with its source
    2. two lines of one colour whose ends meet but for up to 0.9 m to the side are brought together halfway, over 14 m of each. A double line is met by a double line, its left stripe by the left one
    3. each line, with those it runs on in, smoothed over 28 m by a parabola (Savitzky-Golay): a bend of the street stays, a swing of 10 m does not. By 0.45 m at most; by 0.12 m where a raised bed or an island stands beside it
-   Not at a crossing (what does not meet does not run on), nor on the decks, whose lines are the freeways' (xsec.py), nor further than REACH from a drive's line on the ground"""
+   Not at a crossing (what does not meet does not run on), nor on the decks, whose lines are the freeways' (xsec.py), nor further than REACH from a drive's line on the ground
+   4. a freeway is many ways of the map too, and on each the broken lines (12 ft in every 48) began anew: two strokes stood nose to tail at every joint, or none for 20 m. Each deck now counts its metres on from the deck
+      it runs on from (a tile's `f`, its sixth number), and so do the joints of its concrete. Its edge meets the other's there too (`decks_run_on`).   · <world> decks: this alone"""
 import collections, json, math, os, sys
 import numpy as np
 T, HERE = 500, os.path.dirname(os.path.abspath(__file__))
@@ -45,6 +47,54 @@ def raised(tiles):
             run(P + P[:1])
     return lambda x, z: any((int(x // 0.5) + a, int(z // 0.5) + b) in E for a in (-1, 0, 1) for b in (-1, 0, 1))
 
+ROUND = 668591                                                                       # (cm: whole rounds of both the lines' 14.63 m and the concrete's 4.57 m — engine/world/tilework.js)
+def decks_run_on(tiles):
+    """each deck of a freeway or a ramp counts its metres on from the one it runs on from → how many begin elsewhere now"""
+    D = []; ends = collections.defaultdict(list)
+    for key, t in sorted(tiles.items()):
+        for q, f in enumerate(t.get('f', [])):
+            n = (len(f) - 6) // 4
+            if f[0] > 1 or n < 2: continue
+            P = [(key[0] * T + f[6 + 4 * k] / 10, key[1] * T + f[7 + 4 * k] / 10, f[8 + 4 * k] / 100) for k in range(n)]; L = sum(math.dist(a[:2], b[:2]) for a, b in zip(P, P[1:]))
+            way = lambda a, b: (lambda l: ((b[0] - a[0]) / l, (b[1] - a[1]) / l))(math.dist(a[:2], b[:2]) or 1e-9)
+            ends[(int(P[-1][0] // 12), int(P[-1][1] // 12))].append(len(D)); D.append(dict(f=f, a=P[0], b=P[-1], L=L, da=way(P[0], P[1]), db=way(P[-2], P[-1]), s=None))
+    for i, d in enumerate(D):                                                        # the deck it runs on from: that ends where it begins, the same way, at its height
+        x, z, h = d['a']; best = None
+        for u in (-1, 0, 1):
+            for v in (-1, 0, 1):
+                for j in ends.get((int(x // 12) + u, int(z // 12) + v), ()):
+                    e = D[j]; dx, dz = x - e['b'][0], z - e['b'][1]; al, ac = dx * e['db'][0] + dz * e['db'][1], abs(dx * e['db'][1] - dz * e['db'][0])
+                    if j == i or abs(al) > 2.5 or ac > 9 or abs(h - e['b'][2]) > 0.3 or e['db'][0] * d['da'][0] + e['db'][1] * d['da'][1] < 0.985: continue
+                    c = ac + abs(al) + 3 * (e['f'][0] != d['f'][0])
+                    if best is None or c < best[0]: best = (c, j, al)
+        d['from'] = best and best[1:]
+    def start(i):
+        way = []
+        while D[i]['s'] is None and i not in way: way.append(i); i = D[i]['from'][0] if D[i]['from'] else i
+        for k in way[::-1]:
+            fr = D[k]['from']; D[k]['s'] = D[k]['f'][5] / 10 if not fr or D[fr[0]]['s'] is None else (D[fr[0]]['s'] + D[fr[0]]['L'] + fr[1]) % (ROUND / 100)
+    # … and where one alone runs on into one alone, and its edge stands beside the other's by a hand's breadth and more, the wider is drawn in to it over 25 m
+    edge = lambda f, k, side: f[2 if side == 0 else 3] / 10 - (f[9 + 4 * k] >> (8 if side == 0 else 16) & 255) / 10; after = collections.Counter(d['from'][0] for d in D if d['from']); m = 0
+    for i, d in enumerate(D):
+        fr = d['from']
+        if not fr or after[fr[0]] != 1: continue
+        e = D[fr[0]]; dx, dz = d['a'][0] - e['b'][0], d['a'][1] - e['b'][1]; o = -dx * e['db'][1] + dz * e['db'][0]           # (how far right of the first one's line the second one's begins)
+        if math.hypot(dx, dz) > 0.8 or any(math.dist(q['a'][:2], d['a'][:2]) < 1.5 and abs(q['a'][2] - d['a'][2]) < 0.3 for j, q in enumerate(D) if j != i) or any(math.dist(q['b'][:2], d['a'][:2]) < 1.5 and abs(q['b'][2] - d['a'][2]) < 0.3 for q in D if q is not e): continue
+        ke = (len(e['f']) - 6) // 4 - 1
+        for side in (0, 1):
+            step = edge(e['f'], ke, side) - (edge(d['f'], 0, side) + (-o if side == 0 else o))
+            if abs(step) <= 0.12 or abs(step) > 3: continue
+            f, back = (e['f'], True) if step > 0 else (d['f'], False); n_ = (len(f) - 6) // 4; at = [0.0]
+            for k in range(1, n_): at.append(at[-1] + math.hypot(f[6 + 4 * k] - f[2 + 4 * k], f[7 + 4 * k] - f[3 + 4 * k]) / 10)
+            for k in range(n_):
+                u = (at[-1] - at[k]) if back else at[k]
+                if u >= 25: continue
+                sh = 8 if side == 0 else 16; was = f[9 + 4 * k] >> sh & 255; now = min(255, was + int(round(10 * abs(step) * (1 - u / 25)))); f[9 + 4 * k] += (now - was) << sh
+            m += 1
+    n = 0
+    for i, d in enumerate(D):
+        start(i); v = int(round(10 * d['s'])); n += v != d['f'][5]; d['f'][5] = v
+    return n, m
 class Line:
     def __init__(s, key, n, kind, wide, P): s.key, s.n, s.kind, s.wide, s.P, s.moved, s.next = key, n, kind, wide, P, False, [None, None]   # (next[0], next[1]: the line, and its end, that its beginning, its end run on into)
     def end(s, e):                                                                 # → its end's point, the way it leaves by
@@ -73,8 +123,18 @@ def seen(tiles):
             if k in tiles and m not in tiles[k].get('m', []): tiles[k].setdefault('m', []).append(m); n[1] += 1
     return n
 
-def lay(world):
-    tiles = tiles_of(world); was = {k: json.dumps(t.get('m')) for k, t in tiles.items()}; A = collections.Counter(); A['rows: lines taken away'], A['rows: lines laid'] = seen(tiles); near = beside_drives(world)
+def write(world, tiles, was, kept, A):
+    size, n = {}, 0
+    for k_, t in tiles.items():
+        if kept(t) != was[k_]: s = json.dumps(t, separators=(',', ':')); open(os.path.join(world, 'tiles', '%d_%d.json' % k_), 'w').write(s); size[k_] = len(s); n += 1
+    ix = json.load(open(os.path.join(world, 'index.json')))
+    for q in ix['tiles']: q[2] = size.get((q[0], q[1]), q[2])
+    json.dump(ix, open(os.path.join(world, 'index.json'), 'w'), separators=(',', ':')); print('lines:', dict(A), n, 'tiles written')
+
+def lay(world, alone=False):
+    tiles = tiles_of(world); kept = lambda t: json.dumps([t.get('m'), t.get('f')]); was = {k: kept(t) for k, t in tiles.items()}; A = collections.Counter(); A['decks that count their metres on from the one before'], A['decks drawn in to the edge of the one they join'] = decks_run_on(tiles)
+    if alone: return write(world, tiles, was, kept, A)
+    A['rows: lines taken away'], A['rows: lines laid'] = seen(tiles); near = beside_drives(world)
     L, own = [], {}
     for key, t in tiles.items():
         ox, oz = key[0] * T, key[1] * T
@@ -180,11 +240,6 @@ def lay(world):
         if mv < 0.03: continue
         A['lines moved'] += 1; A['m of lines moved by over 10 cm'] += int((np.hypot(*(F[i][0] - o0).T) > 0.1).sum()); Q = slim(F[i][0]); ox, oz = s.key[0] * T, s.key[1] * T
         tiles[s.key]['m'][s.n] = [s.kind, s.wide] + [int(round(v)) for x, z in Q for v in ((x - ox) * 100, (z - oz) * 100)]
-    size, n = {}, 0
-    for k_, t in tiles.items():
-        if json.dumps(t.get('m')) != was[k_]: s = json.dumps(t, separators=(',', ':')); open(os.path.join(world, 'tiles', '%d_%d.json' % k_), 'w').write(s); size[k_] = len(s); n += 1
-    ix = json.load(open(os.path.join(world, 'index.json')))
-    for q in ix['tiles']: q[2] = size.get((q[0], q[1]), q[2])
-    json.dump(ix, open(os.path.join(world, 'index.json'), 'w'), separators=(',', ':')); print('lines:', dict(A), n, 'tiles written')
+    write(world, tiles, was, kept, A)
 
-if __name__ == '__main__': lay(sys.argv[1])
+if __name__ == '__main__': lay(sys.argv[1], 'decks' in sys.argv[2:])

@@ -27,9 +27,9 @@ export const LAYERS = [
     add: { a: [{ kind: 1, at: [[708.8, -297], [797, -297], [797, -240], [821, -240], [821, -219.5], [708.8, -219.5]] }] } },
 
   { id: 'field-masts', from: '2015', to: '2022',
-    src: 'seen 7/2015 (NS1): tall light masts over the playing field. The two fields: OpenStreetMap ways 295736573 and 295736564, on the map to this day',
-    guess: 'how many masts, where they stand and how high: six, at the ends and between the two fields, 21 m; and that they are there in the later years too',
-    add: { sk: [[712.5, -196, 45], [712.5, -108, 315], [792, -198, 90], [792, -106, 270], [877, -196, 135], [877, -108, 225]].map(([x, z, a]) => ({ kind: 23, at: [x, z], facing: a, h: 21, w: 4 })) } },
+    src: 'seen 7/2015 (NS1): tall light masts over the playing field; his own pictures: one by the walk on Nash (IMG_1787, 22/9/2015: 77 m ahead, 24 m aside, 21.8 m high), it and a second one alight on 29/12/2022 (the clip IMG_7310: 26 and 19 m from the car, 22 m high). The two fields: OpenStreetMap ways 295736573 and 295736564, on the map to this day',
+    guess: 'the four others: how many there are and where they stand, at the ends and between the two fields',
+    add: { sk: [[715.5, -187, 45], [711.4, -129, 315], [792, -198, 90], [792, -106, 270], [877, -196, 135], [877, -108, 225]].map(([x, z, a]) => ({ kind: 23, at: [x, z], facing: a, h: 21, w: 4 })) } },
 
   { id: 'maple-vacant-lot', ...Y2015,
     src: 'seen 1/2015 (P6): on Maple\'s south side, from Campus Square West toward Nash, a vacant lot of dry grass behind chain link, then the five-storey hotel at the corner. The hotel of six storeys that stands on it now (OpenStreetMap way 1058433610) came later',

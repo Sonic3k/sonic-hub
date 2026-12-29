@@ -13,6 +13,7 @@
    on the road under the car's middle. The cabin is a scene of its own, drawn over the world after the depth is cleared:
    it can be as near to the eye as it is without the world's far streets losing their depth. */
 import * as THREE from 'three';
+import { drops } from './wet.js';
 
 export const EYE = [-0.37, 1.17, 0.02];      // the driver's eye
 const WHEEL = [-0.37, 0.895, -0.42], TILT = 22 * Math.PI / 180;
@@ -236,7 +237,7 @@ export function setupCabin(o) {
     camera.aspect = aspect; camera.fov = rig.fov; camera.updateProjectionMatrix();
   }
   const ray = new THREE.Raycaster(), tmp = new THREE.Vector3();
-  let blinkT = 0;
+  let blinkT = 0, rain = null;
   return {
     scene, camera, rig, car,
     resize,
@@ -258,6 +259,7 @@ export function setupCabin(o) {
       if (hour) {
         sun.color.set(hour.sun[0]); sun.intensity = hour.sun[1] * 0.75; sun.position.copy(rig.eye).addScaledVector(tmp.copy(sunDir), -4); sun.target.position.copy(rig.eye);
         hemi.color.set(hour.hemi[0]); hemi.groundColor.set(hour.hemi[1]); hemi.intensity = hour.hemi[2] * (hour.lit ? 0.75 : 0.95);
+        mirror.color.setScalar(hour.lit ? 0.07 : 1);                                                   // (what the mirrors show is painted, by day)
         cluster.emissiveIntensity = hour.lit ? 1.25 : 0.3; stack.emissiveIntensity = hour.lit ? 0.5 : 0; fill.intensity = hour.lit ? 0.22 : 0;
       }
       return state.blink !== 0 && on;
@@ -265,5 +267,8 @@ export function setupCabin(o) {
     /** what a tap at these picture coordinates (−1…1) lands on */
     pick(x, y) { ray.setFromCamera(new THREE.Vector2(x, y), camera); const hit = ray.intersectObjects([scr, face, phone], false)[0]; return hit ? 'screen' : null; },
     setEnv(t, k) { scene.environment = t; scene.environmentIntensity = k; },
+    /** after rain: drops on the windscreen, fewer where the wipers have been; they catch the lights outside (lights: tiles.brightest(), rig: the car in the world) */
+    setWet(v) { if (v && !rain) { rain = drops([[-0.79, 0.965, -1.075], [0.79, 0.965, -1.075], [-0.64, 1.425, -0.305], [0.64, 1.425, -0.305]], [[-0.5, -0.03, 0.62], [0.12, -0.03, 0.52]]); scene.add(rain); } if (rain) rain.visible = v > 0; },
+    drops(lights, out) { if (rain && rain.visible) rain.userData.light(lights, out, camera.position); },
   };
 }

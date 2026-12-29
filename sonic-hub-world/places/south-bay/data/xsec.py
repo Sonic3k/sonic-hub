@@ -351,6 +351,9 @@ def plan(roads):
             for e, n in ((0, r['nd'][0]), (1, r['nd'][-1])):
                 qs = [q for q in through[n] if q['cls'] == 'motorway' and q.get('xs')]
                 if not qs: continue
+                if (r.get('laid') or {}).get(e):                                  # (w41: it lies on its lane as seen, freeway.json `terminal`: nothing to move, no stretch beside the freeway's lanes; the car stays in the through lane until its S)
+                    r['xs'].setdefault('laid', {})[e] = True; r['xs'].setdefault('side', {})[e] = 0.0; r['xs'].setdefault('skip', {})[e] = True; AUDIT['ramps: on their own lane as seen at their freeway'] += 1
+                    r['xs']['shr'] = max(r['xs']['shr'], max(q['xs']['shr'] for q in qs)); continue   # (its outer shoulder goes on from the freeway's, as wide; to its own width it comes at its far end, where the ramp's next way begins)
                 q = max(qs, key=lambda q: q['xs']['tw'])
                 # (xsec2) the S's length here (below) and the freeway's own lane beside: where the map adds (an entrance) or
                 # drops (an exit) a lane at the node for less than the S needs, that lane is no lane to change into — the
@@ -518,6 +521,7 @@ def plan(roads):
         r['xs'].setdefault('ease', []).append((keep * (q['xs']['tw'] - r['xs']['tw']) / 2, Lt if e == 0 else -Lt)); AUDIT['ramps: a branch laid over the lanes it leaves or joins'] += 1
     # (w25) … and a ramp whose lanes were seen metres off the map's line (freeway.json `lines`) lies where they were seen, eased from and back to the map's line past both ends of what was seen
     for row in DATA.get('lines', {}).get('rows', []):
+        if row.get('terminal'): continue                                          # (w41: those lie on their lanes already, world.py terminals_seen)
         P = row['line']
         for r in car:
             if re.split('[~#@]', str(r['id']))[0] not in row['ways']: continue
@@ -596,7 +600,7 @@ def lane_in(r, d, ends=(0, 1)):
             if third and keep < 0: lr = 0.0
             if third and keep > 0: ll = 0.0
             if max(ll, lr) < 0.05: continue
-            Lt = min(RATIO * max(ll, lr), (0.97 if e and r['tg'].get('accel') == 'end' else 0.8) * Lr); s = d if e == 0 else Lr - d   # (w25, accel 'end': a way that is a lane's taper and nothing else, world.accel_lanes)
+            Lt = float(r['tg']['opens']) if e == 0 and r['tg'].get('opens') else min(RATIO * max(ll, lr), (0.97 if e and r['tg'].get('accel') == 'end' else 0.8) * Lr); s = d if e == 0 else Lr - d   # (w25, accel 'end': a way that is a lane's taper and nothing else, world.accel_lanes)
             if s < Lt: f = 1 - s / Lt; out[0] = max(out[0], ll * f); out[1] = max(out[1], lr * f)
     return out[0], out[1]
 

@@ -32,6 +32,7 @@ neutral area runs to its last row (counted: `nose not described`).
 """
 import math, collections
 import xsec as XS
+import decks as DK
 from shapely.geometry import Polygon as SPolygon, Point as SPoint, LineString as SLine, MultiPolygon as SMulti
 from shapely.strtree import STRtree
 from shapely.ops import unary_union
@@ -41,7 +42,7 @@ T = 500.0
 W_NORMAL = 0.15            # the page's edge line (6 in: CA MUTCD 3A.06 "4 to 6 inches", read)
 W_WIDE = 0.30              # a wide line: twice the normal (3A.06 "at least twice", read)
 W_CHEV = 0.30              # a chevron's stroke (3B.24 ¶05: at least 12 in at 45 mph and over, read)
-CHEV_EVERY = 9.0           # m between chevrons along the neutral area (3B.24: "engineering judgment" — GUESSED)
+CHEV_EVERY = 4.85          # m between chevrons along the neutral area (seen 28/12/2026 in the aerial picture, NAIP: 4.8 m apart at the exit from I-405 north to Inglewood Avenue, 4.9 at the one from the south; their arms at 45°, the points towards the traffic. 9 m until then, GUESSED)
 DOT_LANE = (0.914, 2.743)  # a dotted lane line: 3 ft on, 9 ft off (3A.06, 3B.04 ¶17, read)
 DOT_EXT = (0.610, 1.829)   # a dotted extension in a taper: 2 ft on, 6 ft off (3A.06: 2–6 ft gaps, read; 6 taken)
 NOSE_GAP = 7.0             # (world.py: the physical nose, HDM 504.2's 23-ft point)
@@ -95,8 +96,7 @@ class Apron:
         (a, b), (c, d) = self.rows[i], self.rows[i + 1]; return SPolygon([a[:2], c[:2], d[:2], b[:2]]).buffer(0)
     def h_at(self, i, x, z):
         (a, b), (c, d) = self.rows[i], self.rows[i + 1]
-        m0 = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); m1 = ((c[0] + d[0]) / 2, (c[1] + d[1]) / 2, (c[2] + d[2]) / 2)
-        dx, dz = m1[0] - m0[0], m1[1] - m0[1]; L2 = dx * dx + dz * dz or 1e-9; t = max(0.0, min(1.0, ((x - m0[0]) * dx + (z - m0[1]) * dz) / L2)); return m0[2] + (m1[2] - m0[2]) * t
+        return DK.apron_h(a, c, d, b, x, z)
 
 
 class Decks:
@@ -175,7 +175,7 @@ def page_lines(p, bits=True):
         if p.kind < 2 and not (bits and (p.FL[i] & BIT_NOLANE and p.FL[j] & BIT_NOLANE)):
             for k in range(1, p.lanes):
                 o = -p.tw / 2 + k * p.lw
-                if o < max(p.EL[i], p.EL[j]) + 0.3 or o > min(p.ER[i], p.ER[j]) - 0.3: continue
+                if o < max(p.EL[i], p.EL[j]) + 2 or o > min(p.ER[i], p.ER[j]) - 2: continue
                 out.append((WHITE, 0.12, [p.at(i, o), p.at(j, o)], 'lane', i))
     return out
 
@@ -287,6 +287,8 @@ def describe(t):
         kd = next((k for k in range(n) if list(R[k]) == list(t['nose'])), None)
         if kd is not None and (kb is None or kd > kb): kn = kd                          # (… not where it falls at or before the theoretical gore as measured here: two links of the I 405 EXPR at (2453.7, −1517.1), (2444.7, −1504.9) lost their paint, replay of bake a3)
     if kb is None: return None, 'the ramp\'s lanes never come out of the main road\'s'
+    if 'laid' in t:                                                                    # (w41: a ramp of I-405 laid as seen: painted as far as its last chevron was seen — where none was, the two lines to where they lie 3 m apart —, the flush paving beyond is bare)
+        c_ = cum(M); kn = next((k for k in range(kb + 1, n) if (c_[k] - c_[kb] >= t['laid'] if t['laid'] else gap[k] >= 3.0)), n - 1); return (dict(ka=kb, kb=kb, kn=kn, gap=gap, entry=entry, short=False), None) if kn - kb >= 1 else (None, 'no neutral area described (the nose at the theoretical gore)')
     if ka is None or ka > kb: ka = kb
     short = kn is None
     if short: kn = n - 1
@@ -308,8 +310,7 @@ def gore_paint(t, d):
         on, off = DOT_LANE if d['entry'] else DOT_EXT
         out += [(WHITE, g) for g in dotted(P if not d['entry'] else P, on, off, W_NORMAL)]
     # the two wide channelizing lines from the theoretical gore to the nose (3B.05; Fig. 3B-8 B, 3B-9 C)
-    out += [(WHITE, g) for g in solid(M[kb:kn + 1], W_WIDE)]
-    out += [(WHITE, g) for g in solid(R[kb:kn + 1], W_WIDE)]
+    for E_ in (M, R): out += [(WHITE, g) for k in (range(kb, kn) if 'laid' in t else (None,)) for g in solid(E_[k:k + 2] if k is not None else E_[kb:kn + 1], W_WIDE)]   # (w41, `laid`: row by row, each at its own height)
     # the chevrons in the neutral area, each pointing at the traffic that comes (3B.24 ¶02)
     wedge = SPolygon(M[kb:kn + 1] + R[kb:kn + 1][::-1]).buffer(0)
     if not wedge.is_empty:
@@ -317,7 +318,7 @@ def gore_paint(t, d):
         mid = [((M[k][0] + R[k][0]) / 2, (M[k][1] + R[k][1]) / 2) for k in range(kb, kn + 1)]
         C = cum(mid); L = C[-1]
         s = CHEV_EVERY * 0.6
-        while s < L - 1.0:
+        while s < L - 1.0 and t.get('laid', 1):
             a = point_at(mid, C, s); b = point_at(mid, C, min(L, s + 0.5)); ux, uz = b[0] - a[0], b[1] - a[1]; l = math.hypot(ux, uz) or 1e-9; ux, uz = ux / l, uz / l
             if d['entry']: ux, uz = -ux, -uz                                             # (u: along the traffic's way; at an entrance the node side is downstream)
             # (rows run from the node: at an exit the traffic runs along the rows, at an entrance against them)
@@ -329,6 +330,8 @@ def gore_paint(t, d):
                 if not g.is_empty: out.append((WHITE, g))
             s += CHEV_EVERY
         # (the apex: the point of the chevron faces the traffic that comes — the arms open downstream)
+    if 'laid' in t:                                                                      # (w41: past the painted nose the ramp's own left edge line, yellow, beside the gore's paving: the page draws a ramp's edge line by its barrier, and there is none here)
+        out += [(YELLOW, g) for k in range(kn, len(R) - 1) for g in solid(R[k:k + 2], W_NORMAL)]
     return out
 
 
@@ -388,7 +391,7 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
             if len(g) > 1 and max(g, key=lambda q: (q['main']['lanes'] - q['ramp']['lanes'], q['side'] == 'right')) is not t: continue
         once.append(t)
     audit['meetings of two ramps described twice (painted once)'] = len(terminals) - len(once)
-    paint, painted, bad = [], [], []
+    paint, painted, bad, bare = [], [], [], []
     for t in once:
         d, why = describe(t)
         if d is None or d['short']:                                                       # (carried on along the decks as drawn)
@@ -410,14 +413,18 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
             if href is not None: break
         if href is None: bad.append(dict(node=t['node'], kind=t['kind'], why='no deck under its description')); continue
         gl = SLine(M[d['kb']:d['kn'] + 1]); rl = SLine(R[:d['kn'] + 1])
+        if 'laid' in t and d['kb'] > 0: gl = SLine(M[:d['kn'] + 1]); g_ = ribbon(M[:d['kb'] + 1], 0.8); bare += [g_] if g_ is not None else []   # (w41: beside a lane that is still opening the freeway has no edge line: it goes out with the lane)
         side_main = BIT_NOR if t['side'] == 'right' else BIT_NOL; side_ramp = BIT_NOL if t['side'] == 'right' else BIT_NOR
+        Hs = {}; h_ = href                                                             # (w41: the decks' height along the gore, row by row: over 110 m a freeway climbs 3 to 4 m, and what lay 2.5 m over the gore's beginning was cut away)
+        for k in list(range(d['kb'], len(M))): h_ = next((v for v in (D.surface(M[k][0], M[k][1], near=h_),) if v is not None and abs(v - h_) < 1.5), h_); Hs[k] = h_
+        near_h = lambda g: Hs[min(Hs, key=lambda k: (M[k][0] - g.centroid.x) ** 2 + (M[k][1] - g.centroid.y) ** 2)]
         for p in D.pieces:
             for i in range(p.n):
-                if abs(p.H[i] - href) > 2.0: continue
+                if abs(p.H[i] - (href if 'laid' not in t else near_h(SPoint(p.X[i], p.Z[i])))) > 2.0: continue
                 for o, bit, ln in ((p.ER[i] if side_main == BIT_NOR else p.EL[i], side_main, gl), (p.EL[i] if side_ramp == BIT_NOL else p.ER[i], side_ramp, rl)):
                     x, z = p.at(i, o)
                     if ln.distance(SPoint(x, z)) < 0.6: p.FL[i] |= bit; nflag += 1
-        for col, g in gore_paint(t, d): paint.append((col, g, href))
+        for col, g in gore_paint(t, d): paint.append((col, g, near_h(g) if 'laid' in t else href))
         painted.append(t['node'])
     # (E) the arrow in each lane of an on-ramp near its foot, where the map's `turn:lanes` on the ramp at the foot gives a
     # lane `through` (SEEN.md A: a white straight arrow near the foot). Caltrans A24A's freeway arrow NOT read: 8.0 m long,
@@ -447,8 +454,8 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
         audit['lanes at on-ramps\' feet whose turn:lanes is not a plain through, or off the deck (no arrow)'] = other
     # 3. what is left of a flagged edge line: painted by the bake where it is neither on another road's lanes nor laid
     #    over by the terminal's own lines (the page leaves out a whole segment with a flagged end)
-    cover = STRtree([g for _, g, _ in paint]) if paint else None
-    covers = [g for _, g, _ in paint]
+    covers = [g for _, g, _ in paint] + bare
+    cover = STRtree(covers) if covers else None
     for p in D.pieces:
         for i in range(p.n - 1):
             if p.hidden(i): continue
@@ -474,10 +481,28 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
         for i in range(p.n - 1):
             if p.FL[i] & BIT_NOLANE and p.FL[i + 1] & BIT_NOLANE: tiles[p.ij].setdefault('fn', []).extend([p.fi, i])
     # 4. onto the decks: each polygon cut to the drawn deck at its height, in triangles, each point at the deck's height
-    out = collections.defaultdict(list); off_area = 0.0; tris = 0; off_tris = 0; steep = 0; off_at, steep_at = [], []   # (xsec5: where — index.json, by 20 m)
+    out = collections.defaultdict(list)
+    def lay(col, tr_, hs, over):
+        """a triangle of paint on a gore, a centimetre up where a deck lies over it there"""
+        hs = [max([h] + [v for v in (q[1].h_at(q[2], x, z) for q in over if q[0].contains(SPoint(x, z))) if abs(v - h) < 0.12]) for (x, z), h in zip(tr_, hs)]
+        cx = sum(x for x, _ in tr_) / 3; cz = sum(z for _, z in tr_) / 3; ij = (int(math.floor(cx / T)), int(math.floor(cz / T)))
+        if ij in tiles:
+            for (x, z), h in zip(tr_, hs): out[(ij, col)] += [int(round((x - ij[0] * T) * 100)), int(round((z - ij[1] * T) * 100)), int(round((h + 0.01) * 100))]
+    off_area = 0.0; tris = 0; off_tris = 0; steep = 0; off_at, steep_at = [], []   # (xsec5: where — index.json, by 20 m)
     for col, g, href in paint:
         ds = [D.deck[k] for k in D.dtree.query(g, predicate='intersects')]
         ds = [q for q in ds if abs(q[1].h_at(q[2], *q[0].centroid.coords[0]) - href) < 2.5]      # (each deck at its own place: not one far below or above)
+        if not ds: off_area += g.area; off_at.append((g.centroid.x, g.centroid.y, g.area)); continue
+        for a in [q for q in ds if getattr(q[1], 'apron', False)]:                      # (w41: on a gore each stroke is cut to the two faces of every cell of it, and lies on them: in one piece over a cell that twists it went under)
+            (p0, p1), (p2, p3) = a[1].rows[a[2]], a[1].rows[a[2] + 1]
+            for F_ in (SPolygon([p0[:2], p2[:2], p3[:2]]), SPolygon([p0[:2], p3[:2], p1[:2]])):
+                if F_.area < 1e-3: continue
+                part = g.intersection(F_)
+                if part.is_empty or part.area < 1e-3: continue
+                for tr_ in tri(part): lay(col, tr_, [DK.apron_h(p0, p2, p3, p1, x, z) for x, z in tr_], [q for q in ds if not getattr(q[1], 'apron', False)])
+                g = g.difference(F_)
+        ds = [q for q in ds if not getattr(q[1], 'apron', False)]
+        if g.is_empty or g.area < 1e-3: continue
         if not ds: off_area += g.area; off_at.append((g.centroid.x, g.centroid.y, g.area)); continue
         under = unary_union([q[0] for q in ds]); gi = g.intersection(under)
         off_area += max(0.0, g.area - gi.area)
