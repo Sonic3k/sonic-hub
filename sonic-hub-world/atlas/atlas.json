@@ -260,6 +260,11 @@
         { "scene": "esplanade", "name": "Bờ biển", "from": "2019-09-28", "to": "2022-10-29", "door": null, "out": null }
       ]
     },
+    { "id": "manhattan-beach-15th", "region": "south-bay", "name": "15th Street, Manhattan Beach", "short": "Manhattan Beach", "address": "15th St, Manhattan Beach", "kind": "trưng bày xe gỗ cổ", "level": 3, "site": null,
+      "times": [{ "from": "2019-10-06", "to": "2019-10-06", "what": "xem xe gỗ cổ ở hội chợ" }],
+      "src": "times: the clock of his pictures IMG_2707-2727 (6/10/2019 14:20:19-14:22:26). name: the street's, on the map. place: by the post office's wall and the street's plates in the pictures, on the map's outlines (places/manhattan-beach-15th/EVIDENCE.md)",
+      "far": { "point": [33.888082, -118.409637], "from": ["anza-20606"], "note": "outside the baked South Bay, 1.3 km west of its edge on Manhattan Beach Boulevard: a drive there ends in a cut to this scene. In October 2019 he lived at Anza. `point`: the street before the cars; it is not `at`, so that no kerb is looked for" },
+      "spots": [], "inside": [{ "scene": "manhattan-beach-15th", "name": "15th Street", "from": "2019-10-06", "to": "2019-10-06", "door": null, "out": null }] },
     {
       "id": "redondo-pier", "region": "south-bay", "name": "Redondo Beach Pier", "short": "Redondo Beach Pier", "address": "Redondo Beach",
       "kind": "cầu tàu, bãi biển", "level": 3, "site": null,

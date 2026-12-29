@@ -533,7 +533,7 @@ def plan(roads):
                     if den <= 1e-6: continue
                     t = ((x - ax) * u[0] + (z - az) * u[1]) / den; o = (ax + ex * t - x) * -u[1] + (az + ez * t - z) * u[0]
                     if -1e-6 <= t <= 1 + 1e-6 and abs(o) < 9.0 and (best is None or abs(o) < abs(best)): best = o
-                off.append(best)
+                off.append(None if best is None else best - shift_at(r, d))        # (w46: less what it is moved by already: a branch laid over the lanes it joins was moved twice — the ramp into the connector from I-105 to I-405 south came to its end 3.6 m to the right of its lane, its edge drawn in to nothing and out again)
             seen = [i for i, o in enumerate(off) if o is not None]
             if not seen: continue
             for i, o in enumerate(off):
@@ -603,6 +603,22 @@ def lane_in(r, d, ends=(0, 1)):
             Lt = float(r['tg']['opens']) if e == 0 and r['tg'].get('opens') else min(RATIO * max(ll, lr), (0.97 if e and r['tg'].get('accel') == 'end' else 0.8) * Lr); s = d if e == 0 else Lr - d   # (w25, accel 'end': a way that is a lane's taper and nothing else, world.accel_lanes)
             if s < Lt: f = 1 - s / Lt; out[0] = max(out[0], ll * f); out[1] = max(out[1], lr * f)
     return out[0], out[1]
+
+
+EDGES = [(q['side'], [tuple(p) for p in q['line']], (min(p[0] for p in q['line']) - 16, max(p[0] for p in q['line']) + 16, min(p[1] for p in q['line']) - 16, max(p[1] for p in q['line']) + 16), set(q['ways']), bool(q.get('barrier')), q.get('bare', 99.0)) for q in DATA.get('edges', {}).get('rows', ())]
+def edge_seen(x, z, nx, nz, side, way, far=15.0):
+    """(w43) how far from a point of the lanes' edge, straight out from it, the paving ends as the aerial picture has it (freeway.json `edges`: the foot of the wall, world
+    metres, on the left 'L' or right 'R' of the row's `ways`), or None where nothing was read there: the shoulder is Table 302.1's then.
+    → (metres, whether its barrier stands there though another deck lies beside it — `barrier` —, whether the lane's own edge line is left out: `bare`, from so many metres on)"""
+    best = None
+    for s, P, (x0, x1, z0, z1), ways, stands, bare in EDGES:
+        if s != side or way not in ways or not (x0 < x < x1 and z0 < z < z1): continue
+        for (ax, az), (bx, bz) in zip(P, P[1:]):
+            ex, ez = bx - ax, bz - az; den = nx * ez - nz * ex
+            if abs(den) < 1e-6: continue
+            t, u = ((ax - x) * ez - (az - z) * ex) / den, ((ax - x) * nz - (az - z) * nx) / den
+            if -1e-6 <= u <= 1 + 1e-6 and 0.1 < t < far and (best is None or t < best[0]): best = (t, stands, t > bare)
+    return best
 
 
 def _onto(q, x, z, d0, reach=60.0):

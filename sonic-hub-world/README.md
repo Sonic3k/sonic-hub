@@ -39,6 +39,7 @@ sonic-hub-world/
     esplanade/           the beach at Redondo Beach from the bank over it, at sundown on 28/9/2019 and on 29/10/2022: the walk, the stairs, the sand: out of doors, a page of its own
     redondo-pier/        the pier at Redondo Beach at sundown on 31/7/2021 and the sand beside it on 15/7/2022: the decks, the row of houses, the harbour's mouth: out of doors, a page of its own
     hawthorne-344/       Hawthorne Boulevard at Carson Street, Torrance, on 30/8/2015: the stop where he waited for bus 344 at 18:32, and the next crossing at sundown, 19:13: out of doors, a page of its own
+    manhattan-beach-15th/ 15th Street, Manhattan Beach, on the afternoon of 6/10/2019: the street closed for the town's fair, six wooden-bodied cars of the nineteen-forties with their backs to the kerb: out of doors, a page of its own
     emerald-park/        Emerald Street by the park, Torrance, on 14/12/2022, 22:38: he sits at the wheel of his parked car, the dials lit: a seat out of doors by night, a page of its own
     lax-terminal-6/      Los Angeles airport, the lower level before Terminal 6, on 30/3/2022, 22:31: he sits at the wheel in the queue of cars, under the edge of the upper roadway: a seat out of doors by night, a page of its own
     torrance-july4/      the car park by the Torrance Civic Center on 4/7/2021: blankets at its edge at 20:29, the lamps at 20:41, the fireworks behind the palm at 21:18, a page of its own
@@ -1536,6 +1537,17 @@ One sharp picture he took on 30/3/2022 at 22:31 from the driver's seat, in the q
 - `near.js` builds the four nearest cars with the sections of `places/torrance-july4/white.js`; `passer.js` lets a car go by in the free lane now and then.
 - `dash.js` lays the dashboard's top as his telephone saw it from close over it, with the lamps ahead lying in it.
 - `node places/lax-terminal-6/checks.mjs` holds all this (the marks of his picture within 2 % of the picture, the tones of thirteen patches, the lamps against the aerial picture).
+## manhattan-beach-15th: what it rests on
+
+Twenty-one pictures he took on 6/10/2019 between 14:20 and 14:22, walking along the row, looked at from a scratch folder and never copied here. `places/manhattan-beach-15th/EVIDENCE.md` says what is seen and what is guessed.
+
+- **The street** is OpenStreetMap's: its line, the walks, the crossing with the two avenues, the outlines and heights of the houses. The pictures carry no position; the post office's stone wall and the street's own plate at the lights
+  say which street it is.
+- **The cars** (`row.js` the six of them in numbers, `car.js` one car out of its numbers, `woodies.js` the workshop: smooth surfaces, strips that lie proud of them, bars, turned shapes, cushions): their kinds, order, colours, open
+  windows, seats and wheels are those in the pictures; their shapes are of the type and no maker's: no name, no badge, blank plates. One world of its own is mirrored in their paint (`skins.js`).
+- **Where he stood** is solved from four of the pictures against the cars' wheels, lamps and doors; the views into the cars are set by eye.
+- **The sun** is the almanac's for 14:21.
+- `node places/manhattan-beach-15th/checks.mjs` holds this.
 
 ## torrance-july4: what it rests on
 

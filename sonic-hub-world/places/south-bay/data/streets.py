@@ -36,7 +36,7 @@ The rules (what is drawn where the map does not say otherwise):
 
 Everything is in metres in the world's frame (x east, z south). Sides: +1 is the right of a line's own direction."""
 import bisect, math, collections, heapq, hashlib
-import shapely
+import shapely, shapely.ops
 from shapely.geometry import Polygon, LineString, Point
 from shapely.geometry.polygon import orient
 from geom import lens, at, sub, keep, unit, right, offset, rdp
@@ -73,6 +73,7 @@ LINE_W = 0.11                                          # a painted line's width 
 SLIP_APART = 18.0                                       # (w37) m: a turning lane that comes out farther than this from the crossing is not a part of it (nearer, the two outlines would run into each other)
 STUB = 8.0                                             # the shortest piece of median left between a crosswalk's gap and the next opening
 PINCH = 6.0                                            # (w31) m: the shortest a pocket's taper is made, between two pockets back to back (GUESSED)
+NOSE_IN = 2.0                                          # (w46) m: how far past the edge of a street that crosses a divided road its bed's nose stands (GUESSED: read off the aerial picture at a dozen of Hawthorne Boulevard's, 1 to 3 m)
 NOSE = 1.5                                             # how far a median's nose runs from its tip to its full width
 PAIRW = 80.0                                           # the widest room between the two roadways of a divided road that a street crosses as one crossing
 VEE = 22.0                                             # how far out the map's two lines of a divided road have come apart to where its roadways really run
@@ -83,10 +84,21 @@ ARTERIAL = ('trunk', 'primary', 'secondary', 'tertiary')
 QUIET = ('residential', 'living_street', 'unclassified')
 NOKERB = ('motorway', 'motorway_link', 'trunk_link')
 STREET, STREET_BOX, GUTTER, WALK, LAWN, APRON, MEDIAN, MEDIAN_GREEN, MEDIAN_MULCH = range(9)    # bands and outlines
+CROSS_READ = {}                                                                    # (w43) the crosswalks and limit lines beside his drives as the aerial picture has them (cross_read.json, stops.py), set by world.py
+FIGS_READ = []                                                                     # (w43) {at: the lane's middle at its limit line, arrows: [metres behind it, …]}: the arrows in the lanes to turn from, off the same picture (cross_read.json `lanes`)
+XWIDE = {}                                                                         # (w43) how wide a crosswalk read there is, by its first point
+DUMP = None                                                                        # (w43: a dict with lists `stops` and `cross`: where every limit line and crosswalk is laid is written there, for stops.py)
 PAINT_ROWS = []                                        # (run 4, sides) frontage_seen.json `paint` rows a junction's paint reads — `stop` (a limit line's place, its lanes, the word's distance), `figure` (an arrow, the word STOP), `mark` (a line) — set by world.py before layout
 ISLAND_ROWS = []                                       # (w31) kerbs_seen.json `islands`: what an island between two roadways is paved with where it was seen ({box, ground: pavers}: its kind stays 6, and 16 is the bricks inside its kerb) — set by world.py before layout
 STRIP_KIND = {'grass': LAWN, 'grasses': 9, 'earth': 10, 'red pavers': 11, 'dry grass': 12, 'paved': 13, 'slabs': 14}   # (run 9: 14 grass with white stepping slabs laid slantwise)   # (run 5: 13 the strip paved as the walk is — the walk at the kerb, tree wells in it)   # (run 4, sides) what a strip between kerb and walk is (a walks row's strip_kind): the tiles' `ks` kind — tilework.js draws each
 STRIP_NAMES = {v: k for k, v in STRIP_KIND.items()}
+def densed(P, step):
+    """the polyline P with a point every step metres of it"""
+    out = [tuple(P[0])]
+    for a, b in zip(P, P[1:]):
+        n = max(1, int(math.ceil(math.dist(a, b) / step))); out += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(1, n + 1)]
+    return out
+
 def proj_span(r, a, b):
     """(run 4) the part of road r's line between the projections of points a and b: (from, to) along it"""
     cl_ = lens(r['p']); out = []
@@ -98,7 +110,7 @@ def proj_span(r, a, b):
         out.append(best[1])
     return min(out), max(out)
 YEL, WHT, WHT_LONG, BARS, YEL_LONG, WHT_DASH, YEL_DASH, BARS_YEL = range(8)                               # painted lines
-A_LEFT, A_THRU, A_RIGHT, A_LEFT_THRU, A_THRU_RIGHT, STOP, A_LEFT_RIGHT, ONLY, PAD = range(9)    # painted figures
+A_LEFT, A_THRU, A_RIGHT, A_LEFT_THRU, A_THRU_RIGHT, STOP, A_LEFT_RIGHT, ONLY, PAD, KEEP, CLEAR = range(11)    # painted figures
 
 def turns_of(s):
     """'left|through;right|' → [{'left'}, {'through', 'right'}, set()]"""
@@ -226,6 +238,29 @@ def lines_along(S, near=700.0):
         if not any(q[12] for q, _ in A) or any(not at_(j) for j in range(1, n)): out[w] = (P, None, (False, False)); continue
         T = [mid(at_(0)) if (p or rp) and at_(0) else r - (2.6 if p else 3.3 * rp)] + [mid(at_(j)) for j in range(1, n)] + [l]; ws = [u - v for u, v in zip(T, T[1:])][::-1] + [(r - T[0]) / (rp or 1)] * (rp or int(p))
         ok = len(ws) == len(P) and all(v >= (2.0 if d == 'p' else 2.45) for v, (d, _) in zip(ws, P)) and max(ws[:-1] or [0]) < 5.6 and ws[-1] < ((7.0 if r - l < 20 else 8.6) if P[-1][0] != 'p' else 5.6); out[w] = (P, [round(v, 2) for v in ws], mk) if ok else (P, None, (False, False))
+    return out
+
+def lines_read(S, near=260.0):
+    """(w43) a divided street's roadway where its own lines were read (lanes.py): those, as they are; and where they were not — a crossing's few metres, a stretch under trees — as they lie on the read ways nearest before it and behind it, the nearer counting
+    for more. S: [(way, its middle, its left kerb, its right one, its lanes as the map has them, how many of them only turn left, only right, what was read: [letters, widths, …] or None)], one street, one direction → {way: (strips, widths, a line beside the
+    strip at either kerb)}. Counted from the outer kerb, as in lines_along: a pocket's own line is where the ways without it have their left kerb; a lane more at the outer kerb is one to turn right from"""
+    M, SP = ('m', set()), ('p', set()); out, R = {}, []
+    for w, c, l, r, P, lp, rp, q in S:
+        if not q or q[0].count('f') != len(P): continue
+        m, p = q[0][0] == 'm', q[0][-1] == 'p'; out[w] = (([M] if m else []) + P + ([SP] if p else []), list(q[1]), (False, p)); e = [l]
+        for v in q[1]: e.append(e[-1] + v)
+        n = len(P) - rp; k = 1 if m else 0; E = {j: e[k + n - j] - r for j in range(n + 1)}; R.append((c, n, E, p, rp, l - r, (q[1][0] if m else 0.0)))      # (each line's distance from the right kerb; line n the first lane's own left edge)
+    for w, c, l, r, P, lp, rp, q in S:
+        if w in out: continue
+        A = sorted((math.hypot(a[0][0] - c[0], a[0][1] - c[1]), i) for i, a in enumerate(R)); A = [(d, R[i]) for d, i in A if d <= near][:4]
+        if not A or not P: continue
+        way = unit(A[0][1][0][0] - c[0], A[0][1][0][1] - c[1]); far = next((a for a in A[1:] if (a[1][0][0] - c[0]) * way[0] + (a[1][0][1] - c[1]) * way[1] < 0), None); N = [A[0]] + ([far] if far else []); W_ = [1.0 / (d + 8.0) for d, _ in N]; p = N[0][1][3] and rp == 0; n = len(P) - rp
+        at = lambda j: (lambda v: sum(a * b for a, b in v) / sum(b for _, b in v) if v else None)([(a[2][j], k) for (d, a), k in zip(N, W_) if j in a[2]])
+        T = [(r + at(j)) if at(j) is not None else None for j in range(1, n)]
+        if any(t is None for t in T): continue
+        T0 = r + at(0) if (p and at(0) is not None and N[0][1][3]) else r - 3.3 * rp if rp else r; L_ = [T0] + T + [l]; ws = [a - b for a, b in zip(L_, L_[1:])][::-1] + ([(r - T0) / rp] * rp if rp else [r - T0] if p else [])
+        if len(ws) != len(P) + (1 if p else 0) or any(v < 2.45 for v in ws[:len(P)]) or max(ws[:len(P)]) > 6.2: continue
+        out[w] = (P + ([SP] if p else []), [round(v, 2) for v in ws], (False, p))
     return out
 
 def lane_edges(r):
@@ -1324,7 +1359,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         _, a, b = best; f = unit(b[0] - a[0], b[1] - a[1]); n = right(f); off = (q[0] - a[0]) * n[0] + (q[1] - a[1]) * n[1]
         return r['sh'] - r['hw'] - tol <= off <= r['sh'] + r['hw'] + tol
     for r in roads: r['mid'] = []
-    xings = []
+    xshift = {}
+    xings, xleg, xwide, xseen = [], {}, {}, {}                                      # (w43: which arms a crosswalk lies across: [(the arm, which of its `xw`; None: its `synth`)]; how wide one is, where it was read; that row)
     for wid in sorted(W.ways):
         tg, nd = W.ways[wid]
         if tg.get('highway') != 'footway' or tg.get('footway') != 'crossing': continue
@@ -1357,16 +1393,17 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             audit['crosswalks the map draws in one line round a crossing, taken apart'] += 1
             for line, on_ in own_:
                 if not on_: continue
+                tmp_ = []
                 kd_ = [W.ntag.get(m, {}).get('crossing', '') for m, _, _ in on_]; mk_ = next((v for v in [tg.get('crossing:markings', '')] + [W.ntag.get(m, {}).get('crossing:markings', '') for m, _, _ in on_] if v), ''); took = False
                 marked = mk_ not in ('', 'no') or (mk_ == '' and any(v in ('marked', 'traffic_signals', 'zebra') for v in ([tg['crossing']] if tg.get('crossing') else kd_)))
                 for m, ri, k in on_:
                     b = near_junction(ri, k, 45) if m not in jnode else None; l = legat.get((ri, b[2], 1 if k > b[2] else -1)) if b else None
                     if l is None: continue
                     far = max([((q[0] - l['P'][0]) * l['d'][0] + (q[1] - l['P'][1]) * l['d'][1]) for q in line if line_dist(q, near[ri]) <= roads[ri]['hw'] + 0.3] or [b[0]])
-                    l['xw'].append((max(far, b[0]), marked)); l['j']['mapped'] = True; took = True
-                if took and marked: xings.append((line, 'bars' if mk_.startswith('zebra') else 'ladder' if mk_.startswith('ladder') else 'lines')); audit['crosswalks the map has'] += 1
+                    l['xw'].append((max(far, b[0]), marked)); l['j']['mapped'] = True; took = True; tmp_.append((l, len(l['xw']) - 1))
+                if took and marked: xleg[len(xings)] = tmp_; xings.append((line, 'bars' if mk_.startswith('zebra') else 'ladder' if mk_.startswith('ladder') else 'lines')); audit['crosswalks the map has'] += 1
             continue
-        line = sub(pts, cl, inside[0], inside[-1]); took = False
+        line = sub(pts, cl, inside[0], inside[-1]); took = False; tmp_ = []
         for m, ri, k in on:
             if m in jnode: continue
             b = near_junction(ri, k, 45)
@@ -1375,8 +1412,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if l is None: continue                                                 # (inside the crossing itself)
             # how far out along the arm the crosswalk reaches, where it lies on this roadway
             far = max([((q[0] - l['P'][0]) * l['d'][0] + (q[1] - l['P'][1]) * l['d'][1]) for q in line if line_dist(q, near[ri]) <= roads[ri]['hw'] + 0.3] or [b[0]])
-            l['xw'].append((max(far, b[0]), marked)); l['j']['mapped'] = True; took = True
-        if took and marked: xings.append((line, style)); audit['crosswalks the map has'] += 1
+            l['xw'].append((max(far, b[0]), marked)); l['j']['mapped'] = True; took = True; tmp_.append((l, len(l['xw']) - 1))
+        if took and marked: xleg[len(xings)] = tmp_; xings.append((line, style)); audit['crosswalks the map has'] += 1
 
     # ── … and those a place knows of that the map has not: each across the street it crosses, a pad at either kerb ──
     for a, b in crosswalks:
@@ -1392,6 +1429,23 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 for sd in (-1, 1):
                     if side_of(r, sd)[0] and side_of(r, sd)[1] >= 1.2: figures.append((PAD, x + n[0] * sd * (hws(r, d, sd) + 0.62), z + n[1] * sd * (hws(r, d, sd) + 0.62), math.degrees(math.atan2(n[1] * sd, n[0] * sd)))); fsrc.append(ri)
 
+    def arriving(r, sgn):
+        """the lanes whose traffic comes to the crossing along the arm that leaves it sgn-wards: (their indices, the
+        offsets of the stretch of road they take up, with the middle lane where there is one)"""
+        P, e = r['prof'], lane_edges(r); own = 'b' if sgn > 0 else 'f'
+        if r['oneway']: own = 'f'
+        kerb = 'pqs' if r['oneway'] else 'qs' if own == 'b' else 'ps'                # (the strip where cars park on that traffic's side, a shoulder: the line reaches the kerb across it)
+        idx = [i for i in range(len(P)) if P[i][0] in (own, 'x')]; span = [i for i in range(len(P)) if P[i][0] in (own, 'x', 'c') or P[i][0] in kerb]
+        if not span: return [], (0.0, 0.0)
+        lo, hi = e[span[0]], e[span[-1] + 1]
+        if P[span[0]][0] != 'c' and span[0] == 0: lo = -r['hw'] + GUT
+        if P[span[-1]][0] != 'c' and span[-1] == len(P) - 1: hi = r['hw'] - GUT
+        if P[0][0] == 'x': lo, hi = (0.0, r['hw'] - GUT) if sgn < 0 else (-r['hw'] + GUT, 0.0)
+        return idx, (lo, hi)
+    def on_way(r, s, off):
+        (x, z), i = at(r['p'], r['cl'], s); f = unit(r['p'][i + 1][0] - r['p'][i][0], r['p'][i + 1][1] - r['p'][i][1]); rn = right(f); off += r.get('sh', 0.0)   # (off: from the middle of its lanes)
+        return (x + rn[0] * off, z + rn[1] * off), f
+
     # ── what each arm asks of the lines on it: where they stop for the crossing, where its traffic stops ──
     def crossable(l): return side_of(l['r'], 1)[0] or side_of(l['r'], -1)[0]
     for j in junctions:
@@ -1405,7 +1459,38 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             # lay on one another, askew: Imperial Highway at the ramp from I-105, (2641, -890). One there, then: which of the two is not known)
             if any(math.hypot(a[0] + (b[0] - a[0]) * t - c[0] - (d[0] - c[0]) * u, a[1] + (b[1] - a[1]) * t - c[1] - (d[1] - c[1]) * u) < XW + 0.5 for c, d in there for t in (0.1, 0.5, 0.9) for u in [min(1.0, max(0.0, ((a[0] + (b[0] - a[0]) * t - c[0]) * (d[0] - c[0]) + (a[1] + (b[1] - a[1]) * t - c[1]) * (d[1] - c[1])) / max(1e-9, (d[0] - c[0]) ** 2 + (d[1] - c[1]) ** 2)))]):
                 audit['crosswalks by the rule: a second one over the first, left out'] += 1; gave_up('a second crosswalk over the first', ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)); continue
-            there.append((a, b)); xings.append(([a, b], 'lines')); audit['crosswalks by the rule'] += 1
+            there.append((a, b)); xleg[len(xings)] = [(q, None) for q in ([l] if other is l else [l, other])]; xings.append(([a, b], 'lines')); audit['crosswalks by the rule'] += 1
+    # ── … as they are painted (w43: stops.py): each beside his drives where the aerial picture has it, as wide and as askew as it is there, lines or bars, white or yellow ──
+    for j in junctions:
+        for l in j['legs']: l['x0'] = max((d for d, mk in l['xw'] if mk), default=l.get('synth'))
+    mid_ = lambda q: ((q[0][0] + q[-1][0]) / 2, (q[0][1] + q[-1][1]) / 2)
+    byeye = [dict(at=q['at'], way='bars' if q.get('style') in ('bars', 'ladder') else 'lines', line=q['line'], wide=q['wide'], yellow=q.get('colour') == 'yellow', eye=True) for q in PAINT_ROWS if q.get('crosswalk') and q.get('line')]   # (a `paint` row that says where one lies, too, comes before what was read by a rule)
+    for q in byeye + list(CROSS_READ.get('cross', ())):
+        c = min(((math.dist(mid_(line), q['at']), k) for k, (line, _) in enumerate(xings) if k not in xseen), default=None)
+        if c is None or c[0] > (9.0 if q.get('eye') else 2.5): audit['crosswalks read, none laid there'] += 1; continue
+        k = c[1]; line = xings[k][0]
+        if q['way'] != 'none' and not q.get('eye'):                                # (across a ramp's or a side street's mouth: what was found must not be the lines of the street it opens on)
+            own_ = {l['r']['name'] for l, _ in xleg.get(k, ())}; m_ = mid_(q['line']); on_o = lambda p: any(r_['name'] and r_['name'] not in own_ and not r_['bridge'] and abs(p[0] - r_['p'][0][0]) < 900 and line_dist(p, r_['p']) < r_['hw'] - 1.0 for r_ in roads)
+            if on_o(m_) and not on_o(mid_(line)): audit['crosswalks read on another street, left where they were'] += 1; continue
+        xseen[k] = q
+        if q['way'] == 'none':
+            for l, i in xleg.get(k, ()):
+                if i is None: l['synth'] = None
+                else: l['xw'][i] = (l['xw'][i][0], False)
+            audit['crosswalks not painted, as read'] += 1; continue
+        new = [tuple(p) for p in q['line']]; xwide[k] = q['wide']; xshift[k] = math.dist(mid_(line), mid_(new)); f0, f1 = unit(line[-1][0] - line[0][0], line[-1][1] - line[0][1]), unit(new[-1][0] - new[0][0], new[-1][1] - new[0][1])
+        for l, i in xleg.get(k, ()):                                               # (how far out along each arm its outer edge lies now; what follows reckons with XW / 2 from the middle on)
+            r_ = l['r']; n_ = right(l['d']); mine = [p for p in densed(new, 1.0) if abs((p[0] - l['P'][0]) * n_[0] + (p[1] - l['P'][1]) * n_[1]) <= r_['hw'] + abs(r_.get('sh', 0.0)) + 0.3] or new
+            was = [p for p in densed(line, 1.0) if abs((p[0] - l['P'][0]) * n_[0] + (p[1] - l['P'][1]) * n_[1]) <= r_['hw'] + abs(r_.get('sh', 0.0)) + 0.3] or line
+            on_ = lambda P_: max((p[0] - l['P'][0]) * l['d'][0] + (p[1] - l['P'][1]) * l['d'][1] for p in P_)
+            d_ = on_(mine) - on_(was) + (q['wide'] - XW) / 2
+            if i is None: l['synth'] = max(0.5, l['synth'] + d_)
+            else: l['xw'][i] = (max(0.5, l['xw'][i][0] + d_), True)
+        XWIDE[new[0]] = q['wide']; xings[k] = (new, 'bars' if q['way'] == 'bars' else 'lines'); audit['crosswalks laid as they are painted'] += 1
+    for k, L_ in xleg.items():                                                     # (w43: which kind the outermost one on each arm is)
+        if (xseen.get(k) or {}).get('way') == 'none': continue
+        for l, i in L_:
+            if i is None or l['xw'][i][0] >= max(d for d, mk in l['xw'] if mk) - 1e-6: l['xst'] = xings[k][1]
     for j in junctions:
         for l in j['legs']:
             m = l['cut']; ctl = 'signal' if j['signal'] else 'stop' if l['stop'] is not None else None
@@ -1415,17 +1500,37 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             l['lineD'] = m if x is None else max(m, x + XW / 2 + 0.2); l['lineA'] = l['lineD']
             if l['arrives'] and ctl and not l['r']['cls'].endswith('_link') and l['r']['cls'] != 'motorway':
                 l['stopd'] = max(m + 0.6, x + XW / 2 + 1.2) if x is not None else max(m + 0.6, min(l['stop'] or 0.0, m + 8.0))
+                if CROSS_READ and x is not None and ctl == 'signal' and l.get('xst'):     # (w43: as they are painted at the 122 signals where it can be told, stops.py: before bars a limit line, its middle 1.6 m from them, at 52 of 58; before two lines none, at 58 of 64: one stops at the first of the two)
+                    two_ = l['xst'] == 'lines'; l['stopd'] = max(m + 0.6, x + XW / 2 + (0.4 if two_ else 1.6)); l['unpainted'] = two_
                 r_ = l['r']; (bx_, bz_), _ = at(r_['p'], r_['cl'], r_['cl'][l['k']] + l['sgn'] * l['stopd'])
                 for q in PAINT_ROWS:                                                # (run 4, sides) a row that places this arm's limit line where it was SEEN (its middle within 8 m of the rule's)
-                    if q.get('stop') and q['street'] == r_['name'] and math.hypot(q['stop'][0] - bx_, q['stop'][1] - bz_) < 8.0:
+                    if q.get('stop') and q['street'] == r_['name'] and math.hypot(q['stop'][0] - bx_, q['stop'][1] - bz_) < q.get('within', 8.0):
                         sr, _ = proj_span(r_, q['stop'], q['stop']); l['stopd'] = max(m + 0.3, (sr - r_['cl'][l['k']]) * l['sgn']); l['stop_row'] = q; audit['limit lines a row places'] += 1; break
+                else:                                                               # (w43: … and where the aerial picture shows it, askew where it is, or shows that there is none: stops.py, by where the rule alone had set it)
+                    x0_ = l['x0']; s0_ = max(m + 0.6, x0_ + XW / 2 + 1.2) if x0_ is not None else max(m + 0.6, min(l['stop'] or 0.0, m + 8.0)); idx_, (lo_, hi_) = arriving(r_, l['sgn']); om_ = (lo_ + hi_) / 2; sk_ = r_['cl'][l['k']]
+                    arm_ = lambda d_, off_: (lambda q_: on_way(q_[0], max(0.0, min(q_[0]['cl'][-1], q_[1])), off_ * q_[2])[0])(road_at(r_, sk_ + l['sgn'] * d_, 1))      # (so far out along the arm, over the end of its own way where that is short)
+                    b_ = arm_(s0_, om_) if hi_ - lo_ >= 1.0 else None
+                    q = min((q for q in CROSS_READ.get('stops', ()) if q['name'] == r_['name'] and math.dist(q['at'], b_) < 2.5), key=lambda q: math.dist(q['at'], b_), default=None) if b_ and CROSS_READ else None
+                    if q is None and CROSS_READ and x is None and l['stopd'] - m < 0.65:       # (w43: neither crosswalk nor the map's own stop: at the 88 stops and 47 signals of that kind that can be told it lies 2 m and 2.5 m nearer the crossing than where the kerb begins to turn: half of them within 1.5 m of that)
+                        l['stopd'] = max(1.0, m - (2.0 if ctl == 'stop' else 2.5)); audit['limit lines by the rule, where the kerb turns'] += 1
+                    if q:
+                        E_, A_ = [], [arm_(float(d_), 0.0) for d_ in range(0, int(max(s0_, m)) + 26)]
+                        bars_ = bool(q.get('untold') and q.get('before') == 'bars')      # (not to be seen, but bars lie behind: a line there, along them, as at the others)
+                        for p in q.get('line') or q.get('edge') or ():
+                            bd_ = min(((*seg_dist(p, u_, v_), i_) for i_, (u_, v_) in enumerate(zip(A_, A_[1:])) if u_ != v_), key=lambda t_: t_[0]); u_, v_ = A_[bd_[2]], A_[bd_[2] + 1]; f_ = unit(v_[0] - u_[0], v_[1] - u_[1]); n_ = right(f_)
+                            E_.append((bd_[2] + bd_[1], ((p[0] - u_[0]) * n_[0] + (p[1] - u_[1]) * n_[1]) * l['sgn']))
+                        if len(E_) == 2 and abs(E_[1][1] - E_[0][1]) > 1.0:
+                            k_ = (E_[1][0] - E_[0][0]) / (E_[1][1] - E_[0][1]); back_ = E_[0][0] + k_ * (om_ - E_[0][1]) + (0.0 if q.get('line') else 1.6 if bars_ else 0.4)
+                            if back_ > max(1.0, m - 22.0):                        # (nearer than where the arm's kerbs end, too: where streets meet askew the line lies in the crossing's own paving)
+                                l['stopd'] = back_; l['slant'] = k_; l['unpainted'] = not (q.get('line') or bars_); audit['limit lines as they are painted' if q.get('line') else 'limit lines along the bars behind them (they themselves not to be told)' if bars_ else 'no limit line, the crosswalk behind it two lines (not to be told)' if q.get('untold') else 'limit lines not painted, as read: one stops before the crosswalk'] += 1
+                            else: audit['limit lines read inside the crossing, left to the rule'] += 1
                 l['lineA'] = l['stopd']; l['ctl'] = ctl
 
     for j in junctions:
         for l in j['legs']:
             r = l['r']; end = 1 if l['sgn'] > 0 else 0; rem = (r['cl'][-1] - r['cl'][l['k']]) if l['sgn'] > 0 else r['cl'][l['k']]
             spill_on(r, end, l['kendR'] - rem, l['sgn'], 'kerb'); spill_on(r, end, l['kendL'] - rem, -l['sgn'], 'kerb')
-            spill_on(r, end, max(l['lineA'], l['lineD']) - rem, 0, 'lines')
+            spill_on(r, end, (l['lineA'] if r['oneway'] and l['arrives'] and l['stopd'] is not None else max(l['lineA'], l['lineD'])) - rem, 0, 'lines')      # (w43: a roadway that only comes to the crossing: its lines run on to its limit line)
     audit['crossings reaching on into the next way'] = sum(len(v) for v in spill.values())
 
     # ── the paving where roads meet, the round corners, the corners of the walks ──
@@ -1574,22 +1679,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         polys.append((STREET_BOX if box else STREET, clean)); psrc.append(('j', j['ctl'], L[0]['r']['layer'])); j['outline'] = clean
 
     # ── signal masts and stop signs, the limit lines, the word STOP ──
-    def arriving(r, sgn):
-        """the lanes whose traffic comes to the crossing along the arm that leaves it sgn-wards: (their indices, the
-        offsets of the stretch of road they take up, with the middle lane where there is one)"""
-        P, e = r['prof'], lane_edges(r); own = 'b' if sgn > 0 else 'f'
-        if r['oneway']: own = 'f'
-        kerb = 'pqs' if r['oneway'] else 'qs' if own == 'b' else 'ps'                # (the strip where cars park on that traffic's side, a shoulder: the line reaches the kerb across it)
-        idx = [i for i in range(len(P)) if P[i][0] in (own, 'x')]; span = [i for i in range(len(P)) if P[i][0] in (own, 'x', 'c') or P[i][0] in kerb]
-        if not span: return [], (0.0, 0.0)
-        lo, hi = e[span[0]], e[span[-1] + 1]
-        if P[span[0]][0] != 'c' and span[0] == 0: lo = -r['hw'] + GUT
-        if P[span[-1]][0] != 'c' and span[-1] == len(P) - 1: hi = r['hw'] - GUT
-        if P[0][0] == 'x': lo, hi = (0.0, r['hw'] - GUT) if sgn < 0 else (-r['hw'] + GUT, 0.0)
-        return idx, (lo, hi)
-    def on_way(r, s, off):
-        (x, z), i = at(r['p'], r['cl'], s); f = unit(r['p'][i + 1][0] - r['p'][i][0], r['p'][i + 1][1] - r['p'][i][1]); rn = right(f); off += r.get('sh', 0.0)   # (off: from the middle of its lanes)
-        return (x + rn[0] * off, z + rn[1] * off), f
+    LIMS, LIML = [], []
     for j in junctions:
         for l in j['legs']:
             if l['stopd'] is None: continue
@@ -1600,7 +1690,10 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 e_ = lane_edges(r); lo, hi = min(e_[i] for i in idx), max(e_[i + 1] for i in idx)
             def put(s_, off):                                                       # (past the arm's own way's end — a short way at the crossing: on the way the street goes on as — Phelan Ln at Artesia Blvd)
                 r2, s2, sd2 = road_at(r, s_, 1); return on_way(r2, max(0.0, min(r2['cl'][-1], s2)), off * sd2)[0], r2['ri']
-            (p0, _), (p1, _) = put(s, lo), put(s, hi); marks.append((WHT, 30, [p0, p1])); audit['limit lines'] += 1
+            k_ = l.get('slant', 0.0) * l['sgn'] * (hi - lo) / 2; (p0, _), (p1, _) = put(s - k_, lo), put(s + k_, hi); LIMS.append((p0, p1, l['d'], r['ri'], abs(l.get('slant', 0.0)) > 0.03, not l.get('unpainted') and not srow.get('painted'))); LIML.append(l)
+            if srow.get('painted'): marks.extend((WHT, 30, [tuple(v) for v in seg]) for seg in srow['painted']); audit['limit lines painted piece by piece, as a row says'] += 1
+            elif not l.get('unpainted'): marks.append((WHT, 30, [p0, p1])); audit['limit lines'] += 1
+            if DUMP is not None: DUMP['stops'].append(dict(at=[[round(v, 2) for v in p0], [round(v, 2) for v in p1]], back=[round(v, 4) for v in l['d']], xk=sorted({k for k, L_ in xleg.items() for q_, _ in L_ if q_ is l}), way=r['id'], name=r['name'], ctl=l['ctl'], stopd=round(l['stopd'], 2), cut=round(l['cut'], 2), xw=[[round(d, 2), bool(mk)] for d, mk in l['xw']], synth=l.get('synth')))
             u = (-l['cd'][0], -l['cd'][1]); rt = right(u); e = lane_edges(r)
             if l['ctl'] == 'stop':
                 for i in idx:
@@ -1622,14 +1715,14 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
 
     # (run 4, sides) figures and lines a row places where they were SEEN (an arrow in a lane, a lane line): on the street's
     # way nearest the row's point; the figure faces the way its traffic goes (deg, x east, z south)
-    FIG_KIND = {'left arrow': A_LEFT, 'through arrow': A_THRU, 'right arrow': A_RIGHT, 'STOP': STOP}
+    FIG_KIND = {'left arrow': A_LEFT, 'through arrow': A_THRU, 'right arrow': A_RIGHT, 'STOP': STOP, 'KEEP': KEEP, 'CLEAR': CLEAR}
     for q in PAINT_ROWS:
         if q.get('figure') or q.get('mark'):
-            near_ = [(line_dist(q['at'] if q.get('figure') else q['along'][0], r_['p']), ri_) for ri_, r_ in enumerate(roads) if r_['name'] == q['street'] and len(r_['p']) > 1 and not r_['bridge']]
+            near_ = [(line_dist(q['at'] if q.get('figure') else q['along'][0], r_['p']) - r_['hw'], ri_) for ri_, r_ in enumerate(roads) if r_['name'] == q['street'] and len(r_['p']) > 1 and not r_['bridge']]      # (w43: the roadway it lies on, not the one whose line is nearest)
             if not near_: audit['paint rows with no way near (left out)'] += 1; continue
             ri_ = min(near_)[1]
-            if q.get('figure'): figures.append((FIG_KIND[q['figure']], q['at'][0], q['at'][1], float(q['facing']))); fsrc.append(ri_); audit['figures a row places'] += 1
-            else: marks.append(({'white': WHT, 'yellow': YEL}[q['mark']], int(q.get('w', 15)), [tuple(p_) for p_ in q['along']])); audit['lines a row places m'] += round(math.hypot(q['along'][1][0] - q['along'][0][0], q['along'][1][1] - q['along'][0][1]), 1)
+            if q.get('figure'): figures.append((FIG_KIND[q['figure']], q['at'][0], q['at'][1], float(q['facing']))); fsrc.append(ri_ if q['figure'] not in ('KEEP', 'CLEAR') else -1); audit['figures a row places'] += 1
+            else: marks.append(({'white': WHT, 'yellow': YEL, 'bars': BARS, 'yellow bars': BARS_YEL}[q['mark']], int(q.get('w', 15)), [tuple(p_) for p_ in q['along']])); audit['lines a row places m'] += round(math.hypot(q['along'][1][0] - q['along'][0][0], q['along'][1][1] - q['along'][0][1]), 1)
 
     # ── the crosswalks, painted ──
     # (w18, the years) a `paint` row with `crosswalk` says how a crossing was SEEN painted: its `style` (lines, ladder, bars; none: nothing is painted there) and `colour` (yellow: by a school), the crossing whose line
@@ -1639,12 +1732,18 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         if not q.get('crosswalk'): continue
         c = min(((line_dist(q['at'], line), k) for k, (line, _) in enumerate(xings) if k not in as_seen), default=None)
         if c and c[0] < 9.0: as_seen[c[1]] = q
+    if DUMP is not None: DUMP['cross'].extend(dict(line=[[round(v, 2) for v in q] for q in line], style=style, row=(as_seen.get(k_) or {}).get('style')) for k_, (line, style) in enumerate(xings))
+    XM = []                                                                        # (w43: where among the marks those of a crosswalk laid as read stand)
     for k_, (line, style) in enumerate(xings):
-        q = as_seen.get(k_); yel = bool(q and q.get('colour') == 'yellow')
+        q = as_seen.get(k_); rd_ = xseen.get(k_); w_ = xwide.get(k_, XW); yel = bool(q and q.get('colour') == 'yellow') if q else bool(rd_ and rd_.get('yellow'))
+        if rd_ and rd_['way'] == 'none' and not q: continue
         if q: style = q.get('style', style); audit['crosswalks painted as a row says'] += 1
+        if rd_: XM.append((len(marks), {'lines': 2, 'bars': 1, 'ladder': 3}.get(style, 0), min(3.0, 0.3 + 0.9 * xshift.get(k_, 0.0))))
         if style in ('lines', 'ladder'):
-            for o in (-(XW / 2 - 0.15), XW / 2 - 0.15): marks.append((YEL if yel else WHT, 30, offset(line, o)))
-        if style in ('bars', 'ladder'): marks.append((BARS_YEL if yel else BARS, int(round((XW - (0.6 if style == 'ladder' else 0.0)) * 100)), line))
+            for o in (-(w_ / 2 - 0.15), w_ / 2 - 0.15): marks.append((YEL if yel else WHT, 30, offset(line, o)))
+        if style in ('bars', 'ladder'): marks.append((BARS_YEL if yel else BARS, int(round((w_ - (0.6 if style == 'ladder' else 0.0)) * 100)), line))
+
+    xings = [c for k_, c in enumerate(xings) if (xseen.get(k_) or {}).get('way') != 'none']
 
     # ── driveways: where the walk drops and the kerb opens ──
     aprons = collections.defaultdict(list)
@@ -1765,6 +1864,18 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if r['oneway'] and sgn > 0: continue                              # (a one-way street has one: its traffic comes along the way)
                 idx, _ = arriving(r, sgn); e_ = lane_edges(r)
                 if not idx: continue
+                u_ = (lambda f_: (-sgn * f_[0], -sgn * f_[1]))(on_way(r, r['cl'][k], 0.0)[1]); seen_ = next((q for q in PAINT_ROWS if q.get('rail') and q['street'] == r['name'] and math.dist(q['rail'], r['p'][k]) < 20 and q['travel'][0] * u_[0] + q['travel'][1] * u_[1] > 0.7), None)
+                if seen_:                                                          # (w43: a row that says how far before the track they lie: `halt` the limit line, `bars` the two broad lines, `x` where the X begins; on the next way where this one is short)
+                    def lay(d_, wide, only=None):
+                        r2, s2, sd2 = road_at(r, r['cl'][k] + sgn * d_, 1); i2, (l2, h2) = arriving(r2, sgn * sd2); s2 = max(0.0, min(r2['cl'][-1], s2))
+                        if only is None: marks.append((WHT, wide, [on_way(r2, s2, l2)[0], on_way(r2, s2, h2)[0]]))
+                        else:
+                            e2 = lane_edges(r2)
+                            for i in i2: legend(r2, s2, sgn * sd2, (e2[i] + e2[i + 1]) / 2, (e2[i + 1] - e2[i]) / 2 - 0.25)
+                    lay(seen_['halt'], 30); audit['stop lines before a railway'] += 1
+                    for d_ in seen_.get('bars', ()): lay(d_, 61)
+                    if seen_.get('x'): lay(seen_['x'], 0, True)
+                    continue
                 lo, hi = e_[min(idx)], e_[max(idx) + 1]                           # (across its own lanes: the lines end at the centre line)
                 if min(idx) == 0: lo = -r['hw'] + GUT
                 if max(idx) == len(r['prof']) - 1: hi = r['hw'] - GUT
@@ -2071,6 +2182,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if not both(k) or not crossed_at(k, True) or not xend(k): continue
                 d0 = r['cl'][k]; lm, lp = legat.get((ri, k, -1)), legat.get((ri, k, 1))
                 op.append((d0 - max(A(lm, 'lineA'), A(lm, 'lineD')) - 0.3, d0 + max(A(lp, 'lineA'), A(lp, 'lineD')) + 0.3))
+                r.setdefault('xop', []).append((d0,) + op[-1])                       # (w46: … by itself, to be cut back to the crosswalks on its arms: below)
             op += [(d - XW / 2 - 1.2, d + XW / 2 + 1.2) for d, mk in r['mid'] if mk]
             # a way in from the middle (a lot between the roadways) opens the median for its own width; what is there is
             # the way's own paving, not the street's: the room between the roadways is not paved across for it
@@ -2160,6 +2272,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                                     else: paint(YEL, 11, r, q0, q1, x - sgn * 0.1, 'twltl'); paint(YEL_DASH, 11, r, q0, q1, x + sgn * 0.12, 'twltl', beside=x - sgn * 0.1)
                 else:                                                              # the same way: broken white, solid before a signal and beside a lane to turn from
                     cuts, solid = (cutF, solidF) if da in ('f', 'x') else (cutB, solidB)
+                    if r['cls'].endswith('_link') and r['cls'] != 'motorway_link' and L > 6.0:      # (w46: lanes to turn from that the map draws as a road of their own, leaving the street in the middle of its lanes: between them the line is solid, and it begins where they have left the street's paving — it ran aslant across all its lanes, Hawthorne Blvd by Artesia)
+                        on_ = lambda d: (lambda q, n: paved_by_other(ri, (q[0] + n[0] * x, q[1] + n[1] * x)))(*frame(r, d)); u0 = next((d for d in range(0, int(min(L, 45.0))) if not on_(float(d))), None); u1 = next((d for d in range(0, int(min(L, 45.0))) if not on_(L - d)), None)
+                        if u0 is None or u1 is None or u0 + u1 > L - 3.0: continue
+                        cuts = cuts + [(-1.0, u0 + 0.0)] * (u0 > 0) + [(L - u1, L + 1.0)] * (u1 > 0); audit["a turning road's lines begun where it has left the street"] += (u0 > 0) + (u1 > 0)
+                        if turner(a) and turner(b): solid = solid + [(0.0, L)]
                     hard = turner(a) != turner(b) or (turner(a) and a[1] != b[1])
                     for c0, c1 in keep(L, cuts + taper, 2.0):
                         for p0, p1, s in pieces(c0, c1, solid):
@@ -2183,7 +2300,19 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     kind = {frozenset(['left']): A_LEFT, frozenset(['through']): A_THRU, frozenset(['right']): A_RIGHT, frozenset(['left', 'through']): A_LEFT_THRU,
                             frozenset(['through', 'right']): A_THRU_RIGHT, frozenset(['left', 'right']): A_LEFT_RIGHT, frozenset(['left', 'through', 'right']): A_THRU}.get(frozenset(t))
                     if kind is None: continue
-                    for back in (6.0, 26.0):
+                    def there(back):                                               # (so far behind its limit line in the middle of that lane, on the next way where this one is short: the lane at its own place there only if it has the same lanes)
+                        r2, s2, sd2 = road_at(r, r['cl'][k] + sgn * (l['lineA'] + back), 1); same = r2 is r or len(r2['prof']) == N and sd2 == 1
+                        e2 = lane_edges(r2) if same else None; return on_way(r2, max(0.0, min(r2['cl'][-1], s2)), (e2[i] + e2[i + 1]) / 2)[0] if same else None
+                    full = room if not (P[i][0] == 'c' and l.get('pocket')) else min(room, l['pocket'] - 2.0)
+                    if DUMP is not None: DUMP['lanes'].append(dict(p=[[round(v, 2) for v in q_] for d_ in range(0, 71) for q_ in [there(float(d_))] if q_ and (r['cl'][k] + sgn * (l['lineA'] + d_) >= 0 or d_ < full + 40)], t=sorted(t), way=r['id'], lane=i, name=r['name']))
+                    st_ = there(0.0) if FIGS_READ else None                          # (w43: the arrows where the aerial picture has them in that lane, or none where the lane is plain to see and has none, stops.py. Where it is not told: 3.5 m behind the limit line and 29.5 m, as most of those have them; until then 6 m and 26 m)
+                    row_ = min((q_ for q_ in FIGS_READ if abs(q_['at'][0] - st_[0]) < 1.6 and abs(q_['at'][1] - st_[1]) < 1.6), key=lambda q_: math.dist(q_['at'], st_), default=None) if st_ else None
+                    if row_ is not None:
+                        for back in row_['arrows']:
+                            q = there(back)
+                            if q: figures.append((kind, q[0], q[1], math.degrees(math.atan2(u[1], u[0])))); fsrc.append(ri); audit['arrows where they are painted'] += 1
+                        audit['lanes to turn from with no arrow, as seen'] += not row_['arrows']; continue
+                    for back in ((3.5, 29.5) if FIGS_READ else (6.0, 26.0)):
                         if room < back + 6 or (P[i][0] == 'c' and l.get('pocket') and back > l['pocket'] - 8.0): continue
                         (q, _) = on_way(r, r['cl'][k] + sgn * (l['lineA'] + back), (e[i] + e[i + 1]) / 2)
                         figures.append((kind, q[0], q[1], math.degrees(math.atan2(u[1], u[0])))); fsrc.append(ri); audit['arrows'] += 1
@@ -2255,6 +2384,51 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         way = lambda o, c: (lambda i: unit(o['p'][i + 1][0] - o['p'][i][0], o['p'][i + 1][1] - o['p'][i][1]))(at(o['p'], o['cl'], max(0.0, min(o['cl'][-1], c)))[1])
         f = way(r, d); q = beside(r, d); g = way(q[1], q[2]) if q else (-f[0], -f[1])
         return (f[0] - g[0]) - (f[1] - g[1]) > 0
+    xl = [LineString(line) for line, style in xings]; xtr = shapely.STRtree(xl) if xl else None
+    # (w46) … and a crossing opens it no further than to the crosswalk on each of its arms: the bed comes up to it, its end as askew as the crosswalk lies. Where there is one on either roadway and none across the middle, the
+    # line on from the end of the one stands for it (`nosegap`: cut and paved like a crosswalk's gap, no paint). (How far a crossing reaches is asked of its arms' kerbs, the slip roads' too: by Redondo Beach Boulevard,
+    # which crosses askew, Hawthorne's planted middle ended 33 m short of the crosswalk it reaches in the picture, and 8 to 20 m short at most of its other lights.)
+    nosegap = []; XFREE = {}                                                       # (XFREE: a divided road's name → the crossings whose own paving does not cut its bed: how far it opens there is known)
+    for ri, r in enumerate(roads):
+        if not r.get('xop') or r['bridge'] or len(r['med']) < 2 or xtr is None: continue
+        L = r['cl'][-1]; mw = r.get('medw', MEDW); new_ = {}
+        for d0, a, b in r['xop']:
+            got = {}; k0 = min(range(len(r['cl'])), key=lambda i_: abs(r['cl'][i_] - d0))
+            for sgn, far in ((-1, max(0.0, a)), (1, min(L, b))):
+                M = []; d = d0
+                while (far - d) * sgn >= 0.0:
+                    q = beside(r, d) if 0.0 <= d <= L else None
+                    if q is not None and q[0] - r['hw'] - q[1]['hw'] > -4.0: g = max(-4.0, min(30.0, mroom(r, d, q))); h = max(g, nosew(r, q, mw)) / 2; M.append((d, h, on_way(r, d, -hws(r, d, -1) - g / 2)[0], q))
+                    d += sgn * 1.0
+                if len(M) < 4: continue
+                ml = LineString([m[2] for m in M]); best = None
+                for xi in by_thing(xtr.query(ml.buffer(max(m[1] for m in M) + 4.0)), xl):
+                    P0, P1 = xl[xi].coords[0], xl[xi].coords[-1]; v = unit(P1[0] - P0[0], P1[1] - P0[1]); hit_ = LineString([(P0[0] - v[0] * 14.0, P0[1] - v[1] * 14.0), (P1[0] + v[0] * 14.0, P1[1] + v[1] * 14.0)]).intersection(ml)
+                    if hit_.is_empty or hit_.geom_type != 'Point': continue
+                    m = M[min(len(M) - 1, int(round(ml.project(hit_) / max(ml.length, 1e-6) * (len(M) - 1))))]; f = on_way(r, m[0], 0.0)[1]; sn = abs(cross2(f, v)); mid2 = xl[xi].interpolate(0.5, normalized=True)
+                    if sn < 0.55 or (m[0] - d0) * sgn < 2.0 or min(LineString(r['p']).distance(mid2) - r['hw'] - abs(r['sh']), LineString(m[3][1]['p']).distance(mid2) - m[3][1]['hw'] - abs(m[3][1]['sh'])) > m[1] + 1.0: continue
+                    if best is None or (m[0] - best[0]) * sgn > 0: best = (m[0], m[1], (hit_.x, hit_.y), v, sn, XWIDE.get(tuple(xl[xi].coords[0]), XW), xl[xi])
+                j_ = junctions[jat[r['nd'][k0]]]
+                if best is None:                                                      # (no crosswalk on this arm: the bed's nose stands NOSE_IN past the edge of the street that crosses, run on over the middle — not where that street's corners end)
+                    lim = None; fr = on_way(r, max(0.0, min(L, d0)), 0.0)
+                    for l in j_['legs']:
+                        q_ = l['r']; sn = abs(cross2(fr[1], l['d']))
+                        if q_ is r or (q_['name'] == r['name'] and q_['oneway']) or q_['cls'].endswith('_link') or sn < 0.5: continue
+                        den = cross2(fr[1], l['d']); w0 = (l['P'][0] - fr[0][0], l['P'][1] - fr[0][1]); d_ = cross2(w0, l['d']) / den          # (where its middle line, run on, crosses this roadway's)
+                        lim = max(-9e9 if lim is None else lim, d_ * sgn + q_['hw'] / sn)
+                    if lim is None: continue
+                    e_ = d0 + sgn * (max(lim, 2.5) + NOSE_IN)
+                    if (e_ - far) * sgn > -0.8: continue
+                    got[sgn] = e_; XFREE.setdefault(r['name'], set()).add(j_['ctl']); audit['medians that come up to the street that crosses them'] += 1; audit['m of median between a crossing and the street across it'] += abs(far - e_); continue
+                dx_, h, c_, v, sn, w_, line_ = best; tn = math.sqrt(max(0.0, 1 - sn * sn)) / sn; got[sgn] = dx_ - sgn * min(tn * h, abs(dx_ - d0) - 1.0)
+                if (got[sgn] - far) * sgn > -0.8: got.pop(sgn); continue              # (nothing to speak of)
+                XFREE.setdefault(r['name'], set()).add(j_['ctl'])
+                e0, e1 = [(c_[0] + v[0] * t, c_[1] + v[1] * t) for t in (-(h / sn + 0.6), h / sn + 0.6)]
+                if not (line_.distance(Point(e0)) < 0.7 and line_.distance(Point(e1)) < 0.7): nosegap.append([e0, e1]); XWIDE[e0] = w_
+                s_ = 1.0 if (e0[0] - on_way(r, dx_, 0.0)[0][0]) ** 2 + (e0[1] - on_way(r, dx_, 0.0)[0][1]) ** 2 < (e1[0] - on_way(r, dx_, 0.0)[0][0]) ** 2 + (e1[1] - on_way(r, dx_, 0.0)[0][1]) ** 2 else -1.0   # (which of its two ends is on this roadway's side)
+                rim = e0 if s_ > 0 else e1; dr = LineString(r['p']).project(Point(rim)); r.setdefault('xline', []).append(tuple(sorted((dr + sgn * (w_ / 2 / sn + 1.2), d0)))); audit['medians that come up to the crosswalk'] += 1; audit['m of median between a crossing and its crosswalk'] += abs(far - got[sgn])
+            if got: new_[(a, b)] = (got.get(-1, a), got.get(1, b))
+        if new_: r['open'] = [new_.get(iv, iv) for iv in r['open']]
     # A median is open, too, wherever it would lie on another street's roadway or on the paving where streets meet (a
     # street that crosses only the room between the roadways, a crossing's outline reaching across it, a ramp): it ends
     # in its round nose a metre and a half before that roadway's edge.
@@ -2265,7 +2439,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             for q in valid([(a[2], a[3]), (b[2], b[3]), (b[4], b[5]), (a[4], a[5])]): xs.append(q.buffer(-TOL)); xo.append(roads[ri]['name'] or ri)
     blind_j = {j['ctl'] for j in junctions if not j['across'] and any(l['pairR'] is not None for l in j['legs'])}
     for pi_, ((kind, ring), src) in enumerate(zip(polys, psrc)):
-        for q in valid(ring): xs.append(q.buffer(-TOL)); xo.append(('p', pi_) if src[0] == 'j' and src[1] in blind_j else None)
+        for q in valid(ring): xs.append(q.buffer(-TOL)); xo.append(('p', pi_) if src[0] == 'j' and src[1] in blind_j else ('j', src[1]) if src[0] == 'j' else None)
     keepx = [i for i, q in enumerate(xs) if not q.is_empty]; xtree = shapely.STRtree([xs[i] for i in keepx])
     for ri, r in enumerate(roads):
         if not r['pair'] or r['bridge'] or len(r['med']) < 2: continue
@@ -2276,8 +2450,8 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 g = max(-4.0, min(30.0, mroom(r, d, q))); h = max(g, nosew(r, q, mw)) / 2; c = -hws(r, d, -1) - g / 2
                 rims = [Point(on_way(r, d, c - h)[0]), Point(on_way(r, d, c + h)[0])]     # (across it: both its kerbs lie on that roadway — a way that runs along in the room between, a slip road, cuts it into islands instead: below)
                 o0, o1 = ({xo[keepx[k]] for k in xtree.query(e, predicate='intersects')} for e in rims)
-                other = lambda o, there: o in there if isinstance(o, tuple) else (o is None or (o != r['name'] and o != ri))   # (a piece of two streets facing each other across the middle: only if it lies across both kerbs itself)
-                if any(other(o, o1) for o in o0) and any(other(o, o0) for o in o1):
+                free_ = XFREE.get(r['name'], ()); other = lambda o, there: (o[1] not in free_ if o[0] == 'j' else o in there) if isinstance(o, tuple) else (o is None or (o != r['name'] and o != ri))   # (a piece of two streets facing each other across the middle: only if it lies across both kerbs itself)
+                if any(other(o, o1) for o in o0) and any(other(o, o0) for o in o1) and (h < 2.0 or any(o != r['name'] and not (isinstance(o, tuple) and o[0] == 'j' and o[1] in free_) for o in {xo[keepx[k]] for k in xtree.query(Point(on_way(r, d, c)[0]), predicate='intersects')})):   # (w46: … and across its middle: a lane to turn from on one side and a slip road on the other are no street across it)
                     if extra and extra[-1][1] >= d - 0.6: extra[-1][1] = d + 0.6
                     else: extra.append([d - 0.6, d + 0.6])
             d += 1.0
@@ -2286,7 +2460,6 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # for its own width as one in mid-block does, asked of the median as it will be laid (both roadways' openings, and
     # those added above); and where that leaves a stub of median shorter than STUB between the gap and the next opening,
     # the stub goes too. (A T on a divided road whose crosswalk runs on across the middle: S Ocean Gate Ave.)
-    xl = [LineString(line) for line, style in xings]; xtr = shapely.STRtree(xl) if xl else None
     for ri, r in enumerate(roads):
         if not r['pair'] or r['bridge'] or len(r['med']) < 2 or xtr is None: continue
         mw = r.get('medw', MEDW); rl = LineString(r['p']); L = r['cl'][-1]; add = []
@@ -2319,7 +2492,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # it, a crosswalk — asked once all those openings are known; and at a crossing where the median is not there (the two
     # roadways come together into it, or part out of it) it stops for the crossing as the centre lines do.
     for ri in edged:
-        r = roads[ri]; L = r['cl'][-1]; zs = list(r.get('open', ())); d, o0 = 0.0, None
+        r = roads[ri]; L = r['cl'][-1]; zs = list(r.get('open', ())) + list(r.get('xline', ())); d, o0 = 0.0, None
         zs += [(a, b) for a, b in r['cutM'] if not all(shut(r, max(0.0, min(L, a + (b - a) * t / 4))) for t in range(5))]
         while d <= L + 0.25:
             q = beside(r, min(d, L)); o = d <= L and q is not None and any(a <= q[2] <= b for a, b in q[1].get('open', ()))
@@ -2421,7 +2594,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     audit['crossings'] = len(junctions); audit['signals'] = sum(1 for j in junctions if j['signal'])
     audit['stops'] = sum(1 for j in junctions for l in j['legs'] if l.get('ctl') == 'stop')
     # what must hold of any street laid out by these rules
-    audit['limit lines inside a crosswalk'] = sum(1 for j in junctions for l in j['legs'] if l['stopd'] is not None and any(mk and d + XW / 2 + 0.9 > l['stopd'] for d, mk in l['xw']))
+    audit['limit lines inside a crosswalk'] = sum(1 for j in junctions for l in j['legs'] if l['stopd'] is not None and not l.get('unpainted') and 'slant' not in l and any(mk and d + XW / 2 + 0.9 > l['stopd'] for d, mk in l['xw']))      # (w43: one that lies askew is measured where it lies, below)
     audit['crosswalks at a crossing nobody stops at'] = sum(1 for j in junctions if not j['signal'] and not j['mapped'] and any(l.get('synth') for l in j['legs']))
     bare_ = [j for j in junctions if j['signal'] and not any(l.get('synth') or any(mk for _, mk in l['xw']) for l in j['legs'])]; audit['signals without a crosswalk'] = len(bare_); WHERE.extend(('signal without a crosswalk', round(j['p'][0], 1), round(j['p'][1], 1)) for j in bare_)
     audit['corners whose outline crosses itself'] += 0; audit['corners joined to the kerbs where they really end'] += 0; audit['corners left pointed (an arm curves away)'] += 0; audit['crossings paved out to their outermost points'] += 0; audit['crossings paved as the union of their roadways'] += 0
@@ -2449,7 +2622,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     for kind, n, where in yellow_crossings(marks, msrc, roads, jat):
         audit['yellow lines that cross: ' + kind] += n; WHERE.extend(('yellow lines cross: ' + kind, round(q[0], 1), round(q[1], 1)) for q in where)
     for kind in YELLOW_FAULTS: audit['yellow lines that cross: ' + kind] += 0                     # (the faults: none; the checks hold them to it)
-    RW = roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks, lotg, [line for line, style in xings])   # (decks: a ramp's deck where it lies on the ground — world.py, bridges — is roadway too, not drawn here)
+    RW = roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks, lotg, [line for line, style in xings] + nosegap, XFREE)   # (decks: a ramp's deck where it lies on the ground — world.py, bridges — is roadway too, not drawn here)
     clear_feet(turns, RW, polys, psrc, audit)
     ramp_foot(turns, RW, audit)
     if lotg:                                                                       # (no tree down the middle where the middle is a lot)
@@ -2461,6 +2634,69 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
          + [q for kind, pts in RW['bands'] if kind in (MEDIAN_GREEN, MEDIAN_MULCH) for a, b in zip(pts, pts[1:]) for q in quad(a, b)]
     raised = [q for kind, ring, runs in RW['walks'] if kind in (MEDIAN, MEDIAN_GREEN, MEDIAN_MULCH) for q in valid(ring)] \
            + [q for kind, pts in RW['bands'] if kind in (MEDIAN, MEDIAN_GREEN, MEDIAN_MULCH) for a, b in zip(pts, pts[1:]) for q in quad(a, b)]
+    if XM:                                                                         # (w43) a crosswalk laid as read goes from kerb to kerb where it lies now: near the crossing the round corners make the road wider, the more the further it lies from where the map has it, by three metres at most
+        rq = [q for kind, pts in RW['bands'] if kind in (STREET, STREET_BOX) for a, b in zip(pts, pts[1:]) for q in quad(a, b)] + [q for kind, ring in polys for q in valid(ring)]; rt = shapely.STRtree(rq)
+        for m0, n, R_ in XM:
+            for mi in range(m0, m0 + n):
+                kd, w, P_ = marks[mi]; f0, f1 = unit(P_[0][0] - P_[1][0], P_[0][1] - P_[1][1]), unit(P_[-1][0] - P_[-2][0], P_[-1][1] - P_[-2][1]); far_ = LineString([(P_[0][0] + f0[0] * R_, P_[0][1] + f0[1] * R_), *P_, (P_[-1][0] + f1[0] * R_, P_[-1][1] + f1[1] * R_)])
+                g = far_.intersection(shapely.union_all([rq[i].buffer(0.12) for i in rt.query(far_, predicate='intersects')])); g = [h for h in getattr(g, 'geoms', [g]) if h.geom_type == 'LineString' and h.length > 1.0]; c_ = LineString(P_).interpolate(0.5, normalized=True)
+                if not g: continue
+                h = min(g, key=lambda h: h.distance(c_)); L_ = h.length; was = LineString(P_).length
+                if L_ > 3.0 and abs(L_ - was) > 0.1: h = shapely.ops.substring(h, 0.2, L_ - 0.2); marks[mi] = (kd, w, [tuple(q) for q in h.coords]); audit['crosswalks laid as read, their ends brought to the kerb'] += 1
+    xg_ = [LineString(line).buffer(XWIDE.get(tuple(line[0]), XW) / 2 - 0.05, cap_style='flat') for line, _ in xings]; xt_ = shapely.STRtree(xg_) if xg_ else None
+    for li, (a, b, d, ri_, sl_, pt_) in enumerate(LIMS):
+        if xt_ is None or not pt_ or not len(xt_.query(LineString([a, b]), predicate='intersects')): continue
+        for room, step in [(q, 0.25 * k) for q in (0.9, 0.35) for k in range(1, 29)]:      # (w45: a limit line where the one was read and the other laid by the rule: the line goes back along its arm till it is clear of the crosswalk)
+            a2, b2 = (a[0] + d[0] * step, a[1] + d[1] * step), (b[0] + d[0] * step, b[1] + d[1] * step)
+            if len(xt_.query(LineString([a2, b2]).buffer(room, cap_style='flat'), predicate='intersects')): continue
+            mi = next((i for i, m_ in enumerate(marks) if m_[0] == WHT and m_[1] == 30 and len(m_[2]) == 2 and m_[2][0] == a and m_[2][1] == b), None)
+            if mi is None: continue
+            marks[mi] = (WHT, 30, [a2, b2]); LIMS[li] = (a2, b2, d, ri_, sl_, pt_); LIML[li]['stopd'] += step; audit['limit lines set back out of a crosswalk'] += 1; break
+        else: audit['limit lines inside a crosswalk'] += 1; WHERE.append(('limit line in a crosswalk', round((a[0] + b[0]) / 2, 1), round((a[1] + b[1]) / 2, 1)))
+    askew = [q for q in LIMS if q[4]]                                              # (w43) where a limit line lies askew the lines between the lanes end at it, each at its own place
+    if askew:
+        G_ = collections.defaultdict(list)
+        for q in askew:
+            for x_ in range(int(min(q[0][0], q[1][0]) // 10) - 1, int(max(q[0][0], q[1][0]) // 10) + 2):
+                for z_ in range(int(min(q[0][1], q[1][1]) // 10) - 1, int(max(q[0][1], q[1][1]) // 10) + 2): G_[(x_, z_)].append(q)
+        for mi, (kd, w, P_) in enumerate(marks):
+            if w >= 25 or kd in (BARS, BARS_YEL) or len(P_) < 2: continue
+            for e_ in (0, 1):
+                Q_ = P_ if e_ else P_[::-1]; p = Q_[-1]; f_ = unit(p[0] - Q_[-2][0], p[1] - Q_[-2][1]); best = None
+                for a, b, d, _, _, _ in G_.get((int(p[0] // 10), int(p[1] // 10)), ()):
+                    if f_[0] * d[0] + f_[1] * d[1] > -0.85: continue
+                    v_ = (b[0] - a[0], b[1] - a[1]); den = cross2(f_, v_)
+                    if abs(den) < 1e-6: continue
+                    t_ = cross2((a[0] - p[0], a[1] - p[1]), v_) / den; u_ = cross2((a[0] - p[0], a[1] - p[1]), f_) / den
+                    if -0.06 <= u_ <= 1.06 and -9.0 < t_ < 9.0 and (best is None or abs(t_) < abs(best)): best = t_
+                if best is None or abs(best) < 0.1: continue
+                if best > 0: Q_ = list(Q_[:-1]) + [(p[0] + f_[0] * best, p[1] + f_[1] * best)]
+                else:
+                    cq = lens(Q_)
+                    if cq[-1] + best < 1.0: continue
+                    Q_ = sub(Q_, cq, 0.0, cq[-1] + best)
+                P_ = Q_ if e_ else Q_[::-1]; audit['lane lines ended at a limit line askew'] += 1
+            marks[mi] = (kd, w, P_)
+    yi = [i for i, m_ in enumerate(marks) if m_[0] in (YEL, YEL_LONG, YEL_DASH) and m_[1] < 25 and len(m_[2]) >= 2]; yl = [LineString(marks[i][2]) for i in yi]; yt = shapely.STRtree(yl) if yl else None; twice = set()   # (w46: a piece of a yellow line that lies all its length on another one — two ways' left edges, the one running on over the other's: drawn once)
+    for i, g in enumerate(yl):
+        if g.length < 12.0 and any(j != i and j not in twice and marks[yi[j]][0] == marks[yi[i]][0] and yl[j].length >= g.length and yl[j].buffer(0.07).covers(g) for j in yt.query(g, predicate='dwithin', distance=0.07)): twice.add(i)
+    if twice: gone_ = {yi[i] for i in twice}; marks[:] = [m_ for i, m_ in enumerate(marks) if i not in gone_]; audit['yellow lines drawn twice, one of the two left out'] += len(gone_)
+    for _ in range(3):                                                              # (w45) two yellow lines that cross within a few metres of an end of one of them — a double line's two, each read by itself, run together before a limit line —: that end is taken off, a hand short of the other
+        yi = [i for i, m_ in enumerate(marks) if m_[0] in (YEL, YEL_LONG, YEL_DASH) and m_[1] < 25 and len(m_[2]) >= 2]; yl = [LineString(marks[i][2]) for i in yi]; yt = shapely.STRtree(yl) if yl else None; done = 0; touched = set()
+        for i, g in enumerate(yl):
+            for j in (yt.query(g, predicate='crosses') if yt is not None else ()):
+                if j <= i or i in touched or j in touched: continue
+                x_ = g.intersection(yl[j]); x_ = next((q for q in getattr(x_, 'geoms', [x_]) if q.geom_type == 'Point'), None)
+                if x_ is None: continue
+                c = [(min(d_, l_.length - d_), k, d_, l_) for k, l_ in ((i, g), (j, yl[j])) for d_ in (l_.project(x_),)]
+                if min(c[0][0], c[1][0]) <= 0.25: continue
+                tail, k, d_, l_ = min(c, key=lambda q: q[0])
+                if tail > 9.0 or l_.length - tail < 1.0: continue
+                h = shapely.ops.substring(l_, d_ + 0.15, l_.length) if d_ < l_.length / 2 else shapely.ops.substring(l_, 0.0, d_ - 0.15)
+                if h.geom_type != 'LineString' or h.length < 0.5: continue
+                kd, w, _p = marks[yi[k]]; marks[yi[k]] = (kd, w, [tuple(q) for q in h.coords]); touched.add(k); done += 1
+        audit['yellow lines cut where they ran across another at their end'] += done
+        if not done: break
     btree = shapely.STRtree(beds) if beds else None; rtree = shapely.STRtree(raised) if raised else None
     def on_bed(x, z, deg):
         """how much of a parked car (its middle, the way its nose points) stands on a planted bed, m²"""
@@ -2473,7 +2709,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         audit['m2 of planted bed inside a mapped lot'] = round(sum(L_.intersection(shapely.union_all([beds[i] for i in btree.query(L_, predicate='intersects')])).area for L_ in lots if len(btree.query(L_, predicate='intersects'))), 1)
     blocked = []
     for line, style in xings:
-        g = LineString(line).buffer(XW / 2, cap_style='flat')
+        g = LineString(line).buffer(XWIDE.get(tuple(line[0]), XW) / 2, cap_style='flat')
         ids = rtree.query(g, predicate='intersects') if rtree is not None else []
         if len(ids) and g.intersection(shapely.union_all([raised[i] for i in ids])).area > 0.3: blocked.append(line)
     audit['marked crosswalks with a bed or a kerb across them'] = len(blocked)
@@ -2802,6 +3038,8 @@ def yellow_crossings(marks, msrc, roads, jat):
                 ang = abs((outdir(g, ta) - outdir(G[b], tb) + math.pi) % (2 * math.pi) - math.pi)
                 if ang > math.radians(150): continue                                                            # (one line going on from the other)
             A, B = roads[ra], roads[rb]; roles = {sa, sb}
+            if A['name'] == B['name'] and min(ta, g.length - ta) < 1.5 and min(tb, G[b].length - tb) < 1.5 and abs((outdir(g, 0.0 if ta < g.length / 2 else g.length) - outdir(G[b], 0.0 if tb < G[b].length / 2 else G[b].length) + math.pi) % (2 * math.pi) - math.pi) < math.radians(15):
+                got['right: the point where a turning lane between two yellow lines begins'].append((p.x, p.y)); continue      # (w46: both of one street, coming together at a flat angle at their ends)
             if roles == {'edge'} and A['name'] == B['name']: kind = "a divided road's two left edges"
             elif 'edge' in roles and (A.get('xover') or B.get('xover')): kind = "a crossover's centre line across a median's edge"
             elif 'edge' in roles and A['name'] == B['name']: kind = 'a left edge across the centre line of the way it joins'
@@ -2816,7 +3054,7 @@ def yellow_crossings(marks, msrc, roads, jat):
         out.append((kind, len(places), places))
     return out
 
-def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks=(), lots=(), xwalks=()):
+def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc, audit, halves, decks=(), lots=(), xwalks=(), xfree={}):
     pieces, owner, layer = [], [], []
     for (kind, pts), ri in zip(bands, bsrc):
         if kind not in (STREET, STREET_BOX): continue
@@ -2846,7 +3084,7 @@ def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc,
         return shapely.union_all([pieces[i] for i in ids]) if ids else None
     walks = []
     ltr = shapely.STRtree(list(lots)) if lots else None
-    gaps = [LineString(l).buffer(XW / 2 + 1.2, cap_style='flat') for l in xwalks if len(l) >= 2]; gtr = shapely.STRtree(gaps) if gaps else None
+    gaps = [LineString(l).buffer(XWIDE.get(tuple(l[0]), XW) / 2 + 1.2, cap_style='flat') for l in xwalks if len(l) >= 2]; gtr = shapely.STRtree(gaps) if gaps else None
     def lot_near(g, lay):
         if ltr is None or lay != 0: return None
         ids = by_thing(ltr.query(g), lots); return shapely.union_all([lots[i] for i in ids]) if len(ids) else None
@@ -2938,7 +3176,7 @@ def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc,
         """a divided road's median lies between its own two roadways: their paving does not cut it (the lanes are laid beside it)"""
         r = roads[ri]
         if not r['pair'] or not r['name']: return None
-        return lambda o: o[0] == 'r' and roads[o[1]]['pair'] and roads[o[1]]['name'] == r['name']
+        free_ = xfree.get(r['name'], ()); return lambda o: (o[0] == 'r' and roads[o[1]]['pair'] and roads[o[1]]['name'] == r['name']) or (o[0] == 'j' and o[1] in free_)   # (w46: nor does the paving of a crossing whose opening in it is known)
     def own_skip(bi, ri):
         """what of the roadway does not cut band bi: a median's own two roadways; an island's own street (round 7: Maple's
         seven islands were cut away whole by the paving of the lane they stand in, their palms left in the lane)"""
@@ -2997,6 +3235,7 @@ def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc,
     family = lambda ri: {ri} | {roads[ri]['onr'][e][0] for e in (0, 1) if roads[ri]['onr'][e] is not None}
     kf = []
     for f, ri in zip(figures, fsrc):
+        if ri < 0: kf.append(f); continue                                          # (w43: a word that is painted in a crossing itself)
         lay = roads[ri]['layer']; p = Point(f[1], f[2])
         if f[0] == PAD: bad = bool(on(p, lay))
         else: fam = family(ri); bad = bool(on(p, lay, lambda o: o[0] == 'r' and o[1] not in fam))
