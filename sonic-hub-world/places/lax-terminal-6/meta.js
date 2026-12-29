@@ -9,6 +9,8 @@ export default {
   spots: 'Hướng nhìn',
   /* a seat: he looks round and does not walk (engine/nav.js) */
   still: true,
+  /* nothing to touch here: the page's hint says only that he can look round */
+  dots: false,
   /* Sonic Hub names moments on Vietnam's clock; the page reads California's, 14 hours behind it in summer */
   tz: -14,
   start: '2022-03-30',
