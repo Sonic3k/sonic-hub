@@ -242,7 +242,7 @@ def follow(D, P, kind, side, href, need):
             add.append([round(q[0], 1), round(q[1], 1)]); other.append([round(o[0], 1), round(o[1], 1)]); got += seg
             dx, dz = (q[0] - last[0]) / seg, (q[1] - last[1]) / seg; last = q
             if got >= need: break
-        if last == cur: break
+        if last == cur: continue                                                       # (w45: a piece that ends here: the one that goes on is another, where its deck is wider — they are not written as one)
         cur = last
     return add, other
 

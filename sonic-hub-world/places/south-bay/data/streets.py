@@ -1678,7 +1678,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         polys.append((STREET_BOX if box else STREET, clean)); psrc.append(('j', j['ctl'], L[0]['r']['layer'])); j['outline'] = clean
 
     # ── signal masts and stop signs, the limit lines, the word STOP ──
-    LIMS = []
+    LIMS, LIML = [], []
     for j in junctions:
         for l in j['legs']:
             if l['stopd'] is None: continue
@@ -1689,7 +1689,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 e_ = lane_edges(r); lo, hi = min(e_[i] for i in idx), max(e_[i + 1] for i in idx)
             def put(s_, off):                                                       # (past the arm's own way's end — a short way at the crossing: on the way the street goes on as — Phelan Ln at Artesia Blvd)
                 r2, s2, sd2 = road_at(r, s_, 1); return on_way(r2, max(0.0, min(r2['cl'][-1], s2)), off * sd2)[0], r2['ri']
-            k_ = l.get('slant', 0.0) * l['sgn'] * (hi - lo) / 2; (p0, _), (p1, _) = put(s - k_, lo), put(s + k_, hi); LIMS.append((p0, p1, l['d'], r['ri'], abs(l.get('slant', 0.0)) > 0.03, not l.get('unpainted') and not srow.get('painted')))
+            k_ = l.get('slant', 0.0) * l['sgn'] * (hi - lo) / 2; (p0, _), (p1, _) = put(s - k_, lo), put(s + k_, hi); LIMS.append((p0, p1, l['d'], r['ri'], abs(l.get('slant', 0.0)) > 0.03, not l.get('unpainted') and not srow.get('painted'))); LIML.append(l)
             if srow.get('painted'): marks.extend((WHT, 30, [tuple(v) for v in seg]) for seg in srow['painted']); audit['limit lines painted piece by piece, as a row says'] += 1
             elif not l.get('unpainted'): marks.append((WHT, 30, [p0, p1])); audit['limit lines'] += 1
             if DUMP is not None: DUMP['stops'].append(dict(at=[[round(v, 2) for v in p0], [round(v, 2) for v in p1]], back=[round(v, 4) for v in l['d']], xk=sorted({k for k, L_ in xleg.items() for q_, _ in L_ if q_ is l}), way=r['id'], name=r['name'], ctl=l['ctl'], stopd=round(l['stopd'], 2), cut=round(l['cut'], 2), xw=[[round(d, 2), bool(mk)] for d, mk in l['xw']], synth=l.get('synth')))
@@ -2593,8 +2593,15 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 h = min(g, key=lambda h: h.distance(c_)); L_ = h.length; was = LineString(P_).length
                 if L_ > 3.0 and abs(L_ - was) > 0.1: h = shapely.ops.substring(h, 0.2, L_ - 0.2); marks[mi] = (kd, w, [tuple(q) for q in h.coords]); audit['crosswalks laid as read, their ends brought to the kerb'] += 1
     xg_ = [LineString(line).buffer(XWIDE.get(tuple(line[0]), XW) / 2 - 0.05, cap_style='flat') for line, _ in xings]; xt_ = shapely.STRtree(xg_) if xg_ else None
-    for a, b, d, _, sl_, pt_ in LIMS:
-        if xt_ is not None and pt_ and len(xt_.query(LineString([a, b]), predicate='intersects')): audit['limit lines inside a crosswalk'] += 1; WHERE.append(('limit line in a crosswalk', round((a[0] + b[0]) / 2, 1), round((a[1] + b[1]) / 2, 1)))
+    for li, (a, b, d, ri_, sl_, pt_) in enumerate(LIMS):
+        if xt_ is None or not pt_ or not len(xt_.query(LineString([a, b]), predicate='intersects')): continue
+        for room, step in [(q, 0.25 * k) for q in (0.9, 0.35) for k in range(1, 17)]:      # (w45: a limit line where the one was read and the other laid by the rule: the line goes back along its arm till it is clear of the crosswalk)
+            a2, b2 = (a[0] + d[0] * step, a[1] + d[1] * step), (b[0] + d[0] * step, b[1] + d[1] * step)
+            if len(xt_.query(LineString([a2, b2]).buffer(room, cap_style='flat'), predicate='intersects')): continue
+            mi = next((i for i, m_ in enumerate(marks) if m_[0] == WHT and m_[1] == 30 and len(m_[2]) == 2 and m_[2][0] == a and m_[2][1] == b), None)
+            if mi is None: continue
+            marks[mi] = (WHT, 30, [a2, b2]); LIMS[li] = (a2, b2, d, ri_, sl_, pt_); LIML[li]['stopd'] += step; audit['limit lines set back out of a crosswalk'] += 1; break
+        else: audit['limit lines inside a crosswalk'] += 1; WHERE.append(('limit line in a crosswalk', round((a[0] + b[0]) / 2, 1), round((a[1] + b[1]) / 2, 1)))
     askew = [q for q in LIMS if q[4]]                                              # (w43) where a limit line lies askew the lines between the lanes end at it, each at its own place
     if askew:
         G_ = collections.defaultdict(list)
@@ -2619,6 +2626,22 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     Q_ = sub(Q_, cq, 0.0, cq[-1] + best)
                 P_ = Q_ if e_ else Q_[::-1]; audit['lane lines ended at a limit line askew'] += 1
             marks[mi] = (kd, w, P_)
+    for _ in range(3):                                                              # (w45) two yellow lines that cross within a few metres of an end of one of them — a double line's two, each read by itself, run together before a limit line —: that end is taken off, a hand short of the other
+        yi = [i for i, m_ in enumerate(marks) if m_[0] in (YEL, YEL_LONG, YEL_DASH) and m_[1] < 25 and len(m_[2]) >= 2]; yl = [LineString(marks[i][2]) for i in yi]; yt = shapely.STRtree(yl) if yl else None; done = 0; touched = set()
+        for i, g in enumerate(yl):
+            for j in (yt.query(g, predicate='crosses') if yt is not None else ()):
+                if j <= i or i in touched or j in touched: continue
+                x_ = g.intersection(yl[j]); x_ = next((q for q in getattr(x_, 'geoms', [x_]) if q.geom_type == 'Point'), None)
+                if x_ is None: continue
+                c = [(min(d_, l_.length - d_), k, d_, l_) for k, l_ in ((i, g), (j, yl[j])) for d_ in (l_.project(x_),)]
+                if min(c[0][0], c[1][0]) <= 0.25: continue
+                tail, k, d_, l_ = min(c, key=lambda q: q[0])
+                if tail > 9.0 or l_.length - tail < 1.0: continue
+                h = shapely.ops.substring(l_, d_ + 0.15, l_.length) if d_ < l_.length / 2 else shapely.ops.substring(l_, 0.0, d_ - 0.15)
+                if h.geom_type != 'LineString' or h.length < 0.5: continue
+                kd, w, _p = marks[yi[k]]; marks[yi[k]] = (kd, w, [tuple(q) for q in h.coords]); touched.add(k); done += 1
+        audit['yellow lines cut where they ran across another at their end'] += done
+        if not done: break
     btree = shapely.STRtree(beds) if beds else None; rtree = shapely.STRtree(raised) if raised else None
     def on_bed(x, z, deg):
         """how much of a parked car (its middle, the way its nose points) stands on a planted bed, m²"""
