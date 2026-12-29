@@ -4,7 +4,7 @@ Its own axes: x east, z away from the street; the tiled wall z 10.5, the window'
 the west one at the tiles, 3.56 at the window; the counter and the cupboards run along it askew, as the pictures have it.
 Before 2010 there are only three glimpses, through two doorways, of 19/10/2004: the same window, yellow-green walls, a pale blue refrigerator in the corner by it, a low cupboard with jars of green glass and a thermos. Nothing is put where they show nothing but the table with its chairs, which are those of 2013."""
 from house_things import *
-ZN, ZS, XW, XE0, XE1, CEIL, TH_ = 10.5, 15.417, -1.68, 1.466, 1.88, 3.05, .24
+ZN, ZS, XW, XE0, XE1, CEIL, TH_ = 10.5, 15.417, -1.68, 1.466, 1.88, 3.22, .24
 WIN, BACK, DOOR = (-1.219, .38, .92, 2.30), (.672, 1.737, 0, 2.40), (-1.61, -.58, 0, 2.37)
 SLANT = math.degrees(math.atan2(XE1 - XE0, ZS - ZN)); xe = lambda z: XE0 + (XE1 - XE0) * (z - ZN) / (ZS - ZN)
 M.update(walltile=dict(map='walltile', color='#ffffff', tile=[1., 1.2], rough=.13), finemesh=dict(map='finemesh', color='#ffffff', tile=[.128, .128], rough=.9, two=True, alpha='blend'), paneiron=cut('paneiron'), rosewall=dict(map='rosewall', color='#ffffff', tile=[2.5, 1.56], rough=.95), badge=pic('badge', .3), melonsheet=pic('melonsheet', .25),
