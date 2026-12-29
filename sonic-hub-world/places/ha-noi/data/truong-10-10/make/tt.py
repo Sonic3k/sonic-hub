@@ -13,7 +13,7 @@ cutm = lambda m, r=.7, **k: dict(map=m, color='#ffffff', tile=[1, 1], clamp=True
 M['glowlop'] = dict(color='#ffffff', rough=.5, emi=(1, 1, 1), lamp='lop')
 M.update(vang=P('tt_vang', '#fff0de', 4.2, .93, nmap='lime_n', nk=.35), cot=P('tt_vang', '#f6f1e6', 4.2, .9, nmap='lime_n', nk=.3), kem=P('tt_son', '#f6eec4', 3., .92, nmap='lime_n', nk=.2, even=True), kemr=P('tt_son', '#f7efcf', 3., .92, nmap='lime_n', nk=.2, even=True), trang=P('tt_son', '#f6f2ea', 3., .92, nmap='lime_n', nk=.2, even=True), gach40=P('tt_gachsan', '#ffffff', 2., .24), matban=dict(map='tt_matban', color='#ffffff', tile=[1, 1], clamp=True, rough=.30), cotuong=PIC('tt_cotuong', .4), dongho2=PIC('tt_dongho2', .3), bat=P('tt_bat', '#ffffff', 3.2, .95), hal=dict(color='#ffffff', rough=.4, emi=(1., .97, .88), lamp='hal'), xanhtran=P('tt_son', '#dfe9ed', 3., .9),
  thap=P('tt_thap', '#ffffff', 1.32, .3), san=P('tt_san', '#f7efe1', 4., .94, nmap='concrete_n', nk=.3), da=P('tt_da', '#ffffff', 2.6, .5), datdo=P('tt_datdo', '#ffffff', 6., .98), co=P('tt_co', '#ffffff', 4., .96), xm=P('tn_xm', '#ffffff', 5., .94, nmap='concrete_n', nk=.3), dat=P('tn_dat', '#ffffff', 4., .98, nmap='concrete_n', nk=.8),
- nhom=dict(color='#a8aeb4', rough=.36, metal=.25), kinh=dict(color='#3b7a67', rough=.05, opacity=.50, two=True, shine=1.), kinht=dict(color='#8aa79c', rough=.05, opacity=.20, two=True, shine=.9), go=P('tt_sango', '#ffffff', [2.4, 1.52], .26), sanxanh=dict(color='#2c7360', rough=.42), buoc=P('tt_buoc', '#ffffff', 1.2, .5), bebe=dict(map='tt_gachbe', color='#b4c0cc', tile=[1, 1], rough=.05), bathtile=P('tt_gachnho', '#ffffff', 1., .2), cotbe=P('tt_son', '#f1e298', 3., .9, nmap='lime_n', nk=.2), gachtuong=P('tt_gachtuong', '#ffffff', 1.2, .22), sannuoc=P('tt_sannuoc', '#ffffff', 2.6, .27), tranbe=dict(map='tt_tranbe', color='#ffffff', tile=[3.91, 3.84], rough=.85), tuongbe=P('tt_son', '#f0e2a8', 3., .92, nmap='lime_n', nk=.2), rembe=dict(color='#4d6250', rough=.8, two=True, thin=.12), ro=dict(color='#c4383a', rough=.45, two=True), dongho=PIC('tt_dongho', .3), noiquy=PIC('tt_noiquy', .6), so=PIC('tt_so', .7), moc=cutm('tt_moc', .4), phuhuynh=cutm('tt_phuhuynh', .4), toe=dict(map='tt_toe', color='#ffffff', tile=[1, 1], clamp=True, rough=.4, alpha='blend', two=True, sway=[.012, .05, .012, 5.]), nuoi=PIC('tt_nuoi', .6), gachbon=P('whitetile', '#c9d0d0', .9, .3),
+ nhom=dict(color='#a8aeb4', rough=.36, metal=.25), kinh=dict(color='#3b7a67', rough=.05, opacity=.50, two=True, shine=1.), kinht=dict(color='#8aa79c', rough=.05, opacity=.20, two=True, shine=.9), go=P('tt_sango', '#ffffff', [2.4, 1.52], .26), sanxanh=dict(color='#2c7360', rough=.42), buoc=P('tt_buoc', '#ffffff', 1.2, .5), bebe=dict(map='tt_gachbe', color='#b4c0cc', tile=[1, 1], rough=.05), bathtile=P('tt_gachnho', '#ffffff', 1., .2), cotbe=P('tt_son', '#f1e298', 3., .9, nmap='lime_n', nk=.2), gachtuong=P('tt_gachtuong', '#ffffff', 1.2, .22), sannuoc=P('tt_sannuoc', '#ffffff', 2.6, .27), tranbe=dict(map='tt_tranbe', color='#ffffff', tile=[3.91, 3.84], rough=.85), tuongbe=P('tt_son', '#f0e2a8', 3., .92, nmap='lime_n', nk=.2), rembe=dict(color='#4d6250', rough=.8, two=True, thin=.12), ro=dict(color='#c4383a', rough=.45, two=True), dongho=PIC('tt_dongho', .3), noiquy=PIC('tt_noiquy', .6), so=PIC('tt_so', .7), moc=cutm('tt_moc', .4), phuhuynh=cutm('tt_phuhuynh', .4), nuoi=PIC('tt_nuoi', .6), gachbon=P('whitetile', '#c9d0d0', .9, .3),
  maihall=P('tin', '#ffffff', .76, .5, nmap='tin_n', nk=.8), maibe=P('tin', '#ffffff', .76, .5, nmap='tin_n', nk=.8), maib=P('tin', '#6f9c94', .76, .5, nmap='tin_n', nk=.8), vong=cutm('tt_vong'), mon=cutm('tt_mon'), bien=PIC('tt_bien', .3), thongbao=PIC('tt_thongbao', .6), banco=PIC('tt_banco', .4), treo=PIC('tt_treo', .8), bangvang=PIC('tt_bangvang', .3), khung=PIC('tt_khung', .3), cua=PIC('tt_cua', .35), bg08=PIC('tt_bg08', .8), bg11=PIC('tt_bg11', .8), bg01=PIC('tt_bg01', .8), den=PIC('tt_baihoc', .6), tin_=PIC('tt_tin', .5),
  vet=dict(map='tt_vet', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), chan=dict(map='tt_chan', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), inox=dict(color='#ffffff', rough=.34), reu=dict(map='tn_reu', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), reud=dict(map='tn_reud', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), luoi=dict(map='tt_luoi', color='#22392c', tile=[.24, .24], rough=.8, alpha='blend', two=True), luoit=dict(map='tt_luoi', color='#e4e6e0', tile=[.20, .20], rough=.8, alpha='blend', two=True), man=dict(color='#a98a52', rough=.9, two=True, thin=.2), rem=dict(color='#33443a', rough=.8, two=True), tan=dict(color='#5f7a3c', rough=.7, two=True, thin=.30), bulbg=dict(color='#fff0d8', rough=.5, emi=(1., .80, .52), lamp='bulb'), halo=dict(color='#ffffff', rough=.4, emi=(1., .97, .90), lamp='halo'))
 IRON = 'mt#23282a'; ALU = 'pl#e9ecec'; INOX = 'inox#c0c6c9'; STEP = 'buoc'; SOF = 'trang#e6e4da'; PALE = 'trang'; DARK = 'gl#1d2624'
@@ -103,8 +103,8 @@ def fieldside(k):
     with k.at(**face('E', LX, 0)):
         L = -HZ; H = [rect(c - EW[0], EW[1], c + EW[0], EW[2]) for c in (BAYF[0], BAYF[-1])] + [rect(c - TALL, F0, c + TALL, F0 + TH) for c in BAYF[1:-1]]; poly(k, rect(0, 0, L, 6.26), H, 'vang', 0, lm=14); [reveal(k, h, 0, -.22, 'vang', 6) for h in H]
         for c in (BAYF[0], BAYF[-1]): sidewin(k, c - EW[0], EW[1], c + EW[0], EW[2], 0, n=4); k.box(c - EW[0] - .06, EW[1] - .08, -.02, c + EW[0] + .06, EW[1], .08, 'trang#e9e0c2', lm=0)
-        for i, c in enumerate(BAYF[1:-1]): tallwin(k, c, F0, op=i == 1)
-        foot(k, 0, L, .012, .55, F0, 7); [run(k, x, x + .5, 3.4, 6.2) for x in (.1, 6.2, 12.0, 17.9, 23.8, 29.6, 35.5)]
+        for c in BAYF[1:-1]: tallwin(k, c, F0, op=True)      # (all four stand open: one goes out to the field by them)
+        e = [0] + [c + s * TALL for c in BAYF[1:-1] for s in (-1, 1)] + [L]; [foot(k, a, b, .012, .55, F0, 7 + a) for a, b in zip(e[::2], e[1::2])]; [run(k, x, x + .5, 3.4, 6.2) for x in (.1, 6.2, 12.0, 17.9, 23.8, 29.6, 35.5)]
     # the ledge the glass stands on: its white underside, its grey edge
     swellflat(k, HZ, 0, LX, HX, 6.26, SOF, False, 0, .02); swell(k, HZ, 0, HX, 6.26, F2, 'nhom', .02); X = lambda z: HX + float(cupola(z))
     # the glass, in three rows, each shorter than the one below it; what is left of the wall beside it
@@ -664,50 +664,50 @@ def trong(k):
         for s in (-1, 1): k.box(s * .40 - .015, 0, -.02, s * .40 + .015, 2.02, .01, 'pl#e2e3e0', lm=0); k.box(s * .40 - .015, 0, -.10, s * .40 + .015, .03, .30, 'pl#e2e3e0', lm=0)
         k.box(-.40, 1.06, -.012, .40, 1.98, .008, 'mt#a87a20', lm=0); pic(k, -.385, 1.075, .385, 1.965, 'cotuong', .010, 22)
 def folding(k, col='mt#5a1c22'):
-    """a folding chair: bent tube, a seat and a back of dark red plastic, the back's other side a brown plate; its front to z+"""
-    s = 'inox#a9a7a0'
-    for x in (-.20, .20): k.tube([(x, 0, .24), (x, .44, -.02), (x, .82, -.22)], .010, s, n=4, caps=False); k.tube([(x * .92, 0, -.24), (x * .92, .43, .14)], .010, s, n=4, caps=False)
-    k.box(-.19, .425, -.17, .19, .455, .20, col, r=.012, lm=0); k.box(-.18, .62, -.185, .18, .80, -.155, col, r=.01, lm=0) if 0 else k.quad((-.18, .60, -.125), (.18, .60, -.125), (.18, .80, -.215), (-.18, .80, -.215), col, lm=0); k.quad((.18, .60, -.128), (-.18, .60, -.128), (-.18, .80, -.218), (.18, .80, -.218), 'inox#b29a74', lm=0); k.tube([(-.20, .82, -.22), (.20, .82, -.22)], .010, s, n=4, caps=False); k.tube([(-.20, .02, .235), (.20, .02, .235)], .008, s, n=3, caps=False)
-def longtable(k, L=1.4, W=.62, top='mt#d9d6c8'):
-    k.box(-L / 2, .725, -W / 2, L / 2, .755, W / 2, top, r=.004, lm=7); k.box(-L / 2, .70, -W / 2, L / 2, .725, W / 2, 'inox#8f8f8c', lm=0, skip='yY')
-    for x in (-L / 2 + .14, L / 2 - .14): [k.tube([(x, 0, s * (W / 2 - .05)), (x + (.10 if x < 0 else -.10), .70, s * (W / 2 - .08))], .012, 'inox#8f8f8c', n=4, caps=False) for s in (-1, 1)]; k.tube([(x, .10, -W / 2 + .05), (x, .10, W / 2 - .05)], .010, 'inox#8f8f8c', n=4, caps=False)
-TABLES = [(HL[0] + 3.5 + c * 5.4, HL[3] - 6.2 - r * 3.05, c, r) for c in range(3) for r in range(9)]; HIS = (0, 1, -.72, .36)      # (HIS: column, row, half of the table, which of its two boards)
-SEATS = []                                                                       # (filled by ban: where a chair stands before a board: x, z, does it look away from the lane, which board)
+    """a folding chair, as the pictures of the tournaments have them close to: one bent tube from foot to foot goes round the back's top; a seat of dark red or brown leatherette, a back of the same whose other side is a bare bronze-brown plate, its corners cut round with the tube; its front to z+"""
+    s = 'inox#85837b'; H = [(.20, 0, .24), (.20, .44, -.02), (.20, .745, -.180), (.180, .800, -.209), (.130, .826, -.223)]; k.tube(H + [(-x, y, z) for x, y, z in H[::-1]], .0105, s, n=4, caps=False)
+    k.tube([(.184, .43, .14), (.184, .012, -.24), (-.184, .012, -.24), (-.184, .43, .14)], .010, s, n=4, caps=False); k.tube([(-.20, .035, .22), (.20, .035, .22)], .008, s, n=3, caps=False)
+    k.box(-.19, .420, -.17, .19, .458, .20, col, r=.014, lm=0); Z = lambda y, d=0: -.125 - (y - .60) * .45 - d; W = ((.188, .60), (.188, .745), (.170, .796), (.122, .818))
+    for (a, y), (b, w) in zip(W, W[1:]): k.quad((-a, y, Z(y)), (a, y, Z(y)), (b, w, Z(w)), (-b, w, Z(w)), col, lm=0); k.quad((a, y, Z(y, .006)), (-a, y, Z(y, .006)), (-b, w, Z(w, .006)), (b, w, Z(w, .006)), 'inox#574a33', lm=0)
+def longtable(k, L=1.4, W=.62, top='mt#d9d6c8', leg='inox#8f8f8c'):
+    k.box(-L / 2, .725, -W / 2, L / 2, .755, W / 2, top, r=.004, lm=7); k.box(-L / 2, .70, -W / 2, L / 2, .725, W / 2, leg, lm=0, skip='yY')
+    for x in (-L / 2 + .14, L / 2 - .14): [k.tube([(x, 0, s * (W / 2 - .05)), (x + (.10 if x < 0 else -.10), .70, s * (W / 2 - .08))], .013, leg, n=4, caps=False) for s in (-1, 1)]; k.tube([(x, .10, -W / 2 + .05), (x, .10, W / 2 - .05)], .010, leg, n=4, caps=False)
+ROWS = [9.57 + 1.76 * i for i in range(8)]; BLOCKS = [-6.0 - 3.12 * i for i in range(5)]; TL, TW = 1.25, .72
+TABLES = [(x, z - TL * (h + .5), b, i, h) for b, z in enumerate(BLOCKS) for i, x in enumerate(ROWS) for h in (0, 1)]; HIS = (0, 0, 1, .31)      # (each table's middle, its block, its row, which half of the row; HIS: block, row, half, which of its two boards)
 def ban(k):
-    """a day of play in the lower hall, as three pictures of the district's games of 2019 show it: canvas over the boards, rows of folding tables, two boards on each half, a chair before every board; the judges' table under the cloth, a lectern, boxes, loudspeakers"""
-    x0, z0, x1, z1 = HL; g = np.random.default_rng(31); n = 0; SEATS.clear()
-    a, b, c_, d = x0 + 1.0, x1 - 1.5, z0 + 1.5, z1 - .8; k.quad((a, F0 + .006, d), (b, F0 + .006, d), (b, F0 + .006, c_), (a, F0 + .006, c_), 'bat', lm=7)
-    for x, z, c, r in TABLES:
-        if z < z0 + 2.2: continue
-        for q in (-.72, .72):
-            with k.at(x + q, F0, z):
-                longtable(k, 1.42, .62, ('mt#cbd8c2', 'mt#b07e4c')[(c + r + (q > 0)) % 3 == 0]); st = g.random() < .25
-                for a in (-.36, .36):
-                    boardon(k, a, .755, 0, 0 if (c, r, q, a) == HIS else g.normal(0, 2.5), g, 0, .48, st, (c, r, q, a) == HIS)
-                    for s in (-1, 1): u, v = a + g.normal(0, .04), s * (.60 + g.uniform(0, .10)); ck(k, u, v, 180 if s > 0 else 0, g, n); SEATS.append((x + q + u, z + v, s > 0, (c, r, q, a)))
-                    n += 1
-                k.box(-.05, .757, -.24, .05, .80, -.12, 'mt#3a2c24', lm=0) if (c + r) % 2 == 0 else None      # (the clock between two boards)
-    with k.at(16.1, F0, z1 - 1.35):
-        for q in (-1.45, 0, 1.45):
-            with k.at(q, 0, 0): longtable(k, 1.42, .62)
-        k.quad((2.2, .06, -.33), (-2.2, .06, -.33), (-2.2, .765, -.33), (2.2, .765, -.33), 'mt#1f5a3c', lm=5); k.box(-2.2, .757, -.33, 2.2, .768, .33, 'mt#1f5a3c', lm=5, skip='y'); [k.quad(*(p if s > 0 else p[::-1]), 'mt#1f5a3c', lm=0) for s, p in ((1, ((2.2, .06, .33), (2.2, .06, -.33), (2.2, .765, -.33), (2.2, .765, .33))), (-1, ((-2.2, .06, .33), (-2.2, .06, -.33), (-2.2, .765, -.33), (-2.2, .765, .33))))]; [ck(k, q, .60, 180, g, 3) for q in (-1.75, -1.05, -.35, .35, 1.05, 1.75)]
+    """a day of play in the lower hall. How the tables lie: from three pictures of the district's games of 2019, solved for their cameras together, and one of a summer's games in 2026: folding tables of 1.25 m by 0.72 end to end, two to a row, eight rows square to the wall the cloth hangs on and 1.76 m apart, so that one looks toward the yard and
+    the other toward the field; block beside block down the hall with a way of two feet's breadth between them, that leads to the doors of the field (their ends lie 5.8, 8.4, 8.8, 10.9, 11.4, 14.2 and 14.9 m from the cloth's wall; along the yard's wall and along the field's more than two metres are free). On each table two boards, a chair before every side of them; canvas over the floor; the judges' long table under the cloth, a lectern, boxes, loudspeakers. How many blocks there were in 2004 is guessed. It is the hour before play: the men stand set up, nobody sits here"""
+    x0, z0, x1, z1 = HL; g = np.random.default_rng(31); n = 0
+    a, b, c_, d = x0 + 1.38, x1 - 1.3, z0 + 1.5, z1 - .8; k.quad((a, F0 + .006, d), (b, F0 + .006, d), (b, F0 + .006, c_), (a, F0 + .006, c_), 'bat', lm=7)
+    for x, z, b_, i, h in TABLES:
+        e = float((b_, i, h) != HIS[:3])
+        with k.at(x + e * g.normal(0, .015), F0, z, ry=90 + e * g.normal(0, .5)):      # (its long side along z: x of its own runs away from the lane)
+            longtable(k, TL - .01, TW, 'mt#a9b5a2' if (b_ + 2 * i + 3 * h) % 7 in (1, 5) else 'mt#a8713f', 'mt#5a3524')      # (most tops brown, some a speckled grey green; legs of brown paint)
+            for a in (-.31, .31):
+                if (b_, i, h, a) != (0, 1, 0, -.31): boardon(k, a, .755, 0, 0 if (b_, i, h, a) == HIS else g.normal(0, 2.), g, 0, .48, True, (b_, i, h, a) == HIS)      # (one board gives way to a box)
+                for s in (-1, 1): ck(k, a + g.normal(0, .03), s * (.55 + g.uniform(0, .07)), 180 if s > 0 else 0, g, n); n += 1
+            for a in (-.31, .31): k.quad((a - .035, .757, .285), (a + .035, .757, .285), (a + .035, .87, .275), (a - .035, .87, .275), 'pl#eceae2', lm=0, two=True)      # (the number of the board on a white card that stands beside it)
+    with k.at(16.35, F0, z1 - 1.82):      # (its front edge 2.15 m from the wall, 4.9 m long)
+        for q in (-1.62, 0, 1.62):
+            with k.at(q, 0, 0): longtable(k, 1.6, .62)
+        k.quad((2.45, .07, -.33), (-2.45, .07, -.33), (-2.45, .765, -.33), (2.45, .765, -.33), 'mt#1f5a3c', lm=5); k.box(-2.45, .757, -.33, 2.45, .768, .33, 'mt#1f5a3c', lm=5, skip='y'); [k.quad(*(p if s > 0 else p[::-1]), 'mt#1f5a3c', lm=0) for s, p in ((1, ((2.45, .07, .33), (2.45, .07, -.33), (2.45, .765, -.33), (2.45, .765, .33))), (-1, ((-2.45, .07, .33), (-2.45, .07, -.33), (-2.45, .765, -.33), (-2.45, .765, .33))))]; [ck(k, -2.1 + .6 * q, .62, 180, g, 3) for q in range(8)]
         for q in (-1.2, .2, 1.3): k.box(q - .15, .768, -.12, q + .15, .785, .10, 'pl#f2f1ec', lm=0)
-    with k.at(20.3, F0, z1 - 1.25, ry=180): k.box(-.30, 0, -.20, .30, 1.08, .20, 'mt#6a3a20', r=.01, lm=5, skip='y'); k.quad((-.34, 1.09, .26), (.34, 1.09, .26), (.34, 1.20, -.22), (-.34, 1.20, -.22), 'mt#7a4628', lm=0, two=True); k.tube([(.10, 1.16, .0), (.12, 1.34, .05), (.10, 1.44, .14)], .008, 'mt#1c1d1f', n=5)
-    for x, z, y, h in ((11.5, z1 - .55, 0, .62), (20.9, z1 - .5, 0, .62)): k.box(x - .20, F0 + y, z - .17, x + .20, F0 + y + h, z + .17, 'mt#17191b', r=.01, lm=0)
-    for x, z, y, w, h in ((12.6, z1 - .75, 0, .30, .42), (12.55, z1 - .78, .42, .26, .30), (TABLES[4][0] + 1.0, TABLES[4][1], .76, .22, .30)):
+    with k.at(20.55, F0, z1 - 1.90, ry=180): k.box(-.30, 0, -.20, .30, 1.08, .20, 'mt#6a3a20', r=.01, lm=5, skip='y'); k.quad((-.34, 1.09, .26), (.34, 1.09, .26), (.34, 1.20, -.22), (-.34, 1.20, -.22), 'mt#7a4628', lm=0, two=True); k.tube([(.10, 1.16, .0), (.12, 1.34, .05), (.10, 1.44, .14)], .008, 'mt#1c1d1f', n=5)
+    with k.at(24.45, F0, -7.05, ry=-70): k.cyl((0, 0, 0), (0, 1.42, 0), .017, 'mt#1c1d1f', n=6); [k.tube([(0, .42, 0), (.36 * math.cos(q), .01, .36 * math.sin(q))], .010, 'mt#1c1d1f', n=4, caps=False) for q in (.5, 2.6, 4.7)]; k.box(-.17, 1.40, -.15, .17, 1.94, .15, 'mt#17191b', r=.01, lm=0)      # (a loudspeaker on its stand, between the first window and the first door)
+    for x, z, y, w, h in ((12.6, z1 - .75, 0, .30, .42), (12.55, z1 - .78, .42, .26, .30), (ROWS[1], BLOCKS[0] - .33, .76, .22, .30)):
         with k.at(x, F0 + y, z, ry=float(g.uniform(-12, 12))): k.box(-w, 0, -w * .72, w, h, w * .72, 'mt#ae8752', lm=5, skip='y')
 def bg(which):
     """the cloth behind the judges, its words by his papers; and on one board the men as they stood when his second game of 12 November 2004 ended (his own score sheet), at the other two tournaments as they stand before the first move"""
     def f(k):
         with k.at(**face('N', HL[2], HL[3])): m = HL[2] - 16.22; pic(k, m - 3.03, F0 + .87, m + 3.03, F0 + 4.97, which, .11, 16); [k.tube([(m - 3.06, y, .10), (m + 3.06, y, .10)], .018, 'mt#8b8a84', n=5) for y in (F0 + 4.98, F0 + .87)]; [k.tube([(m + q * 3.03, F0 + 4.98, .10), (m + q * 3.02, 5.98, .06)], .006, 'mt#4c4a42', n=3, caps=False) for q in (-1, 1)]      # (6.05 m by 4.10, over the middle pair of windows, hung from the ends of two beams: both photographs of 2019 say so)
-        g = np.random.default_rng(5); c, r, q, a = HIS; x, z = next((x, z) for x, z, c_, r_ in TABLES if (c_, r_) == (c, r))
-        with k.at(x + q + a, F0 + .759, z):
+        g = np.random.default_rng(5); x, z = next(t[:2] for t in TABLES if t[2:] == HIS[:3])
+        with k.at(x, F0 + .759, z - HIS[3], ry=90):      # (black, who he was, on the yard's side)
             men(k, 0, 0, 0, 0, g, .48 * .89, fen='8/8/8/p6p/P4k1K/8/7P/8' if which == 'bg11' else GAMES[4])
             if which == 'bg11':                                                      # the men taken in that game lie at either side
                 for i, q_ in enumerate('PPPNNBBRRQ'): h, w = MEN[q_]; [k.cyl((-.215 + .036 * i, w, s * .262), (-.215 + .036 * i + .008, w * .9, s * (.262 + h * .9)), w * .8, 'pl#ece6d2' if s < 0 else 'pl#1d1b1a', r1=w * .45, n=5) for s in (-1, 1)]
     return f
 def ck(k, x, z, ry, g, n):
-    with k.at(x, 0, z, ry=ry + g.normal(0, 7)): folding(k, ('mt#5a1c22', 'mt#5a1c22', 'mt#8a4a22', 'mt#5a1c22', 'mt#24324a')[n % 5])
+    with k.at(x, 0, z, ry=ry + g.normal(0, 7)): folding(k, ('mt#5a1c22', 'mt#5a1c22', 'mt#a8602c', 'mt#5a1c22', 'mt#5a1c22', 'mt#5a1c22', 'mt#a8602c')[n % 7])
 def edge(k): return None
 
 # ── the playing field, what lies round it, and what was built beyond it ──

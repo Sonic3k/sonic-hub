@@ -3,7 +3,7 @@
 
    What rests on what is told in data/thong-nhat/README.md, in short: where things stand comes from pictures from the air (2000 to 2017) laid over the map, how they look from his seven class
    pictures of 2002 to 2005 and, for the later school, from the lane in 2018. The gate of his years, the insides of the class-rooms and the day the old rows went are guesses.
-   No pupil is here, by face or by name.
+   Nobody is in it: he wants people on the streets alone (his word of 29/12/2026).
 
    Its shapes, their light and its walk net are made beforehand in the school's own axes (data/thong-nhat/make): metres east (u) and south (v) of the north-west corner of the two-storey
    house, turned 24.3° against the region's. */
@@ -34,16 +34,13 @@ const PARTS = [['cổng trường Thống Nhất', 12, -8.4, 17.4, -1], ['sân k
 let now = null;
 const nameAt = (x, z) => { const [u, v] = axes(x, z), k = old(now) ? 2 : 1, p = PARTS.find(([, a, b, c, d, of]) => of !== k && u > a && v > b && u < c && v < d); return u > 16.6 && !p ? 'Ngõ 210 Đội Cấn' : p ? p[0] : 'sân trường THCS Thống Nhất'; };
 
-/** he who keeps the gate, and one who waits for a child on the way out: [u, v, floor, the way he looks (degrees, on the school's axes, 0 north), figure] */
-const WHO = [[14.9, -4.1, 0.02, 80, 't_arms'], [19.4, -3.2, 0, 265, 't_wait'], [19.9, -7.6, 0, 285, 't_hip']].map(([u, v, y, h, who]) => { const [x, z] = place(u, v); return [+x.toFixed(2), +z.toFixed(2), y, (h - 24.3) * Math.PI / 180, who, 0]; });
-
 /** the closing days whose pictures he has: the curtain hangs from a week or two before to a few days after (the days of the month are guessed) */
 const CLOSING = ['02', '03', '05'].map(y => ({ set: 'tn-le' + y, from: `20${y}-05-18`, to: `20${y}-06-05` }));
 
 export const school = {
   id: 'truong-thong-nhat', name: 'Trường THCS Thống Nhất', at: place(-17, 9), reach: 240, ground: true, box: [284.96, -183.92, 372.43, -102.05], speed: 1.6, nameAt, dots: DOTS.map(([id, u, v, y, r]) => { const [x, z] = place(u, v); return { id, pos: [x, GROUND + y, z], r }; }), card,
   ring: ring([-51.7, -16.7], [16.95, -16.7], [16.95, 34.5], [-6.3, 34.5], [-6.3, 40.5], [-51.7, 40.5]), stand: { at: [AT[0], GROUND, AT[1]], turn: TURN }, net: 'tn-di.bin',
-  plants: d => (old(d) ? OLD : LATER), solid: d => (old(d) ? LOW : TALL), guests: () => WHO, setWhen(d) { now = d; }, open: ['sant', 'sand', 'vuoncay', 'loivao'],
+  plants: d => (old(d) ? OLD : LATER), solid: d => (old(d) ? LOW : TALL), setWhen(d) { now = d; }, open: ['sant', 'sand', 'vuoncay', 'loivao'],
   soil: { at: [284, -185, 374, -101], map: 'tn_nen', soil: 'vm_dat', leaf: 'vm_tan', floor: GROUND + 0.45, mats: { san: 'yard', xm: 'yard', dat: 'yard', hoa: 'yard' } },      // (leaves and damp on its ground, and the sun in flecks under its trees: engine/ground.js; the map: data/thong-nhat/make/tn_nen.py)
   glow: [{ set: 'tn-xua', to: '2006-06' }, { set: 'tn-xua-lop', to: '2006-06', near: [...place(-14, 9), 46], cells: 24, upto: 46 }, ...CLOSING, { set: 'tn-nay', from: NEW }, { set: 'tn-bien', from: '2010' }],      // (tn-bien: the sign over the lane's mouth at Đội Cấn, as in 4/2017; since when it hung there is guessed)
 };
