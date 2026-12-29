@@ -208,6 +208,7 @@ class World:
         self.xz = {i: ((lo - LON0) * KX, -(la - LAT0) * KZ) for i, (la, lo) in self.nodes.items()}
         self.seen_lines()
         self.read_lines()
+        self.links_seen()
         self.carpool_lanes()
         self.freeway_lines()
         self.before_lights()
@@ -336,6 +337,24 @@ class World:
             d_ = ln[1] - o; d_ = math.copysign(max(0.0, abs(d_) - deaf), d_)      # (what the street was left off its middle for being read to 0.4 m only is no shift of its lines: they keep their places between its kerbs)
             READ_L[w] = [(k, x + d_, g, ye) for k, x, g, ye in ln[2:]]; A['ways with their lines'] += 1
         if KERBS_READ: print(' streets\' kerbs read off the picture: %s, the furthest %.1f m' % (dict(A), far), flush=True)
+    def links_seen(self):
+        """(w46) a lane to turn from that the map draws as a road of its own, going off its street by a short slant: where it really opens and how it runs beside the street's lanes, as seen (kerbs_seen.json `links`: `at`, where its
+        line leaves the street's; `by`, its own points from there on; `then`, the first of the map's points it goes on by, counted from 0)."""
+        n = 0
+        for w, q in LINKS_SEEN.items():
+            if w not in self.ways: continue
+            tg, nd = self.ways[w]; best = None
+            for v, (t2, n2) in self.ways.items():
+                if v == w or nd[0] not in n2 or t2.get('highway') not in ROAD or t2.get('highway', '').endswith('_link'): continue
+                for i, (a, b) in enumerate(zip(n2, n2[1:])):
+                    if a in self.xz and b in self.xz:
+                        d, t = ST.seg_dist(tuple(q['at']), self.xz[a], self.xz[b]); l = math.dist(self.xz[a], self.xz[b])
+                        if best is None or d < best[0]: best = (d, v, i, t, l)
+            if best is None or best[0] > 4.0 or min(best[3], 1 - best[3]) * best[4] < 1.0: print(' links as seen: %s has no street to leave there: left as it is' % w, flush=True); continue
+            _, v, i, t, _ = best; t2, n2 = self.ways[v]; (ax, az), (bx, bz) = self.xz[n2[i]], self.xz[n2[i + 1]]; new = []
+            for k, (x, z) in enumerate([(ax + (bx - ax) * t, az + (bz - az) * t)] + [tuple(p) for p in q['by']]): id_ = '%s~l%d' % (w, k); self.xz[id_] = (x, z); self.nodes[id_] = (LAT0 - z / KZ, LON0 + x / KX); new.append(id_)
+            self.ways[v] = (t2, n2[:i + 1] + new[:1] + n2[i + 1:]); self.ways[w] = (tg, new + nd[q['then']:]); n += 1
+        if n: print(' lanes to turn from laid where they open: %d' % n, flush=True)
     def carpool_lanes(self):
         """(w41) a carpool lane the map draws as a road of its own beside the freeway it is the first lane of (freeway.json `carpool`): that road goes, the freeway's ways get the lane"""
         n = 0
@@ -4214,6 +4233,7 @@ KERBS_READ, ROADWAYS_READ = (lambda q: (q['ways'], q.get('roadways', {})))(json.
 WAY_CUTS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('cuts', {})   # (w46) World.cut_ways
 WAYS_SEEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('ways', {}) if KERBS_READ else {}   # (w31) two-way streets measured one by one on the aerial picture: their strips from the left kerb to the right one, how wide each is, where their middle runs
 VERGES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verges_read.json')))['ways'] if KERBS_READ and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verges_read.json')) else {}   # (w31) what lies behind each kerb: verges.py
+LINKS_SEEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('links', {}) if KERBS_READ else {}   # (w46: World.links_seen)
 ST.ISLAND_ROWS[:] = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('islands', []) if KERBS_READ else []   # (w31: what an island between two roadways is paved with where it was seen)
 def dense_(off, step=30.0):
     'an offset known at a few places along a way, said every `step` metres (read_lines takes it from what was read within 45 m)'
