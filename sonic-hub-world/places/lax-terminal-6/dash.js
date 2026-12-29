@@ -1,0 +1,38 @@
+/* What lies before his eyes under the glass, as his three pictures have it: the dashboard's top, higher than from his seat on Emerald Street, black, with the lamps ahead lying in it in soft spots; the hood over the clock; the bonnet's edge beyond the glass. */
+import * as THREE from 'three';
+import { canvasTex, rng } from '../../engine/tex.js';
+import { ofCar } from './plan.js';
+
+/** a net of points (rows from near to far, across from his left to his right) → its geometry */
+function net(rows, uv) { const P = [], U = [], I = [], n = rows[0].length; rows.forEach((r, j) => r.forEach((p, i) => { P.push(...ofCar(p)); U.push(...uv(i / (n - 1), j / (rows.length - 1))); })); for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < n - 1; i++) { const q = j * n + i; I.push(q, q + 1, q + n + 1, q, q + n + 1, q + n); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); return g; }
+/** the dull top seen from his side: how far to the left and right the hood over the clock reaches, and how the top falls away beside it (IMG_9870) */
+const HOOD = [-0.060, 0.165], NEAR = -0.62, FAR = -1.29;
+const soft = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+/** its height at (x, z): under the glass the same all along; toward him the hood stays up and what lies beside it sinks */
+const line = (z, L) => { for (let i = 1; i < L.length; i++) if (z >= L[i][0]) { const k = (z - L[i][0]) / (L[i - 1][0] - L[i][0]); return L[i][1] + (L[i - 1][1] - L[i][1]) * k; } return L[L.length - 1][1]; };
+const over = z => line(z, [[-0.62, 1.030], [-0.83, 1.036], [-0.86, 1.041], [-0.94, 1.042], [-1.06, 1.038], [-1.20, 1.031], [FAR, 1.024]]), beside = z => line(z, [[-0.62, 0.945], [-0.70, 0.972], [-0.80, 0.998], [-0.92, 1.020], [-1.04, 1.030], [-1.20, 1.030], [FAR, 1.024]]);
+/** the lamps ahead as that top throws them back: [colour, x, z, half as wide, half as long] in metres, read off the picture along his telephone's rays */
+const BACK = [['r', -0.060, -0.876, 0.0085, 0.0330], ['r', -0.039, -0.940, 0.0040, 0.0445], ['r', -0.011, -0.942, 0.0020, 0.0450], ['r', 0.003, -0.946, 0.0025, 0.0485], ['r', 0.015, -0.946, 0.0020, 0.0415], ['r', 0.053, -0.965, 0.0045, 0.0555], ['r', 0.073, -0.932, 0.0070, 0.0330], ['r', 0.104, -0.954, 0.0040, 0.0440], ['t', -0.058, -0.886, 0.0025, 0.0315], ['t', -0.048, -0.932, 0.0025, 0.0255], ['t', 0.125, -0.910, 0.0020, 0.0305],
+  ['w', -0.019, -0.923, 0.0015, 0.0420], ['w', 0.000, -0.868, 0.0040, 0.0290], ['w', 0.023, -0.938, 0.0035, 0.0380], ['w', 0.038, -0.931, 0.0035, 0.0370], ['w', 0.078, -0.906, 0.0095, 0.0295], ['w', 0.095, -0.878, 0.0090, 0.0260], ['w', 0.107, -0.883, 0.0060, 0.0230], ['w', 0.126, -0.859, 0.0085, 0.0400], ['w', 0.139, -0.857, 0.0070, 0.0400], ['w', 0.198, -0.973, 0.0060, 0.0675], ['w', 0.209, -0.951, 0.0055, 0.0620], ['w', 0.157, -0.798, 0.0075, 0.0290], ['w', 0.149, -0.762, 0.0055, 0.0235]];
+const thrown = (g, w, h) => {
+  const G = rng(14), X = x => (x + 0.8) / 1.6 * w, Z = z => (z - FAR) / (NEAR - FAR) * h; g.fillStyle = '#060505'; g.fillRect(0, 0, w, h);
+  /* grey over the hood, where the walk's lights lie in it; duller toward either side and toward him */
+  { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, 'rgba(26,18,16,0.7)'); k.addColorStop(0.30, 'rgba(48,38,34,0.8)'); k.addColorStop(0.52, 'rgba(76,66,58,0.85)'); k.addColorStop(0.70, 'rgba(64,55,48,0.8)'); k.addColorStop(0.86, 'rgba(22,15,14,0.6)'); k.addColorStop(1, 'rgba(12,8,8,0.5)'); g.fillStyle = k; g.fillRect(0, 0, w, h); const q = g.createLinearGradient(0, 0, w, 0); q.addColorStop(0, 'rgba(8,4,4,0.92)'); q.addColorStop(0.425, 'rgba(8,4,4,0.86)'); q.addColorStop(0.466, 'rgba(8,4,4,0)'); q.addColorStop(0.62, 'rgba(8,6,6,0)'); q.addColorStop(0.80, 'rgba(8,6,6,0.55)'); q.addColorStop(1, 'rgba(8,6,6,0.8)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }
+  g.globalCompositeOperation = 'lighter'; const spot = (x, z, rx, rz, c, a) => { g.save(); g.translate(X(x), Z(z)); g.scale(rx / 1.6 * w, rz / (NEAR - FAR) * h); const k = g.createRadialGradient(0, 0, 0, 0, 0, 1); k.addColorStop(0, `rgba(${c},${a})`); k.addColorStop(0.55, `rgba(${c},${a * 0.45})`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(-1, -1, 2, 2); g.restore(); };
+  /* red of the lamps before him on the left of it, grey of the walk's lights on the right */
+  spot(-0.26, -0.84, 0.36, 0.22, '92,18,12', 0.36); spot(0.14, -0.90, 0.22, 0.16, '70,70,62', 0.30); g.filter = 'blur(1.5px)';
+  for (const [c, x, z, rx, rz] of BACK) spot(x, z, rx * 1.35, rz * 1.1, { r: '255,34,20', t: '70,225,190', w: '200,214,198' }[c], c === 'r' ? 0.95 : c === 't' ? 0.6 : 0.42);
+  /* beyond what the picture has, to either side: guessed */
+  for (let i = 0; i < 12; i++) spot(-0.72 + 0.60 * G(), -0.90 - 0.10 * G(), 0.003 + 0.004 * G(), 0.03 + 0.02 * G(), '255,40,24', 0.35 + 0.4 * G()); for (let i = 0; i < 18; i++) spot(0.24 + 0.50 * G(), -0.80 - 0.20 * G(), 0.004 + 0.006 * G(), 0.025 + 0.035 * G(), '205,220,204', 0.18 + 0.25 * G());
+};
+export function buildDash(group, env) {
+  const put = (g, m, name) => { const o = new THREE.Mesh(g, m); o.name = name; o.frustumCulled = false; group.add(o); return o; }, X = []; for (let i = 0; i <= 24; i++) X.push(-0.80 + 1.60 * i / 24);
+  /* the top, a net close-meshed about the hood: beside it the net runs on toward him and down, over the clock it stops at the hood's lip */
+  const XS = [...new Set([...X.filter(x => x < -0.19 || x > 0.23), -0.182, -0.174, -0.166, -0.158, -0.14, -0.12, -0.10, -0.088, -0.076, -0.064, -0.052, -0.02, 0.02, 0.06, 0.10, 0.14, 0.157, 0.170, 0.184, 0.198, 0.212])].sort((a, b) => a - b), mid = x => soft(-0.100, HOOD[0], x) * (1 - soft(HOOD[1], 0.205, x)), lip = x => { const k = Math.max(mid(x), 1 - soft(-0.182, -0.158, x)); return NEAR + (-0.822 - NEAR) * k; }, high = (x, z) => { const k = mid(x); return beside(z) * (1 - k) + over(z) * k - 0.016 * (x / 0.8) ** 2; };
+  const N = 14, top = []; for (let j = 0; j <= N; j++) top.push(XS.map(x => { const z = lip(x) + (FAR - lip(x)) * (j / N); return [x, high(x, z), z - 0.03 * (x / 0.8) ** 2]; }));
+  const map = canvasTex(1024, 512, thrown), g0 = net(top, () => [0, 0]), uv = g0.attributes.uv; top.forEach((r, j) => r.forEach(([x], i) => { const z = lip(x) + (FAR - lip(x)) * (j / N); uv.setXY(j * r.length + i, (x + 0.8) / 1.6, 1 - (z - FAR) / (NEAR - FAR)); })); const m = new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, color: '#ffffff' }); m.userData.noCast = true; put(g0, m, 'dash top');
+  /* the glass's black edge and the bonnet, shining a little */
+  const hood = [[-1.27, 1.022], [-1.30, 1.050], [-1.36, 1.056], [-1.50, 1.046], [-1.75, 1.020], [-2.05, 0.975], [-2.28, 0.915], [-2.36, 0.86]].map(([z, y]) => X.map(x => { const k = Math.max(0, Math.abs(x) - 0.55) / 0.25; return [x * 1.02, y - 0.035 * k * k - 0.02 * (x / 0.8) ** 2, z]; })); put(net(hood, (u, v) => [u, v]), new THREE.MeshStandardMaterial({ color: '#050506', roughness: 0.30, metalness: 0.4, envMap: env, envMapIntensity: 0.55, side: THREE.DoubleSide }), 'bonnet');
+  /* under the lip, and under the top's nearer end, the face toward him: black; the clock stands in it */
+  const face = [0, 0.014, 0.050, 0.105].map((d, j) => XS.map(x => [x, high(x, lip(x)) - d, lip(x) - 0.03 * (x / 0.8) ** 2 + [0, 0.006, 0.012, 0.030][j]])); put(net(face, (u, v) => [u, v]), new THREE.MeshStandardMaterial({ color: '#030304', roughness: 0.5, envMap: env, envMapIntensity: 0.10, side: THREE.DoubleSide }), 'dash face');
+}

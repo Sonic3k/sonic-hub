@@ -6,7 +6,7 @@ const curve = P => { const n = P.length, d = [], m = []; for (let i = 0; i < n -
 const WHITE = [0.80, 0.80, 0.77], BLACK = [0.016, 0.016, 0.017], DARK = [0.05, 0.05, 0.052], STEEL = [0.42, 0.41, 0.39], RED = [0.34, 0.012, 0.012], GLASS = [0.012, 0.014, 0.016];
 
 /** what a car is gathered in: triangles by material, each corner with its colour */
-class Body {
+export class Body {
   constructor() { for (const k of ['paint', 'glass', 'trim', 'lamp']) this[k] = { p: [], n: [], c: [] }; }
   tri(m, a, b, c, na, nb, nc, col) { const L = this[m]; L.p.push(...a, ...b, ...c); L.n.push(...na, ...nb, ...nc); for (let i = 0; i < 3; i++) L.c.push(...col); }
   /** a flat face, its corners round against the clock as seen from its front */
@@ -28,7 +28,7 @@ class Body {
 
 /** a car's lower body and its house of glass, from its curves (all along s, metres from the nose):
     o = { L, HW, nose, tail: how the corners are rounded, axles, R (tyre), arch, under, top (hood, sill of the windows, boot), roof, house [from, to], panes [[from, to] …], open [from, to] (a bed) } */
-function shell(o) {
+export function shell(o) {
   const B = new Body(), z0 = o.L / 2, top = curve(o.top), roof = curve(o.roof), hw = s => { const n = cl(1 - s / o.nose[0]), t = cl((s - (o.L - o.tail[0])) / o.tail[0]); return o.HW * Math.sqrt(1 - o.nose[1] * n * n) * Math.sqrt(1 - o.tail[1] * t * t); };
   const under = s => { let y = o.under + (s < 0.4 ? 0.05 * (1 - s / 0.4) : 0) + (s > o.L - 0.5 ? (o.tailUp ?? 0.1) * cl((s - o.L + 0.5) / 0.4) : 0); for (const a of o.axles) { const d = Math.abs(s - a); if (d < o.arch) y = Math.max(y, o.R + Math.sqrt(o.arch * o.arch - d * d)); } return y; };
   const S = new Set([0, 0.03, 0.09, 0.18, o.L - 0.14, o.L - 0.06, o.L - 0.015, o.L]); for (let s = 0.28; s < o.L - 0.2; s += 0.16) S.add(+s.toFixed(3)); for (const a of o.axles) for (let i = -12; i <= 12; i++) S.add(+(a + o.arch * Math.sin(i / 12 * 1.5708)).toFixed(3)); for (const v of o.house) S.add(v); for (const p of o.panes) for (const v of p) { S.add(v); } if (o.open) for (const v of o.open) S.add(v);
@@ -49,7 +49,7 @@ function shell(o) {
   const back = (m, x0, x1, y0, y1, col, off = 0.008) => { const z = o.L - z0 + off; B.quad(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], col); };
   return { B, z0, top, under, hw, flank, back };
 }
-const SEAM = [0.10, 0.10, 0.10];
+export const SEAM = [0.10, 0.10, 0.10];
 
 export function saloon() {
   const o = { L: 5.38, HW: 0.985, nose: [0.62, 0.36], tail: [0.55, 0.26], axles: [1.04, 3.955], R: 0.345, arch: 0.405, tyre: 0.235, rim: [0.16, 0.15, 0.14], hub: [0.5, 0.48, 0.44], under: 0.235, tailUp: 0.11, wide: 0.665, top: [[0, 0.70], [0.10, 0.775], [0.5, 0.865], [1.2, 0.945], [1.8, 0.995], [2.6, 0.995], [3.6, 1.012], [4.5, 1.062], [5.0, 1.055], [5.26, 1.035], [5.38, 0.955]], roof: [[1.80, 0.99], [2.14, 1.20], [2.52, 1.395], [2.95, 1.468], [3.40, 1.475], [3.80, 1.432], [4.14, 1.275], [4.52, 1.055]], house: [1.80, 4.52], front: 2.50, back: 3.84, panes: [[2.10, 3.02], [3.12, 3.80]] }, { B, z0, flank, back } = shell(o);
