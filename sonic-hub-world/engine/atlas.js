@@ -96,7 +96,7 @@ export const openAt = (p, when, A = ATLAS) => !!standsOf(p.region, A) || activeA
 /** the states a place was built in, where it changes with the date ({ from, to, what }; `at`: the day one is taken to, where that is not the first: whole years first in the list, single feasts between them), oldest first */
 export const stagesOf = p => [...((p && p.stages) || [])].sort((a, b) => firstDay(a.from).localeCompare(firstDay(b.from)));
 /** the day one is taken to for one of them */
-export const dayOf = t => firstDay(t.at || t.from);
+export const dayOf = t => firstDay(t.at || t.day || t.from);
 /** the state a place is in on a date (a feast before the years it lies in), or null */
 export const stageAt = (p, when) => stagesOf(p).filter(t => holds(t, when)).pop() || null;
 /** what tells of a place's years: his times there; of one he has no days at (a street drawn as it was from year to year) the states it stood in */
