@@ -265,6 +265,11 @@
       "src": "times: the clock of his pictures IMG_2707-2727 (6/10/2019 14:20:19-14:22:26). name: the street's, on the map. place: by the post office's wall and the street's plates in the pictures, on the map's outlines (places/manhattan-beach-15th/EVIDENCE.md)",
       "far": { "point": [33.888082, -118.409637], "from": ["anza-20606"], "note": "outside the baked South Bay, 1.3 km west of its edge on Manhattan Beach Boulevard: a drive there ends in a cut to this scene. In October 2019 he lived at Anza. `point`: the street before the cars; it is not `at`, so that no kerb is looked for" },
       "spots": [], "inside": [{ "scene": "manhattan-beach-15th", "name": "15th Street", "from": "2019-10-06", "to": "2019-10-06", "door": null, "out": null }] },
+    { "id": "lax-terminal-6", "region": "south-bay", "name": "Sân bay LAX, nhà ga 6", "short": "LAX", "address": "World Way, Los Angeles", "kind": "sân bay, tầng đón khách", "level": 3, "site": null,
+      "times": [{ "from": "2022-03-30", "to": "2022-03-30", "what": "trong dòng xe trước nhà ga 6 lúc khuya" }],
+      "src": "times: the clock of his pictures IMG_9869-9871 (30/3/2022 22:31). name: the airport's and the terminal's, on the map. place: solved from IMG_9870 against the lamps' feet in the aerial picture (places/lax-terminal-6/EVIDENCE.md)",
+      "far": { "point": [33.94305, -118.40257], "from": ["gardena-2112"], "note": "outside the baked South Bay, 230 m north of its edge: a drive there ends in a cut to this scene, and the way home begins on Sepulveda Boulevard before its tunnel under the runways. On 30/3/2022 he came to live at Gardena; his pictures of 22:49 to 22:56 that night are of the way there. `point`: the middle of his car; it is not `at`, so that no kerb is looked for" },
+      "spots": [], "inside": [{ "scene": "lax-terminal-6", "name": "Trong xe", "from": "2022-03-30", "to": "2022-03-30", "door": null, "out": null }] },
     {
       "id": "redondo-pier", "region": "south-bay", "name": "Redondo Beach Pier", "short": "Redondo Beach Pier", "address": "Redondo Beach",
       "kind": "cầu tàu, bãi biển", "level": 3, "site": null,

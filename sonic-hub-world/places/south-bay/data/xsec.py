@@ -61,6 +61,7 @@ def paved_max(r):
 
 def lane_w(tg):
     """how wide a road's lanes are where it is a freeway or a ramp: as measured (`mainlines`), else 12 ft"""
+    if tg.get('dive'): return DATA['dive']['lane']                                  # (w47: a street in its open cut and its tunnel, road_class.json: as measured there)
     q = main_row(tg); return q['w'] if q else L
 
 
