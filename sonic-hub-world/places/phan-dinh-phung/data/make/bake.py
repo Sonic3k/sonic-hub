@@ -1,10 +1,10 @@
 """python3 bake.py <sets> <hours> <spp> <out> [--shapes] [--second=<spp>] [--scale=<k>] [--corners=<spp> [--page=<spp>]] [--eyes]: the school's sets, each lit among what stands round it (sets.py: WITH).
 --corners: the light is written already; the corners' own light, and with --page the pages' too, is worked out again by a second look at what is written"""
 import sys, os, json, time; sys.path.insert(0, '/home/claude/sch/make')
-import light, grime; from glowpack import *; import sets, sets_out, smats, nhaa as A, room14 as R; M = smats.M; light.NORTH = 12.2
+import light, grime; from glowpack import *; import sets, sets_out, smats, nhaa as A, room14 as R, sol; M = smats.M; light.NORTH = 12.2
 FLAG = [a for a in sys.argv[1:] if a[:2] == '--']; ARG = [a for a in sys.argv[1:] if a[:2] != '--']; opt = lambda n, d=None: next((a.split('=')[1] for a in FLAG if a.startswith(f'--{n}=')), d)
 T_ = np.array([.93, 1.0, 1.03]); LAMPS = dict(sang=dict(tubeb=T_ * 2.4), chieu=dict(tubeb=T_ * 2.0), toi=dict(tubeb=T_ * .54, tubek=T_ * .50, bulbg=np.array([1., .86, .66]) * 5, street=np.array([1., .86, .62]) * 9)); EXPO = dict(sang=22., chieu=34., toi=60.); GLOW = dict(sang=dict(tubeb=3), chieu=dict(tubeb=3.5), toi=dict(tubeb=5, tubek=5, bulbg=6, street=8, panes=1.1))
-grime.WALLS = grime.WALLS + ('ochre', 'ochre2', 'cream', 'white', 'yel', 'oldyel', 'grey', 'gflat', 'ceilw'); grime.FLATS = grime.FLATS + ('slabs', 'court', 'drive', 'asph', 'pave', 'kerb', 'roofA', 'roofold', 'roofred', 'roofsheet')
+grime.WALLS = grime.WALLS + ('ochre', 'ochre2', 'cream', 'white', 'yel', 'oldyel', 'grey', 'gflat', 'ceilw'); grime.FLATS = grime.FLATS + ('slabs', 'court', 'drive', 'asph', 'pave', 'kerb', 'roofA', 'roofold', 'roofred', 'roofsheet', 'slabs~', 'court~', 'drive~')
 L2 = A.L2; BOX = dict(                                                  # where a camera's eye settles: box, the spot it is judged from
  room14=((22.2, L2 - .3, -10.9, 30.95, L2 + 4.1, -3.6), (25.6, L2 + 1.5, -6.6)), stairup=((.7, L2 - 2.2, -11.2, 5.0, L2 + 4.1, -.4), (3.0, L2 + 1.5, -2.0)), stairdown=((.7, 0, -11.2, 5.0, L2 - 2.2, -.4), (3.0, 2., -2.6)), corrw=((5.0, L2 - .3, -3.6, 36, L2 + 4.1, -.4), (20.2, L2 + 1.5, -1.9)), corrm=((36, L2 - .3, -3.6, 60, L2 + 4.1, -.4), (47., L2 + 1.5, -1.9)), corre=((60, L2 - .3, -3.6, 83, L2 + 4.1, -.4), (70., L2 + 1.5, -1.9)),
  arcade=((5.0, 0, -11, 83, 4.8, -.3), (30., 1.95, -1.9)), arce=((66, 0, -3.8, 83, 4.8, -.3), (76., 1.95, -1.9)), court=((6, -1, 12, 30, 20, 52), (20.4, 1.6, 30)), yard=((-.4, -1, -.3, 74, 20, 56), (47., 1.6, 20)), gate=((-30, -1, -40, -.4, 20, 130), (-4.4, 1.6, 46.2)), loi=((30.9, -1, 51.6, 32.4, 3.6, 59.4), (31.65, 1.6, 55.4)), sanxe=((28.4, -1, 55.6, 44.3, 12, 78.6), (33.6, 1.6, 69.6)), south=((-.4, -1, 56, 90, 20, 130), (38, 1.6, 78)), sky=((-400, -10, -400, 400, 400, 400), (40, 26, 50)),
@@ -46,19 +46,21 @@ def behind(pl, im, reach=.12):
 def again(pl, path, g, corner, page, dirt, parts, relight, near=False):
     """48 rays a corner leave the thin sides of the piers, in the shade, black here and orange there, and 48 a texel leave smears on the arcade's walls. So out of doors too there is a second look (glow.c: glow_second), at the light that is already written: nearly free of grain"""
     import gzip, struct; b = gzip.decompress(open(path + '.glow', 'rb').read()); n = struct.unpack('<I', b[4:8])[0]; head = json.loads(b[8:8 + n]); top = head['scale']; a = cv2.imread(path + '.webp')[..., ::-1] / 255.; old = ((2 ** (a * RANGE) - 1) / (2 ** RANGE - 1) * top / g).astype(np.float32)
-    t = time.time(); tri = pl.sc.cover(pl.W, pl.H); true = pl.sc.map; pl.sc.map = lambda *a, **k: (old.copy(), np.zeros(tri.shape, np.float32), tri); V = pl.light(1, 48, 7, clean=False)[1]; k = pl.sc.second(old, np.maximum(V, 0), tri, len(pl.m['P']), len(pl.m['T'])); print('  bright spots:', *k, flush=True)
+    t = time.time(); tri = pl.sc.cover(pl.W, pl.H); true = pl.sc.map; pl.sc.map = lambda *a, **k: (old.copy(), np.zeros(tri.shape, np.float32), tri); full = old.copy(); pl.tri = tri; (r_, c_), P_, N_, M_, _ = pl.where(); q = np.array([bool(M[n.split('#')[0]].get('sol')) for n in pl.m['mats']])[M_] & (N_[:, 1] > .7)
+    if q.any() and pl.sc.s.srad[0] > 0: full[r_[q], c_[q]] += (pl.sc.sun(P_[q] + [0, .003, 0], .1, 16)[:, None] * np.array(list(pl.sc.s.srad)) * pl.sc.s.sdir[1] / np.pi).astype(np.float32)
+    V = pl.light(1, 48, 7, clean=False)[1]; k = pl.sc.second(full, np.maximum(V, 0), tri, len(pl.m['P']), len(pl.m['T'])); print('  bright spots:', *k, flush=True)
     V = pl.light(1, corner, 5, seed=2, clean=False)[1]; v = np.round(code(V[pl.vsrc] * g, top) * 255).astype(np.uint8); put(path + '.glow', head, [steps(np.stack([v[:, 0] - v[:, 1], v[:, 1], v[:, 2] - v[:, 1]], 1))])
     if not (page and parts): return
     F = dirt(np.ones_like(old)); new = old.copy(); (r, c), P, N, M_, ok = pl.where()
     for box, doors in parts:                                                # each part of the page, with the openings its light comes in by
-        if doors: relight(doors()); pl.sc.second(old, np.maximum(V, 0), tri, len(pl.m['P']), len(pl.m['T']))
+        if doors: relight(doors()); pl.sc.second(full, np.maximum(V, 0), tri, len(pl.m['P']), len(pl.m['T']))
         t = time.time(); q = ((P > np.array(box[:3])) & (P < np.array(box[3:]))).all(1); some = np.full_like(tri, -1); some[r[q], c[q]] = tri[r[q], c[q]]; im, bad, _ = true(pl.W, pl.H, some, page, 5, seed=2, many=pl.many); print(f'  {q.sum()} texels of the page {time.time() - t:.0f} s', flush=True)
         on = (some >= 0) & (bad < .35); a = new / np.maximum(F, .05); a[on] = im[on]; a = denoise(a, lightmap=True); new[some >= 0] = (np.maximum(a, 0) * F)[some >= 0]; new = fill(new, tri >= 0)
     if near: new = behind(pl, new)
     from PIL import Image; Image.fromarray(np.round(code(new * g, top) * 255).clip(0, 255).astype(np.uint8)).save(path + '.webp', quality=92, method=6)
 def main():
     names, hs, spp, out = ARG[0].split(','), ARG[1].split(','), int(ARG[2]), ARG[3]; os.makedirs(out, exist_ok=True); made = {}
-    def of(n): made[n] = made.get(n) or sets.ALL[n]().done(); return made[n]
+    def of(n): made[n] = made.get(n) or (sol.apart(sets.ALL[n]().done(), n) if n[0] != 'o' else sets.ALL[n]().done()); return made[n]
     for name in names:
         t = time.time(); [M[q].update(even=True) if name[0] != 'o' else M[q].pop('even', None) for q in smats.EVEN]; m = of(name); ins = name == 'trong'; z = Zone() if ins else None; pl = Place(m, M, '/home/claude/sch/tex', PW[name], 4096, SC[name] * float(opt('scale', 1)), z); base = f'{out}/{name}'; pl.shapes(base + '.glow', Zone.heads if ins else (), dict()); json.dump([[round(float(v), 3) for v in s] for s in m['solids']], open(f'{out}/solids-{name}.json', 'w'))
         if '--shapes' in FLAG: continue
@@ -74,5 +76,5 @@ def main():
             im, V = pl.light(spp, max(16, min(64, spp)), 7)
             sec = int(opt('second', 0))
             if ins and sec: im, V = pl.again(im, V, sec, max(32, sec // 2))
-            im = dirt(im); g = EXPO[h]; e = eyes(pl.sc, g, OF.get(name, ())); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 90. if h == 'chieu' else 40.); pl.write(base, h, im * g, V * g, scale=top, lamps=GLOW[h], q=92, extra=dict(eye=e, box={n: [round(float(x), 2) for x in BOX[n][0]] for n in e}) if e else None); print(name, h, round(time.time() - t), 's', e, flush=True)
+            im = dirt(im); g = EXPO[h]; e = eyes(pl.sc, g, OF.get(name, ())); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 90. if h == 'chieu' else 40.); pl.write(base, h, im * g, V * g, scale=top, lamps=GLOW[h], q=92, extra=dict(**(dict(eye=e, box={n: [round(float(x), 2) for x in BOX[n][0]] for n in e}) if e else {}), **(dict(sol=dict(at=list(sol.OF[name]), c=sol.light(q, g))) if name in sol.OF and q['sun'] else {}))); print(name, h, round(time.time() - t), 's', e, flush=True)
 if __name__ == '__main__': main()

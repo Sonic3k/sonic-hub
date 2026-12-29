@@ -45,7 +45,7 @@ class Place:
             d = s.mats[names[mi]]
             if d.get('hidden'): continue
             if names[mi] not in ids:
-                e = {k: v for k, v in d.items() if k in ('map', 'nmap', 'rmap', 'emap', 'tile', 'rough', 'metal', 'nk', 'alpha', 'opacity', 'two', 'lamp', 'shine', 'sway', 'clamp', 'offset', 'depth', 'dyn')}; e['id'] = names[mi]; e['color'] = [round(float(x), 4) for x in lin(d.get('color', '#ffffff'))]
+                e = {k: v for k, v in d.items() if k in ('map', 'nmap', 'rmap', 'emap', 'tile', 'rough', 'metal', 'nk', 'alpha', 'opacity', 'two', 'lamp', 'shine', 'sway', 'clamp', 'offset', 'depth', 'dyn', 'leaf', 'sol')}; e['id'] = names[mi]; e['color'] = [round(float(x), 4) for x in lin(d.get('color', '#ffffff'))]
                 if d.get('twin'): e.pop('two', None)                                                       # (both its faces are in the shapes: drawn two-sided as well they would fight for one depth)
                 if d.get('even'): e['even'] = True                                                          # (its light is read round about as well: engine/glow.js, GLOW_EVEN)
                 if 'emi' in d: e['emi'] = [round(float(x), 4) for x in np.array(d['emi'], float)]
@@ -70,6 +70,7 @@ class Place:
                 if d.get('alpha') == 'cut' or d.get('cutlight'): f |= CUT
                 if (d.get('opacity') is not None or d.get('alpha') == 'blend') and not d.get('shade') and not d.get('cutlight'): f |= SKIP
                 if 'thin' in d: f |= THIN
+                if d.get('sol') and w == 0: f |= LONE
                 if d.get('lamp') and not d.get('map'): f |= SKIP
                 if d.get('rough', .6) < .35 and not f & SKIP: f |= MIRROR
                 if d.get('map') and os.path.exists(f"{s.pics}/{d['map']}.webp"):
@@ -91,9 +92,11 @@ class Place:
         # a little in from the corner, on the face that looks most the way the corner does, so that it is neither caught in what it stands on nor, on a round thing, inside it
         P = s.m['P']; fn = np.cross(P[tv[:, 1]] - P[tv[:, 0]], P[tv[:, 2]] - P[tv[:, 0]]); fn = fn / np.maximum(np.linalg.norm(fn, axis=1), 1e-12)[:, None]; v = tv.T.ravel(); f = np.tile(np.arange(len(tv)), 3); d = (fn[f] * s.m['N'][v]).sum(1); o = np.lexsort((np.abs(d), v)); last = np.r_[v[o][1:] != v[o][:-1], True]; bf = np.zeros(len(P), int); bs = np.ones(len(P)); bf[v[o][last]] = f[o][last]; bs[v[o][last]] = np.where(d[o][last] < 0, -1, 1)
         X = X + (tc[bf[i]] - X) * .06 + fn[bf[i]] * bs[i][:, None] * 1e-3
-        L, b = s.sc.points(X, N, vspp, depth, seed=seed); V = np.zeros((len(s.m['P']), 3), np.float32); V[i] = L; bv = np.zeros(len(V)); bv[i] = b; V = smooth(s.m, V, bv, ~s.on); bk = np.isin(mv_ := np.array([n.split('#')[0] == 'bark' for n in s.m['mats']])[s.m['M']], [True]); vb = np.unique(s.m['T'][bk]) if bk.any() else np.zeros(0, int); vb = vb[~s.on[vb]]; V[vb] = np.maximum(V[vb], np.percentile(V[vb], 60, axis=0) * .4) if len(vb) else V[vb]
-        lv = np.isin(np.array([n.split('#')[0] == 'leaves' for n in s.m['mats']])[s.m['M']], [True]); q = np.unique(s.m['T'][lv]) if lv.any() else np.zeros(0, int)
-        if len(q) and len(q) % 4 == 0: V[q] = np.repeat(V[q].reshape(-1, 4, 3).mean(1), 4, 0)          # a spray of leaves is one leaf's thickness of light: evened over its four corners, half the noise and half the file
+        base = np.array([n.split('#')[0] for n in s.m['mats']]); of = lambda f: np.unique(s.m['T'][np.isin(s.m['M'], np.flatnonzero([bool(f(n)) for n in base]))]); lone = np.zeros(len(P), bool); lone[of(lambda n: s.mats[n].get('sol'))] = True; lone &= s.m['N'][:, 1] > .7; tw = of(lambda n: n == 'twigs')
+        if len(tw): fl = np.zeros(len(P), bool); fl[tw.reshape(-1, 4)[:, 1::2].ravel()] = True; j = fl[i]; X = np.where(j[:, None], X - 2e-3 * fn[bf[i]] * bs[i][:, None], X); N = np.where(j[:, None], -N, N)      # (every other corner of a spray looks out of its other face: four of them together say what falls on both)
+        L, b = s.sc.points(X, N, vspp, depth, seed=seed, lone=lone[i]); V = np.zeros((len(s.m['P']), 3), np.float32); V[i] = L; bv = np.zeros(len(V)); bv[i] = b; V = smooth(s.m, V, bv, ~s.on); bk = np.isin(mv_ := np.array([n.split('#')[0] == 'bark' for n in s.m['mats']])[s.m['M']], [True]); vb = np.unique(s.m['T'][bk]) if bk.any() else np.zeros(0, int); vb = vb[~s.on[vb]]; V[vb] = np.maximum(V[vb], np.percentile(V[vb], 60, axis=0) * .4) if len(vb) else V[vb]
+        for q in (of(lambda n: n == 'leaves'), tw):
+            if len(q) and len(q) % 4 == 0: V[q] = np.repeat(V[q].reshape(-1, 4, 3).mean(1), 4, 0)          # a spray of leaves is one leaf's thickness of light: evened over its four corners, half the noise and half the file
         print(f'  page {t1 - t:.0f} s, cleaned {t2 - t1:.0f} s, corners {time.time() - t2:.0f} s', flush=True); return im, V
     def again(s, im, V, spp=128, vspp=96, depth=5, seed=2):
         """a second look with what the first found (glow.c: glow_second): the same light, nearly free of grain"""

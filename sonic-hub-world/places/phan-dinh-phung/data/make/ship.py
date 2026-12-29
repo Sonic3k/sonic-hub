@@ -7,6 +7,7 @@ for n in SETS:
     h = head(f'{src}/{n}.glow')
     for m in h['mats']: pics |= {m[k] for k in ('map', 'nmap', 'rmap', 'emap') if m.get(k)}
     for f in glob.glob(f'{src}/{n}.glow') + glob.glob(f'{src}/{n}-*.*'): shutil.copy(f, W); keep.add(os.path.basename(f))
+for f in glob.glob(f'{src}/sol-*.webp'): shutil.copy(f, W); keep.add(os.path.basename(f))          # the sun on the level ground, one picture for all the sets of a time (sol.py)
 for p in sorted(pics): shutil.copy(f'{TEX}/{p}.webp', W); keep.add(p + '.webp')
 for f in os.listdir(W):
     if f not in keep: os.remove(f'{W}/{f}')
