@@ -584,25 +584,54 @@ def heap(k, r, h, n, cs, sz, seed, shape='ball', y=.014, sq=.7):
             with k.at(x, hh, z, ry=math.degrees(a), rx=g.uniform(-28, 10), rz=g.uniform(-14, 14)): k.lathe([(.001, 0), (s, 0), (s, s * .22), (.001, s * .22)], c, 12)
         else:
             with k.at(x, hh, z, ry=g.uniform(0, 180), rx=g.uniform(-24, 24), rz=g.uniform(-24, 24)): k.box(-s, -s * .45, -s * .7, s, s * .45, s * .7, c, r=s * .16, lm=0)
+def lump(k, x, y, z, a, h, d, c, seed, n=(11, 6), rough=.16, ry=0):
+    """a piece of something cooked: no two alike"""
+    g = rng(seed); ph = g.uniform(0, 6.28, 6); u, v = np.meshgrid(np.linspace(0, 1, n[0]), np.linspace(0, 1, n[1])); t = u * 2 * np.pi; f = (v - .5) * np.pi; r = np.cos(f) ** .7 * (1 + rough * np.sin(t * 2 + ph[0] + v * 3) + rough * .8 * np.sin(t * 3 + ph[1] - v * 5) + rough * .5 * np.sin(t * 5 + ph[2] + v * 7)); P = np.stack([a * r * np.cos(t), h * np.sin(f) * (1 + rough * np.sin(t * 2 + ph[3])), -d * r * np.sin(t)], 2); P[-1] = P[-1].mean(0); P[0] = P[0].mean(0)
+    with k.at(x, y, z, ry=ry): k.net(P, c, lm=0)
+def mound(k, r, h, c, seed, y=.012, n=(29, 9), bump=.20, fine=1.):
+    """a heap on a plate as one skin, bumpy"""
+    g = rng(seed); u, v = np.meshgrid(np.linspace(0, 1, n[0]), np.linspace(0, 1, n[1])); t = u * 2 * np.pi; ph = g.uniform(0, 6.28, 20); q = (1 - v ** 1.15) * r * (1 + .10 * np.sin(t * 2 + ph[0]) + .07 * np.sin(t * 3 + ph[1])); X, Z = q * np.cos(t), -q * np.sin(t); b = 0
+    for i in range(7): a = g.uniform(0, 3.14); w = fine * (70 + 32 * i); b = b + np.sin((X * math.cos(a) + Z * math.sin(a)) * w + ph[2 + i]) * np.sin((Z * math.cos(a) - X * math.sin(a)) * w * .8 + ph[10 + i]) * .8 ** i
+    H = y + h * np.sin(np.clip(v * 1.7, 0, 1) * np.pi / 2) * (1 + bump * b * np.minimum(v * 4, 1)); P = np.stack([X, H, Z], 2); P[-1] = P[-1].mean(0); k.net(P, c, lm=0)
+def lettuce(k, r, n, seed, y=.03, cs=('9fcf52', '8abf42', 'c6e68e', 'b2da68')):
+    """leaves of lettuce thrown together: pale at the rib, green and ruffled at the edge"""
+    g = rng(seed); u = np.linspace(-1, 1, 9); v = np.linspace(0, 1, 5); mound(k, r * .78, r * .42, 'leafy#6f9f36', seed, y, (17, 5), .3)
+    for i in range(n):
+        a = i * 2.4 + g.uniform(-.5, .5); q = r * .80 * math.sqrt((i + .5) / n); L = r * g.uniform(.46, .70); w = r * g.uniform(.26, .38); ph = g.uniform(0, 6.28, 3); G = []; up = g.uniform(15, 75) - 34 * i / n
+        for t in v: ww = w * (.35 + .85 * math.sin(min(t * 1.2, 1) * 1.57)) * (1 - .30 * max(0, t - .8) / .2); G.append([(x * ww, t * L * (1 - .12 * x * x) + .05 * w * math.sin(x * 11 + ph[1]) * t, (.28 * L * t * t - .30 * w * (1 - x * x)) + .24 * w * t * math.sin(x * 9 + ph[0] + t * 5) * abs(x) ** .5) for x in u])
+        with k.at(math.cos(a) * q, y + r * .46 * (1 - (q / r) ** 2) - .004, -math.sin(a) * q, ry=math.degrees(a) + 90 + g.uniform(-60, 60)):
+            with k.at(rx=90 - up): k.net(np.array(G), 'leafy#' + cs[int(g.integers(4))], lm=0, two=True)
 def dish(k, x, z, kind, r=.115):
     with k.at(x, 0, z):
-        g = rng(int(abs(x * 1000)) + 7, int(abs(z * 1000)))
+        g = rng(int(abs(x * 1000)) + 7, int(abs(z * 1000))); sd = int(abs(x * 1000) + abs(z * 377))
         if kind in ('soup', 'broth'):
             k.lathe([(.05, 0), (.055, .012), (.095, .035), (.125, .075), (.128, .090), (.124, .090), (.115, .070), (.08, .035), (.001, .022)], 'gl#eaf0f0', 30); k.lathe([(.1262, .070), (.1284, .0755), (.1290, .082)], 'gl#6f93b8', 30); k.disc(.118, .074, 'gl#b88a4a' if kind == 'soup' else 'gl#c9bd94', 28); [k.ball(math.cos(a) * q, .074, math.sin(a) * q, .012, 'mt#' + c, 7, 5, .4) for a, q, c in zip(g.uniform(0, 6.28, 12), g.uniform(.02, .10, 12), ['6f9a3a', 'd9cfae', 'c9682a', '7fa84a'] * 3)]; k.tube([(.05, .080, 0), (.11, .105, .02), (.17, .135, .035)], [.007, .006, .007], 'steelm', n=6); return
-        if kind in ('salad', 'curry'): k.lathe([(.04, 0), (.045, .010), (.080, .030), (.105, .060), (.107, .068), (.103, .068), (.07, .030), (.001, .02)], 'gl#eef0ec', 28)
+        at_ = lambda q: (lambda a, b: (math.cos(a) * b, math.sin(a) * b))(g.uniform(0, 6.283), r * q * math.sqrt(g.random()))
+        if kind in ('salad', 'curry'): k.lathe([(.04, 0), (.045, .010), (.080, .030), (.105, .060), (.107, .068), (.103, .068), (.07, .030), (.001, .02)], 'gl#eef0ec', 28); k.lathe([(.0945, .0405), (.1035, .0535)], 'gl#c98a96', 28)
         else: k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .016), (r, .021), (r * .985, .023), (r * .62, .007), (.001, .006)], 'gl#f1f1ec', 28); k.lathe([(r * .90, .0162), (r * .965, .0206)], 'gl#c98a8a', 28)
-        if kind == 'salad': P, N = plants.blob(g, 30, (0, .070, 0), (.085, .055, .085), .3); plants.cards(k, P, N, .11, 'broad', g, '#d8f08a', drop=.5); plants.cards(k, P * [1, 1.0, 1] + g.normal(0, .02, P.shape), N, .09, 'vine', g, '#c4e070', drop=.6)
-        elif kind == 'curry': heap(k, .085, .035, 26, ['mt#a87a22', 'mt#8a5a1c', 'mt#c49a3a', 'mt#5f6a24'], .016, 3, 'cube', .045)
-        elif kind == 'bun': heap(k, r * .78, .040, 26, ['mt#f2f2ec', 'mt#e6e8e2'], .030, 4, 'ball', .012, .55)
-        elif kind == 'gio': heap(k, r * .72, .012, 14, ['mt#e0b4a4', 'mt#d8a898'], .030, 5, 'slice', .014)
-        elif kind == 'cha': heap(k, r * .72, .030, 12, ['mt#c9a08a', 'mt#b98a72'], .018, 6, 'cube', .018)
+        if kind == 'salad': lettuce(k, .115, 24, sd, .045)
+        elif kind == 'curry':                                                                   # dried bamboo shoots stewed with pork
+            mound(k, .098, .040, 'mt#8a6526', sd, .044, bump=.22)
+            for i in range(26): u, w = at_(.80); hh = .072 + .024 * (1 - (u * u + w * w) / .0074); lump(k, u, hh, w, g.uniform(.016, .030), .006, .008, 'mt#' + ('b48a34', '9a7228', 'c49c48', '6a4a1e', '7f7a34')[i % 5], sd + i, (7, 4), .2, g.uniform(0, 180))
+        elif kind == 'bun': mound(k, r * .80, .050, 'mt#f4f5f0', sd, .010, (41, 12), .055, 2.1); [k.tube([tuple(q) for q in cr([(u, .050, w), (u + g.normal(0, .02), .062, w + g.normal(0, .02)), (u + g.normal(0, .035), .045, w + g.normal(0, .035))], 3)], .0022, 'mt#fafaf6', n=3, caps=False) for u, w in (at_(.5) for _ in range(9))]
+        elif kind == 'gio':                                                                     # a pressed sausage cut into wedges, the cold slices laid round
+            [k.net(np.array([[(math.cos(b) * q, .016 + .010 * (i % 2) + .004 * math.sin(b * 3 + i), math.sin(b) * q) for b in np.linspace(i * .785, i * .785 + 1.0, 5)] for q in (r * .30, r * .86)]), 'mt#' + ('e0a99c', 'd99a8e')[i % 2], lm=0, two=True) for i in range(8)]
+            for i in range(7):
+                u, w = at_(.42)
+                with k.at(u, .030 + .012 * (i % 3), w, ry=g.uniform(0, 360), rx=g.uniform(-16, 16)): k.extrude([(0, 0), (.040, 0), (.031, .026)], 0, .020, 'mt#' + ('dcb0a6', 'e4beb2')[i % 2], lm=0, bottom=True)
+        elif kind == 'cha': [lump(k, *(lambda q: (q[0], .022 + .022 * (1 - (q[0] ** 2 + q[1] ** 2) / (r * r)), q[1]))(at_(.72)), g.uniform(.016, .024), .010, .015, 'mt#' + ('c9a08a', 'b98a72', 'd8b49a')[i % 3], sd + i, (9, 5), .14, g.uniform(0, 180)) for i in range(13)]
         elif kind == 'nem': heap(k, r * .74, .040, 15, ['mt#a8662a', 'mt#8f4f1e', 'mt#b87a34'], .018, 7, 'roll', .020)
-        elif kind == 'chicken': heap(k, r * .76, .040, 18, ['mt#e2c06a', 'mt#d9b45a', 'mt#efdcae'], .022, 8, 'cube', .018)
-        elif kind == 'mix': heap(k, r * .76, .034, 30, ['mt#efe8d2', 'mt#7f9a3a', 'mt#d8762a', 'mt#4a3a2c', 'mt#c9c49a'], .014, 9, 'ball', .016)
-        elif kind == 'greens': heap(k, r * .72, .026, 22, ['mt#5f8a34', 'mt#7fa84a', 'mt#4a7a2c'], .014, 10, 'roll', .014)
-        elif kind == 'meat': heap(k, r * .74, .036, 20, ['mt#5a2a18', 'mt#6f3a1e', 'mt#48200f'], .016, 11, 'cube', .018)
+        elif kind == 'chicken': [lump(k, *(lambda q: (q[0], .022 + .030 * (1 - (q[0] ** 2 + q[1] ** 2) / (r * r)), q[1]))(at_(.72)), g.uniform(.020, .032), .012, g.uniform(.013, .019), 'mt#' + ('dcb866', 'e6cd94', 'cfa04a', 'ecdcb4')[i % 4], sd + i, (11, 6), .20, g.uniform(0, 180)) for i in range(16)]
+        elif kind == 'mix':                                                                     # vegetables fried together: cauliflower, carrots, black fungus, a little green
+            mound(k, r * .78, .022, 'mt#c9bb8c', sd, .010, bump=.2)
+            for i in range(15): u, w = at_(.72); hh = .032 + .020 * (1 - (u * u + w * w) / (r * r)); c = 'mt#' + ('ece4cc', 'e4d8b8', 'f2ecda')[i % 3]; lump(k, u, hh, w, .017, .012, .016, c, sd + i, (13, 6), .30, i * 50)
+            for i in range(8): u, w = at_(.80); lump(k, u, .044 - .012 * (u * u + w * w) / (r * r), w, .015, .0032, .011, 'mt#dd6f22', sd + 40 + i, (9, 4), .10, i * 70)
+            for i in range(9): u, w = at_(.82); lump(k, u, .042 - .010 * (u * u + w * w) / (r * r), w, .017, .006, .012, 'mt#' + ('3a2a22', '4a3428')[i % 2], sd + 60 + i, (9, 4), .34, i * 40)
+            for i in range(6): u, w = at_(.80); lump(k, u, .044, w, .012, .009, .010, 'mt#5f8a34', sd + 80 + i, (9, 5), .34, i * 40)
+        elif kind == 'greens': [k.tube([(u - math.cos(b) * .026, .020 + .010 * (i % 3), w - math.sin(b) * .026), (u, .026 + .010 * (i % 3), w), (u + math.cos(b) * .026, .020 + .010 * (i % 3), w + math.sin(b) * .026)], .0048, 'mt#' + ('6f9a3a', '86b04c', '557f2c')[i % 3], n=6) for i, ((u, w), b) in enumerate((at_(.62), g.uniform(0, 3.14)) for _ in range(26))]
+        elif kind == 'meat': [lump(k, *(lambda q: (q[0], .022 + .028 * (1 - (q[0] ** 2 + q[1] ** 2) / (r * r)), q[1]))(at_(.70)), g.uniform(.018, .026), .012, g.uniform(.013, .018), 'mt#' + ('5a2a18', '7a3f20', '48200f')[i % 3], sd + i, (9, 5), .22, g.uniform(0, 180)) for i in range(16)]
 def glasscup(k, x, z, c='c98a2a', h=.095, r=.034):
-    with k.at(x, 0, z): k.lathe([(.001, .008), (r * .84, .008), (r * .96, h * .62)], 'gl#' + c, 18); k.disc(r * .95, h * .62, 'gl#' + c, 18); k.lathe([(r * .80, 0), (r * .86, .003), (r, h), (r * .965, h), (r * .86, .010)], 'glassjar' if 'glassjar' in M else 'glass', 20)
+    with k.at(x, 0, z): k.lathe([(.001, .008), (r * .84, .008), (r * .96, h * .62)], 'tea#' + c, 18); k.disc(r * .95, h * .62, 'tea#' + c, 18); k.lathe([(r * .80, 0), (r * .86, .003), (r, h), (r * .965, h), (r * .86, .010)], 'glassjar' if 'glassjar' in M else 'glass', 20)
 def softbottle(k, x, z, c='2a0f0c', cap='c8202a', label='c22026', h=.23):
     with k.at(x, 0, z): k.lathe([(.001, 0), (.028, 0), (.033, .012), (.033, h * .42), (.030, h * .48), (.033, h * .56), (.033, h * .66), (.020, h * .82), (.0135, h * .90), (.0135, h * .94)], 'gl#' + c, 18); k.lathe([(.0155, h * .92), (.0155, h), (.001, h)], 'pl#' + cap, 14); k.lathe([(.0334, h * .30), (.0337, h * .31), (.0337, h * .58), (.0334, h * .59)], 'pa#' + label, 18)
 def feast(k, w, d, L, seats, bottles=(), glasses=(), seed=1):

@@ -92,12 +92,14 @@ def emptypots(k):
     with k.at(.34, 0, .02, ry=28): c = 'pl#3f7f62'; k.lathe([(.001, 0), (.085, 0), (.090, .008), (.082, .17), (.070, .195), (.062, .200)], c, 20); k.disc(.062, .199, 'mt#1c332a', 14); k.tube([(.07, .05, 0), (.16, .12, 0), (.25, .23, 0)], [.018, .013, .010], c, n=8, caps=False); k.cyl((.243, .222, 0), (.270, .256, 0), .032, c, n=14); k.tube([tuple(q) for q in cr([(-.080, .06, 0), (-.150, .12, 0), (-.110, .23, 0), (.0, .255, 0), (.050, .195, 0)], 5)], .010, c, n=7)
 def terrace(k, p):
     import house_make as D
+    with D.on_roof(k): terrace_(k, p, D.ROOF, D.plantin)
+def terrace_(k, p, D, plantin):
     W, UP, UH, T, TH = D.W, D.UP, D.UH, D.T, D.TH; x0, z0, x1, z1 = D.GRAN; dT = D.DT; u = D.TP; at = k.at; ow = 'cast#d9cba6' if p < 'e' else 'cast#e6dcc0'; q = z1 - 14.2      # (q: how much further back the photograph's plants stand than the kitchen's wall)
-    k.box(x0 - .14, 2.955, z0 - T + .02, x1 + .14, UP - .004, z1 + T, 'dull', lm=4); k.box(x0 - .14, UH + .004, z0 - T + .02, x1 + .14, u - .004, z1 + T, 'dull', lm=2); floor(k, (x0, z0, x1, z1), 'redtile', u, lm=52)
+    k.box(x0 - .14, D.SLAB, z0 - .23, x1 + .20, UP - .004, z1 + T, 'dull', lm=4); k.box(x0 - .14, UH + .004, z0 - .23, x1 + .14, u - .004, z1 + T, 'dull', lm=2); floor(k, (x0, z0, x1, z1), 'redtile', u, lm=52)
     # the grandmother's room from outside: its back with the window, its sides over the strip behind the kitchen
-    face(k, 'S', z1 + T, x0 - .14, x1 + .14, ow, [D.WG], y0=2.955, y1=u, lm=16); [face(k, f_, s_ * (W + .14), D.KIT[3] - .2, z1 + T, ow, y0=2.955, y1=u, lm=10) for s_, f_ in ((-1, 'W'), (1, 'E'))]
+    face(k, 'S', z1 + T, x0 - .14, x1 + .14, ow, [D.WG], y0=D.SLAB - .3, y1=u, lm=16); [face(k, f_, s_ * (W + .14), D.KEND - .2, z1 + T, ow, y0=D.SLAB, y1=u, lm=10) for s_, f_ in ((-1, 'W'), (1, 'E'))]
     # the wall of the stair, seen from here, its door laid back against it, a bulb over it
-    face(k, 'S', z0, x0 - .14, x1 + .14, ow, [dT], y0=u, y1=TH + .42); k.box(x0 - .20, TH + .42, z0 - .30, x1 + .20, TH + .50, z0 + .06, 'stained', lm=14); k.box(dT[0] - .10, dT[3] + .10, z0, dT[1] + .34, dT[3] + .17, z0 + .55, 'stained', lm=20); k.box(dT[0], u - .10, z0 - T, dT[1], u + .012, z0 + .03, 'yardcement', lm=20)
+    face(k, 'S', z0, x0 - .14, x1 + .14, ow, [dT], y0=u, y1=TH + .42); k.box(x0 - .20, TH + .42, z0 - .30, x1 + .20, TH + .50, z0 + .06, 'stained', lm=14); k.box(dT[0] - .10, dT[3] + .10, z0, dT[1] + .34, dT[3] + .17, z0 + .55, 'stained', lm=20); k.box(dT[0], u - .10, z0 - .25, dT[1], u + .012, z0 + .03, 'yardcement', lm=20)
     with at(dT[1] + .01, u + .02, z0 + .045, ry=0): m = 'mt#5a4030'; k.box(0, 0, -.018, .80, 2.03, .018, m, r=.004); [k.box(a, b, .018, c, d, .026, m, r=.003, lm=0) for a, b, c, d in ((.02, .02, .78, .14), (.02, .92, .78, 1.02), (.02, 1.91, .78, 2.01), (.02, .02, .10, 2.01), (.70, .02, .78, 2.01), (.37, .14, .43, 1.91))]; k.box(.70, 1.00, .026, .74, 1.12, .040, 'steelm', r=.004, lm=0)
     with at(-.12, u + 2.42, z0): k.box(-.05, -.04, 0, .05, .04, .05, 'pl#d9d6c8', r=.006, lm=0); k.tube([(0, 0, .05), (0, .03, .12), (0, -.01, .17)], .008, 'black', n=6); k.ball(0, -.055, .17, .036, 'bulb', 14, 10); k.lamp('bulbt', 0, (0, -.055, .17), r=.036)
     # the parapets
@@ -108,7 +110,7 @@ def terrace(k, p):
     # the pillar and its pot, the post, wires; about them the ground is bare cement
     k.quad((.34, u + .004, z1), (x1, u + .004, z1), (x1, u + .004, 12.98 + q), (.52, u + .004, 12.98 + q), 'yardcement#d6d3ca', None, 44)
     k.box(1.22, u, 12.56 + q, 1.67, u + 1.03, 13.02 + q, 'yardcement#e6e4de', r=.012, lm=26)
-    with at(1.44, u + 1.03, 12.79 + q): k.lathe([(.001, 0), (.105, 0), (.118, .012), (.112, .034), (.100, .046), (.128, .085), (.168, .150), (.190, .225), (.196, .262), (.214, .270), (.216, .298), (.190, .300), (.180, .262)], 'mt#beb7a6', 8, lm=44); k.disc(.180, .262, 'mt#4a3b2c', 14); D.plantin(k, 'spider', .27, rng(5))
+    with at(1.44, u + 1.03, 12.79 + q): k.lathe([(.001, 0), (.105, 0), (.118, .012), (.112, .034), (.100, .046), (.128, .085), (.168, .150), (.190, .225), (.196, .262), (.214, .270), (.216, .298), (.190, .300), (.180, .262)], 'mt#beb7a6', 8, lm=44); k.disc(.180, .262, 'mt#4a3b2c', 14); plantin(k, 'spider', .27, rng(5))
     k.box(1.50, u, 14.02 + q, 1.565, u + 3.2, 14.085 + q, 'mt#5a2024', r=.006, lm=0); k.cyl((1.28, u + 1.07, z1 - .06), (1.28, u + 3.0, z1 - .06), .020, 'pvc', n=8); [k.cyl(a, b, .0024, 'black', n=4) for a, b in (((1.53, u + 3.05, 14.05 + q), (-1.60, u + 2.7, z0)), ((1.53, u + 2.6, 14.05 + q), (1.60, u + 2.55, z0)), ((x0 - .1, u + 2.3, z1), (1.53, u + 2.9, 14.05 + q)))]
     with at(1.20, u, 11.92 + q, ry=220): desertrose(k)
     # the green: at the back and the west side, as thick as the picture has it
@@ -121,22 +123,22 @@ def terrace(k, p):
     with back(-1.22, u + .26, 12.92): umbrellas(k, .62, .32, 17, 6, .165)
     with back(-.40, u + .22, 12.92): bush(k, .52, .30, 42, 5, 4, .055, .020, ('6f8f5a', '7fa066', '5f7f4a'), 'mt#6a7a4a', .1, .007)
     with back(.10, u + .20, 12.98): bush(k, .46, .26, 43, 5, 4, .055, .020, ('6f8f5a', '8a9a5a', '5f7f4a'), 'mt#7a5a4a', .1, .007); petals(k, (.10, .50, .02), (.2, 1, .1), .030, .035, 6, 'leafy#d9587a', .6, .6, 3)
-    with back(.72, u + .22, 13.88): D.plantin(k, 'spider', .02, rng(9))
+    with back(.72, u + .22, 13.88): plantin(k, 'spider', .02, rng(9))
     with back(-.42, u + .20, 13.36): zigzags(k, .80, .26, 13, 47)
-    with back(-1.40, u + .22, 12.20): D.plantin(k, 'croton', .02, rng(10))
+    with back(-1.40, u + .22, 12.20): plantin(k, 'croton', .02, rng(10))
     with back(0, u, 0): canes(k, ((.28, 13.40, 2.10, .05, .02), (-.30, 13.52, 2.45, .16, -.05), (-1.02, 13.30, 2.30, -.10, .04), (-1.30, 13.42, 2.55, -.06, .02), (-1.18, 13.95, 2.20, .05, .0), (-.55, 13.98, 1.9, -.04, .02)))
     with at(1.03, u + .005, 14.10, rz=-20): k.box(-.024, 0, -.055, 0, .56, .055, 'mt#5a2a20', r=.003, grain='y')
     # what the picture does not show, guessed: along the parapets as far as the door
     pots(1.45, 11.10, .14, .22, '8a5a40'); pots(1.44, 12.26, .12, .20, 'a0644a'); pots(1.42, 11.70, .18, .28, '7a4a38'); pots(-1.45, 11.02, .13, .22, '6a6a64'); pots(-1.43, 11.52, .16, .26, '7a5644'); pots(-1.42, 12.02, .13, .20, '8f8a7c'); pots(-1.44, 13.06, .14, .22, '9a6a50')
-    with at(1.45, u + .20, 11.10): D.plantin(k, 'mandarin', .02, rng(12))
+    with at(1.45, u + .20, 11.10): plantin(k, 'mandarin', .02, rng(12))
     with at(1.44, u, 12.76, ry=90): herbbox(k, 61)
-    with at(1.44, u + .18, 12.26): D.plantin(k, 'spider', .02, rng(14))
+    with at(1.44, u + .18, 12.26): plantin(k, 'spider', .02, rng(14))
     with at(1.42, u + .25, 11.70): paperflower(k, .98, .38, 51)
     with at(-1.45, u + .20, 11.02): umbrellas(k, .40, .20, 9, 16)
     with at(-1.43, u + .24, 11.52): bush(k, .72, .32, 48, 6, 4, .075, .024, ('5f8f3a', '74a34a', '4f7f32'), 'mt#7a6a4a', .2, .009)
-    with at(-1.42, u + .18, 12.02): D.plantin(k, 'ixora', .02, rng(17))
+    with at(-1.42, u + .18, 12.02): plantin(k, 'ixora', .02, rng(17))
     with at(-1.43, u, 12.56, ry=90): herbbox(k, 62)
-    with at(-1.44, u + .20, 13.06): D.plantin(k, 'fern', .02, rng(18))
+    with at(-1.44, u + .20, 13.06): plantin(k, 'fern', .02, rng(18))
     with at(.76, u, z0 + .20): emptypots(k)
     for v in ((x0 - .14, u - .1, z0, x0, u + 1.0, z1 + .2), (x1, u - .1, z0, x1 + .14, u + 1.0, z1 + .2), (x0, u - .1, z1, x1, u + 1.1, z1 + .2), (1.22, u, 12.56 + q, 1.68, u + 1.3, 13.02 + q), (-1.68, u, 12.62 + q, .56, u + 1.2, z1), (.50, u, 13.62 + q, 1.68, u + 1.0, z1), (-1.68, u, 10.86, -1.20, u + .9, 12.62 + q), (1.18, u, 10.94, 1.68, u + .9, 13.10), (.60, u, z0, 1.30, u + .3, z0 + .36)): k.solid(v[:3], v[3:])
 def bigpot_(k, x, y, z, r, h, c):
@@ -144,6 +146,20 @@ def bigpot_(k, x, y, z, r, h, c):
 def roofs(k, p):
     """what lies round the garden, and shells of nothing round the house, so that the day comes in by its openings and not through its walls"""
     import house_make as D
+    with D.on_roof(k): neighbours(k, p, D.ROOF)
+    # the outer faces of the top floor (the small room and the stair), the roof of the long bedroom before its window
+    W, UH, TH, TP, n0 = D.W, D.UH, D.TH, D.TP, D.LITTLE[1] - .18; z1 = D.GRAN[1]
+    for s, f in ((-1, 'W'), (1, 'E')): face(k, f, s * (W + .14), n0, z1 + .02, 'cast#cdbf9c', y0=TP - .6, y1=TH + .42, lm=8)
+    face(k, 'N', n0, -W - .14, W + .14, 'cast#cdbf9c', [D.WN], y0=UH + .2, y1=TH + .42, lm=10); floor(k, (-W - .14, D.YARD[3], W + .14, n0), 'yardcement', UH + .22, lm=10)
+    # shells
+    r_ = D.ROOFLIGHT; top = TH + .125; E = 1.80; X = 2.10; g = D.DEND + .22; sh = lambda *q: k.box(*q, 'shell', lm=0); zs = z1 + .02
+    [sh(*q) for q in ((-E, top, n0, r_[0], top + .03, zs), (r_[2], top, n0, E, top + .03, zs), (r_[0], top, n0, r_[2], top + .03, r_[1]), (r_[0], top, r_[3], r_[2], top + .03, zs), (-E, UH + .12, -.16, E, UH + .15, n0 + .02))]
+    # (round the ground floor and the first: before and behind the line where the dining room widens; round the top of the house)
+    for a, b, y0, y1, c, d in ((-9.0, -.16, -.4, D.SKY + .1, -E, E), (-.16, HALL_(D), -.4, UH + .12, -E, E), (HALL_(D), g, -.4, UH + .12, -E, X), (n0 + .02, zs, TP - .62, TH + .12, -W - .12, W + .12)):
+        sh(c - .02, y0, a, c, y1, b); sh(d, y0, a, d + .02, y1, b)
+HALL_ = lambda D: D.HALL[3] - .1
+def neighbours(k, p, D):
+    """the roofs and walls round it (in the garden's own measure)"""
     W, UP, UH, T, KZ, u, TH = D.W, D.UP, D.UH, D.T, D.GRAN[3], D.TP, D.TH; g0, g1 = KZ + T, KZ + 1.25; R = 9.
     # behind the well: a low tiled roof on the one side, a flat one with the tank on the other; the long house beyond
     S = lambda a, b, c, d, m, lm=10: k.quad(a, b, c, d, m, None, lm)
@@ -159,10 +175,3 @@ def roofs(k, p):
     for x, z, h, a in ((6.9, 7.2, 2.6, 20), (R + .4, 12.6, 1.9, -35)):      # aerials over the roofs to the east
         with k.at(x, u + (.05 if x < R else 2.45), z, ry=a): k.cyl((0, 0, 0), (0, h, 0), .016, 'mt#8a8c8a', n=6); k.cyl((-.62, h - .12, 0), (.62, h - .12, 0), .010, 'mt#9a9c9a', n=5); [k.cyl((q, h - .12, -.34 + .03 * i), (q, h - .12, .34 - .03 * i), .006, 'mt#a4a6a4', n=4) for i, q in enumerate(np.linspace(-.58, .58, 8))]
     face(k, 'S', 1., -R, -W - .3, 'cast#d9cba6', y0=2., y1=u + 3.4, lm=6); face(k, 'S', 1., W + .3, R, 'cast#cfc4a8', y0=2., y1=u + 2.9, lm=6)
-    # the outer faces of the top floor (the small room and the stair), the roof of the long bedroom before its window
-    n0 = D.LITTLE[1] - T
-    for s, f in ((-1, 'W'), (1, 'E')): face(k, f, s * (W + .14), n0, D.HALL[3] + T, 'cast#cdbf9c', y0=u - .6, y1=TH + .42, lm=8)
-    face(k, 'N', n0, -W - .14, W + .14, 'cast#cdbf9c', [D.WN], y0=UH + .2, y1=TH + .42, lm=10); floor(k, (-W - .14, D.YARD[3], W + .14, n0), 'yardcement', UH + .22, lm=10)
-    # shells
-    r_ = D.ROOFLIGHT; top = TH + .125; E = 1.97; sh = lambda *q: k.box(*q, 'shell', lm=0); [sh(*q) for q in ((-E, top, n0, r_[0], top + .03, 10.52), (r_[2], top, n0, E, top + .03, 10.52), (r_[0], top, n0, r_[2], top + .03, r_[1]), (r_[0], top, r_[3], r_[2], top + .03, 10.52), (-E, UH + .12, -.16, E, UH + .15, n0 + .02))]
-    for s in (-1, 1): a, b = sorted((s * (E - .02), s * E)); sh(a, -.4, -9.9, b, D.SKY + .1, -.16); sh(a, -.4, -.16, b, UH + .12, 14.38); c, d = sorted((s * (W + .10), s * (W + .12))); sh(c, 3.0, 14.38, d, UH + .12, g0 - .02); sh(c, u - .62, n0 + .02, d, TH + .12, 10.5)
