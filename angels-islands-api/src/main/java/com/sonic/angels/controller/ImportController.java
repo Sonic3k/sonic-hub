@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Bulk chat importer. Needs the admin token only when ADMIN_TOKEN is set (see AdminTokenFilter). */
+/** Bulk chat importer. */
 @RestController
 @RequestMapping("/api/import")
 public class ImportController {

@@ -1,6 +1,5 @@
 package com.sonic.angels.controller;
 
-import com.sonic.angels.config.AdminAuth;
 import com.sonic.angels.model.dto.JournalDto;
 import com.sonic.angels.model.entity.JournalNote;
 import com.sonic.angels.model.entity.Problem;
@@ -36,15 +35,14 @@ public class JournalController {
     private final TagRepository tagRepo;
     private final MediaFileRepository mediaRepo;
     private final PersonRepository personRepo;
-    private final AdminAuth auth;
     private final DtoMapper mapper;
 
     public JournalController(JournalNoteRepository noteRepo, ProblemRepository problemRepo,
                              TagRepository tagRepo, MediaFileRepository mediaRepo, PersonRepository personRepo,
-                             AdminAuth auth, DtoMapper mapper) {
+                             DtoMapper mapper) {
         this.noteRepo = noteRepo; this.problemRepo = problemRepo;
         this.tagRepo = tagRepo; this.mediaRepo = mediaRepo; this.personRepo = personRepo;
-        this.auth = auth; this.mapper = mapper;
+        this.mapper = mapper;
     }
 
     // ── Notes ────────────────────────────────────────────────────────────────
@@ -52,7 +50,6 @@ public class JournalController {
     /** kind=JOURNAL|ARTICLE, status=DRAFT|PUBLISHED and category narrow the list; the web asks for
      *  kind=ARTICLE&status=PUBLISHED, the admin usually asks for nothing.
      *  author=me (Ngoc Anh's own) | others (written by someone else) | a name; authorId = one person's writings.
-     *  Once ADMIN_TOKEN is set, callers without it only ever see published articles.
      *  A note comes with its lead and word count; its text, tags and problems only when asked: inclContent,
      *  inclTags, inclProblems (a single note always has them). */
     @GetMapping("/notes")
@@ -73,7 +70,6 @@ public class JournalController {
         String query = q != null && !q.isBlank() ? "%" + q.trim().toLowerCase() + "%" : "";
         JournalNote.Kind k = parseEnum(kind, JournalNote.Kind.class);
         JournalNote.Status st = parseEnum(status, JournalNote.Status.class);
-        if (!auth.isAdminRequest()) { k = JournalNote.Kind.ARTICLE; st = JournalNote.Status.PUBLISHED; }
         int authorMode = 0;
         String authorName = "";
         if (authorId != null) authorMode = 3;
@@ -95,7 +91,6 @@ public class JournalController {
     @GetMapping("/notes/{id}")
     public ResponseEntity<JournalDto.NoteResponse> note(@PathVariable UUID id) {
         return noteRepo.findById(id)
-            .filter(n -> auth.isAdminRequest() || (n.getKind() == JournalNote.Kind.ARTICLE && n.getStatus() == JournalNote.Status.PUBLISHED))
             .map(n -> ResponseEntity.ok(toNoteResponse(n)))
             .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -103,7 +98,6 @@ public class JournalController {
     /** Who wrote the notes Ngoc Anh did not write, with how many each — for the author filter. */
     @GetMapping("/authors")
     public List<JournalDto.AuthorCount> authors() {
-        if (!auth.isAdminRequest()) return List.of();
         java.util.Map<String, JournalDto.AuthorCount> byKey = new java.util.LinkedHashMap<>();
         for (Object[] row : noteRepo.authorCounts()) {
             UUID pid = (UUID) row[0];
@@ -147,7 +141,6 @@ public class JournalController {
     @GetMapping("/series/parts")
     public List<JournalDto.SeriesPart> seriesParts(@RequestParam String name) {
         return noteRepo.findBySeries(name).stream()
-            .filter(n -> auth.isAdminRequest() || (n.getKind() == JournalNote.Kind.ARTICLE && n.getStatus() == JournalNote.Status.PUBLISHED))
             .sorted(java.util.Comparator.comparing((JournalNote n) -> n.getSeriesOrder() == null ? Integer.MAX_VALUE : n.getSeriesOrder())
                 .thenComparing(n -> n.getWrittenAt() != null ? n.getWrittenAt() : n.getCreatedAt(), java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
             .map(n -> {

@@ -16,7 +16,6 @@ import java.util.UUID;
  * under incoming/. Step two is the upload request the client always sends, naming each staged file in a field
  * "staged:<field>" instead of carrying it (StagedMultipartResolver). What goes wrong here, the client takes as
  * "send it the old way"; a file over the upload limit is refused here too, and then by the old way as before.
- * A write: with ADMIN_TOKEN set it needs the token, as the uploads do (AdminTokenFilter).
  */
 @RestController
 @RequestMapping("/api/uploads")

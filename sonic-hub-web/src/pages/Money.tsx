@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { monthAbbr, monthName, monthOf, shiftMonth, short, timeOf, utc, vnd } from '../lib/money';
-import { markOwner, useReport, useSummary, useTrend } from '../components/money/data';
+import { useReport, useSummary, useTrend } from '../components/money/data';
 import QuickNote from '../components/money/QuickNote';
 import Review from '../components/money/Review';
 import Overview from '../components/money/Overview';
@@ -25,7 +25,7 @@ export default function Money() {
   const pickCur = (c: 'VND' | 'USD') => { setCur(c); try { localStorage.setItem('mn-cur', c); } catch { /* not kept */ } };
   const report = useReport(month, cur), trend = useTrend(cur), book = useLabelBook();
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => { markOwner(); document.title = 'Money · Sonic Hub'; return () => { document.title = 'Sonic Hub'; }; }, []);
+  useEffect(() => { document.title = 'Money · Sonic Hub'; return () => { document.title = 'Sonic Hub'; }; }, []);
   useEffect(() => { setFilter(null); }, [month]);
   /* a label picked in the report: the list below shows its transactions, brought into view when it is far down */
   const pick = (id: string | null) => {
