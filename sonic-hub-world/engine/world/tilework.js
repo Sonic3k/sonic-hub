@@ -21,7 +21,9 @@ export function makeBuilder() {
 
   /* heights of the layers that lie on the ground. A street inside the hotel place's box lies at 0, as that place's own
      streets did (its lots and aprons are fitted to that; its lawns are at −0.03). */
-  const Y = { base: -0.14, use: -0.11, area: -0.08, service: -0.035, street: -0.02, box: 0, mark: 0.02, gutter: 0.03, apron: 0.04, walk: 0.12, median: 0.15, kerbFoot: -0.05 };
+  /* what lies on what (metres). A street's strips lie a little under the crossings' own paving, service ways under both; where two pieces of one kind and of two tones lie over one another one of them is a level lower
+     (data/levels.py: tn.lk, lr, la; STEP a level): at one height the card could not tell them apart */
+  const STEP = 0.0035, Y = { base: -0.14, use: -0.11, area: -0.08, drive: -0.0515, service: -0.0375, strip: -0.0235, street: -0.02, cross: -0.0165, box: 0, mark: 0.02, gutter: 0.03, apron: 0.04, walk: 0.12, median: 0.15, kerbFoot: -0.05 };
   const Y_GUTTER = Y.gutter, CONC_GUTTER = [0.8, 0.8, 0.8];
   const GUT = 0.5, LAP = 0.08;                                                         // the concrete gutter in front of a kerb; how far it runs in under the walk
   /* flat ground, by kind (no texture) */
@@ -263,10 +265,11 @@ export function makeBuilder() {
     /* the ground: what lies under everything, land use, lots and greens */
     if (!t.n && t.h) for (const g of t.h) (t.g ? flat : road).up(Y.base, BASE[t.g ? 1 : 0], g.map(v => v / 10), ox, oz, t.g ? 1 : 4);   // (h: the tile's square with the open cuts taken out of it — world.py ground_with_cuts —, as triangles in decimetres)
     else if (!t.n) (t.g ? flat : road).up(Y.base, BASE[t.g ? 1 : 0], [0, 0, T, 0, T, T, 0, T], ox, oz, t.g ? 1 : 4);          // (n: nothing under — a place that lays its own ground and takes only the streets)
-    for (const u of t.u || []) poly(u[0] ? flat : road, Y.use, USE[u[0]], u, 1, ox, oz, u[0] ? 1 : 4);
+    for (const u of t.u || []) poly(u[0] ? flat : road, Y.use - (u[0] ? 0 : STEP), USE[u[0]], u, 1, ox, oz, u[0] ? 1 : 4);
     /* how light a piece of paving is, where the aerial picture told (data/tones.py: `tn`, by the lists' own order, hundredths of the asphalt's tone) */
+    const lower = (k, i) => { const v = t.tn && t.tn['l' + k]; return v ? +v[i] * STEP : 0; };
     const toned = (k, i, c) => { const v = t.tn && t.tn[k] && t.tn[k][i]; return v ? [v / 100, v / 100, v / 100] : c; };
-    (t.a || []).forEach((a, i) => poly(a[0] & 15 ? flat : road, a[0] & 16 ? -0.012 : a[0] & 32 ? Y.area + 0.022 : Y.area + (a[0] === 1 ? 0.01 : 0), a[0] & 15 ? AREA[a[0] & 15] : toned('a', i, AREA[0]), a, 1, ox, oz, a[0] & 15 ? 1 : 4));   // (+ 32: a car park's ground laid over the yards and the greens round it, world.py lot_ground) (B2: + 16, a lot's front on the ground the hotel place lays under itself: over that place's asphalt, −0.018, under its drives)
+    (t.a || []).forEach((a, i) => poly(a[0] & 15 ? flat : road, (a[0] & 16 ? -0.012 : a[0] & 32 ? Y.area + 0.022 : Y.area + (a[0] === 1 ? 0.01 : 0)) - lower('a', i), a[0] & 15 ? AREA[a[0] & 15] : toned('a', i, AREA[0]), a, 1, ox, oz, a[0] & 15 ? 1 : 4));   // (+ 32: a car park's ground laid over the yards and the greens round it, world.py lot_ground) (B2: + 16, a lot's front on the ground the hotel place lays under itself: over that place's asphalt, −0.018, under its drives)
 
     /* paved ribbons: service ways, runways */
     for (const [ri, r] of (t.r || []).entries()) {
@@ -278,8 +281,8 @@ export function makeBuilder() {
         moved = false;
         for (let i = 0; i + 1 < p.length / 2; i++) if ((E[2 * i + 2] - E[2 * i]) * (p[2 * i + 2] - p[2 * i]) + (E[2 * i + 3] - E[2 * i + 1]) * (p[2 * i + 3] - p[2 * i + 1]) < -1e-9) { const x = (E[2 * i] + E[2 * i + 2]) / 2, z = (E[2 * i + 1] + E[2 * i + 3]) / 2; E[2 * i] = E[2 * i + 2] = x; E[2 * i + 1] = E[2 * i + 3] = z; moved = true; }
       }
-      if (r[1] >= 3 && r[1] <= 5) ribbon(flat, L, R, Y.service, r[1] === 5 ? CONCD : AREA[r[1] === 3 ? 5 : 6], ox, oz, 4);   // (run 9: 5 a concrete drive, light)   // (run 9: 4 red brick pavers)             // (run 8b) a drive in tan-pink brick pavers, about as light as the walk: its own colour, not the asphalt's
-      else ribbon(road, L, R, r[1] === 0 ? Y.street : Y.service, toned('r', ri, RIB[r[1]]), ox, oz, 4);
+      if (r[1] >= 3 && r[1] <= 5) ribbon(flat, L, R, Y.service - lower('r', ri), r[1] === 5 ? CONCD : AREA[r[1] === 3 ? 5 : 6], ox, oz, 4);   // (run 9: 5 a concrete drive, light)   // (run 9: 4 red brick pavers)             // (run 8b) a drive in tan-pink brick pavers, about as light as the walk: its own colour, not the asphalt's
+      else ribbon(road, L, R, (r[1] === 0 ? Y.strip : Y.service) - lower('r', ri), toned('r', ri, RIB[r[1]]), ox, oz, 4);
     }
     /* the streets (a place's data/streets.py). Strips: [kind, then for each point four numbers in centimetres] — the left
        edge's point (the first as it is, the others as the step from the one before) and the step from it across to the
@@ -306,7 +309,7 @@ export function makeBuilder() {
       const caps = y1 => { conc.wall(A[0], A[1], B[0], B[1], Y.kerbFoot, y1, CONC.walk, 0, 1, 0, 0.1); conc.wall(B[2 * n - 2], B[2 * n - 1], A[2 * n - 2], A[2 * n - 1], Y.kerbFoot, y1, CONC.walk, 0, 1, 0, 0.1); };
       /** an edge made from A must run on as A does: where it would fold back, its points are brought together */
       const along = E => { for (let pass = 0, moved = true; moved && pass < 6; pass++) { moved = false; for (let i = 0; i + 1 < n; i++) if ((E[2 * i + 2] - E[2 * i]) * (A[2 * i + 2] - A[2 * i]) + (E[2 * i + 3] - E[2 * i + 1]) * (A[2 * i + 3] - A[2 * i + 1]) < -1e-9) { const x = (E[2 * i] + E[2 * i + 2]) / 2, z = (E[2 * i + 1] + E[2 * i + 3]) / 2; E[2 * i] = E[2 * i + 2] = x; E[2 * i + 1] = E[2 * i + 3] = z; moved = true; } } return E; };
-      if (kind === 0 || kind === 1) ribbon(road, A, B, kind ? Y.box : Y.street, toned('k', ki, RIB[0]), ox, oz, 4);
+      if (kind === 0 || kind === 1) ribbon(road, A, B, (kind ? Y.box : Y.strip) - lower('k', ki), toned('k', ki, RIB[0]), ox, oz, 4);
       else if (kind === 3 || kind === 5) {
         const G0 = along(edge(-GUT)), G1 = along(edge(LAP));                                                      // (the gutter: a little way in under the walk — no crack at the kerb's foot)
         if (kind === 3) { scored(conc, A, B, Y.walk, CONC.walk, G0, G1); face(A, Y.walk, true); face(B, Y.walk, false); caps(Y.walk); }
@@ -365,7 +368,7 @@ export function makeBuilder() {
       conc.wall(bx - nx * 0.05, bz - nz * 0.05, ax - nx * 0.05, az - nz * 0.05, Y.gutter + 0.002, Y.walk + 0.004, KERB_RED_C, 0, 1, 0, 0.1);
     }
     /* outlines: the paving where roads meet */
-    (t.o || []).forEach((o, i) => poly(road, o[0] === 1 ? Y.box : Y.street, toned('o', i, RIB[0]), o, 1, ox, oz, 4));
+    (t.o || []).forEach((o, i) => poly(road, o[0] === 1 ? Y.box + STEP : Y.cross, toned('o', i, RIB[0]), o, 1, ox, oz, 4));
     /* the round corners of the walks: [how many points the kerb has, then the outline in centimetres — its first point,
        and the step to each next one]: the kerb from where one street's kerb ends, round the arc, to where the next
        one's begins; then the walk's back edge from that street's back to the first one's. The walk fills the outline;
@@ -407,7 +410,7 @@ export function makeBuilder() {
       const kind = w[0], nr = w[1], at0 = 2 + 2 * nr, n = (w.length - at0) >> 1; if (n < 3) continue;
       const P = [], fl = [0];
       for (let i = 0, x = 0, z = 0; i < n; i++) { x += w[at0 + 2 * i]; z += w[at0 + 2 * i + 1]; P.push([x / 100, z / 100]); fl.push(x / 10, z / 10); }
-      if (kind === 16 || kind === 17 || kind === 18) { poly(flat, Y.median + 0.004, kind === 16 ? BRICKS : kind === 18 ? MULCH : bedLawn(P), fl, 1, ox, oz, 1); continue; }
+      if (kind === 16 || kind === 17 || kind === 18) { poly(flat, Y.median + 0.003, kind === 16 ? BRICKS : kind === 18 ? MULCH : bedLawn(P), fl, 1, ox, oz, 1); continue; }
       const y = kind === 3 ? Y.walk : kind === 5 ? Y.apron : Y.median;
       poly(conc, y, kind === 5 ? CONC.apron : CONC.walk, fl, 1, ox, oz, 1.5);
       if (kind !== 5) for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; conc.wall(b[0], b[1], a[0], a[1], Y.kerbFoot, y, CONC.walk, 0, 1, 0, 0.1); }   // (facing out: the outline turns the positive way)
@@ -430,7 +433,7 @@ export function makeBuilder() {
     for (const q of t.bd || []) {
       const kd = q[0], n = (q.length - 1) >> 1, P = [], fl = [0]; if (n < 3) continue;
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0, x = 0, z = 0; i < n; i++) { x += q[1 + 2 * i]; z += q[2 + 2 * i]; P.push([x / 100, z / 100]); fl.push(x / 10, z / 10); x0 = Math.min(x0, x / 100); x1 = Math.max(x1, x / 100); z0 = Math.min(z0, z / 100); z1 = Math.max(z1, z / 100); }
-      const y = Y.median + 0.006 + 0.0015 * kd; if (kd === 0) poly(conc, y, CONC.walk, fl, 1, ox, oz, 1.5); else poly(flat, y, kd === 1 ? TERRACOTTA : kd === 2 ? AREA[3] : kd === 3 ? LAWN : MULCH, fl, 1, ox, oz, 1);
+      const y = Y.median + (kd ? 0.0065 + 0.0025 * kd : 0.006); if (kd === 0) poly(conc, y, CONC.walk, fl, 1, ox, oz, 1.5); else poly(flat, y, kd === 1 ? TERRACOTTA : kd === 2 ? AREA[3] : kd === 3 ? LAWN : MULCH, fl, 1, ox, oz, 1);
       if (kd < 4) continue;
       const C = PLANTING[kd - 4], S = 1.35;
       for (let gx = Math.floor(x0 / S); gx * S < x1; gx++) for (let gz = Math.floor(z0 / S); gz * S < z1; gz++) {
@@ -1151,7 +1154,7 @@ export function makeBuilder() {
         if (garage) {
           panel(gs, gs + gw, 0, 2.15, 0.03, GDOOR); for (let k = 1; k < 4; k++) panel(gs + 0.05, gs + gw - 0.05, k * 0.53 - 0.02, k * 0.53, 0.035, GLINE);
           const dl = X[8] / 10;
-          if (dl > 1.5) { const [p0x, p0z] = at(gs - 0.3, 0), [p1x, p1z] = at(gs + gw + 0.3, 0), [p2x, p2z] = at(gs + gw + 0.3, dl), [p3x, p3z] = at(gs - 0.3, dl); flat.up(Y.area + 0.035, DRIVE, [p0x, p0z, p3x, p3z, p2x, p2z, p1x, p1z], ox, oz, 1); }
+          if (dl > 1.5) { const [p0x, p0z] = at(gs - 0.3, 0), [p1x, p1z] = at(gs + gw + 0.3, 0), [p2x, p2z] = at(gs + gw + 0.3, dl), [p3x, p3z] = at(gs - 0.3, dl); flat.up(Y.drive, DRIVE, [p0x, p0z, p3x, p3z, p2x, p2z, p1x, p1z], ox, oz, 1); }
         }
         for (let k = 0; k < doors; k++) {
           const span0 = garage ? (side ? gs + gw + 0.6 : 0.6) : 0.6, span1 = garage ? (side ? L - 0.6 : gs - 0.6) : L - 0.6; if (span1 - span0 < 1.2) break;
