@@ -818,6 +818,8 @@ export function makeBuilder() {
       let u = 0;
       for (let k = 0; k + 1 < n; k++) {                                              // (its joints go on from the main road's: across every 15 ft, along from its lane's edge — a point of the texture alone was the joint's own dark)
         const Q = [P(k, 0), P(k + 1, 0), P(k + 1, 1), P(k, 1)], w = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), u1 = u + w(Q[0], Q[1]) / 4.57;
+        const up = [[0, 1, 2], [0, 2, 3]].map(q => { const [a, b, c] = q.map(i => Q[i]), e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; return [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; }).find(n => Math.hypot(...n) > 0.1 && Math.abs(n[1]) < 0.4 * Math.hypot(...n));
+        if (up) { const l = Math.hypot(up[0], up[2]) || 1; for (const g of [1, -1]) quadX(conc, ...Q, g * up[0] / l, 0, g * up[2] / l, CONC.wall); u = u1; continue; }   // (w46: where one of its sides steps up to another height the face between is a wall, seen from either side)
         if (surf === CONC.asph && !(flag & 4 && k + 1 < painted)) quadX(road, ...Q, 0, 1, 0, flag & 2 ? GORE[k + 1 < painted || flag & 8 ? 0 : 1] : FWYASPH[1], Q.flatMap(q => [(q[0] + ox) / 4, (q[2] + oz) / 4])); else quadX(conc, ...Q, 0, 1, 0, CONC.fwy, [u, 0, u1, 0, u1, w(Q[1], Q[2]) / 3.66, u, w(Q[0], Q[3]) / 3.66]);
         u = u1;
       }
@@ -825,7 +827,7 @@ export function makeBuilder() {
     /* (w45) where the paving between two decks of a cut ends against the ground: a face from it up to the ground, its top over the ground's own edge (world.py heads_in_cuts); its foot lies under the bed, whose edge need not be straight */
     for (let q = 0; q + 5 < (t.fw || []).length; q += 6) {
       const [x0, z0, h0, x1, z1, h1] = t.fw.slice(q, q + 6).map(v => v / 100), l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / l, nz = (x1 - x0) / l;
-      quadX(conc, [x0, h0 - 1.6, z0], [x1, h1 - 1.6, z1], [x1, 0, z1], [x0, 0, z0], nx, 0, nz, CONC.wall, [0, h0 / 3, l / 3, h1 / 3, l / 3, 0, 0, 0]); quadX(conc, [x0, 0, z0], [x1, 0, z1], [x1 - nx * 0.18, 0, z1 - nz * 0.18], [x0 - nx * 0.18, 0, z0 - nz * 0.18], 0, 1, 0, CONC.wall);
+      quadX(conc, [x0, h0 - 1.6, z0], [x1, h1 - 1.6, z1], [x1, 0, z1], [x0, 0, z0], nx, 0, nz, CONC.wall, [0, h0 / 3, l / 3, h1 / 3, l / 3, 0, 0, 0]); { const bx = nx * 0.18, bz = nz * 0.18; quadX(conc, [x1 - bx, h1 - 1.6, z1 - bz], [x0 - bx, h0 - 1.6, z0 - bz], [x0 - bx, 0, z0 - bz], [x1 - bx, 0, z1 - bz], -nx, 0, -nz, CONC.wall, [l / 3, h1 / 3, 0, h0 / 3, 0, 0, l / 3, 0]); }   /* (w46: and its back: from the other carriageway one looks past the end of that one's wall at it) */ quadX(conc, [x0, 0, z0], [x1, 0, z1], [x1 - nx * 0.18, 0, z1 - nz * 0.18], [x0 - nx * 0.18, 0, z0 - nz * 0.18], 0, 1, 0, CONC.wall);
     }
     /* a crash cushion in front of a rail that begins at height facing its traffic (world.py rails_on_outer_edges, the
        nose of a gore): sand barrels about 3 ft across and as high, yellow (Caltrans A81A's plain shape, GUESSED — the

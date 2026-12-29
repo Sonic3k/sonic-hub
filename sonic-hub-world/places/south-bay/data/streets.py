@@ -2626,6 +2626,10 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     Q_ = sub(Q_, cq, 0.0, cq[-1] + best)
                 P_ = Q_ if e_ else Q_[::-1]; audit['lane lines ended at a limit line askew'] += 1
             marks[mi] = (kd, w, P_)
+    yi = [i for i, m_ in enumerate(marks) if m_[0] in (YEL, YEL_LONG, YEL_DASH) and m_[1] < 25 and len(m_[2]) >= 2]; yl = [LineString(marks[i][2]) for i in yi]; yt = shapely.STRtree(yl) if yl else None; twice = set()   # (w46: a piece of a yellow line that lies all its length on another one — two ways' left edges, the one running on over the other's: drawn once)
+    for i, g in enumerate(yl):
+        if g.length < 12.0 and any(j != i and j not in twice and marks[yi[j]][0] == marks[yi[i]][0] and yl[j].length >= g.length and yl[j].buffer(0.07).covers(g) for j in yt.query(g, predicate='dwithin', distance=0.07)): twice.add(i)
+    if twice: gone_ = {yi[i] for i in twice}; marks[:] = [m_ for i, m_ in enumerate(marks) if i not in gone_]; audit['yellow lines drawn twice, one of the two left out'] += len(gone_)
     for _ in range(3):                                                              # (w45) two yellow lines that cross within a few metres of an end of one of them — a double line's two, each read by itself, run together before a limit line —: that end is taken off, a hand short of the other
         yi = [i for i, m_ in enumerate(marks) if m_[0] in (YEL, YEL_LONG, YEL_DASH) and m_[1] < 25 and len(m_[2]) >= 2]; yl = [LineString(marks[i][2]) for i in yi]; yt = shapely.STRtree(yl) if yl else None; done = 0; touched = set()
         for i, g in enumerate(yl):

@@ -533,7 +533,7 @@ def plan(roads):
                     if den <= 1e-6: continue
                     t = ((x - ax) * u[0] + (z - az) * u[1]) / den; o = (ax + ex * t - x) * -u[1] + (az + ez * t - z) * u[0]
                     if -1e-6 <= t <= 1 + 1e-6 and abs(o) < 9.0 and (best is None or abs(o) < abs(best)): best = o
-                off.append(best)
+                off.append(None if best is None else best - shift_at(r, d))        # (w46: less what it is moved by already: a branch laid over the lanes it joins was moved twice — the ramp into the connector from I-105 to I-405 south came to its end 3.6 m to the right of its lane, its edge drawn in to nothing and out again)
             seen = [i for i, o in enumerate(off) if o is not None]
             if not seen: continue
             for i, o in enumerate(off):

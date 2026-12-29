@@ -160,7 +160,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       }
       out.feel = feel; out.events = R.ctl.length + R.turns.length; out.ahead = ahead.n;
       if (G) { gar.arrives = arrives; for (let k = 0; k < 200; k++) W.step(0.05); gar.armEnd = Math.max(...G.arms()); gar.gates = st.gates; gar.yEnd = st.y; gar.head = st.heading; gar.gate = !!gate; out.gar = gar; }
-      out.tiles = W.tiles(); out.end = [st.x, st.z]; return out;
+      out.tiles = W.tiles(); out.end = [st.x, st.z]; if (!out.arrived) { const n = v => +(+v).toFixed(1), L = W.lead(), T = W.traffic(), c = L && T.cars.find(q => q.id === L.id); out.stuck = `at ${n(st.s)} m (${n(st.x)}, ${n(st.z)}), ${st.waiting || 'nothing said'}, room ${n(st.room)}; before it ${c ? `#${c.id} ${n(L.g)} m, stood ${n(c.stood)} s, ${c.why} ${c.no || ''}, head ${c.root ? `#${c.root.id} ${c.root.why} ${c.root.no || ''}` : 'itself'}` : 'nobody'}`; } return out;
     }, [r.id, FEEL.sideJerkAbove, FEEL.red.line, str.on]);
     // the same drive on an empty road (its cars taken off, and put on again after): the old sum, as it always was
     const alone = await page.evaluate(async id => {
@@ -169,7 +169,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       for (let k = 0; k < 60000 && !out.arrived; k++) { W.step(0.05); const s = st.acc > 0.3 ? 1 : st.acc < -0.3 ? -1 : 0; if (s && s !== side) { if (side) out.pedal++; side = s; } out.jerk = Math.max(out.jerk, Math.abs(st.acc - a) / 0.05); a = st.acc; out.cars = Math.max(out.cars, T.cars.length); out.arrived = st.phase === 'arrived'; if (k % 2000 === 1999) await new Promise(f => setTimeout(f, 0)); }
       T.step = step; return out; }, r.id);
     const stops = Object.entries(run.stopsMin);
-    ok(`${r.id}: the car arrives by itself`, run.arrived, `${Math.round(run.t)} s for ${Math.round(r.length)} m, at most ${(run.top * 2.237).toFixed(0)} mph; waited at ${run.waitsRed} red light(s)`);
+    ok(`${r.id}: the car arrives by itself`, run.arrived, `${Math.round(run.t)} s for ${Math.round(r.length)} m, at most ${(run.top * 2.237).toFixed(0)} mph; waited at ${run.waitsRed} red light(s)${run.stuck ? ' — it stands ' + run.stuck : ''}`);
     ok(`${r.id}: never faster than the street allows`, run.over < FEEL.over, `over by at most ${run.over.toFixed(2)} m/s`);
     ok(`${r.id}: no leaning in the bends`, run.lean < FEEL.lean, `${run.lean.toFixed(2)} m/s² sideways at most`);
     const f = run.feel;

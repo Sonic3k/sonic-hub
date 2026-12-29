@@ -491,7 +491,11 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
     off_area = 0.0; tris = 0; off_tris = 0; steep = 0; off_at, steep_at = [], []   # (xsec5: where — index.json, by 20 m)
     for col, g, href in paint:
         ds = [D.deck[k] for k in D.dtree.query(g, predicate='intersects')]
-        ds = [q for q in ds if abs(q[1].h_at(q[2], *q[0].centroid.coords[0]) - href) < 2.5]      # (each deck at its own place: not one far below or above)
+        c_ = {id(q): q[0].centroid.coords[0] for q in ds}; far_ = [q for q in ds if abs(q[1].h_at(q[2], *c_[id(q)]) - href) >= 2.5]; ds = [q for q in ds if abs(q[1].h_at(q[2], *c_[id(q)]) - href) < 2.5]      # (each deck at its own place: not one far below or above)
+        while ds and far_:                                                          # (w46: … but the same deck further on: a line eighty metres long on a ramp of seven in a hundred lies six metres deeper at its other end — it was cut off where that came to 2.5 m, its last piece drawn up to the height it began at)
+            on = [q for q in far_ if any(q[0].distance(d[0]) < 0.3 and abs(q[1].h_at(q[2], *c_[id(q)]) - d[1].h_at(d[2], *c_[id(q)])) < 0.9 for d in ds)]
+            if not on: break
+            ds += on; o_ = {id(q) for q in on}; far_ = [q for q in far_ if id(q) not in o_]
         if not ds: off_area += g.area; off_at.append((g.centroid.x, g.centroid.y, g.area)); continue
         for a in [q for q in ds if getattr(q[1], 'apron', False)]:                      # (w41: on a gore each stroke is cut to the two faces of every cell of it, and lies on them: in one piece over a cell that twists it went under)
             (p0, p1), (p2, p3) = a[1].rows[a[2]], a[1].rows[a[2] + 1]
@@ -510,8 +514,8 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
         for tr_ in tri(gi):
             hs = []
             for x, z in tr_:
-                h = D.surface(x, z, near=href)
-                hs.append(href if h is None or abs(h - href) > 2.5 else h)
+                pt_ = SPoint(x, z); q_ = min(ds, key=lambda q: q[0].distance(pt_)); n_ = q_[1].h_at(q_[2], x, z); h = D.surface(x, z, near=n_); h = n_ if h is None or abs(h - n_) > 0.8 else h
+                hs.append(max([h] + [v for v in (q[1].h_at(q[2], x, z) for q in ds if q[0].distance(pt_) < 0.02) if abs(v - h) < 0.12]))   # (w46: where two decks overlap, the upper one's: the two halves of a line along their seam lay a centimetre apart, a dark thread down its middle)
             ex = max(math.hypot(tr_[a_][0] - tr_[b_][0], tr_[a_][1] - tr_[b_][1]) for a_, b_ in ((0, 1), (1, 2), (0, 2)))
             if max(hs) - min(hs) > 0.47 * max(ex, 1e-6): steep += 1; steep_at.append((sum(x for x, _ in tr_) / 3, sum(z for _, z in tr_) / 3)); continue                 # (steeper than 25°: it spans two decks at two heights — left out, counted)
             cx = sum(x for x, _ in tr_) / 3; cz = sum(z for _, z in tr_) / 3; ij = (int(math.floor(cx / T)), int(math.floor(cz / T)))

@@ -29,8 +29,8 @@ export function run(W, o) {
   for (let k = 0; k < o.minutes * 60 / dt; k++) {
     t += dt; let him, eye, body = null;
     if (D) {
-      const way = hisWay(R, st); D.update(dt, t, { lead: tr.aheadOf(way, st.v, 2.42, 1.83, st.y) }); if (st.phase === 'arrived') { out.drives++; D.setRoute(R); D.go(); first = true; }
-      const w2 = way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)); him = [{ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, ahead: w2.map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) }]; eye = { x: st.x, z: st.z, dx: Math.cos(st.heading), dz: Math.sin(st.heading), cos: Math.cos(0.85) }; body = { x: st.x, z: st.z, y: st.y, a: st.heading, half: 2.37, wide: 1.73 };
+      const way = hisWay(R, st), lead = tr.aheadOf(way, st.v, 2.42, 1.83, st.y); D.update(dt, t, { lead }); if (st.phase === 'arrived') { out.drives++; D.setRoute(R); D.go(); first = true; }
+      const w2 = way.filter(p => p[3] > 2 && p[3] < Math.min(st.v * 5 + 6, (st.room ?? 1e9) + 1)); him = [{ x: st.x, z: st.z, y: st.y, a: st.heading, v: st.v, half: 2.42, wide: 1.83, drives: st.phase === 'driving' && !st.waiting, behind: lead ? lead.id : 0, ahead: w2.map(p => [p[0], p[1], Math.max(0, p[3] - 2.42) / Math.max(1.5, st.v)]) }]; eye = { x: st.x, z: st.z, dx: Math.cos(st.heading), dz: Math.sin(st.heading), cos: Math.cos(0.85) }; body = { x: st.x, z: st.z, y: st.y, a: st.heading, half: 2.37, wide: 1.73 };
       { const p = st.acc > 0.3 ? 1 : st.acc < -0.3 ? -1 : 0; if (p && p !== out.side_) { if (out.side_) out.pedal++; out.side_ = p; } out.hisBrake = Math.max(out.hisBrake, -st.acc); }
       stood = st.v < 0.05 && !st.waiting ? stood + dt : 0; if (stood > 0) out.held += dt; if (stood > out.worstHeld) { out.worstHeld = stood; out.heldAt = [Math.round(st.s), +st.x.toFixed(1), +st.z.toFixed(1)]; }
     } else { const [x, z] = o.at, a = k * dt * 0.1; him = [{ x, z, y: 0.12, a: 0, v: 0, half: 0.3, wide: 0.6, foot: true, ahead: [] }]; body = { x, z, y: 0.12, a: 0, half: 0.2, wide: 0.4 }; eye = { x, z, dx: Math.cos(a), dz: Math.sin(a), cos: Math.cos(0.85) }; if (o.car) { const p = o.car; him.push({ x: p.x, z: p.z, y: 0, a: p.a, v: 0, half: 2.42, wide: 1.83, parked: true, ahead: [] }); body = { x: p.x, z: p.z, y: 0, a: p.a, half: 2.37, wide: 1.73 }; } }   // (o.car: his own car stands parked there, he beside it: what goes into it is what the measure counts)
@@ -39,6 +39,22 @@ export function run(W, o) {
     M.look(tr, dt, t, him, body, seen); near += tr.cars.filter(c => Math.hypot(c.x - eye.x, c.z - eye.z) < 150).length; if (o.each) o.each(tr, t, him, st); first = false;
   }
   return { ...M.sum(), ...out, held: Math.round(out.held), near: +(near / (o.minutes * 60 / dt)).toFixed(1), stepMs: +(ms / n).toFixed(3), stepMsMax: +msMax.toFixed(1), s: Math.round((performance.now() - t0) / 1000), stats: tr.stats() };
+}
+
+/** (w46) a knot made on purpose in his way: two cars laid across one another where two ways of a crossing cross on his path, 25 to 60 m before him, so that neither can go and he sees both → { at: his metres then (null: none could be made), longest: the longest he stood,
+    by: the seconds until he was 120 m on (null: never, in `most` seconds) } */
+export function knot(W, id, { seed = 1, hour = 'sang', from = 300, most = 300 } = {}) {
+  const R = W.route(id), p = {}, out = { at: null, longest: 0, by: null }, over = {}; let t0 = 0, stood = 0;
+  const lay = (c, w, s) => { Object.assign(c, { way: [w.from, w, w.to], k: 1, s, v: 0, acc: 0, go: null, gate: null, give: null }); c.lets.clear(); };
+  const make = (tr, t, st) => {
+    const way = hisWay(R, st).filter(q => q[3] > 25 && q[3] < 60), seen = new Set(); if (!way.length) return;
+    for (const c of tr.cars) for (const w of c.way) { if (w.lane || seen.has(w)) continue; seen.add(w);
+      for (const m of tr.laps(w)) { const a = (m.a0 + m.a1) / 2, b = (m.b0 + m.b1) / 2; if (m.same || m.way.lane || a < 2 || b < 2 || a > w.len - 2 || b > m.way.len - 2) continue; tr.at(w, a, p); if (!way.some(q => Math.hypot(q[0] - p.x, q[1] - p.z) < 0.8)) continue;
+        const far = tr.cars.slice().sort((x, y) => Math.hypot(y.x - st.x, y.z - st.z) - Math.hypot(x.x - st.x, x.z - st.z)); lay(far[0], w, a); lay(far[1], m.way, b); out.at = Math.round(st.s); t0 = t; return; } } };
+  try { run(W, { route: id, minutes: 60, seed, hour, each: (tr, t, him, st) => {
+    if (out.at === null) { if (st.s > from && st.v > 6) make(tr, t, st); return; }
+    stood = st.v < 0.05 && !st.waiting ? stood + 0.05 : 0; out.longest = Math.max(out.longest, stood); if (st.s > out.at + 120) { out.by = Math.round(t - t0); throw over; } if (t - t0 > most) throw over; } }); } catch (e) { if (e !== over) throw e; }
+  out.longest = Math.round(out.longest); return out;
 }
 
 /** every lane and every curve between two, a car's width of it, against what the tiles draw: { lanes, km, joins, walk, median, building, parked, against } — the last five lists of [x, z, …] */
