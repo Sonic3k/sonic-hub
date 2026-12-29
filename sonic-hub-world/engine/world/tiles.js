@@ -172,7 +172,7 @@ function palmGeo() {
   return mergeGeos(parts);
 }
 /** the lamps' light: warm where nothing says otherwise; white or orange where it was seen so (tilework.js `tints`): the lamp itself, its glare, the light under it, itself in a wet road */
-const HUES = [['#ffd9a0', '#ffdca8', [1, 1, 1], [0.62, 0.42, 0.2]], ['#f4f7ff', '#eef3ff', [1, 1.28, 2.1], [0.56, 0.58, 0.6]], ['#ffae58', '#ffab52', [1.1, 0.8, 0.42], [0.7, 0.36, 0.08]], ['#f4f7ff', '#eef3ff', [1, 1.28, 2.1], [0.05, 0.052, 0.055]]].map(([lamp, glare, pool, wet]) => ({ lamp: new THREE.Color(lamp), glare: new THREE.Color(glare), pool: new THREE.Color(...pool), wet }));   // (3: white, turned from the street: a playing field's)
+const HUES = [['#ffd9a0', '#ffdca8', [1, 1, 1], [0.62, 0.42, 0.2]], ['#f4f7ff', '#eef3ff', [0.78, 1.28, 3.2], [0.56, 0.58, 0.6]], ['#ffae58', '#ffab52', [1.1, 0.8, 0.42], [0.7, 0.36, 0.08]], ['#f4f7ff', '#eef3ff', [0.78, 1.28, 3.2], [0.05, 0.052, 0.055]]].map(([lamp, glare, pool, wet]) => ({ lamp: new THREE.Color(lamp), glare: new THREE.Color(glare), pool: new THREE.Color(...pool), wet }));   // (3: white, turned from the street: a playing field's)
 /** the light under a street lamp: most below it, gone at the edge, a little uneven */
 function poolTexture() {
   const n = 128, d = new Uint8Array(4 * n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.hypot(x - n / 2 + 0.5, y - n / 2 + 0.5) / (n / 2), v = r >= 1 ? 0 : (1 / (1 + 7 * r * r) ** 1.5) * (1 - r ** 4) ** 2, i = 4 * (y * n + x); d[i] = d[i + 1] = d[i + 2] = 255 * v; d[i + 3] = 255; }
