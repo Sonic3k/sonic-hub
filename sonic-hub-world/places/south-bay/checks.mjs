@@ -1132,6 +1132,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       `${Y.map(k => `${k.slice(25)}: ${A[k]}`).join(' · ')}; in the tiles ${crossed.size} X of two yellow lines${crossed.size ? ' at ' + [...crossed].slice(0, 8).join(' ') : ''} (of ${segs.length} pieces of yellow line)`);
   }
   const { makeBuilder } = await import('../../engine/world/tilework.js'), build = makeBuilder();
+  { const { flicker } = await import('../../tools/flicker.mjs'), { count, spots } = flicker(dir, build.build), low = Object.entries(count).filter(([k]) => k.startsWith('road+road at')), sum = low.reduce((s, [, v]) => s + v, 0);
+    ok('no two pieces of paving on the ground lie open over one another at one height in two tones (they would flicker): streets, crossings, service ways and car parks over the whole map', sum <= 20, `${sum} m²${sum > 20 ? ': ' + spots.filter(q => q[1].startsWith('road+road at')).slice(0, 6).map(q => q.join(' ')).join(' · ') : ''}`); }
   // (where a walk's width is known: Continental's flag of 5 ft in his photographs of 2015, Sepulveda's 3 m and Mariposa's 6 ft in Street View, Nash's west walk under the Green Line in IMG_1787)
   const WALKS = [{ name: 'Continental', at: [331, 89], r: 40, want: 1.5 }, { name: 'Sepulveda by the shops', at: [-100, 20], r: 40, want: 3.0 }, { name: 'Mariposa by the hotel', at: [40, -79], r: 40, want: 1.8 },
     { name: "Nash's west walk under the Green Line", at: [700, 200], r: 60, want: 2.5, side: x => x < 700 }, { name: "Nash's east walk there", at: [700, 200], r: 60, want: 1.8, side: x => x > 700 }].map(q => ({ ...q, w: [] }));
@@ -1145,10 +1147,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   let faces = 0, wrong = 0; const ends = new Map(), corners = [], parked = new Map(), key = (x, z) => Math.round(x * 20) + ':' + Math.round(z * 20);
   for (const f of fs.readdirSync(new URL('tiles/', dir))) {
     const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir))), o = build.build(t).tile;
-    // every face of the streets turns the way its normal says (one that does not is not drawn: a hole). The lots' own ways (y −0.035) are not the streets'.
+    // every face of the streets turns the way its normal says (one that does not is not drawn: a hole). The lots' own ways (y −0.0375 and less) are not the streets'.
     for (const g of [o.road, o.marks, o.conc, o.plain]) for (let i = 0; g && i < g.n; i += 3) {
       const P = k => [g.pos[3 * (i + k)], g.pos[3 * (i + k) + 1], g.pos[3 * (i + k) + 2]], a = P(0), b = P(1), c = P(2), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); if (l < 1e-4 || Math.abs(a[1] + 0.035) < 1e-3) continue;
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n); if (l < 1e-4 || (a[1] < -0.0365 && a[1] > -0.0495)) continue;
       faces++; if ((n[0] * g.nor[3 * i] + n[1] * g.nor[3 * i + 1] + n[2] * g.nor[3 * i + 2]) / l / 127 < 0.3) wrong++;
     }
     // the kerbs round home: how far each lies from the street's middle where it is measured

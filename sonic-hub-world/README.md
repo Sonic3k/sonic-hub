@@ -387,6 +387,9 @@ load, and what a frame may cost is checked.
   `TONE`). The tone is set so that a street stands to the concrete beside it on the screen as it does in his pictures and from the air, about a half (it had been a sixteenth). The same file draws the stones, the cracks and the patches by the world's
   metres, and what the traffic leaves on a lane (`worn`, along the lanes the other cars drive). After dark a street lamp is a bright point as far as the squares go and throws its light on the ground under it (`tiles.js` `refreshLit`: two draw
   calls for all the squares together).
+- **What lies on what.** Two pieces of paving at one height and in two tones fight for every point of the picture: it flickers. So a street's strips lie a little under the crossings' own paving and service ways under both
+  (`tilework.js` `Y`), crossings that lie over one another have one tone, and of two strips, two service ways or two car parks that lie open over one another one goes a level (3.5 mm) lower (`data/levels.py`, the last thing done to the
+  tiles: `tn.lk`, `lr`, `la`). `tools/flicker.mjs` finds such places on the triangles the page draws, a point a square metre; `checks.mjs` holds the ground's paving to none.
 - **Between two roadways** (`cover.py`) a strip under 6.5 m wide, away from any house, is planted earth: what the aerial picture shows dark there is the shade of its shrubs, not asphalt.
 - **Hedges and ivy walls are leaves** (`tilework.js` `leafy`, the mesh `green`, in the plants' own material): one body a run long under sprays. A shrub (`plants.js` `shrub`) is a mound with a body inside; `canopy.py` moves it, or makes it smaller, until it stands
   clear of the walks and the garden walls.
