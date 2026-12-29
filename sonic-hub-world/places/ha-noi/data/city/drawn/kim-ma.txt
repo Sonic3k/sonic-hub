@@ -765,8 +765,8 @@ lay road 1091.88:-9.95:-5.8 1092.05:-9.95:-5.8
 lay road 1111.25:-7.7:-5.8 1111.6:-6.85:-5.8 1113.3:-6.15:-5.8 1115.5:-5.95:-5.8
 lay road 1111.25:-9.95:-7.7 1111.6:-9.95:-8.6 1113.3:-9.95:-9.4 1115.5:-9.95:-9.65
 lay road 1378.2:7.8:10 1399.2:8.2:10.5
-lay tanset 850:-10:-6.4 970:-10:-6.4 985:-9.85:-6.05 1083:-9.8:-6 1088:-8.4:-6 1092:-7.2:-6.2
-lay tanset 1111.3:-9.5:-6.5 1120:-9.7:-6.2 1126:-10.1:-5.9 1160:-9.9:-5.9 1165:-9.95:-5.9
+lay tanset 850:-10:-6.4 970:-10:-6.4 985:-9.85:-6.05 1083:-9.8:-6 1084.5:-9.5:-6 1088:-8.63:-6 1090.3:-8.13:-6 1091.75:-7.46:-6.65 1091.9:-7.4:-7.3
+lay tanset 1111.27:-7.75:-7.65 1111.6:-8.6:-6.85 1113.3:-9.4:-6.15 1115.5:-9.65:-5.95 1120:-9.7:-6 1126:-10.1:-5.9 1160:-9.9:-5.9 1165:-9.95:-5.9
 lay green 1165:-9.95:-5.9 1180:-10.08:-5.99
 lay -2014 slabs 1233.3:-8.9:-6.65 1236.5:-8.9:-6.65
 lay green 1214:-9.1:-6.5 1222:-9:-6.6 1262:-8.9:-6.7 1290:-8.9:-6.9 1302:-8.8:-6.4 1305.6:-8.4:-6.3 1309:-8.4:-6.4 1314.8:-8.7:-6.5 1317:-8.5:-6.6 1321.7:-7.7:-6 1325.5:-5.6:-4.2 1328.9:-3.6:-2 1333.3:-.8:.9 1336.4:.5:3.2 1339.6:2.3:5.2 1343.9:4.6:7.3 1350:6.7:8.9 1354.5:7.1:9 1362.6:7.15:9.3 1370.8:7.3:9.7 1376.5:7.8:9.8 1378.2:8.4:9.3
@@ -1492,7 +1492,7 @@ tree 1046.4 phuong 7.6 @27
 tree 1053.6 muong 7 @27.8
 tree 1062.4 phuong 8.6 @27.2
 tree 1070.6 muong 6.6 @27.6
-tree 1086 bang 12.6 @21.6 lime=-2015 nopit=-2014 -2016
+tree 1086 bang 13.6 @21.6 lime=-2015 nopit=-2014 -2016
 tree 1088 sau 7.5 @21 2017-
 tree 1122.4 bang 8 @21
 tree 1132.7 bang-lang 5.5 @21
@@ -1611,7 +1611,8 @@ wall 1189.8-1192.7 w_wall #bcae94 @30.4-34 h=2.9 stay
 1157.5-1169.5 0/9.8 #b3b2ab i_door+i_door+i_door    -           t_flat   @41-60 around
 1169.5-1184  2/11.6 #b3b2ab u_bare                  u_bare      t_flat   @38.5-58 around
 # alley 1186-1212.9 mouth of Pho Van Bao: the grey wall bends round into it at 1186-1192, roadway 1196-1205; from ~1212 on the school on its other corner
-wall 1212.9-1224.8 w_iron #a9adb0 @30.2 h=1.8 2016-
+wall 1212.9-1218.6 w_iron #a4523c @30.2 h=1.8 2016-
+wall 1218.6-1224.8 w_iron #b8862f @30.2 h=1.8 2016-
 # (grey bars on a red brick plinth of 0.4 m, painted pillars: pink 1219.7, blue 1216.3, yellow 1214.5, blue 1212.9)
 gate 1226-1230.6 w_gate #2b5ba6 @30 2016-
 # (a tea stall under a big tree before a brick wall, low blue and red stools)
@@ -2092,9 +2093,9 @@ wall 1818.3-1883.4 w_hedge #456538 h=1.6             # two posters 2.5 m wide, 4
 # 4/2017, seen from the crossing: from here west there are no houses on this side but the lake: pavement 7 m wide, kerb at +10.4, two loose rows of big trees at +11.6 to +12.8, clipped shrubs, then at +17.8 a balustrade
 # of pinkish concrete balusters between square piers, 1 m high, and behind it the water with a stone bridge and swan boats; a glass bus shelter at about 1930 right 13, a big sign on two posts at 1912.9 right 19.3.
 # The trees go on in the same way as far as one can see (2000 at least), one every 5 to 9 m, 11 to 13 m high. In 10/2018 over the hoarding: water, and the trees of the far shore, from 1945 to 2130; grass and trees of the park from 2235 to 2345.
-wall 1909-1935 w_iron #b49a85 h=1 -2017
-wall 1935-2135 w_iron #b49a85 h=1 -2017     # guess: the balustrade by the water goes on (water seen over the hoarding in 10/2018 from 1945 to 2130)
-wall 2135-2352 w_iron #7d8579 h=1.8 -2017   # guess: a railing before the park's grass and trees (seen over the hoarding from 2235 to 2345)
+wall 1909-1935 w_iron #b49a85 h=1
+wall 1935-2135 w_iron #b49a85 h=1     # guess: the balustrade by the water goes on (water seen over the hoarding in 10/2018 from 1945 to 2130)
+wall 2135-2352 w_iron #7d8579 h=1.8   # guess: a railing before the park's grass and trees (seen over the hoarding from 2235 to 2345)
 wall 2352-2389.4 w_old #a59c8c h=2.3                 # the temple's wall: grey plaster, stained, a pier every 3 m, under its top little openings with red-brown glazed tiles
 2389.4-2400.6 0/5    #8a5a46 m_gate+m_gate+m_gate   -           t_temple @26.3-28 around    # the temple's gate, set back 5 m: tall inscribed pillars, dark red doors, small tiled roofs; two flagpoles before it
 wall 2400.6-2425.2 w_old #a59c8c h=2.3

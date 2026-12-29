@@ -126,6 +126,7 @@ export async function street(C, base) {
       uvec4 t = texelAt((iB.x & 0xffffffu) + uint(corner)); vec3 p = (vec3(float(t.x & 0xffffu), float(t.x >> 16), float(t.y & 0xffffu)) - 32768.0) / 1000.0; vec2 o = vec2(float(int(t.y << 8) >> 24), float(int(t.y) >> 24)) / 127.0; vec3 n = vec3(o.x, 1.0 - abs(o.x) - abs(o.y), o.y); if (n.y < 0.0) n.xz = (1.0 - abs(o.yx)) * vec2(o.x < 0.0 ? -1.0 : 1.0, o.y < 0.0 ? -1.0 : 1.0);
       vWhat = int(t.w & 15u); vec4 c = four(t.z); vC = c.rgb * c.rgb; vShare = c.a * c.a; vL = four(iB.y); vShop = float(iB.x >> 24) / 255.0; vUv = vec2(float((t.w >> 8) & 4095u) / 4095.0, float(t.w >> 20) / ${(SH * 4 - 1).toFixed(1)}); vOn = 1.0;
       if (vWhat > 13) vWhat = uCold < 0.5 ? 3 : vWhat == 15 ? 1 : 2;                                                                                                          // (bare forearms and shins: sleeves.py)
+      if (vWhat == 12 && ((t.w >> 4) & 15u) == 7u) vWhat = 15;                                                                                                                       // (a picture that takes its shape's own paint: st_kit.py, TINTED)
       if (vWhat > 0 && vWhat < 6) { vC = paintAt(vWhat == 1 ? iB.z & 255u : vWhat == 2 ? (iB.z >> 8) & 255u : vWhat == 5 ? (iB.z >> 16) & 255u : vWhat == 3 ? ${hue.skin}u + ((iB.z >> 24) & 15u) : ${hue.hair}u + (iB.z >> 28)); if (vWhat < 3 && (iB.w & 256u) != 0u) { vWhat = 14; vUv = vec2(p.x + p.z, p.y) * 3.3; } else vWhat = 0; }
       else if (vWhat > 6 && vWhat < 12) { float left; int s = phase(iB.z, uTime, left); vOn = float(vWhat == 7 || vWhat == 11 ? s == 0 : vWhat == 8 ? s == 1 : vWhat == 9 ? s == 2 : s != 0); vC = vWhat == 7 || vWhat == 10 ? RED : vWhat == 8 ? YELLOW : GREEN; }
       #ifdef WALK
@@ -150,7 +151,7 @@ export async function street(C, base) {
       #ifdef CUT
       vec4 t = texture(tSheet, vUv); if (t.a < 0.45) discard; c *= t.rgb;
       #else
-      if (vWhat == 12) c = texture(tSheet, vUv).rgb; else if (vWhat == 14) { vec4 q = ${cell('print')}; c *= textureGrad(tSheet, q.xy + fract(vUv) * q.zw, dFdx(vUv) * q.zw, dFdy(vUv) * q.zw).rgb; }
+      if (vWhat == 12) c = texture(tSheet, vUv).rgb; else if (vWhat == 15) c *= texture(tSheet, vUv).rgb; else if (vWhat == 14) { vec4 q = ${cell('print')}; c *= textureGrad(tSheet, q.xy + fract(vUv) * q.zw, dFdx(vUv) * q.zw, dFdy(vUv) * q.zw).rgb; }
       else if (vWhat == 6) e = vec3(1.0, 0.80, 0.50) * uGlow * 5.0; else if (vWhat > 6 && vWhat < 12) { e = c * vOn * uBeam; c = c * 0.05 + 0.01; }
       #endif
       gl_FragColor = vec4(c * lit(vL, vShop, n) * vShare + e, 1.0); ${END}

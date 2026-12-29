@@ -222,14 +222,15 @@ def bed(k, q):
     o = nrm(np.gradient(S, axis=0)[:, ::-1] * [-1, 1]); N = nrm(np.broadcast_to(np.stack([0 * o[:, 0], o[:, 1] + .35, o[:, 0]], 1), (len(X), m, 3))); uv = np.array([[(.5 + x * .48, .04 + .92 * c / (m - 1)) for c in range(m)] for x in X]); k.add(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), [t for i in range(len(X) - 1) for c in range(m - 1) for z in [i * m + c] for t in ((z + m, z, z + 1), (z + m, z + 1, z + m + 1))], 'pic:leafr#e6b4ae')
     [k.add(np.c_[np.full(m, x), S[:, 1], S[:, 0]], np.tile((x, 0, 0), (m, 1)), np.c_[S[:, 0] + .5, S[:, 1] * 2].clip(.02, .98), [(0, c, c + 1) for c in range(1, m - 1)], 'pic:leafr#e6b4ae', flip=x < 0) for x in (-1, 1)]
     if q: n = 64; z = g.uniform(-.50, .50, n); y = np.interp(abs(z), [0, .16, .43, .54], [.38, .37, .31, .18]); plants.cards(k, np.stack([g.uniform(-1, 1, n), y + g.uniform(-.02, .05, n), z], 1), np.stack([g.normal(0, .35, n), np.ones(n), z * 1.6], 1), .17, 'fine', g, '#ff8f84')
+TINTED = {'hedgey'}                                                                  # (shapes whose pictures wear their paint; all others show a picture as it is)
 @shape('hedgey', 18, 240)
 def hedgey(k, q):
     """two metres of the hedge of yellow leaves between Kim Mã's roadways at Vạn Bảo, clipped square, knee-high and a stride wide (11/10/2014)"""
     g = np.random.default_rng(71); S = np.array([(-.46, 0), (-.49, .20), (-.46, .37), (-.34, .45), (0, .465), (.34, .45), (.46, .37), (.49, .20), (.46, 0)] if q else [(-.46, 0), (-.46, .42), (.46, .42), (.46, 0)]); X = np.linspace(-1, 1, 9 if q else 3); m = len(S); W_ = g.normal(0, .020, (len(X), m)) if q else np.zeros((len(X), m)); W_[-1] = W_[0]
     P = np.array([[(x, max(0., S[c, 1] * (1 + 1.2 * W_[i, c])), S[c, 0] * (1 + .5 * W_[i, c])) for c in range(m)] for i, x in enumerate(X)]); P[:, 0, 1] = P[:, -1, 1] = 0.; o = nrm(np.gradient(S, axis=0)[:, ::-1] * [-1, 1]); N = nrm(np.broadcast_to(np.stack([0 * o[:, 0], o[:, 1] + .2, o[:, 0]], 1), (len(X), m, 3))); uv = np.array([[(.5 + x * .48, .04 + .92 * c / (m - 1)) for c in range(m)] for x in X])
-    k.add(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), [t for i in range(len(X) - 1) for c in range(m - 1) for z in [i * m + c] for t in ((z + m, z, z + 1), (z + m, z + 1, z + m + 1))], 'pic:leafy#c4c58e')
-    [k.add(np.c_[np.full(m, x), S[:, 1], S[:, 0]], np.tile((x, 0, 0), (m, 1)), np.c_[S[:, 0] + .5, S[:, 1] * 2].clip(.02, .98), [(0, c, c + 1) for c in range(1, m - 1)], 'pic:leafy#c4c58e', flip=x < 0) for x in (-1, 1)]
-    if q: n = 58; z = g.uniform(-.46, .46, n); plants.cards(k, np.stack([g.uniform(-1, 1, n), np.interp(abs(z), [0, .34, .48], [.465, .45, .34]) + g.uniform(-.03, .03, n), z], 1), np.stack([g.normal(0, .35, n), np.ones(n), z * 1.2], 1), .15, 'fine', g, '#cfc85e')
+    k.add(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), [t for i in range(len(X) - 1) for c in range(m - 1) for z in [i * m + c] for t in ((z + m, z, z + 1), (z + m, z + 1, z + m + 1))], 'pic:leafy#c9b98f')
+    [k.add(np.c_[np.full(m, x), S[:, 1], S[:, 0]], np.tile((x, 0, 0), (m, 1)), np.c_[S[:, 0] + .5, S[:, 1] * 2].clip(.02, .98), [(0, c, c + 1) for c in range(1, m - 1)], 'pic:leafy#c9b98f', flip=x < 0) for x in (-1, 1)]
+    if q: n = 58; z = g.uniform(-.46, .46, n); plants.cards(k, np.stack([g.uniform(-1, 1, n), np.interp(abs(z), [0, .34, .48], [.465, .45, .34]) + g.uniform(-.03, .03, n), z], 1), np.stack([g.normal(0, .35, n), np.ones(n), z * 1.2], 1), .15, 'fine', g, '#a39e3c')
 @shape('bedg', 18, 170)
 def bedg(k, q):
     """the same bed's rows of green between the red ones, red flowers standing over them (his picture of 8/2010)"""
@@ -618,7 +619,7 @@ def bake(name, q):
     T = m['T'][:n]; mt = m['M'][:n]; tg = m['tag'][:n]; vs, inv = np.unique(T.ravel(), return_inverse=True); T = inv.reshape(-1, 3); mv = np.zeros(len(m['P']), int); mv[m['T'][:n].ravel()] = np.repeat(mt, 3); mv = mv[vs]; tv = np.empty(len(m['P']), object); tv[m['T'][:n].ravel()] = np.repeat(tg, 3); tv = tv[vs]
     nm = [str(x).split('#')[0] for x in m['mats']]; P, N, U = m['P'][vs], m['N'][vs], m['U'][vs]; alb = np.array([lin(M[str(x)].get('color', '#ffffff')) if x not in OPEN and x not in BURN and not str(x).startswith('pic:') else np.ones(3) for x in m['mats']])[mv]; met = np.array([.72 if M[str(x)].get('metal', 0) > .5 else 1. for x in m['mats']])[mv]; C = np.clip(alb * m['K'][vs] * met[:, None], 0, 1); S = np.clip((V[vs] @ [.3, .59, .11]) / np.maximum(bare(N), .05), 0, 1)
     if name.startswith(('shrub', 'bed')): S = np.maximum(S, np.clip(.42 + .5 * N[:, 1], 0, 1)) if not q else np.maximum(S, .30)                    # (bushes that stand into each other: a corner that lies inside its neighbour would be black)
-    kind = np.array([OPEN.get(x, BURN.get(x, PIC if x.startswith('pic:') else LEAF if x == 'leaves' else 0)) for x in nm])[mv]; kind = kind | np.array([LIMB.get(t, 0) for t in tv]) << 4; uv = np.zeros((len(vs), 2)); W, H = st_pics.W, st_pics.H
+    kind = np.array([OPEN.get(x, BURN.get(x, PIC if x.startswith('pic:') else LEAF if x == 'leaves' else 0)) for x in nm])[mv]; kind = kind | np.array([LIMB.get(t, 0) for t in tv]) << 4; kind = np.where((kind == PIC) & (name in TINTED), kind | 7 << 4, kind); uv = np.zeros((len(vs), 2)); W, H = st_pics.W, st_pics.H
     for i, x in enumerate(nm):
         on = mv == i
         if x.startswith('pic:') and on.any(): a, b, w, h = st_pics.CELL[x[4:]]; u = np.clip(U[on], 0, 1); uv[on] = np.stack([(a + .75 + u[:, 0] * (w - 1.5)) / W, (b + h - .75 - u[:, 1] * (h - 1.5)) / H], 1)
