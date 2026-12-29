@@ -817,6 +817,8 @@ lay green 1077.5:27:27.8 1091.5:27:27.8
 lay green 1105.5:26.9:29.3 1115.2:26.9:29.2
 lay green 1130:27.1:29.2 1136.4:27:29.3
 # pavements (4/2017): as east of here; west of Vạn Bảo the strip under the lawn is of grey blocks with a wavy edge
+# (the corner itself, up to the wall that cuts it off: walk, as high as the rest)
+area walk 1183:27.4 1187.1:28.7 1192.8:38.6 1197:38.6 1197:29 1191:26.5
 lay dark 850:2.5:10.35 1160:2.5:10.35 1191:2.5:9.5 1196.6:2.5:9.8
 lay dark 1211.2:2.5:9.4 1294:2.5:10.1
 lay moons 850:10.35:17 1160:10.35:17 1191:9.5:16 1196.6:9.8:16
@@ -905,7 +907,7 @@ mouth right 1095-1100.4 deep=5.4 r=2.2
 mouth right 1118.4-1124 deep=60 r=2.2
 mouth right 1136.2-1139 deep=5.3 r=.8
 mouth right 1143-1149.4 1149.2-1154.6 deep=7.2 r=1.2
-mouth right 1178.6-1186.2 1173.8-1179 deep=6.2 r=.8
+mouth right 1178.6-1186.2 1173.8-1179 deep=7.6 r=.8
 mouth right 1226-1230.8 deep=7 r=1.5
 mouth right 1245.5-1249 deep=6.6 r=1
 mouth right 1274.2-1278.5 deep=40 r=1.5
