@@ -1,0 +1,20 @@
+/* What the cars are made of, and what they mirror: the sky of an October afternoon, the trees, the road. */
+import * as THREE from 'three';
+import { canvasTex, rng } from '../../engine/tex.js';
+
+export const NAMES = ['paint', 'chrome', 'frame', 'panel', 'glass', 'rubber', 'dark', 'cloth', 'lining', 'hide', 'dash', 'rim', 'plaid', 'lamp', 'plate', 'paper', 'trim'];
+const wood = (seed, streak, fine) => canvasTex(512, 256, (g, w, h) => { const R = rng(seed); g.fillStyle = '#e6e6e6'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < streak; i++) { const y = R() * h, t = 2 + R() * 14, v = 150 + R() * 105 | 0; g.strokeStyle = `rgba(${v},${v * 0.96 | 0},${v * 0.9 | 0},${0.10 + R() * 0.2})`; g.lineWidth = t; g.beginPath(); g.moveTo(-10, y); g.bezierCurveTo(w * 0.3, y + (R() - 0.5) * 22, w * 0.7, y + (R() - 0.5) * 22, w + 10, y); g.stroke(); }
+  for (let i = 0; i < fine; i++) { const y = R() * h, x = R() * w, l = 12 + R() * 70, v = R() < 0.7 ? 60 : 250; g.strokeStyle = `rgba(${v},${v * 0.8 | 0},${v * 0.7 | 0},${0.08 + R() * 0.22})`; g.lineWidth = 0.6 + R() * 1.1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y + (R() - 0.5) * 3); g.stroke(); } });
+const tartan = () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#2f5f4a'; g.fillRect(0, 0, w, h); const B = [[0, 46, '#1d3a5a'], [60, 10, '#c9c27a'], [96, 30, '#5f8f6a'], [150, 40, '#1d3a5a'], [204, 8, '#c9c27a'], [226, 20, '#7ea97e']]; g.globalAlpha = 0.6; for (const [y, t, c] of B) { g.fillStyle = c; g.fillRect(0, y, w, t); g.fillRect(y, 0, t, h); } g.globalAlpha = 1; });
+/** a small round world to be mirrored in the paint: a blue sky, paler low down, the sun, a belt of trees and houses, the grey road */
+export function around(renderer) {
+  const s = new THREE.Scene(), sky = canvasTex(512, 256, (g, w, h) => { const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, '#2f64ae'); k.addColorStop(0.34, '#6fa0da'); k.addColorStop(0.47, '#cfe0ee'); k.addColorStop(0.5, '#b9b6a8'); k.addColorStop(0.53, '#6b6863'); k.addColorStop(1, '#4d4a47'); g.fillStyle = k; g.fillRect(0, 0, w, h); const R = rng(5); for (let x = 0; x < w; x += 6) { const t = 8 + 16 * R() * (0.4 + abs(Math.sin(x / 41))); g.fillStyle = R() < 0.65 ? `rgb(${30 + R() * 30 | 0},${44 + R() * 30 | 0},${24 + R() * 16 | 0})` : `rgb(${150 + R() * 70 | 0},${140 + R() * 60 | 0},${120 + R() * 50 | 0})`; g.fillRect(x, h * 0.5 - t, 7, t + 2); } }, { repeat: false });
+  const o = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 24), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide })); s.add(o); const sun = new THREE.Mesh(new THREE.SphereGeometry(2.4, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(60, 56, 46) })); sun.position.set(-16, 34, 24); s.add(sun);
+  const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, 0.004); p.dispose(); return t;
+}
+const abs = Math.abs;
+export function skins(env) {
+  const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, envMap: env, side: THREE.DoubleSide, ...o });
+  return { paint: std({ roughness: 0.13, metalness: 0.18, envMapIntensity: 1.15 }), chrome: std({ roughness: 0.07, metalness: 1, envMapIntensity: 1.15 }), frame: std({ map: wood(3, 40, 240), roughness: 0.24, envMapIntensity: 0.9 }), panel: std({ map: wood(9, 70, 700), roughness: 0.22, envMapIntensity: 0.9 }), glass: std({ roughness: 0.03, metalness: 0, transparent: true, opacity: 0.34, depthWrite: false, envMapIntensity: 1.1 }), rubber: std({ roughness: 0.85, envMapIntensity: 0.3 }), dark: std({ roughness: 0.95, envMapIntensity: 0.1 }), cloth: std({ roughness: 0.95, envMapIntensity: 0.25 }), lining: std({ roughness: 1, envMapIntensity: 0.2 }), hide: std({ roughness: 0.45, envMapIntensity: 0.4 }), dash: std({ roughness: 0.3, envMapIntensity: 0.5 }), rim: std({ roughness: 0.35, envMapIntensity: 0.5 }), plaid: std({ map: tartan(), roughness: 1, envMapIntensity: 0.2 }), lamp: std({ roughness: 0.08, metalness: 0.62, envMapIntensity: 1.1 }), plate: std({ roughness: 0.6 }), paper: std({ roughness: 1, envMapIntensity: 0.2 }), trim: std({ roughness: 0.4, envMapIntensity: 0.5 }) };
+}
