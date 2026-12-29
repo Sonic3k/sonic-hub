@@ -74,8 +74,9 @@ async function start(world) {
   if (!index) throw new Error('index.json: not found');
   setYellows(index.yellow);                                                       // (each signal's yellow, timed by the bake)
   // the spots the bake found for the places the atlas gives only a point (level 1): their kerb; he may walk on its piece of walk
-  try { const r = await take(base + 'places.json'); if (r.ok) { const baked = await r.json(); withBaked(baked);
-    for (const [id, b] of Object.entries(baked.places || {})) for (const sp of b.spots || []) if (sp.walk) { const area = walkRects(sp), p = placeOf(id);
+  // (w41: none where the world's own piece of walk lies already: Emerald St, 14/12/2022, is a spot of the house on Anza and a place of its own, the same kerb)
+  try { const r = await take(base + 'places.json'); if (r.ok) { const baked = await r.json(), own = world.sites.filter(s => /^walk-/.test(s.id) && s.walk && s.walk.area).flatMap(s => s.walk.area); withBaked(baked);
+    for (const [id, b] of Object.entries(baked.places || {})) for (const sp of b.spots || []) if (sp.walk) { const area = walkRects(sp), p = placeOf(id); if (own.some(a => sp.foot[0] > a[0] - 1 && sp.foot[0] < a[2] + 1 && sp.foot[1] > a[1] - 1 && sp.foot[1] < a[3] + 1)) continue;
       world.sites.push({ id: 'walk-' + id + '-' + sp.id, name: (p ? p.short || p.name : id) + ' · ' + sp.name, at: sp.foot.slice(0, 2), reach: 0, kerb: true, build: () => ({}), walk: { area, floor: () => 0.12 } }); } } } catch { /* none baked */ }
   // (B3) an inside with no door of its own in the atlas, of a place whose kerb the bake found: the bake's door leads to its own page (foot.js `page`)
   world.interiors = [...(world.interiors || []).filter(i => !i.page), ...ATLAS.places.flatMap(p => (p.inside || []).filter(i => i.page && i.door).map(i => ({ id: i.scene, page: true, door: i.door, out: i.out, name: p.short || p.name, from: i.from, to: i.to, of: p.id })))];
