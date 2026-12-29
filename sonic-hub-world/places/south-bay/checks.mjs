@@ -247,20 +247,25 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
   else ok(`${id}: the route keeps to the ground, and so does the car`, kerb.decks === 0, `${kerb.decks} points above the ground`);
   }
 
-  { // (B1) a deck cut at a tile's edge is one deck: over I-405 north of El Segundo Blvd (tiles 4_0 and 4_-1, the seam from (2431.2, 2.7) across) rays 0.02 mm apart, 0.6 mm either way,
+  { // (B1) a deck cut at a tile's edge is one deck: over I-405, where the drive from Gardena to the garage goes from one tile to the next, rays 0.02 mm apart, 0.6 mm either way,
     // at seven places across the road — none falls between the two (before: a crack of 0.04–0.17 mm; the wheel's ray at 9044 m of gardena-2112-att fell through it)
-    const seam = await page.evaluate(async () => {
+    // (w41: the place is found in the tiles: the ramps drawn anew led that drive off the seam that was written here)
+    const fs = await import('fs'), at = f => new URL('./world/' + f, import.meta.url), R = JSON.parse(fs.readFileSync(at('routes/gardena-2112-att.json'))), T5 = v => Math.floor(v / 500), ends = (i, j) => { const f = at(`tiles/${i}_${j}.json`); if (!fs.existsSync(f)) return []; const o = [];
+      for (const e of JSON.parse(fs.readFileSync(f)).f || []) { const n = (e.length - 6) >> 2; if (e[0] !== 0 || n < 2) continue; const P = k => [i * 500 + e[6 + 4 * k] / 10, j * 500 + e[7 + 4 * k] / 10]; for (const [k, q] of [[0, 1], [n - 1, n - 2]]) { const a = P(k), b = P(q), l = Math.hypot(a[0] - b[0], a[1] - b[1]), s = k ? 1 : -1; o.push({ x: a[0], z: a[1], y: e[8 + 4 * k] / 100, fx: s * (a[0] - b[0]) / l, fz: s * (a[1] - b[1]) / l, l: e[2] / 10, r: e[3] / 10 }); } } return o; };
+    const SEAM = (() => { let best = null; for (let i = 0; i + 1 < R.y.length; i++) { const x = R.pts[2 * i] / 1000, z = R.pts[2 * i + 1] / 1000, x2 = R.pts[2 * i + 2] / 1000, z2 = R.pts[2 * i + 3] / 1000, y = R.y[i] / 1000; if (y < 3 || (T5(x) === T5(x2) && T5(z) === T5(z2))) continue;
+      for (const a of ends(T5(x), T5(z))) for (const b of ends(T5(x2), T5(z2))) if (Math.hypot(a.x - b.x, a.z - b.z) < 0.06 && Math.abs(a.y - y) < 1 && Math.hypot(a.x - x, a.z - z) < 14 && (!best || Math.min(a.l + a.r, b.l + b.r) > best.w)) best = { x: a.x, z: a.z, fx: a.fx, fz: a.fz, s: i / 2 + (a.x - x) * a.fx + (a.z - z) * a.fz, l: Math.min(a.l, b.l), r: Math.min(a.r, b.r), w: Math.min(a.l + a.r, b.l + b.r) }; } return best; })();
+    const seam = await page.evaluate(async Q => {
       const W = window.__world, T = await import('https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js'), ray = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
-      const near = W.routes().map(r => r.id).find(id => id === 'gardena-2112-att') || 'att-hueoi'; W.route(near); const st = W.drive().state;
-      for (const s of [9000, 9044]) { W.at(s); for (let w = 0; w < 200 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.step(1e-6); }
-      const fx = 0.196116, fz = -0.980581, y = st.y + 1.5, P = (u, v) => [2431.2 + fx * u - fz * v, 2.7 + fz * u + fx * v], decks = new Set();
-      const hit = (u, v, o, deep) => { const [x, z] = P(u, v); ray.set(new T.Vector3(x, y, z), down); ray.far = 1.7; return ray.intersectObjects(o, deep).filter(h => h.object.name === 'conc' || h.object.name === 'road'); };   // (road: a deck's asphalt — its shoulder here since 27/12, as in the picture from above; the streets' own ground lies 4 m lower, past the ray's reach)
+      W.route('gardena-2112-att'); const st = W.drive().state;
+      for (const s of [Q.s - 44, Q.s]) { W.at(s); for (let w = 0; w < 200 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); W.step(1e-6); }
+      const y = st.y + 1.5, P = (u, v) => [Q.x + Q.fx * u - Q.fz * v, Q.z + Q.fz * u + Q.fx * v], decks = new Set();
+      const hit = (u, v, o, deep) => { const [x, z] = P(u, v); ray.set(new T.Vector3(x, y, z), down); ray.far = 2.2; return ray.intersectObjects(o, deep).filter(h => h.object.name === 'conc' || h.object.name === 'road'); };   // (road: a deck's asphalt — its shoulder here since 27/12, as in the picture from above; the streets' own ground lies 4 m lower, past the ray's reach)
       // (both tiles in place first: the ground streams as the car comes by)
-      const V = [2, 4, 6, 8, 9.17, 11, 13]; let sides = 0;
-      for (let w = 0; w < 40 && sides < 2 * V.length; w++) { W.at([9030, 9060, 9044][w % 3]); W.step(1e-6); await new Promise(f => setTimeout(f, 500)); W.step(1e-6); decks.clear(); sides = 0; const tiles = W.scene().children.filter(c => c.name === 'tiles'); for (const u of [-.5, .5]) for (const v of V) { const h = hit(u, v, tiles, true); if (h.length) sides++; for (const q of h) decks.add(q.object); } }
+      const V = [0, 1, 2, 3, 4, 5, 6].map(k => -Q.l + 1.5 + (Q.l + Q.r - 3) * k / 6); let sides = 0;
+      for (let w = 0; w < 40 && sides < 2 * V.length; w++) { W.at([Q.s - 14, Q.s + 16, Q.s][w % 3]); W.step(1e-6); await new Promise(f => setTimeout(f, 500)); W.step(1e-6); decks.clear(); sides = 0; const tiles = W.scene().children.filter(c => c.name === 'tiles'); for (const u of [-.5, .5]) for (const v of V) { const h = hit(u, v, tiles, true); if (h.length) sides++; for (const q of h) decks.add(q.object); } }
       const O = [...decks]; let n = 0, miss = 0; for (const v of V) for (let k = -30; k <= 30; k++) { n++; if (!hit(k * 2e-5, v, O, false).length) miss++; }
       return { n, miss, sides, of: 2 * V.length };
-    });
+    }, SEAM);
     ok("a freeway's deck cut at a tile's edge is one deck: no ray falls between its two halves", seam.sides === seam.of && seam.n > 400 && seam.miss === 0, `${seam.n} rays across the seam, ${seam.miss} through it; half a metre to either side the deck is there at ${seam.sides} of ${seam.of} places`);
   }
 
