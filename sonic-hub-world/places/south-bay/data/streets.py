@@ -2595,7 +2595,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     xg_ = [LineString(line).buffer(XWIDE.get(tuple(line[0]), XW) / 2 - 0.05, cap_style='flat') for line, _ in xings]; xt_ = shapely.STRtree(xg_) if xg_ else None
     for li, (a, b, d, ri_, sl_, pt_) in enumerate(LIMS):
         if xt_ is None or not pt_ or not len(xt_.query(LineString([a, b]), predicate='intersects')): continue
-        for room, step in [(q, 0.25 * k) for q in (0.9, 0.35) for k in range(1, 17)]:      # (w45: a limit line where the one was read and the other laid by the rule: the line goes back along its arm till it is clear of the crosswalk)
+        for room, step in [(q, 0.25 * k) for q in (0.9, 0.35) for k in range(1, 29)]:      # (w45: a limit line where the one was read and the other laid by the rule: the line goes back along its arm till it is clear of the crosswalk)
             a2, b2 = (a[0] + d[0] * step, a[1] + d[1] * step), (b[0] + d[0] * step, b[1] + d[1] * step)
             if len(xt_.query(LineString([a2, b2]).buffer(room, cap_style='flat'), predicate='intersects')): continue
             mi = next((i for i, m_ in enumerate(marks) if m_[0] == WHT and m_[1] == 30 and len(m_[2]) == 2 and m_[2][0] == a and m_[2][1] == b), None)
@@ -2987,6 +2987,8 @@ def yellow_crossings(marks, msrc, roads, jat):
                 ang = abs((outdir(g, ta) - outdir(G[b], tb) + math.pi) % (2 * math.pi) - math.pi)
                 if ang > math.radians(150): continue                                                            # (one line going on from the other)
             A, B = roads[ra], roads[rb]; roles = {sa, sb}
+            if A['name'] == B['name'] and min(ta, g.length - ta) < 1.5 and min(tb, G[b].length - tb) < 1.5 and abs((outdir(g, 0.0 if ta < g.length / 2 else g.length) - outdir(G[b], 0.0 if tb < G[b].length / 2 else G[b].length) + math.pi) % (2 * math.pi) - math.pi) < math.radians(15):
+                got['right: the point where a turning lane between two yellow lines begins'].append((p.x, p.y)); continue      # (w46: both of one street, coming together at a flat angle at their ends)
             if roles == {'edge'} and A['name'] == B['name']: kind = "a divided road's two left edges"
             elif 'edge' in roles and (A.get('xover') or B.get('xover')): kind = "a crossover's centre line across a median's edge"
             elif 'edge' in roles and A['name'] == B['name']: kind = 'a left edge across the centre line of the way it joins'
