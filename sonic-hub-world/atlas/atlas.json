@@ -1151,7 +1151,7 @@
         { "from": "2004-06", "to": "2005-01-10", "what": "học cờ vua, tập đội tuyển quận Ba Đình", "guess": "thư của trường ngày 15/8/2004 nói ba tháng tập hè, nên lấy từ tháng 6; ngày cuối là hạn ghi trên thẻ đội tuyển" }
       ],
       "stages": [
-        { "from": "2000", "to": "2003-12", "at": "2002-07-10", "what": "mái nhà thi đấu đỏ, bể bơi trên cột, sân bóng đất; ngày hè, sáng và chiều, bể có lớp học bơi" },
+        { "from": "2000", "to": "2003-12", "at": "2002-07-10", "what": "mái nhà thi đấu đỏ, bể bơi trên cột, sân bóng đất" },
         { "from": "2004-01", "to": "2010-01", "at": "2004-08-29", "what": "vẫn như thế; ngày 29/8/2004 là hôm giải cờ vua truyền thống, bàn cờ bày kín hội trường" },
         { "from": "2010-02", "to": "2013-10", "at": "2012-06-15", "what": "thêm nhà hai tầng bên kia sân bóng, rồi lợp lại mái xanh" },
         { "from": "2013-11", "to": "2018", "at": "2014-06-15", "what": "sân cỏ nhân tạo, lưới quây quanh" }
@@ -1160,10 +1160,10 @@
         {"id": "cong", "name": "trước cổng trường, trong ngõ khu tập thể Giảng Võ", "foot": [869.98, 404.93, 5.7], "car": null, "src": "in the lane before the gate, as a picture of 2019 looks in"},
         {"id": "san", "name": "giữa sân, nhìn lên tháp tròn và nhà thi đấu", "foot": [860.7, 389.83, 57.7], "car": null, "src": "in the yard, a few steps from where a picture of 2014 was taken"},
         {"id": "lop-co", "name": "phòng học cờ, tầng hai", "foot": [883.02, 375.24, 173.7, -9.53], "car": null, "src": "just inside its door, the board on the wall before him; which room it was is guessed"},
-        {"id": "hoi-truong", "name": "hội trường tầng dưới, nơi thi đấu cờ", "foot": [885.94, 384.8, 161.7, -12.97], "car": null, "src": "by the doors to the lobby, looking across the hall; on the days of the three tournaments the tables stand there"},
-        {"id": "be-boi", "name": "trên thành bể bơi, tầng hai", "foot": [857.22, 363.67, 69.7, -8.43], "car": null, "src": "on the rim near the far corner, about where a picture of a swimming test was taken in 2016; on summer mornings and afternoons a class is in the water"},
+        {"id": "hoi-truong", "name": "hội trường tầng dưới, nơi thi đấu cờ", "foot": [883.69, 387.78, 133.5, -12.97], "car": null, "src": "by the wall near the doors to the lobby, from where a picture of the district's tournament of 2019 was taken, looking across the hall; on the days of the three tournaments the tables stand there, set and empty"},
+        {"id": "be-boi", "name": "trên thành bể bơi, tầng hai", "foot": [857.22, 363.67, 69.7, -8.43], "car": null, "src": "on the rim near the far corner, about where a picture of a swimming test was taken in 2016"},
         {"id": "trong-be", "name": "đứng dưới bể, chỗ nước sâu một mét", "foot": [862.53, 359.24, 118.7, -9.62], "car": null, "src": "in the shallow end, the water at his chest; one gets there by the steps beside the ladders"},
-        {"id": "san-be", "name": "sàn trống dưới bể, chỗ khởi động", "foot": [861.48, 359.42, 171.7, -12.83], "car": null, "src": "on the open floor under the pool, where pictures of 2014 and 2023 have pupils warming up: a place left free in the front row, the teacher before him"},
+        {"id": "san-be", "name": "sàn trống dưới bể, chỗ khởi động", "foot": [861.48, 359.42, 171.7, -12.83], "car": null, "src": "on the open floor under the pool, where pictures of 2014 and 2023 have pupils warming up, looking toward the yard"},
         {"id": "nha-thi-dau", "name": "nhà thi đấu tầng trên", "foot": [888.38, 379.75, 133.7, -6.37], "car": null, "src": "at the door from the winding stairs"},
         {"id": "san-bong", "name": "thềm nhà thi đấu, nhìn ra sân bóng", "foot": [900.34, 405.16, 83.7, -12.97], "car": null, "src": "on the end of the terrace by the lane side"},
         {"id": "ngo", "name": "ngõ trước trường, sát hàng rào", "foot": [893.51, 414.5, 319.7], "car": null, "src": "in the lane, near where an all-round picture of 12/2/2015 was taken"}
