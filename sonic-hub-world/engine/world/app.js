@@ -478,7 +478,7 @@ async function start(world) {
   let hudT = 0, arrivedAt = 0, told = false;                                       // (told: this arrival has been said — the slip may be put away again, on foot)
   function hud(force) {
     if (!force && clock - hudT < 0.2) return; hudT = clock;
-    minis(); subLine(); years.near(eyeWorld.x, eyeWorld.z, walker.mode === 'foot'); const R = drive.route, hp = placeOf(here);
+    minis(); subLine(); years.near(eyeWorld.x, eyeWorld.z, walker.mode === 'foot', walker.mode === 'foot' ? walker.line()[0] : ''); const R = drive.route, hp = placeOf(here);
     if (walker.mode) {                                                             // on foot, or inside a place: where he is and what his hands can do
       const [where, say] = walker.line(); $('street').textContent = where || (hp ? hp.short : R ? R.to.split(' · ')[0] : ''); $('say').textContent = say; $('why').hidden = true; return;
     }

@@ -233,6 +233,11 @@ def wl(k, w, h):
     for a, b in ((.41, 1.69), (1.71, 2.99)):
         flat(k, a, .06, b, 1.16, z, c, lm=8); k.box(a + .06, .16, z, b - .06, 1.06, z + .012, 'mt#41594f', lm=0, skip='z'); upright(k, np.linspace(a + .02, b - .02, 11), 1.16, 2.06, z, .009, b_); level(k, a, b, [.08, 1.16, 1.30, 1.98], z + .004, .020, b_); upright(k, [a + .02, b - .02], .06, 2.1, z + .004, .024, b_)
     k.box(1.62, .95, z + .01, 1.78, 1.12, z + .05, 'mt#2a2c2c', lm=0, skip='z'); k.quad((.4, .004, .06), (3., .004, .06), (3., .004, -.34), (.4, .004, -.34), 'pave#b8b0a4', lm=6)
+@mod('w_bars', 'wall', w=3.4, gate=1, open=1)
+def wl(k, w, h):
+    """two thin leaves of iron hung in a gap of the wall itself, no pillars of their own: sheet to the knee, bars above, all of it gone to rust (the forsaken embassy's on Kim Mã, 11/10/2014)"""
+    z = -.12; k.quad((0, .004, .06), (w, .004, .06), (w, .004, -.34), (0, .004, -.34), 'pave#b0a894', lm=6)
+    for a, b in ((.04, w / 2 - .01), (w / 2 + .01, w - .04)): flat(k, a, .06, b, .72, z, 'sht#7c5a41', lm=8); upright(k, np.linspace(a + .02, b - .02, 9), .72, 2.12, z, .008, 'bar#6f4f39'); level(k, a, b, [.08, .72, 1.42, 2.06], z, .013, 'bar#6f4f39')
 @mod('w_gate2', 'wall', w=3.4, gate=1, open=1)
 def wl(k, w, h):
     """sheet iron to the top, rust red, under a little roof of cement"""
@@ -786,8 +791,9 @@ def g(k, w, h):
     k.box(0, 0, 0, w, .20, .28, 'pave#a9a396', lm=8, skip='xXyz'); k.quad((0, .20, .28), (w, .20, .28), (w, .20, -.9), (0, .20, -.9), 'pave#a5785f', lm=8); k.box(0, 2.72, -.24, w, 2.96, -.02, 'pine#5a2a1c', lm=6, skip='xXz'); face(k, 1.2, 2.62, 2.8, 3.05, .0, 'pl#7a1c18', 4); [face(k, 1.45 + i * .32, 2.72, 1.67 + i * .32, 2.95, .004, 'pl#c9a24a', 0) for i in range(4)]; k.quad((0, h, -.9), (w, h, -.9), (w, h - .15, .35), (0, h - .15, .35), 'pine#5f3a28', lm=6)
 # ─── what a house ends in ───
 # Red and green sheet over nearly every roof by 2012, on posts or on a low pitch; steel tanks, aerials, pots along the parapet; tiles only on what is older than 1954, on villas and on temples.
-def steeltank(k, x, z, y=.0, r=.42, h=1.05, leg=.55):
-    with k.at(x, y, z): k.lathe([(1e-3, leg), (r, leg), (r, leg + h), (r * .3, leg + h + .18)], 'me#c3c7ca', 9, sharp=(1, 2)); upright(k, [-r * .7, r * .7], 0, leg, r * .5, .02, 'bar#8a8c90'); upright(k, [-r * .7, r * .7], 0, leg, -r * .5, .02, 'bar#8a8c90')
+def steeltank(k, x, z, y=.0, r=.42, h=1.05, leg=.34):
+    """(its stand low and of stout angle iron: on thin high legs the drum hung in the air over a roof seen from the street)"""
+    with k.at(x, y, z): k.lathe([(1e-3, leg), (r, leg), (r, leg + h), (r * .3, leg + h + .18)], 'me#c3c7ca', 9, sharp=(1, 2)); [k.box(sx * r * .78 - .035, 0, sz * r * .6 - .035, sx * r * .78 + .035, leg, sz * r * .6 + .035, 'mt#6d6a64', lm=0, skip='yY') for sx in (-1, 1) for sz in (-1, 1)]; k.box(-r * .86, leg - .07, -r * .7, r * .86, leg, r * .7, 'mt#6d6a64', lm=0)
     with k.at(x, y + leg + h * .42, z): k.lathe([(r + .004, 0), (r + .004, h * .16)], 'pl#2a5fb0', 9)
 def aerial(k, x, z, y0, h=1.7): upright(k, [x], y0, y0 + h, z, .014, 'bar#7a7c80'); level(k, x - .5, x + .45, [y0 + h - .12], z, .009, 'bar#8f9196'); out(k, np.linspace(x - .45, x + .4, 6), y0 + h - .12, z - .3, z + .3, .005, 'bar#8f9196')
 def slope(k, x0, x1, y0, z0, y1, z1, mat, under='pine#6a4a38', t=.05):
@@ -899,6 +905,23 @@ def t(k, w, h):
 def u(k, w, h):
     """washing on a pole, a unit on the breast, a pot"""
     gallery(k, w, h); clothes(k, 1.0, 2.9, 2.35, -.42, 5, 78); ac(k, .75, .12, .0); pots(k, 2.2, 2.9, .90, -.05, 1, 80, .5, 8)
+# The same galleries with their fins painted as the breasts are, and a roof whose edge is a red gone brown: the row of four storeys on the south side of Kim Mã by Vạn Bảo (his pictures of 23/11/2010 and 1/5/2011; 11/10/2014)
+def painted(f):
+    def u(k, w, h):
+        global FI, FC; was = FI, FC; FI, FC = 'paintold', 'paintold'
+        try: f(k, w, h)
+        finally: FI, FC = was
+    u.__doc__ = f.__doc__; return u
+for n_ in ('gal', 'gal2', 'gal3', 'gal4', 'gal5', 'side'): mod('r_' + n_, 'floor', late=.3 if n_ != 'side' else .12, w=GW, h=GH, slab=1, khu=1)(painted(MODS['k_' + n_]['build']))
+@mod('t_red', 'top', w=GW, h=.5, khu=1)
+def t(k, w, h):
+    """the roof's edge run out over the fins, a dark red that rain has made brown; an aerial and a low cistern far back"""
+    k.box(0, .06, -.9, w, .50, .40, 'old#6d4540', lm=8, skip='xXz'); k.box(0, 0, -.1, w, .06, .30, 'old#52352f', lm=6, skip='xXz'); aerial(k, 1.1, -2.6, .3, 1.5); k.box(1.9, .3, -3.4, 2.9, .86, -2.5, 'old#6f6a62', lm=4)
+# The long blocks of the diplomatic quarter over against it, a pale yellow: on every floor two shelves of cement run the whole length, over the windows and under them, and between a narrow window and a wide one hang two units, one over the other (11/10/2014)
+@mod('y_win', 'floor', late=.12, w=4.2, h=3.3, inst=1)
+def u(k, w, h):
+    a, b = (.30, .92, 1.30, 2.32), (2.16, .92, 4.00, 2.32); Y = 'limefresh#f0e6c4'; wall(k, w, h, [a, b], .16, P); sash(k, *a, -.16, 2, 'pl#d9dad4', 'gl#33403f'); sash(k, *b, -.16, 4, 'pl#d9dad4', 'gl#33403f')
+    k.box(0, 2.46, 0, w, 2.58, .46, Y, lm=8, skip='xXz'); k.box(0, .70, 0, w, .84, .34, Y, lm=8, skip='xXz'); [ac(k, 1.73, y_) for y_ in (.98, 1.66)]; streak(k, .4, 1.6, .69, .4, 0); streak(k, 2.4, 3.8, .69, .34, 1)
 @mod('w_pylon', 'wall', w=8.6, h=7.2, gate=1, open=1, khu=1)
 def g(k, w, h):
     """the old gate of a school on Nam Cao (2017): two slabs of concrete of unequal height, a beam run through both of them and out over the way in, a leaf of rusty sheet, a bougainvillea grown over the pier"""

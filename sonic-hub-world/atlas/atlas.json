@@ -1258,7 +1258,7 @@
       "spots": [
         { "id": "truoc-toa", "name": "bên kia phố Duy Tân, nhìn sang toà nhà", "foot": [-2991.8, 1959.8, 174], "car": null, "src": "on the walk of Phố Duy Tân, looking at -2986, 2011 (the map), 51 m off" }
       ],
-      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
+      "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two; stages: places/ha-noi/data/city/drawn/kim-ma.txt (THE CROSSING AT THE HEAD OF VẠN BẢO, BY ITS TIMES)"
     },
     {
       "id": "svd-my-dinh", "region": "ha-noi", "name": "Sân vận động Quốc gia Mỹ Đình", "short": "Sân Mỹ Đình", "address": "Lê Đức Thọ, Nam Từ Liêm, Hà Nội",
@@ -1425,7 +1425,7 @@
     },
     {
       "id": "pho-quanh-ho", "region": "ha-noi", "name": "Phố quanh Bờ Hồ", "short": "Phố quanh hồ", "address": "Cầu Gỗ · Hàng Dầu · Hàng Trống · Lê Thái Tổ · Tràng Tiền, Hoàn Kiếm, Hà Nội",
-      "kind": "phố", "level": 1, "site": null,
+      "kind": "phố", "reach": 430, "level": 1, "site": null,
       "times": [
         { "from": "2002-02-12", "to": "2002-02-12", "what": "sáng mùng Một Tết Nhâm Ngọ, qua phố Hàng Trống" }
       ],
@@ -1848,9 +1848,21 @@
         { "from": "2015-07", "to": "2015-10", "what": "con phố gần nhà: dải cây to có lối dạo, bến xe buýt" },
         { "from": "2016-09", "to": "2016-09", "what": "con phố gần nhà: dải cây to có lối dạo, bến xe buýt" }
       ],
+      "stages": [
+        { "from": "1996", "to": "2005", "day": "2003-05-10", "what": "đầu Vạn Bảo là ngã tư đi thẳng sang Ngọc Khánh, chưa có đèn đỏ", "guess": "năm có đèn đỏ là đoán" },
+        { "from": "2006", "to": "2008", "day": "2008-10-09", "what": "ngã tư Vạn Bảo – Ngọc Khánh đi thẳng được, có đèn đỏ", "guess": "ảnh 30/5/2009 có đèn; có từ năm nào là đoán" },
+        { "from": "2009", "to": "2011", "day": "2011-05-03", "what": "ngã tư bị chặn ngang (từ 9/6/2009); nhà trung tâm Anh ngữ đầu Vạn Bảo còn màu trắng" },
+        { "from": "2012", "to": "2015", "day": "2014-10-11", "what": "vẫn chặn ngang; góc Vạn Bảo làm lại, nhà trung tâm sơn cam", "guess": "làm lại trong khoảng 2/2010 – 6/2012" },
+        { "from": "2016", "to": "2018", "day": "2017-04-15", "what": "vẫn chặn ngang; đường dưới có đèn đỏ đếm giây", "guess": "ảnh 4/2017 có đèn; có từ năm nào là đoán" }
+      ],
       "spots": [
-        { "id": "gan-van-bao", "name": "vỉa hè gần ngã ba Vạn Bảo", "foot": [301.2, 306.2, 52], "car": null, "src": "on the walk of Phố Kim Mã, looking at 420, 215 (the map), 150 m off" },
-        { "id": "nui-truc", "name": "trước ngã tư Núi Trúc", "foot": [507.7, 162.7, 45], "car": null, "src": "on the walk of Phố Kim Mã, looking at 575, 95 (the map), 95 m off" }
+        { "id": "gan-van-bao", "name": "đầu lối dạo, nhìn sang ngã tư Vạn Bảo", "foot": [205.7, 355.1, 252], "car": null, "src": "on the upper walk's end, 24 m east of the crossing's middle, looking over it to the English school" },
+        { "id": "goc-van-bao", "name": "góc đầu Vạn Bảo, trước sứ quán bỏ hoang", "foot": [196.3, 341.1, 262], "car": null, "src": "on the corner's walk; his pictures of 1/12/2010 look the same way from 20 m east" },
+        { "id": "goc-bo-cau", "name": "vỉa hè đường dưới, chỗ chụp chim bồ câu", "foot": [209.8, 329, 104], "car": null, "src": "where his picture of 1/12/2010 (15:37) was taken, looking to the stairs and the bus stop" },
+        { "id": "loi-song-song", "name": "lối nhỏ song song, dưới hàng cây", "foot": [264.6, 304.7, 57], "car": null, "src": "on the strip of bricks beside the lower road, where his picture of 23/11/2010 (12:24) was taken" },
+        { "id": "ben-xe-buyt", "name": "bến xe buýt phía dãy tập thể", "foot": [334.3, 299.6, 58], "car": null, "src": "on the south walk, west of the bus stop (17/8/2010, 23/11/2010)" },
+        { "id": "dai-cay", "name": "dải cây giữa hai chiều đường, gần chỗ quay đầu", "foot": [301.2, 306.2, 54], "car": null, "src": "on the belt under the old khayas, 118 m east of Vạn Bảo" },
+        { "id": "nui-truc", "name": "dải cây trước ngã tư Núi Trúc", "foot": [500.6, 161.8, 46], "car": null, "src": "on the belt, 75 m west of the crossing" }
       ],
       "src": "OpenStreetMap; times: the days of his pictures near there, parted where more than 200 days lie between two"
     },
