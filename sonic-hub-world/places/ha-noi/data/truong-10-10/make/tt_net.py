@@ -1,9 +1,9 @@
-"""python3 tt_net.py [out]: the net he walks on in the school, read off the shapes themselves (engine/city/walknet.js reads it: up to three floors one over the other). The reckoning is Văn Miếu's (buildings/van-mieu/data/make/walk.c), told to keep fourteen surfaces a cell in place of six:
+"""python3 tt_net.py [out]: the net he walks on in the school, read off the shapes themselves (engine/city/walknet.js reads it: up to four floors one over the other). The reckoning is Văn Miếu's (buildings/van-mieu/data/make/walk.c), told to keep fourteen surfaces a cell in place of six:
 sed 's/#define K 6/#define K 14/' walk.c > walk14.c; gcc -O3 -march=native -shared -fPIC walk14.c -o /home/claude/tt/libwalk14.so -lm"""
 import sys, json, gzip, struct, math, ctypes as C, numpy as np, cv2; sys.path[:0] = ['/home/claude/tt/make', '/home/claude/sch/make']
 import tt, tt_town; from kit import Kit
 L = C.CDLL('/home/claude/tt/libwalk14.so'); FP = lambda a: a.ctypes.data_as(C.c_void_p); K = 14; G = -13.4 + tt_town.LIFT
-CELL = .2; U0, V0, W, H = -32.4, -8.8, 544, 254; LOW, STEP, TOP = -.5, .05, 7.3
+CELL = .2; U0, V0, W, H = -32.4, -8.8, 544, 254; LOW, STEP, TOP = -.5, .05, 10.9
 SOFT = ('bebe', 'moc', 'phuhuynh', 'chan', 'vet', 'rembe', 'reu', 'reud', 'vong', 'mon', 'mass', 'blade', 'luoi', 'luoit', 'man', 'rem'); FLOOR = ('gach40', 'sannuoc', 'bathtile', 'bat', 'go', 'sanxanh', 'da', 'san', 'xm', 'pave', 'buoc', 'co', 'datdo', 'dat')
 def loc(m):
     Q = np.stack([m['P'][:, 0], -m['P'][:, 2], m['P'][:, 1]], 1).astype(np.float32); n = [x.split('#')[0] for x in m['mats']]; hard = np.array([x not in SOFT for x in n]); st = np.array([x in FLOOR for x in n]); return np.ascontiguousarray(Q[m['T']].reshape(-1, 9)), np.ascontiguousarray((st[m['M']] * 1 + hard[m['M']] * 2).astype(np.uint8))
@@ -37,13 +37,13 @@ def flood(F, ok, own, seeds):
         cur = np.concatenate(nx)
     return seen.reshape(H, W, K)
 def codes(F, seen):
-    """the floors of each cell from below up, three at most"""
+    """the floors of each cell from below up, four at most"""
     o = np.where(seen, F, np.inf); o = np.sort(o, axis=2)
     for k in range(1, K): same = np.isfinite(o[..., k]) & (o[..., k] - o[..., k - 1] < .3); o[..., k - 1][same] = np.inf; o = np.sort(o, axis=2)
-    n = np.isfinite(o).sum(2); print('floors a cell at most', n.max(), 'cells of four', int((n > 3).sum())); return [np.where(np.isfinite(o[..., k]), np.round((np.where(np.isfinite(o[..., k]), o[..., k], 0) - LOW) / STEP), 0).clip(0, 255).astype(np.uint8) for k in range(3)]
+    n = np.isfinite(o).sum(2); print('floors a cell at most', n.max(), 'cells of five', int((n > 4).sum())); return [np.where(np.isfinite(o[..., k]), np.round((np.where(np.isfinite(o[..., k]), o[..., k], 0) - LOW) / STEP), 0).clip(0, 255).astype(np.uint8) for k in range(4)]
 def show(nm, own, c):
-    im = np.zeros((H, W * 3, 3), np.uint8)
-    for k in range(3): q = im[:, W * k:W * (k + 1)]; q[own] = (50, 50, 50); m = c[k] > 0; q[m] = np.stack([np.full(m.sum(), 90), np.clip(c[k][m].astype(int) * (9 if k == 0 else 2), 0, 255), np.full(m.sum(), 200)], 1)
+    im = np.zeros((H, W * 4, 3), np.uint8)
+    for k in range(4): q = im[:, W * k:W * (k + 1)]; q[own] = (50, 50, 50); m = c[k] > 0; q[m] = np.stack([np.full(m.sum(), 90), np.clip(c[k][m].astype(int) * (9 if k == 0 else 1.2), 0, 255), np.full(m.sum(), 200)], 1)
     cv2.imwrite(f'/home/claude/tt/shots/net-{nm}.png', cv2.resize(im[::-1], None, fx=1.15, fy=1.15, interpolation=cv2.INTER_NEAREST))
 def main(out):
     kit = lambda f: (lambda k: (f(k), k.done())[1])(Kit(lm=4)); D, A = {}, []; at = [0]; ring = mask(tt_town.RING); fld = mask([(31.4, -41.2), (75.7, -41.2), (75.7, 8.05), (31.4, 8.05)]); base = [kit(tt.nha), kit(tt.trong), kit(tt.basin)]
@@ -52,7 +52,7 @@ def main(out):
         if shut is not None: e['shut'] = add(cut(shut.astype(np.uint8)))
         else:
             e['own'] = add(cut(own.astype(np.uint8)))
-            for k, c in zip(('lo', 'hi', 'top'), floors): e[k] = add(cut(c)) if c.any() or k == 'lo' else None
+            for k, c in zip(('lo', 'hi', 'top', 'crown'), floors): e[k] = add(cut(c)) if c.any() or k == 'lo' else None
             e = {k: v for k, v in e.items() if v is not None}
         D[name] = e
     def boxof(m): q, p = np.nonzero(m); return p.min(), q.min(), p.max() + 1, q.max() + 1
