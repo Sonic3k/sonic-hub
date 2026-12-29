@@ -11,6 +11,7 @@ import { makeBuilder } from './tilework.js';
 import { makeSolids } from './solids.js';
 import { worn } from './asphalt.js';
 import { WET, streaks, wetten, pave, paving } from './wet.js';
+import { lampMap, lamplit, lampsOn } from './lamplight.js';
 import { drawSign, steel, faceOf, GREEN, WHITE, BLACK } from './gantry.js';
 
 const T = 500;
@@ -171,7 +172,7 @@ function palmGeo() {
   return mergeGeos(parts);
 }
 /** the lamps' light: warm where nothing says otherwise; white or orange where it was seen so (tilework.js `tints`): the lamp itself, its glare, the light under it, itself in a wet road */
-const HUES = [['#ffd9a0', '#ffdca8', [1, 1, 1], [0.62, 0.42, 0.2]], ['#f4f7ff', '#eef3ff', [1, 1.28, 2.1], [0.56, 0.58, 0.6]], ['#ffae58', '#ffab52', [1.1, 0.8, 0.42], [0.7, 0.36, 0.08]]].map(([lamp, glare, pool, wet]) => ({ lamp: new THREE.Color(lamp), glare: new THREE.Color(glare), pool: new THREE.Color(...pool), wet }));
+const HUES = [['#ffd9a0', '#ffdca8', [1, 1, 1], [0.62, 0.42, 0.2]], ['#f4f7ff', '#eef3ff', [1, 1.28, 2.1], [0.56, 0.58, 0.6]], ['#ffae58', '#ffab52', [1.1, 0.8, 0.42], [0.7, 0.36, 0.08]], ['#f4f7ff', '#eef3ff', [1, 1.28, 2.1], [0.05, 0.052, 0.055]]].map(([lamp, glare, pool, wet]) => ({ lamp: new THREE.Color(lamp), glare: new THREE.Color(glare), pool: new THREE.Color(...pool), wet }));   // (3: white, turned from the street: a playing field's)
 /** the light under a street lamp: most below it, gone at the edge, a little uneven */
 function poolTexture() {
   const n = 128, d = new Uint8Array(4 * n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const r = Math.hypot(x - n / 2 + 0.5, y - n / 2 + 0.5) / (n / 2), v = r >= 1 ? 0 : (1 / (1 + 7 * r * r) ** 1.5) * (1 - r ** 4) ** 2, i = 4 * (y * n + x); d[i] = d[i + 1] = d[i + 2] = 255 * v; d[i + 3] = 255; }
@@ -227,6 +228,8 @@ export function setupTiles(scene, o) {
     car: carMaterial(),
   };
   for (const k of ['road', 'marks']) M[k].userData.noCast = true;
+  const LEAF = o.sparks ? Object.assign(plantMaterial().clone(), { onBeforeCompile: plantMaterial().onBeforeCompile, customProgramCacheKey: plantMaterial().customProgramCacheKey, userData: plantMaterial().userData }) : plantMaterial();
+  if (o.sparks) { for (const k of ['flat', 'conc', 'walls', 'tree', 'palm']) lamplit(M[k]); lamplit(LEAF, true); }                // (what stands by a street after dark takes its lamps' light)
   if (o.wet) { wetten(M.road); wetten(M.conc, 0.6); wetten(M.marks, 0.4); }              // (a world some of whose days are wet: setWet)
   M.wire.userData.thin = 0.025;                                                        // (half a wire's thickness, as tilework.js draws it)
   const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), pool: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
@@ -235,7 +238,7 @@ export function setupTiles(scene, o) {
      instances for each kind, filled from the squares' own lists with what stands within NEAR metres; a tree taken into
      a pool is taken out of its square's far ones (its blob shrunk to nothing) until it is far again. */
   const NEAR = 105, POOL = 240, ZERO = new THREE.Matrix4().makeScale(0, 0, 0), BLOBS = TREE_KINDS.map(k => TREE_BLOB[k]), FAR = TREE_KINDS.map(k => new THREE.Color(...TREE_FAR[k]));
-  const pool = (geo, name) => { const m = new THREE.InstancedMesh(geo, plantMaterial(), POOL); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.matrixAutoUpdate = false; m.name = name; root.add(m); return m; };
+  const pool = (geo, name) => { const m = new THREE.InstancedMesh(geo, LEAF, POOL); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.matrixAutoUpdate = false; m.name = name; root.add(m); return m; };
   /* (A2) a kind's shape and its pool are made when the first of it stands near: a page has a mesh for the kinds its streets have, not
      for the fifteen there are (the hotel's own page drew five and carried fifteen) */
   const nearTrees = TREE_KINDS.map(() => null), nearPalms = PALM_KINDS.map(() => null), UNITS = [];
@@ -446,12 +449,12 @@ export function setupTiles(scene, o) {
     add('plain', M.flat, true, true); t.road = add('road', M.road, false, true, true); t.marks = add('marks', M.marks, false, true);
     t.conc = add('conc', M.conc, true, true, true); if (o.wet) { pave(t.road, 0); pave(t.conc, 1); } add('walls', M.walls, true, true, true);
     t.shops = add('shops', M.shops, false, false); if (t.shops) t.shops.visible = night;
-    if (d.green) { const g = add('green', plantMaterial(), true, true, true); if (g) { const n = g.geometry.attributes.position.count; g.geometry.setAttribute('sway', new THREE.BufferAttribute(new Uint8Array(n), 1)); t.bytes += n; } }   // (w28: hedges and ivy walls, on the plants' material; they stand still in the wind)
+    if (d.green) { const g = add('green', LEAF, true, true, true); if (g) { const n = g.geometry.attributes.position.count; g.geometry.setAttribute('sway', new THREE.BufferAttribute(new Uint8Array(n), 1)); t.bytes += n; } }   // (w28: hedges and ivy walls, on the plants' material; they stand still in the wind)
     { const w = add('wires', M.wire, true, true); if (w) { w.geometry.setAttribute('wire', new THREE.BufferAttribute(d.wires.way, 4)); t.bytes += d.wires.way.byteLength; } }
     const inst = (geo, mat, n, each, cast) => { if (!n) return null; const m = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) { each(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); } m.castShadow = cast; m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = true; m.computeBoundingSphere(); grp.add(m); return m; };
     const tr = d.trees, nt = tr.length / 6;                                        // each: x, z, its crown's radius, its turn, how squat it is, its tint (0…15) + 16 × its kind
     t.treeAt = k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 15]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
-    t.trees = inst(G.treeLo, plantMaterial(), nt, t.treeAt, true);
+    t.trees = inst(G.treeLo, LEAF, nt, t.treeAt, true);
     if (t.trees) { for (let k = 0; k < nt; k++) t.trees.setColorAt(k, col.copy(TREE_TINT[tr[6 * k + 5] & 15]).multiply(FAR[(tr[6 * k + 5] >> 4) & 15])); t.trees.name = 'trees'; t.treeData = tr; }
     const pa = d.palms, np = pa.length / 6;                                         // each: x, z, its height, its turn, its lean, its kind (run 4: 0 fan, 1 queen)
     t.palmAt = k => { dummy.position.set(pa[6 * k], 0, pa[6 * k + 1]); dummy.scale.set(1, pa[6 * k + 2], 1); dummy.rotation.set(0, pa[6 * k + 3], pa[6 * k + 4] * 0.08); };
@@ -533,16 +536,16 @@ export function setupTiles(scene, o) {
 
   /* the street lamps after dark: the light under those within LIT_NEAR of the eye, and the bright point each one is as far as the squares go — one draw call each, for all the squares together */
   const LIT_NEAR = 330, litAt = { x: 1e9, z: 1e9, dirty: true }, col3 = new THREE.Color();
-  const pools = new THREE.InstancedMesh(G.pool, M.pool, 640); pools.count = 0; pools.visible = false; pools.frustumCulled = false; pools.matrixAutoUpdate = false; pools.renderOrder = 2; pools.name = 'street lamps’ light'; pools.setColorAt(0, col.setScalar(1)); root.add(pools);
+  const pools = new THREE.InstancedMesh(G.pool, M.pool, 640); pools.count = 0; pools.visible = false; pools.frustumCulled = false; pools.matrixAutoUpdate = false; pools.renderOrder = 2; pools.name = 'street lamps’ light'; pools.setColorAt(0, col.setScalar(1)); root.add(pools); const lightMap = o.sparks ? lampMap(o.renderer, scene, pools, M.pool.map, '#ffcf8c') : null;
   const glare = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3 * 6000), 3).setUsage(THREE.DynamicDrawUsage)).setAttribute('color', new THREE.BufferAttribute(new Float32Array(3 * 6000), 3).setUsage(THREE.DynamicDrawUsage)), M.glare); glare.visible = false; glare.frustumCulled = false; glare.matrixAutoUpdate = false; glare.renderOrder = 4; glare.name = 'street lamps’ glare'; root.add(glare);
   function refreshLit(x, z) {
-    glare.visible = pools.visible = night; if (!night) return; if (shine) { listStanding(x, z); stale = true; } litAt.x = x; litAt.z = z; litAt.dirty = false; const P = glare.geometry.attributes.position, K = glare.geometry.attributes.color, near = Math.min(LIT_NEAR, FLAT); let n = 0, m = 0;
+    glare.visible = pools.visible = night; if (lightMap) lampsOn(night); if (!night) return; if (shine) { listStanding(x, z); stale = true; } litAt.x = x; litAt.z = z; litAt.dirty = false; const P = glare.geometry.attributes.position, K = glare.geometry.attributes.color, near = Math.min(LIT_NEAR, FLAT); let n = 0, m = 0;
     for (const t of tiles.values()) {
       if (t.state !== 'live' || !t.lamps) continue; const ox = t.i * T, oz = t.j * T, L = t.lamps, Q = t.pools;
       for (let k = 0; k < L.length && n < P.count; k += 3) if (Math.hypot(ox + L[k] - x, oz + L[k + 2] - z) < 1.6 * FLAT) { const h = HUES[t.lampHue[k / 3]].glare; K.setXYZ(n, h.r, h.g, h.b); P.setXYZ(n++, ox + L[k], L[k + 1], oz + L[k + 2]); }
       for (let k = 0; k < Q.length && m < 640; k += 5) if (Math.hypot(ox + Q[k] - x, oz + Q[k + 2] - z) < near) { dummy.position.set(ox + Q[k], Q[k + 1] + 0.17, oz + Q[k + 2]); dummy.scale.set(Q[k + 3], 1, Q[k + 3]); dummy.rotation.set(0, 0, 0); dummy.updateMatrix(); pools.setMatrixAt(m, dummy.matrix); pools.setColorAt(m++, col3.copy(HUES[t.poolHue[k / 5]].pool).multiplyScalar(Q[k + 4])); }
     }
-    glare.geometry.setDrawRange(0, n); for (const q of [P, K]) { q.clearUpdateRanges(); q.addUpdateRange(0, 3 * n); q.needsUpdate = true; } pools.count = m; pools.instanceMatrix.needsUpdate = true; pools.instanceColor.needsUpdate = true;
+    glare.geometry.setDrawRange(0, n); for (const q of [P, K]) { q.clearUpdateRanges(); q.addUpdateRange(0, 3 * n); q.needsUpdate = true; } pools.count = m; pools.instanceMatrix.needsUpdate = true; pools.instanceColor.needsUpdate = true; if (lightMap) lightMap(x, z);
   }
 
   /* a wet road after dark (wet.js): every light within SHINE of the eye stands in it a second time. What stands still is listed when the lamps' light is; the signals change, the cars move: each frame */

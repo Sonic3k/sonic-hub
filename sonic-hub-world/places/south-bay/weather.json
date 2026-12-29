@@ -1,12 +1,12 @@
 {
-  "about": "The days whose weather his pictures show to have been another than the hours' own (place.js light). when: the day; hour: which of the page's hours; wet: how wet the roads are, 0 dry to 1 just rained on (engine/world/wet.js); sheen: the sky's light low over the road, which a wet road gives back; light: what of the hour's light was other that day (engine/light.js, hours). src: his pictures.",
+  "about": "The days whose weather his pictures show to have been another than the hours' own (place.js light). when: the day; hour: which of the page's hours; wet: how wet the roads are, 0 dry to 1 just rained on (engine/world/wet.js); by: how much of that, from west to east, where the rain did not fall alike: [x in metres, share], in between by the distance; sheen: the sky's light low over the road, which a wet road gives back; light: what of the hour's light was other that day (engine/light.js, hours). src: his pictures.",
   "days": [
-    { "when": "2022-12-29", "hour": "toi", "wet": 1, "sheen": "#33363a",
+    { "when": "2022-12-29", "hour": "toi", "wet": 1, "by": [[3000, 1], [6500, 0.25]], "sheen": "#33363a",
       "light": {
         "sky": { "top": "#2a2e34", "mid": "#3d4147", "horizon": "#57524b", "ground": "#0c0b0d", "sun": "#000000", "glow": "#000000", "stars": 0, "clouds": [0.8, "#4b4e54", "#2b2e34"], "bands": 0 },
         "hemi": ["#4a5260", "#1f1b17", 0.66],
         "fog": ["#2c2f34", 160, 1100]
       },
-      "src": "17:18 to about 17:24 that evening: IMG_7289 to 7307 on the I-105 and the way out to Nash St, the clips IMG_7309 (that way out) and IMG_7310 (Nash St under the light rail): a low grey sky without a star, still pale over the horizon half an hour after the sun; the road black and shining, the cars' and the signals' lamps standing in it; drops on the glass. GUESSED: how wet the streets were that he did not take, and the hours before and after" }
+      "src": "17:18 to about 17:24 that evening: IMG_7289 to 7307 on the I-105 and the way out to Nash St, the clips IMG_7309 (that way out) and IMG_7310 (Nash St under the light rail): a low grey sky without a star, still pale over the horizon half an hour after the sun; the road black and shining, the cars' and the signals' lamps standing in it; drops on the glass. IMG_3088, 17:48, W 157th St in Gardena: the asphalt pale again, a few damp patches. GUESSED: where between the two the wet road ended, how wet the streets were that he did not take, and the hours before and after" }
   ]
 }

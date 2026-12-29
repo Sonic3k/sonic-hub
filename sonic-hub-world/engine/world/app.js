@@ -136,8 +136,9 @@ async function start(world) {
     const fine = s.near ? group.children.filter(c => !s.near.far.test(c.name || '')) : [];   // what only shows from close by
     return { ...s, group, live, fine, shared, ctx };
   });
-  /* a day whose weather was another than the hours' own (world.weather(date, hour) → { wet, sheen, sky } or null): its sky, and how wet the roads are (wet.js) */
+  /* a day whose weather was another than the hours' own (world.weather(date, hour) → { wet, by, sheen, sky } or null): its sky, and how wet the roads are (wet.js) */
   const weather = () => (world.weather ? world.weather(when, hourId.v) : null); let wet = null;
+  const wetHere = () => { if (!wet) return 0; const B = wet.by; if (!B) return wet.wet; const x = eyeWorld.x; let k = 0; while (k + 1 < B.length && x > B[k + 1][0]) k++; const a = B[k], b = B[k + 1] || a; return wet.wet * (a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / ((b[0] - a[0]) || 1)))); };   // (it did not rain alike everywhere)
   const light = setupLight(renderer, scene, world.weather ? { ...world.light, at: id => (world.weather(when, id) || {}).sky || null } : world.light);
   const layers = world.layers ? makeLayers(world.layers) : null;                // (the years' layers: what stood on some dates only)
   if (layers && zones && zones.unless) zones.unless((x, z) => layers.gone(x, z, when));
@@ -433,13 +434,13 @@ async function start(world) {
     for (const m of lampMats) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     for (const s of sites) if (s.live.setHour) s.live.setHour(id);
     walker.afresh();
-    night = lit; tiles.setNight(lit); wet = weather(); tiles.setWet(wet ? wet.wet : 0, wet && wet.sheen); cabin.setWet(wet ? wet.wet : 0); lamps();
+    night = lit; tiles.setNight(lit); wet = weather(); tiles.setWet(wetHere(), wet && wet.sheen); cabin.setWet(wet ? wet.wet : 0); lamps();
     cabin.setEnv(scene.environment, scene.environmentIntensity);
     renderer.shadowMap.needsUpdate = true;
   }
 
   /** his headlamps: after dark, while he is at the wheel — a car he has left stands with its lights out (a world without a route has no car of his) */
-  function lamps() { const v = night && routes.size && walker.mode !== 'foot' ? (wet ? 80 * (1 - 0.4 * wet.wet) : 80) : 0; if (beams.intensity !== v) beams.intensity = v; }
+  function lamps() { const v = night && routes.size && walker.mode !== 'foot' ? 80 * (1 - 0.4 * wetHere()) : 0; if (beams.intensity !== v) beams.intensity = v; }
   /** puts the eye where the car is (and the car where its route says) */
   function pose(dt) {
     lamps();
@@ -574,7 +575,7 @@ async function start(world) {
     hud(false); unit.tick();
   }
   /** after dark: what burns, as the eye has it; after rain: that it stands in the road, and the drops it lights on the car's glass */
-  function gleam() { const on = walker.mode === 'foot', f = on && walker.state(); tiles.gleam(eyeWorld.x, eyeWorld.z, on ? (f ? f.feet : 0) : st.y + 0.02, traffic ? traffic.cars : []); if (wet && !walker.mode) cabin.drops(tiles.brightest(), rig, clock); }
+  function gleam() { if (wet) { const v = wetHere(); if (Math.abs(v - tiles.lit().wet) > 0.02) tiles.setWet(v); } const on = walker.mode === 'foot', f = on && walker.state(); tiles.gleam(eyeWorld.x, eyeWorld.z, on ? (f ? f.feet : 0) : st.y + 0.02, traffic ? traffic.cars : []); if (wet && !walker.mode) cabin.drops(tiles.brightest(), rig, clock); }
   function draw() {
     if (look.on && !over) { drawLook(); return; }
     if (walker.mode === 'inside') { walker.draw(); return; }
