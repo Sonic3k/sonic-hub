@@ -41,6 +41,7 @@ sonic-hub-world/
     hawthorne-344/       Hawthorne Boulevard at Carson Street, Torrance, on 30/8/2015: the stop where he waited for bus 344 at 18:32, and the next crossing at sundown, 19:13: out of doors, a page of its own
     manhattan-beach-15th/ 15th Street, Manhattan Beach, on the afternoon of 6/10/2019: the street closed for the town's fair, six wooden-bodied cars of the nineteen-forties with their backs to the kerb: out of doors, a page of its own
     emerald-park/        Emerald Street by the park, Torrance, on 14/12/2022, 22:38: he sits at the wheel of his parked car, the dials lit: a seat out of doors by night, a page of its own
+    lax-terminal-6/      Los Angeles airport, the lower level before Terminal 6, on 30/3/2022, 22:31: he sits at the wheel in the queue of cars, under the edge of the upper roadway: a seat out of doors by night, a page of its own
     torrance-july4/      the car park by the Torrance Civic Center on 4/7/2021: blankets at its edge at 20:29, the lamps at 20:41, the fireworks behind the palm at 21:18, a page of its own
     columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
     doris-way/           Avenue H and Doris Way on Halloween, 31/10/2021, 19:56 to 20:15: the houses with their lights, pumpkins and skeletons, by night: out of doors, a page of its own
@@ -1526,6 +1527,16 @@ is guessed; `things.js` has a row for each thing that stands there.
 - **Left out**: the song on the screen, the miles on the dial, the number under the storage's name, makers' names, number plates.
 - `node places/emerald-park/checks.mjs` holds all this (the marks of his pictures within 2.5 % of the picture, the tones of ten patches).
 
+## lax-terminal-6: what it rests on
+
+One sharp picture he took on 30/3/2022 at 22:31 from the driver's seat, in the queue on the lower level of World Way, looked at from a scratch folder and never copied here. `places/lax-terminal-6/EVIDENCE.md` says what each part rests on and what is guessed.
+
+- The place's axes: x = −(metres ahead of the car's middle), z = −(metres to its right); the car looks along −x as the one on Emerald Street does, whose cabin this is (`buildCabin` of `places/emerald-park/cabin.js`, told where he looks from, what lies on the glass, what the clock shows, which lamps burn). Everything that stands there is a
+  row in `plan.js`, written [ahead, right]; `WHERE` holds its place in the South Bay world and the lamps' feet the aerial picture has.
+- The telephone's place and the things' places were solved together (40 of them, 1 to 5 points left over in a picture 1536 wide). `EDGE` is the section of the upper roadway's edge; `panels()` in `place.js` throws the brake lamps back in it: long along the road, soft across the bend, a little different in every panel.
+- `near.js` builds the four nearest cars with the sections of `places/torrance-july4/white.js`; `passer.js` lets a car go by in the free lane now and then.
+- `dash.js` lays the dashboard's top as his telephone saw it from close over it, with the lamps ahead lying in it.
+- `node places/lax-terminal-6/checks.mjs` holds all this (the marks of his picture within 2 % of the picture, the tones of thirteen patches, the lamps against the aerial picture).
 ## manhattan-beach-15th: what it rests on
 
 Twenty-one pictures he took on 6/10/2019 between 14:20 and 14:22, walking along the row, looked at from a scratch folder and never copied here. `places/manhattan-beach-15th/EVIDENCE.md` says what is seen and what is guessed.

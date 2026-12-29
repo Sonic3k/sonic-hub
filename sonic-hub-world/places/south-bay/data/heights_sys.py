@@ -402,7 +402,7 @@ def _below(roads, rs, fixed, lo_b, cover, audit):
     adj = collections.defaultdict(list)
     for ri, row in enumerate(rs):
         r = roads[ri]
-        if not r['cls'].endswith('_link'): continue
+        if not r['cls'].endswith('_link') and not r['tg'].get('dive'): continue        # (w47: a street that dives, held as a freeway by road_class.json: Sepulveda Boulevard's open cuts)
         for (d0, a), (d1, b) in zip(row, row[1:]):
             if a in fixed or b in fixed: continue
             adj[a].append((b, H.steep(r) * (d1 - d0))); adj[b].append((a, H.steep(r) * (d1 - d0)))

@@ -3,7 +3,7 @@
   "stage": {
     "nash": ["name", "North Nash Street"], "atwood": ["name", "Atwood Way"], "i105": ["ref", "I 105"], "i405": ["ref", "I 405"],
     "inglewood": ["name", "Inglewood Avenue", "South Inglewood Avenue"], "w190": ["name", "West 190th Street"], "anza-ave": ["name", "Anza Avenue"],
-    "spencer": ["name", "Spencer Street"], "earl": ["name", "Earl Street"], "emerald": ["name", "Emerald Street"], "hawthorne": ["name", "Hawthorne Boulevard"], "torrance": ["name", "Torrance Boulevard"], "manhattan-beach": ["name", "Manhattan Beach Boulevard"],
+    "spencer": ["name", "Spencer Street"], "earl": ["name", "Earl Street"], "emerald": ["name", "Emerald Street"], "hawthorne": ["name", "Hawthorne Boulevard"], "torrance": ["name", "Torrance Boulevard"], "manhattan-beach": ["name", "Manhattan Beach Boulevard"], "sepulveda": ["name", "South Sepulveda Boulevard"],
     "amie-ave": ["name", "Amie Avenue"], "anza-alley": ["way", "365566065"], "amie-drive": ["way", "@amie.json#arrive.way"], "any": ["any"],
     "trunk-out": ["nash", "atwood", "i105", "i405"],
     "trunk-in": ["i405", "i105", "nash"],
@@ -57,6 +57,8 @@
       "src": "guess: no picture of his says which way he took. He came to it from Point Vicente, which stands where Hawthorne Boulevard ends" },
     "esplanade": { "edge": "torrance", "edge_box": [2000.0, 5000.0, 8000.0, 10500.0],
       "src": "guess: no picture of his says which way he took. Torrance Boulevard runs west from Anza Avenue to the sea, where Esplanade begins; it leaves the baked ground at x 2000 (`edge_box`: the map fetched ends there, inside the great box)" },
+    "lax-terminal-6": { "edge": "sepulveda",
+      "src": "guess: no picture of his says which way he drove home from the airport (22:31 before Terminal 6, 22:49 on a wide street with lamps of two globes, 22:53 near home). World Way comes out on Sepulveda Boulevard, which dives under the south runways to Imperial Highway and I-105; it leaves the baked ground at z -2000, before the tunnel" },
     "manhattan-beach-15th": { "edge": "manhattan-beach", "edge_box": [1000.0, 5000.0, 3000.0, 10500.0],
       "src": "guess: no picture of his says which way he took. Manhattan Beach Boulevard runs west to the sea, two streets from 15th Street; it leaves the baked ground at x 1000 (`edge_box`: the map fetched ends there, inside the great box)" },
     "redondo-pier": { "edge": "torrance", "edge_box": [2000.0, 5000.0, 8000.0, 10500.0],

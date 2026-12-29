@@ -27,6 +27,11 @@ SEEN = [(33.9310422, -118.3833589, 43), (33.9310054, -118.3810181, 44), (33.9305
         (33.9161859, -118.3696723, 38), (33.9181277, -118.3694061, 39), (33.9193573, -118.3696981, 35), (33.9306005, -118.3722952, 47), (33.9303472, -118.3730891, 37), (33.9313734, -118.3870682, 40), (33.9321063, -118.388861, 38)]
 FWY = ('motorway', 'motorway_link', 'trunk', 'trunk_link'); STREET = ('primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street')
 
+# (w47) a street that dives: Sepulveda Boulevard under the airport's south runways, and the ramp that leaves it for I-105 east, as he drove home from the terminals on 30/3/2022. The model has its two open cuts and the runways' ground over the
+# tunnel; its floor under them is held a deck and a truck's height down (heights.py CLEAR; 15 ft 2 in on the map). The land it is measured against, z → metres over the sea: the runways' level, then rising to Imperial Highway's
+DIVE = {'186090927', '37891196', '123461878', '24851820', '1513314889', '123461882', '123461877', '186090926', '1513314887', '111085663', '1513314888', '159764826', '44033276', '159764827', '37891208'}; DIVE_UNDER, FLOOR = {'44033268', '159764829'}, -6.6
+DIVE_LAND = [(-2200.0, 31.9), (-1930.0, 32.6), (-1291.0, 32.8), (-1000.0, 35.4), (-900.0, 35.8)]
+
 def fetch():
     for i in range(NI):
         for j in range(NJ):
@@ -107,7 +112,11 @@ if __name__ == '__main__':
         if best and best[1] not in up and out.get(best[1]):
             m = min(out[best[1]], key=lambda q: abs(q[0] - best[2])); print('no bridge', la, lo, a, best[1], 'seen', h, 'the model', m)
             if abs(m[0] - best[2]) < 15 and abs(m[1] - h) > WRONG: up.add(best[1])
-    out = model(); n = sum(len(q) for q in out.values()); seen = {}
+    out = model()
+    for w in sorted(DIVE | DIVE_UNDER):
+        S = along(WY[w][1], 10.0); land = lambda z: float(np.interp(z, *zip(*DIVE_LAND)))
+        out[w] = [[round(d, 1), FLOOR if w in DIVE_UNDER else round(max(FLOOR, min(0.0, float(np.median([at(W, x - uz * o, z + ux * o) for o in (-3, -1.5, 0, 1.5, 3)])) - land(z))), 2)] for d, x, z, ux, uz in S if w in DIVE_UNDER or min(math.hypot(x - q[0], z - q[1]) for u in DIVE_UNDER for q in (WY[u][1][0], WY[u][1][-1])) > 12.0]   # (not at the mouths: the raster is 4 m a point, half roof there)
+    n = sum(len(q) for q in out.values()); seen = {}
     for la, lo, a, h, best in READ:
         if best and best[1] in up: seen.setdefault(best[1], []).append([round(best[2], 1), h])
         print('seen', la, lo, a, '→', best and (round(best[0], 1), best[1], fwy[best[1]][0].get('ref'), fwy[best[1]][0].get('highway'), 'a bridge' if best[1] in up else 'none'), h)

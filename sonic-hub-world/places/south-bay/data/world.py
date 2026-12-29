@@ -132,6 +132,8 @@ def last_lane_asphalt(r):
 MORE_BOXES = []                           # 1 km blocks built beyond the world's box (main: blocks.txt)
 FEET = {}                                                                         # road id → (its foot at its start, at its end), m: set from heights.py's solve
 HT_UP = 0.15                              # a road higher than this anywhere is a structure (or lower: a tunnel and its open cuts — the world has ground below 0)
+def lane_of(r): return XS.DATA['dive']['lane'] if r['tg'].get('dive') else FWY_LANE
+def sides_of(r): return (XS.DATA['dive']['left'], XS.DATA['dive']['right']) if r['tg'].get('dive') else FWY_SH.get(r['cls'], (1.2, 2.4))   # how wide the paving beside an expressway's lanes is, left and right (w47: in a street's own cut as measured)
 def off_(h): return abs(h)                                                        # (how far off the ground: up, or down into a cut)
 def toward0(v, h): return max(0.0, v) if h >= 0 else min(0.0, v)                 # (brought towards the ground, never past it)
 COVER_TOL = 0.005                         # m: a tunnel is covered where its road lies CLEAR (heights.py) less this under the ground
@@ -199,7 +201,7 @@ class World:
                     self.rels[r.get('id')] = (tg, [m.get('ref') for m in r.findall('member') if m.get('type') == 'way' and m.get('role') in ('outer', '')])
         for q in ROAD_CLASS:                                                        # (B0c: a road's class held by a row of data against the map's, before anything is made of the roads)
             tg, nd = self.ways.get(q['way'], ({}, []))
-            if tg.get('highway') == q['map']: self.ways[q['way']] = (dict(tg, highway=q['class']), nd); CLASS_AUDIT['held'].append(q['way'])
+            if tg.get('highway') == q['map']: self.ways[q['way']] = (dict(tg, highway=q['class'], **q.get('tags', {})), nd); CLASS_AUDIT['held'].append(q['way'])
             elif tg: CLASS_AUDIT['out of date'].append([q['way'], q['map'], tg.get('highway')]); print(' road_class.json: way %s is `%s` in the map now, not `%s`: its row is out of date, not used' % (q['way'], tg.get('highway'), q['map']), flush=True)
             else: CLASS_AUDIT['not in the map'].append(q['way'])
         self.join()
@@ -671,7 +673,7 @@ def build(W, bounds):
         for wid, (tg, nd) in sorted(W.ways.items()):
             hw = tg.get('highway')
             if hw not in ROAD and hw != 'service': continue
-            if tg.get('area') == 'yes' or tg.get('access') == 'no' or tg.get('tunnel') == 'building_passage' or (tg.get('tunnel') == 'yes' and not hw.startswith('motorway')): continue   # (a freeway's ramp that dives under another is kept: heights.py lifts what passes over it)
+            if tg.get('area') == 'yes' or tg.get('access') == 'no' or tg.get('tunnel') == 'building_passage' or (tg.get('tunnel') == 'yes' and not hw.startswith('motorway') and not tg.get('dive')): continue   # (a freeway's ramp that dives under another is kept: heights.py lifts what passes over it)
             nd = [n for n in nd if n in W.xz]; p = [W.xz[n] for n in nd]
             if len(p) < 2 or not near(p): continue
             beside = {e_: q_ for e_, q_ in ((0, W.abreast.get((nd[0], nd[1]))), (1, W.abreast.get((nd[-1], nd[-2])))) if q_}   # (w41: a ramp seen at its freeway ends abreast of the node they share, on its own lane)
@@ -773,7 +775,7 @@ def build(W, bounds):
              if tg.get('railway') == 'light_rail' and tg.get('bridge') and not W.esa(nd) and near(W.pts(nd))]
     for r in roads:                                                                # (a freeway's and a ramp's deck as drawn — lanes and shoulders, as deck() below has it — for heights.py to see where a ramp's deck touches its freeway's)
         if r.get('xs'): tw_, l_, r_ = XS.widths(r); c_ = (r_ - l_) / 2; r['deck'] = (l_ + c_, r_ - c_)   # (freeway: about its lanes' middle — heights_sys.py adds xsec.py's shift where it compares two decks —; its shoulders by HDM Table 302.1)
-        elif r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4)); r['deck'] = (tw / 2 + shl, tw / 2 + shr)
+        elif r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * lane_of(r); shl, shr = sides_of(r); r['deck'] = (tw / 2 + shl, tw / 2 + shr)
     over_ = {n for tg, nd in W.ways.values() if tg.get('footway') == 'crossing' for n in nd}
     for r in roads:                                                                # (B3: where the map draws a crosswalk over a ramp, metres along it: heights_sys.py _foot)
         if r['cls'].endswith('_link'): r['walkover'] = [r['cl'][k] for k, n in enumerate(r['nd']) if n in over_]
@@ -887,7 +889,7 @@ def build(W, bounds):
     GROUND_DECKS = []                                                              # (a ramp's deck where it lies on the ground, 0.25 m up or less: roadway to the streets' rule, so no walk, kerb or corner lies across its mouth)
     for r in roads:
         if not r.get('struct') or not r.get('hp') or not r['cls'].endswith('_link'): continue
-        tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4)); L = r['cl'][-1]; ds = [min(L, 2.0 * k) for k in range(int(L / 2) + 2)]
+        tw = r['lanes'] * lane_of(r); shl, shr = sides_of(r); L = r['cl'][-1]; ds = [min(L, 2.0 * k) for k in range(int(L / 2) + 2)]
         for a, b in zip(ds, ds[1:]):
             if b <= a or off_(HT.height(r['hp'], a)) > 0.25 or off_(HT.height(r['hp'], b)) > 0.25: continue
             (ax, az), i = at(r['p'], r['cl'], a); (bx, bz), _ = at(r['p'], r['cl'], b); ux, uz = unit(bx - ax, bz - az); wl, wr = tw / 2 + shl, tw / 2 + shr
@@ -910,7 +912,7 @@ def build(W, bounds):
     raised = []
     for r in roads:
         if not r.get('struct') or not r.get('hp') or r['layer'] < 0: continue
-        if r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * XS.lane_w(r['tg']); shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4))
+        if r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * XS.lane_w(r['tg']); shl, shr = sides_of(r)
         else: tw = r['w']; shl = shr = 2.1
         L = r['cl'][-1]; ds = [min(L, 2.0 * k) for k in range(int(L / 2) + 2)]
         for a, b in zip(ds, ds[1:]):
@@ -994,7 +996,7 @@ def build(W, bounds):
         fillg = []
         for r in roads:
             if not r.get('struct') or not r.get('hp') or r['layer'] < 0: continue
-            if r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * XS.lane_w(r['tg']); shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4))
+            if r['cls'] in FWY_SH or r['cls'] == 'trunk': tw = r['lanes'] * XS.lane_w(r['tg']); shl, shr = sides_of(r)
             else: tw = r['w']; shl = shr = 2.1
             wl, wr = tw / 2 + shl, tw / 2 + shr
             pp = resample_bend(r['p'], 6.0); cl = lens(pp); ys = [HT.height(r['hp'], d) for d in cl]; n = len(pp)   # (the deck as the tiles draw it: its points every 6 m, each edge point square to the line through its neighbours)
@@ -1375,7 +1377,7 @@ def build(W, bounds):
         """a structure's kind (0 a freeway, 1 a ramp, 2 a street's bridge) and its deck: travelled way, left and right edges"""
         kind = 0 if r['cls'] == 'motorway' else 1 if r['cls'].endswith('_link') or r['cls'] == 'trunk' else 2
         if kind < 2 and r.get('xs'): tw, l_, r_ = XS.widths(r); return kind, tw, l_, r_   # (about the map's line: its lanes shifted as the map's placement says — xsec.py)
-        tw = r['lanes'] * XS.lane_w(r['tg']) if kind < 2 else r['w']; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4)) if kind < 2 else (2.1, 2.1)   # (a street's bridge: a walk of 1.8 m each side, and the parapet's foot)
+        tw = r['lanes'] * XS.lane_w(r['tg']) if kind < 2 else r['w']; shl, shr = sides_of(r) if kind < 2 else (2.1, 2.1)   # (a street's bridge: a walk of 1.8 m each side, and the parapet's foot)
         return kind, tw, tw / 2 + shl, tw / 2 + shr
     def over_paving(x, z, ux, uz, wl, wr):
         """does the deck's cross-section at (x, z) lie over paving (a street's, a walk, an apron, where streets meet, a service way)"""
@@ -1884,7 +1886,7 @@ def build(W, bounds):
                 Wd_, ta_, tb_ = int(round(wl * 10)) + int(round(wr * 10)), min(255, int(round(TL[k] * 10))), min(255, int(round(TR[k] * 10)))
                 if ta_ + tb_ > Wd_ - 1: crossed.add(k)
                 a_, b_ = never_past(Wd_, ta_, tb_, 'deck')
-                FW[k] = a_ << 8 | b_ << 16 | a_ << 32 | b_ << 40
+                FW[k] = a_ << 8 | b_ << 16 | a_ << 32 | b_ << 40 | (1 << 31 if r['tg'].get('dive') and not r['cls'].endswith('_link') and not fl[k] >> 24 & 1 else 0)   # (w47: a street in its own open cut: the strip between its two directions has a barrier at either side; in the tunnel each has its wall)
         # (xsec4) a row whose deck edges, drawn in, would pass each other lies wholly beyond the line it is drawn in to (in
         # the other deck): it is left out (bit 3), as terminal_sides leaves out a row wholly within, and it takes its
         # nearest drawn row's edges — the segment from it to a row that is drawn is then that row's width, square (held
@@ -1971,7 +1973,7 @@ def build(W, bounds):
                         counts['bridges: deck ends squared to the joint they share'] += 1
                         if XS.ON and r.get('xs'):                                        # (xsec: with the cross-section rule on, the two ends' points are the lanes' middles of two ways moved by two shifts, each rounded to decimetres: a sliver of 0.1 m opened at a joint — the bench, I-405 at (2991, 3410), a wheel with no deck. Each end reaches 2 dm past the joint along w: the two overlap, no sliver)
                             k_e = len(row) - 1 if e else 0; row[k_e] = (op_ or reach_pt(k, i, j, w)) + row[k_e][2:]
-                    SHEET[0][(i, j)]['f'].append([kind, (1 if bridge else 0) | (2 if r.get('xs', {}).get('surface') == 'asphalt' else 0) | (4 if r['tg'].get('ref') in XS.DATA['surface']['shoulders_as_lanes']['refs'] or re.split('[~#@]', str(r['id']))[0] in XS.DATA['surface']['shoulders_as_lanes']['ways'] else 0) | (8 if re.split('[~#@]', str(r['id']))[0] in XS.DATA['surface']['dirt']['ways'] else 0) | (16 if carpool_asphalt(r) else 0) | (32 if last_lane_asphalt(r) else 0) | (0 if kind > 1 or not r.get('xs') or abs(r['xs']['lw'] - FWY_LANE) < 0.005 else int(round(r['xs']['lw'] * 100)) << 8), int(round(wl_h * 10)), int(round(wr_h * 10)), r['lanes'], int(round(run0[0] * 10))] + [v for q in row for v in (dm(q[0]), dm(q[1]), q[2], q[3])])
+                    SHEET[0][(i, j)]['f'].append([kind, (1 if bridge else 0) | (2 if r.get('xs', {}).get('surface') == 'asphalt' else 0) | (4 if r['tg'].get('ref') in XS.DATA['surface']['shoulders_as_lanes']['refs'] or re.split('[~#@]', str(r['id']))[0] in XS.DATA['surface']['shoulders_as_lanes']['ways'] else 0) | (8 if re.split('[~#@]', str(r['id']))[0] in XS.DATA['surface']['dirt']['ways'] else 0) | (16 if carpool_asphalt(r) else 0) | (32 if last_lane_asphalt(r) else 0) | (int(round(lane_of(r) * 100)) << 8 if r['tg'].get('dive') else 0 if kind > 1 or not r.get('xs') or abs(r['xs']['lw'] - FWY_LANE) < 0.005 else int(round(r['xs']['lw'] * 100)) << 8), int(round(wl_h * 10)), int(round(wr_h * 10)), r['lanes'], int(round(run0[0] * 10))] + [v for q in row for v in (dm(q[0]), dm(q[1]), q[2], q[3])])
         run0 = [0.0]
         for k in range(len(pp) - 1):
             mx, mz = (pp[k][0] + pp[k + 1][0]) / 2, (pp[k][1] + pp[k + 1][1]) / 2; t = (int(math.floor(mx / T)), int(math.floor(mz / T)))
@@ -4393,7 +4395,7 @@ def ramp_mouths(roads, r, prof):
         while s_ < cl[-1] / 2 and off(s_)[0] < 1.5: s_ += 0.25
         (x, z), i = at(p, cl, s_ if first else cl[-1] - s_); f = unit(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]); g = off(s_)[1]
         sin = abs(f[0] * g[1] - f[1] * g[0]) or 1e-3
-        tw = r['lanes'] * FWY_LANE; shl, shr = FWY_SH.get(r['cls'], (1.2, 2.4))
+        tw = r['lanes'] * lane_of(r); shl, shr = sides_of(r)
         out.append((q['name'], (x, z), min(40.0, (tw + shl + shr) / max(sin, 0.35) + 1.0), r['id']))
     return out
 def garage_ways(G=GARAGE):
