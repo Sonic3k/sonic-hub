@@ -4236,11 +4236,11 @@ VERGES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 LINKS_SEEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('links', {}) if KERBS_READ else {}   # (w46: World.links_seen)
 ST.ISLAND_ROWS[:] = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('islands', []) if KERBS_READ else []   # (w31: what an island between two roadways is paved with where it was seen)
 def dense_(off, step=30.0):
-    'an offset known at a few places along a way, said every `step` metres (read_lines takes it from what was read within 45 m)'
-    out = [list(off[0])]
+    'an offset known at a few places along a way, said every `step` metres (read_lines takes it from what was read within 45 m), the first and the last of them on to the way\'s two ends: one measured at a single place holds all along it'
+    out = [[round(off[0][0] - step * i, 1), off[0][1]] for i in range(math.ceil(max(0.0, off[0][0]) / step), 0, -1)] + [list(off[0])]
     for (a_, m0), (b_, m1) in zip(off, off[1:]):
         k_ = max(1, math.ceil((b_ - a_) / step)); out += [[round(a_ + (b_ - a_) * i / k_, 1), round(m0 + (m1 - m0) * i / k_, 2)] for i in range(1, k_ + 1)]
-    return out
+    return out + [[round(off[-1][0] + step * i, 1), off[-1][1]] for i in range(1, 61)]
 for w_, v_ in ROADWAYS_SEEN.items():
     if 'off' in v_ and w_ in ROADWAYS_READ: ROADWAYS_READ[w_][1] = dense_(v_['off'])
 for w_, v_ in WAYS_SEEN.items(): KERBS_READ[w_] = [round(sum(v_['w']), 2), dense_(v_['off']), [], (KERBS_READ.get(w_) or [])[3] if len(KERBS_READ.get(w_) or []) > 3 else [0, 0, 0]]
@@ -4342,7 +4342,7 @@ ANZA = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '
 CARPORTS = {f['way']: f['x'] - (f['depth'] + 0.4 if f['kind'] == 'carport' else 0.5) for f in ANZA['faces'] if f.get('way')}
 # The planted islands in Maple's middle lane between Lairport and Nash (the satellite picture, 26/11/2026; x to about a
 # metre): each from one end to the other. The one at x 383–397 is the refuge of the crosswalk in mid-block.
-ISLANDS = {'East Maple Avenue': [((x0, -441.6), (x1, -441.6)) for x0, x1 in ((160.0, 197.6), (255.2, 268.6), (314.7, 348.5), (383.2, 391.2), (395.4, 397.6), (497.3, 538.2), (604.4, 640.1))],
+ISLANDS = {'East Maple Avenue': [((x0, -445.5), (x1, -445.5)) for x0, x1 in ((160.0, 197.6), (255.2, 268.6), (314.7, 348.5), (383.2, 391.2), (395.4, 397.6), (497.3, 538.2), (604.4, 640.1))],
            'West 190th Street': [((2606.0, 7147.5), (2720.5, 7146.8), 'paved')]}   # (w31: a bare kerbed island down the middle of its west arm at Anza Avenue: aerial 2022)
 # Crosswalks that the map does not have (the satellite picture): [(one end, the other end)], across the street from kerb
 # to kerb. Maple's, in mid-block, between the two parts of its refuge island.
@@ -5886,11 +5886,10 @@ def slopes_go_on(tiles, A):
 
 
 def low_forks(tiles, A):
-    """(w45) a fork's paved wedge (gore_aprons, its flag 8) where the two ramps have gone below the ground: the ground each lies under gives way to it → those outlines"""
+    """(w45) a fork's paved wedge, or a joint's, where the two ramps have gone below the ground: the ground each lies under gives way to it → those outlines"""
     out = []
     for _, ij, gi in GORES:
-        g = tiles[ij]['ga'][gi]; n = g[0]
-        if len(g) <= 1 + 6 * n or not g[1 + 6 * n] & 8: continue
+        g = tiles[ij]['ga'][gi]; n = g[0]                                          # (w46: of every paved wedge that lies below the ground, also where two ramps come together: three pieces of ground hung over the one by I-405)
         R_ = [[g[1 + 6 * k + q] / (100 if q % 3 == 2 else 10) for q in range(6)] for k in range(n)]; lo = [k for k in range(n) if min(R_[k][2], R_[k][5]) < -0.05]
         if not lo or lo[0] > n - 2: continue
         R_ = R_[max(0, lo[0] - 1):]; p = SPolygon([(ij[0] * T + r[0], ij[1] * T + r[1]) for r in R_] + [(ij[0] * T + r[3], ij[1] * T + r[4]) for r in R_[::-1]]).buffer(0)
@@ -5911,6 +5910,8 @@ def heads_in_cuts(tiles, beds, pieces, A):
         if q is None: return None
         (x0, z0, d0, *_), (x1, z1, d1, *_) = segs[q]; L2 = (x1 - x0) ** 2 + (z1 - z0) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / L2)); return d0 + (d1 - d0) * t
     B = shapely.union_all([g.buffer(0.04, join_style=2) for g in beds])
+    W = [SPolygon([(a[0] + s_ * a[4] * a[w_], a[1] + s_ * a[5] * a[w_]), (b[0] + s_ * b[4] * b[w_], b[1] + s_ * b[5] * b[w_]), (b[0] + s_ * b[4] * (b[w_] + WALL_T), b[1] + s_ * b[5] * (b[w_] + WALL_T)), (a[0] + s_ * a[4] * (a[w_] + WALL_T), a[1] + s_ * a[5] * (a[w_] + WALL_T))]).buffer(0) for a, b in segs for bit, s_, w_ in ((1, -1, 6), (2, 1, 7)) if a[3] & b[3] & bit]; walls = STRtree(W) if W else None
+    past = lambda x, z: 0.0 if walls is not None and len(walls.query(SPoint(x, z).buffer(0.12), predicate='intersects')) else 0.12      # (w46: at an end where the deck has its own wall the face stops in that wall: it stood out of it over the deck, and was seen from behind)
     for poly in getattr(B, 'geoms', [B]):
         P_ = list(shapely.geometry.polygon.orient(poly.simplify(0.1), 1.0).exterior.coords)
         for (ax, az), (bx, bz) in zip(P_, P_[1:]):
@@ -5928,7 +5929,7 @@ def heads_in_cuts(tiles, beds, pieces, A):
                 if s1 - s0 < min(0.4, L_ - 1e-6) or h0 is None or h1 is None: continue
                 a, b = h0 + (h1 - h0) * s0 / L_, h0 + (h1 - h0) * s1 / L_
                 if min(a, b) > -0.1: continue
-                s0, s1 = s0 - 0.12, s1 + 0.12                                              # (w46: the tenth of a metre by the deck's own edge)
+                s0, s1 = s0 - past(ax + ux * s0, az + uz * s0), s1 + past(ax + ux * s1, az + uz * s1)       # (w46: the tenth of a metre by the deck's own edge)
                 x0, z0, x1, z1 = ax + ux * s0, az + uz * s0, ax + ux * s1, az + uz * s1; ij = (int((x0 + x1) / 2 // T), int((z0 + z1) / 2 // T))
                 if ij in tiles: tiles[ij].setdefault('fw', []).extend(int(round(v * 100)) for v in (x0 - ij[0] * T, z0 - ij[1] * T, a, x1 - ij[0] * T, z1 - ij[1] * T, b)); A['an open cut: ends of a bed closed against the ground, m'] += s1 - s0
 
@@ -6145,15 +6146,16 @@ def ground_with_cuts(tiles, roads):
         things += sum(1 for v in t.get('y', []) if Ft.contains(SPoint(ox + v[1] / 100, oz + v[2] / 100)))
     A['audit: surface left over an open cut, m2'] = round(left, 2); A['audit: things standing in an open cut'] = things
     # a side of an open cut with no wall: where no wall is drawn (bits 0, 1) and no other deck's footprint lies beside it
-    decks += [(None, None, g.buffer(0.35, join_style=2)) for g in beds]; dtree = STRtree([g for _, _, g in decks]); side = 0.0
+    decks += [(None, None, g.buffer(0.35, join_style=2)) for g in beds + [g for g, _, _ in GORES]]; dtree = STRtree([g for _, _, g in decks]); side = 0.0; bare_ = []   # (w46: a fork's paved wedge lies beside it as a bed does)
     for ij, fi, row in pieces:
         for (x0, z0, d0, f0, rx0, rz0, wl0, wr0), (x1, z1, d1, f1, rx1, rz1, wl1, wr1) in zip(row, row[1:]):
             if min(d0, d1) >= -0.05 or ((f0 >> 24) & 1 and (f1 >> 24) & 1): continue
             for bit, s, w0, w1 in ((1, -1, wl0, wl1), (2, 1, wr0, wr1)):
                 if f0 & f1 & bit: continue
                 mx, mz = (x0 + x1) / 2 + s * (rx0 + rx1) / 2 * ((w0 + w1) / 2 + 0.3), (z0 + z1) / 2 + s * (rz0 + rz1) / 2 * ((w0 + w1) / 2 + 0.3)
-                if not any(decks[k][0] != ij or decks[k][1] != fi for k in dtree.query(SPoint(mx, mz), predicate='intersects')): side += math.hypot(x1 - x0, z1 - z0)
+                if not any(decks[k][0] != ij or decks[k][1] != fi for k in dtree.query(SPoint(mx, mz), predicate='intersects')): side += math.hypot(x1 - x0, z1 - z0); bare_.append((round(mx, 1), round(mz, 1), round(d0, 1)))
     A['audit: an open cut\'s side without a wall, m'] = round(side, 1)
+    if bare_: print(' an open cut: sides without a wall at', bare_[:30], flush=True)
     # a covered stretch without a ceiling: the tunnels' metres the heights cover against those the tiles draw covered
     # (every half metre of a tunnel the heights cover: a piece drawn covered there — bits 24 at both its ends — within
     # half a metre of its line)

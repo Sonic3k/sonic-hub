@@ -1144,10 +1144,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   // (where a walk's width is known: Continental's flag of 5 ft in his photographs of 2015, Sepulveda's 3 m and Mariposa's 6 ft in Street View, Nash's west walk under the Green Line in IMG_1787)
   const WALKS = [{ name: 'Continental', at: [331, 89], r: 40, want: 1.5 }, { name: 'Sepulveda by the shops', at: [-100, 20], r: 40, want: 3.0 }, { name: 'Mariposa by the hotel', at: [40, -79], r: 40, want: 1.8 },
     { name: "Nash's west walk under the Green Line", at: [700, 200], r: 60, want: 2.5, side: x => x < 700 }, { name: "Nash's east walk there", at: [700, 200], r: 60, want: 1.8, side: x => x > 700 }].map(q => ({ ...q, w: [] }));
-  // (round home, kerb to kerb as the satellite picture has it, 28/11/2026: data/world.py WIDTHS) — ew: the street runs east–west
+  // (round home, kerb to kerb as the satellite picture has it, 28/11/2026: data/world.py WIDTHS; Anza read again 30/12/2026 on the aerial picture straightened along it: its kerbs 11.8 m to the left of the map's line and 12.1 to the right) — ew: the street runs east–west
   const WIDE = [{ name: 'Emerald by the church\'s lawn', at: [3288, 9017], ew: true, want: 15.1 }, { name: 'Emerald from the lawn to Earl', at: [3365, 9017], ew: true, want: 16.5 },
     { name: 'Spencer by the business park at Earl', at: [3380, 8615.7], ew: true, want: 15.1 }, { name: 'Spencer by the alley', at: [3140, 8616], ew: true, want: 16.2 },
-    { name: 'Anza by number 20606', at: [3013, 8839], ew: false, want: 24.4 }].map(q => ({ ...q, k: [] }));
+    { name: 'Anza by number 20606', at: [3013, 8839], ew: false, want: 23.9 }].map(q => ({ ...q, k: [] }));
   const mulch = [], beds = [], figs = [], aslant = { n: 0, across: 0 }, decks = [], growing = [], walls = [];
   const KIT = { grass: [], walk: [], apron: [], ribbons: [], things: [], pads: [] };   // (round 9, sides)
   const SEEN4 = { p: [], pw: [], sk: [], bl: [], l: [], b: [] };                                    // (run 4, sides) what the SEEN rows stand: trees and palms (p 0 1), poles (pw), small things (sk), closings (bl)
@@ -1713,8 +1713,11 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   // rule on (world.py flush: each end reaches 0.3 m past the joint, so the two never share a point) — an end and a start
   // within 0.8 m of each other with no third end within 1.5 m; their edges are then compared across the end's own line
   // (conductor, 10/12 06:53: on main's tiles this pairs the same 79 joints, 0 steps; a decimetre is what the tiles are written in: 3.1 − 3.0 is no step, though in binary it is a hair over 0.1)
-  { const ends = new Map(), key = (x, z) => `${Math.round(x * 10)}:${Math.round(z * 10)}`, joints = [], steps = [], all = [];
+  // (30/12: a paved shoulder that begins all at once behind a bridge's end is a step on the ground too — I-405 north past Manhattan Beach Boulevard, eight metres of it to the wall. Such a one is no fault where
+  // the aerial picture has it — a row of freeway.json `edges` that begins or ends within 8 m of the wider's corner, of that side — and a rail stands across the open part, from the one's corner to the other's)
+  { const ends = new Map(), key = (x, z) => `${Math.round(x * 10)}:${Math.round(z * 10)}`, joints = [], steps = [], all = [], seen = [], rails = [], EDGE = (JSON.parse(fs.readFileSync(new URL('data/freeway.json', import.meta.url))).edges || {}).rows || [];
     for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
+      for (const e of t.x || []) if (e[4] > 25) rails.push([[e[0] / 10 + ti * 500, e[1] / 10 + tj * 500], [e[2] / 10 + ti * 500, e[3] / 10 + tj * 500]]);
       for (const e of t.f || []) { const n = (e.length - 6) >> 2; if (n < 2) continue;
         const pt = i => ({ x: e[6 + 4 * i] / 10 + ti * 500, z: e[7 + 4 * i] / 10 + tj * 500, y: e[8 + 4 * i] / 100, l: e[2] / 10 - ((e[9 + 4 * i] >> 8) & 255) / 10, r: e[3] / 10 - ((e[9 + 4 * i] >> 16) & 255) / 10, w: e[2] + ':' + e[3] });
         for (const [i, end, j] of [[0, 'start', 1], [n - 1, 'end', n - 2]]) { const p = pt(i), q = pt(j), L = Math.hypot(p.x - q.x, p.z - q.z) || 1, s = end === 'end' ? 1 : -1, k = key(p.x, p.z);
@@ -1723,7 +1726,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       let d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o)));
       { const at = c => (c.x - b.x) * -b.uz + (c.z - b.z) * b.ux, more = all.filter(c => c !== a && c !== b && c.end === 'end' && Math.abs(c.y - b.y) < 0.15 && Math.hypot(c.x - b.x, c.z - b.z) < b.l + b.r && c.ux * b.ux + c.uz * b.uz > 0.9 && Math.abs((c.x - b.x) * b.ux + (c.z - b.z) * b.uz) < 1.5 && !all.some(q => q !== b && q.end === 'start' && Math.hypot(q.x - c.x, q.z - c.z) < 0.8));
         if (more.length) d = Math.max(Math.abs(Math.min(...[a, ...more].map(c => at(c) - c.l)) + b.l), Math.abs(Math.max(...[a, ...more].map(c => at(c) + c.r)) - b.r)); }   // (w28: where another way comes in beside it — a ramp of one lane at one of three, (2521, -1290) — the deck they run on into goes on from the outer edges of the two)
-      if (d > 0.1001) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
+      if (d > 0.1001) { const at = (p, w) => [p.x - p.uz * w, p.z + p.ux * w], near = (p, q, m) => Math.hypot(p[0] - q[0], p[1] - q[1]) < m;
+        const open = [['L', at(a, -a.l), at(b, -b.l), a.l > b.l], ['R', at(a, a.r), at(b, b.r), a.r > b.r]].filter(([, p, q]) => !near(p, q, 0.35));
+        const known = open.length && open.every(([side, p, q, first]) => rails.some(([u, v]) => (near(u, p, 0.7) && near(v, q, 0.7)) || (near(u, q, 0.7) && near(v, p, 0.7))) && EDGE.some(r => r.side === side && [r.line[0], r.line[r.line.length - 1]].some(c => near(c, first ? p : q, 8))));
+        (known ? seen : steps).push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); } };
     const cell = new Map(), ck = (x, z) => `${Math.floor(x / 5)}:${Math.floor(z / 5)}`; for (const p of all) (cell.get(ck(p.x, p.z)) || cell.set(ck(p.x, p.z), []).get(ck(p.x, p.z))).push(p);
     const around = p => { const out = []; for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) for (const q of cell.get(`${Math.floor(p.x / 5) + gx}:${Math.floor(p.z / 5) + gz}`) || []) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 1.5) out.push(q); return out; };
     for (const list of ends.values()) { if (list.length === 1) { const a = list[0]; if (a.end !== 'end') continue; const nb = around(a); if (nb.length !== 1) continue; const b = nb[0];
@@ -1731,7 +1737,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       if (list.length !== 2) continue; const a = list.find(p => p.end === 'end'), b = list.find(p => p.end === 'start');
       if (!a || !b) continue; join(a, b, 0); }
     ok('bridges: where a deck runs on into one of another width (the lanes change) its edges and parapets go on without a step: the wider is drawn in to the other\'s edges there and widens out along it', joints.length > 50 && steps.length === 0,
-      `${joints.length} such joints in the tiles (two ends at one point, or an end and a start within 0.8 m with no third end within 1.5 m)${steps.length ? '; ' + steps.length + ' with a step: ' + steps.slice(0, 6).join(' · ') : ''}; the bake narrowed ${C['bridges: decks narrowed where they run on into a narrower one'] || 0} ends`); }
+      `${joints.length} such joints in the tiles (two ends at one point, or an end and a start within 0.8 m with no third end within 1.5 m)${steps.length ? '; ' + steps.length + ' with a step: ' + steps.slice(0, 6).join(' · ') : ''}; ${seen.length} where the paving begins all at once as seen, a rail across it${seen.length ? ': ' + seen.slice(0, 4).join(' · ') : ''}; the bake narrowed ${C['bridges: decks narrowed where they run on into a narrower one'] || 0} ends`); }
   const L = index.long_spans || [], spanKey = Object.keys(C).find(k => /^piers: spans longer than/.test(k));
   ok('bridges: no pier stands on a street, a walk, an apron, where streets meet, or through a deck below it — each column with its footing on free ground', cols.length > 800 && on.length === 0,
     `${cols.length} columns of ${C.piers} piers (${C['piers: bents with their columns moved across to free ground'] || 0} bents moved across or straddling); ${ofSeen} of the light rail's as he photographed them, clear of the roadway${on.length ? '; ' + on.length + ': ' + on.slice(0, 6).join(' · ') : ''}`);
@@ -1878,7 +1884,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         if (!sg) { A.push(`${at}: on no deck of a cut`); continue; }
         for (const [s, lim] of [[-1, sg.wl + sg.o + 1.5], [1, sg.wr - sg.o + 1.5]]) { const open = !(sg.sides & (s < 0 ? 1 : 2)), h = cast([x, y + Math.min(1.0, -y / 2), z], /* (half way up the wall where the cut is shallower than 2 m) */ [-uz * s, 0, ux * s], open ? 40 : lim + 0.5 + ((sg.slope & (s < 0 ? 1 : 2)) ? 2.0 * Math.min(1.0, -y / 2) + 0.5 : 0));
           const bank = !open && (sg.slope & (s < 0 ? 1 : 2)), lim2 = bank ? lim + 2.0 * Math.min(1.0, -y / 2) + 0.5 : lim;   // (a side that is a planted slope with its guardrail closes the cut as a wall does: the ray meets the guardrail or the slope within its run)
-          if (!h || !(h.T.wall || ((bank || open) && h.T.bank)) || (!open && h.t > lim2)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall || h.T.bank ? `a ${h.T.wall ? 'wall' : 'slope'} ${h.t.toFixed(1)} m off (most ${lim2.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
+          if (!h || !(h.T.wall || ((bank || open) && h.T.bank) || (open && h.T.deck && h.T.n[0] * -uz * s + h.T.n[2] * ux * s <= 0)) /* (w46: where the side is open to another deck that lies a little higher — a fork's beginning — the ray meets that one's own paving, from its front) */ || (!open && h.t > lim2)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall || h.T.bank ? `a ${h.T.wall ? 'wall' : 'slope'} ${h.t.toFixed(1)} m off (most ${lim2.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
         { const h = cast([x, y + 0.1, z], [0, 1, 0], 120);
           if (sg.cov ? !(h && h.T.dark && h.T.n[1] < -0.9 && h.t + 0.1 >= 4.5 && h.t + 0.1 <= 7.5) : h) Cc.push(`${at}: ${sg.cov ? 'covered' : 'open'}, over the car ${h ? `${(h.t + 0.1).toFixed(2)} m up (${h.T.dark ? 'ceiling' : 'another face'})` : 'nothing'}`); }
         for (let hd = 0; hd < 360; hd += 15) for (const el of [0, 20, 45, 80]) { if (el === 0 && y + 1.2 > -0.15) continue; /* (w28: an eye over the ground, on a road a metre under it, looks along the streets as from any street; the surface itself is drawn between -0.14 and 0) */ rays++; const a = hd * Math.PI / 180, e = el * Math.PI / 180, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], o = [x, y + 1.2, z]; let h = cast(o, d, 300), gone = 0;

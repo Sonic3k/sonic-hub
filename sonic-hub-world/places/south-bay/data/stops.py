@@ -6,7 +6,8 @@ is read off the aerial picture of 2022 (NAIP, U.S. Geological Survey, public dom
      python3 stops.py arrows <dump.json> <world>     then, on a dump made with it: the arrows in the lanes to turn from
    · the ground is laid out straight along the crosswalk, fourteen metres to either side; of all slants the one at which its paint stands sharpest across the road is its own
    · along the road then: a stretch much lighter (or yellower) than the asphalt round it, 2.7 to 7 m long: bars; two narrow ones 2 to 5.2 m apart: two lines; the crosswalk is that. A narrow one before it, on the arriving lanes: the limit line
-   · where nothing stands out on a road that is plain to see, nothing is painted there. What cars, trees or worn paint hide keeps the bake's place"""
+   · where nothing stands out on a road that is plain to see, nothing is painted there. What cars, trees or worn paint hide keeps the bake's place
+   · cross_seen.json: those that were read by eye on the same picture, where this could not tell them or told them wrongly: they come first"""
 import json, math, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); FILE = os.path.join(HERE, 'cross_read.json')
@@ -106,8 +107,18 @@ def read(dump, world):
     import collections
     import lines as LN
     near = LN.beside_drives(world); D = json.load(open(dump)); C = collections.Counter(); cross, stops, seen = [], [], []; mid = lambda P: ((P[0][0] + P[-1][0]) / 2, (P[0][1] + P[-1][1]) / 2)
+    EYE = json.load(open(os.path.join(HERE, 'cross_seen.json')))['rows'] if os.path.exists(os.path.join(HERE, 'cross_seen.json')) else []; eye = {}
+    for e in EYE:                                                                       # (each to the crosswalk the rule lays nearest the place it was read at)
+        c = min(((math.dist(mid(c_['line']), e['at']), k) for k, c_ in enumerate(D['cross']) if k not in eye), default=None)
+        if c and c[0] < 6.0: eye[c[1]] = e
+        else: C['crosswalks read by eye, none laid there'] += 1
     for ci, c in enumerate(D['cross']):
         P = c['line']; n = math.dist(P[0], P[-1]) if len(P) > 1 else 0
+        if ci in eye:
+            e = eye[ci]; m = mid(P); C['crosswalks read by eye: ' + e['way']] += 1
+            if e['way'] == 'rule': seen.append((P, dict(way='lines' if c['style'] == 'lines' else 'bars', wide=3.0, clear=0.0, blind=True), ci)); continue
+            seen.append((e.get('line', P), dict(way=e['way'], wide=e.get('wide', 3.0), clear=99.0), ci))
+            cross.append(dict(at=[round(x, 1) for x in m], way='none') if e['way'] == 'none' else dict(at=[round(x, 1) for x in m], way=e['way'], line=e['line'], wide=e['wide'], yellow=e['yellow'], clear=99.0)); continue
         if n < 5 or not near(*mid(P)) or c.get('row') == 'none': continue
         q = crosswalk(P); C['crosswalks: ' + ('not to be told' if q is None else q['way'])] += 1; m = mid(P); u = ((P[-1][0] - P[0][0]) / n, (P[-1][1] - P[0][1]) / n); v = (-u[1], u[0]); e = np.r_[0, np.cumsum([math.dist(a, b) for a, b in zip(P, P[1:])])]; e = e - e[-1] / 2
         new = P if q is None else [[round(p[k] + v[k] * (q['t'] + q['slant'] * float(o)), 2) for k in (0, 1)] for p, o in zip(P, e)]; seen.append((new, q or dict(way='lines' if c['style'] == 'lines' else 'bars', wide=3.0, clear=0.0, blind=True), ci))      # (where it is not to be told: the bake's own, so that the limit line lies along it)
@@ -116,6 +127,8 @@ def read(dump, world):
     for l in D['stops']:
         p0, p1 = l['at']; m = mid(l['at']); n = math.dist(p0, p1); up = l['back']
         if n < 2.2 or not near(*m): continue
+        e = next((eye[k]['stop'] for k in l['xk'] if k in eye and eye[k].get('stop') and abs((mid(eye[k]['stop'])[0] - m[0]) * up[1] - (mid(eye[k]['stop'])[1] - m[1]) * up[0]) < n / 2 + 1.0), None)
+        if e: stops.append(dict(at=[round(x, 1) for x in m], name=l['name'], ctl=l['ctl'], line=e, clear=99.0)); C['limit lines read by eye'] += 1; continue
         cw = None
         def reach(p, L_):                                                               # (how far back along the lanes from p a crosswalk's middle line lies)
             best = None

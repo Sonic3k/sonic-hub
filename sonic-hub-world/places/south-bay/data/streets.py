@@ -71,6 +71,7 @@ EASE = 24.0                                            # … and of the point wh
 TWO_LEAD_MAX, TWO_LEAD_MIN = 2.4, 16.0                  # (w25) the same on a two-way street: the most a line is led across at a joint, the shortest stretch it takes on either side (GUESSED)
 LINE_W = 0.11                                          # a painted line's width (11 cm, as the marks are drawn): a line within it of another lies on it
 SLIP_APART = 18.0                                       # (w37) m: a turning lane that comes out farther than this from the crossing is not a part of it (nearer, the two outlines would run into each other)
+STUB_M2 = 25.0                                         # … unless it is this wide a piece, m²: a lawn, no stub (GUESSED)
 STUB = 8.0                                             # the shortest piece of median left between a crosswalk's gap and the next opening
 PINCH = 6.0                                            # (w31) m: the shortest a pocket's taper is made, between two pockets back to back (GUESSED)
 NOSE_IN = 2.0                                          # (w46) m: how far past the edge of a street that crosses a divided road its bed's nose stands (GUESSED: read off the aerial picture at a dozen of Hawthorne Boulevard's, 1 to 3 m)
@@ -1891,8 +1892,11 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # the side: over EASE metres either side they run across to each other, each way's by half; and a middle lane that the
     # next way has not opens out of its double line (and closes into it) the same way. At a crossing the lines stop
     # anyway — the two approaches' centre lines do stand a lane apart there, each side's turn lane facing the other's.
-    def yellows(r):
+    def yellows(r, end=None):
         P, e = r['prof'], lane_edges(r)
+        if end is not None and r.get('yellow') and any(d == 'c' for d, _ in P):          # (w46: a row's own yellow lines about a middle lane: those that reach this end; two that have come together there are one)
+            Y = sorted(l_[0][1] if end == 0 else l_[-1][1] for l_ in r['yellow'] if (l_[0][0] < 0.6 if end == 0 else l_[-1][0] > r['cl'][-1] - 0.6))
+            if Y: return Y if Y[-1] - Y[0] > 0.8 else [sum(Y) / len(Y)]
         for i, (d, _) in enumerate(P):
             if d == 'c': return [e[i], e[i + 1]]
         ms = [i for i, (d, _) in enumerate(P) if d == 'm']
@@ -1903,7 +1907,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         """at its end e road r goes on, between crossings, as a way whose yellow lines do not meet its own → (its lines,
         the next way's as they lie in r's frame), else None"""
         if r['onr'][e] is None or r['nd'][0 if e == 0 else -1] in jnode or r['bridge']: return None
-        o, e2 = roads[r['onr'][e][0]], r['onr'][e][1]; ya = yellows(r); yb = [y if e != e2 else -y for y in yellows(o)]
+        o, e2 = roads[r['onr'][e][0]], r['onr'][e][1]; ya = yellows(r, e); yb = [y if e != e2 else -y for y in yellows(o, e2)]
         return None if not ya or not yb or o['bridge'] or any(abs(a - b) < 0.12 for a in ya for b in yb) else (ya, yb)   # (w28: 0.12, not 0.3: widths as read off the picture differ by a hand's breadth from way to way, and 61 centre lines stepped by it)
     def lead(r, e, delta, c, hc):
         """the lines of road r run sideways by delta at its end e (or its middle lane closes there), easing out over EASE
@@ -1942,7 +1946,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
         for e in (0, 1):
             if r['onr'][e] is None or r['onr'][e][0] < ri or r['nd'][0 if e == 0 else -1] in jnode or r['bridge']: continue
             o, e2 = roads[r['onr'][e][0]], r['onr'][e][1]
-            ya = [led(r, 0.0 if e == 0 else r['cl'][-1], y) for y in yellows(r)]; yb = [(1 if e != e2 else -1) * led(o, 0.0 if e2 == 0 else o['cl'][-1], y) for y in yellows(o)]
+            ya = [led(r, 0.0 if e == 0 else r['cl'][-1], y) for y in yellows(r, e)]; yb = [(1 if e != e2 else -1) * led(o, 0.0 if e2 == 0 else o['cl'][-1], y) for y in yellows(o, e2)]
             if ya and yb and not o['bridge']:
                 audit['ways joined between crossings'] += 1
                 if min(abs(a - b) for a in ya for b in yb) > 0.15: audit['centre lines that step between two ways'] += 1; steps.append((r['p'][0 if e == 0 else -1], r['name'], ya, yb, ''.join(d for d, _ in r['prof']), ''.join(d for d, _ in o['prof']), r['cl'][-1], o['cl'][-1], r['ease'], o['ease']))
@@ -2227,13 +2231,14 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                     audit['middle lines a row asks for on quiet streets m'] += round(c1 - c0, 1)
         if not quiet and r['cls'] != 'motorway_link':
             if r.get('yellow'):                                                    # (w31: the yellow lines where they were seen, bent round the lanes to turn left)
-                for l_ in r['yellow']:
-                    for sg_ in (-0.12, 0.12):
+                mid_c = any(d == 'c' for d, _ in P)                                # (w46: they bound a middle lane both ways turn left from: solid outside, broken inside, as anywhere; where a line leaves its side to close the lane it is the one the other runs into)
+                for nl_, l_ in enumerate(r['yellow']):
+                    for sg_ in ((-0.1, 0.12) if nl_ == 0 else (-0.12, 0.1)) if mid_c else (-0.12, 0.12):
                         pts_ = []; d_ = l_[0][0]
                         while d_ <= min(L, l_[-1][0]) + 1e-6:
-                            k_ = next((i_ for i_ in range(len(l_) - 1) if l_[i_][0] <= d_ <= l_[i_ + 1][0]), len(l_) - 2); u_ = (d_ - l_[k_][0]) / ((l_[k_ + 1][0] - l_[k_][0]) or 1.0); (px_, pz_), n_ = frame(r, min(L, d_)); o_ = l_[k_][1] + (l_[k_ + 1][1] - l_[k_][1]) * u_ + sg_; pts_.append((px_ + n_[0] * o_, pz_ + n_[1] * o_)); d_ += 0.5
+                            k_ = next((i_ for i_ in range(len(l_) - 1) if l_[i_][0] <= d_ <= l_[i_ + 1][0]), len(l_) - 2); u_ = (d_ - l_[k_][0]) / ((l_[k_ + 1][0] - l_[k_][0]) or 1.0); (px_, pz_), n_ = frame(r, min(L, d_)); o_ = l_[k_][1] + (l_[k_ + 1][1] - l_[k_][1]) * u_; o_ = (led(r, d_, o_) if mid_c else o_) + sg_; pts_.append((px_ + n_[0] * o_, pz_ + n_[1] * o_)); d_ += 0.5
                         for _ in range(3): pts_ = pts_[:1] + [((a_[0] + 2 * b_[0] + c_[0]) / 4, (a_[1] + 2 * b_[1] + c_[1]) / 4) for a_, b_, c_ in zip(pts_, pts_[1:], pts_[2:])] + pts_[-1:]
-                        if len(pts_) > 1: marks.append((YEL, 11, rdp(pts_, 0.03)))
+                        if len(pts_) > 1: marks.append((YEL_DASH if mid_c and abs(sg_) > 0.11 else YEL, 11, rdp(pts_, 0.03)))
                 audit['yellow lines where they were seen'] = audit.get('yellow lines where they were seen', 0) + len(r['yellow'])
             for i in range(1, N):
                 x = e[i]; a, b = P[i - 1], P[i]; da, db = a[0], b[0]
@@ -2255,7 +2260,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                             o_, i_ = (x - 0.12, x + 0.12) if da == 'b' else (x + 0.12, x - 0.12)
                             paint(YEL, 11, r, c0, c1, o_, 'flush'); paint(YEL, 11, r, c0, c1, i_, 'flush', beside=o_)
                     continue
-                if r.get('yellow') and (da == 'b' and db == 'f'): continue
+                if r.get('yellow') and ((da == 'b' and db == 'f') or 'c' in (da, db)): continue
                 if da == 'b' and db == 'f':                                        # opposite ways: the double yellow
                     for c0, c1 in keep(L, cutM, 2.0):
                         paint(YEL, 11, r, c0, c1, x - 0.12, 'centre'); paint(YEL, 11, r, c0, c1, x + 0.12, 'centre')
@@ -2491,6 +2496,9 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     # open exactly where the median is — where either roadway has it open: a crossing, a way or another roadway across
     # it, a crosswalk — asked once all those openings are known; and at a crossing where the median is not there (the two
     # roadways come together into it, or part out of it) it stops for the crossing as the centre lines do.
+    def over_link(ri, q):
+        gx, gz = int(q[0] // PCELL), int(q[1] // PCELL)
+        return any(rj != ri and roads[rj]['cls'].endswith('_link') and roads[rj]['layer'] == roads[ri]['layer'] and seg_dist(q, a_, b_)[0] < roads[rj]['hw'] for i in (-1, 0, 1) for j in (-1, 0, 1) for rj, a_, b_ in pgrid.get((gx + i, gz + j), ()))
     for ri in edged:
         r = roads[ri]; L = r['cl'][-1]; zs = list(r.get('open', ())) + list(r.get('xline', ())); d, o0 = 0.0, None
         zs += [(a, b) for a, b in r['cutM'] if not all(shut(r, max(0.0, min(L, a + (b - a) * t / 4))) for t in range(5))]
@@ -2500,6 +2508,16 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if not o and o0 is not None: zs.append((o0 - 0.25, d - 0.25)); o0 = None
             d += 0.5
         if r.get('painted'): zs = [(a, b) for a, b in r['cutM'] if b - a > 0.5]    # (w31: paint alone between the two: the line runs on to where the street is one again; only a crossing stops it)
+        # (w46: nor where a lane to turn from that the map draws as a road of its own goes out over that edge, and runs beside it: the yellow line ran across its mouth, Hawthorne Boulevard's seven. Beside it a solid white line, once it has left)
+        xe = -r['hw'] + r.get('inset', 0.0); d, was_, o0 = 0.0, 0, 0.0
+        while d <= L + 0.25:
+            o = 0 if d > L else 2 if over_link(ri, on_way(r, d, xe + 0.7)[0]) else 1 if over_link(ri, on_way(r, d, xe - 0.6)[0]) else 0
+            if o != was_:
+                if was_: zs.append((o0 - 0.5, d)); audit["m of a left edge open for a lane that turns off over it"] += round(d - o0, 1)
+                if was_ == 1 and d - o0 >= 6.0:
+                    for c0, c1 in keep(L, [(a, b) for a, b in r['cutM'] if b - a > 0.5] + [(-1.0, o0), (d, L + 1.0)], 2.0): paint(WHT, 15, r, c0, c1, xe + 0.1)
+                was_, o0 = o, d
+            d += 0.5
         for c0, c1 in keep(L, zs, 2.0): paint(YEL, 11, r, c0, c1, -r['hw'] + r.get('inset', 0.0) + 0.35, 'edge', kerb=-1)
     for ri, r in enumerate(roads):
         if not r['pair'] or r['bridge'] or len(r['med']) < 2: continue
@@ -3116,7 +3134,7 @@ def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc,
                     rest = rest.difference(G); keep_ = []
                     for p in polys_of(rest):
                         mr = p.minimum_rotated_rectangle; e_ = list(mr.exterior.coords)
-                        if p.distance(G) < 0.1 and max(math.hypot(e_[k + 1][0] - e_[k][0], e_[k + 1][1] - e_[k][1]) for k in range(2)) < STUB: cut = cut.union(p)
+                        if p.distance(G) < 0.1 and p.area < STUB_M2 and max(math.hypot(e_[k + 1][0] - e_[k][0], e_[k + 1][1] - e_[k][1]) for k in range(2)) < STUB: cut = cut.union(p)   # (w46: but not where the middle is wide: Hawthorne's lawns between its car parks and the crosswalks, eight metres square, were paved over)
                         else: keep_.append(p)
                     rest = shapely.union_all(keep_) if keep_ else Polygon()
                     for p in polys_of(cut.buffer(0.05)):
