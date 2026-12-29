@@ -545,6 +545,13 @@ def binor(k, q):
 def rules(k, q):
     """a red board of rules on a post in red and white: lines of white writing"""
     banded(k, 0, 3.0, .042, 8 if q else 4); k.box(-.50, 2.18, -.060, .50, 2.96, -.046, 'pl#a3241e', lm=0); q and strokes(k, -.42, .42, 2.24, 2.92, -.064, 4, 'pl#efe9e0', 9, .5)
+@shape('noentry1', 40, 180)
+def noentry1(k, q):
+    """the round sign that forbids to go in, alone on its post in red and white (the two ends of Kim Mã's divider: 1/5/2011, 11/10/2014)"""
+    n = 8 if q else 4; banded(k, 0, 2.95, .045, n)
+    with k.at(0, 2.66, -.056, rx=-90): k.disc(.36, 0, 'pl#b9241f', 20 if q else 9)
+    k.box(-.25, 2.60, -.064, .25, 2.72, -.058, 'pl#efeeea', lm=0, skip='Z')
+    if q: k.cyl((0, 2.66, -.054), (0, 2.66, -.04), .36, 'pl#8d9296', n=14)
 @shape('noturn', 40, 180)
 def noturn(k, q):
     """on a post in red and white a white round with a red rim, a bent black arrow and a red bar across it: nobody turns right here"""
@@ -586,6 +593,16 @@ def standad(k, q):
         with k.at(ry=s):
             with k.at(0, 3.05, -.094, rx=-90): k.disc(.40, 0, 'pl#b5281f', 18 if q else 8); q and k.disc(.31, .004, 'pl#e0ac1c', 18)
             q and strokes(k, -.62, .62, .9, 2.4, -.096, 5, 'pl#b5281f', 11, .5)
+@shape('adpole', 44, 200)
+def adpole(k, q):
+    """a thin post on the walk that carries a tall lit picture on one side of its head, over the heads of those who pass (1/5/2011, 11/10/2014: before the flats on Kim Mã)"""
+    n = 9 if q else 5; k.cyl((0, 0, 0), (0, 5.35, 0), .055, 'pl#8b9290', n=n); k.box(-.14, 0, -.14, .14, .05, .14, 'concrete#8b877c', lm=0); k.box(.10, 3.62, -.09, 1.22, 5.22, .09, 'pl#c3c7c6', lm=0)
+    pic(k, (1.16, 3.68, -.096), (.16, 3.68, -.096), (.16, 5.16, -.096), (1.16, 5.16, -.096), 'poster'); pic(k, (.16, 3.68, .096), (1.16, 3.68, .096), (1.16, 5.16, .096), (.16, 5.16, .096), 'poster')
+@shape('adcol', 50, 240)
+def adcol(k, q):
+    """a stout column that forks and bears a wide box with a picture on either side (1/5/2011, 11/10/2014: beside the way down to the flats' court)"""
+    n = 12 if q else 6; C = 'pl#8b8d89'; k.cyl((0, 0, 0), (0, 2.0, 0), .24, C, n=n, caps=False) if q else k.box(-.21, 0, -.21, .21, 2.0, .21, C, lm=0, skip='yY'); k.box(-.26, 2.0, -.26, .26, 2.35, .26, C, lm=0); [k.box(s * .62 - .36, 2.35, -.12, s * .62 + .36, 2.98, .12, C, lm=0) for s in (-1, 1)]; k.box(-.98, 2.2, -.13, .98, 2.42, .13, C, lm=0); k.box(-1.75, 2.98, -.26, 1.75, 4.62, .26, 'pl#d3d5d2', lm=0)
+    pic(k, (1.62, 3.10, -.268), (-1.62, 3.10, -.268), (-1.62, 4.50, -.268), (1.62, 4.50, -.268), 'poster'); pic(k, (-1.62, 3.10, .268), (1.62, 3.10, .268), (1.62, 4.50, .268), (-1.62, 4.50, .268), 'poster')
 def turned(f):
     def g(k, q):
         with k.at(ry=90): f(k, q)
