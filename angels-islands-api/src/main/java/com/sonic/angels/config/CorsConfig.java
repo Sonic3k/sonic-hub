@@ -13,7 +13,7 @@ import java.util.List;
 @Configuration
 public class CorsConfig {
 
-    /** CORS first, so even a 401 from the token filter reaches the browser with CORS headers. */
+    /** CORS ahead of the other filters, so any answer reaches the browser with its headers. */
     @Bean
     public FilterRegistrationBean<CorsFilter> corsFilter() {
         CorsConfiguration config = new CorsConfiguration();
@@ -27,14 +27,6 @@ public class CorsConfig {
         source.registerCorsConfiguration("/api/**", config);
         FilterRegistrationBean<CorsFilter> reg = new FilterRegistrationBean<>(new CorsFilter(source));
         reg.setOrder(Ordered.HIGHEST_PRECEDENCE);
-        return reg;
-    }
-
-    @Bean
-    public FilterRegistrationBean<AdminTokenFilter> adminTokenFilter(AdminAuth auth) {
-        FilterRegistrationBean<AdminTokenFilter> reg = new FilterRegistrationBean<>(new AdminTokenFilter(auth));
-        reg.addUrlPatterns("/api/*");
-        reg.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
         return reg;
     }
 }

@@ -27,8 +27,3 @@ export function useRefresh() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries({ queryKey: ['money'] });
 }
-
-/** The owner's browser shows the Money tab; visitors of the portal never see it. Set by opening /money once. */
-export const OWNER_KEY = 'sonic-hub-owner';
-export function isOwner(): boolean { try { return localStorage.getItem(OWNER_KEY) === '1'; } catch { return false; } }
-export function markOwner() { try { localStorage.setItem(OWNER_KEY, '1'); } catch { /* private mode */ } }

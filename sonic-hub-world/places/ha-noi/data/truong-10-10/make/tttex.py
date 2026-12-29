@@ -257,28 +257,8 @@ def lanes_(n=128):
 def stencil(W=1024, H=300):
     """what is painted in red on the tower's tiles, beside the stairs"""
     im = Image.new('RGBA', (W, H), (178, 84, 74, 0)); c = (180, 82, 72, 235); text(im, 'YÊU CẦU PHỤ HUYNH', HEL, 104, (W / 2, 82), c, w=960); text(im, 'KHÔNG LÊN BỂ BƠI', HEL, 104, (W / 2, 218), c, w=880); a = np.array(im, np.float32); a[..., :3] = (180, 82, 72); a[..., 3] *= np.clip(.86 + .16 * cloud(W, 50, 425)[:H], 0, 1); return a
-def splash(n=256, seed=427):
-    """water thrown up by feet: a white burst with drops round it"""
-    r = np.random.default_rng(seed); al = np.zeros((n, n), np.float32)
-    for _ in range(420):
-        t = r.uniform(-1.25, 1.25); l = abs(r.normal(0, .36)) * n * .9; x = n / 2 + math.sin(t) * l * .85; y = n * .96 - math.cos(t) * l; s = max(1, int(r.uniform(.4, 1.) * n * .030 * (1 - l / n))); cv2.circle(al, (int(x), int(y)), s, float(r.uniform(.35, 1.)), -1, cv2.LINE_AA)
-    b = np.zeros((n, n), np.float32); cv2.ellipse(b, (n // 2, int(n * .98)), (int(n * .30), int(n * .34)), 0, 180, 360, 1., -1, cv2.LINE_AA); b = cv2.GaussianBlur(b, (0, 0), n * .045) * np.clip(.75 + .4 * cloud(n, 18, seed), 0, 1); al = np.clip(cv2.GaussianBlur(al, (0, 0), .8) + b, 0, 1); return np.dstack([np.full((n, n), 236.), np.full((n, n), 246.), np.full((n, n), 247.), al * 235])
-def under(W=1536):
-    """what is under the water while a lesson goes on, from above (above in the picture: bodies, trunks and legs, dim; below: where feet beat it white), as tt_boi.py (SWIM) puts them there"""
-    import tt_boi as tt; x0, z0, x1, z1 = tt.POOL; H = int(round(W * (z1 - z0) / (x1 - x0))); k = W / (x1 - x0); q = 4; im = np.zeros((H, W, 4), np.float32); fo = np.zeros((H, W), np.float32); P = lambda x, z: (int(round((x - x0) * k * 16)), int(round((z - z0) * k * 16)))
-    def limb(pts, w0, w1, col, a=1.):
-        n = 14; p = np.array(pts, float); s = np.linspace(0, len(p) - 1, n)
-        for t in s: i = min(int(t), len(p) - 2); c = p[i] + (p[i + 1] - p[i]) * (t - i); r = w0 + (w1 - w0) * t / (len(p) - 1); cv2.circle(im, P(*c), int(r * k * 16), (*[float(v) for v in col], 255. * a), -1, cv2.LINE_AA, 4)
-    for x, z, h, how, cap, top, leg in tt.SWIM:
-        t = math.radians(h); f = np.array([math.sin(t), -math.cos(t)]); s = np.array([math.cos(t), math.sin(t)]); c = np.array([x, z]); at = lambda a, b: c + f * a + s * b; SK = (176, 128, 98); hx = lambda v: tuple(int(v[i:i + 2], 16) for i in (1, 3, 5))
-        if how in ('bam', 'van', 'boi'):                       # lying along the water: legs behind, trunk, arms before
-            for b in (-1, 1): limb([at(-.62, b * .07), at(-.95, b * .09), at(-1.28, b * .11)], .060, .038, SK)
-            limb([at(-.40, 0), at(-.66, 0)], .115, .105, hx(leg)); limb([at(-.12, 0), at(-.42, 0)], .140, .115, hx(top)); [limb([at(-.10, b * .15), at(.16, b * .20), at(.40, b * .14)], .036, .026, SK) for b in (-1, 1)] if how != 'bam' else None
-            if how != 'boi' or True: w = P(*at(-1.30, 0)); cv2.ellipse(fo, w, (int(.42 * k * 16), int(.24 * k * 16)), h, 0, 360, 1. if how != 'van' else .8, -1, cv2.LINE_AA, 4)
-        else: limb([at(0, 0), at(-.04, 0)], .150, .140, hx(top)); limb([at(-.03, .02), at(-.06, .0)], .115, .110, hx(leg)); [limb([at(.02, b * .16), at(.16, b * .30)], .040, .030, SK) for b in (-1, 1)]
-    a = cv2.GaussianBlur(im[..., 3], (0, 0), 1.6); c = cv2.GaussianBlur(im[..., :3] * im[..., 3:] / 255, (0, 0), 1.6) / np.maximum(a, 1.)[..., None] * 255; m = cv2.GaussianBlur((im[..., 3] > 0).astype(np.float32), (0, 0), 12); c = np.where((a > 2)[..., None], c, (120, 130, 130)); up = np.dstack([c, a]); f = np.clip(cv2.GaussianBlur(fo, (0, 0), 7), 0, 1) * 255; lo = np.dstack([f, f, f, np.full_like(f, 255.)]); return np.vstack([up, lo])
 PICS = dict(tt_vang=(paint,), tt_san=(pavers, 86), tt_thap=(tower,), tt_da=(crazy, 86), tt_datdo=(clay, 84), tt_co=(turf, 84), tt_vong=(wreath, 90), tt_mon=(sports, 90), tt_bien=(stonesign, 90), tt_thongbao=(notice, 90), tt_banco=(boards, 92), tt_treo=(demo, 90), tt_bangvang=(honour, 90), tt_khung=(frames, 88), tt_baihoc=(lesson, 90), tt_tin=(news, 88), tt_cua=(door,), tt_luoi=(netting, 90), tt_buoc=(granito, 86), tt_son=(indoor, 90), tt_gachsan=(floortile, 88), tt_matban=(tabletop, 86), tt_cotuong=(xiangqi, 88), tt_dongho2=(squareclock, 88), tt_bat=(tarpaulin, 82), tt_sango=(hallboards, 86), tt_vet=(streaks, 88), tt_chan=(footing, 88),
- tt_gachbe=(mosaic, 88), tt_sannuoc=(deckpaint, 84), tt_gachnho=(lambda: mosaic(800, 20, 433, (208, 224, 229), (176, 190, 194)), 88), tt_gachtuong=(walltile, 86), tt_tranbe=(panels, 86), tt_moc=(marks, 90), tt_noiquy=(rules, 88), tt_dongho=(dial, 88), tt_so=(lanes_, 88), tt_phuhuynh=(stencil, 90), tt_toe=(splash, 88), tt_nuoi=(under, 88))
+ tt_gachbe=(mosaic, 88), tt_sannuoc=(deckpaint, 84), tt_gachnho=(lambda: mosaic(800, 20, 433, (208, 224, 229), (176, 190, 194)), 88), tt_gachtuong=(walltile, 86), tt_tranbe=(panels, 86), tt_moc=(marks, 90), tt_noiquy=(rules, 88), tt_dongho=(dial, 88), tt_so=(lanes_, 88), tt_phuhuynh=(stencil, 90))
 def cloths():
     Y, WH, SC = (250, 214, 64), (250, 250, 246), 'TRƯỜNG THỂ THAO THIẾU NIÊN 10-10'
     DAY = lambda q, w: (q, ARI, 58, .725, (24, 52, 104), w)

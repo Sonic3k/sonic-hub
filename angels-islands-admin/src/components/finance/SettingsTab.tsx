@@ -58,11 +58,7 @@ export default function SettingsTab() {
           <code className="flex-1 min-w-0 truncate text-xs bg-slate-50 border border-slate-100 rounded-lg px-3 py-2.5 text-slate-700">{hook}</code>
           <Button variant="ghost" onClick={copy}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? 'Copied' : 'Copy'}</Button>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-          <div className="rounded-xl bg-slate-50 p-3">
-            <p className="text-slate-400">API key</p>
-            <p className="font-medium text-slate-700 mt-0.5">{s?.sepayKeySet ? 'Required (SEPAY_API_KEY is set)' : 'Not set — anyone with the URL can post'}</p>
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div className="rounded-xl bg-slate-50 p-3">
             <p className="text-slate-400">Last payload</p>
             <p className="font-medium text-slate-700 mt-0.5">{s?.lastSepayAt ? fmtDateTime(s.lastSepayAt) : 'nothing yet'}</p>

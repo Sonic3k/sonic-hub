@@ -47,7 +47,7 @@ def stage_path(url, path, name, ctype=None, session=None, headers=None, timeout=
         size = os.path.getsize(path)
         if not stage_url or size > MAX_STAGED:
             return None
-        # the API gets the request's own headers (an admin token, say); the bucket gets none of them
+        # the API gets the request's own headers; the bucket gets none of them
         r = (session or requests).post(stage_url, json=[{"name": name, "size": size, "type": ctype}],
                                        headers={"User-Agent": USER_AGENT, **(headers or {})}, timeout=timeout)
         r.raise_for_status()
@@ -87,7 +87,7 @@ def _stage_url(url):
 
 def _stage(http, stage_url, parts, kwargs):
     timeout = kwargs.get("timeout", 300)
-    # the API gets the request's own headers (an admin token, say); the bucket gets none of them
+    # the API gets the request's own headers; the bucket gets none of them
     headers = {"User-Agent": USER_AGENT, **(kwargs.get("headers") or {})}
     r = http.post(stage_url, json=[{"name": p["name"], "size": p["size"], "type": p["type"]} for p in parts],
                   headers=headers, timeout=timeout)

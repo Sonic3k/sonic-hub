@@ -5,7 +5,6 @@
 import { createContext, Fragment, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Quest, QuestGroup } from '../api/quests';
-import { markOwner } from '../components/money/data';
 import { QuestToasts } from '../components/quests/toast';
 import { monthLabel, vnClock } from '../lib/date';
 import {
@@ -22,7 +21,7 @@ const useGroupMap = (): Groups => {
 export default function Quests() {
   const [sp] = useSearchParams();
   const done = sp.get('view') === 'done', g = sp.get('g');
-  useEffect(() => { markOwner(); document.title = 'Nhiệm vụ · Sonic Hub'; return () => { document.title = 'Sonic Hub'; }; }, []);
+  useEffect(() => { document.title = 'Nhiệm vụ · Sonic Hub'; return () => { document.title = 'Sonic Hub'; }; }, []);
   return (
     <div className="wrap page qs">
       {done ? <DoneView /> : <OpenView g={g} />}

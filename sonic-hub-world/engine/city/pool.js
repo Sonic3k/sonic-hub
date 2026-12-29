@@ -2,17 +2,16 @@
    the material's own picture, its lanes painted on it, in the light that lies on the water at that point (the set's own). Up, along the ray it turns back, into a picture of what stands round the pool, drawn once an hour from over the middle of the water and laid on the pillars at its rim. How much of either: the flatter one
    looks, the more of the second. Both rays lean with the waves, so the lanes break and the pillars wobble; there is no second drawing of the scene in any frame.
 
-     const w = pool(set, spec, { renderer, there, hide })   →  { tick(dt, cam), dispose(), faces } or null: the set has no such water
+     const w = pool(set, spec, { renderer, hide })   →  { tick(dt, cam), dispose(), faces } or null: the set has no such water
 
    spec, in the set's own axes and metres:
      mat     the name of the water's material: a flat face at `level`, its picture the tiles (`tile`: how many metres one picture covers)
      box     [x0, z0, x1, z1] of the basin; level: where the water stands; deep: [at x0, at x1], how deep it is
      lanes   { at: [z, …] (four), end: how far from the end walls a lane's line stops, in a bar across it }
      round   { eye: [x, y, z], lo, hi }: from where what stands round it is seen, and the box that picture is laid on
-     stir    how the water moves when nobody is in it (0: glass, 1: a class of children), stirred: the same while the set `by` stands there
+     stir    how the water moves (0: glass, 1: as if a class of children were in it)
      over    the names of what hangs over the water (a ceiling): the light the waves throw up wanders over it, `cast` of it by the hour: { sang: 0.2, … }
-     under   the picture of who is in it: above, seen from over the pool, what of them is under water; below, where they beat it white. It is drawn while the set `by` stands there
-   there(name): does that set of the building stand there now; hide(): what is not to be seen in the water */
+   hide(): what is not to be seen in the water */
 import * as THREE from 'three';
 
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -33,7 +32,7 @@ function waves(n = 256) {
   const t = new THREE.DataTexture(D, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = COARSE ? 2 : 8; t.needsUpdate = true; return waves_ = t;
 }
 const HEAD = `
-varying vec3 vOwn, vOwnEye; uniform sampler2D tWaves, tUnder; uniform samplerCube tRound; uniform vec4 uBasin, uLane; uniform vec3 uDeep, uEyeR, uLoR, uHiR; uniform float uPoolT, uStir, uTileM, uUnder, uRoundOn, uLaneEnd;
+varying vec3 vOwn, vOwnEye; uniform sampler2D tWaves; uniform samplerCube tRound; uniform vec4 uBasin, uLane; uniform vec3 uDeep, uEyeR, uLoR, uHiR; uniform float uPoolT, uStir, uTileM, uRoundOn, uLaneEnd;
 vec2 lean(vec2 p) {
   vec2 a = texture2D(tWaves, p * 0.192 + uPoolT * vec2(0.021, 0.034), -0.5).xy - 0.5, b = texture2D(tWaves, vec2(p.y, -p.x) * 0.271 + uPoolT * vec2(-0.043, 0.018), -0.5).xy - 0.5, c = texture2D(tWaves, vec2(p.x + p.y, p.y - p.x) * 0.41 + uPoolT * vec2(0.057, -0.071), -0.3).xy - 0.5;
   return (a + vec2(-b.y, b.x)) * 5.0 * (0.016 + 0.062 * uStir) + vec2(c.x - c.y, c.x + c.y) * 3.5 * 0.050 * uStir;
@@ -56,29 +55,20 @@ const BODY = `
   float t = min(tf, min(to.x, to.y)), way = tf <= min(to.x, to.y) ? 0.0 : to.x < to.y ? 1.0 : 2.0; vec3 h = vOwn + R * t; float deep = uDeep.x - h.y;
   vec3 got = tiled(h, way); float gather = 4.0 * min(texture2D(tWaves, h.xz * 0.31 + uPoolT * vec2(0.031, 0.022)).b, texture2D(tWaves, h.zx * vec2(0.27, -0.27) + uPoolT * vec2(-0.026, 0.029)).b);
   got *= lit * mix(1.0, 0.45 + 0.95 * gather, (0.22 + 0.30 * uStir) * (way < 0.5 ? 1.0 : 0.5));
-  if (uUnder > 0.0) {                                                       // who is in it: their shade on the floor, what of them is a forearm under the face
-    vec2 k = vec2(1.0, 0.5) / (uBasin.zw - uBasin.xy), m = (vOwn.xz + R.xz * (0.24 / max(-R.y, 0.2)) - uBasin.xy) * k, f = (h.xz - uBasin.xy) * k; got *= 1.0 - 0.40 * uUnder * texture2D(tUnder, vec2(f.x, 1.0 - clamp(f.y, 0.0, 0.497)), 4.0).a;
-    vec4 b = texture2D(tUnder, vec2(m.x, 1.0 - clamp(m.y, 0.001, 0.499)), 1.0); got = mix(got, b.rgb * lit * vec3(0.80, 0.95, 0.95), b.a * 0.86 * uUnder);
-  }
   vec3 dim = exp(-vec3(0.42, 0.040, 0.020) * (deep + t)); got = got * dim * 1.02 + lit * vec3(0.012, 0.082, 0.116) * (1.0 - exp(-0.55 * t));
   // up: what stands round it
   vec3 r = reflect(V, N); r.y = max(r.y, 0.015); vec3 g = max((uHiR - vOwn) / (r + 1e-5), (uLoR - vOwn) / (r + 1e-5)); vec3 way3 = vOwn + r * min(min(g.x, g.y), g.z) - uEyeR; vec3 up = mix(lit * 0.55, min(textureCube(tRound, way3, 0.4 + 0.9 * uStir).rgb, vec3(12.0)), uRoundOn);
-  vec3 all_ = mix(got, up, F);
-  if (uUnder > 0.0) {                                                       // where feet beat it
-    vec2 p = (vOwn.xz - uBasin.xy) * vec2(1.0, 0.5) / (uBasin.zw - uBasin.xy); float w = texture2D(tUnder, vec2(p.x, 0.5 - clamp(p.y, 0.003, 0.497)), 0.5).g, n = texture2D(tWaves, vOwn.xz * 1.9 + uPoolT * vec2(0.31, -0.23)).x + texture2D(tWaves, vOwn.zx * 2.7 - uPoolT * vec2(0.27, 0.35)).y - 1.0;
-    all_ = mix(all_, lit * vec3(0.80, 0.90, 0.91), uUnder * smoothstep(0.42, 0.92, w + n * 0.85) * 0.9);
-  }
-  outgoingLight = all_;
+  outgoingLight = mix(got, up, F);
 }
 #include <opaque_fragment>`;
 /* what hangs over it: brighter where the waves gather the light they turn back, dimmer between, and the more so the more the water moves */
 const OVER = `
 { vec2 p = vOwn.xz * 0.105; float a = min(texture2D(tWaves, p + uPoolT * vec2(0.012, 0.017), 0.6).b, texture2D(tWaves, vec2(p.y, -p.x) * 1.23 + uPoolT * vec2(-0.015, 0.011), 0.6).b) * 4.0; outgoingLight *= 1.0 + (0.45 + 0.55 * uStir) * uCast * (a - 0.72); }
 #include <opaque_fragment>`;
-export function pool(set, P, { renderer, there = () => false, hide = () => [] } = {}) {
+export function pool(set, P, { renderer, hide = () => [] } = {}) {
   const mats = set.mats.filter(m => m.name === P.mat); if (!mats.length) return null; const water = []; set.group.traverse(o => { if (o.isMesh && mats.includes(o.material)) water.push(o); });
-  const v3 = a => new THREE.Vector3(...a), L = P.lanes || { at: [], end: 2 }, U = { tWaves: { value: waves() }, tUnder: { value: null }, tRound: { value: null }, uBasin: { value: new THREE.Vector4(...P.box) }, uLane: { value: new THREE.Vector4(...[0, 1, 2, 3].map(i => L.at[i] ?? 1e6)) }, uDeep: { value: new THREE.Vector3(P.level, ...P.deep) },
-    uEyeR: { value: v3(P.round.eye) }, uLoR: { value: v3(P.round.lo) }, uHiR: { value: v3(P.round.hi) }, uPoolT: { value: 0 }, uStir: { value: P.stir ?? 0.2 }, uTileM: { value: P.tile || 1 }, uUnder: { value: 0 }, uRoundOn: { value: 0 }, uLaneEnd: { value: L.end }, uCast: { value: 0 } };
+  const v3 = a => new THREE.Vector3(...a), L = P.lanes || { at: [], end: 2 }, U = { tWaves: { value: waves() }, tRound: { value: null }, uBasin: { value: new THREE.Vector4(...P.box) }, uLane: { value: new THREE.Vector4(...[0, 1, 2, 3].map(i => L.at[i] ?? 1e6)) }, uDeep: { value: new THREE.Vector3(P.level, ...P.deep) },
+    uEyeR: { value: v3(P.round.eye) }, uLoR: { value: v3(P.round.lo) }, uHiR: { value: v3(P.round.hi) }, uPoolT: { value: 0 }, uStir: { value: P.stir ?? 0.2 }, uTileM: { value: P.tile || 1 }, uRoundOn: { value: 0 }, uLaneEnd: { value: L.end }, uCast: { value: 0 } };
   for (const m of mats) {
     const was = m.onBeforeCompile, key = m.customProgramCacheKey;
     m.onBeforeCompile = (sh, r) => {
@@ -107,11 +97,10 @@ export function pool(set, P, { renderer, there = () => false, hide = () => [] } 
   return {
     faces: water, uniforms: U,
     tick(dt, cam) {
-      U.uPoolT.value = (U.uPoolT.value + dt) % 4000; const on = !!P.by && there(P.by) && !!U.tUnder.value, k = Math.min(1, dt * 1.5); U.uUnder.value = on ? 1 : 0; U.uStir.value += ((on ? P.stirred ?? 1 : P.stir ?? 0.2) - U.uStir.value) * k; U.uCast.value = (P.cast || {})[set.hour] || 0; if (dead || !cam || !renderer) return;
-      if (P.by && there(P.by) && !U.tUnder.value && P.under && !this.asked) { this.asked = true; P.under().then(t => { if (dead) return t.dispose(); U.tUnder.value = t; }, () => { this.asked = false; }); }
+      U.uPoolT.value = (U.uPoolT.value + dt) % 4000; U.uCast.value = (P.cast || {})[set.hour] || 0; if (dead || !cam || !renderer) return;
       if (side < 0) { const h = set.hour || ''; if (h !== of) { of = h; times = 0; wait = 0.4; } wait -= dt; at.copy(U.uEyeR.value).applyMatrix4(set.group.matrixWorld); if (!h || wait > 0 || times > 2 || at.distanceTo(cam.position) > 60) return; side = 0; next = next || target(); }      // (three times: what stands farther off may still have been on its way)
       look(); if (++side < 6) return; side = -1; times++; wait = 5 * times; U.tRound.value = next.texture; U.uRoundOn.value = 1; const was = now; now = next; next = was;
     },
-    dispose() { dead = true; eye.removeFromParent(); for (const t of [now, next]) if (t) t.dispose(); if (U.tUnder.value) U.tUnder.value.dispose(); },
+    dispose() { dead = true; eye.removeFromParent(); for (const t of [now, next]) if (t) t.dispose(); },
   };
 }

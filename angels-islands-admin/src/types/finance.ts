@@ -73,7 +73,7 @@ export interface FinTxnRequest {
 
 export interface FinSettings {
   flexibleBudget: number | null; usdRate: number | null; usdRateAt: string | null; usdRateManual: boolean
-  sepayKeySet: boolean; aiEnabled: boolean; lastSepayAt: string | null
+  aiEnabled: boolean; lastSepayAt: string | null
 }
 export interface FinInbound {
   id: string; source: string; externalId: string | null; status: 'NEW' | 'SAVED' | 'DUPLICATE' | 'IGNORED' | 'FAILED'
