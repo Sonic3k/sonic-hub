@@ -18,7 +18,7 @@ ok('every sign says which picture shows it, where it stands and what in it is a 
   for (const s of S) { const spec = {}; for (const k of keys) if (k in s) spec[k] = s[k]; const words = q => JSON.stringify({ ...q, arm: 0, p: s.board ? q.p : q.p.map(v => v.slice(1)) }), a = s.heading * D, along = (r, v) => (r.x - s.at[0]) * -Math.sin(a) + (r.z - s.at[1]) * Math.cos(a) + v,
       same = rows.filter(r => r.q[0] === (s.board ? 4 : 3) && Math.hypot(r.x - s.at[0], r.z - s.at[1]) < 2 && words(r.q[6]) === words(spec) && (s.board || r.q[6].p.every((v, i) => Math.abs(along(r, v[0]) - s.p[i][0]) < 0.03)) && r.q[4] === Math.round(s.heading * 10));   // (w41: signs.py puts a pole that would stand on the paving beside it, by under 2 m; its panels hang where they hung)
     if (same.length !== 1) lost.push(`${s.id}: ${same.length}`); else { n++; const r = same[0]; s.road = r.q[3] / 100; s.moved = Math.hypot(r.x - s.at[0], r.z - s.at[1]); s.at = [r.x, r.z]; if ('arm' in s) s.arm = r.q[6].arm; s.p = r.q[6].p; }
-    if (s.instead && rows.some(r => r.q[0] === 1 && Math.hypot(r.x - s.instead[0], r.z - s.instead[1]) < 3)) left.push(s.id); }
+    if (s.instead && rows.some(r => r.q[0] === 1 && Math.hypot(r.x - s.instead[0], r.z - s.instead[1]) < 60 && Math.abs((r.q[4] / 10 - s.heading + 540) % 360 - 180) < 30)) left.push(s.id); }
   ok('each is in the tiles once, as the data has it (data/signs.py run after the last change), and the one the map alone had put there is gone', !lost.length && !left.length && rows.filter(r => r.q[0] >= 3).length === S.length, [...lost, ...left].join(' · ') || `${n} of ${S.length}`);
 }
 {

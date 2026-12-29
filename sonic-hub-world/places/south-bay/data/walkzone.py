@@ -144,6 +144,7 @@ def zone(row, nodes, ways, old):
     elif nodes: Z, block = zone_outline(row, nodes, ways)
     else:
         r = old['ring']; Z = Polygon(list(zip(r[::2], r[1::2]))).buffer(0); block = (old['block']['way'], old['block']['name']) if old.get('block') else None
+    if row.get('also'): Z = unary_union([Z, Polygon(row['also'])])                    # (w41: ground beside the frame that he walked too)
     ring = Z
     bx = [math.floor(v / CELL) * CELL for v in Z.bounds[:2]] + [math.ceil(v / CELL) * CELL for v in Z.bounds[2:]]
     ramps, feet, roofs, shut, raised, apron, fp = 0, [], 0, [], {0.12: [], 0.15: []}, [], hashlib.sha1()

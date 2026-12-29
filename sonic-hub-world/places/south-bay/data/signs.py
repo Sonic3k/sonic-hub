@@ -97,7 +97,7 @@ if __name__ == '__main__':
         old = open(f).read(); t = json.loads(old); i, j = t['i'], t['j']; was = t.get('fs', []); keep = [q for q in was if q[0] < 3]
         for s in S:
             if 'instead' not in s: continue
-            n = len(keep); keep = [q for q in keep if q[0] != 1 or math.hypot(i * T + q[1] / 100 - s['instead'][0], j * T + q[2] / 100 - s['instead'][1]) > 3.0]; gone += n - len(keep)
+            n = len(keep); keep = [q for q in keep if q[0] != 1 or math.hypot(i * T + q[1] / 100 - s['instead'][0], j * T + q[2] / 100 - s['instead'][1]) > 60.0 or abs((q[4] / 10 - s['heading'] + 180) % 360 - 180) > 30]; gone += n - len(keep)      # (the rule sets its sign by where the exit's lane begins: it moves when a ramp is drawn anew, by up to 51 m on 29/12/2026, and stood beside the seen one again)
         new = [row(s, i, j, road(G, s)) for s in S if (math.floor(s['at'][0] / T), math.floor(s['at'][1] / T)) == (i, j)]; put += len(new)
         fl = [[round((x - i * T) * 100), round((z - j * T) * 100), round(h * 100), round(a), round(y * 100)] for x, z, h, a, y in lamps if (math.floor(x / T), math.floor(z / T)) == (i, j)]
         t.pop('fs', None); t.pop('fl', None); t.pop('fb', None); fb = [[round((b['at'][0] - i * T) * 100), round((b['at'][1] - j * T) * 100), round(road(G, b) * 100), round(b['heading'] * 10), round(b['long'] * 100), round(b['wide'] * 100)] for b in B if (math.floor(b['at'][0] / T), math.floor(b['at'][1] / T)) == (i, j)]

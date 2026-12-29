@@ -1,8 +1,1764 @@
 {
  "note": "Why something in the committed world is less than in the last accepted one (census-base.json), a row each: grain, place and kind as tools/census.mjs falls prints them, the two figures, the cause, its source (`read:` the map, `seen:` the notes, `rule:` a change of ours). A fall with no row here fails places/south-bay/checks.mjs, and so does one that fell further than its row says. Emptied by `node tools/census.mjs accept` once a world is accepted.",
- "base": "main ac7a21a3 (the world of 23/12/2026, B1)",
+ "base": "main 78cc5a8e (the world of 28/12/2026)",
  "not_seen": [
   "NOT SEEN (22/12/2026): Imperial Highway's south side west of Sepulveda Blvd, x -701…-204: the general rule lays a walk there (the map gives its ways no `sidewalk` tag), about 1,280 m2 of walk, 22 palms and 6 lamps more than the world of 19/12/2026 had; one look since (23:35 the same day, a capture of 9/2025 at x -265): a red kerb, a PAVED PATH and fan palms on a bare bank ARE there, four or five palms in two views; the counts are still not counted."
  ],
- "falls": []
+ "falls": [
+  {
+   "grain": "tile",
+   "at": "-1_5",
+   "kind": "white lines, m",
+   "was": 2893,
+   "now": 2396,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2893 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "11_7",
+   "kind": "white lines, m",
+   "was": 1318,
+   "now": 1109,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1318 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "12_12",
+   "kind": "white lines, m",
+   "was": 2936,
+   "now": 2453,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2936 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "12_13",
+   "kind": "white lines, m",
+   "was": 2265,
+   "now": 1694,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2265 m that lay here 75 % lie within a metre of a line now, for 25 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "12_13",
+   "kind": "paint on decks, triangles",
+   "was": 69,
+   "now": 8,
+   "cause": "the ramp by Crenshaw Boulevard is drawn anew, on its own lane, its paint with it: that begins in the next square now (13_13: 363 before, 639 now)",
+   "source": "rule: the ramps of I-405 lane by lane (data/freeway.json, world.py)"
+  },
+  {
+   "grain": "tile",
+   "at": "12_14",
+   "kind": "white lines, m",
+   "was": 4437,
+   "now": 3742,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 4437 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "12_8",
+   "kind": "white lines, m",
+   "was": 3165,
+   "now": 2594,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 3165 m that lay here 82 % lie within a metre of a line now, for 18 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "13_14",
+   "kind": "white lines, m",
+   "was": 2426,
+   "now": 2017,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2426 m that lay here 87 % lie within a metre of a line now, for 13 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "14_10",
+   "kind": "white lines, m",
+   "was": 919,
+   "now": 781,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 919 m that lay here 83 % lie within a metre of a line now, for 17 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "14_13",
+   "kind": "white lines, m",
+   "was": 1671,
+   "now": 1403,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1671 m that lay here 81 % lie within a metre of a line now, for 19 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "15_13",
+   "kind": "white lines, m",
+   "was": 1653,
+   "now": 1309,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1653 m that lay here 77 % lie within a metre of a line now, for 23 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "15_14",
+   "kind": "white lines, m",
+   "was": 5010,
+   "now": 4140,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 5010 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "15_16",
+   "kind": "planted median, m2",
+   "was": 554,
+   "now": 354,
+   "cause": "nothing is gone: the bed is whole, of one piece less; its northern 39 m are counted with the next square now (15_15)",
+   "source": "read: the tiles of 28/12/2026 and these, laid one over the other"
+  },
+  {
+   "grain": "tile",
+   "at": "15_7",
+   "kind": "white lines, m",
+   "was": 2844,
+   "now": 2369,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2844 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "16_11",
+   "kind": "white lines, m",
+   "was": 2328,
+   "now": 1950,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2328 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "2_-2",
+   "kind": "car park, m2",
+   "was": 6156,
+   "now": 5100,
+   "cause": "the ground beside a street is read for 55 m to each side of a drive; Imperial Highway is not driven here any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the drives' lines before and now"
+  },
+  {
+   "grain": "tile",
+   "at": "2_6",
+   "kind": "white lines, m",
+   "was": 2420,
+   "now": 2043,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2420 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "3_-2",
+   "kind": "car park, m2",
+   "was": 17520,
+   "now": 13993,
+   "cause": "the ground beside a street is read for 55 m to each side of a drive; Imperial Highway is not driven here any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the drives' lines before and now"
+  },
+  {
+   "grain": "tile",
+   "at": "3_3",
+   "kind": "white lines, m",
+   "was": 1016,
+   "now": 837,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1016 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "3_4",
+   "kind": "white lines, m",
+   "was": 4606,
+   "now": 3796,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 4606 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "4_-1",
+   "kind": "decks, m",
+   "was": 2469,
+   "now": 1967,
+   "cause": "the carpool lane was a deck of its own beside its freeway's (the map draws it apart); it is that freeway's first lane now, one deck",
+   "source": "rule: the lanes of I-405 and the I-105 as the aerial picture has them (data/freeway.json `carpool`, world.py)"
+  },
+  {
+   "grain": "tile",
+   "at": "4_-2",
+   "kind": "green, m2",
+   "was": 2051,
+   "now": 144,
+   "cause": "the ground beside a street is read for 55 m to each side of a drive; Imperial Highway is not driven here any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the drives' lines before and now"
+  },
+  {
+   "grain": "tile",
+   "at": "4_-2",
+   "kind": "car park, m2",
+   "was": 4306,
+   "now": 358,
+   "cause": "the ground beside a street is read for 55 m to each side of a drive; Imperial Highway is not driven here any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the drives' lines before and now"
+  },
+  {
+   "grain": "tile",
+   "at": "4_-3",
+   "kind": "signs over the freeway",
+   "was": 3,
+   "now": 2,
+   "cause": "a sign the rule had put where the carpool lane, drawn apart by the map, seemed to leave the freeway: it named the San Diego Freeway on the San Diego Freeway. There is no exit there",
+   "source": "rule: the carpool lane is the freeway's first lane now"
+  },
+  {
+   "grain": "tile",
+   "at": "4_-4",
+   "kind": "decks, m",
+   "was": 3169,
+   "now": 2651,
+   "cause": "the carpool lane was a deck of its own beside its freeway's (the map draws it apart); it is that freeway's first lane now, one deck",
+   "source": "rule: the lanes of I-405 and the I-105 as the aerial picture has them (data/freeway.json `carpool`, world.py)"
+  },
+  {
+   "grain": "tile",
+   "at": "4_0",
+   "kind": "signs over the freeway",
+   "was": 5,
+   "now": 4,
+   "cause": "a sign of the rule's own that stood beside the one he passes there: the seen one is in the next square",
+   "source": "seen: data/signs_seen.json, `i405s-el-segundo`, whose place takes the rule's"
+  },
+  {
+   "grain": "tile",
+   "at": "4_3",
+   "kind": "signs over the freeway",
+   "was": 4,
+   "now": 3,
+   "cause": "a sign of the rule's own that stood beside the one he passes there: the seen one stands",
+   "source": "seen: data/signs_seen.json, `i405s-exit-43b`, whose place takes the rule's"
+  },
+  {
+   "grain": "tile",
+   "at": "4_4",
+   "kind": "white lines, m",
+   "was": 3203,
+   "now": 2605,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 3203 m that lay here 81 % lie within a metre of a line now, for 19 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "6_19",
+   "kind": "white lines, m",
+   "was": 1251,
+   "now": 1032,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1251 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "6_7",
+   "kind": "white lines, m",
+   "was": 3464,
+   "now": 2785,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 3464 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "centre lines, m",
+   "was": 658,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "white lines, m",
+   "was": 1730,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "arrows and words on the road",
+   "was": 17,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "yellow pads at corners",
+   "was": 18,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "roadway, m2",
+   "was": 36688,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "kerb, m",
+   "was": 4571,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "walk, m2",
+   "was": 8320,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "drive aprons",
+   "was": 24,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "planted median, m2",
+   "was": 1636,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "green, m2",
+   "was": 7603,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "car park, m2",
+   "was": 6513,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "service ways, m",
+   "was": 1937,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "stalls",
+   "was": 255,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "buildings",
+   "was": 404,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "building ground, m2",
+   "was": 54362,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "trees",
+   "was": 325,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "palms",
+   "was": 108,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "street lamps",
+   "was": 19,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "stop signs",
+   "was": 9,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "signals",
+   "was": 4,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "parked cars",
+   "was": 263,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "decks, m",
+   "was": 1404,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "signs over the freeway",
+   "was": 2,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_-3",
+   "kind": "paint on decks, triangles",
+   "was": 40,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "tile",
+   "at": "7_11",
+   "kind": "white lines, m",
+   "was": 6175,
+   "now": 5165,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 6175 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "7_7",
+   "kind": "white lines, m",
+   "was": 4353,
+   "now": 3494,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 4353 m that lay here 83 % lie within a metre of a line now, for 17 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "7_8",
+   "kind": "white lines, m",
+   "was": 2886,
+   "now": 2289,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2886 m that lay here 76 % lie within a metre of a line now, for 24 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "7_9",
+   "kind": "white lines, m",
+   "was": 2690,
+   "now": 2195,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2690 m that lay here 76 % lie within a metre of a line now, for 24 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "8_19",
+   "kind": "white lines, m",
+   "was": 2399,
+   "now": 2008,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2399 m that lay here 87 % lie within a metre of a line now, for 13 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "9_10",
+   "kind": "white lines, m",
+   "was": 2547,
+   "now": 2141,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2547 m that lay here 83 % lie within a metre of a line now, for 17 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "tile",
+   "at": "9_14",
+   "kind": "white lines, m",
+   "was": 4139,
+   "now": 3482,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 4139 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "-1_5 · North Sepulveda Boulevard",
+   "kind": "white lines, m",
+   "was": 2292,
+   "now": 1788,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2292 m that lay here 81 % lie within a metre of a line now, for 19 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "-1_6 · Marine Avenue",
+   "kind": "white lines, m",
+   "was": 715,
+   "now": 599,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 715 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "0_-1 · Continental Boulevard",
+   "kind": "white lines, m",
+   "was": 312,
+   "now": 233,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 306 m that lay here 80 % lie within a metre of a line now, for 20 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "10_9 · Redondo Beach Boulevard",
+   "kind": "white lines, m",
+   "was": 2041,
+   "now": 1731,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2041 m that lay here 87 % lie within a metre of a line now, for 13 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "11_7 · Manhattan Beach Boulevard",
+   "kind": "white lines, m",
+   "was": 1241,
+   "now": 1034,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1246 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "11_9 · West Redondo Beach Boulevard",
+   "kind": "white lines, m",
+   "was": 366,
+   "now": 304,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 366 m that lay here 88 % lie within a metre of a line now, for 12 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "11_9 · Yukon Avenue",
+   "kind": "white lines, m",
+   "was": 258,
+   "now": 135,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 245 m that lay here 55 % lie within a metre of a line now, for 45 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "12_11 · Crenshaw Boulevard",
+   "kind": "white lines, m",
+   "was": 1783,
+   "now": 1476,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1795 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "12_11 · West Artesia Boulevard",
+   "kind": "white lines, m",
+   "was": 524,
+   "now": 356,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 518 m that lay here 74 % lie within a metre of a line now, for 26 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "12_12 · Crenshaw Boulevard",
+   "kind": "white lines, m",
+   "was": 1566,
+   "now": 1256,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1257 m that lay here 83 % lie within a metre of a line now, for 17 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "12_13 · Crenshaw Boulevard",
+   "kind": "white lines, m",
+   "was": 2160,
+   "now": 1593,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2028 m that lay here 73 % lie within a metre of a line now, for 27 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "12_14 · Crenshaw Boulevard",
+   "kind": "white lines, m",
+   "was": 2375,
+   "now": 2018,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2343 m that lay here 88 % lie within a metre of a line now, for 12 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "12_14 · West 190th Street",
+   "kind": "white lines, m",
+   "was": 2038,
+   "now": 1696,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2071 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "12_8 · Crenshaw Boulevard",
+   "kind": "white lines, m",
+   "was": 2207,
+   "now": 1703,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2207 m that lay here 78 % lie within a metre of a line now, for 22 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "12_9 · West Redondo Beach Boulevard",
+   "kind": "white lines, m",
+   "was": 395,
+   "now": 318,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 395 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "13_11 · West Artesia Boulevard",
+   "kind": "white lines, m",
+   "was": 1665,
+   "now": 1406,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1665 m that lay here 89 % lie within a metre of a line now, for 11 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "13_14 · West 190th Street",
+   "kind": "white lines, m",
+   "was": 2426,
+   "now": 2017,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2426 m that lay here 87 % lie within a metre of a line now, for 13 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "14_10 · Van Ness Avenue",
+   "kind": "white lines, m",
+   "was": 868,
+   "now": 730,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 868 m that lay here 82 % lie within a metre of a line now, for 18 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "14_13 · Van Ness Avenue",
+   "kind": "white lines, m",
+   "was": 1580,
+   "now": 1304,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1660 m that lay here 81 % lie within a metre of a line now, for 19 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "14_19 · Torrance Boulevard",
+   "kind": "street lamps",
+   "was": 12,
+   "now": 10,
+   "cause": "the crossing with Cabrillo Avenue and Van Ness Avenue is paved from kerb to kerb now, the mouths of its slip lanes with it; two lamps of the rule stood on that ground",
+   "source": "rule: the crossings where a street comes in beside a slip lane (streets.py)"
+  },
+  {
+   "grain": "street",
+   "at": "15_13 · South Western Avenue",
+   "kind": "white lines, m",
+   "was": 1503,
+   "now": 1200,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1440 m that lay here 78 % lie within a metre of a line now, for 22 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "15_14 · South Western Avenue",
+   "kind": "white lines, m",
+   "was": 2437,
+   "now": 2002,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2437 m that lay here 82 % lie within a metre of a line now, for 18 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "15_14 · West 190th Street",
+   "kind": "white lines, m",
+   "was": 2574,
+   "now": 2138,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2574 m that lay here 87 % lie within a metre of a line now, for 13 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "15_16 · Del Amo Boulevard",
+   "kind": "white lines, m",
+   "was": 819,
+   "now": 613,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 821 m that lay here 80 % lie within a metre of a line now, for 20 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "15_16 · South Western Avenue",
+   "kind": "planted median, m2",
+   "was": 554,
+   "now": 354,
+   "cause": "nothing is gone: the bed is whole, of one piece less; its northern 39 m are counted with the next square now (15_15)",
+   "source": "read: the tiles of 28/12/2026 and these, laid one over the other"
+  },
+  {
+   "grain": "street",
+   "at": "15_6 · South Western Avenue",
+   "kind": "white lines, m",
+   "was": 1207,
+   "now": 958,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1207 m that lay here 80 % lie within a metre of a line now, for 20 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "15_7 · South Western Avenue",
+   "kind": "white lines, m",
+   "was": 1729,
+   "now": 1327,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1729 m that lay here 77 % lie within a metre of a line now, for 23 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "15_9 · South Western Avenue",
+   "kind": "white lines, m",
+   "was": 1081,
+   "now": 909,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1081 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "16_11 · West Artesia Boulevard",
+   "kind": "white lines, m",
+   "was": 2294,
+   "now": 1908,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2239 m that lay here 83 % lie within a metre of a line now, for 17 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "17_11 · West Artesia Boulevard",
+   "kind": "white lines, m",
+   "was": 2907,
+   "now": 2424,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2907 m that lay here 87 % lie within a metre of a line now, for 13 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "1_-1 · East Mariposa Avenue",
+   "kind": "white lines, m",
+   "was": 1129,
+   "now": 952,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1129 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "1_-1 · North Nash Street",
+   "kind": "street lamps",
+   "was": 19,
+   "now": 13,
+   "cause": "the rule's posts on the east side stood in the light rail's piers and girder: Nash Street is lit there by the lamps that hang under the girder (data/stations.json)",
+   "source": "seen: his pictures of 29/12/2022"
+  },
+  {
+   "grain": "street",
+   "at": "1_-2 · North Nash Street",
+   "kind": "white lines, m",
+   "was": 891,
+   "now": 718,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 891 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "2_1 · Aviation Boulevard",
+   "kind": "white lines, m",
+   "was": 66,
+   "now": 0,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 63 m that lay here 100 % lie within a metre of a line now, for 0 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "2_1 · North Douglas Street",
+   "kind": "white lines, m",
+   "was": 900,
+   "now": 734,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 900 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "2_4 · Rosecrans Avenue",
+   "kind": "white lines, m",
+   "was": 3164,
+   "now": 2601,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 3140 m that lay here 83 % lie within a metre of a line now, for 17 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "2_6 · Marine Avenue",
+   "kind": "white lines, m",
+   "was": 1435,
+   "now": 1161,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1435 m that lay here 83 % lie within a metre of a line now, for 17 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "3_1 · West El Segundo Boulevard",
+   "kind": "white lines, m",
+   "was": 503,
+   "now": 421,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 497 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "3_3 · Aviation Boulevard",
+   "kind": "white lines, m",
+   "was": 940,
+   "now": 762,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 940 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "3_4 · Aviation Boulevard",
+   "kind": "white lines, m",
+   "was": 1228,
+   "now": 883,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1246 m that lay here 75 % lie within a metre of a line now, for 25 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "4_4 · West Rosecrans Avenue",
+   "kind": "white lines, m",
+   "was": 2535,
+   "now": 2031,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2570 m that lay here 81 % lie within a metre of a line now, for 19 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "6_11 · Grant Avenue",
+   "kind": "white lines, m",
+   "was": 352,
+   "now": 291,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 352 m that lay here 82 % lie within a metre of a line now, for 18 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "6_11 · Inglewood Avenue",
+   "kind": "white lines, m",
+   "was": 1468,
+   "now": 1215,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1468 m that lay here 83 % lie within a metre of a line now, for 17 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "6_18 · Earl Street",
+   "kind": "white lines, m",
+   "was": 491,
+   "now": 401,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 491 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "6_19 · Anza Avenue",
+   "kind": "white lines, m",
+   "was": 1149,
+   "now": 930,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1166 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "6_21 · Anza Avenue",
+   "kind": "white lines, m",
+   "was": 937,
+   "now": 744,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 937 m that lay here 82 % lie within a metre of a line now, for 18 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "6_7 · Inglewood Avenue",
+   "kind": "white lines, m",
+   "was": 1490,
+   "now": 1140,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1499 m that lay here 80 % lie within a metre of a line now, for 20 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "6_7 · Manhattan Beach Boulevard",
+   "kind": "white lines, m",
+   "was": 1807,
+   "now": 1488,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1807 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Century Freeway",
+   "kind": "roadway, m2",
+   "was": 624,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Hawthorne Boulevard",
+   "kind": "centre lines, m",
+   "was": 541,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Hawthorne Boulevard",
+   "kind": "white lines, m",
+   "was": 1576,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Hawthorne Boulevard",
+   "kind": "arrows and words on the road",
+   "was": 5,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Hawthorne Boulevard",
+   "kind": "roadway, m2",
+   "was": 10355,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Hawthorne Boulevard",
+   "kind": "kerb, m",
+   "was": 773,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Hawthorne Boulevard",
+   "kind": "walk, m2",
+   "was": 1678,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Hawthorne Boulevard",
+   "kind": "planted median, m2",
+   "was": 1636,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Hawthorne Boulevard",
+   "kind": "street lamps",
+   "was": 16,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Hawthorne Boulevard",
+   "kind": "signals",
+   "was": 2,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Mansel Avenue",
+   "kind": "roadway, m2",
+   "was": 1175,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Mansel Avenue",
+   "kind": "kerb, m",
+   "was": 214,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · Mansel Avenue",
+   "kind": "walk, m2",
+   "was": 358,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Burin Avenue",
+   "kind": "roadway, m2",
+   "was": 4307,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Burin Avenue",
+   "kind": "kerb, m",
+   "was": 803,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Burin Avenue",
+   "kind": "walk, m2",
+   "was": 1375,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Firmona Avenue",
+   "kind": "roadway, m2",
+   "was": 4367,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Firmona Avenue",
+   "kind": "kerb, m",
+   "was": 704,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Firmona Avenue",
+   "kind": "walk, m2",
+   "was": 1208,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Grevillea Avenue",
+   "kind": "roadway, m2",
+   "was": 3863,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Grevillea Avenue",
+   "kind": "kerb, m",
+   "was": 820,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Grevillea Avenue",
+   "kind": "walk, m2",
+   "was": 1458,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Mansel Avenue",
+   "kind": "roadway, m2",
+   "was": 2641,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Mansel Avenue",
+   "kind": "kerb, m",
+   "was": 417,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · South Mansel Avenue",
+   "kind": "walk, m2",
+   "was": 758,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · West 111th Street",
+   "kind": "centre lines, m",
+   "was": 118,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · West 111th Street",
+   "kind": "white lines, m",
+   "was": 132,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · West 111th Street",
+   "kind": "arrows and words on the road",
+   "was": 4,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · West 111th Street",
+   "kind": "roadway, m2",
+   "was": 7708,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · West 111th Street",
+   "kind": "kerb, m",
+   "was": 840,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · West 111th Street",
+   "kind": "walk, m2",
+   "was": 1485,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · West 111th Street",
+   "kind": "street lamps",
+   "was": 3,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_-3 · West 111th Street",
+   "kind": "signals",
+   "was": 2,
+   "now": 0,
+   "cause": "no drive comes within a kilometre of this square any more: gardena-2112 to att goes by the I-105, as he came on 29/12/2022, and passed here by Hawthorne Boulevard and Imperial Highway before",
+   "source": "rule: data/driving.json, the way att to gardena-2112 and back; the nearest drive is 1045 m off"
+  },
+  {
+   "grain": "street",
+   "at": "7_11 · Artesia Boulevard",
+   "kind": "white lines, m",
+   "was": 1631,
+   "now": 1209,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1625 m that lay here 80 % lie within a metre of a line now, for 20 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "7_11 · Hawthorne Boulevard",
+   "kind": "signals",
+   "was": 6,
+   "now": 4,
+   "cause": "nothing is gone: the crossing with 177th Street is paved from kerb to kerb now and two of its signals stand on its new corners, which are nearer to 177th Street",
+   "source": "rule: the crossings where a street comes in beside a slip lane (streets.py)"
+  },
+  {
+   "grain": "street",
+   "at": "7_11 · Kingsdale Avenue",
+   "kind": "white lines, m",
+   "was": 744,
+   "now": 577,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 744 m that lay here 81 % lie within a metre of a line now, for 19 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "7_12 · Hawthorne Boulevard",
+   "kind": "white lines, m",
+   "was": 2948,
+   "now": 2480,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2948 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "7_18 · Torrance Boulevard",
+   "kind": "white lines, m",
+   "was": 2587,
+   "now": 2185,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2587 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "7_18 · Village Lane",
+   "kind": "white lines, m",
+   "was": 192,
+   "now": 129,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 192 m that lay here 69 % lie within a metre of a line now, for 31 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "7_20 · Center Way",
+   "kind": "signals",
+   "was": 1,
+   "now": 0,
+   "cause": "the crossing with Hawthorne Boulevard is one crossing now, with one signal each way; the one more stood where the map's slip lane had made a crossing of its own",
+   "source": "rule: the crossings where a street comes in beside a slip lane (streets.py)"
+  },
+  {
+   "grain": "street",
+   "at": "7_20 · Hawthorne Boulevard",
+   "kind": "kerb, m",
+   "was": 1622,
+   "now": 1371,
+   "cause": "the bed south of Center Way ends 13 m sooner, where the crossing begins; its outline is of one piece now, standing on its kerb all round, and of such a piece the count takes only the runs with a gutter before them",
+   "source": "read: the tiles of 28/12/2026 and these, laid one over the other"
+  },
+  {
+   "grain": "street",
+   "at": "7_7 · Hawthorne Boulevard",
+   "kind": "white lines, m",
+   "was": 2579,
+   "now": 1912,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2587 m that lay here 79 % lie within a metre of a line now, for 21 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "7_8 · Hawthorne Boulevard",
+   "kind": "white lines, m",
+   "was": 2704,
+   "now": 2087,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2700 m that lay here 75 % lie within a metre of a line now, for 25 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "7_8 · San Diego Freeway",
+   "kind": "planted median, m2",
+   "was": 1023,
+   "now": 849,
+   "cause": "the bed in the middle of Hawthorne Boulevard at the ramp ends 9 m sooner: the crossing with the ramp and Beland Boulevard is paved from kerb to kerb now",
+   "source": "rule: the crossings where a street comes in beside a slip lane (streets.py)"
+  },
+  {
+   "grain": "street",
+   "at": "7_8 · San Diego Freeway",
+   "kind": "signals",
+   "was": 2,
+   "now": 1,
+   "cause": "nothing is gone: one signal of that crossing stands 17 m further north, on its new corner, and is counted with Hawthorne Boulevard",
+   "source": "rule: the crossings where a street comes in beside a slip lane (streets.py)"
+  },
+  {
+   "grain": "street",
+   "at": "7_9 · Hawthorne Boulevard",
+   "kind": "white lines, m",
+   "was": 2482,
+   "now": 1960,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2482 m that lay here 74 % lie within a metre of a line now, for 26 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "8_19 · Amie Avenue",
+   "kind": "white lines, m",
+   "was": 318,
+   "now": 238,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 318 m that lay here 76 % lie within a metre of a line now, for 24 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "8_19 · Del Amo Circle East",
+   "kind": "white lines, m",
+   "was": 900,
+   "now": 732,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 900 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "9_10 · Prairie Avenue",
+   "kind": "white lines, m",
+   "was": 1321,
+   "now": 1088,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1347 m that lay here 82 % lie within a metre of a line now, for 18 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "9_12 · Prairie Avenue",
+   "kind": "white lines, m",
+   "was": 1269,
+   "now": 990,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1269 m that lay here 77 % lie within a metre of a line now, for 23 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "9_14 · West 190th Street",
+   "kind": "white lines, m",
+   "was": 2040,
+   "now": 1642,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 2060 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "9_16 · Prairie Avenue",
+   "kind": "white lines, m",
+   "was": 819,
+   "now": 683,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 819 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "street",
+   "at": "9_18 · Torrance Boulevard",
+   "kind": "white lines, m",
+   "was": 1393,
+   "now": 1169,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 1393 m that lay here 87 % lie within a metre of a line now, for 13 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "53_188",
+   "kind": "white lines, m",
+   "was": 262,
+   "now": 188,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 250 m that lay here 80 % lie within a metre of a line now, for 20 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "60_171",
+   "kind": "white lines, m",
+   "was": 174,
+   "now": 136,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 174 m that lay here 84 % lie within a metre of a line now, for 16 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "60_179",
+   "kind": "white lines, m",
+   "was": 133,
+   "now": 106,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 125 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "60_183",
+   "kind": "white lines, m",
+   "was": 92,
+   "now": 64,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 100 m that lay here 68 % lie within a metre of a line now, for 32 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "60_185",
+   "kind": "white lines, m",
+   "was": 98,
+   "now": 76,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 100 m that lay here 83 % lie within a metre of a line now, for 17 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "60_189",
+   "kind": "white lines, m",
+   "was": 186,
+   "now": 145,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 186 m that lay here 90 % lie within a metre of a line now, for 10 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "68_185",
+   "kind": "white lines, m",
+   "was": 102,
+   "now": 74,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 100 m that lay here 87 % lie within a metre of a line now, for 13 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "68_187",
+   "kind": "white lines, m",
+   "was": 95,
+   "now": 58,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 103 m that lay here 60 % lie within a metre of a line now, for 40 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "68_188",
+   "kind": "white lines, m",
+   "was": 228,
+   "now": 181,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 216 m that lay here 90 % lie within a metre of a line now, for 10 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "71_188",
+   "kind": "white lines, m",
+   "was": 258,
+   "now": 203,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 255 m that lay here 73 % lie within a metre of a line now, for 27 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "72_164",
+   "kind": "white lines, m",
+   "was": 104,
+   "now": 61,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 100 m that lay here 67 % lie within a metre of a line now, for 33 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "72_189",
+   "kind": "white lines, m",
+   "was": 192,
+   "now": 129,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 192 m that lay here 69 % lie within a metre of a line now, for 31 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "75_165",
+   "kind": "white lines, m",
+   "was": 47,
+   "now": 25,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 50 m that lay here 56 % lie within a metre of a line now, for 44 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "76_164",
+   "kind": "white lines, m",
+   "was": 296,
+   "now": 221,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 282 m that lay here 83 % lie within a metre of a line now, for 17 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "76_165",
+   "kind": "white lines, m",
+   "was": 260,
+   "now": 178,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 286 m that lay here 64 % lie within a metre of a line now, for 36 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "76_166",
+   "kind": "white lines, m",
+   "was": 285,
+   "now": 215,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 250 m that lay here 92 % lie within a metre of a line now, for 8 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "76_179",
+   "kind": "white lines, m",
+   "was": 301,
+   "now": 236,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 300 m that lay here 87 % lie within a metre of a line now, for 13 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "76_189",
+   "kind": "white lines, m",
+   "was": 448,
+   "now": 338,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 450 m that lay here 81 % lie within a metre of a line now, for 19 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "77_188",
+   "kind": "white lines, m",
+   "was": 425,
+   "now": 312,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 399 m that lay here 85 % lie within a metre of a line now, for 15 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "78_188",
+   "kind": "white lines, m",
+   "was": 346,
+   "now": 262,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 355 m that lay here 78 % lie within a metre of a line now, for 22 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "81_188",
+   "kind": "white lines, m",
+   "was": 283,
+   "now": 221,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 250 m that lay here 94 % lie within a metre of a line now, for 6 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "86_188",
+   "kind": "white lines, m",
+   "was": 287,
+   "now": 214,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 250 m that lay here 98 % lie within a metre of a line now, for 2 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "91_188",
+   "kind": "white lines, m",
+   "was": 324,
+   "now": 198,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 301 m that lay here 74 % lie within a metre of a line now, for 26 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "92_163",
+   "kind": "white lines, m",
+   "was": 53,
+   "now": 35,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 52 m that lay here 72 % lie within a metre of a line now, for 28 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "92_166",
+   "kind": "white lines, m",
+   "was": 114,
+   "now": 84,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 110 m that lay here 87 % lie within a metre of a line now, for 13 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "92_171",
+   "kind": "white lines, m",
+   "was": 183,
+   "now": 123,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 172 m that lay here 73 % lie within a metre of a line now, for 27 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "92_186",
+   "kind": "white lines, m",
+   "was": 194,
+   "now": 146,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 200 m that lay here 78 % lie within a metre of a line now, for 22 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "92_189",
+   "kind": "white lines, m",
+   "was": 303,
+   "now": 240,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 313 m that lay here 86 % lie within a metre of a line now, for 14 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "93_171",
+   "kind": "white lines, m",
+   "was": 35,
+   "now": 19,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 35 m that lay here 66 % lie within a metre of a line now, for 34 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "93_174",
+   "kind": "white lines, m",
+   "was": 56,
+   "now": 37,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 50 m that lay here 88 % lie within a metre of a line now, for 12 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "93_178",
+   "kind": "white lines, m",
+   "was": 56,
+   "now": 8,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 50 m that lay here 100 % lie within a metre of a line now, for 0 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "93_179",
+   "kind": "white lines, m",
+   "was": 48,
+   "now": 0,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 50 m that lay here 100 % lie within a metre of a line now, for 0 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  },
+  {
+   "grain": "cell",
+   "at": "93_181",
+   "kind": "white lines, m",
+   "was": 17,
+   "now": 0,
+   "cause": "the white lines are painted as they are seen, stretch by stretch: solid, broken or none, and end where they end before a crossing. Of the 14 m that lay here 71 % lie within a metre of a line now, for 29 % the picture shows none",
+   "source": "read: the U.S. Department of Agriculture's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of 28/12/2026"
+  }
+ ]
 }

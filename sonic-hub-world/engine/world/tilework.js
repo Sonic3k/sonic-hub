@@ -826,28 +826,32 @@ export function makeBuilder() {
     /* the light rail in the air, as he photographed it from under it (Nash Street, 22/9/2015, IMG_1787; the clip of 29/12/2022, IMG_7310): each track on a girder of its own, 5 m over the street — a slab 5.2 m wide with a low wall
        along either edge and a wire fence on that, under it a box, 2.3 m from top to bottom, whose sides come in; the track on two strips. Where two girders lie side by side no wall stands between them */
     const boxDeep = h => 2.3 - 0.6 * Math.max(0, Math.min(1, (h - 8.6) / 2.2));      // (over a freeway it lies higher and shallower: what clearance the heights gave it)
-    { const G = (t.e || []).filter(e => e[0] === 0).map(e => { const p = line(e, 3); return [p[0], p[1], p[p.length - 2], p[p.length - 1], e[1] / 10]; });
+    { const G = (t.e || []).filter(e => e[0] === 0).map(e => { const p = line(e, 3); return [p[0], p[1], p[p.length - 2], p[p.length - 1], e[1] / 10, e[2] === 21 ? 2.5 : 10]; });   // (its fence has a post every 2.5 m where he passed under it, every 10 m elsewhere)
       const beside = (x, z, g) => G.some(o => { if (o === g) return false; const dx = o[2] - o[0], dz = o[3] - o[1], q = Math.max(0, Math.min(1, ((x - o[0]) * dx + (z - o[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.abs(o[4] - g[4]) < 1 && Math.hypot(o[0] + dx * q - x, o[1] + dz * q - z) < 2.7; });
       for (const g of G) {
-        const [x0, z0, x1, z1, h] = g, l = Math.hypot(x1 - x0, z1 - z0), B = -boxDeep(h); if (l < 0.05) continue; const ux = (x1 - x0) / l, uz = (z1 - z0) / l, a = Math.atan2(uz, ux), E = 0.07;   // (E: each piece runs a little into the next, so that a bend shows no crack)
+        const [x0, z0, x1, z1, h, apart] = g, l = Math.hypot(x1 - x0, z1 - z0), B = -boxDeep(h); if (l < 0.05) continue; const ux = (x1 - x0) / l, uz = (z1 - z0) / l, a = Math.atan2(uz, ux), E = 0.07;   // (E: each piece runs a little into the next, so that a bend shows no crack)
         const P = (s, o, y) => [x0 + ux * s - uz * o, h + y, z0 + uz * s + ux * o], face = (o0, y0, o1, y1, c, out, up) => quadX(conc, P(-E, o0, y0), P(l + E, o0, y0), P(l + E, o1, y1), P(-E, o1, y1), -uz * out, up, ux * out, c, [0.08, 0.08, 0.92, 0.08, 0.92, 0.92, 0.08, 0.92]);   // (a face along the girder between two points of its section, and which way it looks: to the right, up)
+        const thin = (s0, s1, o, y0, y1, out) => quadX(metal, P(s0, o, y0), P(s1, o, y0), P(s1, o, y1), P(s0, o, y1), -uz * out, 0, ux * out, METAL.light);   // (an upright strip of steel along it)
         face(-2.6, 0, 2.6, 0, CONC.deck, 0, 1); face(1.3, B, -1.3, B, CONC.under, 0, -1);
         for (const s of [1, -1]) {
           face(1.6 * s, -0.6, 1.3 * s, B, CONC.girder, 0.985 * s, -0.17); face(2.6 * s, -0.32, 1.6 * s, -0.6, CONC.under, 0.27 * s, -0.963);
           const [mx, , mz] = P(l / 2, 2.6 * s, 0); if (beside(mx, mz, g)) { face(2.6 * s, 0, 2.6 * s, -0.32, CONC.girder, s, 0); continue; }
-          const [wx, , wz] = P(l / 2, 2.5 * s, 0); conc.box(wx, wz, a, l / 2 + E, 0.1, h - 0.32, h + 0.55, CONC.girder);
-          metal.box(wx, wz, a, l / 2 + E, 0.022, h + 1.6, h + 1.645, METAL.light); for (let q = 1.25; q < l; q += 2.5) { const [px, , pz] = P(q, 2.5 * s, 0); metal.box(px, pz, a, 0.025, 0.025, h + 0.55, h + 1.6, METAL.light); }
+          // (its wall, the fence's rail and posts, the tracks: the faces one can see and no more — a girder runs along the I-105 for miles, and each piece of it had been 200 triangles)
+          for (const k of [1, -1]) face((2.5 + 0.1 * k) * s, -0.32, (2.5 + 0.1 * k) * s, 0.55, CONC.girder, s * k, 0); face(2.4 * s, 0.55, 2.6 * s, 0.55, CONC.girder, 0, 1); face(2.4 * s, -0.32, 2.6 * s, -0.32, CONC.girder, 0, -1);
+          for (const k of [1, -1]) thin(-E, l + E, (2.5 + 0.022 * k) * s, 1.6, 1.645, s * k);
+          for (let q = apart / 2; q < l; q += apart) for (const k of [1, -1]) { thin(q - 0.025, q + 0.025, (2.5 + 0.025 * k) * s, 0.55, 1.6, s * k); const o0 = (2.475) * s, o1 = 2.525 * s; quadX(metal, P(q + 0.025 * k, o0, 0.55), P(q + 0.025 * k, o1, 0.55), P(q + 0.025 * k, o1, 1.6), P(q + 0.025 * k, o0, 1.6), ux * k, 0, uz * k, METAL.light); }
         }
-        for (const o of [-0.72, 0.72]) { const [px, , pz] = P(l / 2, o, 0); conc.box(px, pz, a, l / 2, 0.24, h, h + 0.12, CONC.groove); metal.box(px, pz, a, l / 2, 0.04, h + 0.12, h + 0.27, METAL.light); }
+        for (const o of [-0.72, 0.72]) { face(o - 0.24, 0.12, o + 0.24, 0.12, CONC.groove, 0, 1); for (const k of [1, -1]) { face(o + 0.24 * k, 0, o + 0.24 * k, 0.12, CONC.groove, k, 0); thin(0, l, o + 0.04 * k, 0.12, 0.27, k); } quadX(metal, P(0, o - 0.04, 0.27), P(l, o - 0.04, 0.27), P(l, o + 0.04, 0.27), P(0, o + 0.04, 0.27), 0, 1, 0, METAL.light); }
       } }
     /* a girder's pier: one column 1.7 m across the track, fluted, widening over its last two metres to the width of the box it carries; over it the pole of the track's wire, on the side the other track is */
     const YB = [hex('#d9b22c'), hex('#1b1c1d')].map(c => c.map(v => v / 0.55));            // (the concrete's own colour taken out: these are tiles)
+    const ownRail = (t.e || []).filter(e => e[0] === 0 && e[2] === 21), fluted = (x, z) => ownRail.some(e => Math.hypot(e[3] / 10 - x, e[4] / 10 - z) < 12);   // (the grooves where he saw them: Nash Street's; the rest of the line, along the I-105, plain)
     const railPier = (x, z, ang, h, dn, wide, tiled) => {                                // (wide: under two girders side by side; tiled: by the Mariposa station, a band of yellow and black tiles up each face — his clip IMG_7310)
       const c = Math.cos(ang), s = Math.sin(ang), at = (a, b, y) => [x + c * a - s * b, y, z + s * a + c * b], top = h - boxDeep(h), neck = top - 1.9, A = 0.62, B = 0.85, W = wide ? 3.0 : 1.3, uv = [0.08, 0.1, 0.92, 0.1, 0.92, 0.9, 0.08, 0.9], tip = 1.9 / Math.hypot(1.9, W - B), low = -(W - B) / Math.hypot(1.9, W - B);
       conc.box(x, z, ang, A, B, -dn, neck, CONC.pier); if (wide) conc.box(x, z, ang, A, W, top - 0.01, top + 0.4, CONC.pier);
       for (const e of [1, -1]) {
         quadX(conc, at(A * e, -B, neck), at(A * e, B, neck), at(A * e, W, top), at(A * e, -W, top), c * e, 0, s * e, CONC.pier, uv); quadX(conc, at(-A, B * e, neck), at(A, B * e, neck), at(A, W * e, top), at(-A, W * e, top), -s * e * tip, low, c * e * tip, CONC.pier, uv);
-        for (const g of [-0.5, 0, 0.5]) {                                            // the grooves
+        for (const g of fluted(x, z) ? [-0.5, 0, 0.5] : []) {                        // the grooves
           const f = (A + 0.008) * e, b = g * B, w = g * W; quadX(conc, at(f, b - 0.045, 0.25 - dn), at(f, b + 0.045, 0.25 - dn), at(f, b + 0.045, neck), at(f, b - 0.045, neck), c * e, 0, s * e, CONC.groove, uv); quadX(conc, at(f, b - 0.045, neck), at(f, b + 0.045, neck), at(f, w + 0.06, top), at(f, w - 0.06, top), c * e, 0, s * e, CONC.groove, uv);
           if (tiled && !g) { const S = 0.21, n = Math.floor((neck - 0.3) / S); for (const [face, m] of [[A, 0], [B, 1]]) for (let r = 0; r < n; r++) for (const s2 of [0, 1]) { const y = 0.3 + r * S, o0 = (s2 - 1) * S, d = (face + 0.014) * e, p = (o, yy) => (m ? at(o, d, yy) : at(d, o, yy)); quadX(conc, p(o0, y), p(o0 + S, y), p(o0 + S, y + S), p(o0, y + S), m ? -s * e : c * e, 0, m ? c * e : s * e, YB[(r + s2) % 2], uv); } }
           const k = g * A * 1.3, r = (B + 0.008) * e, q = (W + 0.008) * e; quadX(conc, at(k - 0.045, r, 0.25 - dn), at(k + 0.045, r, 0.25 - dn), at(k + 0.045, r, neck), at(k - 0.045, r, neck), -s * e, 0, c * e, CONC.groove, uv); quadX(conc, at(k - 0.045, r, neck), at(k + 0.045, r, neck), at(k + 0.045, q, top), at(k - 0.045, q, top), -s * e * tip, low, c * e * tip, CONC.groove, uv);
@@ -1895,5 +1899,5 @@ export function makeBuilder() {
     for (const k of ['plain', 'road', 'marks', 'conc', 'walls', 'wires', 'shops', 'green', 'worn']) for (const a of ['pos', 'nor', 'col', 'uv', 'way']) if (out[k][a]) transfer.push(out[k][a].buffer);
     return { tile: out, transfer };
   }
-  return { build, T };
+  return { build, T, CONC };                                                          // (CONC: for whoever has to know a face of concrete by its colour — places/south-bay/checks.mjs)
 }
