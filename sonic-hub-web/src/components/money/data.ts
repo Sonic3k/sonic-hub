@@ -28,7 +28,7 @@ export function useRefresh() {
   return () => qc.invalidateQueries({ queryKey: ['money'] });
 }
 
-/** The owner's browser shows the Money tab; visitors of the portal never see it. Set by opening /money once. */
+/** Only the birth time, birth place and Huyền học briefs on an Angel's page read this (set by opening /money or /quests once). The tabs are always shown. */
 export const OWNER_KEY = 'sonic-hub-owner';
 export function isOwner(): boolean { try { return localStorage.getItem(OWNER_KEY) === '1'; } catch { return false; } }
 export function markOwner() { try { localStorage.setItem(OWNER_KEY, '1'); } catch { /* private mode */ } }

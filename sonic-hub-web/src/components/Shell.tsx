@@ -16,7 +16,6 @@ import { DreamsSide } from '../pages/Dreams';
 import { GamesSide } from '../pages/Games';
 import { MusicSide } from '../pages/Music';
 import { QuestsSide } from '../pages/Quests';
-import { isOwner } from './money/data';
 import { counts, fmt, noteDate, useAlbums, useLibraryCounts, useNotes, usePersons, useRegions, useTimeline } from '../lib/queries';
 import { HOME_PATHS, MomentProvider, momentHref, useMoment } from '../lib/moment';
 import { angelsByYear, useMetYears } from '../lib/people';
@@ -28,11 +27,8 @@ const GROUPS: Tab[][] = [
   [{ n: 'Ảnh', to: '/photos', c: '--photo' }, { n: 'Ký ức', to: '/memories', c: '--memory' }, { n: 'Nhật ký', to: '/journal', c: '--journal' }, { n: 'Giấc mơ', to: '/dreams', c: '--dream' }],
   [{ n: 'Angels', to: '/angels', c: '--angels' }, { n: 'Diễn đàn', to: '/forum', c: '--forum' }],
   [{ n: 'Game', to: '/games', c: '--games' }, { n: 'Music', to: '/music', c: '--music' }],
-  [{ n: 'Portal', to: '/portal', c: '--portal' }],
+  [{ n: 'Portal', to: '/portal', c: '--portal' }, { n: 'Nhiệm vụ', to: '/quests', c: '--quest' }, { n: 'Money', to: '/money', c: '--money' }],
 ];
-/* Only on the owner's own browser (set by opening /money or /quests once): visitors of the portal never see these tabs. */
-const QUESTS: Tab = { n: 'Nhiệm vụ', to: '/quests', c: '--quest' };
-const MONEY: Tab = { n: 'Money', to: '/money', c: '--money' };
 /* the phone's bottom bar */
 const BAR = ['/', '/photos', '/memories', '/journal'];
 const inTab = (path: string, t: Tab) => (t.end ? path === t.to : path === t.to || path.startsWith(`${t.to}/`));
@@ -52,8 +48,7 @@ function Frame() {
   const onHome = HOME_PATHS.includes(path);
   /* on a phone the sidebar is a sheet behind a button: on the pages that list things, not where one thing is read, played or chatted */
   const sheet = !onHome && !reading && path !== '/forum' && !/^\/games\/play\//.test(path);
-  const own = inMoney || inQuests || isOwner();
-  const groups = own ? [...GROUPS.slice(0, -1), [...GROUPS[GROUPS.length - 1], QUESTS, MONEY]] : GROUPS, tabs = groups.flat();
+  const groups = GROUPS, tabs = groups.flat();
   const current = tabs.find(t => inTab(path, t)) ?? (inPhotos ? tabs.find(t => t.to === '/photos') : undefined);
   /* the phone's bar: Dòng thời gian is the other way of looking at Hôm nay (the switch is on the page), so it lights Hôm nay */
   const beyond = current && !BAR.includes(current.to) && current.to !== '/timeline' ? current : null;
@@ -78,7 +73,7 @@ function Frame() {
         <Search />
         <MachineButtons />
       </header>
-      <div className={`hd2 ${own ? 'own' : ''}`}>
+      <div className="hd2">
         <nav className="nav" aria-label="Các mục của Sonic Hub">{groups.map((g, i) => <div key={i} className="nav-g">{g.map(link)}</div>)}</nav>
         <div className="hd2-tools">
           <MomentPicker onRandom={random} />
