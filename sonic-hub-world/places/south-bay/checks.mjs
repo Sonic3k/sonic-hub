@@ -1133,7 +1133,9 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   }
   const { makeBuilder } = await import('../../engine/world/tilework.js'), build = makeBuilder();
   { const { flicker } = await import('../../tools/flicker.mjs'), { count, spots } = flicker(dir, build.build), low = Object.entries(count).filter(([k]) => k.startsWith('road+road at')), sum = low.reduce((s, [, v]) => s + v, 0);
-    ok('no two pieces of paving on the ground lie open over one another at one height in two tones (they would flicker): streets, crossings, service ways and car parks over the whole map', sum <= 20, `${sum} m²${sum > 20 ? ': ' + spots.filter(q => q[1].startsWith('road+road at')).slice(0, 6).map(q => q.join(' ')).join(' · ') : ''}`); }
+    ok('no two pieces of paving on the ground lie open over one another at one height in two tones (they would flicker): streets, crossings, service ways and car parks over the whole map', sum <= 20, `${sum} m²${sum > 20 ? ': ' + spots.filter(q => q[1].startsWith('road+road at')).slice(0, 6).map(q => q.join(' ')).join(' · ') : ''}`);
+    const deck = q => q.endsWith(' up') && !q.includes('plain'), high = Object.entries(count).filter(([k]) => deck(k)).reduce((s, [, v]) => s + v, 0);
+    ok('no two decks that run together lie at one height in two looks but in scraps (data/levels.py `tn.lf`): the ramps, the freeways and what is painted on them', high <= 250, `${high} m²${high > 250 ? ': ' + spots.filter(q => deck(q[1])).slice(0, 8).map(q => q.join(' ')).join(' · ') : ''}`); }
   // (where a walk's width is known: Continental's flag of 5 ft in his photographs of 2015, Sepulveda's 3 m and Mariposa's 6 ft in Street View, Nash's west walk under the Green Line in IMG_1787)
   const WALKS = [{ name: 'Continental', at: [331, 89], r: 40, want: 1.5 }, { name: 'Sepulveda by the shops', at: [-100, 20], r: 40, want: 3.0 }, { name: 'Mariposa by the hotel', at: [40, -79], r: 40, want: 1.8 },
     { name: "Nash's west walk under the Green Line", at: [700, 200], r: 60, want: 2.5, side: x => x < 700 }, { name: "Nash's east walk there", at: [700, 200], r: 60, want: 1.8, side: x => x > 700 }].map(q => ({ ...q, w: [] }));

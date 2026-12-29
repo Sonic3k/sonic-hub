@@ -175,7 +175,7 @@ def page_lines(p, bits=True):
         if p.kind < 2 and not (bits and (p.FL[i] & BIT_NOLANE and p.FL[j] & BIT_NOLANE)):
             for k in range(1, p.lanes):
                 o = -p.tw / 2 + k * p.lw
-                if o < max(p.EL[i], p.EL[j]) + 0.3 or o > min(p.ER[i], p.ER[j]) - 0.3: continue
+                if o < max(p.EL[i], p.EL[j]) + 2 or o > min(p.ER[i], p.ER[j]) - 2: continue
                 out.append((WHITE, 0.12, [p.at(i, o), p.at(j, o)], 'lane', i))
     return out
 

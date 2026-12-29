@@ -3,12 +3,14 @@
      python3 levels.py ../world
    · a crossing's outline lies on the streets' strips (engine/world/tilework.js `Y`); crossings that lie over one another are one piece of paving and take one tone, by their size
    · of the streets' strips, the service ways and the car parks each piece that lies open over another of its kind in another tone goes a level (3.5 mm) lower: `tn.lk`, `lr`, `la`, a digit a piece
+   · of the freeways' and ramps' decks that lie over one another at one height (two ramps that run together, a ramp along its freeway) one goes a level lower too: `tn.lf`; the freeway stays, then the deck of more lanes
    What is covered by a piece of a higher kind does not count. What still fights when the levels run out takes the other's tone (and is counted)."""
 import collections, heapq, json, math, os, sys
 from shapely import make_valid
 from shapely.geometry import Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
+STEPS = (0.0035, 0.0065)                                                    # (m a level: on the ground, and for a deck more than 0.3 m up — tilework.js STEP, STEP_UP)
 T, LEAST = 500, 0.05                                                       # (m²: what is smaller does not show)
 RANK = {'a': 0, 'a1': 1, 'a32': 2, 'r': 3, 'k': 4, 'o': 5, 'a16': 6, 'k1': 7, 'o1': 8}      # (what lies over what: tilework.js `Y`)
 MOST = {'k': 3, 'k1': 2, 'r': 3, 'a': 2, 'a32': 1}
@@ -31,11 +33,48 @@ def pieces(t):
         yield 'k' if o[1] == 0 else 'r', 'r', q, A + B[::-1]
 
 
+def deck_levels(TT, n):
+    """The decks (decks.py: as the page draws them) at one point a square metre: where the two highest of two decks, not of one look, come within 2.8 mm of one another the picture flickers. Their heights are kept to the
+    centimetre, so of two that run side by side now one, now the other lies a few millimetres higher: each deck takes the level that leaves the least of that, in turn, the freeways first, and once more"""
+    import numpy as np, decks as DK
+    W = {(t['i'], t['j']): t for t in TT.values()}; ids, X, Y_, D = {}, [], [], []
+    for tag, a, b, c in DK.surfaces(W):
+        if tag[0] != 'deck': continue
+        q = ids.setdefault((tag[3], tag[4], tag[5]), len(ids)); x0, x1, z0, z1 = min(a[0], b[0], c[0]), max(a[0], b[0], c[0]), min(a[2], b[2], c[2]), max(a[2], b[2], c[2])
+        gx, gz = np.meshgrid(np.arange(math.ceil(x0 - 0.5291), math.floor(x1 - 0.5291) + 1), np.arange(math.ceil(z0 - 0.4637), math.floor(z1 - 0.4637) + 1)); gx, gz = gx.ravel(), gz.ravel()
+        d = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])
+        if not len(gx) or abs(d) < 1e-6: continue
+        px, pz = gx + 0.5291 - a[0], gz + 0.4637 - a[2]; u = (px * (c[2] - a[2]) - (c[0] - a[0]) * pz) / d; v = ((b[0] - a[0]) * pz - px * (b[2] - a[2])) / d; ok = (u >= 0) & (v >= 0) & (u + v <= 1)
+        X.append((gx[ok] + 20000).astype(np.int64) * 100000 + (gz[ok] + 20000)); Y_.append(a[1] + u[ok] * (b[1] - a[1]) + v[ok] * (c[1] - a[1])); D.append(np.full(int(ok.sum()), q))
+    X, Y_, D = map(np.concatenate, (X, Y_, D)); o = np.lexsort((-Y_, X)); X, Y_, D = X[o], Y_[o], D[o]; first = np.r_[True, X[1:] != X[:-1]]; pair = collections.defaultdict(list)
+    key = {q: k for k, q in ids.items()}; F = lambda q: W[key[q][:2]]['f'][key[q][2]] if key[q][2] >= 0 else None
+    look = lambda q: (F(q)[1] & 2, tuple(((W[key[q][:2]].get('tn') or {}).get('f') or [0] * 999)[3 * key[q][2]:3 * key[q][2] + 3])) if F(q) else ('gore', q)
+    for i in np.nonzero(first)[0]:                                          # (from the top: each with every other deck less than 3 cm under it)
+        k = i + 1
+        while k < len(X) and X[k] == X[i] and Y_[i] - Y_[k] < 0.03:
+            if D[k] != D[i]: pair[(int(D[i]), int(D[k]))].append((Y_[i] - Y_[k], Y_[i])); pair[(int(D[k]), int(D[i]))].append((Y_[k] - Y_[i], Y_[i]))
+            k += 1
+    near = collections.defaultdict(list)
+    for (p, q), v in pair.items():
+        if look(p) != look(q): v = np.array(v); near[p].append((q, v[:, 0], np.where(v[:, 1] > 0.3, STEPS[1], STEPS[0])))
+    lev = {}; fight = lambda p, l: sum(int((np.abs(d - (l - lev[q]) * s) < 0.0028).sum()) for q, d, s in near[p] if q in lev)
+    for p in near:
+        if not F(p): lev[p] = 0                                             # (a gore's own paving, a centimetre under its decks, stays)
+    order = sorted((p for p in near if F(p)), key=lambda p: (F(p)[0], -F(p)[4], -sum(len(d) for _, d, _ in near[p]))); was = None
+    for turn in range(4):
+        for p in order: lev[p] = min(range(4), key=lambda l: (fight(p, l), l))
+        if lev == was: break
+        was = dict(lev)
+    for p in order:
+        if lev[p]: t = W[key[p][:2]]; t.setdefault('tn', {}).setdefault('lf', [0] * len(t['f']))[key[p][2]] = lev[p]; n['decks at level %d' % lev[p]] += 1
+    n['decks: square metres still within 2.8 mm'] = sum(fight(p, lev[p]) for p in order) // 2
+
+
 def main(world):
     TT, P, G = {}, [], []
     for f in sorted(os.listdir(os.path.join(world, 'tiles'))):
         t = json.load(open(os.path.join(world, 'tiles', f))); TT[f] = t; ox, oz = t['i'] * T, t['j'] * T; tn = t.get('tn') or {}
-        for c in ('lk', 'lr', 'la'): tn.pop(c, None)
+        for c in ('lk', 'lr', 'la', 'lf'): tn.pop(c, None)
         for kind, li, q, O in pieces(t):
             o = t[li][q]; col = ('colour', li, o[1] if li == 'r' else o[0] & 15) if (li == 'r' and o[1] > 2) or (li == 'a' and o[0] & 15) else (tn.get(li) or {q: 0})[q] if q < len(tn.get(li) or [0] * (q + 1)) else 0
             try: g = Polygon([(x + ox, z + oz) for x, z in O]); g = g if g.is_valid else make_valid(g)
@@ -87,9 +126,9 @@ def main(world):
     for p in P:
         t = TT[p[2]]; L = (t.get('tn') or {}).get(p[1])
         if L and isinstance(p[4], int) and L[p[3]] != p[4]: L[p[3]] = p[4]
-    size = {}
+    deck_levels(TT, n); size = {}
     for f, t in TT.items():
-        for c in ('lk', 'lr', 'la'):
+        for c in ('lk', 'lr', 'la', 'lf'):
             if c in (t.get('tn') or {}): t['tn'][c] = ''.join(map(str, t['tn'][c]))
         p = os.path.join(world, 'tiles', f); head = ('v', 'i', 'j', 'g'); body = json.dumps({**{q: t[q] for q in head if q in t}, **{q: t[q] for q in sorted(t) if q not in head}}, separators=(',', ':')); size[(t['i'], t['j'])] = len(body)      # (as world.py writes it)
         if body != open(p).read(): open(p, 'w').write(body)

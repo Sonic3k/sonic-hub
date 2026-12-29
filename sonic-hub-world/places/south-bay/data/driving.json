@@ -113,6 +113,6 @@
     { "id": "att-esa-nash", "from": "att", "to": "extended-stay", "via": "Nash St, Mariposa Ave", "by": "qua Nash St, Mariposa Ave", "name": "Nhà để xe 940 N Nash → Extended Stay (qua Nash St, Mariposa Ave)", "stages": ["nash", ["name", "East Mariposa Avenue"]], "arrive": {"tail_name": null},
       "src": "his own way of 29/12/2022: the clip IMG_7310 goes south on Nash Street from Maple Avenue, under the light rail, and turns right into Mariposa Avenue, the street of the hotel" },
     { "from": "gardena-2112", "to": "att", "via": "105", "by": "qua 405, 105", "stages": [["name", "West 157th Street"], "any", "trunk-in"], "src": "the last leg, west on the I-105 past the towers and out at Nash Street, is his own of 29/12/2022, 17:18 to 17:20 (IMG_7289 to 7307, the clip IMG_7309), when he passed by once more before he flew; the way from Gardena to it: GUESSED (the quickest by the streets' speeds was Imperial Highway, under it)" },
-    { "from": "att", "to": "gardena-2112", "via": "105", "by": "qua 105, 405", "stages": ["trunk-out", "any", ["name", "West 157th Street"]], "src": "the same freeways the other way: GUESSED" }
+    { "from": "att", "to": "gardena-2112", "via": "105", "by": "qua 105, 405", "stages": ["trunk-out", "hawthorne", ["name", "Manhattan Beach Boulevard"], "any", ["name", "West 157th Street"]], "src": "the same freeways the other way, out at Hawthorne Boulevard: GUESSED" }
   ]
 }

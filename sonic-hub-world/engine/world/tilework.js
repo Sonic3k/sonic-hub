@@ -22,8 +22,8 @@ export function makeBuilder() {
   /* heights of the layers that lie on the ground. A street inside the hotel place's box lies at 0, as that place's own
      streets did (its lots and aprons are fitted to that; its lawns are at −0.03). */
   /* what lies on what (metres). A street's strips lie a little under the crossings' own paving, service ways under both; where two pieces of one kind and of two tones lie over one another one of them is a level lower
-     (data/levels.py: tn.lk, lr, la; STEP a level): at one height the card could not tell them apart */
-  const STEP = 0.0035, Y = { base: -0.14, use: -0.11, area: -0.08, drive: -0.0515, service: -0.0375, strip: -0.0235, street: -0.02, cross: -0.0165, box: 0, mark: 0.02, gutter: 0.03, apron: 0.04, walk: 0.12, median: 0.15, kerbFoot: -0.05 };
+     (data/levels.py: tn.lk, lr, la, and of the decks tn.lf; STEP a level, STEP_UP for a deck in the air): at one height the card could not tell them apart */
+  const STEP = 0.0035, STEP_UP = 0.0065, Y = { base: -0.14, use: -0.11, area: -0.08, drive: -0.0515, service: -0.0375, strip: -0.0235, street: -0.02, cross: -0.0165, box: 0, mark: 0.02, gutter: 0.03, apron: 0.04, walk: 0.12, median: 0.15, kerbFoot: -0.05 };
   const Y_GUTTER = Y.gutter, CONC_GUTTER = [0.8, 0.8, 0.8];
   const GUT = 0.5, LAP = 0.08;                                                         // the concrete gutter in front of a kerb; how far it runs in under the walk
   /* flat ground, by kind (no texture) */
@@ -503,13 +503,13 @@ export function makeBuilder() {
       if (n < 2) continue;
       const D = new Float32Array(n), C = new Uint8Array(n);                         // (below the ground: its height there, and whether it is covered — bit 24 —: a tunnel)
       for (let i = 0; i < n; i++) { D[i] = f[8 + 4 * i] / 100; C[i] = (f[9 + 4 * i] >> 24) & 3; }       // (bit 25: a portal at this point)
-      const tf = t.tn && t.tn.f, tq = k => (tf && tf[3 * fi_ + k]) || 0;                // (w41: how light its lanes, its right shoulder and its strip by the barrier are)
+      const low_ = lower('f', fi_), tf = t.tn && t.tn.f, tq = k => (tf && tf[3 * fi_ + k]) || 0;                // (w41: how light its lanes, its right shoulder and its strip by the barrier are)
       const LANE_ = tq(0) ? asphalt ? ofAsphalt(tq(0)) : ofConcrete(tq(0)) : asphalt ? CONC.asph : CONC.fwy, BARR = tq(2) ? ofAsphalt(tq(2)) : CONC.asph;
       const SHOULDER = tq(1) ? tq(1) < (asphalt ? 95 : 80) ? ofAsphalt(tq(1)) : ofConcrete(tq(1)) : CONC.asph;   // (as light as 0.8 of clean concrete it is of concrete)   // (dark asphalt — CONC.asph, SEEN.md D, F — only once the two directions are kept apart: xsec.py ON (off as delivered, round 7 xsec); with the moves off the decks of two directions and of ramps overlapped, and a dark shoulder over another's lanes flickered in stripes (round 7, freeway, bake 9 pictures))
       const LL = new Float32Array(n), LR = new Float32Array(n), MED = new Uint8Array(n), NOE = new Uint8Array(n);   // (world.py, freeway: its lanes' edges drawn in where a lane tapers — bits 32–39, 40–47 —; bit 31: its left edge the middle of a paved median) (paint: bits 51, 52 — no edge line)
       for (let i = 0; i < n; i++) { const b = deckBits(f[9 + 4 * i]); LL[i] = b.ll; LR[i] = b.lr; MED[i] = b.med; NOE[i] = b.nol | (b.nor << 1); }
       const X = new Float32Array(n), Z = new Float32Array(n), H = new Float32Array(n), F = new Uint8Array(n), S = new Float32Array(n), RX = new Float32Array(n), RZ = new Float32Array(n), WL = new Float32Array(n), WR = new Float32Array(n);
-      for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0); F[i] = f[9 + 4 * i] & 255; WL[i] = wl - ((f[9 + 4 * i] >> 8) & 255) / 10; WR[i] = wr - ((f[9 + 4 * i] >> 16) & 255) / 10; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
+      for (let i = 0; i < n; i++) { X[i] = f[6 + 4 * i] / 10; Z[i] = f[7 + 4 * i] / 10; H[i] = f[8 + 4 * i] / 100 + Y.street + 0.012 + (f[9 + 4 * i] & 4 ? 0.03 : 0) - low_ * (f[8 + 4 * i] > 30 ? STEP_UP / STEP : 1); F[i] = f[9 + 4 * i] & 255; WL[i] = wl - ((f[9 + 4 * i] >> 8) & 255) / 10; WR[i] = wr - ((f[9 + 4 * i] >> 16) & 255) / 10; S[i] = i ? S[i - 1] + Math.hypot(X[i] - X[i - 1], Z[i] - Z[i - 1]) : f[5] / 10; }
       for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), l = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1; RX[i] = -(Z[b] - Z[a]) / l; RZ[i] = (X[b] - X[a]) / l; }
       const LW = f[1] >> 8 ? (f[1] >> 8) / 100 : 3.66, tw = kind < 2 ? lanes * LW : wl + wr - 4.2, at = (i, o) => [X[i] + RX[i] * o, Z[i] + RZ[i] * o];   // o: metres to the right of the line
       const quad = (A, p0, p1, p2, p3, nx, ny, nz, c, uv) => {                    // (uv: u, v of p0 … p3)
@@ -621,7 +621,7 @@ export function makeBuilder() {
           } else strip(-WL[i], -WL[j], WR[i], WR[j], CONC.fwy);
           // its lines: the left edge yellow, the right edge white, white 12 ft in every 48 between the lanes (a street's bridge: white edges only)
           const line = (o, w, c, s0, s1, oj = o) => { const A = at(i, o - w / 2), B = at(j, oj - w / 2), C = at(j, oj + w / 2), D = at(i, o + w / 2), d = (S[j] - S[i]) || 1, ta = (s0 - S[i]) / d, tb = (s1 - S[i]) / d;
-            const L = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, H[i] + (H[j] - H[i]) * t + 0.02, P[1] + (Q[1] - P[1]) * t];
+            const L = (P, Q, t) => [P[0] + (Q[0] - P[0]) * t, H[i] + (H[j] - H[i]) * t + 0.02 + low_ * (H[i] > 0.3 ? STEP_UP / STEP : 1), P[1] + (Q[1] - P[1]) * t];   // (over what it would lie at at level 0: the deck beside it may lie higher)
             quad(marks, L(A, B, ta), L(A, B, tb), L(D, C, tb), L(D, C, ta), 0, 1, 0, c); };
           // (a ramp's edge line only on a side that is not open to another deck: where two ramps run together and merge,
           // one's edge line crossed the other's lane)
@@ -632,7 +632,7 @@ export function makeBuilder() {
           if ((kind !== 1 || ((F[i] & 2) && (F[j] & 2)) || ((f[9 + 4 * i] >> 29) & 1)) && !((NOE[i] | NOE[j]) & 2)) line(er[0], 0.15, PAINT.white, S[i], S[j], er[1]);
           for (let k = 1; k < lanes && !noLanes.has(fi_ * 100000 + i); k++) {
             const o = -tw / 2 + k * LW;
-            if (o < Math.max(el[0], el[1]) + 0.3 || o > Math.min(er[0], er[1]) - 0.3) continue;
+            if (o < Math.max(el[0], el[1]) + 2 || o > Math.min(er[0], er[1]) - 2) continue;   // (a lane that opens or comes in: no line beside it while it is narrower than a car)
             if (k === 1 && kind === 1 && carpool.has(fi_)) { line(o, 0.2, PAINT.white, S[i], S[j], o); continue; }   // (a ramp's carpool lane, past its meter: one solid line, 8 in — Street View 9/2022 on the ramp from Hawthorne Blvd to I-405 north)
             if (k === 1 && carpool.has(fi_) && !opening.has(fi_ * 100000 + i)) { line(o - 0.25, 0.3, PAINT.white, S[i], S[j], o - 0.25); line(o + 0.25, 0.3, PAINT.white, S[i], S[j], o + 0.25); continue; }   // (paint, D: the carpool lane's buffer, a double wide solid white line — data/paint.py)
             const sp = beside.get(fi_ * 100000 + i); if (sp && sp[0] === k) { if (sp[1]) for (let c = Math.floor(S[i] / 4.57) * 4.57; c < S[j]; c += 4.57) { const a = Math.max(c, S[i]), b = Math.min(c + 0.91, S[j]); if (b > a + 0.05) line(o, 0.2, PAINT.white, a, b, o); } continue; }
@@ -735,13 +735,13 @@ export function makeBuilder() {
               // off (the browser's "below the ground … from behind": 1737 rays, bake 10)
               const slopeAt = k => slopeSide(k, bit);
               { const ul = Math.hypot(X[j] - X[i], Z[j] - Z[i]) || 1, ux = (X[j] - X[i]) / ul, uz = (Z[j] - Z[i]) / ul;
-                const cap = (cx, cy, cz, ex, ez, sg) => { for (const [d, m] of [[LIP, 1], [-0.03, -1]]) { const k = d * sg; const ox_ = ex - cx, oz_ = ez - cz, ol = Math.hypot(ox_, oz_) || 1, fx = ex + ox_ / ol * 0.8, fz = ez + oz_ / ol * 0.8; quad(flat, [cx + ux * k, cy - 0.4, cz + uz * k], [fx + ux * k, GROUND, fz + uz * k], [cx + ux * k, GROUND, cz + uz * k], [cx + ux * k, GROUND, cz + uz * k], ux * sg * m, 0, uz * sg * m, BANKC[0]); }
+                const cap = (cx, cy, cz, ex, ez, sg) => { for (const [d, m] of [[LIP, 1], [-0.03, -1]]) { const k = d * sg; const ox_ = ex - cx, oz_ = ez - cz, ol = Math.hypot(ox_, oz_) || 1, fx = ex + ox_ / ol * 0.8, fz = ez + oz_ / ol * 0.8; quad(conc, [cx + ux * k, cy - 0.4, cz + uz * k], [fx + ux * k, GROUND, fz + uz * k], [cx + ux * k, GROUND, cz + uz * k], [cx + ux * k, GROUND, cz + uz * k], ux * sg * m, 0, uz * sg * m, CONC.wall, [0, (cy - 0.4) / 3, Math.hypot(fx - cx, fz - cz) / 3, 0, 0, 0, 0, 0]); }   // (w41: of concrete, the wall's own return into the bank: a bare brown face of earth 4 m high stood there)
                   // (round 7, the merge) the two faces are the ends of ONE thin solid: its rim closed round the three edges, each rim face
                   // turned outward — a ray that passed the nearer face by less than their 3 cm and met the farther one from behind
                   // (1 of 228096 in the browser: esa-anza-hawthorne-spencer-earl at 3210 m) now meets the rim from its front
                   { const ox_ = ex - cx, oz_ = ez - cz, ol = Math.hypot(ox_, oz_) || 1, hx = ox_ / ol, hz = oz_ / ol, fx = ex + hx * 0.8, fz = ez + hz * 0.8, k1 = -0.03 * sg, Lh = Math.hypot(fx - cx, fz - cz), dv = GROUND - cy + 0.4, nl = Math.hypot(dv, Lh) || 1;
                     const at0 = (x, y, z) => [x + ux * LIP * sg, y, z + uz * LIP * sg], at1 = (x, y, z) => [x + ux * k1, y, z + uz * k1], A_ = [cx, cy - 0.4, cz], B_ = [fx, GROUND, fz], C_ = [cx, GROUND, cz];
-                    for (const [P, Q, nx_, ny_, nz_] of [[A_, B_, hx * dv / nl, -Lh / nl, hz * dv / nl], [B_, C_, 0, 1, 0], [C_, A_, -hx, 0, -hz]]) quad(flat, at0(...P), at0(...Q), at1(...Q), at1(...P), nx_, ny_, nz_, BANKC[0]); } };   // (ONE triangle — no diagonal for a ray to slip through — reaching under the slope's line: a ray grazing the slope's end meets it)   // (a face each way, 3 cm apart — the page's positions are kept to the centimetre —: whichever side an eye looks from, it meets the one facing it first)
+                    for (const [P, Q, nx_, ny_, nz_] of [[A_, B_, hx * dv / nl, -Lh / nl, hz * dv / nl], [B_, C_, 0, 1, 0], [C_, A_, -hx, 0, -hz]]) quad(conc, at0(...P), at0(...Q), at1(...Q), at1(...P), nx_, ny_, nz_, CONC.wall); } };   // (ONE triangle — no diagonal for a ray to slip through — reaching under the slope's line: a ray grazing the slope's end meets it)   // (a face each way, 3 cm apart — the page's positions are kept to the centimetre —: whichever side an eye looks from, it meets the one facing it first)
                 if (!slopeAt(i - 1) && ei > 0.05) cap(ax, H[i], az, px, pz, 1);
                 if (!slopeAt(j) && ej > 0.05) cap(bx, H[j], bz, qx, qz, -1); }
               guard(i, j, o, oj, s, !slopeSide(i - 1, bit), !slopeSide(j, bit));

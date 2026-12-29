@@ -285,9 +285,11 @@ load, and what a frame may cost is checked.
       <venv>/bin/python cover.py ../world                   # what the ground beside his streets is covered with: asphalt, concrete, earth, lawn
       <venv>/bin/python bedcover.py ../world                # what the beds between two roadways are covered with
       python3 lines.py ../world                             # the painted lines beside his drives run on from way to way, and swing no more
+      python3 strokes.py ../world                           # which of the white ones are solid, which broken, where there is none, as the aerial picture has them
       <venv>/bin/python rails.py ../world                   # the freight railways: tracks, banks, bridges over streets, level crossings
       python3 onface.py ../world                            # signs, windows and awnings set on the faces they stand on
       python3 tones.py ../world                             # how light each piece of paving is (after all that lays or takes away paving: it goes by the lists' order)
+      <venv>/bin/python levels.py ../world                  # which of two pieces of paving lies on top
       <venv>/bin/python walkzone.py osm/*.osm               # last the walk zone, read off those tiles (their fingerprint is in it)
 
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
@@ -303,7 +305,7 @@ load, and what a frame may cost is checked.
 - **A moment's hour is the sun's** where `meta.js` says `sun: { at, zone, low, dark }`: twenty past five is broad day in July and night in December. Else it is the clock's, by each hour's `from`.
 - **The signs over the freeways.** What the map alone gives (`fs` kinds 0–2: a FREEWAY ENTRANCE post, a panel put together from the ways' names) stands where nobody has looked. On his two ways between AT&T and Anza the signs
   are those that stand there: `data/signs_seen.json`, a row each with its words where they stand on the panel, its place (solved on the aerial picture and in Street View), what it hangs from (a bent arm, an arch, a beam of thin steel over
-  all the lanes or held out by one pole, a pole in the median, a board on posts) and what in it is a guess. `data/signs.py` lays them into the tiles (kinds 3 and 4) and takes away the map's own (`instead`); `engine/world/gantry.js` draws
+  all the lanes or held out by one pole, a pole in the median, a board on posts) and what in it is a guess. `data/signs.py` lays them into the tiles (kinds 3 and 4) and takes away the map's own (`instead`); a pole that would stand on the paving of the world's deck by a slip of the measure is put in the line of the barrier beside it, its panels left where they hang (`beside`); `engine/world/gantry.js` draws
   them, plain letters, a route's number in a ring, no shields. By day they are lit by the sky, after dark by their lamps and the cars. `sign-checks.mjs` holds the rows to the tiles, the words to their panels, the poles off every route.
   A ramp's meter is a board with lamps (`m`, never lit: they work in the rush hours only), the line before it a row of `bars` (`fb` in the tiles).
   The lights beside a freeway are rows of the same file (`lights` → `fl`: x, z, the road's height, the arm's way, the foot's height), where they were seen; where a freeway has none nobody saw one there. The yellow diamond at a merge is a sign
@@ -385,7 +387,11 @@ load, and what a frame may cost is checked.
 - **A lane line runs on from way to way** (`streets.py` `twin1`): a one-way roadway's line goes on as the next way's nearest one, half of the difference on either side of the joint over 30 m; nearest, not counted: an outer lane may go on as a strip for parked cars.
 - **A painted line neither steps nor swings** (`data/lines.py`, after the bake; `data/lines_seen.json`): each way of a street was measured by itself, and where one ends and the next begins its lines stood up to half a metre beside each other, or swung out and
   back within ten metres. Beside his drives two ends of one colour that nearly meet are brought together halfway, over 14 m of each, and a run of lines is smoothed over 28 m by a parabola: a bend of the street stays, a swing does not. By 0.45 m at most, by
-  0.12 m beside a raised bed; the two stripes of a double line go together. A line seen elsewhere than the bake lays it has a row of its own.
+  0.12 m beside a raised bed; the two stripes of a double line go together. A line seen elsewhere than the bake lays it has a row of its own. On the freeways the broken lines began anew with every way of the map, two strokes nose to tail or none for
+  20 m: each deck counts its metres on from the one before it. And no line runs beside a lane that opens or comes in while that is narrower than two metres.
+- **A lane line is painted as the road has it** (`data/strokes.py` → `data/strokes_seen.json.gz`, after lines.py): by one rule for every street the line beside his lane was broken, solid for the last metres before a limit line, and gone for 20–40 m at a
+  crossing. Each line beside his drives is followed on the aerial picture (NAIP 2022), 0.75 m to either side, and is what is seen there: solid, broken (7 ft of paint in every 24: the strokes where they lie), or none. Where a tree, a shade or a car hides it,
+  and where the picture says neither, it stays as the bake had it. Two lines nearer to one another than 1.5 m, where two ways of the map overlap askew, are one.
 - **What stands on a building's face stands on it** (`data/onface.py`, after the bake): a tile keeps a sign's or a window's place to 10 cm and the way it faces to a degree, so one in ten lay inside its wall (the windows of the tower at 2250 E Imperial Hwy
   were 0.4 m in: never seen) and two on one face flickered. Each is put against the outline the tile has, and 14 mm before what it covers of those named before it (`sk`[8], mm).
 - **The freight railways** (`data/rails.json`, `data/rails.py`, a tile's `rl`): the map's tracks joined end to end, and how high each lies over the ground beside it off the public elevation model — a bank where that is a metre and more, for
@@ -403,7 +409,8 @@ load, and what a frame may cost is checked.
   calls for all the squares together).
 - **What lies on what.** Two pieces of paving at one height and in two tones fight for every point of the picture: it flickers. So a street's strips lie a little under the crossings' own paving and service ways under both
   (`tilework.js` `Y`), crossings that lie over one another have one tone, and of two strips, two service ways or two car parks that lie open over one another one goes a level (3.5 mm) lower (`data/levels.py`, the last thing done to the
-  tiles: `tn.lk`, `lr`, `la`). `tools/flicker.mjs` finds such places on the triangles the page draws, a point a square metre; `checks.mjs` holds the ground's paving to none.
+  tiles: `tn.lk`, `lr`, `la`). The decks of the freeways and their ramps lie over one another too, for a hundred metres where they part or run together, and each is as light as it is: `tn.lf`, a level of 6.5 mm in the air, chosen so that the least of
+  them fight (their heights are kept to the centimetre). `tools/flicker.mjs` finds such places on the triangles the page draws, a point a square metre; `checks.mjs` holds the ground's paving to none and the decks to scraps.
 - **Between two roadways** (`cover.py`) a strip under 6.5 m wide, away from any house, is planted earth: what the aerial picture shows dark there is the shade of its shrubs, not asphalt.
 - **Hedges and ivy walls are leaves** (`tilework.js` `leafy`, the mesh `green`, in the plants' own material): one body a run long under sprays. A shrub (`plants.js` `shrub`) is a mound with a body inside; `canopy.py` moves it, or makes it smaller, until it stands
   clear of the walks and the garden walls.
