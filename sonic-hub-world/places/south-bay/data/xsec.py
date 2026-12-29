@@ -605,6 +605,22 @@ def lane_in(r, d, ends=(0, 1)):
     return out[0], out[1]
 
 
+EDGES = [(q['side'], [tuple(p) for p in q['line']], (min(p[0] for p in q['line']) - 16, max(p[0] for p in q['line']) + 16, min(p[1] for p in q['line']) - 16, max(p[1] for p in q['line']) + 16), set(q['ways']), bool(q.get('barrier')), q.get('bare', 99.0)) for q in DATA.get('edges', {}).get('rows', ())]
+def edge_seen(x, z, nx, nz, side, way, far=15.0):
+    """(w43) how far from a point of the lanes' edge, straight out from it, the paving ends as the aerial picture has it (freeway.json `edges`: the foot of the wall, world
+    metres, on the left 'L' or right 'R' of the row's `ways`), or None where nothing was read there: the shoulder is Table 302.1's then.
+    → (metres, whether its barrier stands there though another deck lies beside it — `barrier` —, whether the lane's own edge line is left out: `bare`, from so many metres on)"""
+    best = None
+    for s, P, (x0, x1, z0, z1), ways, stands, bare in EDGES:
+        if s != side or way not in ways or not (x0 < x < x1 and z0 < z < z1): continue
+        for (ax, az), (bx, bz) in zip(P, P[1:]):
+            ex, ez = bx - ax, bz - az; den = nx * ez - nz * ex
+            if abs(den) < 1e-6: continue
+            t, u = ((ax - x) * ez - (az - z) * ex) / den, ((ax - x) * nz - (az - z) * nx) / den
+            if -1e-6 <= u <= 1 + 1e-6 and 0.1 < t < far and (best is None or t < best[0]): best = (t, stands, t > bare)
+    return best
+
+
 def _onto(q, x, z, d0, reach=60.0):
     """(distance, d along q) of q's line's nearest point to (x, z), looked for within reach of d0 along q; None where it
     falls at either end of q (the other direction runs on in another way there)"""

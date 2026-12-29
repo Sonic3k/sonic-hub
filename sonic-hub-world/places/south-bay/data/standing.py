@@ -45,6 +45,11 @@ def _quads(A, B):
         if p.area > 0.01: out.append((i, p))
     return out
 
+def _parts(g):
+    """an outline's pieces: one, or, where it crosses itself or a way's ribbon folds over at a tight bend, several"""
+    return [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polygon' and q.area > 0.01] if g is not None else []
+
+
 def _poly(P):
     if len(P) < 3: return None
     g = Polygon(P); g = g if g.is_valid else g.buffer(0)
@@ -93,13 +98,13 @@ class Ground:
                 if g is not None: self.raised.append(g)
             for o in t.get('o', []):
                 g = _poly([(ox + o[1 + 2 * i] / 10, oz + o[2 + 2 * i] / 10) for i in range((len(o) - 1) >> 1)])
-                if g is not None: self.roads.append(g); self.rkind.append('crossing')
+                for q in _parts(g): self.roads.append(q); self.rkind.append('crossing')
             for r in t.get('r', []):
                 if r[1] == 2: continue                                   # (a runway: no car)
                 P = [(ox + r[2 + 2 * i] / 10, oz + r[3 + 2 * i] / 10) for i in range((len(r) - 2) >> 1)]
                 if len(P) >= 2:
                     g = LineString(P).buffer(r[0] / 10, cap_style=2)
-                    if g.area > 0.01: self.roads.append(g); self.rkind.append('service/aisle' if r[1] else 'street ribbon')
+                    for q in _parts(g): self.roads.append(q); self.rkind.append('service/aisle' if r[1] else 'street ribbon')
             for fs in t.get('f', []):
                 n = (len(fs) - 6) >> 2
                 if n < 2: continue
@@ -120,7 +125,7 @@ class Ground:
         for sv in service:                                               # (the service ways and lots' aisles, laid into the tiles after the streets)
             if len(sv['p']) >= 2:
                 g = LineString(sv['p']).buffer(sv['hw'], cap_style=2)
-                if g.area > 0.01: self.roads.append(g); self.rkind.append('service/aisle')
+                for q in _parts(g): self.roads.append(q); self.rkind.append('service/aisle')
         self.rt = STRtree(self.roads); self.dt = STRtree([d[0] for d in self.decks]) if self.decks else None
         self.wt = STRtree([w[0] for w in self.walks]) if self.walks else None
         self.ct = STRtree([c[0] for c in self.corners]) if self.corners else None

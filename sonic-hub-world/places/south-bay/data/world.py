@@ -1102,7 +1102,13 @@ def build(W, bounds):
         if Nn is None: Nn = normals(pp)
         xs_ = r['xs']; t_ = xs_['tw'] / 2
         hl = math.ceil((t_ + max(XS.median_at(r, d)[0] for d in cl)) * 10) / 10; hr = math.ceil((t_ + xs_['shr']) * 10) / 10
-        return [(pp[k][0] + Nn[k][0] * XS.shift_at(r, cl[k]), pp[k][1] + Nn[k][1] * XS.shift_at(r, cl[k])) for k in range(len(pp))], hl, hr
+        lp = [(pp[k][0] + Nn[k][0] * XS.shift_at(r, cl[k]), pp[k][1] + Nn[k][1] * XS.shift_at(r, cl[k])) for k in range(len(pp))]
+        el, er = xs_edges(r, lp, Nn); hl, hr = (max([h] + [math.ceil((t_ + v) * 10) / 10 for v in E if v is not None]) for h, E in ((hl, [q and q[0] for q in el]), (hr, [q and q[0] for q in er])))   # (w43: … or out to where its paving was seen to end)
+        return lp, hl, hr
+    def xs_edges(r, lp, Nn):
+        """(w43) from the lanes' left and right edge out to where the paving ends, per point of the deck's line as laid, where that was seen (freeway.json `edges`), else None"""
+        t_ = r['xs']['tw'] / 2; w_ = re.split('[~#@]', str(r['id']))[0]
+        return ([XS.edge_seen(x - n[0] * t_, z - n[1] * t_, -n[0], -n[1], 'L', w_) for (x, z), n in zip(lp, Nn)], [XS.edge_seen(x + n[0] * t_, z + n[1] * t_, n[0], n[1], 'R', w_) for (x, z), n in zip(lp, Nn)]) if XS.EDGES else ([None] * len(lp),) * 2
     XHDR = {}; LAIDE = {}                                                          # (LAIDE: id(r) → (its line's lengths, its left and right reach per point, drawn in) as structure() writes the tiles)
     def xs_header(r):
         """xs_laid's half widths of r's deck (about its lanes' middle), once per way"""
@@ -1778,9 +1784,16 @@ def build(W, bounds):
                 w1 = joint_w(r, pp, cl, k_, e_)
                 if w1 is not None: ux_, uz_ = unit(*w1); ux_, uz_ = (ux_, uz_) if e_ else (-ux_, -uz_); Nn[k_] = (-uz_, ux_)
             lp_, wl_h, wr_h = xs_laid(r, pp, cl, Nn)                                 # (xsec4: the one reader of where the deck lies — sgrid's too)
+            el_, er_ = xs_edges(r, lp_, Nn)
             for k in range(len(pp)):
                 PX[k], PZ[k] = lp_[k]
                 tl_ = max(0.0, wl_h - (t_ + md_[k][0] - TL[k])); tr_ = max(0.0, wr_h - (t_ + xs_['shr'] - TR[k]))
+                for E_, bit_ in ((el_, 1), (er_, 2)):                            # (w43: its paving out to where it was seen to end, on a side open to no other deck — or where its barrier was seen to stand between the two)
+                    if E_[k] is None or not (fl[k] & bit_ or E_[k][1]) or bit_ == 1 and md_[k][1]: continue
+                    counts['decks: points whose paving ends where it was seen to'] += 1
+                    if bit_ == 1: tl_ = max(0.0, wl_h - (t_ + E_[k][0]))
+                    else: tr_ = max(0.0, wr_h - (t_ + E_[k][0]))
+                    if E_[k][1]: fl[k] |= bit_
                 Wd_, ta_, tb_ = int(round(wl_h * 10)) + int(round(wr_h * 10)), min(255, int(round(tl_ * 10))), min(255, int(round(tr_ * 10)))
                 if ta_ + tb_ > Wd_ - 1: crossed.add(k)
                 a_, b_ = never_past(Wd_, ta_, tb_, 'deck')
@@ -2197,6 +2210,39 @@ def build(W, bounds):
                 fp = tiles[ij].setdefault('fp', []); row = next((v for v in fp if v[0] == 1), None)
                 if row is None: row = [1]; fp.append(row)
                 for x, z, h in (a, b, c): row += [int(round((x - ij[0] * T) * 100)), int(round((z - ij[1] * T) * 100)), int(round(h * 100))]
+    # (w43) where a ramp's paving is far wider than its lane its edge lines run along the paving's edges (`stripes`), not beside the lane: the page paints none there (a point's bits 51, 52)
+    for ij, k, rid in DECK_PIECES:
+        w_ = re.split('[~#@]', str(rid))[0]
+        if k is None or ij not in tiles or not any(w_ in q[3] and q[5] < 90 for q in XS.EDGES): continue
+        F = tiles[ij]['f'][k]; m = (len(F) - 6) // 4; P = [(ij[0] * T + F[6 + 4 * a] / 10, ij[1] * T + F[7 + 4 * a] / 10) for a in range(m)]; N_ = normals(P); t_ = rid_[rid]['xs']['tw'] / 2
+        for a in range(m):
+            for sd, sg, no_ in (('L', -1, 51), ('R', 1, 52)):
+                e_ = XS.edge_seen(P[a][0] + sg * N_[a][0] * t_, P[a][1] + sg * N_[a][1] * t_, sg * N_[a][0], sg * N_[a][1], sd, w_)
+                if e_ and e_[2] and not F[9 + 4 * a] >> no_ & 1: F[9 + 4 * a] |= 1 << no_; counts['decks: points whose edge line runs along the paving\'s edge'] += 1
+    # (w43) white lines painted on a deck where they were seen (freeway.json `stripes`): across a shoulder too wide to be one, along a lane kept apart; laid on it 2 m at a time
+    for row in XS.DATA.get('stripes', {}).get('rows', ()):
+        near_r = [r for r in roads if r.get('xs') and r.get('hp') and any(abs(x - row['at'][0]) < 160 and abs(z - row['at'][1]) < 160 for x, z in r['p'])]
+        def height_on(x, z):
+            best = None
+            for r in near_r:
+                for k, (a, b) in enumerate(zip(r['p'], r['p'][1:])):
+                    d, t = ST.seg_dist((x, z), a, b)
+                    if d < 18.0 and (best is None or d - r['xs']['tw'] / 2 < best[0]): best = (d - r['xs']['tw'] / 2, HT.height(r['hp'], r['cl'][k] + (r['cl'][k + 1] - r['cl'][k]) * t))
+            return best[1] if best else None
+        for L_ in row['lines']:
+            P = resample([(L_[k], L_[k + 1]) for k in range(0, len(L_), 2)], 2.0); N_ = normals(P); H_ = [height_on(*p) for p in P]
+            if None in H_: counts['painted on a deck: lines with no deck under them (left out)'] += 1; continue
+            counts['painted on a deck: lines as seen'] += 1; w_ = row['w'] / 2
+            for k in range(len(P) - 1):
+                q = [(P[k][0] - N_[k][0] * w_, P[k][1] - N_[k][1] * w_, H_[k]), (P[k][0] + N_[k][0] * w_, P[k][1] + N_[k][1] * w_, H_[k]), (P[k + 1][0] + N_[k + 1][0] * w_, P[k + 1][1] + N_[k + 1][1] * w_, H_[k + 1]), (P[k + 1][0] - N_[k + 1][0] * w_, P[k + 1][1] - N_[k + 1][1] * w_, H_[k + 1])]
+                for tri in ((0, 1, 2), (0, 2, 3)):
+                    a, b, c = (q[i] for i in tri)
+                    if (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0: b, c = c, b
+                    ij = (int((a[0] + b[0] + c[0]) / 3 // T), int((a[1] + b[1] + c[1]) / 3 // T))
+                    if ij not in tiles: continue
+                    fp = tiles[ij].setdefault('fp', []); col_ = 1 if row.get('yellow') else 0; rw = next((v for v in fp if v[0] == col_), None)
+                    if rw is None: rw = [col_]; fp.append(rw)
+                    for x, z, h in (a, b, c): rw += [int(round((x - ij[0] * T) * 100)), int(round((z - ij[1] * T) * 100)), int(round(h * 100))]
     # … and once more for the hotel place's own page: the same streets, cut to that place's ground (ESA_GROUND), with
     # nothing but streets in them. So its page draws its streets from these tiles too, and the one set of rules holds
     # whether the place is seen from a car in the world or on foot from its own page.
