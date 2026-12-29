@@ -268,7 +268,11 @@ class World:
         for w, (kb, off, ln, cr) in ROADWAYS_READ.items():                              # (w28: a divided street's roadway)
             tg, nd = self.ways.get(w, ({}, [])); P = [(n, self.xz[n]) for n in nd if n in self.xz]
             if len(P) < 2 or tg.get('highway') not in ROAD or tg.get('oneway') not in ('yes', '1', 'true') or self.esa(nd) or by_hand(tg, [q for _, q in P]): A['roadways left: known by hand'] += 1; continue
-            READ_1[w] = tuple(kb); READ_C[w] = tuple(cr); READ_L[w] = [tuple(q) for q in ln]; A['roadways'] += 1; draw.append((P, off, 0.0))
+            READ_1[w] = tuple(kb); READ_C[w] = tuple(cr); READ_L[w] = [tuple(q) for q in ln]; A['roadways'] += 1; bend = (LANES_READ.get(w) or [0, 0, 0, []])[3]
+            if bend:                                                                  # (w43: how the road runs beside the line it is drawn on, as its painted lines show it: lanes.py)
+                f_ = lambda Q, t: Q[0][1] if t <= Q[0][0] else Q[-1][1] if t >= Q[-1][0] else next(a[1] + (b[1] - a[1]) * (t - a[0]) / ((b[0] - a[0]) or 1.0) for a, b in zip(Q, Q[1:]) if a[0] <= t <= b[0])
+                off = [[t, round(f_(off, t) + f_(bend, t), 2)] for t in sorted({q[0] for q in off} | {q[0] for q in bend})] if off else [list(q) for q in bend]
+            draw.append((P, off, 0.0))
         for P, off, deaf_ in draw:
             cl = lens([q for _, q in P]); d_ = [q[0] for q in off]
             for k, (n, (x, z)) in enumerate(P):
@@ -581,6 +585,16 @@ def build(W, bounds):
         for k_, v in alike.items():
             if not isinstance(k_, tuple): continue
             LAID.update(ST.lines_along([(wid, c, L_, *READ_1[way0(wid)], *LAID[wid], base[1], base[3]) for wid, c, L_, w_, base, F in v if wid in LAID]))
+        A = collections.defaultdict(list)                                            # (w43: and as each roadway's own lines have it, where they were read: lanes.py. Until then a line lay where the middle one of all the ways within 700 m had it)
+        for wid, (tg, nd) in sorted(W.ways.items()):
+            w0 = way0(wid); hw = tg.get('highway')
+            if not LANES_READ or w0 not in READ_1 or hw not in ROAD or hw in ST.QUIET or wid not in LAID: continue
+            p = W.pts(nd); L_ = lens(p)[-1] if len(p) > 1 else 0.0
+            if L_ < 1.0 or W.esa(nd): continue
+            P = ST.lanes_of(tg, max(1, min(lanes_on(tg, hw, True, False), 10)), True); base = ST.lane_split(P, True); f_ = unit(p[-1][0] - p[0][0], p[-1][1] - p[0][1]); q = LANES_READ.get(w0)
+            A[(tg.get('name', ''), abs(f_[0]) > abs(f_[1]), (f_[0] if abs(f_[0]) > abs(f_[1]) else f_[1]) > 0)].append((wid, at(p, lens(p), L_ / 2)[0], *READ_1[w0], P, base[2], base[4], q))
+        for v in A.values(): LAID.update(ST.lines_read(v))
+        LINES_A['roadways laid on their own lines'] = sum(1 for v in A.values() for q in v if q[7])
         for wid, (tg, nd) in sorted(W.ways.items()):                                 # (28/12: the few whose lanes were measured one by one, kerbs_seen.json)
             v = ROADWAYS_SEEN.get(way0(wid), {}).get('lanes'); q = ROADWAYS_SEEN.get(way0(wid), {})
             if q.get('prof') and way0(wid) in READ_1: LAID[wid] = (ST.strips_of(q['prof'], tg, q.get('turns')), list(v), tuple(q.get('line') or (False, q['prof'][-1] == 'p'))); continue
@@ -4062,6 +4076,7 @@ CUTS = {'Emerald Street': [(3213.0, 9017.0), (3312.0, 9017.0), (3415.0, 9017.0)]
 # runs from the block wall on its east to the buildings' aprons on its west — the site (anza.json) lays all of that;
 # the tiles' own strip stays inside it.
 ROADWAYS_SEEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json')))['roadways']
+LANES_READ = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lanes_read.json')))['ways'] if os.environ.get('LANES_READ', '1') == '1' and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lanes_read.json')) else {}   # (w43: the roadways' lanes as painted, lanes.py; LANES_READ=0: without them, as lanes.py itself reads)
 KERBS_READ, ROADWAYS_READ = (lambda q: (q['ways'], q.get('roadways', {})))(json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_read.json')))) if os.environ.get('KERBS_READ', '1') == '1' and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_read.json')) else ({}, {})   # (w25) World.read_lines
 WAYS_SEEN = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'kerbs_seen.json'))).get('ways', {}) if KERBS_READ else {}   # (w31) two-way streets measured one by one on the aerial picture: their strips from the left kerb to the right one, how wide each is, where their middle runs
 VERGES = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verges_read.json')))['ways'] if KERBS_READ and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'verges_read.json')) else {}   # (w31) what lies behind each kerb: verges.py
@@ -4309,6 +4324,8 @@ def side_row(r, side, table):
     for (xa, xb, za, zb), sd, row in rows:
         if (xa is None or xa <= mx) and (xb is None or mx <= xb) and (za is None or za <= mz) and (zb is None or mz <= zb) and (sd is None or sd == faces): return row
     return None
+ST.CROSS_READ = json.load(open(os.path.join(HERE, 'cross_read.json'))) if os.environ.get('CROSS_READ', '1') == '1' and os.path.exists(os.path.join(HERE, 'cross_read.json')) else {}   # (w43: the crosswalks and limit lines beside his drives as painted; CROSS_READ=0: where the rules lay them, as stops.py itself asks)
+ST.FIGS_READ[:] = ST.CROSS_READ.get('lanes', [])
 ST.PAINT_ROWS[:] = [q for q in SIDES.get('paint', ()) if SIDES_ON and (q.get('stop') or q.get('figure') or q.get('mark') or q.get('crosswalk'))]   # (run 4, sides) a junction's paint where it was SEEN (streets.py)
 REDKERBS = [q for q in SIDES.get('paint', ()) if SIDES_ON and q.get('kerb') == 'red']   # (round 9, sides) kerbs painted red (frontage_seen.json `paint` rows with `kerb`)
 CENTRES = {}                                                                       # (round 9, sides) frontage_seen.json `paint`: the middle lines rows ask for on quiet streets
