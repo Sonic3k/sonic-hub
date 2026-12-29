@@ -87,11 +87,6 @@ public class PersonDto {
         public String getBirthPlace() { return birthPlace; } public void setBirthPlace(String v) { this.birthPlace = v; }
         public Double getBirthLatitude() { return birthLatitude; } public void setBirthLatitude(Double v) { this.birthLatitude = v; }
         public Double getBirthLongitude() { return birthLongitude; } public void setBirthLongitude(Double v) { this.birthLongitude = v; }
-        /** hides what only the owner and Mystic may read */
-        public void hidePrivateBirth() {
-            birthTime = null; birthTimeApprox = null; birthTimeZone = null; birthUtcOffsetMinutes = null;
-            birthPlace = null; birthLatitude = null; birthLongitude = null;
-        }
         public Integer getBirthDay() { return birthDay; } public void setBirthDay(Integer v) { this.birthDay = v; }
         public Integer getBirthMonth() { return birthMonth; } public void setBirthMonth(Integer v) { this.birthMonth = v; }
         public Integer getBirthYear() { return birthYear; } public void setBirthYear(Integer v) { this.birthYear = v; }

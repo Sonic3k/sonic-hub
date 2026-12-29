@@ -15,7 +15,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Streams a chat attachment's stored file (private: needs the admin token once one is configured). */
+/** Streams a chat attachment's stored file. */
 @RestController
 @RequestMapping("/api/chat-attachments")
 public class ChatAttachmentController {

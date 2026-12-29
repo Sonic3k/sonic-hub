@@ -18,13 +18,12 @@ import argparse, json, os, sys, time, urllib.request
 ap = argparse.ArgumentParser()
 ap.add_argument('base'); ap.add_argument('--max', type=int, default=50)
 ap.add_argument('--paths', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sql-sweep.paths'))
-ap.add_argument('--token', default=os.environ.get('ADMIN_TOKEN', ''), help='X-Admin-Token, when the API asks for one')
 args = ap.parse_args()
 base = args.base.rstrip('/')
 
 
 def call(path):
-    req = urllib.request.Request(base + path, headers={'Accept': 'application/json', **({'X-Admin-Token': args.token} if args.token else {})})
+    req = urllib.request.Request(base + path, headers={'Accept': 'application/json'})
     t0 = time.time()
     try:
         with urllib.request.urlopen(req, timeout=300) as r:

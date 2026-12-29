@@ -16,7 +16,6 @@ import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -50,15 +49,13 @@ public class FinanceService {
     private final FinanceClassifier classifier;
     private final FinanceAiService ai;
     private final FinanceRateService rates;
-    private final String sepayKey;
 
     public FinanceService(FinanceAccountRepository accountRepo, FinanceCategoryRepository categoryRepo, FinanceFacetRepository facetRepo,
                           FinanceRuleRepository ruleRepo, FinanceTransactionRepository txnRepo, FinanceInboundRepository inboundRepo,
-                          AppSettingRepository settingRepo, FinanceClassifier classifier, FinanceAiService ai, FinanceRateService rates,
-                          @Value("${finance.sepay.api-key:}") String sepayKey) {
+                          AppSettingRepository settingRepo, FinanceClassifier classifier, FinanceAiService ai, FinanceRateService rates) {
         this.accountRepo = accountRepo; this.categoryRepo = categoryRepo; this.facetRepo = facetRepo; this.ruleRepo = ruleRepo; this.txnRepo = txnRepo;
         this.inboundRepo = inboundRepo; this.settingRepo = settingRepo; this.classifier = classifier; this.ai = ai;
-        this.rates = rates; this.sepayKey = sepayKey == null ? "" : sepayKey.trim();
+        this.rates = rates;
     }
 
     // ════════════════════════════════ accounts ════════════════════════════════
@@ -981,7 +978,7 @@ public class FinanceService {
         FinanceRateService.Rate rate = rates.usd();
         LocalDateTime lastSepay = inboundRepo.findFirstBySourceOrderByCreatedAtDesc("SEPAY").map(FinanceInbound::getCreatedAt).orElse(null);
         return new FinanceDto.Settings(flexibleBudget(), rate == null ? null : rate.value(), rate == null ? null : rate.at(),
-            rate != null && rate.manual(), !sepayKey.isEmpty(), ai.enabled(), lastSepay);
+            rate != null && rate.manual(), ai.enabled(), lastSepay);
     }
 
     public FinanceDto.Settings updateSettings(FinanceDto.SettingsRequest r) {

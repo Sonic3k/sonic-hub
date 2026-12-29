@@ -70,12 +70,12 @@ class StagedUploadTest(unittest.TestCase):
 
     def test_post_staged_names_the_file_and_keeps_the_fields(self):
         r = staged_upload.post_staged(self.api + "/media-files/upload", files={"file": ("Bài 1.jpg", b"JPEGDATA", "image/jpeg")},
-                                      data={"collectionId": "c1"}, headers={"X-Admin-Token": "t"}, timeout=10)
+                                      data={"collectionId": "c1"}, headers={"X-Client": "t"}, timeout=10)
         self.assertEqual(r.json(), {"ok": True})
         stage, put, post = Fake.calls
         self.assertEqual(json.loads(stage[3]), [{"name": "Bài 1.jpg", "size": 8, "type": "image/jpeg"}])
-        self.assertEqual(stage[2].get("X-Admin-Token"), "t")
-        self.assertEqual((put[3], put[2].get("Content-Type"), put[2].get("X-Admin-Token")), (b"JPEGDATA", "image/jpeg", None))
+        self.assertEqual(stage[2].get("X-Client"), "t")
+        self.assertEqual((put[3], put[2].get("Content-Type"), put[2].get("X-Client")), (b"JPEGDATA", "image/jpeg", None))
         got = {n: (f, v) for n, f, _, v in parts(post[3], post[2]["Content-Type"])}
         self.assertEqual(got["collectionId"], (None, b"c1"))
         self.assertEqual(json.loads(got["staged:file"][1]), {"key": "incoming/0", "name": "Bài 1.jpg", "type": "image/jpeg"})

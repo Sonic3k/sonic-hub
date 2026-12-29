@@ -1,7 +1,5 @@
 package com.sonic.angels.controller;
 
-import com.sonic.angels.config.AdminAuth;
-import com.sonic.angels.config.MysticAuth;
 import com.sonic.angels.model.dto.PersonDto;
 import com.sonic.angels.service.MysticClient;
 import com.sonic.angels.service.PersonService;
@@ -15,14 +13,10 @@ import java.util.UUID;
 public class PersonController {
 
     private final PersonService personService;
-    private final AdminAuth adminAuth;
-    private final MysticAuth mysticAuth;
     private final MysticClient mystic;
 
-    public PersonController(PersonService personService, AdminAuth adminAuth, MysticAuth mysticAuth, MysticClient mystic) {
+    public PersonController(PersonService personService, MysticClient mystic) {
         this.personService = personService;
-        this.adminAuth = adminAuth;
-        this.mysticAuth = mysticAuth;
         this.mystic = mystic;
     }
 
@@ -36,13 +30,7 @@ public class PersonController {
     }
 
     @GetMapping("/{id}")
-    public PersonDto.DetailResponse findById(@PathVariable UUID id) {
-        PersonDto.DetailResponse d = personService.findById(id);
-        boolean admin = adminAuth.isAdminRequest();
-        if (!admin) d.setContacts(List.of()); // phone numbers / handles are private
-        if (!admin && !mysticAuth.isMysticRequest()) d.hidePrivateBirth(); // birth time and place: the owner and Mystic only
-        return d;
-    }
+    public PersonDto.DetailResponse findById(@PathVariable UUID id) { return personService.findById(id); }
 
     /** a change is told to Mystic once it is saved (Mystic refreshes the person if it has them linked) */
     @PostMapping

@@ -23,7 +23,6 @@ import PersonNumbers from '../components/PersonNumbers';
 import { Attachment, AttachmentGallery, Lightbox, type Shown } from '../components/ChatAttachments';
 import { kindName, memoryHref, memoryWhen } from './Memories';
 import { DreamLine } from './Dreams';
-import { isOwner } from '../components/money/data';
 
 const T = 10 * 60_000;
 /* ANGEL is not written out: these pages are the Angels. OTHER marks someone who is not one. */
@@ -208,7 +207,6 @@ export function PersonPage() {
   const items = photos.data?.content ?? [], viewer = useViewer(items);
   const openById = (mid: string) => { const i = items.findIndex(m => m.id === mid); if (i >= 0) viewer.open(i); };
   const p = person.data, order = angelsInOrder(persons.data ?? [], years), k = order.findIndex(x => x.id === id), prev = k > 0 ? order[k - 1] : undefined, next = k >= 0 ? order[k + 1] : undefined;
-  const owner = isOwner();
   /* the list of chapters: open beside a wide page; on a phone it waits behind its title, so the story starts near the top */
   const [toc, setToc] = useState(() => typeof window === 'undefined' || window.matchMedia('(min-width: 861px)').matches);
   const chs = [...(chapters.data ?? [])].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
@@ -226,7 +224,7 @@ export function PersonPage() {
   const meta = [nickOf(p) && `“${nickOf(p)}”`, p.alternativeName, p.song && `♪ ${p.song}`].filter(Boolean) as string[];
   const hasNumbers = !!(rankings.data?.length || chatStats.data?.messages);
   /* is anything known for the "Về …" list at the side */
-  const known = !!(p.firstMet || p.dateOfBirth || p.birthMonth || p.birthYear || p.song || shortFacts.length || (owner && (p.birthTime || p.birthPlace)));
+  const known = !!(p.firstMet || p.dateOfBirth || p.birthMonth || p.birthYear || p.song || shortFacts.length || p.birthTime || p.birthPlace);
   /* A story can be told more than once: the long read of the chats first, then what the forum shows of them and the
      earlier summary of the chats, period by period. Each run after the first says where it is from. */
   const forumName = (key: string) => forums.data?.find(f => f.forumKey === key)?.forumName.replace(/\s*\(.*\)$/, '');
@@ -342,12 +340,12 @@ export function PersonPage() {
               {p.firstMet && <div><dt>Gặp nhau</dt><dd>{dayMonthYear(p.firstMet)}</dd></div>}
               {p.dateOfBirth ? <div><dt>Sinh nhật</dt><dd>{dayMonthYear(p.dateOfBirth)}</dd></div>
                 : (p.birthMonth || p.birthYear) ? <div><dt>Sinh nhật</dt><dd>{[p.birthDay && p.birthMonth ? `${p.birthDay} tháng ${p.birthMonth}` : '', p.birthYear ? `năm ${p.birthYear}` : ''].filter(Boolean).join(', ')}</dd></div> : null}
-              {owner && p.birthTime && <div><dt>Giờ sinh</dt><dd>{p.birthTime}{p.birthTimeApprox ? ' (ước chừng)' : ''}</dd></div>}
-              {owner && p.birthPlace && <div><dt>Nơi sinh</dt><dd>{p.birthPlace}</dd></div>}
+              {p.birthTime && <div><dt>Giờ sinh</dt><dd>{p.birthTime}{p.birthTimeApprox ? ' (ước chừng)' : ''}</dd></div>}
+              {p.birthPlace && <div><dt>Nơi sinh</dt><dd>{p.birthPlace}</dd></div>}
               {p.song && <div><dt>Bài hát</dt><dd>{p.song}</dd></div>}
               {shortFacts.slice(0, 8).map(f => <div key={f.id}><dt>{f.key || f.category}</dt><dd>{f.value}</dd></div>)}
             </dl></div>}
-          {owner && <MysticBriefs personId={id} />}
+          <MysticBriefs personId={id} />
           {!!p.contacts?.length && <div><h5>Liên hệ</h5>
             <dl className="facts">{CONTACT_ORDER.flatMap(c => p.contacts!.filter(x => x.platform === c)).concat(p.contacts.filter(c => !CONTACT_ORDER.includes(c.platform))).map(c => (
               <div key={c.id}><dt>{CONTACT_LABEL[c.platform] ?? c.platform}</dt>
@@ -364,7 +362,7 @@ export function PersonPage() {
   );
 }
 
-/** What Huyền học has read for this person, one brief per discipline (owner only: it is read from their birth time).
+/** What Huyền học has read for this person, one brief per discipline.
  *  The source's lines keep its typeface (grandma's notes for Tử vi, the book for Nhân số học); the added ones are
  *  marked as such. */
 function MysticBriefs({ personId }: { personId: string }) {

@@ -22,17 +22,15 @@ public class MysticClient {
     private static final Logger log = LoggerFactory.getLogger(MysticClient.class);
 
     private final String base;
-    private final String token;
     private final ObjectMapper json;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
-    public MysticClient(@Value("${mystic.api-url:}") String base, @Value("${mystic.sync-token:}") String token, ObjectMapper json) {
+    public MysticClient(@Value("${mystic.api-url:}") String base, ObjectMapper json) {
         this.base = base == null ? "" : base.trim().replaceAll("/+$", "");
-        this.token = token == null ? "" : token.trim();
         this.json = json;
     }
 
-    public boolean isConfigured() { return !base.isEmpty() && !token.isEmpty(); }
+    public boolean isConfigured() { return !base.isEmpty(); }
 
     /** person: the full detail, birth time and place included */
     public void personChanged(UUID id, Object person) { send("PUT", "/api/links/sonic-hub/" + id, person); }
@@ -42,7 +40,7 @@ public class MysticClient {
     private void send(String method, String path, Object body) {
         if (!isConfigured()) return;
         try {
-            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(20)).header("x-sync-token", token);
+            HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(20));
             if (body == null) b.method(method, HttpRequest.BodyPublishers.noBody());
             else b.header("content-type", "application/json").method(method, HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
             http.sendAsync(b.build(), HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {

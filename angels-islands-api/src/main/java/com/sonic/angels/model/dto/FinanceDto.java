@@ -204,7 +204,7 @@ public final class FinanceDto {
     // ── settings and the webhook log ──
 
     public record Settings(BigDecimal flexibleBudget, BigDecimal usdRate, LocalDateTime usdRateAt, boolean usdRateManual,
-                           boolean sepayKeySet, boolean aiEnabled, LocalDateTime lastSepayAt) {}
+                           boolean aiEnabled, LocalDateTime lastSepayAt) {}
 
     /** usdRate null with usdRateAuto true goes back to the daily automatic rate. */
     public record SettingsRequest(BigDecimal flexibleBudget, BigDecimal usdRate, Boolean usdRateAuto) {}
