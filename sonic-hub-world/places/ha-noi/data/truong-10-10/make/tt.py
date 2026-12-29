@@ -17,7 +17,7 @@ M.update(vang=P('tt_vang', '#fff0de', 4.2, .93, nmap='lime_n', nk=.35), cot=P('t
  maihall=P('tin', '#ffffff', .76, .5, nmap='tin_n', nk=.8), maibe=P('tin', '#ffffff', .76, .5, nmap='tin_n', nk=.8), maib=P('tin', '#6f9c94', .76, .5, nmap='tin_n', nk=.8), vong=cutm('tt_vong'), mon=cutm('tt_mon'), bien=PIC('tt_bien', .3), thongbao=PIC('tt_thongbao', .6), banco=PIC('tt_banco', .4), treo=PIC('tt_treo', .8), bangvang=PIC('tt_bangvang', .3), khung=PIC('tt_khung', .3), cua=PIC('tt_cua', .35), bg08=PIC('tt_bg08', .8), bg11=PIC('tt_bg11', .8), bg01=PIC('tt_bg01', .8), den=PIC('tt_baihoc', .6), tin_=PIC('tt_tin', .5),
  vet=dict(map='tt_vet', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), chan=dict(map='tt_chan', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), inox=dict(color='#ffffff', rough=.34), reu=dict(map='tn_reu', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), reud=dict(map='tn_reud', color='#ffffff', tile=[1, 1], clamp=True, rough=.96, alpha='blend'), luoi=dict(map='tt_luoi', color='#22392c', tile=[.24, .24], rough=.8, alpha='blend', two=True), luoit=dict(map='tt_luoi', color='#e4e6e0', tile=[.20, .20], rough=.8, alpha='blend', two=True), man=dict(color='#a98a52', rough=.9, two=True, thin=.2), rem=dict(color='#33443a', rough=.8, two=True), tan=dict(color='#5f7a3c', rough=.7, two=True, thin=.30), bulbg=dict(color='#fff0d8', rough=.5, emi=(1., .80, .52), lamp='bulb'), halo=dict(color='#ffffff', rough=.4, emi=(1., .97, .90), lamp='halo'))
 IRON = 'mt#23282a'; ALU = 'pl#e9ecec'; INOX = 'inox#c0c6c9'; STEP = 'buoc'; SOF = 'trang#e6e4da'; PALE = 'trang'; DARK = 'gl#1d2624'
-F0, F1, F2, F3 = .30, 3.74, 6.90, 10.05; LX, HX, HZ = 25.5, 27.0, -36.3; EAVE, RIDGE, RX = 13.1, 14.33, 13.5; IN = 7.35      # (IN: the wall between the small rooms and the two halls)
+F0, F1, F2, F3 = .30, 3.74, 6.90, 10.05; LX, HX, HZ = 25.5, 27.0, -36.3; EAVE, RIDGE, RX = 13.1, 14.33, 13.5; IN = 6.74      # (IN: the wall between the small rooms and the two halls: its face to them at 6.84, before it pillars that stand out to PIL)
 def face(side, x, z): return dict(x=x, z=z, ry={'S': 0, 'W': -90, 'N': 180, 'E': 90}[side])
 def foot(k, x0, x1, z=.012, h=.5, y=0., seed=0, w=2.2, mat='chan'):
     """dust along a wall's foot (mat 'reu': the damp of an old one), in pieces that do not come back too soon"""
@@ -120,10 +120,13 @@ def fieldside(k):
             with k.at(X(m), 0, m, ry=90 + math.degrees(math.atan2(X(zz[i + 1]) - X(zz[i]), zz[i + 1] - zz[i]))): awning(k, -.49, Y[1] + .04, .49, Y[2] - .04, 20, .02)
     swell(k, HZ - .1, .1, HX, 12.20, EAVE, 'nhom', .62); swellflat(k, HZ - .1, .1, HX - .3, HX, 12.20, 'nhom', False, 0, .62); swellflat(k, HZ - .1, .1, HX - .6, HX, EAVE, 'nhom#d9dde0', True, 0, .62)
     for z, s in ((.1, 1), (HZ - .1, -1)): q = [(HX - .3, 12.2, z), (HX + .62, 12.2, z), (HX + .62, EAVE, z), (HX - .3, EAVE, z)]; k.quad(*(q if s > 0 else q[::-1]), 'nhom', lm=0)
+def farwin(k, x0, y0, x1, y1, z=-.10):
+    """the tall one among them, as a picture of an evening in the hall has it: three lights by two over a door of glass between two narrow lights, down to the floor"""
+    m = y0 + 2.62; d = .34; c = (x0 + x1) / 2; glass(k, x0, y0, x1, y1, z - .03, 'kinht'); frame(k, x0, y0, x1, y1, .06, .08, ALU, z, bottom=False); rows(k, (m, (m + y1) / 2 + .1), x0, x1, z, .08, .08); bars(k, (c - d, c + d), y0, y1, z, .06, .08); rows(k, (y0 + .05, y0 + .95), c - d, c + d, z + .02, .08, .06); rows(k, (y0 + .9,), x0, c - d, z, .06, .06); rows(k, (y0 + .9,), c + d, x1, z, .06, .06)
 def backside(k):
-    """its narrow side to the north-east: nobody goes there; plain, with a few windows"""
+    """its narrow side to the north-east: nobody goes there; the lower hall's windows (a picture taken inside shows them), three more over them (guessed)"""
     with k.at(**face('N', HX, HZ)):
-        T = lambda x: HX - x; O = [(0, 6.26), (HX - LX, 6.26), (HX - LX, 0), (HX, 0), (HX, EAVE), (HX - RX, RIDGE), (0, EAVE)]; W = [rect(T(c) - 1.4, 8.4, T(c) + 1.4, 10.4) for c in (10., 16.2, 22.4)]; poly(k, O, W, 'vang', 0, lm=8); [reveal(k, h, 0, -.2, 'vang', 4) for h in W]; [(glass(k, h[0][0], h[0][1], h[1][0], h[2][1], -.13, 'kinht'), frame(k, h[0][0], h[0][1], h[1][0], h[2][1], .05, .06, ALU, -.1), bars(k, [h[0][0] + .93, h[0][0] + 1.86], h[0][1], h[2][1], -.1)) for h in W]; foot(k, 1.6, HX, .012, .9, 0, 3); [run(k, x, x + .6, 9.4, EAVE - .1) for x in (.1, 6., 13., 20., 26.2)]
+        T = lambda x: HX - x; O = [(0, 6.26), (HX - LX, 6.26), (HX - LX, 0), (HX, 0), (HX, EAVE), (HX - RX, RIDGE), (0, EAVE)]; W = [rect(T(c) - 1.4, 8.4, T(c) + 1.4, 10.4) for c in (10., 16.2, 22.4)]; B = [(T(b), y, T(a), h) for a, y, b, h in FAR]; poly(k, O, W + [rect(*h) for h in B], 'vang', 0, lm=8); [reveal(k, h, 0, -.2, 'vang', 4) for h in W]; [reveal(k, rect(*h), 0, -.22, 'vang', 4) for h in B]; [sidewin(k, *h, 21 if i % 2 else 0) for i, h in enumerate(B) if i != 2]; farwin(k, *B[2]); [(glass(k, h[0][0], h[0][1], h[1][0], h[2][1], -.13, 'kinht'), frame(k, h[0][0], h[0][1], h[1][0], h[2][1], .05, .06, ALU, -.1), bars(k, [h[0][0] + .93, h[0][0] + 1.86], h[0][1], h[2][1], -.1)) for h in W]; foot(k, 1.6, HX, .012, .9, 0, 3); [run(k, x, x + .6, 9.4, EAVE - .1) for x in (.1, 6., 13., 20., 26.2)]
 SG = 6.82; YR = [3.78, 4.66, 6.28, 7.81, 9.43, 10.82, 12.21]; PW = 1.056; DR = (7.58, 12.39)
 def yardside(k):
     """its long face to the yard: a yellow end with the round relief, then glass to the far corner, a silver ledge under the roof; at its foot the way in under a flat canopy"""
@@ -476,8 +479,17 @@ def nha(k): ground(k); laneside(k); fieldside(k); backside(k); yardside(k); roof
 
 # ── inside: the storeys of small rooms along the yard, the two halls behind them ──
 HL = (IN + .10, HZ + .22, LX - .22, -.22)                                          # (the halls: x0, z0, x1, z1)
-CR = (2.2, -21.0, IN - .10, -15.0)                                                 # (the class-room of the chess players on the first floor)
-PASS = (-23.6, -21.2); PASS2 = (-18.75, -17.05); LOB = (-13.3, -6.9); CO = 2.1     # (the ways in from the two winding flights; the lobby; the corridor's inner wall)
+CR = (2.2, -12.15, IN - .10, -6.78); CRD = (-11.70, -10.50)                                                # (the class-room of the chess players: on the top floor, behind the row of eight small windows over the upper hall)
+PASS = (-23.6, -21.2); PASS2 = (-19.75, -17.05); LOB = (-13.3, -6.9); CO = 2.1     # (the ways in from the two winding flights; the lobby; the corridor's inner wall)
+# the lower hall by four pictures solved together (three of the games of 2019, one of the empty hall) and a fifth of its far half: heights over its floor
+PIL = 7.45; ZG = (-6.5, -12.3, -18.0, -23.9, -29.7); SB = (9.83, 13.02, 16.14, 19.21, 22.32); GY, SY = F0 + 4.93, F0 + 5.88      # (the pillars' front; the five girders and their underside; the five smaller beams between them and theirs)
+ENT = (-11.22, -7.33, 2.55)                                                        # (the way in from the lobby: folding leaves of glass, thirteen feet wide)
+LOWW = ((-5.22, -2.24, .85, 2.47, 4), (-14.32, -13.15, .97, 2.60, 2), (-17.06, -15.96, 1.03, 2.60, 2), (-27.96, -26.70, 1.61, 2.30, 2), (-32.95, -31.70, 1.71, 2.40, 2))      # (low windows in the wall toward the yard: the first looks into the stairs' hall)
+HIGH = ((-10.90, -8.61, 5.20, 5.87, 4), (-14.25, -13.14, 5.21, 5.88, 2), (-17.03, -15.98, 5.20, 5.87, 2), (-27.62, -25.20, 5.12, 5.79, 4), (-34.19, -31.61, 5.08, 5.75, 4))      # (small ones under the ceiling)
+SHUT = ((-25.10, -24.20, 2.26, 1), (-35.10, -34.00, 2.45, 2))                      # (shut doors: from, to, how high, leaves)
+# the upper hall's, by a picture of a badminton tournament of 2015 and three more: over its floor
+UPR = ((-5.40, -.79, 6), (-12.08, -6.84, 8), (-17.78, -12.52, 8), (-23.68, -18.22, 8), (-25.6, -24.3, 2), (-28.6, -27.3, 2)); UPY = (4.86, 5.55); UPL = ((-10.79, -8.21, 1.57, 2.27, 4), (-17.0, -14.6, 1.57, 2.27, 4))      # (the row under the roof: six, eight, eight and eight panes, then two pairs; the lower ones)
+UPD = (-19.55, -18.35); UPS = (-5.16, -1.07, -3.21, -2.01, .82, 2.33)              # (its door from the winding stair; the door between two windows from the inner stairs)
 def iw(k, side, x, z, L, y0, y1, holes=(), mat='kem', lm=6):
     """a wall's one face, seen from inside: its own x runs to the right as one faces it"""
     with k.at(**face(side, x, z)): poly(k, rect(0, y0, L, y1) if not callable(y1) else [(0, y0), (L, y0)] + [(q, y1(q)) for q in np.linspace(L, 0, 9)], [rect(*h) for h in holes], mat, 0, lm=lm)
@@ -489,49 +501,91 @@ def small(k, n, w, h):
 def doorpic(k, x0, x1, y, h=2.15, n=1, dark=True):
     """a shut door of white aluminium in a wall"""
     w = (x1 - x0) / n; [pic(k, x0 + i * w, y, x0 + (i + 1) * w, y + h, 'cua', .03, 12, uv=((0, 0), (1, 0), (1, 1), (0, 1)) if i % 2 == 0 else ((1, 0), (0, 0), (0, 1), (1, 1))) for i in range(n)]; [k.box(q - .04, y, 0, q + .04, y + h + .05, .05, ALU, lm=0) for q in (x0, x1)]; k.box(x0 - .04, y + h, 0, x1 + .04, y + h + .08, .05, ALU, lm=0)
+STEEL = 'mt#dcc88e'
+def girder(k, x0, x1, z, y0, y1, at=(), w=.305):
+    """a girder of steel plates, painted: an upright web, a flange under it, plates on both its sides where a smaller beam meets it"""
+    k.box(x0, y0 + .022, z - .008, x1, y1, z + .008, STEEL, lm=5, skip='xXyY'); k.box(x0, y0, z - w / 2, x1, y0 + .022, z + w / 2, STEEL, lm=5, skip='xX')
+    for x in at: k.box(x - .007, y0 + .022, z - w / 2 + .012, x + .007, y1, z + w / 2 - .012, STEEL, lm=0, skip='yY')
+def joist(k, x, z0, z1, y0, y1, w=.20):
+    """a smaller beam of the same make between two girders, bolted on by a plate at either end"""
+    k.box(x - .005, y0 + .014, z0, x + .005, y1, z1, STEEL, lm=4, skip='yYzZ'); k.box(x - w / 2, y0, z0, x + w / 2, y0 + .014, z1, STEEL, lm=4, skip='zZ')
+    for z, s in ((z0, 1), (z1, -1)): a, b = sorted((z, z + s * .014)); k.box(x - w / 2, y0 + .014, a, x + w / 2, y1, b, STEEL, lm=0, skip='yY'); [k.cyl((x + q * .055, y0 + h, z + s * .014), (x + q * .055, y0 + h, z + s * .032), .014, 'mt#b7a677', n=5) for q in (-1, 1) for h in (.11, .27)]
+def panes(k, x0, y0, x1, y1, n, z=-.07, col='gl#39463f', top=None):
+    """a low window of white aluminium of n lights (top: how much of it is a row of lights above the sliding ones), what lies behind it a dark room (col None: one sees through)"""
+    glass(k, x0, y0, x1, y1, z - .03, 'kinht') if col is None else k.quad((x0, y0, z - .03), (x1, y0, z - .03), (x1, y1, z - .03), (x0, y1, z - .03), col, lm=0); frame(k, x0, y0, x1, y1, .055, .06, ALU, z + .03); m = y1 - top if top else y1
+    if top: rows(k, (m,), x0, x1, z + .03, .06, .06); bars(k, ((x0 + x1) / 2,), m, y1, z + .03, .05, .06)
+    bars(k, [x0 + (x1 - x0) * i / n for i in range(1, n)], y0, m, z + .03, .075 if not top else .06, .06)
+def entrance(k, u0, u1, y, h):
+    """the way in between the lobby and the lower hall as it stands on a picture of 2019: white aluminium from floor to a man's reach, first a fixed light with a blue board behind it, then four leaves that fold, shut, then the last yard of it open. In the wall's own frame, x running away from the lane"""
+    W = u1 - u0; f, o = .70, .96; w = (W - f - o - .14) / 4; k.box(u0 - .05, y + h - .07, -.14, u1 + .05, y + h, .0, ALU, lm=0); [k.box(q - .05, y, -.14, q + .05, y + h, .0, ALU, lm=0) for q in (u0 + .03, u0 + f + .05, u1 - o - .05, u1 - .03)]; k.box(u0, y, -.12, u1 - o, y + .035, -.02, ALU, lm=0)
+    k.box(u0 + .08, y + .04, -.09, u0 + f, y + 1.86, -.07, 'mt#21407c', lm=0); glass(k, u0 + .08, y + 1.86, u0 + f, y + h - .07, -.08, 'kinht')
+    for i in range(4):
+        with k.at(u0 + f + .10 + i * w, 0, -.07): leaf2(k, w - .012, y, h - .09, bot=.12)
 def lowerhall(k, bare=True):
-    """the lower hall: a floor of boards, walls of cream, deep beams under a white ceiling, bell lamps and green fans, brown curtains"""
-    x0, z0, x1, z1 = HL; L, D = x1 - x0, z1 - z0; top = 6.60
+    """the lower hall: a floor of boards, walls of cream between pillars, deep girders and smaller beams of painted steel under a white ceiling, bell lamps and green fans, brown curtains; low windows, small ones under the ceiling and a wide way in along the yard's side, tall windows to the field, windows in both short walls"""
+    x0, z0, x1, z1 = HL; L, D = x1 - x0, z1 - z0; top = 6.60; U = lambda z: z1 - z
     k.quad((x0, F0, z1), (x1, F0, z1), (x1, F0, z0), (x0, F0, z0), 'go', [(z1 * 1., x0), (z1 * 1., x1), (z0 * 1., x1), (z0 * 1., x0)], 7); k.quad((x0, top, z0), (x1, top, z0), (x1, top, z1), (x0, top, z1), 'trang#f4f1ec', lm=4)
-    iw(k, 'N', x1, z1, L, F0, top, [(x1 - (c + s * 1.28 + WW), WL[0], x1 - (c + s * 1.28 - WW), WL[1]) for c in SM for s in (-1, 1)]); iw(k, 'W', x1, z0, D, F0, top, [(-z0 - c - EW[0], EW[1], -z0 - c + EW[0], EW[2]) for c in (BAYF[0], BAYF[-1])] + [(-z0 - c - TALL, F0, -z0 - c + TALL, F0 + TH) for c in BAYF[1:-1]]); iw(k, 'S', x0, z0, L, F0, top)
-    U = lambda z: z1 - z; dr = U((LOB[0] + LOB[1]) / 2); wn = [(U(z) - .45, 5.86, U(z) + .45, 6.44) for z in WINZ]; iw(k, 'E', x0, z1, D, F0, top, [(dr - .95, F0, dr + .95, 2.6)] + wn)
+    iw(k, 'N', x1, z1, L, F0, top, [(x1 - (c + s * 1.28 + WW), WL[0], x1 - (c + s * 1.28 - WW), WL[1]) for c in SM for s in (-1, 1)]); iw(k, 'W', x1, z0, D, F0, top, [(-z0 - c - EW[0], EW[1], -z0 - c + EW[0], EW[2]) for c in (BAYF[0], BAYF[-1])] + [(-z0 - c - TALL, F0, -z0 - c + TALL, F0 + TH) for c in BAYF[1:-1]]); iw(k, 'S', x0, z0, L, F0, top, [(a - x0, y, b - x0, h) for a, y, b, h in FAR])
+    low = [(U(b), F0 + y0, U(a), F0 + y1, n) for a, b, y0, y1, n in LOWW]; high = [(U(b), F0 + y0, U(a), F0 + y1, n) for a, b, y0, y1, n in HIGH]; e0, e1 = U(ENT[1]), U(ENT[0]); iw(k, 'E', x0, z1, D, F0, top, [(e0, F0, e1, F0 + ENT[2])] + [q[:4] for q in low + high])
     with k.at(**face('E', x0, z1)):
-        reveal(k, rect(dr - .95, F0, dr + .95, 2.6), 0, -.2, 'kem', 0); [reveal(k, rect(*h), 0, -.2, 'kem', 0) for h in wn]; [k.box(q - .05, F0, -.2, q + .05, 2.65, .03, ALU, lm=0) for q in (dr - .95, dr + .95)]; k.box(dr - .95, 2.6, -.2, dr + .95, 2.7, .03, ALU, lm=0)
-        for s, a in ((-1, -108), (1, 108)):
-            with k.at(dr + s * .92, 0, .02, ry=(0 if s < 0 else 180) + a): leaf2(k, .88, F0, 2.24)
-        [doorpic(k, U(z) - .48, U(z) + .48, F0) for z in (-19.4, -31.2)]
-    for i, h in enumerate(WINZ):
-        with k.at(x0 - .10, 5.86, h + .45, ry=90): small(k, 1, .9, .58)
-    for z in (-6.5, -12.3, -18.0, -23.9, -29.7): k.box(x0, top - .92, z - .17, x1, top, z + .17, 'kem#f3ecd2', lm=5, skip='Y'); k.box(x1 - .34, F0, z - .24, x1, top - .9, z + .24, 'kem', lm=5, skip='yYX'); k.box(x0, F0, z - .20, x0 + .12, top - .9, z + .20, 'kem', lm=0, skip='yYx')
-    zz = [z1, -6.5, -12.3, -18.0, -23.9, -29.7, z0]
-    for x in (9.94, 13.0, 16.09, 19.2, 22.3):
-        for a, b in zip(zz[1:], zz[:-1]): k.box(x - .11, top - .62, a + .17, x + .11, top, b - .17, 'kem#f3ecd2', lm=0, skip='YzZ')
+        reveal(k, rect(e0, F0, e1, F0 + ENT[2]), 0, -.2, 'kem', 0); entrance(k, e0, e1, F0, ENT[2]); [reveal(k, rect(*q[:4]), 0, -.2 if i == 0 else -.10, 'kem', 0) for i, q in enumerate(low + high)]
+        a, y, b, h, n = low[0]; frame(k, a, y, b, h, .06, .07, ALU, -.06); rows(k, (h - .38,), a, b, -.06, .06, .07); bars(k, ((a + b) / 2,), h - .38, h, -.06, .05, .07); bars(k, [a + (b - a) * i / n for i in range(1, n)], y, h - .38, -.06, .07, .07); glass(k, a, y, b, h, -.10, 'kinht')      # (through it parents look in from the foot of the stairs)
+        for i, (a, y, b, h, n) in enumerate(low[1:]): panes(k, a, y, b, h, n, col=('gl#8fa39b', 'gl#4c5a54', 'gl#7d95a2', 'gl#4a3c34')[i], top=.42 if i < 2 else None)
+        for i in (1,): a, y, b, h, n = low[i]; [k.box(a + (b - a) * q / 7 - .006, y, -.096, a + (b - a) * q / 7 + .006, h, -.088, 'mt#e4e6e2', lm=0) for q in range(1, 7)]      # (the bars behind the second one)
+        for i, (a, y, b, h, n) in enumerate(high): panes(k, a, y, b, h, n, col='gl#8b9b90' if i == 2 else 'gl#39463f')
+        for a, b, h, n in SHUT: doorpic(k, U(b), U(a), F0, h, n)
+        for a, b in ((0, U(ZG[0]) - .2), (U(ZG[0]) + .2, U(ZG[1]) - .2), (U(ZG[1]) + .2, U(ZG[2]) - .2), (U(ZG[2]) + .2, U(ZG[3]) - .2), (U(ZG[3]) + .2, U(ZG[4]) - .2), (U(ZG[4]) + .2, D)): k.box(a, F0 + 4.84, 0, b, F0 + 4.88, .025, 'mt#d9d3b0', lm=0, skip='z')
+    with k.at(**face('S', x0, z0)): k.box(.02, F0 + 4.84, 0, L - .02, F0 + 4.88, .025, 'mt#d9d3b0', lm=0, skip='z'); [k.tube([(p, F0 + y, .05), (q, F0 + y, .05)], .024, 'inox#c9cac4', n=6) for y in (.85, .23) for p, q in ((.6, FAR[2][0] - x0 - .2), (FAR[2][2] - x0 + .2, L - .3))]
+    for z in ZG:
+        girder(k, x0, x1, z, GY, top, SB); k.box(x1 - .34, F0, z - .24, x1, GY, z + .24, 'kem', lm=5, skip='yYX'); k.box(x1 - .37, GY - .10, z - .27, x1, GY, z + .27, 'kem', lm=0, skip='YX'); k.box(x0, F0, z - .20, PIL, GY, z + .20, 'kem', lm=5, skip='yYx')
+    zz = [z1, *ZG, z0]
+    for a, b in zip(zz[1:], zz[:-1]): [joist(k, x, a + (.012 if a in ZG else 0), b - (.012 if b in ZG else 0), SY, top) for x in SB]
     for i, (a, b) in enumerate(zip(zz[1:], zz[:-1])):
-        m = (a + b) / 2; [dome(k, x, top, m, .95, 'hal') for x in ((12., 18., 24.) if i % 2 == 0 else (9., 15., 21.))]; [fan(k, x, top, m, 23 * i + 40 * j, .62) for j, x in enumerate((9., 15., 21.) if i % 2 == 0 else (12., 18., 24.))]
-    for s, x, z, a, b in (('N', x1, z1, 0, L), ('W', x1, z0, 0, D), ('S', x0, z0, 0, L), ('E', x0, z1, 0, dr - 1.), ('E', x0, z1, dr + 1., D)):
-        if s != 'W': skirt(k, s, x, z, a, b, F0)
+        m = (a + b) / 2; Q = [(PIL + .1, top - .015, m)]
+        for x in SB: Q += [(x - .24, top - .015, m), (x - .13, SY - .015, m), (x + .13, SY - .015, m), (x + .24, top - .015, m)]
+        k.tube(Q + [(x1 - .1, top - .015, m)], .011, 'mt#c9bd9a', n=4, caps=False)      # (the pipe their wires run in, from lamp to fan along the ceiling and under each beam)
+        [dome(k, x, top, m, .95, 'hal') for x in ((11.4, 17.7, 23.8) if i % 2 == 0 else (8.3, 14.6, 20.8))]; [fan(k, x, SY, m, 23 * i + 40 * j, .55) for j, x in enumerate((SB[0], SB[2], SB[4]) if i % 2 == 0 else (SB[1], SB[3]))]
+    for s, x, z, a, b in (('N', x1, z1, 0, L), ('S', x0, z0, 0, FAR[2][0] - x0), ('S', x0, z0, FAR[2][2] - x0, L), ('E', x0, z1, 0, e0), ('E', x0, z1, e1, D)): skirt(k, s, x, z, a, b, F0)
     for i, z in enumerate((-12.3, -18.0, -23.9)):                                 # brown curtains to part the hall with, gathered at the pillars, on a wire from wall to wall (pictures of 2019 and later)
-        curtain(k, x1 - .16, z - .56, F0 + .06, F0 + 4.78, .46, 71 + i); curtain(k, x0 + .34, z - .52, F0 + .06, F0 + 4.78, .42, 81 + i); k.tube([(x0 + .1, F0 + 4.83, z - .5), ((x0 + x1) / 2, F0 + 4.74, z - .5), (x1 - .1, F0 + 4.83, z - .5)], .007, 'mt#4c4a42', n=3, caps=False)
-    for x, z, h in ((x0 + .16, -13.6, 90), (x0 + .16, -24.6, 90), (x1 - .16, -12.2, -90), (x1 - .16, -23.9, -90)):
+        curtain(k, x1 - .16, z - .56, F0 + .06, F0 + 4.78, .46, 71 + i); curtain(k, PIL + .06, z + .42, F0 + .06, F0 + 4.78, .42, 81 + i); k.tube([(PIL, F0 + 4.83, z + .42), ((PIL + x1) / 2, F0 + 4.74, z), (x1 - .1, F0 + 4.83, z - .5)], .007, 'mt#4c4a42', n=3, caps=False)
+    for x, z, h in ((PIL - .22, -12.05, 0), (PIL - .22, -23.65, 0), (x1 - .16, -12.2, -90), (x1 - .16, -23.9, -90)):
         with k.at(x, F0 + 3.95, z, ry=h, rx=0):
             with k.at(0, 0, .10, rx=14): k.box(-.17, -.26, -.12, .17, .26, .12, 'mt#1b1d1f', r=.01, lm=0); k.quad((-.15, -.24, .122), (.15, -.24, .122), (.15, .24, .122), (-.15, .24, .122), 'mt#2c2f31', lm=0)
     with k.at(**face('N', x1, z1)): [k.tube([(.2, F0 + y, .05), (L * .5, F0 + y - .01, .05), (L - .3, F0 + y, .05)], .024, 'inox#c9cac4', n=6) for y in (.85, .23)]; k.box(.02, F0 + 4.84, 0, L - .02, F0 + 4.88, .025, 'mt#d9d3b0', lm=0, skip='z')      # (two pipes along its foot, a cable's cover over the windows)
-    for a, b in ((x0 + 2.6, x1 - 2.6),): [k.quad((a, F0 + .003, z + .025), (b, F0 + .003, z + .025), (b, F0 + .003, z - .025), (a, F0 + .003, z - .025), 'pl#e8e4d6', lm=0) for z in (z1 - 2.4, z0 + 2.4)]; [k.quad((x - .025, F0 + .003, z1 - 2.4), (x + .025, F0 + .003, z1 - 2.4), (x + .025, F0 + .003, z0 + 2.4), (x - .025, F0 + .003, z0 + 2.4), 'pl#e8e4d6', lm=0) for x in (a, b)]
-WINZ = [-15.65 - .96 * i for i in range(5)] + [-26.4 - .96 * i for i in range(5)] + [-31.8 - .96 * i for i in range(4)]
+    for a, b in ((x0 + 3.2, x1 - 2.6),): [k.quad((a, F0 + .003, z + .025), (b, F0 + .003, z + .025), (b, F0 + .003, z - .025), (a, F0 + .003, z - .025), 'pl#e8e4d6', lm=0) for z in (z1 - 2.4, z0 + 2.4)]; [k.quad((x - .025, F0 + .003, z1 - 2.4), (x + .025, F0 + .003, z1 - 2.4), (x + .025, F0 + .003, z0 + 2.4), (x - .025, F0 + .003, z0 + 2.4), 'pl#e8e4d6', lm=0) for x in (a, b)]
+FAR = [(c + s * 1.28 - WW, WL[0], c + s * 1.28 + WW, WL[1]) for c in SM for s in (-1, 1)]; FAR[2] = (FAR[2][0], F0, FAR[2][2], WL[1])      # (the far short wall's windows: as in the lane's wall, but the third a tall one down to the floor with a door in it; x from, height, x to, height)
 def curtain(k, x, z, y0, y1, w, seed):
     """a brown cloth drawn together, seen from the hall (it hangs along z)"""
     g = np.random.default_rng(abs(seed)); u = np.linspace(0, 1, 15); ph = g.uniform(0, 6); P_ = np.array([[(x - .05 - .07 * math.sin(q * 25 + ph) * (.6 + .4 * t), y1 - (y1 - y0) * t, z + (q - .5) * w * (1 + .25 * math.sin(t * 3.0))) for q in u] for t in (0, .33, .66, 1.)]); k.net(P_, 'man', two=False, lm=0)
+def wallfan(k, x, y, z):
+    """a black fan on a wall, its face to z+ and a little down"""
+    c = 'mt#1c1d1f'; Q = np.linspace(0, 2 * math.pi, 15)
+    with k.at(x, y, z, rx=8):
+        k.cyl((0, .05, -.18), (0, .0, .0), .05, c, n=7)
+        for r_, h in ((.23, .06), (.15, .12), (.07, .14)): k.tube([(r_ * math.cos(q), r_ * math.sin(q), h) for q in Q], .005, c, n=3, caps=False)
+        for q in Q[:-1]: k.tube([(.05 * math.cos(q), .05 * math.sin(q), .14), (.16 * math.cos(q), .16 * math.sin(q), .12), (.23 * math.cos(q), .23 * math.sin(q), .06)], .003, c, n=3, caps=False)
+        for q in (0, 120, 240):
+            with k.at(0, 0, .06, rz=q): k.quad((.02, -.05, 0), (.20, -.07, .02), (.20, .06, -.01), (.02, .04, 0), 'mt#3a3c40', lm=0, two=True)
 def upperhall(k):
     """the upper hall under the roof itself: dark boards with the lines of three courts, steel under the sheets; beyond its tall windows a gallery behind the swollen glass"""
     x0, z0, x1, z1 = HL; L, D = x1 - x0, z1 - z0; ry = lambda x: EAVE - .02 + (RIDGE - EAVE) * (x / RX if x < RX else (HX - x) / (HX - RX))
     k.quad((x0, F2, z1), (x1, F2, z1), (x1, F2, z0), (x0, F2, z0), 'go#6a6b62', [(z1 * 1., x0), (z1 * 1., x1), (z0 * 1., x1), (z0 * 1., x0)], 6)      # (dark boards on a picture of summer 2015; the green skin of the later ones came after)
     iw(k, 'N', x1, z1, L, F2, lambda q: ry(x1 - q), [(x1 - (c + s * 1.28 + WW), WU[0], x1 - (c + s * 1.28 - WW), WU[1]) for c in SM for s in (-1, 1)]); iw(k, 'S', x0, z0, L, F2, lambda q: ry(x0 + q), [(c - 1.4 - x0, 8.4, c + 1.4 - x0, 10.4) for c in (10., 16.2, 22.4)]); H = [(-z0 - c - TALL, F2, -z0 - c + TALL, F2 + TH) for c in BAYF]; iw(k, 'W', x1, z0, D, F2, ry(x1), H)
-    U = lambda z: z1 - z; dr = U((PASS2[0] + PASS2[1]) / 2); wn = [(U(z) - .45, 9.2, U(z) + .45, 9.75) for z in (-22.4, -23.4, -24.4, -25.4, -29.4, -30.4, -31.4, -8.8, -9.8, -10.8)] + [(U(z) - .45, 12.4, U(z) + .45, 12.95) for z in (-20.6, -21.6, -22.6, -26.4, -27.4, -28.4, -9.8, -10.8, -11.8)]; iw(k, 'E', x0, z1, D, F2, ry(x0), [(dr - .80, F2, dr + .80, F2 + 2.35)] + wn)
+    U = lambda z: z1 - z; d0, d1 = U(UPD[1]), U(UPD[0]); row = [(U(b), F2 + UPY[0], U(a), F2 + UPY[1], n) for a, b, n in UPR]; low = [(U(b), F2 + y0, U(a), F2 + y1, n) for a, b, y0, y1, n in UPL]; w0, w1, w2, w3, sl, tp = UPS; grp = [(U(w1), F2 + sl, U(w3) - .05, F2 + tp), (U(w3), F2, U(w2), F2 + tp), (U(w2) + .05, F2 + sl, U(w0), F2 + tp)]
+    iw(k, 'E', x0, z1, D, F2, ry(x0), [(d0, F2, d1, F2 + 2.35)] + [q[:4] for q in row + low] + grp)
     with k.at(**face('E', x0, z1)):
-        reveal(k, rect(dr - .8, F2, dr + .8, F2 + 2.35), 0, -.2, 'kem', 0)
-        for h in wn: reveal(k, rect(*h), 0, -.2, 'kem', 0); k.quad((h[0], h[1], -.12), (h[2], h[1], -.12), (h[2], h[3], -.12), (h[0], h[3], -.12), 'gl#39463f', lm=0); frame(k, h[0], h[1], h[2], h[3], .045, .05, ALU, -.05); k.box((h[0] + h[2]) / 2 - .02, h[1], -.10, (h[0] + h[2]) / 2 + .02, h[3], -.05, ALU, lm=0)
+        reveal(k, rect(d0, F2, d1, F2 + 2.35), 0, -.2, 'kem', 0)
+        for i, (a, y, b, h, n) in enumerate(row): reveal(k, rect(a, y, b, h), 0, -.2 if i < 2 else -.10, 'kem', 0); panes(k, a, y, b, h, n, col=None if i < 2 else 'gl#39463f')
+        for a, y, b, h, n in low: reveal(k, rect(a, y, b, h), 0, -.10, 'kem', 0); panes(k, a, y, b, h, n, col='gl#5a665e')
+        for i, (a, y, b, h) in enumerate(grp):
+            reveal(k, rect(a, y, b, h), 0, -.2, 'kem', 0)
+            if i != 1: glass(k, a, y, b, h, -.10, 'kinht'); frame(k, a, y, b, h, .06, .07, ALU, -.06); bars(k, [a + (b - a) * q / (2 if i == 0 else 3) for q in range(1, 2 if i == 0 else 3)], y, h, -.06, .06, .07)
+        for q in (grp[1][0], grp[1][2]): k.box(q - .05, F2, -.14, q + .05, F2 + tp, .0, ALU, lm=0)
+        with k.at(grp[1][2] - .05, 0, -.05, ry=180 + 98): leaf2(k, 1.06, F2, tp - .05)
         for s, a in ((-1, -104), (1, 104)):
-            with k.at(dr + s * .78, 0, .02, ry=(0 if s < 0 else 180) + a): leaf2(k, .74, F2, 2.28)
+            with k.at((d0 + d1) / 2 + s * .58, 0, .02, ry=(0 if s < 0 else 180) + a): leaf2(k, .56, F2, 2.28)
+    for z in ZG: k.box(x0, F2, z - .20, x0 + .42, ry(x0) - .5, z + .20, 'kem', lm=5, skip='yYx')
+    for z in (-6.12, -11.92, -23.52): wallfan(k, x0 + .24, F2 + 2.45, z)
     # the gallery behind the glass
     with k.at(**face('E', LX, 0)): poly(k, rect(0, F2, -HZ, ry(LX)), [rect(c - TALL, F2, c + TALL, F2 + TH) for c in BAYF], 'kem', 0, lm=5); [reveal(k, rect(c - TALL, F2, c + TALL, F2 + TH), 0, -.22, 'kem', 0) for c in BAYF]; [tallwin(k, c, F2, op=i in (1, 4)) for i, c in enumerate(BAYF)]
     swellflat(k, HZ + .2, -.2, LX, HX, F2, 'gach40#e4dccb', True, 0, -.10, lm=5); a, b = -2.9, HZ + 2.9
@@ -564,27 +618,30 @@ def storeys(k):
         k.box(.02, y - .32, a, .16, y, -6.7, 'kem', lm=0); k.box(.02, y, a, .10, y + .10, -6.7, 'kem', lm=0)
         rail(k, [(.16, y, -23.5 + 0), (.16, y, a + .2)] if f == 0 else [(.16, y, -18.6), (.16, y, a + .2)], .95, .6, .016); rail(k, [(.16, y, -6.9), (.16, y, -21.3 if f == 0 else -17.2)], .95, .6, .016)
     for y0, y1, ci in ((F0, F1 - .2, 0), (F1, F2 - .2, 1), (F2, F3 - .2, 2), (F3, 12.75, 3)):
-        if ci: k.quad((.1, y1, a), (IN - .1, y1, a), (IN - .1, y1, b), (.1, y1, b), 'trang#eeeadc', lm=3) if ci == 3 else k.quad((.1, y1, a), (CO, y1, a), (CO, y1, -6.7), (.1, y1, -6.7), 'trang#eeeadc', lm=3)
+        if ci: k.quad((.1, y1, a), (CO, y1, a), (CO, y1, -6.7), (.1, y1, -6.7), 'trang#eeeadc', lm=3)
         if ci in (1, 2, 3):
-            hole = {1: [(PASS[0] - a, y0, PASS[1] - a, y0 + 2.6)], 2: [(PASS2[0] - a, y0, PASS2[1] - a, y0 + 2.6)], 3: []}[ci]; win = [(CR[1] + 2.0 - a, y0 + .95, CR[1] + 4.4 - a, y0 + 2.2)] if ci == 1 else []; iw(k, 'W', CO, a, -6.75 - a, y0, y1, hole + win, 'kem', 5)
+            hole = {1: [(PASS[0] - a, y0, PASS[1] - a, y0 + 2.6)], 2: [(PASS2[0] - a, y0, PASS2[1] - a, y0 + 2.6)], 3: []}[ci]; iw(k, 'W', CO, a, -6.75 - a, y0, y1, hole + ([(CRD[0] - a, y0, CRD[1] - a, y0 + 2.2)] if ci == 3 else []), 'kem', 5)
             with k.at(**face('W', CO, a)):
-                for z in {1: (-33.6, -29.2, -25.4, -10.6), 2: (-32.6, -27.6, -22.4, -13.6, -9.2), 3: (-32.2, -26.6, -21.2, -15.8, -10.0)}[ci]:
+                for z in {1: (-33.6, -29.2, -25.4, -19.6, -15.2, -10.6), 2: (-32.6, -27.6, -22.9, -14.8, -9.6), 3: (-32.2, -26.6, -21.2, -15.8)}[ci]:
                     u = z - a; doorpic(k, u - .46, u + .46, y0); k.quad((u + .75, y0 + .95, .012), (u + 2.35, y0 + .95, .012), (u + 2.35, y0 + 2.15, .012), (u + .75, y0 + 2.15, .012), 'gl#3a4743', lm=0); frame(k, u + .75, y0 + .95, u + 2.35, y0 + 2.15, .05, .05, ALU, .05); k.box(u + 1.52, y0 + 1., 0, u + 1.58, y0 + 2.1, .05, ALU, lm=0)
-                for h in win: reveal(k, rect(*h), 0, -.1, 'kem', 0); glass(k, h[0], h[1], h[2], h[3], -.05, 'kinht'); frame(k, h[0], h[1], h[2], h[3], .05, .05, ALU, -.02); bars(k, [h[0] + .8, h[0] + 1.6], h[1], h[3], -.02)
+                if ci == 3:      # the class-room's door: two leaves of white aluminium and glass that open into the corridor
+                    u0, u1 = CRD[0] - a, CRD[1] - a; reveal(k, rect(u0, y0, u1, y0 + 2.2), 0, -.1, 'kem', 0); [k.box(q - .045, y0, -.11, q + .045, y0 + 2.24, .03, ALU, lm=0) for q in (u0, u1)]; k.box(u0 - .045, y0 + 2.16, -.11, u1 + .045, y0 + 2.24, .03, ALU, lm=0)
+                    for q, t in ((u0 + .05, -112), (u1 - .05, 180 + 98)):
+                        with k.at(q, 0, .03, ry=t): leaf2(k, (u1 - u0) / 2 - .06, y0, 2.14)
             for z in ((-30.6, -20.4, -9.6) if ci != 2 else (-29.6, -15.4, -9.6)): tubelamp(k, (.1 + CO) / 2, y1, z, 90)
         iw(k, 'S', .1, a, CO - .1 if ci else IN - .2, y0, y1, mat='kem', lm=3)
     # the two ways in from the winding stairs
     for (z0, z1), y0, y1, f in ((PASS, F1, F2 - .2, 0), (PASS2, F2, F3 - .2, 1)):
-        door = [(CR[0] + .10 - CO, y0, CR[0] + 1.02 - CO, y0 + 2.15)] if f == 0 else []; iw(k, 'S', CO, z0, IN - .1 - CO, y0, y1, mat='kem', lm=5); iw(k, 'N', IN - .1, z1, IN - .1 - CO, y0, y1, [(IN - .1 - CO - h[2], h[1], IN - .1 - CO - h[0], h[3]) for h in door], 'kem', 5)
+        iw(k, 'S', CO, z0, IN - .1 - CO, y0, y1, mat='kem', lm=5); iw(k, 'N', IN - .1, z1, IN - .1 - CO, y0, y1, mat='kem', lm=5)
         k.quad((CO, y1, z0), (IN - .1, y1, z0), (IN - .1, y1, z1), (CO, y1, z1), 'trang#eeeadc', lm=3); tubelamp(k, 4.6, y1, (z0 + z1) / 2)
         if f == 0:
             iw(k, 'W', IN - .1, z0, z1 - z0, y0, y1, mat='kem', lm=4)
             with k.at(**face('W', IN - .1, z0)): doorpic(k, .7, 1.7, y0)
-        else: iw(k, 'W', IN - .1, z0, z1 - z0, y0, y1, [(.05, y0, 1.65, y0 + 2.35)], 'kem', 4)
+        else: iw(k, 'W', IN - .1, z0, z1 - z0, y0, y1, [(UPD[0] - z0, y0, UPD[1] - z0, y0 + 2.35)], 'kem', 4)
 def lobby(k):
     """the way in from the yard: a tiled floor, the hall's doors before one, the stairs to the right, a board with the school's sports, a few benches"""
     z0, z1 = LOB; y1 = F1 - .2; k.quad((-.0, F0, z1), (IN - .1, F0, z1), (IN - .1, F0, z0), (-.0, F0, z0), 'gach40#ece6d8', lm=7); k.quad((.1, y1, z0), (IN - .1, y1, z0), (IN - .1, y1, z1), (.1, y1, z1), 'trang#eeeadc', lm=4)
-    m = (z0 + z1) / 2; iw(k, 'W', IN - .1, z0, z1 - z0, F0, y1, [(m - z0 - .95, F0, m - z0 + .95, 2.6)], 'kemr', 7); iw(k, 'S', .1, z0, IN - .2, F0, y1, mat='kemr', lm=7); iw(k, 'N', IN - .1, z1, IN - .2, F0, y1, [(1.6, F0, 4.2, 2.7)], 'kemr', 6); iw(k, 'E', .1, z1, z1 - z0, F0, YR[0] - .12, [(DR[0] + z1, F0, DR[1] + z1, 2.76)], 'kemr', 5)
+    m = (z0 + z1) / 2; iw(k, 'W', IN - .1, z0, z1 - z0, F0, y1, [(ENT[0] - z0, F0, ENT[1] - z0, F0 + ENT[2])], 'kemr', 7); iw(k, 'S', .1, z0, IN - .2, F0, y1, mat='kemr', lm=7); iw(k, 'N', IN - .1, z1, IN - .2, F0, y1, [(1.6, F0, 4.2, 2.7)], 'kemr', 6); iw(k, 'E', .1, z1, z1 - z0, F0, YR[0] - .12, [(DR[0] + z1, F0, DR[1] + z1, 2.76)], 'kemr', 5)
     with k.at(**face('S', .1, z0)):
         doorpic(k, 5.3, 6.3, F0); k.box(1.0, 1.25, 0, 3.9, 2.55, .04, 'mt#7a5436', lm=0, skip='z'); pic(k, 1.05, 1.30, 3.85, 2.50, 'tin_', .045, 16); 
     for x in (1.7, 4.6): tubelamp(k, x, y1, m)
@@ -594,7 +651,7 @@ def stairhall(k):
     """the stairs in the lane corner, behind the glazed bay: two flights a storey, a rail of steel"""
     x0, x1, z1 = .15, IN - .1, -.2; za, zb, zm = -3.55, -.30, -1.92; n, t = 11, .30; xs = 4.9; xl = xs - (n - 1) * t; step = 'buoc#efe4cf'
     k.quad((x0, F0, z1), (x1, F0, z1), (x1, F0, LOB[1]), (x0, F0, LOB[1]), 'gach40#ece6d8', lm=6)
-    iw(k, 'E', .1, z1, -LOB[1] + z1, F0, 12.75, mat='kem', lm=6); iw(k, 'W', x1, LOB[1] + .2, -LOB[1] - .4, F0, 12.75, mat='kem', lm=6)
+    iw(k, 'E', .1, z1, -LOB[1] + z1, F0, 12.75, mat='kem', lm=6); V = lambda z: z - LOB[1] - .2; w0, w1, w2, w3, sl, tp = UPS; iw(k, 'W', x1, LOB[1] + .2, -LOB[1] - .4, F0, 12.75, [(V(LOWW[0][0]), F0 + LOWW[0][2], V(LOWW[0][1]), F0 + LOWW[0][3]), (V(w0), F2 + sl, V(w2) - .05, F2 + tp), (V(w2), F2, V(w3), F2 + tp), (V(w3) + .05, F2 + sl, V(w1), F2 + tp), (V(UPR[0][0]), F2 + UPY[0], V(UPR[0][1]), F2 + UPY[1])], 'kem', 6)
     with k.at(**face('S', x0, -6.65)): poly(k, rect(0, F0, x1 - x0, 12.75), [rect(x1 - x0 - 4.2 + .05, F0, x1 - x0 - 1.6 + .05, 2.7)] + [rect(.1, y, CO - x0 - .1, y + 2.5) for y in (F1, F2, F3)], 'kem', 0, lm=5)
     with k.at(**face('N', x1, z1)): poly(k, rect(0, F0, x1 - .1, 12.75), [rect(x1 - LG[1], LR[0], x1 - LG[0], LR[-1]), rect(x1 - 6.62, F0, x1 - 3.73, 3.02)], 'kem', 0, lm=5)
     k.quad((x0, 12.75, LOB[1]), (x1, 12.75, LOB[1]), (x1, 12.75, z1), (x0, 12.75, z1), 'trang#eeeadc', lm=3)
@@ -609,23 +666,27 @@ def stairhall(k):
     [tubelamp(k, 3.6, y - .2, -5.1) for y in (F1, F2, F3)]; tubelamp(k, 3.6, 12.75, -5.1)
 def sills(k):
     """the floor in the thickness of the walls, under every door that stands open"""
-    m = (LOB[0] + LOB[1]) / 2; q = lambda x0, z0, x1, z1, y: k.quad((x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0), 'buoc', lm=0)
-    q(IN - .1, m - .95, IN + .1, m + .95, F0); q(3.73, -.22, 6.62, .02, F0 - .001); q(CR[0] + .1, PASS[1], CR[0] + 1.02, CR[1], F1); q(IN - .1, PASS2[0] + .05, IN + .1, PASS2[1] - .05, F2); q(-.06, -23.5, .12, -21.4, F1 - .015); q(-.06, -18.5, .12, -17.3, F2); [q(LX - .22, -c - TALL, LX, -c + TALL, F0) for c in BAYF[1:-1]]; [q(LX - .22, -c - TALL, LX, -c + TALL, F2) for c in BAYF]
+    q = lambda x0, z0, x1, z1, y: k.quad((x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0), 'buoc', lm=0)
+    q(IN - .1, ENT[0], IN + .1, ENT[1], F0); q(3.73, -.22, 6.62, .02, F0 - .001); q(CO, CRD[0], CR[0], CRD[1], F3); q(IN - .1, UPD[0], IN + .1, UPD[1], F2); q(IN - .1, UPS[2], IN + .1, UPS[3], F2); q(-.06, -23.5, .12, -21.4, F1 - .015); q(-.06, -18.5, .12, -17.3, F2); [q(LX - .22, -c - TALL, LX, -c + TALL, F0) for c in BAYF[1:-1]]; [q(LX - .22, -c - TALL, LX, -c + TALL, F2) for c in BAYF]
     k.box(3.73, 0, 0, 6.62, .15, .36, 'buoc', lm=4, skip='yz'); k.quad((3.73, .15, .0), (6.62, .15, .0), (6.62, F0, .0), (3.73, F0, .0), 'buoc', lm=0)
 def inside(k): lowerhall(k); upperhall(k); storeys(k); lobby(k); stairhall(k); chessroom(k); sills(k)
 def chessroom(k):
-    """a room on the first floor, its low windows giving on the lower hall: tables, benches, the board on the wall a lesson is shown on (which room it was nobody could tell me; what it looks like is on pictures of later years)"""
-    x0, z0, x1, z1 = CR; y0, y1 = F1, F2 - .2; L, D = x1 - x0, z1 - z0; w = 'kemr'
-    k.quad((x0, y0, z1), (x1, y0, z1), (x1, y0, z0), (x0, y0, z0), 'gach40#f0ead8', lm=9); k.quad((x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1), 'trang#f0ede2', lm=5); iw(k, 'S', x0, z0, L, y0, y1, [(.10, y0, 1.02, y0 + 2.15)], w, 10); iw(k, 'W', x1, z0, D, y0, y1, [(z - .45 - z0, 5.86, z + .45 - z0, 6.44) for z in WINZ[:5]], w, 9); iw(k, 'N', x1, z1, L, y0, y1, mat=w, lm=9); iw(k, 'E', x0, z1, D, y0, y1, [(D - 4.4, y0 + .95, D - 2.0, y0 + 2.2)], w, 9)
+    """the chess players' room, by four pictures of a lesson of some later year: a room as long as the hall's bay, its row of eight small windows under the ceiling giving on the upper hall (its roof of sheets, its bell lamps and the fans on its walls are seen through them), a glass door of two leaves in the corner to the corridor,
+    pictures, a clock and the board of honour on the wall beside it. Such a row is there in three bays of the upper hall's wall, nowhere else in the house: the room lay on the top floor, in one of the three; the one next to the inner stairs is taken. The two boards on the wall opposite are guessed"""
+    x0, z0, x1, z1 = CR; y0, y1 = F3, 12.98; L, D = x1 - x0, z1 - z0; w = 'kemr'; a, b, n = UPR[1]; r0, r1 = F2 + UPY[0], F2 + UPY[1]; P = 2.52
+    k.quad((x0, y0, z1), (x1, y0, z1), (x1, y0, z0), (x0, y0, z0), 'gach40#f0ead8', lm=9); k.quad((x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1), 'trang#f0ede2', lm=5); iw(k, 'S', x0, z0, P, y0, y1, mat=w, lm=10); iw(k, 'S', x0 + P, z0 + .14, L - P, y0, y1, mat=w, lm=10); iw(k, 'E', x0 + P, z0 + .14, .14, y0, y1, mat=w, lm=6) if 0 else k.quad((x0 + P, y0, z0), (x0 + P, y0, z0 + .14), (x0 + P, y1, z0 + .14), (x0 + P, y1, z0), 'mt#e9e2cb', lm=0, two=True)
+    iw(k, 'W', x1, z0, D, y0, y1, [(a - z0, r0, b - z0, r1)], w, 9); iw(k, 'N', x1, z1, L, y0, y1, mat=w, lm=9); iw(k, 'E', x0, z1, D, y0, y1, [(z1 - CRD[1], y0, z1 - CRD[0], y0 + 2.2)], w, 9)
+    with k.at(**face('W', x1, z0)): reveal(k, rect(a - z0, r0, b - z0, r1), 0, -.1, w, 0); [k.box(a - z0 + (b - a) * (i + .5) / n - .05, r0 + .035, .0, a - z0 + (b - a) * (i + .5) / n + .05, r0 + .05, .03, 'inox#c9cbc9', lm=0) for i in range(n)]      # (each light has its little handle)
+    with k.at(**face('E', x0, z1)): u = z1 - CRD[1] - .46; k.box(u - .11, y0 + 1.22, 0, u + .11, y0 + 1.42, .055, 'pl#6fc0a2', lm=0, skip='z'); [k.box(u + q * .05 - .03, y0 + 1.29, .055, u + q * .05 + .03, y0 + 1.37, .062, 'pl#8ad0b4', lm=0) for q in (-1, 1)]; u = z1 - z0 - .24; k.box(u - .04, y0 + 1.30, 0, u + .04, y0 + 1.42, .03, 'pl#55585a', lm=0, skip='z')
     with k.at(**face('S', x0, z0)):
-        reveal(k, rect(.10, y0, 1.02, y0 + 2.15), 0, -.2, w, 0); [k.box(q - .04, y0, -.2, q + .04, y0 + 2.2, .03, ALU, lm=0) for q in (.10, 1.02)]; k.box(.06, y0 + 2.15, -.2, 1.06, y0 + 2.23, .03, ALU, lm=0)
-        with k.at(.13, 0, .02, ry=-96): leaf2(k, .86, y0, 2.1)
-        for i in range(3): a = (1.75, 2.38, 3.02)[i]; pic(k, a, y0 + 1.72, a + .42, y0 + 2.08, 'khung', .02, 20, uv=((i / 3, 0), ((i + 1) / 3, 0), ((i + 1) / 3, 1), (i / 3, 1)))
-        k.box(3.66, y0 + .93, .0, 4.80, y0 + 2.45, .025, 'inox#b8bcbe', lm=0, skip='z'); pic(k, 3.69, y0 + .96, 4.77, y0 + 2.42, 'bangvang', .028, 18)
-        k.box(1.94, y0 + 2.18, 0, 2.24, y0 + 2.48, .035, 'mt#b09c7c', lm=0, skip='z'); pic(k, 1.94, y0 + 2.18, 2.24, y0 + 2.48, 'dongho2', .037, 24)
-    with k.at(**face('N', x1, z1)): k.box(1.35, y0 + .98, 0, 2.45, y0 + 2.08, .03, 'mt#6b4a30', lm=0, skip='z'); pic(k, 1.38, y0 + 1.01, 2.42, y0 + 2.05, 'treo', .033, 24); k.box(2.9, y0 + .85, 0, 4.4, y0 + 1.95, .03, 'mt#7a5a40', lm=0, skip='z'); pic(k, 2.94, y0 + .89, 4.36, y0 + 1.91, 'den', .033, 12)
-    for i, z in enumerate((z0 + 1.5, z0 + 3.0, z0 + 4.5)): tubelamp(k, (x0 + x1) / 2, y1, z, 0, 'lop')      # (lit by day too: a room behind a corridor)
-    fan(k, (x0 + x1) / 2, y1, (z0 + z1) / 2 + .75, 10, .42, 'pl#dfe0da')
+        for i, (q, c) in enumerate(((.78, '#b98a3c'), (1.58, '#7c1f2a'))): k.box(q - .02, y0 + 1.66, 0, q + .44, y0 + 2.06, .022, 'mt' + c, lm=0, skip='z'); pic(k, q, y0 + 1.68, q + .42, y0 + 2.04, 'khung', .024, 20, uv=((i / 3, 0), ((i + 1) / 3, 0), ((i + 1) / 3, 1), (i / 3, 1)))
+        k.box(1.86, y0 + 2.22, 0, 2.14, y0 + 2.50, .035, 'mt#b8b0a2', lm=0, skip='z'); pic(k, 1.865, y0 + 2.225, 2.135, y0 + 2.495, 'dongho2', .037, 24)
+    with k.at(**face('S', x0 + P, z0 + .14)):
+        k.box(.13, y0 + 1.74, 0, .55, y0 + 2.12, .022, 'mt#c29a4a', lm=0, skip='z'); pic(k, .15, y0 + 1.76, .53, y0 + 2.10, 'khung', .024, 20, uv=((2 / 3, 0), (1, 0), (1, 1), (2 / 3, 1)))
+        k.box(.66, y0 + .82, .0, 1.86, y0 + 2.40, .025, 'inox#b8bcbe', lm=0, skip='z'); pic(k, .69, y0 + .85, 1.83, y0 + 2.37, 'bangvang', .028, 18)
+    with k.at(**face('N', x1, z1)): k.box(.55, y0 + .98, 0, 1.65, y0 + 2.08, .03, 'mt#6b4a30', lm=0, skip='z'); pic(k, .58, y0 + 1.01, 1.62, y0 + 2.05, 'treo', .033, 24); k.box(2.2, y0 + .85, 0, 3.7, y0 + 1.95, .03, 'mt#7a5a40', lm=0, skip='z'); pic(k, 2.24, y0 + .89, 3.66, y0 + 1.91, 'den', .033, 12)
+    for i, z in enumerate((z0 + 1.25, z0 + 2.75, z0 + 4.25)): tubelamp(k, (x0 + x1) / 2 - .2, y1, z, 0, 'lop')      # (lit by day too: a room behind a corridor)
+    fan(k, (x0 + x1) / 2 - .2, y1, z0 + 3.5, 10, .50, 'pl#dfe0da')
 def chesstable(k, L=1.2, W=.5, kind=0, benches=True):
     """a school's table: a varnished top of orange-brown boards (kind 1: its skin gone in places; 2: green in a yellow frame, on green legs, a drawer under it), two dark benches"""
     leg = 'mt#4a2418' if kind < 2 else 'mt#3f9a80'; k.quad((-L / 2, .7555, W / 2), (L / 2, .7555, W / 2), (L / 2, .7555, -W / 2), (-L / 2, .7555, -W / 2), 'matban', [(kind / 4 + .002, 0), (kind / 4 + .002, 1), (kind / 4 + .248, 1), (kind / 4 + .248, 0)], 12); k.box(-L / 2, .725, -W / 2, L / 2, .755, W / 2, 'mt#6a3420' if kind < 2 else 'mt#c79a3c', lm=0, skip='Y'); k.box(-L / 2 + .04, .62, -W / 2 + .03, L / 2 - .04, .725, W / 2 - .03, leg, lm=0, skip='yY'); [k.box(x - .028, 0, z - .028, x + .028, .725, z + .028, leg, lm=0, skip='yY') for x in (-L / 2 + .06, L / 2 - .06) for z in (-W / 2 + .05, W / 2 - .05)]; k.box(-L / 2 + .08, .16, -.018, L / 2 - .08, .20, .018, leg, lm=0)
@@ -647,22 +708,24 @@ def boardon(k, x, y, z, ry, g, kind=0, s=.46, start=False, empty=False):
     with k.at(x, y, z, ry=ry): k.quad((-s / 2, .0025, s / 2), (s / 2, .0025, s / 2), (s / 2, .0025, -s / 2), (-s / 2, .0025, -s / 2), 'banco', [(kind / 2, 0), (kind / 2 + .5, 0), (kind / 2 + .5, 1), (kind / 2, 1)], 24)
     if not empty: men(k, x, y + .004, z, ry, g, s * .89, start)
 def trong(k):
-    """what stands in the class-room of the chess players, as four pictures of a lesson some years later have it: brown tables and benches, green ones along the wall, a yellow board for Chinese chess on its stand, folding chairs, a cardboard box, notebooks"""
-    x0, z0, x1, z1 = CR; g = np.random.default_rng(12); y = F1
-    for i, z in enumerate((z0 + 2.12, z0 + 3.42, z0 + 4.72)):
-        for j, x in enumerate((x0 + 1.32, x0 + 3.45)):
-            with k.at(x + g.normal(0, .02), y, z + g.normal(0, .02), ry=g.normal(0, 1.5)):
+    """what stands in the class-room of the chess players, as four pictures of a lesson some years later have it: brown tables and benches in two columns, the first of them against the corridor's wall, brown and green ones along the wall with the pictures, a yellow board for Chinese chess on its stand, folding chairs, a cardboard box, notebooks"""
+    x0, z0, x1, z1 = CR; g = np.random.default_rng(12); y = F3
+    for i, z in enumerate((z0 + 2.22, z0 + 3.47, z0 + 4.72)):
+        for j, x in enumerate((x0 + .64, x0 + 2.75)):
+            with k.at(x + g.normal(0, .012), y, z + g.normal(0, .015), ry=g.normal(0, .8)):
                 chesstable(k, kind=int((i, j) in ((0, 1), (2, 0)))); [boardon(k, a, .757, 0, 90 + g.normal(0, 3) if (i + j) % 2 else g.normal(0, 2), g, int((i + 2 * j) % 3 == 1), start=(i + j) % 3 == 0) for a in (-.30, .30)]
                 if (i + j) % 2: k.quad((-.075, .760, .20), (.075, .760, .20), (.075, .760, -.02), (-.075, .760, -.02), 'pl#f1f1ec', lm=0)
-    for x, z, kind in ((4.05, .30, 1), (5.62, .30, 0), (4.30, .86, 2), (6.30, .88, 2)):
-        with k.at(x, y, z0 + z, ry=g.normal(0, .8)): chesstable(k, kind=kind, benches=False)
-    with k.at(4.62, y + .757, z0 + .82, ry=9): k.box(-.24, 0, -.17, .24, .30, .17, 'mt#a9814f', lm=5, skip='yY'); k.quad((-.23, .22, .16), (.23, .22, .16), (.23, .20, -.16), (-.23, .20, -.16), 'mt#5f4426', lm=0); [k.quad((-.24, .30, s * .17), (.24, .30, s * .17), (.25, .34, s * .27), (-.25, .34, s * .27), 'mt#b48c58', lm=0, two=True) for s in (-1, 1)]
-    k.box(4.02, y + .757, z0 + .80, 4.26, y + .772, z0 + .96, 'mt#d8b13a', lm=0); k.box(4.06, y + .772, z0 + .84, 4.12, y + .79, z0 + .95, 'mt#26282c', lm=0)
-    for x, z, a, c in ((6.85, 3.0, 262, 'mt#5a1c22'), (6.80, 3.62, 278, 'mt#2c4f9c'), (6.92, 4.35, 250, 'mt#5a1c22'), (5.55, .92, 176, 'mt#5a1c22'), (3.35, .55, 15, 'mt#2c4f9c')):
-        with k.at(x, y, z0 + z, ry=a): folding(k, c)
+    for x, z, kind in ((1.30, .30, 1), (2.60, .46, 0), (3.80, .46, 1), (2.72, 1.02, 2), (3.80, 1.04, 2)):
+        with k.at(x0 + x, y, z0 + z, ry=g.normal(0, .8)): chesstable(k, L=1.2 if x < 3.7 else 1.12, kind=kind, benches=False)
+    with k.at(x0 + 1.10, y, z0 + .76): k.box(-.42, .41, -.12, .42, .445, .12, 'mt#4c2a1c', r=.004, lm=5); [k.box(q - .02, 0, -.10, q + .02, .41, .10, 'mt#3c2016', lm=0, skip='yY') for q in (-.32, .32)]
+    with k.at(x0 + 3.02, y + .757, z0 + .98, ry=9): k.box(-.24, 0, -.17, .24, .30, .17, 'mt#a9814f', lm=5, skip='yY'); k.quad((-.23, .22, .16), (.23, .22, .16), (.23, .20, -.16), (-.23, .20, -.16), 'mt#5f4426', lm=0); [k.quad((-.24, .30, s * .17), (.24, .30, s * .17), (.25, .34, s * .27), (-.25, .34, s * .27), 'mt#b48c58', lm=0, two=True) for s in (-1, 1)]
+    k.box(x0 + 2.30, y + .757, z0 + .95, x0 + 2.54, y + .772, z0 + 1.12, 'mt#d8b13a', lm=0); k.box(x0 + 2.33, y + .772, z0 + 1.0, x0 + 2.39, y + .79, z0 + 1.11, 'mt#26282c', lm=0)
+    for x, z, a, c in ((4.08, 2.35, 268, 'mt#5a1c22'), (4.05, 2.95, 276, 'mt#2c4f9c'), (4.10, 3.60, 262, 'mt#5a1c22'), (3.95, 1.62, 184, 'mt#5a1c22')):
+        with k.at(x0 + x, y, z0 + z, ry=a): folding(k, c)
+    with k.at(x0 + 1.80, y, z0 + .86, ry=176): folding(k, 'mt#2c4f9c')
     with k.at(x1 - .16, y, z1 - .62, ry=-90):
         for s in (-1, 1): k.box(s * .40 - .015, 0, -.02, s * .40 + .015, 2.02, .01, 'pl#e2e3e0', lm=0); k.box(s * .40 - .015, 0, -.10, s * .40 + .015, .03, .30, 'pl#e2e3e0', lm=0)
-        k.box(-.40, 1.06, -.012, .40, 1.98, .008, 'mt#a87a20', lm=0); pic(k, -.385, 1.075, .385, 1.965, 'cotuong', .010, 22)
+        k.box(-.40, .90, -.012, .40, 1.66, .008, 'mt#a87a20', lm=0); pic(k, -.385, .915, .385, 1.645, 'cotuong', .010, 22)
 def folding(k, col='mt#5a1c22'):
     """a folding chair, as the pictures of the tournaments have them close to: one bent tube from foot to foot goes round the back's top; a seat of dark red or brown leatherette, a back of the same whose other side is a bare bronze-brown plate, its corners cut round with the tube; its front to z+"""
     s = 'inox#85837b'; H = [(.20, 0, .24), (.20, .44, -.02), (.20, .745, -.180), (.180, .800, -.209), (.130, .826, -.223)]; k.tube(H + [(-x, y, z) for x, y, z in H[::-1]], .0105, s, n=4, caps=False)

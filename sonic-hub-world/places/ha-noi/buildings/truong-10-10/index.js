@@ -2,7 +2,7 @@
    rooms one over the other and four storeys of small ones along the yard, the pool on its columns, the round tower with its two winding stairs, the yard behind the fence and the gate, the playing field.
 
    What rests on what is told in data/truong-10-10/README.md, in short: shapes and sizes were reckoned from pictures other people took between 2014 and 2019 (two of them all round, one from the lane, one from the yard), laid over pictures from the air; what
-   stood there in 2004 and what came later is from the air (2002 to 2013) and from the day it was built (2000). The class-room of the chess players is on pictures, which of the rooms it was is not.
+   stood there in 2004 and what came later is from the air (2002 to 2013) and from the day it was built (2000). The class-room of the chess players is on pictures, and what is seen through its small windows says on which floor it lay.
    Nobody is in it, not in the halls, the class-room, the pool or the yard: he wants people on the streets alone (his word of 29/12/2026).
 
    Its shapes, their light and its walk net are made beforehand in the school's own axes (data/truong-10-10/make): metres along the hall's lane side toward the field (u) and toward the lane (v) from the
@@ -28,8 +28,8 @@ const mass = (...l) => l.map(([h, ...q]) => ({ ring: box(...q), h })), FIRST = m
 const old = d => !d || d < LATE;
 
 /* what each part is called where he stands: [name, u0, v0, u1, v1, from which height over the yard, to which] */
-const PARTS = [['cầu thang vòng, trường 10-10', -7, -20, -0.1, -14.6, 0.1, 9], ['dưới nước, bể bơi trường 10-10', -27.3, -32.8, -4.5, -21.5, 3.2, 4.4], ['bể bơi trường 10-10', -29.4, -36, 0, -19.4, 4.4, 9], ['tầng trệt dưới bể bơi', -29.4, -36, 0, -18.6, -1, 4.4], ['phòng học cờ, trường 10-10', 2.1, -21.1, 7.3, -14.9, 3.5, 6.6], ['cầu thang trong nhà, trường 10-10', 0, -6.9, 7.4, 0, -1, 13], ['sảnh trường 10-10', 0, -13.3, 7.4, -6.9, -1, 3.5], ['hành lang tầng hai, trường 10-10', 0, -36.4, 7.4, 0, 3.5, 6.6], ['hành lang tầng ba, trường 10-10', 0, -36.4, 7.4, 0, 6.6, 13],
-  ['hội trường tầng dưới, trường 10-10', 7.4, -36.4, 25.5, 0, -1, 6.6], ['nhà thi đấu tầng trên, trường 10-10', 7.4, -36.4, 25.5, 0, 6.6, 14], ['hiên kính nhìn xuống sân bóng', 25.5, -36.4, 29, 0, 6.6, 14], ['thềm sân bóng trường 10-10', 25.5, -38, 31.4, 3.4, -1, 5], ['sân bóng trường 10-10', 31.4, -41.2, 63, 8.05, -1, 5], ['cổng trường 10-10', -7, 5, 5, 9, -1, 5]];
+const PARTS = [['cầu thang vòng, trường 10-10', -7, -20, -0.1, -14.6, 0.1, 9], ['dưới nước, bể bơi trường 10-10', -27.3, -32.8, -4.5, -21.5, 3.2, 4.4], ['bể bơi trường 10-10', -29.4, -36, 0, -19.4, 4.4, 9], ['tầng trệt dưới bể bơi', -29.4, -36, 0, -18.6, -1, 4.4], ['phòng học cờ, trường 10-10', 2.1, -12.2, 6.75, -6.7, 9.8, 13], ['cầu thang trong nhà, trường 10-10', 0, -6.7, 6.75, 0, -1, 13], ['sảnh trường 10-10', 0, -13.3, 6.75, -6.7, -1, 3.5], ['hành lang tầng hai, trường 10-10', 0, -36.4, 6.75, 0, 3.5, 6.6], ['hành lang tầng ba, trường 10-10', 0, -36.4, 6.75, 0, 6.6, 9.8], ['hành lang tầng trên cùng, trường 10-10', 0, -36.4, 6.75, 0, 9.8, 13],
+  ['hội trường tầng dưới, trường 10-10', 6.75, -36.4, 25.5, 0, -1, 6.6], ['nhà thi đấu tầng trên, trường 10-10', 6.75, -36.4, 25.5, 0, 6.6, 14], ['hiên kính nhìn xuống sân bóng', 25.5, -36.4, 29, 0, 6.6, 14], ['thềm sân bóng trường 10-10', 25.5, -38, 31.4, 3.4, -1, 5], ['sân bóng trường 10-10', 31.4, -41.2, 63, 8.05, -1, 5], ['cổng trường 10-10', -7, 5, 5, 9, -1, 5]];
 const nameAt = (x, z, y) => { const [u, v] = axes(x, z), f = (y ?? GROUND + 1.6) - GROUND - LIFT - 1.5, p = PARTS.find(([, a, b, c, d, lo, hi]) => u > a && v > b && u < c && v < d && f >= lo - 0.4 && f < hi - 0.1); return p ? p[0] : 'sân trường 10-10'; };
 
 /* the three tournaments of his papers that were held here, or most likely were: [the cloth's set, from, to] */
@@ -52,6 +52,6 @@ export default {
   /* the pool's water (engine/city/pool.js), on the school's axes: 22.6 m by 11, a metre deep at the far end and 1.35 at the blocks, as the red marks on its pillars say; reckoned from three pictures taken on its deck */
   pool: { set: 'tt-nha', mat: 'bebe', box: [-27.2, -32.65, -4.62, -21.65], level: 4.72, deep: [1, 1.35], tile: 1, lanes: { at: [-23.03, -25.75, -28.43, -31.15], end: 2 }, round: { eye: [-16, 5.6, -27.1], lo: [-27.47, 4.5, -32.9], hi: [-1.5, 8.4, -21.4] }, stir: 0.2, over: ['tranbe', 'xanhtran'], cast: { sang: 0.24, chieu: 0.28, toi: 0.10 } },
   gleam: true,      // (varnished boards, wet paint and glazed tiles return the room they lie in)
-  glow: [{ set: 'tt-nha' }, { set: 'tt-trong', near: [...place(4.7, -18), 60], cells: 12, upto: 40 }, { set: 'tt-dat', to: '2013-10' }, { set: 'tt-co', from: TURF }, { set: 'tt-nhab', from: LATE }, { set: 'tt-sau', from: '2009' },
+  glow: [{ set: 'tt-nha' }, { set: 'tt-trong', near: [...place(4.4, -9.5), 60], cells: 12, upto: 40 }, { set: 'tt-dat', to: '2013-10' }, { set: 'tt-co', from: TURF }, { set: 'tt-nhab', from: LATE }, { set: 'tt-sau', from: '2009' },
     ...PLAY.flatMap(([set, from, to]) => [{ set: 'tt-ban', from, to, near: [...place(16.4, -18), 52], cells: 9, upto: 34 }, { set, from, to, near: [...place(16.4, -18), 60] }])],
 };
