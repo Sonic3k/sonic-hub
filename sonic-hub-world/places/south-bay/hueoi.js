@@ -18,6 +18,7 @@ import { canvasTex, rng, roofTex, stoneTex } from '../../engine/tex.js';
 import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
 import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
+import { asphalt } from '../../engine/world/asphalt.js';
 import { Acc } from '../../engine/world/sitekit.js';
 import P from './hueoi.json';
 
@@ -115,7 +116,7 @@ function signAtlas(words) {
 export function buildHueOi({ scene, shared, ctx }) {
   const R = rng(19), solids = shared ? shared.solids : [];
   const off = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
-  const asph = off(X.asphalt('#414140', 9).clone(), -1);
+  const asph = asphalt({ tone: 0.95, offset: -1 });
   const paintM = off(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), -4);
   const concM = off(new THREE.MeshStandardMaterial({ map: concTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92 }), -2);
   const walkM = off(new THREE.MeshStandardMaterial({ map: concTex('#cfc9bd', 4, true), vertexColors: true, roughness: 0.92 }), -3);

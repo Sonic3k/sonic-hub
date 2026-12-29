@@ -22,6 +22,7 @@ import { canvasTex, rng } from '../../engine/tex.js';
 import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
 import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { plantMaterial, treeAt, palmAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
+import { asphalt } from '../../engine/world/asphalt.js';
 import { Acc, solidsAlong } from '../../engine/world/sitekit.js';
 import A from './amie.json';
 import SIDES from './data/frontage_walks.json';                                 // (run 6: the bake's projection of the rows file's `walks`, without the notes — frontage.py walks_projection)
@@ -197,7 +198,7 @@ export function buildAmie({ scene, shared }) {
   const R = rng(17), solids = (shared && shared.solids) || [];
   const stucco = new THREE.MeshStandardMaterial({ map: stuccoTex('#f2efe8', 6), vertexColors: true, roughness: 0.95 });
   const concM = new THREE.MeshStandardMaterial({ map: concTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const asph = X.asphalt('#3f3f3f', 9).clone(); asph.polygonOffset = true; asph.polygonOffsetFactor = -1; asph.polygonOffsetUnits = -1;
+  const asph = asphalt({ tone: 0.9, offset: -1 });
   const lawnM = X.lawn().clone(); lawnM.vertexColors = true; lawnM.polygonOffset = true; lawnM.polygonOffsetFactor = -1; lawnM.polygonOffsetUnits = -1;
   const roofM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 });
   const woodM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });

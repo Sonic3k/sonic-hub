@@ -10,6 +10,7 @@ import { M, canvasTex, plateTex, rng } from '../../engine/tex.js';
 import { X } from './mat.js';
 import { P, tree, shrub as shrubAt, car, beetle, lotLight, fence, glare } from './props.js';
 import { plantMaterial, hedgeBox } from '../../engine/plants.js';
+import { asphalt } from '../../engine/world/asphalt.js';
 import { WINGS, LOT, LOBBY, TOWER, KERB, G1, flat } from './plan.js';
 import { plate } from './hotel.js';
 
@@ -71,7 +72,7 @@ export function buildSite(scene, shared, ctx) {
   /* ── the hotel's lot ── */
   const hotel = part(scene, shared, b => {
     // asphalt over the whole block (the streets and the shops' lot draw their own on top)
-    b.box(X.asphalt('#3d3d3c', 3), -100, -0.04, -68.4, 52, 0.0, 132, { uv: [4, 4], uvw: true, cast: false });
+    b.box(asphalt({ tone: 0.62 }), -100, -0.04, -68.4, 52, 0.0, 132, { uv: [4, 4], uvw: true, cast: false });
     const n = WINGS.north, s = WINGS.south, mn = WINGS.main, L = LOT;
     const red = P.red(), walk = X.conc('#c6c2b8', 4, true), yellow = M.plain('#d9b030', 0.8), white = P.stripe();
     const shrub = (x, z, r = 0.6, c = '#46682c') => shrubAt(b, x, z, r, c);

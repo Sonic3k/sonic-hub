@@ -278,6 +278,9 @@ export function buildEdge({ scene, shared, ctx }) {
   /* ── his bowl, on its day (dishes.js: poke), and the dot that says what it was ── */
   const [bx, bz] = Q.tables[E.bowl.table], by = Y + TOP + 0.011, table0 = new THREE.Group(), meal = part(table0, shared, b => { b.push(bx, by, bz - 0.17, 180); poke(b); b.pop(); }, 'meal'), dotAt = { id: 'to-poke', pos: [bx, by + 0.075, bz - 0.17], r: 0.3, off: true }; meal.visible = false; table0.name = 'edge fine meal'; scene.add(table0); if (ctx) ctx.hot.push(dotAt);   // (in a group of its own: the world shows and hides a site's near parts by the outer one, the day and the hour by the inner)
 
+  /* (the grains of his rice, some 30 000 faces, are smaller than a pixel from a few steps off: drawn from close by only; the heap they lie on has their colour) */
+  const grains = []; meal.traverse(m => { if (m.isMesh && m.geometry.index && m.geometry.index.count > 24000) grains.push(m); });
+
   /* ── what the lamps and the lit glass leave on the paving after dark ── */
   const glowA = Acc(1), pool = (x, z, r, k) => glowA.quad([x - r, Y + 0.012, z + r], [x + r, Y + 0.012, z + r], [x + r, Y + 0.012, z - r], [x - r, Y + 0.012, z - r], k, [0, 0, 1, 0, 1, 1, 0, 1]), W1 = C('#ffcf94');
   for (const [x, z] of [...Q.columns.at, ...N.columns]) pool(x, z, 3.6, W1); for (const p of M.piers) pool(1045.4, p[1] + 2.1, 3.3, dk('#ffd9a0', 0.8)); for (const p of W.piers) pool((p[0] + p[1]) / 2 - 3.6, -497.4, 3.1, dk('#ffd9a0', 0.75)); pool(1045.2, -494.0, 3.0, dk('#ffd9a0', 0.6)); pool(1048.7, -498.0, 2.8, dk('#ffd9a0', 0.7)); pool(1060.6, -498.7, 3.0, dk('#ffd9a0', 0.6));
@@ -288,6 +291,7 @@ export function buildEdge({ scene, shared, ctx }) {
     bark.mesh(barkM, 'edge fine bark', false), fine.mesh(metalM, 'edge fine steel'), dull.mesh(plainM, 'edge fine plain'), green.mesh(greenM, 'edge ground green', false), cloth.mesh(clothM, 'edge fine cloth'), mesh.mesh(meshM, 'edge fine mesh', false), clear.mesh(clearM, 'edge fine clear', false), lamp.mesh(lampM, 'edge fine lamps', false), paint.mesh(paintM, 'edge fine paint', false), night];
   const pm = new THREE.Mesh(mergePlants(plants), plantMaterial()); pm.name = 'edge trees'; pm.castShadow = true; pm.receiveShadow = false; pm.matrixAutoUpdate = false; const lm = new THREE.Mesh(mergePlants(leaves), oliveMaterial()); lm.name = 'edge trees olives'; lm.castShadow = true; lm.receiveShadow = false; lm.matrixAutoUpdate = false; put.push(pm, lm); for (const m of put) scene.add(m);
   return {
+    animate(dt, t, cam) { const on = Math.hypot(cam.position.x - bx, cam.position.z - bz) < 7; for (const m of grains) m.visible = on; },
     setWhen(d) { meal.visible = String(d).slice(0, 10) === E.bowl.date; dotAt.off = !meal.visible; },
     card: id => (id === 'to-poke' ? { title: 'Tô poke', body: [['p', 'Cơm trắng, cá ngừ sống thái hạt lựu, thịt cua trộn, dưa chuột, hành phi, rong biển, đậu nành xanh, rưới sốt màu cam. Tô bầu dục bằng bột giấy, đặt trên bàn lưới sắt ngoài sân.'], ['p', 'Theo ảnh lúc 16:44 ngày 29/4/2021. Ngồi bàn nào là đoán.', 'dim']] } : null),
     setHour(id) { const n = id === 'toi'; lampM.emissiveIntensity = n ? 2.2 : id === 'chieu' ? 0.5 : 0.12; glassM.emissiveIntensity = n ? 0.8 : 0; signM.emissiveIntensity = n ? 0.8 : 0; pools.visible = n; },

@@ -286,6 +286,7 @@ load, and what a frame may cost is checked.
       python3 lines.py ../world                             # the painted lines beside his drives run on from way to way, and swing no more
       <venv>/bin/python rails.py ../world                   # the freight railways: tracks, banks, bridges over streets, level crossings
       python3 onface.py ../world                            # signs, windows and awnings set on the faces they stand on
+      python3 tones.py ../world                             # how light each piece of paving is (after all that lays or takes away paving: it goes by the lists' order)
       <venv>/bin/python walkzone.py osm/*.osm               # last the walk zone, read off those tiles (their fingerprint is in it)
 
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
@@ -382,6 +383,10 @@ load, and what a frame may cost is checked.
 - **Walls reach their roof** (`tilework.js`): a building of one storey whose wall is higher than that storey has the rest of it plain up to the eaves; it ended at the storey, and 1,454 roofs hung over a gap of up to 1.6 m.
 - **What stands in a cut stands on its ground** (`roadside.py` `by_decks`): no tree is planted on a sunk roadway or on the slope beside it, where one planted at the world's height hung in the air. A ramp the measured heights put a hand under the
   ground, and up again within the same way, lies on it (`world.py`): else the ground was opened over it, with walls in the street.
+- **How light the paving is** (`data/tones.py` → `data/tones_seen.json.gz`, a tile's `tn`): every strip of a street, crossing, car park and service way is as light as the aerial picture has it, over the asphalt's own tone (`engine/world/asphalt.js`
+  `TONE`). The tone is set so that a street stands to the concrete beside it on the screen as it does in his pictures and from the air, about a half (it had been a sixteenth). The same file draws the stones, the cracks and the patches by the world's
+  metres, and what the traffic leaves on a lane (`worn`, along the lanes the other cars drive). After dark a street lamp is a bright point as far as the squares go and throws its light on the ground under it (`tiles.js` `refreshLit`: two draw
+  calls for all the squares together).
 - **Between two roadways** (`cover.py`) a strip under 6.5 m wide, away from any house, is planted earth: what the aerial picture shows dark there is the shade of its shrubs, not asphalt.
 - **Hedges and ivy walls are leaves** (`tilework.js` `leafy`, the mesh `green`, in the plants' own material): one body a run long under sprays. A shrub (`plants.js` `shrub`) is a mound with a body inside; `canopy.py` moves it, or makes it smaller, until it stands
   clear of the walks and the garden walls.

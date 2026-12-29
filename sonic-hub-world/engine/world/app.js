@@ -429,7 +429,7 @@ async function start(world) {
   }
 
   /** his headlamps: after dark, while he is at the wheel — a car he has left stands with its lights out (a world without a route has no car of his) */
-  function lamps() { const v = night && routes.size && walker.mode !== 'foot' ? 260 : 0; if (beams.intensity !== v) beams.intensity = v; }
+  function lamps() { const v = night && routes.size && walker.mode !== 'foot' ? 80 : 0; if (beams.intensity !== v) beams.intensity = v; }
   /** puts the eye where the car is (and the car where its route says) */
   function pose(dt) {
     lamps();

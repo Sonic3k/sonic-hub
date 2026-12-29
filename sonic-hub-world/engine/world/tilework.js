@@ -25,19 +25,19 @@ export function makeBuilder() {
   const Y_GUTTER = Y.gutter, CONC_GUTTER = [0.8, 0.8, 0.8];
   const GUT = 0.5, LAP = 0.08;                                                         // the concrete gutter in front of a kerb; how far it runs in under the walk
   /* flat ground, by kind (no texture) */
-  const BASE = [hex('#716f69'), hex('#7d8261')];                                       // paved lots · yards
-  const USE = [hex('#6c6a65'), hex('#7b8160')];
-  const CONCD = hex('#c9c6bd'), AREA = [hex('#47474a'), hex('#5f7f45'), hex('#a09d94'), hex('#8a7a62'), hex('#4f7f9a'), hex('#c9a48c'), hex('#9a5240'), hex('#c4c1b8'), hex('#c49a84'), hex('#e2e0da'), hex('#a09562')];   // (the years' layers: 10 dry grass) (run 9: 7 pale gravel, 8 salmon paving, 9 white rock)   // (run 9: 6 red brick pavers)   // parking · green · concrete · bare · water · (run 8b) tan-pink brick pavers
-  /* the paved ribbons wear the hotel place's asphalt (#363636): street as it is, a service way and a runway lighter */
-  const RIB = [[1, 1, 1], [1.34, 1.34, 1.32], [3.4, 3.4, 3.3], [3.1, 2.25, 1.85]];   // (run 8: 3 a drive in tan-pink brick pavers — a drives row's `surface`)
+  const BASE = [[0.98, 0.97, 0.95], hex('#7d8261')];                                    // paved lots (shares of the asphalt's own tone: they are drawn with it) · yards
+  const USE = [[0.93, 0.92, 0.9], hex('#7b8160')];
+  const CONCD = hex('#c9c6bd'), AREA = [[0.92, 0.92, 0.93], hex('#5f7f45'), hex('#a09d94'), hex('#8a7a62'), hex('#4f7f9a'), hex('#c9a48c'), hex('#9a5240'), hex('#c4c1b8'), hex('#c49a84'), hex('#e2e0da'), hex('#a09562')];   // (the years' layers: 10 dry grass) (run 9: 7 pale gravel, 8 salmon paving, 9 white rock)   // (run 9: 6 red brick pavers)   // parking · green · concrete · bare · water · (run 8b) tan-pink brick pavers
+  /* what is paved wears the streets' asphalt (engine/world/asphalt.js), these its shares of its tone: a street, a service way, a runway */
+  const RIB = [[1, 1, 1], [0.96, 0.96, 0.96], [1.15, 1.15, 1.13], [1, 1, 1]];   // (run 8: 3 a drive in tan-pink brick pavers — a drives row's `surface`)
   /* painted lines: 0 yellow · 1 white · 2 white, broken 12 ft in 48 (fast roads) · 3 a crosswalk's bars · 4 yellow, broken likewise
      · 5 white, broken 7 ft in 24 (city streets) · 6 yellow, broken likewise */
   const MARK = [hex('#d9b030'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#e8e6dd'), hex('#d9b030'), hex('#e8e6dd'), hex('#d9b030'), hex('#d9b030')];   // (7: a crosswalk's bars in yellow, by a school)
   const DASH = { 2: [3.66, 10.97], 3: [0.6, 0.6], 7: [0.6, 0.6], 4: [3.66, 10.97], 5: [2.13, 5.18], 6: [2.13, 5.18] };
   const PAINT = { white: hex('#e8e6dd'), pad: hex('#d8b23a'), yellow: hex('#d9a92b') };
   const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.62, 0.62, 0.63], pier: [0.55, 0.55, 0.56], fwy: [0.74, 0.74, 0.73], asph: [0.36, 0.36, 0.37], median: [0.84, 0.84, 0.82], earth: [0.42, 0.5, 0.3], metal: [0.78, 0.79, 0.8], rail: [0.86, 0.86, 0.84], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.45, 0.66 * 0.45, 0.65 * 0.45] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
-  const FWYASPH = [[2.6, 2.6, 2.55], [2.2, 2.2, 2.16]];                              // (a freeway's asphalt and a ramp's, over the streets' dark texture: old and pale — in the aerial picture and in Street View it is some 0.62 to 0.79 as light as the concrete beside it, never black)
-  const ROADDUST = [[4.9, 3.75, 2.65], [3.1, 2.65, 2.15]].map(c => Object.assign(c, { road: true })), CONCDUST = [[0.35, 0.28, 0.22], [0.55, 0.49, 0.43]];   // (earth and dry leaves on a ramp's shoulder, by its barrier and nearer its lane: on asphalt — over the road's dark texture — and on concrete)
+  const FWYASPH = [[0.82, 0.82, 0.83], [0.72, 0.72, 0.73]];                           // (a freeway's asphalt and a ramp's: in the aerial picture and in Street View some 0.62 to 0.79 as light as the concrete beside it)
+  const ROADDUST = [[1.18, 0.96, 0.72], [0.92, 0.82, 0.7]].map(c => Object.assign(c, { road: true })), CONCDUST = [[0.35, 0.28, 0.22], [0.55, 0.49, 0.43]];   // (earth and dry leaves on a ramp's shoulder, by its barrier and nearer its lane: on asphalt — a share of its tone — and on concrete)
   const CUSHLID = [0.2, 0.2, 0.2];
   const CUSH = [1.15, 0.92, 0.32];                                                  // (a crash cushion's barrels: yellow, the concrete's texture multiplied — world.py rails_on_outer_edges)
   const LAWN = hex('#5f7f45');
@@ -239,7 +239,7 @@ export function makeBuilder() {
   /** One tile → { tile: buffers and lists, transfer: their ArrayBuffers }. */
   function build(t, zone = false) {
     const t0 = now(), ox = t.i * T, oz = t.j * T;
-    const flat = Acc(false), road = Acc(true), marks = Acc(false), conc = Acc(true), walls = Acc(true), wires = Acc(false), wireWay = [], roofs = flat, metal = flat, shops = Acc(false), green = Acc(true);   // (green, w28: the leaves of hedges and ivy walls, in the plants' own material) roofs, poles and the flat ground share one mesh; shops: what of a shop's front is lit after dark (tiles.js: drawn at night alone, over what is there)
+    const flat = Acc(false), road = Acc(true), marks = Acc(false), conc = Acc(true), walls = Acc(true), wires = Acc(false), wireWay = [], roofs = flat, metal = flat, shops = Acc(false), green = Acc(true), worn = Acc(true);   // (green, w28: the leaves of hedges and ivy walls, in the plants' own material) roofs, poles and the flat ground share one mesh; shops: what of a shop's front is lit after dark (tiles.js: drawn at night alone, over what is there)
     /* (w28) a SHRUB on a freeway's bank: a dark heart of leaves (the plants' sheet: its solid picture, the 6th square, once to each of its sides) with sprays standing all over it (the 2nd). x, y, z its foot, r how wide, h how high, C its colour */
     const shrub = (x, y0, z, r, h, C, seed, body = 1) => {   // (body: how much of its height the closed body takes; the sprays stand as high as ever)
       let q_ = (seed * 7919 + 17) >>> 0; const R = () => ((q_ = (Math.imul(q_, 1664525) + 1013904223) >>> 0) / 4294967296), N = 6, a0 = R() * 6.2832, uv = (k, u, v) => { const m = 3 / 512; return [((k % 4) + m + u * (1 - 2 * m)) / 4, (((k / 4) | 0) + m + (1 - v) * (1 - 2 * m)) / 2]; }, k0 = 0.85 + 0.3 * R(), ROUND = [0, 0.94, 0.1, 1, 0.06, 0.9, 0];
@@ -251,16 +251,18 @@ export function makeBuilder() {
         const K = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [[0, 1, 2].map(q => c[q] + (ex[q] * u + ey[q] * v) * w), n.map(v_ => v_ / nl), uv(1, (u * fl + 1) / 2, (v + 1) / 2), up * 0.8 + 0.12 * v + 0.12]); for (const q of [0, 1, 2, 0, 2, 3]) put(K[q]); }
     };
     SOLID = []; ON = zone; KIND = 0; const gates = [], cuts = [];                       // (zone: a walk zone touches this tile — only then are solids noted. gates [x0, z0, x1, z1, kind of fence], cuts [x, z, metres, kind])
-    const trees = [], palms = [], lamps = [], stops = [], heads = [], cars = [], blades = [], tlamps = [];
+    const trees = [], palms = [], lamps = [], pools = [], stops = [], heads = [], cars = [], blades = [], tlamps = [];
 
     /* the ground: what lies under everything, land use, lots and greens */
-    if (!t.n && t.h) for (const g of t.h) flat.up(Y.base, BASE[t.g ? 1 : 0], g.map(v => v / 10), ox, oz, 1);   // (h: the tile's square with the open cuts taken out of it — world.py ground_with_cuts —, as triangles in decimetres)
-    else if (!t.n) flat.up(Y.base, BASE[t.g ? 1 : 0], [0, 0, T, 0, T, T, 0, T], ox, oz, 1);          // (n: nothing under — a place that lays its own ground and takes only the streets)
-    for (const u of t.u || []) poly(flat, Y.use, USE[u[0]], u, 1, ox, oz, 1);
-    for (const a of t.a || []) poly(flat, a[0] & 16 ? -0.012 : a[0] & 32 ? Y.area + 0.022 : Y.area + (a[0] === 1 ? 0.01 : 0), AREA[a[0] & 15], a, 1, ox, oz, 1);   // (+ 32: a car park's ground laid over the yards and the greens round it, world.py lot_ground) (B2: + 16, a lot's front on the ground the hotel place lays under itself: over that place's asphalt, −0.018, under its drives)
+    if (!t.n && t.h) for (const g of t.h) (t.g ? flat : road).up(Y.base, BASE[t.g ? 1 : 0], g.map(v => v / 10), ox, oz, t.g ? 1 : 4);   // (h: the tile's square with the open cuts taken out of it — world.py ground_with_cuts —, as triangles in decimetres)
+    else if (!t.n) (t.g ? flat : road).up(Y.base, BASE[t.g ? 1 : 0], [0, 0, T, 0, T, T, 0, T], ox, oz, t.g ? 1 : 4);          // (n: nothing under — a place that lays its own ground and takes only the streets)
+    for (const u of t.u || []) poly(u[0] ? flat : road, Y.use, USE[u[0]], u, 1, ox, oz, u[0] ? 1 : 4);
+    /* how light a piece of paving is, where the aerial picture told (data/tones.py: `tn`, by the lists' own order, hundredths of the asphalt's tone) */
+    const toned = (k, i, c) => { const v = t.tn && t.tn[k] && t.tn[k][i]; return v ? [v / 100, v / 100, v / 100] : c; };
+    (t.a || []).forEach((a, i) => poly(a[0] & 15 ? flat : road, a[0] & 16 ? -0.012 : a[0] & 32 ? Y.area + 0.022 : Y.area + (a[0] === 1 ? 0.01 : 0), a[0] & 15 ? AREA[a[0] & 15] : toned('a', i, AREA[0]), a, 1, ox, oz, a[0] & 15 ? 1 : 4));   // (+ 32: a car park's ground laid over the yards and the greens round it, world.py lot_ground) (B2: + 16, a lot's front on the ground the hotel place lays under itself: over that place's asphalt, −0.018, under its drives)
 
     /* paved ribbons: service ways, runways */
-    for (const r of t.r || []) {
+    for (const [ri, r] of (t.r || []).entries()) {
       let p = line(r, 2); const hw = r[0] / 10;
       { let m = 1; for (let i = 1; i < p.length / 2; i++) if (Math.hypot(p[2 * i] - p[2 * m - 2], p[2 * i + 1] - p[2 * m - 1]) > 0.05) { p[2 * m] = p[2 * i]; p[2 * m + 1] = p[2 * i + 1]; m++; } p = p.subarray(0, 2 * m); }      // (no point twice)
       if (p.length < 4) continue;
@@ -270,7 +272,7 @@ export function makeBuilder() {
         for (let i = 0; i + 1 < p.length / 2; i++) if ((E[2 * i + 2] - E[2 * i]) * (p[2 * i + 2] - p[2 * i]) + (E[2 * i + 3] - E[2 * i + 1]) * (p[2 * i + 3] - p[2 * i + 1]) < -1e-9) { const x = (E[2 * i] + E[2 * i + 2]) / 2, z = (E[2 * i + 1] + E[2 * i + 3]) / 2; E[2 * i] = E[2 * i + 2] = x; E[2 * i + 1] = E[2 * i + 3] = z; moved = true; }
       }
       if (r[1] >= 3 && r[1] <= 5) ribbon(flat, L, R, Y.service, r[1] === 5 ? CONCD : AREA[r[1] === 3 ? 5 : 6], ox, oz, 4);   // (run 9: 5 a concrete drive, light)   // (run 9: 4 red brick pavers)             // (run 8b) a drive in tan-pink brick pavers, about as light as the walk: its own colour, not the asphalt's
-      else ribbon(road, L, R, r[1] === 0 ? Y.street : Y.service, RIB[r[1]], ox, oz, 4);
+      else ribbon(road, L, R, r[1] === 0 ? Y.street : Y.service, toned('r', ri, RIB[r[1]]), ox, oz, 4);
     }
     /* the streets (a place's data/streets.py). Strips: [kind, then for each point four numbers in centimetres] — the left
        edge's point (the first as it is, the others as the step from the one before) and the step from it across to the
@@ -288,7 +290,7 @@ export function makeBuilder() {
       }
       return LAWN;
     };
-    for (const k of t.k || []) {
+    for (const [ki, k] of (t.k || []).entries()) {
       const kind = k[0], n = (k.length - 1) >> 2, A = new Float32Array(2 * n), B = new Float32Array(2 * n);
       for (let i = 0, x = 0, z = 0; i < n; i++) { x += k[1 + 4 * i]; z += k[2 + 4 * i]; A[2 * i] = x / 100; A[2 * i + 1] = z / 100; B[2 * i] = (x + k[3 + 4 * i]) / 100; B[2 * i + 1] = (z + k[4 + 4 * i]) / 100; }
       /** the edge that lies `o` metres from A towards B (o < 0: beyond A, in the road) */
@@ -297,7 +299,7 @@ export function makeBuilder() {
       const caps = y1 => { conc.wall(A[0], A[1], B[0], B[1], Y.kerbFoot, y1, CONC.walk, 0, 1, 0, 0.1); conc.wall(B[2 * n - 2], B[2 * n - 1], A[2 * n - 2], A[2 * n - 1], Y.kerbFoot, y1, CONC.walk, 0, 1, 0, 0.1); };
       /** an edge made from A must run on as A does: where it would fold back, its points are brought together */
       const along = E => { for (let pass = 0, moved = true; moved && pass < 6; pass++) { moved = false; for (let i = 0; i + 1 < n; i++) if ((E[2 * i + 2] - E[2 * i]) * (A[2 * i + 2] - A[2 * i]) + (E[2 * i + 3] - E[2 * i + 1]) * (A[2 * i + 3] - A[2 * i + 1]) < -1e-9) { const x = (E[2 * i] + E[2 * i + 2]) / 2, z = (E[2 * i + 1] + E[2 * i + 3]) / 2; E[2 * i] = E[2 * i + 2] = x; E[2 * i + 1] = E[2 * i + 3] = z; moved = true; } } return E; };
-      if (kind === 0 || kind === 1) ribbon(road, A, B, kind ? Y.box : Y.street, RIB[0], ox, oz, 4);
+      if (kind === 0 || kind === 1) ribbon(road, A, B, kind ? Y.box : Y.street, toned('k', ki, RIB[0]), ox, oz, 4);
       else if (kind === 3 || kind === 5) {
         const G0 = along(edge(-GUT)), G1 = along(edge(LAP));                                                      // (the gutter: a little way in under the walk — no crack at the kerb's foot)
         if (kind === 3) { scored(conc, A, B, Y.walk, CONC.walk, G0, G1); face(A, Y.walk, true); face(B, Y.walk, false); caps(Y.walk); }
@@ -356,7 +358,7 @@ export function makeBuilder() {
       conc.wall(bx - nx * 0.05, bz - nz * 0.05, ax - nx * 0.05, az - nz * 0.05, Y.gutter + 0.002, Y.walk + 0.004, KERB_RED_C, 0, 1, 0, 0.1);
     }
     /* outlines: the paving where roads meet */
-    for (const o of t.o || []) poly(road, o[0] === 1 ? Y.box : Y.street, RIB[0], o, 1, ox, oz, 4);
+    (t.o || []).forEach((o, i) => poly(road, o[0] === 1 ? Y.box : Y.street, toned('o', i, RIB[0]), o, 1, ox, oz, 4));
     /* the round corners of the walks: [how many points the kerb has, then the outline in centimetres — its first point,
        and the step to each next one]: the kerb from where one street's kerb ends, round the arc, to where the next
        one's begins; then the walk's back edge from that street's back to the first one's. The walk fills the outline;
@@ -1750,21 +1752,21 @@ export function makeBuilder() {
         const banner = (o, w, y0, y1) => { if (cloth) for (const e of [0.012, -0.012]) { const bx = x - uz * e, bz = z + ux * e, q = e > 0 ? [o, o + w] : [o + w, o]; flatW(bx + ux * q[0], bz + uz * q[0], bx + ux * q[1], bz + uz * q[1], y0, y1, CLOTH[cloth - 1]); } };
         if (kd === 2) {
           metal.box(x, z, a, 0.19, 0.19, 0, 0.62, METAL.globe); metal.box(x, z, a, 0.13, 0.13, 0.62, 0.9, METAL.globe); metal.box(x, z, a, 0.075, 0.075, 0.9, 4.95, METAL.globe); metal.box(x, z, a, 0.56, 0.05, 4.82, 4.95, METAL.globe); metal.box(x, z, a, 0.11, 0.11, 4.6, 4.82, METAL.globe);
-          for (const e of [0.48, -0.48]) { const gx = x + ux * e, gz = z + uz * e; metal.box(gx, gz, a, 0.09, 0.09, 4.95, 5.08, METAL.globe); for (const [r_, y0, y1] of [[0.15, 5.08, 5.2], [0.2, 5.2, 5.5], [0.14, 5.5, 5.64], [0.05, 5.64, 5.78]]) { metal.box(gx, gz, a, r_, r_ * 0.62, y0, y1, METAL.glass); metal.box(gx, gz, a + Math.PI / 2, r_, r_ * 0.62, y0, y1, METAL.glass); } lamps.push(gx, 5.35, gz); }
+          for (const e of [0.48, -0.48]) { const gx = x + ux * e, gz = z + uz * e; metal.box(gx, gz, a, 0.09, 0.09, 4.95, 5.08, METAL.globe); for (const [r_, y0, y1] of [[0.15, 5.08, 5.2], [0.2, 5.2, 5.5], [0.14, 5.5, 5.64], [0.05, 5.64, 5.78]]) { metal.box(gx, gz, a, r_, r_ * 0.62, y0, y1, METAL.glass); metal.box(gx, gz, a + Math.PI / 2, r_, r_ * 0.62, y0, y1, METAL.glass); } lamps.push(gx, 5.35, gz); } pools.push(x, 0, z, 9, 0.6);
           banner(0.1, 0.5, 3.0, 4.2);
         } else {
           const H = kd === 1 ? 10.4 : 9.0;
           if (kd === 3) {                                                              // (w31, on the strip between a main street and the one beside it: a stout pole, a long arm over the main street and lower down a short one the other way)
             metal.box(x, z, a, 0.13, 0.13, 0, 4.4, METAL.light); metal.box(x, z, a, 0.1, 0.1, 4.4, 8.7, METAL.light); metal.box(x, z, a, 0.24, 0.24, 0, 0.12, METAL.light);
-            for (const [sg, y, l] of [[1, 8.9, 1.05], [-1, 7.4, 0.8]]) { const vx = ux * sg, vz = uz * sg; metal.box(x + vx * (l + 0.05), z + vz * (l + 0.05), a, l, 0.05, y - 0.2, y - 0.1, METAL.light); metal.box(x + vx * (2 * l + 0.3), z + vz * (2 * l + 0.3), a, 0.36, 0.16, y - 0.18, y, METAL.light); lamps.push(x + vx * (2 * l + 0.3), y - 0.2, z + vz * (2 * l + 0.3)); }
+            for (const [sg, y, l] of [[1, 8.9, 1.05], [-1, 7.4, 0.8]]) { const vx = ux * sg, vz = uz * sg; metal.box(x + vx * (l + 0.05), z + vz * (l + 0.05), a, l, 0.05, y - 0.2, y - 0.1, METAL.light); metal.box(x + vx * (2 * l + 0.3), z + vz * (2 * l + 0.3), a, 0.36, 0.16, y - 0.18, y, METAL.light); lamps.push(x + vx * (2 * l + 0.3), y - 0.2, z + vz * (2 * l + 0.3)); pools.push(x + vx * (2 * l + 1.3), 0, z + vz * (2 * l + 1.3), sg > 0 ? 17 : 12, sg > 0 ? 1 : 0.7); }
           } else metal.box(x, z, a, 0.08, 0.08, 0, H, METAL.light);
-          for (const sg of kd === 3 ? [] : kd ? [1, -1] : [1]) { const vx = ux * sg, vz = uz * sg; metal.box(x + vx * 1.25, z + vz * 1.25, a, 1.25, 0.05, H - 0.14, H - 0.04, METAL.light); metal.box(x + vx * 2.45, z + vz * 2.45, a, 0.38, 0.17, H - 0.18, H - 0.02, METAL.light); lamps.push(x + vx * 2.45, H - 0.2, z + vz * 2.45); }
+          for (const sg of kd === 3 ? [] : kd ? [1, -1] : [1]) { const vx = ux * sg, vz = uz * sg; metal.box(x + vx * 1.25, z + vz * 1.25, a, 1.25, 0.05, H - 0.14, H - 0.04, METAL.light); metal.box(x + vx * 2.45, z + vz * 2.45, a, 0.38, 0.17, H - 0.18, H - 0.02, METAL.light); lamps.push(x + vx * 2.45, H - 0.2, z + vz * 2.45); pools.push(x + vx * 3.6, 0, z + vz * 3.6, 1.8 * H, 1); }
           banner(0.12, 0.62, 5.0, 6.7);
         }
       } else if (p[0] === 3) {                                                        // a street light on a wooden utility pole (the pole is frontage's): its arm and lamp only, some 8 m up
         const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a);
         metal.box(x + ux * 1.2, z + uz * 1.2, a, 1.05, 0.05, 7.86, 7.96, METAL.light); metal.box(x + ux * 2.25, z + uz * 2.25, a, 0.38, 0.17, 7.82, 7.98, METAL.light);
-        lamps.push(x + ux * 2.25, 7.8, z + uz * 2.25);
+        lamps.push(x + ux * 2.25, 7.8, z + uz * 2.25); pools.push(x + ux * 3.2, 0, z + uz * 3.2, 14, 0.9);
       } else if (p[0] === 5) cars.push(x, z, p[3] * Math.PI / 180, p[4]);
       else if (p[0] === 4) { const a = p[3] * Math.PI / 180; metal.box(x, z, a, 0.03, 0.03, 0, 2.15, METAL.post); stops.push(x + Math.cos(a) * 0.04, 2.25, z + Math.sin(a) * 0.04, a); }
     }
@@ -1797,7 +1799,7 @@ export function makeBuilder() {
         for (const [s0, k0, s1, k1, ns, nk] of [[-1, 1, 1, 1, 0, 1], [1, 1, 1, -1, 1, 0], [1, -1, -1, -1, 0, -1], [-1, -1, -1, 1, -1, 0]]) { const q = [at(o0, h0, s0, k0), at(o1, h1, s0, k0), at(o1, h1, s1, k1), at(o0, h0, s1, k1)], N = [ux * nu * nk - uz * ns, nh * nk, uz * nu * nk + ux * ns];
           const e = [q[1][0] - q[0][0], q[1][1] - q[0][1], q[1][2] - q[0][2]], f = [q[3][0] - q[0][0], q[3][1] - q[0][1], q[3][2] - q[0][2]], out = (e[1] * f[2] - e[2] * f[1]) * N[0] + (e[2] * f[0] - e[0] * f[2]) * N[1] + (e[0] * f[1] - e[1] * f[0]) * N[2] > 0;
           for (const j of out ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) metal.v(q[j][0], q[j][1], q[j][2], N[0], N[1], N[2], METAL.light); } }
-      metal.box(x + ux * 4.3, z + uz * 4.3, a, 0.38, 0.15, y + 10.68, y + 10.84, METAL.light); lamps.push(x + ux * 4.35, y + 10.66, z + uz * 4.35);
+      metal.box(x + ux * 4.3, z + uz * 4.3, a, 0.38, 0.15, y + 10.68, y + 10.84, METAL.light); lamps.push(x + ux * 4.35, y + 10.66, z + uz * 4.35); pools.push(x + ux * 5.4, y, z + uz * 5.4, 20, 1);
     }
     /* signals: a pole beyond the crossing on the right, its arm back over the lanes, three heads */
     for (const s of t.s || []) {
@@ -1813,12 +1815,28 @@ export function makeBuilder() {
     }
 
     KIND = 0;
-    const out = { i: t.i, j: t.j, buildings: nb, solid: new Float32Array(SOLID), gates: new Float32Array(gates), cuts: new Float32Array(cuts), plain: flat.done(), road: road.done(), marks: marks.done(), conc: conc.done(), walls: walls.done(), shops: shops.done(), green: green.done(), wires: Object.assign(wires.done(), { way: new Float32Array(wireWay) }),
-      trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), blades: new Float32Array(blades), sn: t.sn || [], tlamps: new Float32Array(tlamps), fs: t.fs || [], tx: t.tx, tr: t.tr || null };   // (tr: the lanes, for the other cars — traffic.js) (fs: the freeway's signs — tiles.js draws them, data/paint.py)
-    out.tris = (out.plain.n + out.road.n + out.marks.n + out.conc.n + out.walls.n + out.wires.n + out.shops.n + out.green.n) / 3;
+    /* what the traffic leaves on a lane: its middle darker by the oil, most where cars wait at a light or a stop sign. In the aerial picture an arterial's lane is 5 % darker in its middle than at its lines (half a metre and
+       more to the point, so really somewhat more), over the last 50 m to a limit line half as much again; a collector's half of that, a freeway's concrete less; on a home street nothing shows. The lanes are those the other
+       cars drive (data/traffic.py `tr`). A strip of `worn`: red its share, green where across it is (0 to 1), its uv the world's metres / 4 */
+    for (const r of t.tr || []) {
+      const share = [0, 0.09, 0.17, 0.12, 0.10][r[1]]; if (!share) continue;
+      let k = 10 + 2 * r[9]; const up = r[k++], n = (r.length - k) / (up ? 3 : 2), P = []; let x = 0, y = 0, z = 0, l = 0;
+      for (let q = 0; q < n; q++) { x += r[k++] / 100; z += r[k++] / 100; if (q) l += Math.hypot(x - P[q - 1][0], z - P[q - 1][2]); P.push([x, 0, z, l]); } if (up) for (let q = 0; q < n; q++) { y += r[k++] / 100; P[q][1] = y; }
+      if (l < 6) continue; const wait = r[6] === 1 || r[6] === 2, at = [], over = [0, 4, ...(wait ? [l - 45, l - 22, l - 7] : []), l - 1.5, l].filter(v => v >= 0 && v <= l), S = [...new Set([...P.map(q => q[3]), ...over])].sort((a, b) => a - b);
+      for (let q = 0, i = 0; q < S.length; q++) { const v = S[q]; if (q && v - at[at.length - 1][3] < 0.4 && v < l) continue; while (i + 2 < P.length && P[i + 1][3] <= v) i++; const a = P[i], b = P[i + 1], f = (v - a[3]) / ((b[3] - a[3]) || 1), dx = b[0] - a[0], dz = b[2] - a[2], d = Math.hypot(dx, dz) || 1; at.push([a[0] + dx * f, a[1] + (b[1] - a[1]) * f, a[2] + dz * f, v, -dz / d, dx / d, share * (r[5] ? Math.min(1, 0.25 + v / 5) : 1) * (wait ? 1 + 0.75 * Math.max(0, Math.min(1, (v - l + 45) / 38)) : 1) * (r[5] && v > l - 0.1 ? 0 : 1)]); }
+      /* (a point that lies on the line between its neighbours, as deep and as dark, says nothing: left out) */
+      const lies = (A, B, C) => { const f = (B[3] - A[3]) / ((C[3] - A[3]) || 1), g = i => Math.abs(A[i] + (C[i] - A[i]) * f - B[i]); return Math.hypot(g(0), g(2)) < 0.02 && g(1) < 0.004 && g(6) < 0.004; };
+      for (let q = 1, from = [at[0]]; q + 1 < at.length;) { if (from.concat([at[q]]).slice(1).every(B => lies(from[0], B, at[q + 1]))) from.push(...at.splice(q, 1)); else from = [at[q++]]; }
+      const H = 1.5, put = (q, e) => { const X = q[0] + q[4] * H * e, Z = q[2] + q[5] * H * e; worn.v(X, q[1] + 0.012, Z, 0, 1, 0, [q[6], e > 0 ? 1 : 0, 0], (X + ox) / 4, (Z + oz) / 4); };
+      for (let q = 0; q + 1 < at.length; q++) { const A = at[q], B = at[q + 1]; put(A, -1); put(A, 1); put(B, -1); put(A, 1); put(B, 1); put(B, -1); }
+    }
+
+    const out = { i: t.i, j: t.j, buildings: nb, solid: new Float32Array(SOLID), gates: new Float32Array(gates), cuts: new Float32Array(cuts), plain: flat.done(), road: road.done(), marks: marks.done(), conc: conc.done(), walls: walls.done(), shops: shops.done(), green: green.done(), worn: worn.done(), wires: Object.assign(wires.done(), { way: new Float32Array(wireWay) }),
+      trees: new Float32Array(trees), palms: new Float32Array(palms), lamps: new Float32Array(lamps), pools: new Float32Array(pools), stops: new Float32Array(stops), heads: new Float32Array(heads), cars: new Float32Array(cars), blades: new Float32Array(blades), sn: t.sn || [], tlamps: new Float32Array(tlamps), fs: t.fs || [], tx: t.tx, tr: t.tr || null };   // (tr: the lanes, for the other cars — traffic.js) (fs: the freeway's signs — tiles.js draws them, data/paint.py)
+    out.tris = (out.plain.n + out.road.n + out.marks.n + out.conc.n + out.walls.n + out.wires.n + out.shops.n + out.green.n + out.worn.n) / 3;
     out.ms = now() - t0;
-    const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.blades.buffer, out.tlamps.buffer, out.solid.buffer, out.gates.buffer, out.cuts.buffer];
-    for (const k of ['plain', 'road', 'marks', 'conc', 'walls', 'wires', 'shops', 'green']) for (const a of ['pos', 'nor', 'col', 'uv', 'way']) if (out[k][a]) transfer.push(out[k][a].buffer);
+    const transfer = [out.trees.buffer, out.palms.buffer, out.lamps.buffer, out.pools.buffer, out.stops.buffer, out.heads.buffer, out.cars.buffer, out.blades.buffer, out.tlamps.buffer, out.solid.buffer, out.gates.buffer, out.cuts.buffer];
+    for (const k of ['plain', 'road', 'marks', 'conc', 'walls', 'wires', 'shops', 'green', 'worn']) for (const a of ['pos', 'nor', 'col', 'uv', 'way']) if (out[k][a]) transfer.push(out[k][a].buffer);
     return { tile: out, transfer };
   }
   return { build, T };
