@@ -233,6 +233,11 @@ def wl(k, w, h):
     for a, b in ((.41, 1.69), (1.71, 2.99)):
         flat(k, a, .06, b, 1.16, z, c, lm=8); k.box(a + .06, .16, z, b - .06, 1.06, z + .012, 'mt#41594f', lm=0, skip='z'); upright(k, np.linspace(a + .02, b - .02, 11), 1.16, 2.06, z, .009, b_); level(k, a, b, [.08, 1.16, 1.30, 1.98], z + .004, .020, b_); upright(k, [a + .02, b - .02], .06, 2.1, z + .004, .024, b_)
     k.box(1.62, .95, z + .01, 1.78, 1.12, z + .05, 'mt#2a2c2c', lm=0, skip='z'); k.quad((.4, .004, .06), (3., .004, .06), (3., .004, -.34), (.4, .004, -.34), 'pave#b8b0a4', lm=6)
+@mod('w_bars', 'wall', w=3.4, gate=1, open=1)
+def wl(k, w, h):
+    """two thin leaves of iron hung in a gap of the wall itself, no pillars of their own: sheet to the knee, bars above, all of it gone to rust (the forsaken embassy's on Kim Mã, 11/10/2014)"""
+    z = -.12; k.quad((0, .004, .06), (w, .004, .06), (w, .004, -.34), (0, .004, -.34), 'pave#b0a894', lm=6)
+    for a, b in ((.04, w / 2 - .01), (w / 2 + .01, w - .04)): flat(k, a, .06, b, .72, z, 'sht#7c5a41', lm=8); upright(k, np.linspace(a + .02, b - .02, 9), .72, 2.12, z, .008, 'bar#6f4f39'); level(k, a, b, [.08, .72, 1.42, 2.06], z, .013, 'bar#6f4f39')
 @mod('w_gate2', 'wall', w=3.4, gate=1, open=1)
 def wl(k, w, h):
     """sheet iron to the top, rust red, under a little roof of cement"""

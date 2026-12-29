@@ -4,10 +4,12 @@ import sys, math, numpy as np; sys.path.insert(0, '/home/claude/sch/make')
 from sk import *; import smats; M = smats.M; P = smats.P
 M.update(oldbrick=P('oldbrick', '#b5a59b', 1.62, .95, nmap='concrete_n', nk=.8), rubble=P('rubble', '#e8e2d6', 1.7, .95, nmap='concrete_n', nk=.9), ashlar=P('ashlar', '#ece8de', 1.7, .9, nmap='concrete_n', nk=.4), openwork=dict(map='openwork', color='#ffffff', tile=[1, 1], clamp=True, rough=.9, alpha='cut', two=True),
  rose=dict(map='rose', color='#ffffff', tile=[1, 1], clamp=True, rough=.3), tablet=dict(map='tablet', color='#ffffff', tile=[1, 1], clamp=True, rough=.85), cy=P('limefresh', '#f0d694', 3, nmap='lime_n', nk=.35), cy2=P('limefresh', '#e2b75c', 3, nmap='lime_n', nk=.35), grass=dict(map='leaves', color='#5f7f3f', tile=[1.6, 1.6], rough=.95) if False else P('oldcement', '#5d7a3c', 1.2, .98), bronze=dict(color='#8a6a34', rough=.4, metal=.5), pink=P('ashlar', '#d9a493', 1.7, .5), gran=P('ashlar', '#f1ece2', 1.7, .6), glassb=dict(color='#3b4d58', rough=.08, shine=1), cone=dict(map='tin', nmap='tin_n', color='#ffffff', tile=[1.5, 1.5], rough=.6, nk=.5))
-M.update(soot=P('soot', '#ffffff', 7., .95, nmap='concrete_n', nk=.6), wash=P('wash', '#ffffff', 6., .95, nmap='concrete_n', nk=.45), bush=P('bush', '#ffffff', 1., .95), blooms=P('blooms', '#ffffff', 1.1, .95))
+M.update(soot=P('soot', '#ffffff', 7., .95, nmap='concrete_n', nk=.6), wash=P('wash', '#ffffff', 6., .95, nmap='concrete_n', nk=.45), betong=P('oldpaint', '#ffffff', 5.4, .95, nmap='concrete_n', nk=.4), bush=P('bush', '#ffffff', 1., .95), blooms=P('blooms', '#ffffff', 1.1, .95))
 DARK = 'mt#171513'; WOOD = 'plank#5a3c30'
 PLACE = {                                                            # x, z in the region, and how far the axes are turned (degrees, against the clock from above)
- 'cua-bac': (1894.6, -1744.95, 196.4), 'nha-tho': (1811.4, -1799.0, 24.9), 'bot-nuoc': (2510.7, -1996.7, 0.), 'den-quan-thanh': (1313.65, -1743.6, -66.4), 'liet-si': (1908.0, -1182.0, 110.), 'quoc-hoi': (1745.6, -1230.9, 106.1), 'nha-tho-lon': (3240.9, -961.9, 148.)}
+ 'cua-bac': (1894.6, -1744.95, 196.4), 'nha-tho': (1811.4, -1799.0, 24.9), 'bot-nuoc': (2510.7, -1996.7, 0.), 'den-quan-thanh': (1313.65, -1743.6, -66.4), 'liet-si': (1908.0, -1182.0, 110.), 'quoc-hoi': (1745.6, -1230.9, 106.1), 'nha-tho-lon': (3240.9, -961.9, 148.), 'anh-ngu': (134.03, 358.94, 35.58), 'su-quan': (207.4, 313.99, 35.54)}
+
+LOW = {'anh-ngu': -1.32, 'su-quan': -1.38}                            # (where the ground about them lies lower than their axes)
 
 # ── what several of them have ──
 def ring(k, X, Z, y0, y1, out, mat, lm=8):
@@ -457,10 +459,155 @@ def flowers(k):
             for (a, b), (e, f), (g, o), (c_, d) in zip(q, q[1:] + q[:1], u[1:] + u[:1], u): k.quad((a, .68, b), (e, .68, f), (g, h, o), (c_, h, d), m, lm=0)
             k.quad(*[(a, h, b) for a, b in u], m, lm=0)
 
-def one(f, *a, seed=5, lm=12):
-    def g(): k = Kit(lm=lm, seed=seed); f(k, *a); return k
+# ── the English school at the corner of Kim Mã and Vạn Bảo (nhà 2C), and the embassy nobody ever moved into across the street from it ──
+# Axes: the corner where its stair meets its second house, 1248.8 along Kim Mã and 47 out from the middle of the upper road; y 0 is the upper road, the yard lies 1.3 lower. Read off: a photograph of 30/5/2009 (its white years), the all-round
+# pictures of 11/10/2014 put right (its orange ones; heights by the angle on planes whose distance the pictures from the air of 2012 and 2014 give: storeys of 3.25 m come out in all three houses), one of 10/3/2018 for the fence's foot
+KMU = dict(bang=(0, 0, 1034, 126), do=(0, 130, 506, 110), cam=(510, 130, 446, 110), m1=(0, 244, 473, 148), m2=(477, 244, 473, 165), m3=(0, 414, 473, 165), cong=(477, 414, 396, 264), bA=(1280, 0, 256, 880), bB=(960, 130, 301, 553))
+M.update(kinh=dict(map='km_kinh', emap='km_kinh_e', emi=(1, 1, 1), lamp='panes', color='#ffffff', tile=[4.4, 1.], rough=.12), bang=dict(map='km_bang', color='#ffffff', tile=[1, 1], clamp=True, rough=.6), hoa=dict(map='km_hoa', color='#ffffff', tile=[1.2, 1.2], rough=.9, alpha='cut', two=True), pinkt=dict(map='km_gach', color='#ddb9ab', tile=[1., .64], rough=.8), brickf=dict(map='km_gach', color='#a9634f', tile=[1., .64], rough=.9))
+FR = 'mt#ece9df'; YD = -1.32                                         # window bars; the yard
+def km_pic(k, n, x0, y0, x1, y1, z=0., two=False):
+    a, b, w, h = KMU[n]; u0, u1, v0, v1 = (a + 1) / 1536, (a + w - 1) / 1536, 1 - (b + h - 1) / 896, 1 - (b + 1) / 896; pic(k, x0, y0, x1, y1, 'bang', z, 24, two, ((u0, v0), (u1, v0), (u1, v1), (u0, v1)))
+def along(k, a, b): return k.at(a[0], 0, a[1], ry=-math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))          # (a wall's own frame between two corners of the plan, the left one first as one faces it)
+def panes(k, x0, x1, y0, y1, d=.12, w=.55, rail=0.):
+    """a run of windows behind white bars, d behind the wall's face; rail: a bar across, so high up"""
+    n = max(1, round((x1 - x0) / w)); u = float(k.rng.integers(8)) * .55; k.quad((x0, y0, -d), (x1, y0, -d), (x1, y1, -d), (x0, y1, -d), 'kinh', [(u, 0), (u + n * .55, 0), (u + n * .55, 1), (u, 1)], lm=0)
+    k.box(x0, y0, -d, x1, y0 + .06, .03, FR, lm=0, skip='z'); k.box(x0, y1 - .06, -d, x1, y1, -.01, FR, lm=0, skip='z'); rail and k.box(x0, y0 + rail, -d, x1, y0 + rail + .05, -d + .05, FR, lm=0, skip='zxX')
+    for i in range(n + 1): x = x0 + (x1 - x0) * i / n; k.box(max(x0, x - .028), y0 + .06, -d, min(x1, x + .028), y1 - .06, -.02, FR, lm=0, skip='zyY')
+def blower(k, x, y, z=.06, big=False):
+    """an air conditioner's outside half on the wall; big: with two fans, on a roof"""
+    h = 1.25 if big else .56; k.box(x - .42, y, z, x + .42, y + h, z + .32, 'pl#dedfd9', lm=0)
+    for c in ((.33, .92) if big else (.28,)):
+        with k.at(x - .10, y + c, z + .325, rx=90): k.disc(.23, 0, 'mt#26282a', 12); k.disc(.06, .004, 'pl#b9bab6', 6)
+def ribs(k, P, bands, zones, closed=False, out=.09):
+    """a house of storeys along the corners P of its plan: bands [(y0, y1), …] that stand out all round, and between them what each side has: zones[i](k, length, y0, y1)"""
+    for i, (a, b) in enumerate(zip(P, P[1:])):
+        L = math.dist(a, b); f, col = zones[i][:2]; o = zones[i][2] if len(zones[i]) > 2 else 0
+        with along(k, a, b):
+            for y0, y1 in bands: y0 + o < y1 and k.box(-.035, y0, -.05, L + .035, y1, out, col, lm=6, skip='zxX')
+            for (_, y0), (y1, _) in zip(bands, bands[1:]): f(k, L, y0, y1)
+def flat_roof(k, P, y, mat): poly_ = np.array(P); T = __import__('mapbox_earcut').triangulate_float64(poly_.astype(float), np.array([len(P)], np.uint32)).reshape(-1, 3).astype(int); a, b, c = poly_[T[:, 0]], poly_[T[:, 1]], poly_[T[:, 2]]; s = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0]); T[s > 0] = T[s > 0][:, ::-1]; k.add(np.c_[poly_[:, 0], np.full(len(P), y), poly_[:, 1]], np.tile((0, 1., 0), (len(P), 1)), poly_, T, mat, poly_, 3)
+def km_nha(k, new):
+    """its three houses, the stair between the first two, the tank over it. new: grey between bands of orange, the stair glazed, long cloths down the fronts (2012 on); else white, pink tile between white bands, the stair behind pierced blocks"""
+    BAND, WALL, TILE = ('white#ec7c28', 'white#cdcbc8', 'white#cdcbc8') if new else ('white#e9e8e3', 'white#e3e2dc', 'pinkt'); RED = 'white#8e463f' if new else 'white#e4e3dd'; RED2 = 'white#9a544b' if new else 'white#e4e3dd'; bot = YD - .5
+    plain = lambda m: (lambda k, L, y0, y1: k.quad((0, y0, 0), (L, y0, 0), (L, y1, 0), (0, y1, 0), m, lm=6))
+    strip = lambda k, L, y0, y1: panes(k, .02, L - .02, y0, y1, rail=1.15)
+    # the first house: a bay of five sides toward the street, over an open ground floor
+    A = [(-14.2, -13.), (-14.2, 3.4), (-13.5, 6.4), (-11.7, 8.5), (-3.3, 8.5), (-2.1, 6.7), (-1.7, 4.3), (-1.8, .2)]; BA = [(3.35, 4.85), (6.58, 8.12), (9.85, 11.41), (13.10, 14.66), (16.37, 18.05)]
+    def front(k, L, y0, y1): a, b = 3.35, 6.62; panes(k, .02, a, y0, y1, rail=1.15); k.quad((a, y0, 0), (b, y0, 0), (b, y1, 0), (a, y1, 0), WALL, lm=6); panes(k, b, L - .02, y0, y1, rail=1.15)
+    def west(k, L, y0, y1): plain(TILE)(k, L, y0, y1); [panes(k, x, x + 2.2, y0 + .15, y1 - .1, -.02) for x in (L - 3.2, L - 7.2)]
+    def flank(k, L, y0, y1): plain(TILE)(k, L, y0, y1); panes(k, .5, 1.7, y0 + .1, y1 - .12, -.02); blower(k, 2.6, y0 + .35); k.box(2.0, y0 + .26, 0, 3.2, y0 + .33, .55, BAND, lm=0)
+    ribs(k, A, BA, [(west, BAND), (strip, BAND), (strip, BAND), (front, BAND), (strip, BAND), (strip, BAND), (flank, BAND)]); flat_roof(k, A[1:] + [(-1.8, -13.)], 17.2, 'terracotta#c9998a')
+    poly_under(k, A[1:] + [(-1.8, -13.)], 3.35, 'white#b9b6ae')
+    for i, (a, b) in enumerate(zip(A[2:], A[3:])):                                                 # the parapet seen from behind
+        with along(k, b, a): k.quad((0, 17.2, 0), (math.dist(a, b), 17.2, 0), (math.dist(a, b), 18.05, 0), (0, 18.05, 0), BAND, lm=2)
+    for x, z in ((-11.4, 7.6), (-7.5, 7.9), (-3.7, 7.6), (-13.2, 3.), (-2.6, 3.6)): k.box(x - .22, bot, z - .22, x + .22, 3.35, z + .22, WALL, lm=4, skip='yY')
+    with k.at(0, 0, 4.6): k.quad((-13.6, bot, 0), (-2.2, bot, 0), (-2.2, 3.35, 0), (-13.6, 3.35, 0), 'white#8f8b84', lm=3); [panes(k, x, x + 2.4, YD + .15, 2.5, -.04, .8, 2.2) for x in (-12.9, -10.1, -7.3, -4.9)]
+    if new: km_awning(k, (-13.4, -2.4), 9.0, 2.2, '#5f625e')
+    # the second: small windows to the stair side, a recess with the blowers, a bay to the east, windows from end to end behind it
+    B = [(0, 0), (7.9, 0), (7.9, -.5), (9.35, -.5), (9.35, 0), (11.0, -2.0), (11.45, -8.4), (10.2, -11.)]; BB = [(1.80, 3.20), (5.02, 6.34), (8.22, 9.67), (11.47, 12.90), (14.71, 16.13), (17.95, 19.38)]
+    def small(k, L, y0, y1):
+        plain(TILE)(k, L, y0, y1); y = y1 - 1.05
+        for a, b in ((.30, 1.06), (1.10, 1.86), (2.52, 3.18)): k.box(a - .05, y - .05, -.01, b + .05, y + .67, .035, FR, lm=0, skip='z'); k.quad((a, y, .04), (b, y, .04), (b, y + .62, .04), (a, y + .62, .04), 'kinh', [(.6, .1), (1.05, .1), (1.05, .6), (.6, .6)], lm=0)
+        k.box(3.42, y0, 0, 3.78, y1, .12, WALL if new else BAND, lm=4, skip='zyY')
+        if not new: k.box(4.05, y - .05, -.01, 5.45, y + .67, .035, FR, lm=0, skip='z'); k.quad((4.1, y, .04), (5.4, y, .04), (5.4, y + .62, .04), (4.1, y + .62, .04), 'kinh', [(2.8, .1), (3.7, .1), (3.7, .6), (2.8, .6)], lm=0)
+    def niche(k, L, y0, y1): plain(TILE)(k, L, y0, y1); panes(k, .2, 1.2, y0 + .35, y1 - .06, -.02); k.box(0, y0 - .02, 0, L, y0 + .10, .62, BAND, lm=0, skip='z'); blower(k, .75, y0 - .62, .30)
+    ribs(k, B, BB, [(small, BAND), (plain(WALL), WALL), (niche, BAND), (plain(WALL), WALL), (strip, BAND), (strip, BAND), (strip, BAND)]); flat_roof(k, [(0, -12.), (0, 0), (9.35, 0), (11.0, -2.0), (11.45, -8.4), (10.2, -12.)], 18.5, 'terracotta#c9998a')
+    for a, b in ((B[0], B[4]), (B[4], B[5]), (B[5], B[6])):
+        with along(k, b, a): k.quad((0, 18.5, 0), (math.dist(a, b), 18.5, 0), (math.dist(a, b), 19.38, 0), (0, 19.38, 0), BAND, lm=2)
+    for x in (4.9, 6.3):                                                                           # (two holes in the parapet, where the rain is led off)
+        with k.at(x, 18.75, .10, rx=90): k.disc(.13, 0, 'mt#3a2a22', 10)
+    for x, z in ((4.5, -1.3), (7.7, -1.3), (9.6, -4.2)): blower(k, x, 18.55, z, True)
+    k.quad((0, bot, 0), (9.35, bot, 0), (9.35, 1.8, 0), (0, 1.8, 0), WALL, lm=5); [panes(k, a, b, YD + (.15 if a in (1.2, 6.6) else 1.0), 1.25, -.03, .8, 1.9 if a in (1.2, 6.6) else 0) for a, b in ((1.2, 2.8), (3.9, 5.5), (6.6, 8.2))]
+    with along(k, B[4], B[5]): k.quad((0, bot, 0), (math.dist(B[4], B[5]), bot, 0), (math.dist(B[4], B[5]), 1.8, 0), (0, 1.8, 0), WALL, lm=3)
+    with along(k, B[5], B[6]): k.quad((0, bot, 0), (6.42, bot, 0), (6.42, 1.8, 0), (0, 1.8, 0), WALL, lm=3); panes(k, .6, 5.6, -.2, 1.4, -.03)
+    # the stair between them, its landings half a storey off either house's floors
+    with k.at(0, 0, -.32):
+        S = [(1.77, 2.29), (5.03, 5.46), (8.21, 8.68), (11.41, 11.81), (14.62, 15.09), (17.04, 20.3)]; [k.box(-1.86, a, -.3, 0, b, .05, RED, lm=5, skip='zxX') for a, b in S]; k.quad((-1.86, 1.77, -.7), (0, 1.77, -.7), (0, 17.04, -.7), (-1.86, 17.04, -.7), 'mt#3b3a38', lm=0)
+        for (_, a), (b, _) in zip(S, S[1:]):
+            if new: panes(k, -1.82, -.04, a, b, .08, .6, (b - a) * .30); k.box(-1.82, a + (b - a) * .68, -.08, -.04, a + (b - a) * .68 + .05, -.02, FR, lm=0, skip='zxX')
+            else: k.quad((-1.86, a, .0), (0, a, .0), (0, b, .0), (-1.86, b, .0), 'hoa', [(0, 0), (1.86, 0), (1.86, b - a), (0, b - a)], lm=0)
+        k.quad((-1.86, bot, -.05), (0, bot, -.05), (0, 1.77, -.05), (-1.86, 1.77, -.05), WALL, lm=3); panes(k, -1.5, -.4, YD + .1, 1.2, -.02, .55, 2.0)
+    # its head: a band of small windows under a roof that rises in three slants, the tank on a wall of its own, the chimney
+    H = [(-9.2, -4.6, 19.9), (-4.6, -2.1, 21.0), (-.2, -.9, 21.75), (4.7, -1.3, 22.0), (4.9, -7.0, 21.7)]
+    for (x0, z0, y0), (x1, z1, y1) in zip(H, H[1:]):
+        with along(k, (x0, z0), (x1, z1)):
+            L = math.hypot(x1 - x0, z1 - z0); q = lambda a, b, m, z=0., lm=4: k.quad((0, y0 + a, z), (L, y1 + a, z), (L, y1 + b, z), (0, y0 + b, z), m, lm=lm); q(-4., -1.35, RED2 if new else 'pinkt'); q(-.42, 0, RED2, .42); q(-1.35, -.42, 'kinh', -.10, 0); k.quad((0, y0 - .42, -.1), (L, y1 - .42, -.1), (L, y1 - .42, .42), (0, y0 - .42, .42), RED2, lm=0); k.quad((0, y0, .42), (L, y1, .42), (L, y1, -4.), (0, y0, -4.), 'white#b9b4aa', lm=2)
+            for i in range(int(L / .62) + 1): x = min(L - .03, i * .62); y = y0 + (y1 - y0) * x / L; k.box(x - .05, y - 1.35, -.1, x + .05, y - .42, .02, RED2, lm=0, skip='zyY')
+    with k.at(-4.05, 0, -2.2): k.box(0, 22.35, -3.2, 4.15, 24.5, 0, RED2, lm=5); k.box(3.75, 19.0, -3.2, 4.15, 22.4, 0, 'pinkt' if not new else RED2, lm=4, skip='yY'); k.box(0, 21.0, -3.2, .4, 22.4, 0, RED2, lm=3, skip='yY'); [k.tube([(3.2 + .45 * i, 24.4, -.6), (3.2 + .45 * i, 25.3, -.6), (3.35 + .45 * i, 25.45, -.9), (3.35 + .45 * i, 24.4, -1.2)], .025, 'me#9aa0a2', 5, 0) for i in (0, 1)]
+    k.box(-8.1, 17.2, -6.4, -7.1, 21.6, -5.4, 'pinkt#efd9d0', lm=5, skip='y')
+    # the third, behind: long white balconies before a dark blue wall; a stair of glass and steel ties it to the second
+    C = [(14.9, -14.2), (16.6, -11.5), (23.4, -11.5), (26.4, -14.0), (27.4, -18.0), (27.4, -36.5)]; I = [(16.2, -15.2), (17.2, -12.9), (22.9, -12.9), (25.2, -14.9), (26.0, -18.3), (26.0, -36.5)]; W_, U_ = 'white#dfe1e1', 'white#33447a'
+    for y0, y1 in ((3.5, 5.2), (6.7, 8.4), (9.9, 11.6), (13.15, 14.9), (16.2, 17.95)):
+        for a, b in zip(C, C[1:]):
+            with along(k, a, b): L = math.dist(a, b); k.box(-.03, y0, -.14, L + .03, y1, .0, W_, lm=5, skip='xX')
+        poly_under(k, [*C, *I[::-1]], y0, 'white#8f939c')
+    for a, b in zip(I, I[1:]):
+        with along(k, a, b): L = math.dist(a, b); k.quad((0, bot, 0), (L, bot, 0), (L, 17., 0), (0, 17., 0), U_, lm=3); [panes(k, x, min(L - .3, x + 1.9), y, y + 1.75, -.02, .63) for y in (3.7, 6.95, 10.15, 13.4) for x in np.arange(.5, L - 1.3, 3.1)]
+    for x, z in ((19.9, -12.2), (26.7, -24.), (26.7, -30.)): k.cyl((x, bot, z), (x, 16.2, z), .24, 'white#c9ccd0', n=10, lm=4, caps=False)
+    flat_roof(k, [(14.9, -36.5), *C], 17.3, 'terracotta#b98f80'); k.box(14.9, bot, -36.5, 15.1, 17.9, -14.2, W_, lm=3, skip='xzZy'); k.box(2.6, bot, -29., 14.9, 17.2, -21.5, W_, lm=2, skip='y')
+    with k.at(12.0, 0, -8.6):
+        G_ = 'me#5c656b'; k.quad((0, bot, 0), (2.6, bot, 0), (2.6, 17.0, 0), (0, 17.4, 0), 'glassb', lm=0); [k.box(0, y, -.06, 2.6, y + .16, .05, G_, lm=0, skip='z') for y in (1.6, 4.2, 6.9, 9.7, 12.7, 15.9)]; [k.box(x - .06, bot, -.06, x + .06, 17.2, .06, G_, lm=0, skip='yz') for x in (0, 1.3, 2.6)]; k.quad((-.1, 17.4, .3), (2.8, 17.05, .3), (2.8, 17.05, -3.), (-.1, 17.4, -3.), 'white#a9adb0', lm=2)
+    # the shed in the yard, where motorbikes stand and one sat over coffee
+    with k.at(6.4, 0, 1.4):
+        k.quad((0, 2.35, 14.9), (8.2, 2.05, 14.9), (8.2, 2.05, 0), (0, 2.35, 0), 'tin#8fa6bf', lm=4); k.quad((0, 2.33, 0), (8.2, 2.03, 0), (8.2, 2.03, 14.9), (0, 2.33, 14.9), 'mt#6f7f92', lm=0); k.box(-.05, 2.02, 14.9, 8.25, 2.42, 14.96, 'white#dfe3e6', lm=4); k.box(8.2, 1.85, 0, 8.26, 2.2, 14.96, 'white#dfe3e6', lm=4); k.box(-.06, 2.1, 0, 0, 2.45, 14.96, 'white#dfe3e6', lm=4)
+        for z in (.4, 5.6, 10.8, 14.5): [k.box(x - .09, bot, z - .09, x + .09, 2.3, z + .09, 'mt#34508c', lm=0, skip='yY') for x in (.2, 4.1, 8.0)]
+    if new:
+        with k.at(0, 0, 8.5): km_pic(k, 'bA', -8.32, 3.62, -5.12, 14.62, .16)
+        km_pic(k, 'bB', 3.70, 8.22, 7.92, 16.10, .17)
+def poly_under(k, P, y, mat):
+    """the underside of a floor"""
+    P = np.array(P, float); T = __import__('mapbox_earcut').triangulate_float64(P, np.array([len(P)], np.uint32)).reshape(-1, 3).astype(int); a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; s = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0]); T[s < 0] = T[s < 0][:, ::-1]; k.add(np.c_[P[:, 0], np.full(len(P), y), P[:, 1]], np.tile((0, -1., 0), (len(P), 1)), P, T, mat, P, 2)
+def km_awning(k, X, z, y, c):
+    """a row of low sunshades of cloth before the open ground floor"""
+    for i in range(4): x0 = X[0] + (X[1] - X[0]) * i / 4 + .1; x1 = x0 + (X[1] - X[0]) / 4 - .2; m = (x0 + x1) / 2; [k.quad(*q, 'mt' + c, lm=0, two=True) for q in (((x0, y, z + 1.4), (x1, y, z + 1.4), (m + .02, y + .75, z), (m - .02, y + .75, z)), ((x1, y, z + 1.4), (x1, y, z - 1.4), (m + .02, y + .75, z - .02), (m + .02, y + .75, z)), ((x0, y, z - 1.4), (x0, y, z + 1.4), (m - .02, y + .75, z), (m - .02, y + .75, z - .02)))]; k.cyl((m, YD, z), (m, y + .7, z), .03, 'me#8a8f90', n=5, lm=0)
+# the fence round it: posts of grey concrete like a fork with its ends grown together, blue bars between them on a foot of red brick. Where they stand: three of the pictures of 10/2014 solved together (± .4 m); on along Vạn Bảo every 4.6 m as far as its gate
+KMP = [(23.1, 17.0), (27.6, 17.4), (32.2, 16.8), (35.1, 13.2), (38.0, 9.6), (38.8, 5.0), (39.3, .4), (39.6, -4.2), (39.9, -8.8), (40.2, -13.4), (40.6, -18.4)]; KMW = [(18.2, 17.2), (13.6, 17.3), (9.0, 17.5), (4.4, 17.6), (-.2, 17.6), (-4.8, 17.6), (-9.4, 17.6), (-14.0, 17.6)]
+def km_post(k, x, z, ry, g=YD):
+    with k.at(x, g, z, ry=ry):
+        C_ = 'white#d2d0c9'; k.box(-.17, -.4, -.11, .17, 1.15, .11, C_, lm=0, skip='y'); [k.box(a, 1.15, -.11, b, 1.86, .11, C_, lm=0, skip='yY') for a, b in ((-.17, -.045), (.045, .17))]
+        o = [(-.17, 1.86), (.17, 1.86), (.17, 1.92), (.0, 2.14), (-.17, 1.92)]; poly(k, o, [], C_, .11, lm=0); poly(k, o, [], C_, -.11, True, lm=0); k.quad((.17, 1.92, .11), (.17, 1.92, -.11), (0, 2.14, -.11), (0, 2.14, .11), C_, lm=0); k.quad((0, 2.14, .11), (0, 2.14, -.11), (-.17, 1.92, -.11), (-.17, 1.92, .11), C_, lm=0)
+def km_bay(k, a, b, g=YD):
+    L = math.dist(a, b); I_ = 'mt#324672'
+    with along(k, a, b):
+        k.box(.15, g - .5, -.11, L - .15, g + .40, .11, 'brickf', lm=8, skip='yxX'); k.box(.15, g + .40, -.13, L - .15, g + .46, .13, 'grey#b9aa9c', lm=0, skip='xX'); [k.box(.12, g + y, -.02, L - .12, g + y + .035, .02, I_, lm=0, skip='xX') for y in (.56, 1.12, 1.80)]
+        for x in np.arange(.24, L - .15, .13): k.box(x - .009, g + .46, -.009, x + .009, g + 1.94, .009, I_, lm=0, skip='yz')
+def km_rao(k, new):
+    for run in (KMP, KMW[::-1] if not new else [(6.9, 17.5), (9.0, 17.5), (13.6, 17.3), (18.2, 17.2)]):                     # (from 2012 a board on a low wall and a gate stand where its west part was)
+        for i, p in enumerate(run): a = run[max(0, i - 1)]; b = run[min(len(run) - 1, i + 1)]; km_post(k, *p, -math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])))
+        [km_bay(k, a, b) for a, b in zip(run, run[1:])]
+    y = YD
+    with along(k, KMP[2], KMP[4]): L = math.dist(KMP[2], KMP[4]); k.box(.02, y + 2.16, .06, L - .02, y + 3.24, .10, 'mt#8d8f90', lm=0); km_pic(k, 'bang', .02, y + 2.16, L - .02, y + 3.24, .105); [k.box(x - .03, y + 1.9, .0, x + .03, y + 3.2, .06, 'mt#77797a', lm=0, skip='yY') for x in (.3, L / 2, L - .3)]
+    if new:
+        for a, b, n, h in ((1, 2, 'm1', 1.36), (2, 3, 'm2', 1.50), (3, 4, 'm3', 1.50)):
+            with along(k, KMP[a], KMP[b]): L = math.dist(KMP[a], KMP[b]); km_pic(k, n, .19, y + 1.98 - h, L - .19, y + 1.98, .13, True)
+        with along(k, KMP[1], KMP[2]): L = math.dist(KMP[1], KMP[2]); k.box(.05, y + 2.10, .04, L - .05, y + 3.0, .08, 'mt#c98f4a', lm=0)
+        with k.at(3.3, 0, 17.6): k.box(0, y, -.4, 3.4, y + 1.15, .0, 'white#d2d2ce', lm=6, skip='y'); k.box(0, y + 1.15, -.25, 3.4, y + 3.35, -.12, 'mt#a9aaa6', lm=0); km_pic(k, 'cong', .02, y + 1.17, 3.38, y + 3.33, -.11)
+    else:
+        with along(k, KMP[0], KMP[1]): L = math.dist(KMP[0], KMP[1]); km_pic(k, 'cam', .1, y + 2.0, L - .05, y + 2.98, .14, True)
+        with along(k, KMP[1], KMP[2]): L = math.dist(KMP[1], KMP[2]); km_pic(k, 'do', .05, y + 2.0, L - .05, y + 2.98, .14, True)
+    # the way in, its blue leaves pushed open
+    with k.at(23.1, y, 17.0, ry=62): [k.box(-.02, a, -.02, 2.1, a + .04, .02, 'mt#324672', lm=0) for a in (.12, 1.0, 1.85)]; [k.box(x - .012, .12, -.012, x + .012, 1.9, .012, 'mt#324672', lm=0, skip='yY') for x in np.arange(0, 2.12, .14)]
+    with k.at(18.2, y, 17.2, ry=118): [k.box(-.02, a, -.02, 2.1, a + .04, .02, 'mt#324672', lm=0) for a in (.12, 1.0, 1.85)]; [k.box(x - .012, .12, -.012, x + .012, 1.9, .012, 'mt#324672', lm=0, skip='yY') for x in np.arange(0, 2.12, .14)]
+def km_dsq(k):
+    """axes: 1163 along the street, 41 out. Two storeys of slabs of pale concrete, stained, hardly a window in them; between its halves a portico on thin posts; higher parts set back"""
+    G, J = 'betong#e6dcc4', 'mt#aaa18d'; bot = -1.9
+    def slab(x0, x1, y0, y1, z0, z1, skip='y'):
+        k.box(x0, y0, z1, x1, y1, z0, G, lm=6, skip=skip)
+        for y in np.arange(y0 + 1.55, y1 - .4, 1.55): k.box(x0 - .006, y - .012, z0 - .02, x1 + .006, y + .012, z0 + .006, J, lm=0, skip='zxX')
+        for x in np.arange(x0 + 2.9, x1 - .8, 2.9): k.box(x - .012, y0, z0 - .02, x + .012, y1, z0 + .006, J, lm=0, skip='zyY')
+    slab(-19., -8., 2.4, 9.2, 0, -17); slab(-18.2, -8.4, bot, 2.4, -1.6, -16.6); slab(8., 20., bot, 9.6, 0, -17); slab(-15., -5., 9.2, 13.2, -9, -17.5); slab(6., 15., 9.6, 13.6, -9, -17.5); slab(20., 26., bot, 9.4, -3.6, -17)
+    k.box(-7.4, 6.9, -3.4, 7.2, 8.9, .1, G, lm=6); k.box(-8., bot, -12., 8., 6.9, -11.4, 'betong#b9b09c', lm=4, skip='yz'); [k.box(x - .16, bot, -.6, x + .16, 6.9, -.28, G, lm=3, skip='yY') for x in (-6.9, -2.4, 2.4, 6.9)]; k.box(-3., .6, -6., 3., 1.6, -2.4, G, lm=4); k.quad((-7.8, 6.92, -11.4), (7.8, 6.92, -11.4), (7.8, 6.92, -3.4), (-7.8, 6.92, -3.4), 'wash#c9c4b6', lm=3)
+    for x in (-8., 8.):
+        s = 1 if x < 0 else -1
+        with k.at(x, 0, -4 if s > 0 else -1.4, ry=90 * s): [k.box(a, y, -.05, a + 1.1, y + 1.3, .02, 'mt#2c2b29', lm=0, skip='z') for a in (.9, 3.2) for y in (.4, 3.6)]
+    for x in np.arange(-6.6, 6.4, 1.05): [k.box(x, y, -11.39, x + .75, y + .75, -11.36, 'mt#36342f', lm=0, skip='z') for y in (1.2, 2.3, 3.4, 4.5)]
+    for x, y, z in ((-14.4, 10.6, -9), (7.2, 11., -9), (21.6, 2.6, -3.6), (21.6, 6., -3.6), (-12.8, .2, -1.6)): k.box(x, y, z - .02, x + 1.3, y + 1.3, z + .015, 'mt#2c2b29', lm=0, skip='z')
+
+def one(f, *a, seed=5, lm=12, step=None):
+    def g(): k = Kit(lm=lm, seed=seed); k.step = step or k.step; f(k, *a); return k
     return g
 SETS = {'nl': ('nha-tho-lon', one(cathedral, lm=8)), 'nl-hoa': ('nha-tho-lon', one(flowers, lm=8)), 'cb': ('cua-bac', one(cua_bac)), 'cb-lau': ('cua-bac', one(cua_bac_lau)), 'nt': ('nha-tho', one(church, lm=8)), 'bn': ('bot-nuoc', one(bot_nuoc, lm=8)), 'bn-nau': ('bot-nuoc', one(bot_mai, '#8a6656')), 'bn-trang': ('bot-nuoc', one(bot_mai, '#eceeec')), 'bn-kem': ('bot-nuoc', one(bot_mai, '#d9c4a0')),
+ 'an-cu': ('anh-ngu', one(km_nha, False, lm=5, step=1.7)), 'an-moi': ('anh-ngu', one(km_nha, True, lm=5, step=1.7)), 'anr-cu': ('anh-ngu', one(km_rao, False, lm=5, step=1.7)), 'anr-moi': ('anh-ngu', one(km_rao, True, lm=5, step=1.7)), 'dsq': ('su-quan', one(km_dsq, lm=5)),
  'qt': ('den-quan-thanh', one(den_quan_thanh, lm=8)), 'qt-tuong': ('den-quan-thanh', one(den_tuong, lm=6)), 'ls': ('liet-si', one(liet_si, lm=6)), 'qh-cu': ('quoc-hoi', one(hoi_truong, lm=2)), 'qh-xay': ('quoc-hoi', one(quoc_hoi, True, lm=2)), 'qh': ('quoc-hoi', one(quoc_hoi, lm=2))}
 if __name__ == '__main__':
     for n, (p, f) in SETS.items(): m = f().done(); print(n, len(m['T']), 'triangles', len(m['P']), 'corners', len(m['charts']), 'charts', 'y', round(float(m['P'][:, 1].min()), 2), round(float(m['P'][:, 1].max()), 2), sorted({q.split('#')[0] for q in m['mats']} - set(M)))
