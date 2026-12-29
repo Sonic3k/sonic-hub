@@ -1856,11 +1856,12 @@
         { "from": "2016", "to": "2018", "day": "2017-04-15", "what": "vẫn chặn ngang; đường dưới có đèn đỏ đếm giây", "guess": "ảnh 4/2017 có đèn; có từ năm nào là đoán" }
       ],
       "spots": [
+        { "id": "dau-ngoc-khanh", "name": "đầu Ngọc Khánh, nhìn sang đầu Vạn Bảo", "foot": [223.7, 378.6, 316], "car": null, "src": "on the south walk's corner with Ngọc Khánh: from here one sees whether the crossing is open, its lights, the English school and the great tree at the head of Vạn Bảo" },
         { "id": "gan-van-bao", "name": "đầu lối dạo, nhìn sang ngã tư Vạn Bảo", "foot": [205.7, 355.1, 252], "car": null, "src": "on the upper walk's end, 24 m east of the crossing's middle, looking over it to the English school" },
         { "id": "goc-van-bao", "name": "góc đầu Vạn Bảo, trước sứ quán bỏ hoang", "foot": [196.3, 341.1, 262], "car": null, "src": "on the corner's walk; his pictures of 1/12/2010 look the same way from 20 m east" },
         { "id": "goc-bo-cau", "name": "vỉa hè đường dưới, chỗ chụp chim bồ câu", "foot": [209.8, 329, 104], "car": null, "src": "where his picture of 1/12/2010 (15:37) was taken, looking to the stairs and the bus stop" },
         { "id": "loi-song-song", "name": "lối nhỏ song song, dưới hàng cây", "foot": [264.6, 304.7, 57], "car": null, "src": "on the strip of bricks beside the lower road, where his picture of 23/11/2010 (12:24) was taken" },
-        { "id": "ben-xe-buyt", "name": "bến xe buýt phía dãy tập thể", "foot": [334.3, 299.6, 58], "car": null, "src": "on the south walk, west of the bus stop (17/8/2010, 23/11/2010)" },
+        { "id": "ben-xe-buyt", "name": "bến xe buýt phía dãy tập thể", "foot": [332.6, 298.9, 60], "car": null, "src": "on the south walk, west of the bus stop (17/8/2010, 23/11/2010)" },
         { "id": "dai-cay", "name": "dải cây giữa hai chiều đường, gần chỗ quay đầu", "foot": [301.2, 306.2, 54], "car": null, "src": "on the belt under the old khayas, 118 m east of Vạn Bảo" },
         { "id": "nui-truc", "name": "dải cây trước ngã tư Núi Trúc", "foot": [500.6, 161.8, 46], "car": null, "src": "on the belt, 75 m west of the crossing" }
       ],

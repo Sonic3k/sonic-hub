@@ -435,6 +435,13 @@ def wayboard(k, q):
         for y, L in ((2.52, (.20, .26, .16, .22, .18)), (2.24, (.14, .24, .20, .26, .20))):
             x = .86
             for l in L: g = max(1, round(l / .07)); [F(x - .07 * (i + 1) + .016, y, x - .07 * i, y + .115) for i in range(g)]; x -= g * .07 + .07
+@shape('wayboard0', 40, 190)
+def wayboard0(k, q):
+    """a small blue board on two posts in red and white, a white arrow and two lines of letters on it: at the first metres of a street (Vạn Bảo's, across from the embassy's wall: 11/10/2014, 10/3/2018; what it says is made up of strokes)"""
+    n = 7 if q else 4; [banded(k, x, 2.95, .042, n) for x in (-.48, .48)]; k.box(-.66, 2.10, -.082, .66, 2.92, -.052, 'pl#1a4a9c', lm=0)
+    if not q: return
+    F = lambda a, b, c, d: k.quad((c, b, -.086), (a, b, -.086), (a, d, -.086), (c, d, -.086), 'pl#eef0f0', lm=0); F(-.62, 2.13, .62, 2.15); F(-.62, 2.87, .62, 2.89); F(-.62, 2.15, -.60, 2.87); F(.60, 2.15, .62, 2.87); strokes(k, -.18, .54, 2.24, 2.78, -.087, 2, 'pl#eef0f0', 15, .42)
+    F(-.42, 2.26, -.37, 2.62); k.quad((-.52, 2.60, -.087), (-.27, 2.60, -.087), (-.39, 2.78, -.087), (-.40, 2.78, -.087), 'pl#eef0f0', lm=0)
 @shape('stonegate', 80, 320)
 def stonegate(k, q):
     """an embassy's gate on Hoàng Diệu (9/2014): pale stone, one round arch over closed leaves of pale iron, a roof of grey-green tiles whose corners turn up, walls beside it that come down in steps to a square pillar on either side, squares pierced through them"""
@@ -555,7 +562,8 @@ def noentry1(k, q):
     if q: k.cyl((0, 2.66, -.054), (0, 2.66, -.04), .36, 'pl#8d9296', n=14)
 @shape('noturn', 40, 180)
 def noturn(k, q):
-    """on a post in red and white a white round with a red rim, a bent black arrow and a red bar across it: nobody turns right here"""
+    """on a post in red and white a white round with a red rim, a bent black arrow and a red bar across it: nobody turns right here; under it a white plate with the hours it holds (11/10/2014)"""
+    k.box(-.30, 1.66, -.062, .30, 2.02, -.050, 'pl#efeeea', lm=0); q and strokes(k, -.24, .24, 1.70, 1.98, -.066, 2, 'pl#1c1e20', 21, .5)
     n = 8 if q else 4; banded(k, 0, 2.75, .042, n)
     for r, c, z in ((.33, 'pl#b9241f', -.052), (.265, 'pl#efeeea', -.056)):
         with k.at(0, 2.42, z, rx=-90): k.disc(r, 0, c, 20 if q else 9)
