@@ -53,7 +53,8 @@ export function cityWork(earcut) {
       }
       t.wn = sub(wn, 5, nw); t.wk = sub(wk, 5, nw); t.ww = sub(ww, 5, nw); t.wi = sub(wi, 5, nw); t.wp = rings(wp, o[6], nwp, wn, o[5], o[5] + nw, 10); t.tp = spots(tp, o[7], nt, 10); t.sp = spots(sp, o[8], ns, 10);
       t.fn = sub(fn, 9, nf); t.fk = sub(fk, 9, nf); t.fp = rings(fp, o[10], nfp, fn, o[9], o[9] + nf, 10);
-      t.tk = new Uint8Array(nt * 3); for (let i = 0; i < nt; i++) { t.tk[3 * i] = tk[o[7] + i]; t.tk[3 * i + 1] = tk[Nt + o[7] + i]; t.tk[3 * i + 2] = dice(t.tp[2 * i], t.tp[2 * i + 1]) >>> 24; }
+      t.tk = new Uint16Array(nt * 3);      // (the height in tenths of a metre: a tree of more than 25.5 m does not fit a byte and stood there as a bush)
+       for (let i = 0; i < nt; i++) { t.tk[3 * i] = tk[o[7] + i]; t.tk[3 * i + 1] = tk[Nt + o[7] + i]; t.tk[3 * i + 2] = dice(t.tp[2 * i], t.tp[2 * i + 1]) >>> 24; }
       t.sk = new Uint8Array(ns * 3); for (let i = 0; i < ns; i++) for (let q = 0; q < 3; q++) t.sk[3 * i + q] = sk[q * Ns + o[8] + i];
       out.set(key(s.i, s.j), t); s.n.forEach((v, k) => { at[k] += v; });
     }
@@ -153,10 +154,10 @@ export function cityWork(earcut) {
     for (const [kind, line] of d.kept) { L.fn.push(line.length / 2); L.fk.push(kind); L.fx.push(-1); L.fp.push(...line); }
     ws.forEach((w, x) => { L.fn.push(w.line.length / 2); L.fk.push(0); L.fx.push(x); L.fp.push(...w.line); });
     for (let k = 0; k < nt; k++) if (!tout.has(k)) { L.tp.push(t.tp[2 * k], t.tp[2 * k + 1]); L.tk.push(t.tk[3 * k], t.tk[3 * k + 1], t.tk[3 * k + 2]); }
-    o.limes = []; o.flats = []; for (const [x, z, kind, h, from, to, lime, flat] of d.trees) if (from <= year && year <= to) { L.tp.push(x, z); L.tk.push(kind, h, dice(x, z) >>> 24); if (lime && year <= lime) o.limes.push(x + '_' + z); if (flat && year <= flat) o.flats.push(x + '_' + z); }
+    o.limes = []; o.flats = []; o.plains = []; for (const [x, z, kind, h, from, to, lime, flat] of d.trees) if (from <= year && year <= to) { L.tp.push(x, z); L.tk.push(kind, h, dice(x, z) >>> 24); if (lime) (year <= lime ? o.limes : o.plains).push(x + '_' + z); if (flat && year <= flat) o.flats.push(x + '_' + z); }
     for (let k = 0; k < ns; k++) if (!sout.has(k)) { L.sp.push(t.sp[2 * k], t.sp[2 * k + 1]); L.sk.push(t.sk[3 * k], t.sk[3 * k + 1], t.sk[3 * k + 2]); }
     for (const [x, z, kind, a, u, y0, y1] of d.poles || []) { if (y0 && !(y0 <= year && year <= y1)) continue; L.sp.push(x, z); L.sk.push(kind, a, u); }
-    for (const [k, C] of Object.entries({ hn: Uint8Array, hk: Uint8Array, hw: Uint8Array, hh: Uint16Array, h0: Uint16Array, hr: Uint8Array, hp: Int16Array, hy: Uint8Array, hs: Uint16Array, hx: Int16Array, fn: Uint8Array, fk: Uint8Array, fp: Int16Array, fx: Int16Array, tp: Int16Array, tk: Uint8Array, sp: Int16Array, sk: Uint8Array })) o[k] = C.from(L[k]);
+    for (const [k, C] of Object.entries({ hn: Uint8Array, hk: Uint8Array, hw: Uint8Array, hh: Uint16Array, h0: Uint16Array, hr: Uint8Array, hp: Int16Array, hy: Uint8Array, hs: Uint16Array, hx: Int16Array, fn: Uint8Array, fk: Uint8Array, fp: Int16Array, fx: Int16Array, tp: Int16Array, tk: Uint16Array, sp: Int16Array, sk: Uint8Array })) o[k] = C.from(L[k]);
     return o;
   }
 
@@ -562,12 +563,12 @@ export function cityWork(earcut) {
     const quad = (A, B, C, D, ly, nx, ny, nz) => { const a = put(...A, ly, nx, ny, nz), b = put(...B, ly, nx, ny, nz), c = put(...C, ly, nx, ny, nz), d = put(...D, ly, nx, ny, nz), ex = B[0] - A[0], ey = B[1] - A[1], ez = B[2] - A[2], fx = D[0] - A[0], fy = D[1] - A[1], fz = D[2] - A[2]; if ((ey * fz - ez * fy) * nx + (ez * fx - ex * fz) * ny + (ex * fy - ey * fx) * nz > 0) { tri(a, b, c); tri(a, c, d); } else { tri(a, c, b); tri(a, d, c); } return [a, b, c, d]; };
     function kerb(x0, z0, x1, z1, nx, nz, m0, m1, y) {
       const at = (e, d, h) => (e ? [x1 + m1[0] * d, h, z1 + m1[1] * d] : [x0 + m0[0] * d, h, z0 + m0[1] * d]), top = y + 0.003;
-      quad(at(0, -0.32, top), at(1, -0.32, top), at(1, -0.045, top), at(0, -0.045, top), 17, nx * 0.12, 0.99, nz * 0.12); quad(at(0, -0.045, top), at(1, -0.045, top), at(1, 0, y - 0.04), at(0, 0, y - 0.04), 17, nx * 0.7, 0.71, nz * 0.7); quad(at(0, 0, y - 0.04), at(1, 0, y - 0.04), at(1, 0, -0.02), at(0, 0, -0.02), 17, nx, 0, nz);
+      quad(at(0, -0.27, top), at(1, -0.27, top), at(1, 0.002, top), at(0, 0.002, top), 17, nx * 0.12, 0.99, nz * 0.12); quad(at(0, 0.002, top), at(1, 0.002, top), at(1, 0.035, y - 0.035), at(0, 0.035, y - 0.035), 17, nx * 0.7, 0.71, nz * 0.7); quad(at(0, 0.035, y - 0.035), at(1, 0.035, y - 0.035), at(1, 0.035, -0.02), at(0, 0.035, -0.02), 17, nx, 0, nz);      // (the stones stand out before the walk by the breadth of their bevel: within it the walk's own bricks showed as a thin line)
       const q = quad(at(0, 0, 0.007), at(1, 0, 0.007), at(1, 1.05, 0.003), at(0, 1.05, 0.003), 18, nx * 0.33, 0.94, nz * 0.33); for (const e of [q[2], q[3]]) { A_.a[4 * e] = 0; A_.a[4 * e + 1] = 127; A_.a[4 * e + 2] = 0; }
       const l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / (l || 1), dz = (z1 - z0) / (l || 1); if (l > 0.8 && main((x0 + x1) / 2, (z0 + z1) / 2, dx, dz)) quad(at(0, 0.36, 0.012), at(1, 0.36, 0.012), at(1, 0.47, 0.012), at(0, 0.47, 0.012), 10, 0, 1, 0);
       if (l > 2.2) for (let s = 1.1; s + 1.1 < l; s += 6.5) { const u = dice(Math.round((x0 + dx * s) * 10 + t.i * 2000), Math.round((z0 + dz * s) * 10 + t.j * 2000)); if ((u >>> 5) % 100 > 26) continue; const w = 0.42 + ((u >>> 13) % 40) / 100, c = [x0 + dx * s, z0 + dz * s], d = 0.34 + ((u >>> 20) % 14) / 100, h = y - 0.012, P4 = (e, f, g) => [c[0] + dx * e + nx * f, g, c[1] + dz * e + nz * f], ly = (u >>> 27) % 3 ? 18 : 19; quad(P4(-w, -0.03, h), P4(w, -0.03, h), P4(w * 1.04, d, 0.012), P4(-w * 1.04, d, 0.012), ly, nx * 0.33, 0.94, nz * 0.33); for (const e of [-1, 1]) { const a = put(...P4(e * w, 0, 0), 9, dx * e, 0, dz * e), b = put(...P4(e * w, 0, h), 9, dx * e, 0, dz * e), g = put(...P4(e * w * 1.04, d, 0.004), 9, dx * e, 0, dz * e); tri(a, b, g); tri(a, g, b); } }
     }
-    const W = new Uint8Array(400 * 400), polys = [];
+    const W = new Uint8Array(400 * 400), polys = [], inn = v => Math.min(TS - 0.004, Math.max(0.004, v));
     /** a piece of ground: its sort, its picture, how high it lies, with a kerb or a bank round it (or neither), its corners ring by ring */
     const sheet = (ty, lay, y, edge, Q, Hh, ends) => {
       const T = earcut(Q, Hh.length ? Hh : null, 2), b = v; for (let i = 0; i < Q.length; i += 2) put(Q[i], y, Q[i + 1], lay, 0, 1, 0);
@@ -581,7 +582,7 @@ export function cityWork(earcut) {
           const edge = i => { const x0 = X(i), z0 = Z(i), x1 = X(i + 1), z1 = Z(i + 1); return (x0 === x1 && (x0 === 0 || x0 === TS)) || (z0 === z1 && (z0 === 0 || z0 === TS)); };
           const corner = i => { const p = N_[(i + n - 1) % n], q = N_[i % n], c = p[0] * q[0] + p[1] * q[1]; if (edge((i + n - 1) % n)) return q; if (edge(i % n)) return p; const k = 1 / Math.max(0.35, 1 + c); return [(p[0] + q[0]) * k, (p[1] + q[1]) * k]; };
           for (let i = 0; i < n; i++) {
-            const [nx, nz, l] = N_[i]; if (edge(i) || l < 0.02) continue; const x0 = X(i), z0 = Z(i), x1 = X(i + 1), z1 = Z(i + 1), m = Math.max(1, Math.ceil(l / 4)), on = Array.from({ length: m }, (_, k) => ty !== 4 && y > 0 && tar(x0 + (x1 - x0) * (k + 0.5) / m + nx * 0.3, z0 + (z1 - z0) * (k + 0.5) / m + nz * 0.3));
+            const [nx, nz, l] = N_[i]; if (edge(i) || l < 0.02) continue; const x0 = X(i), z0 = Z(i), x1 = X(i + 1), z1 = Z(i + 1), m = Math.max(1, Math.ceil(l / 4)), on = Array.from({ length: m }, (_, k) => ty !== 4 && y > 0 && tar(inn(x0 + (x1 - x0) * (k + 0.5) / m + nx * 0.3), inn(z0 + (z1 - z0) * (k + 0.5) / m + nz * 0.3)));      // (inn: a walk that ends a hand's breadth before the square's own border has its kerb too, though the roadway goes on in the next square)
             for (let k = 0; k < m;) { let q = k; while (q < m && on[q] === on[k]) q++; const a = k / m, b = q / m, xa = x0 + (x1 - x0) * a, za = z0 + (z1 - z0) * a, xb = x0 + (x1 - x0) * b, zb = z0 + (z1 - z0) * b;
               if (on[k]) kerb(xa, za, xb, zb, nx, nz, k ? [nx, nz] : corner(i), q < m ? [nx, nz] : corner(i + 1), y); else { const lo = Math.min(y, -0.03), h1 = Math.max(y, -0.03), c = [put(xa, lo, za, 9, nx, 0, nz), put(xb, lo, zb, 9, nx, 0, nz), put(xb, h1, zb, 9, nx, 0, nz), put(xa, h1, za, 9, nx, 0, nz)]; tri(c[0], c[2], c[1]); tri(c[0], c[3], c[2]); tri(c[0], c[1], c[2]); tri(c[0], c[2], c[3]); } k = q; }
           }
@@ -725,7 +726,7 @@ export function cityWork(earcut) {
     },
     /** how many pictures the ground has: said once the sheet is read, before the first square is asked for */
     async grounds(m) { first = m.n || first; return {}; },
-    async square(m) { const q = await lay(m.i, m.j); if (!q) return null; const far = farOf(q.t, q.pl), ground = Object.assign(groundOf(q.t, q.g, q.L), { spill: spillOf(q.pl.shops), shade: quarters.size && groundAt(key(m.i, m.j)) ? (q.shade || (q.shade = shadeOf(q.t, q.near))).slice() : null }), items = itemsOf(q.t, q.L, q.near, q.shade), W = []; let a = 0; for (let k = 0; k < q.t.wn.length; k++) { W.push([q.t.wk[k], q.t.ww[k] / 20, q.t.wi.length ? q.t.names[q.t.wi[k]] || '' : '', Array.from(q.t.wp.slice(2 * a, 2 * (a + q.t.wn[k])), v => v / 100)]); a += q.t.wn[k]; } return { far, ground, items, ways: W, told: q.t.told, rails: q.t.rails, things: q.t.things, limes: q.t.limes, flats: q.t.flats, flights: (q.t.steps || []).filter(w => w[0] === 1).map(w => w.slice(3).map(v => v / 100)), posts: q.t.posts, posted: posted(m.i, m.j), quiet: q.t.quiet, bare: q.t.bare, still: q.t.still, lights: q.t.lights, stops: q.t.stops, cars: q.t.cars, drops: q.t.drops }; },
+    async square(m) { const q = await lay(m.i, m.j); if (!q) return null; const far = farOf(q.t, q.pl), ground = Object.assign(groundOf(q.t, q.g, q.L), { spill: spillOf(q.pl.shops), shade: quarters.size && groundAt(key(m.i, m.j)) ? (q.shade || (q.shade = shadeOf(q.t, q.near))).slice() : null }), items = itemsOf(q.t, q.L, q.near, q.shade), W = []; let a = 0; for (let k = 0; k < q.t.wn.length; k++) { W.push([q.t.wk[k], q.t.ww[k] / 20, q.t.wi.length ? q.t.names[q.t.wi[k]] || '' : '', Array.from(q.t.wp.slice(2 * a, 2 * (a + q.t.wn[k])), v => v / 100)]); a += q.t.wn[k]; } return { far, ground, items, ways: W, told: q.t.told, rails: q.t.rails, things: q.t.things, limes: q.t.limes, flats: q.t.flats, plains: q.t.plains, flights: (q.t.steps || []).filter(w => w[0] === 1).map(w => w.slice(3).map(v => v / 100)), posts: q.t.posts, posted: posted(m.i, m.j), quiet: q.t.quiet, bare: q.t.bare, still: q.t.still, lights: q.t.lights, stops: q.t.stops, cars: q.t.cars, drops: q.t.drops }; },
     /** the buildings of their own that stand just now: { id, ring: [x, z, …], ground: whether they bring their own ground } each, and of those that say more (city.js, give): solid, lamps, shut, street, stage;
         own, dark, tall, cut; open: a quarter's own ground (ground, below), where nothing of the city closes the way. Gives back the squares they change */
     async plots(m) {

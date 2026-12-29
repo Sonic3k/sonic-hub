@@ -150,9 +150,10 @@ gate 509-511.2 w_gate #23302e
 528.7-532.4  3/16.4 #8f8b84 g_lattice               u_balus     t_rail
 gate 532.4-534.7 w_door #5f7a80
 534.7-540    4/19.6 #a3bfcc g_house+g_lattice       u_french    t_parapet
-tree 37.5 sau 10 @5.57
-tree 48.6 phuong 12 @5.28
-tree 53.7 phuong 9 @5.26
+# (the street's first trees stand taller than they were taken to be: on 11/10/2014 the way in is a dark hole between them, and from the air of 2/2010 their heads close over the roadway from 28 to 53)
+tree 37.5 sau 13 @5.57
+tree 48.6 phuong 15.5 @5.28
+tree 53.7 phuong 12.5 @5.26
 tree 59.8 phuong 11 @5.28
 tree 71 phuong 12 @5.63
 tree 104 phuong 13 @5.07
@@ -185,7 +186,7 @@ tree 490.8 phuong 7 @3.59
 side right 7.71
 front 28:8.23 42:9.31 74:9.5 78:10.5 95:10.36 96:10.02 158:9.94 167:10.15 174:11.48 193:12.14 194:10.68 199.5:10.68 200:11.24 236:11.29 244:11.29 290:13.66 297:10.69 302:6.34 307:6.28 308:4.05 318:3.78 326:4.12 333:4.34 339:3.52 345:3.65 349:3.47 350:4.03 354:3.47 358:3.69 361:3 474:7.4 478:6.2 486:5.52 498:5.49 500:3.6 505:3.65 508:5.58 515:5.56 516:5.1 523:4.7 527:4.22 540:4.76
 # an institute's grey block of rough cement behind a wall of the same
-wall 28-41.4  w_wall #97918c h=3.7
+wall 32-41.4  w_wall #a39b8c h=3.1
 gate 41.4-43  w_door #5a6a5c
 wall 43-73.6  w_wall #97918c h=3.7
 38-54        3/15.7   #8f8d84 i_win+i_win+i_win+i_win i_win       t_flat   @17.9-33.9 around
@@ -251,8 +252,8 @@ wall 503-504.3 w_wall #cdb79a h=3.03
 527.4-529.6  3/14.6   #a5a49c g_folding               u_win       t_parapet b=work
 529.6-534.2  4/18.4 #d0a98c g_roller                u_balus,u_iron t_balus
 534.2-540    4/19.1   #9ea4a6 g_glass+g_glass         u_win       t_parapet b=glass
-tree 34.5 xa-cu 14 @10.53
-tree 47.8 phuong 13 @7.83
+# (the great tree behind the embassy's wall, 34 along: kim-ma.txt has it)
+tree 47.8 phuong 16.5 @7.83
 tree 59.4 sau 12 @7.96
 tree 70.6 phuong 13 @7.94
 tree 78 bang-lang 6 @7.81

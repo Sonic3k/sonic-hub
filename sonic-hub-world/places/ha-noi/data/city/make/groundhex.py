@@ -1,7 +1,8 @@
 """python3 groundhex.py [out folder] : three more pavements, each a file of its own (world/city/ground-42.webp, ground-43.webp, ground-44.webp) for a free cell of the city's sheet of grounds (rules.js: grounds; city.js puts them there): 512 dots for 3 m square, without an edge, 8 dots of its other side round it.
 42 Phan Đình Phùng's walks as pictures of 1/2017 show them: six-sided blocks 25 cm across their flats, dull red, in it lozenges three metres long of ochre ones; the corners broken here and there, the joints full of earth, leaves trodden into both
 43 Cửa Bắc's as two pictures of 10/2014 show them: the same shape but small, 15 cm across, ochre gone dull, one in nine of a grey that was put in where some were missing
-44 the blocks with a wavy edge of Kim Mã's belt and its north walk before 2015, the colour of sand (his pictures of 23/11 and 1/12/2010; 11/10/2014): the sheet's own such blocks (its cell 29, grey-brown) in that hue"""
+44 the blocks with a wavy edge of Kim Mã's belt and its north walk before 2015, the colour of sand (his pictures of 23/11 and 1/12/2010; 11/10/2014): the sheet's own such blocks (its cell 29, grey-brown) in that hue
+45 the eight-sided blocks of Kim Mã's upper walk up to 2014, a dusty grey-brown, not rose (his pictures of 23/11/2010 and 1/5/2011): the sheet's cell 35 in that hue"""
 import sys, os, numpy as np, cv2; from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = sys.argv[1] if len(sys.argv) > 1 else HERE + '/../../../world/city'; S, B = 512, 8
 def noise(lo, hi, seed, p=1.):
@@ -30,3 +31,4 @@ def sand(no, cell, want):
     g = np.array(Image.open(OUT + '/ground.webp').convert('RGB')); P = S + 2 * B; r, c = cell // 4, cell % 4; a = g[r * P:r * P + P, c * P:c * P + P].astype(float) / 255; l = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4); m = l.reshape(-1, 3).mean(0); d = (l / m).mean(2, keepdims=True); l = lin(want) * (.75 * d + .25 * l / m)
     f = f'{OUT}/ground-{no}.webp'; o = (enc(np.clip(l, 0, 1)) * 255 + .5).astype(np.uint8); Image.fromarray(o).save(f, quality=84, method=6); print(f, os.path.getsize(f), 'mean', o.reshape(-1, 3).mean(0).round())
 sand(44, 29, '#b39b82')
+sand(45, 35, '#8b7867')
