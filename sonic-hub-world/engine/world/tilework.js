@@ -69,9 +69,16 @@ export function makeBuilder() {
     T: [[0, 2.05, 0.5, 2.4], [0.185, 0, 0.315, 2.05]],
     O: [[0, 0, 0.13, 2.4], [0.37, 0, 0.5, 2.4], [0.13, 2.05, 0.37, 2.4], [0.13, 0, 0.37, 0.35]],
     P: [[0, 0, 0.13, 2.4], [0.13, 2.05, 0.5, 2.4], [0.13, 1.05, 0.5, 1.4], [0.37, 1.4, 0.5, 2.05]],
+    // (w43: KEEP CLEAR. A slanting stroke is four corners, y before x: start left, end left, end right, start right)
+    K: [[0, 0, 0.13, 2.4], [1.05, 0.13, 2.4, 0.35, 2.4, 0.5, 1.2, 0.24], [0, 0.36, 1.2, 0.13, 1.45, 0.2, 0, 0.5]],
+    E: [[0, 0, 0.13, 2.4], [0.13, 2.05, 0.5, 2.4], [0.13, 1.03, 0.42, 1.37], [0.13, 0, 0.5, 0.35]],
+    C: [[0, 2.05, 0.5, 2.4], [0, 0.35, 0.13, 2.05], [0, 0, 0.5, 0.35]],
+    L: [[0, 0, 0.13, 2.4], [0.13, 0, 0.5, 0.35]],
+    A: [[0, 0, 2.4, 0.17, 2.4, 0.3, 0, 0.13], [0, 0.37, 2.4, 0.2, 2.4, 0.33, 0, 0.5], [0.12, 0.55, 0.38, 0.85]],
+    R: [[0, 0, 0.13, 2.4], [0.13, 2.05, 0.5, 2.4], [0.13, 1.05, 0.5, 1.4], [0.37, 1.4, 0.5, 2.05], [0, 0.36, 1.05, 0.16, 1.05, 0.3, 0, 0.5]],
   };
-  const word = w => { const out = [], wide = w.length * 0.5 + (w.length - 1) * 0.26; [...w].forEach((ch, i) => { const x = -wide / 2 + i * 0.76; for (const [x0, y0, x1, y1] of LETTER[ch]) out.push(bar(x + x0, y0 - 1.2, x + x1, y1 - 1.2)); }); return out; };
-  const FIG = [bent(-1), thru, bent(1), [...thru, ...bent(-1).slice(1)], [...thru, ...bent(1).slice(1)], word('STOP'), [...bent(-1), ...bent(1).slice(1)], [], [[-0.45, -0.6, 0.45, -0.6, 0.45, 0.6, -0.45, 0.6]]];
+  const word = (w, k = 1) => { const out = [], wide = (w.length * 0.5 + (w.length - 1) * 0.26) * k; [...w].forEach((ch, i) => { const x = -wide / 2 + i * 0.76 * k; for (const q of LETTER[ch]) out.push(q.length === 4 ? bar(x + q[0] * k, q[1] - 1.2, x + q[2] * k, q[3] - 1.2) : q.map((v, j) => j % 2 ? x + v * k : v - 1.2)); }); return out; };   // (k: narrower letters, for a word as wide as its lane)
+  const FIG = [bent(-1), thru, bent(1), [...thru, ...bent(-1).slice(1)], [...thru, ...bent(1).slice(1)], word('STOP'), [...bent(-1), ...bent(1).slice(1)], [], [[-0.45, -0.6, 0.45, -0.6, 0.45, 0.6, -0.45, 0.6]], word('KEEP', 0.86), word('CLEAR', 0.78)];
   const METAL = { pole: hex('#8c8f90'), head: hex('#22281f'), plate: hex('#15171a'), light: hex('#9a9c9c'), post: hex('#7d8082'), globe: hex('#7f8f8a'), glass: hex('#f1f0ea') };
   const CLOTH = [hex('#3aa7b4'), hex('#e08a3c')];                                       // (a lamp's banner)
   /* buildings: [rows of the façade sheet (ground, upper), ground floor height, floor height, bay width, roof colour, tints] */

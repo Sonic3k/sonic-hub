@@ -109,7 +109,7 @@ def proj_span(r, a, b):
         out.append(best[1])
     return min(out), max(out)
 YEL, WHT, WHT_LONG, BARS, YEL_LONG, WHT_DASH, YEL_DASH, BARS_YEL = range(8)                               # painted lines
-A_LEFT, A_THRU, A_RIGHT, A_LEFT_THRU, A_THRU_RIGHT, STOP, A_LEFT_RIGHT, ONLY, PAD = range(9)    # painted figures
+A_LEFT, A_THRU, A_RIGHT, A_LEFT_THRU, A_THRU_RIGHT, STOP, A_LEFT_RIGHT, ONLY, PAD, KEEP, CLEAR = range(11)    # painted figures
 
 def turns_of(s):
     """'left|through;right|' → [{'left'}, {'through', 'right'}, set()]"""
@@ -1714,13 +1714,13 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
 
     # (run 4, sides) figures and lines a row places where they were SEEN (an arrow in a lane, a lane line): on the street's
     # way nearest the row's point; the figure faces the way its traffic goes (deg, x east, z south)
-    FIG_KIND = {'left arrow': A_LEFT, 'through arrow': A_THRU, 'right arrow': A_RIGHT, 'STOP': STOP}
+    FIG_KIND = {'left arrow': A_LEFT, 'through arrow': A_THRU, 'right arrow': A_RIGHT, 'STOP': STOP, 'KEEP': KEEP, 'CLEAR': CLEAR}
     for q in PAINT_ROWS:
         if q.get('figure') or q.get('mark'):
-            near_ = [(line_dist(q['at'] if q.get('figure') else q['along'][0], r_['p']), ri_) for ri_, r_ in enumerate(roads) if r_['name'] == q['street'] and len(r_['p']) > 1 and not r_['bridge']]
+            near_ = [(line_dist(q['at'] if q.get('figure') else q['along'][0], r_['p']) - r_['hw'], ri_) for ri_, r_ in enumerate(roads) if r_['name'] == q['street'] and len(r_['p']) > 1 and not r_['bridge']]      # (w43: the roadway it lies on, not the one whose line is nearest)
             if not near_: audit['paint rows with no way near (left out)'] += 1; continue
             ri_ = min(near_)[1]
-            if q.get('figure'): figures.append((FIG_KIND[q['figure']], q['at'][0], q['at'][1], float(q['facing']))); fsrc.append(ri_); audit['figures a row places'] += 1
+            if q.get('figure'): figures.append((FIG_KIND[q['figure']], q['at'][0], q['at'][1], float(q['facing']))); fsrc.append(ri_ if q['figure'] not in ('KEEP', 'CLEAR') else -1); audit['figures a row places'] += 1
             else: marks.append(({'white': WHT, 'yellow': YEL, 'bars': BARS, 'yellow bars': BARS_YEL}[q['mark']], int(q.get('w', 15)), [tuple(p_) for p_ in q['along']])); audit['lines a row places m'] += round(math.hypot(q['along'][1][0] - q['along'][0][0], q['along'][1][1] - q['along'][0][1]), 1)
 
     # ── the crosswalks, painted ──
@@ -1863,6 +1863,18 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                 if r['oneway'] and sgn > 0: continue                              # (a one-way street has one: its traffic comes along the way)
                 idx, _ = arriving(r, sgn); e_ = lane_edges(r)
                 if not idx: continue
+                u_ = (lambda f_: (-sgn * f_[0], -sgn * f_[1]))(on_way(r, r['cl'][k], 0.0)[1]); seen_ = next((q for q in PAINT_ROWS if q.get('rail') and q['street'] == r['name'] and math.dist(q['rail'], r['p'][k]) < 20 and q['travel'][0] * u_[0] + q['travel'][1] * u_[1] > 0.7), None)
+                if seen_:                                                          # (w43: a row that says how far before the track they lie: `halt` the limit line, `bars` the two broad lines, `x` where the X begins; on the next way where this one is short)
+                    def lay(d_, wide, only=None):
+                        r2, s2, sd2 = road_at(r, r['cl'][k] + sgn * d_, 1); i2, (l2, h2) = arriving(r2, sgn * sd2); s2 = max(0.0, min(r2['cl'][-1], s2))
+                        if only is None: marks.append((WHT, wide, [on_way(r2, s2, l2)[0], on_way(r2, s2, h2)[0]]))
+                        else:
+                            e2 = lane_edges(r2)
+                            for i in i2: legend(r2, s2, sgn * sd2, (e2[i] + e2[i + 1]) / 2, (e2[i + 1] - e2[i]) / 2 - 0.25)
+                    lay(seen_['halt'], 30); audit['stop lines before a railway'] += 1
+                    for d_ in seen_.get('bars', ()): lay(d_, 61)
+                    if seen_.get('x'): lay(seen_['x'], 0, True)
+                    continue
                 lo, hi = e_[min(idx)], e_[max(idx) + 1]                           # (across its own lanes: the lines end at the centre line)
                 if min(idx) == 0: lo = -r['hw'] + GUT
                 if max(idx) == len(r['prof']) - 1: hi = r['hw'] - GUT
@@ -3143,6 +3155,7 @@ def roadway_first(roads, bands, bsrc, polys, psrc, corners, csrc, figures, fsrc,
     family = lambda ri: {ri} | {roads[ri]['onr'][e][0] for e in (0, 1) if roads[ri]['onr'][e] is not None}
     kf = []
     for f, ri in zip(figures, fsrc):
+        if ri < 0: kf.append(f); continue                                          # (w43: a word that is painted in a crossing itself)
         lay = roads[ri]['layer']; p = Point(f[1], f[2])
         if f[0] == PAD: bad = bool(on(p, lay))
         else: fam = family(ri); bad = bool(on(p, lay, lambda o: o[0] == 'r' and o[1] not in fam))

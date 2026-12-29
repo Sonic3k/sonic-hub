@@ -4326,7 +4326,7 @@ def side_row(r, side, table):
     return None
 ST.CROSS_READ = json.load(open(os.path.join(HERE, 'cross_read.json'))) if os.environ.get('CROSS_READ', '1') == '1' and os.path.exists(os.path.join(HERE, 'cross_read.json')) else {}   # (w43: the crosswalks and limit lines beside his drives as painted; CROSS_READ=0: where the rules lay them, as stops.py itself asks)
 ST.FIGS_READ[:] = ST.CROSS_READ.get('lanes', [])
-ST.PAINT_ROWS[:] = [q for q in SIDES.get('paint', ()) if SIDES_ON and (q.get('stop') or q.get('figure') or q.get('mark') or q.get('crosswalk'))]   # (run 4, sides) a junction's paint where it was SEEN (streets.py)
+ST.PAINT_ROWS[:] = [q for q in SIDES.get('paint', ()) if SIDES_ON and (q.get('stop') or q.get('figure') or q.get('mark') or q.get('crosswalk') or q.get('rail'))]   # (run 4, sides) a junction's paint where it was SEEN (streets.py)
 REDKERBS = [q for q in SIDES.get('paint', ()) if SIDES_ON and q.get('kerb') == 'red']   # (round 9, sides) kerbs painted red (frontage_seen.json `paint` rows with `kerb`)
 CENTRES = {}                                                                       # (round 9, sides) frontage_seen.json `paint`: the middle lines rows ask for on quiet streets
 for _q in SIDES.get('paint', ()):
