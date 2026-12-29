@@ -50,15 +50,16 @@ const S = await page.evaluate(async () => {
     out.glass = { high: share(330, 4, 640, 40), swept: share(300, 150, 560, 200), below: share(300, 260, 500, 440) }; const c = W.cost(); out.cabin = c.cabin; const m = []; cab.scene.traverse(o => { if (o.isMesh && o.material && o.material.isMeshBasicMaterial && o.material.map && o.material.map.image && o.material.map.image.width === 128 && o.material.map.image.height === 64) m.push(o.material.color.r); }); out.mirror = m; }
   return out;
 });
-/* what stands by a street takes its lamps' light: two piers of the same concrete on Nash Street, one between orange lamps, one between white ones, from ten metres off; by day the two are alike */
+/* what stands by a street takes its lamps' light: two piers of the same concrete on Nash Street, one between orange lamps, one between white ones, from ten metres off; by day the two are alike
+   (seen in the morning, both in one light: late in the afternoon the low sun strikes one, and the other stands in the shadow of the building across the street) */
 const N = await page.evaluate(async () => {
   const W = window.__world, out = {}, gl = document.getElementById('scene'), c2 = document.createElement('canvas'); c2.width = 800; c2.height = 450; const g = c2.getContext('2d', { willReadFrequently: true });
   const see = async (x, z, dz) => { const e = [x - 4, 1.6, z + dz]; W.footTo(e[0], e[2], 180, 0, 0); W.from(e, [x, 3, z], 24); for (let k = 0; k < 120; k++) { W.step(0.04); if (k > 12 && W.settled(2)) break; await new Promise(q => setTimeout(q, 30)); } for (let k = 0; k < 20; k++) W.step(0.05);
     W.draw(); g.drawImage(gl, 0, 0, 800, 450); const d = g.getImageData(396, 215, 8, 20).data, m = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) m[k] += d[i + k] / (d.length / 4); return m.map(Math.round); };
-  for (const h of ['toi', 'chieu']) { W.setHour(h); out[h] = { orange: await see(689.4, -138.8, 9), white: await see(689.4, -222, 9) }; }
+  for (const h of ['toi', 'sang']) { W.setHour(h); out[h] = { orange: await see(689.4, -138.8, 9), white: await see(689.4, -222, 9) }; }
   return out;
 });
-{ const warm = ([r, , b]) => r / Math.max(1, b), T = N.toi, D = N.chieu, sum = v => v[0] + v[1] + v[2];
+{ const warm = ([r, , b]) => r / Math.max(1, b), T = N.toi, D = N.sang, sum = v => v[0] + v[1] + v[2];
   ok('a pier between orange lamps is orange after dark, one between white lamps is not; by day they are alike', warm(T.orange) > 1.5 && warm(T.white) < 1.25 && sum(T.orange) > 120 && sum(T.white) > 120 && Math.abs(warm(D.orange) - warm(D.white)) < 0.08, JSON.stringify(N)); }
 ok('17:22 on 29/12/2022 opens in the evening, on a wet road', S.open.hour === 'h-toi' && S.open.when === '2022-12-29' && S.open.wet === 1, JSON.stringify(S.open));
 ok('the lights stand in the wet road: columns of the lamps’ light in it, a signal’s red or green, the road between them dark', S.wet.strips >= 12 && S.wet.top > S.wet.mid + 60 && Math.max(S.wet.red, S.wet.green) > 60 && S.wet.mid < 110, JSON.stringify({ ...S.wet, cost: undefined }));

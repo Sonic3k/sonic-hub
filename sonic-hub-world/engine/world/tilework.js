@@ -841,7 +841,8 @@ export function makeBuilder() {
           for (const k of [1, -1]) thin(-E, l + E, (2.5 + 0.022 * k) * s, 1.6, 1.645, s * k);
           for (let q = apart / 2; q < l; q += apart) for (const k of [1, -1]) { thin(q - 0.025, q + 0.025, (2.5 + 0.025 * k) * s, 0.55, 1.6, s * k); const o0 = (2.475) * s, o1 = 2.525 * s; quadX(metal, P(q + 0.025 * k, o0, 0.55), P(q + 0.025 * k, o1, 0.55), P(q + 0.025 * k, o1, 1.6), P(q + 0.025 * k, o0, 1.6), ux * k, 0, uz * k, METAL.light); }
         }
-        for (const o of [-0.72, 0.72]) { face(o - 0.24, 0.12, o + 0.24, 0.12, CONC.groove, 0, 1); for (const k of [1, -1]) { face(o + 0.24 * k, 0, o + 0.24 * k, 0.12, CONC.groove, k, 0); thin(0, l, o + 0.04 * k, 0.12, 0.27, k); } quadX(metal, P(0, o - 0.04, 0.27), P(l, o - 0.04, 0.27), P(l, o + 0.04, 0.27), P(0, o + 0.04, 0.27), 0, 1, 0, METAL.light); }
+        for (const o of [-0.72, 0.72]) { face(o - 0.24, 0.12, o + 0.24, 0.12, CONC.groove, 0, 1); for (const k of apart < 5 ? [1, -1] : []) {   // (their sides only where he passed: elsewhere the wall along the edge hides them)
+          face(o + 0.24 * k, 0, o + 0.24 * k, 0.12, CONC.groove, k, 0); thin(0, l, o + 0.04 * k, 0.12, 0.27, k); } quadX(metal, P(0, o - 0.04, 0.27), P(l, o - 0.04, 0.27), P(l, o + 0.04, 0.27), P(0, o + 0.04, 0.27), 0, 1, 0, METAL.light); }
       } }
     /* a girder's pier: one column 1.7 m across the track, fluted, widening over its last two metres to the width of the box it carries; over it the pole of the track's wire, on the side the other track is */
     const YB = [hex('#d9b22c'), hex('#1b1c1d')].map(c => c.map(v => v / 0.55));            // (the concrete's own colour taken out: these are tiles)
