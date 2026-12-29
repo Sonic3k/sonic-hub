@@ -186,9 +186,40 @@ What is left of the map's own walk along a measured street, behind what was meas
 Between Núi Trúc (s 758) and the bend before Liễu Giai (s 1300) Kim Mã is not one road but two, side by side. The **upper** one is the main road: a roadway each way, between them the belt of worn grey setts with the old khayas. North of it, behind a walk, a **lower** one, 0.6 to 1.5 m deeper,
 goes both ways by itself (his picture of 23/1/2012 from a car on it: the dashed middle, a motorbike coming). Between the two: a wall of rubble with a stone on it, a railing, a lawn, a strip of pavement. From the lower road Vạn Bảo climbs back to the level of his home. `make/relief.py` has the depths, read every twenty to
 thirty metres off both roads' pictures of 4/2017 laid out squarely (± 5 cm at the wall), and lays them under everything that stands there; the page's own part is `engine/city/relief.js`.
-The wall, the lawn, the trees' white feet, the stairs along the wall at s 1120 and the wavy red blocks of the lower road's walks: his pictures of 24/11 and 1/12/2010 and of 23/1/2012, a friend's of 10/6/2011; the dark eight-sided blocks of the upper walk: the same of 2011, and 4/2017. The railing's pattern: 4/2017.
+**What lies where between the two** was got wrong the first time (read from one road only, at a wrong scale: the wall 1.5 m, the lower road's near kerb 1 m too near the upper road) and measured again on 29/12/2026: the standpoints, turns and tilts of nine pictures solved together (his of 23/11 and 1/12/2010, 1 and 3/5/2011; one of 30/5/2009), checked against the
+pictures of 11/10/2014 taken sideways and against the air of 6 and 9/2012. The wall's face lies 10.35 m from the street's middle line (9.5 at its western end; west of the crossing 9.4 to 10.1), a stone 30 cm high on it; the lower road's near kerb at 16 (east) to 14.2 (at the crossing); between them lawn and, along the kerb, a strip of small red bricks 1.17 m wide until 2014, tiles
+1.85 m wide since. The lawn's trees stand 2.75 m from that kerb. The wall has **two** flights of stairs, at s 1120 and s 1148; at the head of the second the people wait for the bus in his pictures of 1/12/2010. Eight-sided blocks on the upper walk: 11/2010 to 4/2017, lighter before they went dark; the walk north of the lower road and the belt between the upper road's two roadways: blocks the colour of sand.
 The khayas on the lawn are not the old ones of the belt: trunks of forty to seventy centimetres four metres apart, bare to the third floor (`xa-cu-cao`; 4/2017, every one of them, their heights from the measured crowns of 2016). The pigeons across from the stairs stand where he took their picture (24/11 and 1/12/2010).
-**Guessed**: when the lower road's red blocks were taken up for the tiles of 4/2017 (after 2014 here); how many years the pigeons came (2008 to 2014 here); how the ground falls behind the fences between the two streets.
+**Guessed**: when the strip of bricks was taken up for the tiles of 4/2017 (after 2014 here); how many years the pigeons came (2008 to 2014 here); how the ground falls behind the fences between the two streets.
+
+### The crossing at the head of Vạn Bảo, by its times
+
+| years | what | from |
+|---|---|---|
+| to 2005 | open: from Vạn Bảo straight over Kim Mã into Ngọc Khánh; no lights | open from the air on 5/11/2002; that there were no lights is a guess |
+| 2006–2008 | open, with lights: the two of the main road on masts in the strip between its roadways, each beyond the crossing for whoever comes | 30/5/2009 (a picture from the street); since when is a guess |
+| 2009–2011 | shut: the strip runs through (the city shut it on 9/6/2009, papers of that day; the page knows only whole years here), the lights dead on their masts, one more dead one on the corner before the embassy; the old corner of Vạn Bảo: the English school's house white and rose, its boards on the fence, the yard open | his pictures of 2010 and 2011; the air of 22/6 and 5/12/2009 |
+| 2012–2015 | shut; the corner made over: the house orange, a hoarding with boards along the fence | the house white on 9/2/2010, orange on 19/6/2012 (air); 11/10/2014 |
+| since 2016 | shut; lights with counters over the lower road; young trees in the strip | 4/2017, 10/3/2018; since when is a guess |
+
+The house itself, the forsaken embassy's fence and the school's old and new fronts are shapes of their own: `../moc/README.md` (`an-cu`, `an-moi`, `dsq`).
+
+**The corner before the embassy**, read a second time on 29/12/2026 off his picture of 1/12/2010 (its standpoint solved: s 1161.3, 25.0 right, 1.4 m high), checked from five places on 11/10/2014 and one on 10/3/2018: the walk of sand-coloured blocks goes on to s 1174 (at the wall) to 1177 (at the kerb); a drive five metres wide crosses it aslant, further west the nearer the roadway; beyond it the wall
+comes forward from 30.6 to 28.7 m, runs along the walk to 1187.2, then cuts the corner off in one straight line to Vạn Bảo's own wall (32 m along that street), three metres high. Behind it one great tree: seen from two places its head stands 27° above the eye at fifty metres, so some 25 m high and as wide. With the first phượng of Vạn Bảo it closes over the street from 28 to 53 m (the air of 2/2010): from Kim Mã the way in is a dark hole.
+On the upper walk's end two trees, a lamp and the post with the streets' names stand as on 11/10/2014 (± 0.5 m). The lime on that walk's trees is fresh in 2010 and 2011, all but gone on 11/10/2014 (until 2013 here).
+**Guessed**: since when the red board of rules (2012 to 2015 here), the walker's blue square and the blue board across the street (from 2012) stand; the heights of Vạn Bảo's first trees.
+
+### The bus stops
+
+South: a roof of seven metres with its back to the flats' railing, s 1041.5 to 1048 (17/8 and 23/11/2010, 1/5/2011, 11/10/2014, 4/2017; before 2003 only a sign, a guess). North: to 2011 a sign alone by the railing at the second stairs, s 1146 (three pictures of 1/12/2010); a roof at s 1125 is first seen from the air in 6/2012.
+
+### Before the row of flats (s 958 to 1080, south)
+
+Four storeys of galleries between painted fins, half of them behind bars or sheet, a dark red edge on the roof (`r_gal` … `r_gal5`, `t_red`), low shops built out before them; all that stands in a **court some 60 cm lower than the walk** (`make/relief.py`: COURT), so that over the railing one sees the shops' upper half only. The railing stands on the walk's edge, 24.7 m from the
+middle line, dark with soot; behind it bushes and small trees, in 2010 and 2011 so thick that hardly a shop shows (his pictures of 17/8 and 23/11/2010, 1/5/2011), thinner on 11/10/2014. A drive goes down into the court at s 1000. Behind the flats a yellow block of nine storeys: read off five pictures, ± 10 m; the map has it farther east.
+**Guessed**: which bush stands where; which gallery is shut with what; the shops' kinds before 4/2017.
+
+Over against it, north of the lower road, the diplomatic quarter's blocks are a pale yellow with shelves of cement along every floor (`y_win`; 24/11/2010, 11/10/2014); its fence has yellow pillars and black sheet behind its bars until 2012, open bars since (the year is a guess).
 
 ## The green of Liễu Giai
 
@@ -299,19 +330,22 @@ What these four brought with them:
 
 | line | what it lays |
 |---|---|
-| `lay <sort> s:v:v …` | a strip of ground: `road` `walk` `alley` `belt` `green` `tiles` (small pink) `stars` (the pavers of Liễu Giai's middle) `site` (under roof or slab) `works` (a building site's bare earth) `water` (a canal) `void` (nothing: the map's ground goes) `blocks` (red, six-sided) `setts` (the worn grey stones of Kim Mã's belt), and pavements that differ from their street's own: `dark` (eight-sided blocks gone dark) `moons` `rosemoons` (cement tiles with a round in a round) `bricks` `zigzag`, `slabs` (pale granite) `ochre` `slate` (small squares). `lay walk front 34 612`: from front to front |
-| `repave -2014 redzig s:v:v …` | what is walk in there was laid with that in those years (`redzig` red blocks with a wavy edge, `palezig` the same pale with dust, `oldcement`) |
-| `area <sort> s:v …` | a piece of ground by its corners. Years after `lay` or `area` (`area 2014- belt …`): on top of what lies there in all years; a walk on a walk takes its place in those years |
-| `mouth right 154-161.4 to=60 r=4` | where a lane comes in: as wide, its asphalt so far in, its corners so round; `alley`: paved as one |
-| `line dash .12 s:v …`, `crosses s:v …` | painted lines; crosses of ochre tiles in the walk |
+| `lay <sort> s:v:v …` | a strip of ground: `road` `walk` `alley` `belt` `green` `tiles` (small pink) `stars` (the pavers of Liễu Giai's middle) `site` (under roof or slab) `works` (a building site's bare earth) `water` (a canal) `void` (nothing: the map's ground goes) `blocks` (red, six-sided) `setts` (the worn grey stones of Kim Mã's belt), and pavements that differ from their street's own: `dark` (eight-sided blocks gone dark) `oct` (the same before that) `moons` `rosemoons` (cement tiles with a round in a round) `bricks` `zigzag`, `slabs` (pale granite) `ochre` `slate` (small squares). `lay walk front 34 612`: from front to front |
+| `repave -2014 redzig s:v:v …` | what is walk in there was laid with that in those years (`redzig` red blocks with a wavy edge, `palezig` the same pale with dust, `tanzig` the same in the colour of sand, `oct`, `oldcement`; where two lines lay the same spot anew the first one counts). `lay tanset …`: a belt of such sand-coloured blocks |
+| `area <sort> s:v …` | a piece of ground by its corners. Years after `lay` or `area` (`area 2014- belt …`): on top of what lies there in all years; a walk on a walk takes its place in those years. Lawn lies lower than a walk: where one gave way to the other `lay void` first, then both with their years |
+| `mouth right 154-161.4 to=60 r=4` | where a lane comes in: as wide, its asphalt so far in, its corners so round; `alley`: paved as one. The widest first: a mouth rounds the corners of all that is there already, a drive written before it gets the wide corners of a street |
+| `line dash .12 s:v …`, `line 2010-2013 yellow .16 s:v …`, `crosses s:v …` | painted lines, white or yellow, with the years they were to be seen; crosses of ochre tiles in the walk |
 | `way s:v:v …`, `move s:v s:v`, `path half s:v …`, `halt 2013-2013 s:v …` | the map's ways the traffic follows: how wide its roadway is here, a knot moved, a way laid, a way nobody drove in those years |
 | `without 738-1262 4:20`, `go one 4.6 s:v …`, `go two 4 s:v …` | the map's ways that run wholly in there are none (`any`: whatever they are called); a roadway the map has not, half as wide as that, one way as it is written or both |
-| `step 761-1117 @8.72 h=.42 w=.3`, `stairs 1123.6-1119.4 @8.7-10.3` | the ground to the right lies lower (`make/relief.py`): the wall that holds the left, the stone on it (`h=0`: no stone, the ground only breaks off there, `w` how high over it lies what is on it: at a gap, at the wall's ends); a flight along it, from its foot to its head |
-| `rail` `hedge` `shrubs` `rim` (a hedge a foot high) `kerb` (red and white) `bed` (red leaves) `bedg` (green, red flowers over it) `trans` (a transformer between two poles) | what runs along a line |
-| `poles s:v …`, `poles light 2017- s:v …`, `lamps two s:v …` | (years before the places, where it was so then only) concrete poles with their cables, in the order they are wired (`light`: two or three thin ones only, where most lie in the ground; `heavy`: a whole bundle); lamps: `arm` `two` `globe` `mast` |
-| `tree 45.6 bang-non 7 @2 2016-`, `felled 33-48 v:v`, `round s v r` | a tree: kind, height, distance (`lime`: its foot whitewashed, `lime=-2015`: until then); where the city's own go; a ring round a trunk |
+| `step 761-1117 @8.72 h=.42 w=.3`, `stairs 1123.6-1119.4 @8.7-10.3` | the ground to the right lies lower (`make/relief.py`): the wall that holds the left, the stone on it (`h=0`: no stone, the ground only breaks off there, `w` how high over it lies what is on it: at a gap, at the wall's ends); a flight along it, from its foot to its head. `step 1042-1002.9 @-24.86`: left of the middle line, written from the far end to the near one (the lower ground is always on the right as one goes) |
+| `rail` `hedge` `shrubs` `yellow` (a hedge of yellow leaves clipped square) `rim` (a hedge a foot high) `kerb` (red and white blocks) `paintkerb` (a kerb that is itself painted red and white: written 4 cm inside the walk's edge) `bed` (red leaves) `bedg` (green, red flowers over it) `trans` (a transformer between two poles) | what runs along a line |
+| `poles s:v …`, `poles light 2017- s:v …`, `lamps two s:v …` | (years before the places, where it was so then only) concrete poles with their cables, in the order they are wired (`light`: two or three thin ones only, where most lie in the ground; `heavy`: a whole bundle); lamps: `arm` (on Kim Mã its own: nearly ten metres, the arm all but level, a globe at four metres) `old` (the grey ones of its lower road) `two` `globe` `mast` |
+| `tree 45.6 bang-non 7 @2 2016-`, `felled 33-48 v:v`, `round s v r` | a tree: kind, height, distance (`lime`: its foot whitewashed, `lime=-2015`: until then, and none after; `nopit`, `nopit=-2014`: neither kerb nor ring round it); where the city's own go; a ring round a trunk |
 | `cars 32-42 34.6 0 step=5.4 p=.7`, `bikes …` | rows of what is parked: from-to, distance, which way it looks, how close, how full; at the end the years, where it was so then only (`cars 447-491 -7.4 90 step=2.7 p=.8 2008-`) |
 | `thing <shape> [years] s:v:heading …`, `names s:v Phố_X@90 …` | signs, boxes, barriers of the street's own kit; a post with the streets' names |
+| `light 2006-2008 s:v heading arm=4 back=1 mast=s:v green=0,36,80 [count]` | a traffic light and the stop line it holds: where the line is, which way one comes, how far the arm reaches (minus: to the right), where the mast stands if not beside the line, from which second to which it is green out of how many |
+| `stop 2003- s:v heading as=shelter10 long=7 wait=5` | a bus stop: what stands there, how many wait |
+| `still s:v …` | within this none of the map's own lights, stop lines and bus stops: only what is written here |
 | `quiet s:v …` | within this the city puts no railings between roadways, and none along a lake |
 | `bare s:v …` | the same, and none of the crossings the map has there: only what is written here |
 | `zebra 210.3-213.5 -4:7` | a crossing of white bars: from-to along the street, from edge to edge of the roadway |

@@ -222,6 +222,15 @@ def bed(k, q):
     o = nrm(np.gradient(S, axis=0)[:, ::-1] * [-1, 1]); N = nrm(np.broadcast_to(np.stack([0 * o[:, 0], o[:, 1] + .35, o[:, 0]], 1), (len(X), m, 3))); uv = np.array([[(.5 + x * .48, .04 + .92 * c / (m - 1)) for c in range(m)] for x in X]); k.add(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), [t for i in range(len(X) - 1) for c in range(m - 1) for z in [i * m + c] for t in ((z + m, z, z + 1), (z + m, z + 1, z + m + 1))], 'pic:leafr#e6b4ae')
     [k.add(np.c_[np.full(m, x), S[:, 1], S[:, 0]], np.tile((x, 0, 0), (m, 1)), np.c_[S[:, 0] + .5, S[:, 1] * 2].clip(.02, .98), [(0, c, c + 1) for c in range(1, m - 1)], 'pic:leafr#e6b4ae', flip=x < 0) for x in (-1, 1)]
     if q: n = 64; z = g.uniform(-.50, .50, n); y = np.interp(abs(z), [0, .16, .43, .54], [.38, .37, .31, .18]); plants.cards(k, np.stack([g.uniform(-1, 1, n), y + g.uniform(-.02, .05, n), z], 1), np.stack([g.normal(0, .35, n), np.ones(n), z * 1.6], 1), .17, 'fine', g, '#ff8f84')
+TINTED = {'hedgey'}                                                                  # (shapes whose pictures wear their paint; all others show a picture as it is)
+@shape('hedgey', 18, 240)
+def hedgey(k, q):
+    """two metres of the hedge of yellow leaves between Kim Mã's roadways at Vạn Bảo, clipped square, knee-high and a stride wide (11/10/2014)"""
+    g = np.random.default_rng(71); S = np.array([(-.46, 0), (-.49, .20), (-.46, .37), (-.34, .45), (0, .465), (.34, .45), (.46, .37), (.49, .20), (.46, 0)] if q else [(-.46, 0), (-.46, .42), (.46, .42), (.46, 0)]); X = np.linspace(-1, 1, 9 if q else 3); m = len(S); W_ = g.normal(0, .020, (len(X), m)) if q else np.zeros((len(X), m)); W_[-1] = W_[0]
+    P = np.array([[(x, max(0., S[c, 1] * (1 + 1.2 * W_[i, c])), S[c, 0] * (1 + .5 * W_[i, c])) for c in range(m)] for i, x in enumerate(X)]); P[:, 0, 1] = P[:, -1, 1] = 0.; o = nrm(np.gradient(S, axis=0)[:, ::-1] * [-1, 1]); N = nrm(np.broadcast_to(np.stack([0 * o[:, 0], o[:, 1] + .2, o[:, 0]], 1), (len(X), m, 3))); uv = np.array([[(.5 + x * .48, .04 + .92 * c / (m - 1)) for c in range(m)] for x in X])
+    k.add(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), [t for i in range(len(X) - 1) for c in range(m - 1) for z in [i * m + c] for t in ((z + m, z, z + 1), (z + m, z + 1, z + m + 1))], 'pic:leafy#c9b98f')
+    [k.add(np.c_[np.full(m, x), S[:, 1], S[:, 0]], np.tile((x, 0, 0), (m, 1)), np.c_[S[:, 0] + .5, S[:, 1] * 2].clip(.02, .98), [(0, c, c + 1) for c in range(1, m - 1)], 'pic:leafy#c9b98f', flip=x < 0) for x in (-1, 1)]
+    if q: n = 58; z = g.uniform(-.46, .46, n); plants.cards(k, np.stack([g.uniform(-1, 1, n), np.interp(abs(z), [0, .34, .48], [.465, .45, .34]) + g.uniform(-.03, .03, n), z], 1), np.stack([g.normal(0, .35, n), np.ones(n), z * 1.2], 1), .15, 'fine', g, '#a39e3c')
 @shape('bedg', 18, 170)
 def bedg(k, q):
     """the same bed's rows of green between the red ones, red flowers standing over them (his picture of 8/2010)"""
@@ -426,6 +435,13 @@ def wayboard(k, q):
         for y, L in ((2.52, (.20, .26, .16, .22, .18)), (2.24, (.14, .24, .20, .26, .20))):
             x = .86
             for l in L: g = max(1, round(l / .07)); [F(x - .07 * (i + 1) + .016, y, x - .07 * i, y + .115) for i in range(g)]; x -= g * .07 + .07
+@shape('wayboard0', 40, 190)
+def wayboard0(k, q):
+    """a small blue board on two posts in red and white, a white arrow and two lines of letters on it: at the first metres of a street (Vạn Bảo's, across from the embassy's wall: 11/10/2014, 10/3/2018; what it says is made up of strokes)"""
+    n = 7 if q else 4; [banded(k, x, 2.95, .042, n) for x in (-.48, .48)]; k.box(-.66, 2.10, -.082, .66, 2.92, -.052, 'pl#1a4a9c', lm=0)
+    if not q: return
+    F = lambda a, b, c, d: k.quad((c, b, -.086), (a, b, -.086), (a, d, -.086), (c, d, -.086), 'pl#eef0f0', lm=0); F(-.62, 2.13, .62, 2.15); F(-.62, 2.87, .62, 2.89); F(-.62, 2.15, -.60, 2.87); F(.60, 2.15, .62, 2.87); strokes(k, -.18, .54, 2.24, 2.78, -.087, 2, 'pl#eef0f0', 15, .42)
+    F(-.42, 2.26, -.37, 2.62); k.quad((-.52, 2.60, -.087), (-.27, 2.60, -.087), (-.39, 2.78, -.087), (-.40, 2.78, -.087), 'pl#eef0f0', lm=0)
 @shape('stonegate', 80, 320)
 def stonegate(k, q):
     """an embassy's gate on Hoàng Diệu (9/2014): pale stone, one round arch over closed leaves of pale iron, a roof of grey-green tiles whose corners turn up, walls beside it that come down in steps to a square pillar on either side, squares pierced through them"""
@@ -463,6 +479,139 @@ def bollard(k, q):
 def adbox(k, q):
     """a lit box with a picture on either side, on two short legs in the green"""
     w, S = 1.0, 'pl#c9ccca'; [k.box(x - .10, 0, -.12, x + .10, .62, .12, S, lm=0, skip='y') for x in (-.62, .62)]; k.box(-w, .60, -.20, w, 2.95, .20, S, r=.03 if q else 0, lm=0); pic(k, (.90, .74, -.206), (-.90, .74, -.206), (-.90, 2.80, -.206), (.90, 2.80, -.206), 'poster'); pic(k, (-.90, .74, .206), (.90, .74, .206), (.90, 2.80, .206), (-.90, 2.80, .206), 'poster')
+# ─── Kim Mã by the head of Vạn Bảo, as his pictures of 8/2010 to 1/2012 have it ───
+@shape('pitk', 24, 90)
+def pitk(k, q):
+    """where a tree stands on Kim Mã's upper walk before that was laid anew (his pictures of 11/2010 and 5/2011; the same on 11/10/2014): a thin ring of old cement, all but level with the blocks, 1.6 m across, dark earth in it"""
+    n = 26 if q else 10; k.lathe([(.80, 0), (.80, .012), (.79, .020), (.715, .019), (.70, .006)], 'concrete#8b877c', n, sharp=(1, 3)); a = np.arange(n) / n * 2 * np.pi; soil(k, np.cos(a) * .705, np.sin(a) * .705, .009)
+def banded(k, x, h, r, n, low=None):
+    """a post in red and white; low: only so far up, white above"""
+    Y = np.linspace(0, low or h, 5 if low else 9); [k.cyl((x, a, 0), (x, b, 0), r, 'pl#e6e4de' if i % 2 else 'pl#c4342e', n=n, caps=False) for i, (a, b) in enumerate(zip(Y[:-1], Y[1:]))]; low and k.cyl((x, low, 0), (x, h, 0), r, 'pl#e6e4de', n=n, caps=False)
+def strokes(k, x0, x1, y0, y1, z, rows, c, seed, h=.45):
+    """lines of writing nobody can read from there: words as strokes, seen from -z (x runs to the left there)"""
+    g = np.random.default_rng(seed); d = (y1 - y0) / rows
+    for i in range(rows):
+        x = x1; y = y1 - d * (i + 1) + d * (1 - h) / 2
+        while x > x0 + .06: w = min(x - x0, float(g.uniform(.05, .17)) * (1 + (x1 - x0) / 3)); k.quad((x, y, z), (x - w, y, z), (x - w, y + d * h, z), (x, y + d * h, z), c, lm=0); x -= w + .035 + (x1 - x0) / 60; x = x0 if g.random() < .06 else x
+@shape('wayboard2', 60, 260)
+def wayboard2(k, q):
+    """the big blue board on the upper walk that tells the ways ahead (11/2010): two posts as tall as a storey, red and white to the hip, and a smaller board on a post of its own beside it; it looks to -z, at whoever comes"""
+    n = 7 if q else 4; [banded(k, x, 3.85, .055, n, 1.75) for x in (-.95, .95)]; banded(k, 1.95, 3.45, .05, n, 1.75)
+    for x0, x1, y0, y1, s in ((-1.35, 1.35, 2.55, 3.80, 3), (1.45, 2.45, 2.05, 3.40, 4)):
+        k.box(x0, y0, -.095, x1, y1, -.060, 'pl#1a4a9c', lm=0)
+        if not q: continue
+        F = lambda a, b, c, d: k.quad((c, b, -.099), (a, b, -.099), (a, d, -.099), (c, d, -.099), 'pl#eef0f0', lm=0); F(x0 + .04, y0 + .04, x1 - .04, y0 + .06); F(x0 + .04, y1 - .06, x1 - .04, y1 - .04); F(x0 + .04, y0 + .06, x0 + .06, y1 - .06); F(x1 - .06, y0 + .06, x1 - .04, y1 - .06); strokes(k, x0 + .16, x1 - .16, y0 + .16, y1 - .14, -.099, 3 if s == 3 else 5, 'pl#eef0f0', s, .42)
+@shape('stop10', 44, 170)
+def stop10(k, q):
+    """a bus stop's sign as it was in 2010: on a steel post a yellow head with a red bus, under it the blue board with the lines and where they run"""
+    k.lathe([(.10, 0), (.10, .015), (.040, .025), (.038, 3.05), (1e-3, 3.07)], 'me#8d979b', 8 if q else 4, sharp=(1, 2)); k.box(-.33, 1.80, -.062, .33, 2.72, -.045, 'pl#1c4fa3', lm=0); k.box(-.33, 2.72, -.062, .33, 3.00, -.045, 'pl#e9b81e', lm=0)
+    if q:
+        k.quad((.27, 2.79, -.066), (.09, 2.79, -.066), (.09, 2.92, -.066), (.27, 2.92, -.066), 'pl#b5281f', lm=0); strokes(k, -.27, .03, 2.76, 2.96, -.066, 2, 'pl#b5281f', 5, .6); strokes(k, -.27, .27, 1.86, 2.68, -.066, 8, 'pl#e9edf2', 6, .42)
+        with k.at(ry=180): strokes(k, -.27, .27, 1.86, 2.68, .041, 8, 'pl#e9edf2', 7, .42)
+@shape('shelter10', 50, 200)
+def shelter10(k, q):
+    """where one waited for the bus on Kim Mã's south walk (17/8/2010, 23/11/2010, 10/2014): seven metres along the kerb, open to the roadway at -x; a roof of blue-green panes between steel ribs, its rim of pale tin, higher at the front; behind the bench of tubes a long case with pictures"""
+    L = 3.45; S, R = 'me#7d868a', 'me#a9a79c'; X0, X1, Y0, Y1 = -1.25, .62, 2.78, 2.50; y = lambda x: Y0 + (Y1 - Y0) * (x - X0) / (X1 - X0)
+    for s in (1, -1): Q = [(X0, y(X0), L), (X1, y(X1), L), (X1, y(X1), -L), (X0, y(X0), -L)]; k.quad(*[(a, b + .012 * s, c) for a, b, c in (Q if s > 0 else Q[::-1])], 'pl#3f9aa0' if s > 0 else 'pl#2c7f88', lm=0)
+    for x0, x1, z0, z1 in ((X0 - .04, X0, -L - .04, L + .04), (X1, X1 + .04, -L - .04, L + .04), (X0, X1, -L - .04, -L), (X0, X1, L, L + .04)): k.quad((x0, y(x0) - .05, z1), (x1, y(x1) - .05, z1), (x1, y(x1) + .15, z1), (x0, y(x0) + .15, z1), R, lm=0); k.quad((x1, y(x1) - .05, z0), (x0, y(x0) - .05, z0), (x0, y(x0) + .15, z0), (x1, y(x1) + .15, z0), R, lm=0); k.quad((x0, y(x0) - .05, z0), (x0, y(x0) - .05, z1), (x0, y(x0) + .15, z1), (x0, y(x0) + .15, z0), R, lm=0); k.quad((x1, y(x1) - .05, z1), (x1, y(x1) - .05, z0), (x1, y(x1) + .15, z0), (x1, y(x1) + .15, z1), R, lm=0); k.quad((x0, y(x0) + .15, z1), (x1, y(x1) + .15, z1), (x1, y(x1) + .15, z0), (x0, y(x0) + .15, z0), R, lm=0)
+    for z in np.linspace(-L, L, 8 if q else 4)[1:-1]: k.box(X0, 0, z - .022, X1, .07, z + .022, S, lm=0) if False else bar(k, (X0, y(X0) - .035, z), (X1, y(X1) - .035, z), .026, S, 5 if q else 3)
+    q and [bar(k, (x, y(x) - .03, -L), (x, y(x) - .03, L), .016, S, 4) for x in (-.75, -.2)]
+    for z in (-2.9, -.97, .97, 2.9): k.cyl((.46, 0, z), (.46, 2.52, z), .045, S, n=8 if q else 4, caps=False); q and bar(k, (.46, 2.05, z), (-.35, y(-.35) - .03, z), .022, S, 5)
+    k.box(.43, .72, -2.55, .52, 2.18, 1.35, 'me#6f787c', lm=0); [pic(k, (.426, .80, z), (.426, .80, z + 1.2), (.426, 2.10, z + 1.2), (.426, 2.10, z), 'poster') for z in (-2.48, -1.2, .08)]; q and [pic(k, (.524, .80, z + 1.2), (.524, .80, z), (.524, 2.10, z), (.524, 2.10, z + 1.2), 'poster') for z in (-2.48, -1.2, .08)]
+    for i in range(3 if q else 1): (k.cyl((.06 + i * .13, .44, -2.7), (.06 + i * .13, .44, 2.7), .028, 'me#b0b6b9', n=6, caps=False) if q else k.box(.02, .42, -2.7, .36, .46, 2.7, 'me#b0b6b9', lm=0))
+    [k.box(.05, 0, z, .36, .42, z + .05, S, lm=0) for z in (-2.3, -.02, 2.25)]
+@shape('shelter14', 50, 200)
+def shelter14(k, q):
+    """where one waited for the bus on the upper walk by the head of Vạn Bảo (6 and 9/2012 from the air, 11/10/2014): on a plinth of concrete, open to the roadway at -x, a flat dark roof on grey posts, a long picture for its back, a bench, a lit box with a picture across the end that looks towards Vạn Bảo (-z)"""
+    L, S = 2.25, 'me#6f7678'; k.box(-1.05, 0, -L - .25, .95, .15, L + .25, 'concrete#a8a49a', lm=0, skip='y'); k.box(-1.30, 2.60, -L - .20, .95, 2.70, L + .20, 'pl#3a3f41', lm=0); q and k.box(-1.26, 2.57, -L - .16, .91, 2.60, L + .16, 'pl#777d7e', lm=0, skip='Y')
+    for z in (-L, -.05, L): k.box(.66, .15, z - .045, .75, 2.60, z + .045, S, lm=0, skip='yY')
+    for z in (-L, L): k.box(-.95, .15, z - .04, -.87, 2.60, z + .04, S, lm=0, skip='yY')
+    k.box(.68, .62, -L + .06, .74, 2.20, L - .06, 'me#565d60', lm=0); [pic(k, (.676, .70, z), (.676, .70, z + 1.35), (.676, 2.12, z + 1.35), (.676, 2.12, z), 'poster') for z in (-2.05, -.62, .75)]; q and [pic(k, (.744, .70, z + 1.35), (.744, .70, z), (.744, 2.12, z), (.744, 2.12, z + 1.35), 'poster') for z in (-2.05, -.62, .75)]
+    k.box(-.62, .15, -L - .16, .60, 2.45, -L + .06, 'pl#d9dbd8', r=.03 if q else 0, lm=0); pic(k, (.50, .42, -L - .166), (-.52, .42, -L - .166), (-.52, 2.30, -L - .166), (.50, 2.30, -L - .166), 'poster'); q and pic(k, (-.52, .42, -L + .066), (.50, .42, -L + .066), (.50, 2.30, -L + .066), (-.52, 2.30, -L + .066), 'poster')
+    k.box(.10, .56, -1.9, .50, .60, 1.95, 'me#8f9698', lm=0); [k.box(.14, .15, z, .46, .56, z + .05, S, lm=0) for z in (-1.7, 0., 1.7)]
+@shape('wayarm', 40, 200)
+def wayarm(k, q):
+    """a grey mast by the kerb that bends over the roadway at its head, a blue board with white writing hung on it (1/12/2010, 11/10/2014)"""
+    G_, n = 'me#8b9294', 8 if q else 4; k.lathe([(.13, 0), (.13, .02), (.066, .035), (.058, 4.55)], G_, 10 if q else 5, sharp=(1, 2)); A = [(-.55 * (1 - math.cos(a)), 4.55 + .55 * math.sin(a), 0) for a in np.linspace(0, np.pi / 2, 5 if q else 3)] + [(-1.75, 5.12, 0)]; [bar(k, a, b, .050, G_, n) for a, b in zip(A[:-1], A[1:])]
+    k.box(-1.78, 4.32, -.02, -.72, 5.00, .02, 'pl#1b4b95', lm=0); q and strokes(k, -1.68, -.82, 4.42, 4.92, -.026, 2, 'pl#e8ecef', 12, .5)
+    if q:
+        with k.at(ry=180): strokes(k, .82, 1.68, 4.42, 4.92, -.026, 2, 'pl#e8ecef', 13, .5)
+@shape('adcab', 44, 180)
+def adcab(k, q):
+    """a cabinet for the lamps' switches that carries a lit picture on its upper half, green (11/2010)"""
+    k.box(-.62, 0, -.26, .62, .16, .26, 'concrete', lm=0, skip='y'); k.box(-.60, .16, -.24, .60, 2.45, .24, 'pl#8f9893', lm=0); [k.quad(*Q, 'pl#2f7a4c', lm=0) for Q in (((.50, 1.18, -.246), (-.50, 1.18, -.246), (-.50, 2.32, -.246), (.50, 2.32, -.246)), ((-.50, 1.18, .246), (.50, 1.18, .246), (.50, 2.32, .246), (-.50, 2.32, .246)))]
+    if q: strokes(k, -.34, .34, 1.92, 2.22, -.250, 2, 'pl#dfe9d4', 8, .55); [k.quad((x + .44, .26, -.246), (x, .26, -.246), (x, 1.06, -.246), (x + .44, 1.06, -.246), 'pl#7f8883', lm=0) for x in (-.50, .06)]
+@shape('hydrant', 26, 90)
+def hydrant(k, q):
+    """a red hydrant at the kerb"""
+    n = 10 if q else 5; k.lathe([(.13, 0), (.13, .05), (.085, .07), (.08, .52), (.115, .55), (.115, .60), (.09, .66), (.045, .73), (.03, .80), (1e-3, .81)], 'pl#a3211c', n, sharp=(1, 2)); [k.cyl((0, .44, 0), (s * .17, .44, 0), .045, 'pl#a3211c', n=6) for s in (-1, 1)]
+@shape('binor', 28, 100)
+def binor(k, q):
+    """an orange bin that hangs on a post by the kerb"""
+    k.cyl((0, 0, .17), (0, 1.35, .17), .028, 'me#8d979b', n=6 if q else 3, caps=False); k.box(-.20, .62, -.16, .20, 1.10, .15, 'pl#d9591c', r=.03 if q else 0, lm=0); k.box(-.22, 1.06, -.18, .22, 1.14, .16, 'pl#c24c14', lm=0); q and k.box(-.13, .90, -.165, .13, .99, -.158, 'pl#3a2418', lm=0)
+@shape('rules', 40, 170)
+def rules(k, q):
+    """a red board of rules on a post in red and white: lines of white writing"""
+    banded(k, 0, 3.0, .042, 8 if q else 4); k.box(-.50, 2.18, -.060, .50, 2.96, -.046, 'pl#a3241e', lm=0); q and strokes(k, -.42, .42, 2.24, 2.92, -.064, 4, 'pl#efe9e0', 9, .5)
+@shape('noentry1', 40, 180)
+def noentry1(k, q):
+    """the round sign that forbids to go in, alone on its post in red and white (the two ends of Kim Mã's divider: 1/5/2011, 11/10/2014)"""
+    n = 8 if q else 4; banded(k, 0, 2.95, .045, n)
+    with k.at(0, 2.66, -.056, rx=-90): k.disc(.36, 0, 'pl#b9241f', 20 if q else 9)
+    k.box(-.25, 2.60, -.064, .25, 2.72, -.058, 'pl#efeeea', lm=0, skip='Z')
+    if q: k.cyl((0, 2.66, -.054), (0, 2.66, -.04), .36, 'pl#8d9296', n=14)
+@shape('noturn', 40, 180)
+def noturn(k, q):
+    """on a post in red and white a white round with a red rim, a bent black arrow and a red bar across it: nobody turns right here; under it a white plate with the hours it holds (11/10/2014)"""
+    k.box(-.30, 1.66, -.062, .30, 2.02, -.050, 'pl#efeeea', lm=0); q and strokes(k, -.24, .24, 1.70, 1.98, -.066, 2, 'pl#1c1e20', 21, .5)
+    n = 8 if q else 4; banded(k, 0, 2.75, .042, n)
+    for r, c, z in ((.33, 'pl#b9241f', -.052), (.265, 'pl#efeeea', -.056)):
+        with k.at(0, 2.42, z, rx=-90): k.disc(r, 0, c, 20 if q else 9)
+    if q:
+        D = lambda *Q: k.quad(*[(-a, 2.42 + b, -.060) for a, b in Q], 'pl#1c1e20', lm=0); D((-.09, -.17), (-.05, -.17), (-.05, .06), (-.09, .06)); D((-.09, .02), (.06, .02), (.06, .06), (-.09, .06)); D((.05, -.05), (.17, .04), (.17, .045), (.05, .13)); u, v = np.array([.707, -.707]) * .275, np.array([.707, .707]) * .026; k.quad(*[(-a, 2.42 + b, -.063) for a, b in (-u + v, -u - v, u - v, u + v)], 'pl#b9241f', lm=0); k.cyl((0, 2.42, -.050), (0, 2.42, -.04), .33, 'pl#8d9296', n=14)
+@shape('signal0', 34, 120)
+def signal0(k, q):
+    """a traffic light nobody has switched on again: its post, three dark lamps under their hoods (the corner before the embassy, 1/12/2010)"""
+    k.lathe([(.11, 0), (.11, .02), (.060, .03), (.057, 3.62), (1e-3, 3.66)], 'me#5f666a', 10 if q else 5, sharp=(1, 2)); r = .125; h = r * 2.75; w = r * 1.38; y, z = 3.02, .16; k.box(-w, y - h * 1.18, z - .09, w, y + h * 1.18, z + .06, BLACK, lm=0)
+    for s in (1, 0, -1):
+        with k.at(0, y + s * h * .76, z + .062, rx=90): k.disc(r, 0, 'pl#1c1e20', 12 if q else 6)
+        if q: a = np.linspace(-20, 200, 9); P = np.array([[(np.cos(np.radians(v)) * r * 1.12, y + s * h * .76 + np.sin(np.radians(v)) * r * 1.12, z + .06 + d * (.45 + .55 * max(0, np.sin(np.radians(v))))) for v in a] for d in (0, .24)]); N = np.array([[(np.cos(np.radians(v)), np.sin(np.radians(v)), 0) for v in a]] * 2); k.ring(P, N, BLACK, closed=False, lm=0)
+@shape('mast0', 34, 260)
+def mast0(k, q):
+    """a traffic light of the crossing at Vạn Bảo, dark since the crossing was shut in 6/2009 and left standing for years: its mast in the strip between the roadways, an arm out over the lanes on the right of whoever comes, a board on it, a dark head at its end and another beside the mast (11/10/2014)"""
+    G_ = 'me#8e918c'; k.lathe([(.17, 0), (.17, .025), (.100, .04), (.095, 1.2), (.070, 6.82), (1e-3, 6.87)], G_, 10 if q else 5, sharp=(1, 2)); bar(k, (0, 6.46, 0), (4.95, 6.56, 0), .045, G_, 8 if q else 4); k.box(2.95, 6.22, .046, 4.0, 6.84, .062, 'pl#94854c', lm=0); k.box(2.95, 6.22, .030, 4.0, 6.84, .044, 'mt#4c4e4c', lm=0)
+    for x, y, r in ((4.82, 6.42, .15), (-.40, 5.98, .13)):
+        h, w = r * 2.75, r * 1.38; k.box(x - w, y - h * 1.18, -.03, x + w, y + h * 1.18, .12, BLACK, lm=0); x < 0 and bar(k, (0, y, .02), (x, y, .02), .022, G_, 4)
+        for s in (1, 0, -1):
+            with k.at(x, y + s * h * .76, .122, rx=90): k.disc(r, 0, 'pl#1b1d1f', 12 if q else 6)
+            if q: a = np.linspace(-20, 200, 9); P = np.array([[(x + np.cos(np.radians(v)) * r * 1.12, y + s * h * .76 + np.sin(np.radians(v)) * r * 1.12, .12 + d * (.45 + .55 * max(0, np.sin(np.radians(v))))) for v in a] for d in (0, .22)]); N = np.array([[(np.cos(np.radians(v)), np.sin(np.radians(v)), 0) for v in a]] * 2); k.ring(P, N, BLACK, closed=False, lm=0)
+@shape('bangron', 60, 260)
+def bangron(k, q):
+    """a red cloth with a line of white letters, hung across a roadway from a tree to a lamp post for some day of the state's (his pictures of 23/11/2010, 1 and 3/5/2011)"""
+    X = np.linspace(-5.6, 5.6, 9 if q else 3); Y = 4.75 + .16 * (X / 5.6) ** 2; W_ = .05 * np.sin(X * 1.9)
+    for s in (1, -1): [k.quad(*[(x, y + b, w) for x, y, w, b in ((X[i], Y[i], W_[i], 0), (X[i + 1], Y[i + 1], W_[i + 1], 0), (X[i + 1], Y[i + 1], W_[i + 1], .72), (X[i], Y[i], W_[i], .72))][::s], 'pl#c5261f', lm=0) for i in range(len(X) - 1)]
+    if q:
+        for a in (0, 180):
+            with k.at(ry=a): strokes(k, -4.7, 4.7, 5.02, 5.36, -.075, 1, 'pl#f0e6d6', 14, .62)
+    [bar(k, (s * 5.6, 4.93 + d, W_[0] * s), (s * 6.3, 5.1 + d, 0), .012, 'mt#6d665c', 3) for s in (-1, 1) for d in (.02, .66)]
+@shape('standad', 60, 240)
+def standad(k, q):
+    """a tall yellow board that stood on the grass between the roadways in the spring of 2011, a round red device on it and lines of red writing"""
+    k.box(-.80, 0, -.09, .80, 3.7, .09, 'pl#e0ac1c', lm=0)
+    for s in (0, 180):
+        with k.at(ry=s):
+            with k.at(0, 3.05, -.094, rx=-90): k.disc(.40, 0, 'pl#b5281f', 18 if q else 8); q and k.disc(.31, .004, 'pl#e0ac1c', 18)
+            q and strokes(k, -.62, .62, .9, 2.4, -.096, 5, 'pl#b5281f', 11, .5)
+@shape('adpole', 44, 200)
+def adpole(k, q):
+    """a thin post on the walk that carries a tall lit picture on one side of its head, over the heads of those who pass (1/5/2011, 11/10/2014: before the flats on Kim Mã)"""
+    n = 9 if q else 5; k.cyl((0, 0, 0), (0, 5.35, 0), .055, 'pl#8b9290', n=n); k.box(-.14, 0, -.14, .14, .05, .14, 'concrete#8b877c', lm=0); k.box(.10, 3.62, -.09, 1.22, 5.22, .09, 'pl#c3c7c6', lm=0)
+    pic(k, (1.16, 3.68, -.096), (.16, 3.68, -.096), (.16, 5.16, -.096), (1.16, 5.16, -.096), 'poster'); pic(k, (.16, 3.68, .096), (1.16, 3.68, .096), (1.16, 5.16, .096), (.16, 5.16, .096), 'poster')
+@shape('adcol', 50, 240)
+def adcol(k, q):
+    """a stout column that forks and bears a wide box with a picture on either side (1/5/2011, 11/10/2014: beside the way down to the flats' court)"""
+    n = 12 if q else 6; C = 'pl#8b8d89'; k.cyl((0, 0, 0), (0, 2.0, 0), .24, C, n=n, caps=False) if q else k.box(-.21, 0, -.21, .21, 2.0, .21, C, lm=0, skip='yY'); k.box(-.26, 2.0, -.26, .26, 2.35, .26, C, lm=0); [k.box(s * .62 - .36, 2.35, -.12, s * .62 + .36, 2.98, .12, C, lm=0) for s in (-1, 1)]; k.box(-.98, 2.2, -.13, .98, 2.42, .13, C, lm=0); k.box(-1.75, 2.98, -.26, 1.75, 4.62, .26, 'pl#d3d5d2', lm=0)
+    pic(k, (1.62, 3.10, -.268), (-1.62, 3.10, -.268), (-1.62, 4.50, -.268), (1.62, 4.50, -.268), 'poster'); pic(k, (-1.62, 3.10, .268), (1.62, 3.10, .268), (1.62, 4.50, .268), (-1.62, 4.50, .268), 'poster')
 def turned(f):
     def g(k, q):
         with k.at(ry=90): f(k, q)
@@ -478,7 +627,7 @@ def bake(name, q):
     T = m['T'][:n]; mt = m['M'][:n]; tg = m['tag'][:n]; vs, inv = np.unique(T.ravel(), return_inverse=True); T = inv.reshape(-1, 3); mv = np.zeros(len(m['P']), int); mv[m['T'][:n].ravel()] = np.repeat(mt, 3); mv = mv[vs]; tv = np.empty(len(m['P']), object); tv[m['T'][:n].ravel()] = np.repeat(tg, 3); tv = tv[vs]
     nm = [str(x).split('#')[0] for x in m['mats']]; P, N, U = m['P'][vs], m['N'][vs], m['U'][vs]; alb = np.array([lin(M[str(x)].get('color', '#ffffff')) if x not in OPEN and x not in BURN and not str(x).startswith('pic:') else np.ones(3) for x in m['mats']])[mv]; met = np.array([.72 if M[str(x)].get('metal', 0) > .5 else 1. for x in m['mats']])[mv]; C = np.clip(alb * m['K'][vs] * met[:, None], 0, 1); S = np.clip((V[vs] @ [.3, .59, .11]) / np.maximum(bare(N), .05), 0, 1)
     if name.startswith(('shrub', 'bed')): S = np.maximum(S, np.clip(.42 + .5 * N[:, 1], 0, 1)) if not q else np.maximum(S, .30)                    # (bushes that stand into each other: a corner that lies inside its neighbour would be black)
-    kind = np.array([OPEN.get(x, BURN.get(x, PIC if x.startswith('pic:') else LEAF if x == 'leaves' else 0)) for x in nm])[mv]; kind = kind | np.array([LIMB.get(t, 0) for t in tv]) << 4; uv = np.zeros((len(vs), 2)); W, H = st_pics.W, st_pics.H
+    kind = np.array([OPEN.get(x, BURN.get(x, PIC if x.startswith('pic:') else LEAF if x == 'leaves' else 0)) for x in nm])[mv]; kind = kind | np.array([LIMB.get(t, 0) for t in tv]) << 4; kind = np.where((kind == PIC) & (name in TINTED), kind | 7 << 4, kind); uv = np.zeros((len(vs), 2)); W, H = st_pics.W, st_pics.H
     for i, x in enumerate(nm):
         on = mv == i
         if x.startswith('pic:') and on.any(): a, b, w, h = st_pics.CELL[x[4:]]; u = np.clip(U[on], 0, 1); uv[on] = np.stack([(a + .75 + u[:, 0] * (w - 1.5)) / W, (b + h - .75 - u[:, 1] * (h - 1.5)) / H], 1)
@@ -510,6 +659,10 @@ def main(only=None):
         for q in (1, 0):
             b = bake(name, q); c = np.round(np.sqrt(b['C']) * 255).astype(int); st_ = 40 if name.startswith('dove') else 17 if name.startswith(('shrub', 'dome', 'thicket', 'skirt', 'bedg', 'tuft')) else 4; c = (c + st_ // 2) // st_ * st_; c = np.minimum(c, 255); ix = np.array([pal.setdefault(tuple(x), len(pal)) for x in c.tolist()]); T = np.concatenate([b['T'], b['T2']]); n3.append(len(T)); A['pos'].append(b['P']); A['nor'].append(octa(b['N'])); A['col'].append(ix); A['share'].append(np.round(np.sqrt(b['S']) * 255).astype(int)); A['kind'].append(b['K']); A['uv'].append(np.round(b['U'] * [st_pics.W * 4 - 1, st_pics.H * 4 - 1]).astype(int)); A['idx'].append(T.ravel()); L.append([nv, len(b['P']), ni, int(b['T'].size), int(b['T2'].size)]); nv += len(b['P']); ni += T.size
         info[name] = dict(at=L, near=near, far=far); tri[name] = n3
+    if len(pal) > 255:                                                                             # (one byte says which paint: of more than 255 the two most alike become one, the rarer wearing the other's, until they are few enough)
+        P_ = np.array(list(pal), float); n_ = np.bincount(np.concatenate(A['col']), minlength=len(P_)).astype(float); to = np.arange(len(P_)); D_ = np.linalg.norm(P_[:, None] - P_[None], axis=2); np.fill_diagonal(D_, 1e9); most = 0.
+        for _ in range(len(P_) - 255): i, j = np.unravel_index(D_.argmin(), D_.shape); most = max(most, D_[i, j]); i, j = (i, j) if n_[i] >= n_[j] else (j, i); to[to == j] = i; n_[i] += n_[j]; D_[j] = D_[:, j] = 1e9
+        left = np.unique(to); no_ = np.searchsorted(left, to); A['col'] = [no_[c] for c in A['col']]; pal = {tuple(int(v) for v in P_[i]): k for k, i in enumerate(left)}; print(f'{len(P_)} paints, those less than {most:.1f} apart made one')
     assert len(pal) < 256, len(pal); print({k: v for k, v in tri.items()}, len(pal), 'paints', nv, 'corners', round(time.time() - t0), 's'); body, at = bytearray(), {}; sz = {}
     def put(k, a, wide, step):
         a = np.concatenate(a).astype(np.int64); a = a.reshape(len(a), -1)
