@@ -22,7 +22,7 @@ const unstep = r => { const o = new Array(r.length); let x = 0, z = 0; for (let 
 
 /** a way of a square ([kind, half its width, name, points]) without what of it lies in a ring: its first piece outside, or false: nothing is left */
 const holds = (r, x, z) => { let c = false; for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) if ((r[2 * i + 1] > z) !== (r[2 * j + 1] > z) && x < r[2 * i] + (z - r[2 * i + 1]) / (r[2 * j + 1] - r[2 * i + 1]) * (r[2 * j] - r[2 * i])) c = !c; return c; };
-function shorn([kind, wide, name, p], T, ring) {
+export function shorn([kind, wide, name, p], T, ring) {
   const ox = T.i * 200, oz = T.j * 200, S = []; for (let i = 0; i + 3 < p.length; i += 2) { const dx = p[i + 2] - p[i], dz = p[i + 3] - p[i + 1], n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 2)); for (let k = 0; k < n; k++) S.push([p[i] + dx * k / n, p[i + 1] + dz * k / n, k === 0]); } S.push([p[p.length - 2], p[p.length - 1], true]);
   const out = S.map(([x, z]) => !holds(ring, x + ox, z + oz)); if (out.every(Boolean)) return null; const a = out.indexOf(true); if (a < 0) return false; let b = a; while (b + 1 < S.length && out[b + 1]) b++; if (b - a < 2) return false;
   const q = []; for (let i = a; i <= b; i++) if (i === a || i === b || S[i][2]) q.push(S[i][0], S[i][1]); return [kind, wide, name, q];

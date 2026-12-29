@@ -20,9 +20,10 @@
    clockwise from the frame's north), or null; ahead() gives { state, d }: how far it still is to the stop line. */
 import * as THREE from 'three';
 import { take } from '../ahead.js';
+import { footing } from './foot.js';
 
 const TS = 200, GROUND = -13.4, LOT = 24, WIDE = 2048, REACH = 250, CROWD = 18, LAYERS = 32, PW = 300, PH = 160;
-const RISE = [-0.03, 0.02, 0.13, 0.05];                                                      // (how high the ground lies by the net's numbers: where there is none, roadway or alley, walk, grass)
+const RISE = [-0.03, 0.02, 0.13, 0.12];                                                      // (how high the ground lies by the net's numbers: where there is none, roadway or alley, walk, grass)
 const HOUR = { sang: 1, chieu: 2, toi: 4 }, MORNING = 1, DAY = 3, NIGHT = 4, ALL = 7;
 const RAD = Math.PI / 180, TAU = Math.PI * 2, key = (i, j) => i + '_' + j, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /** the way a thing is turned that looks along (dx, dz): what looks to -z has 0, clockwise from above */
@@ -231,7 +232,7 @@ export async function street(C, base) {
     const f = [], u = [], s = [], ff = [], fu = [], pf = [], pu = []; let sat = 0;                          // things (8 numbers, 4, their shape), what lies flat (7, 3), plates (6, 3)
     /** the light at a spot, packed: sky, morning sun, evening sun, lamps; dim: under a parasol, own: a lamp of its own */
     const lightAt = (x, z, dim = 1, own = 0) => { const a0 = clamp(x / 4, 0, 49.999), b0 = clamp(z / 4, 0, 49.999), c = a0 | 0, r = b0 | 0, a = a0 - c, b = b0 - r, i = 4 * (r * 51 + c), j = i + 204, m = k => (L[i + k] * (1 - a) + L[i + 4 + k] * a) * (1 - b) + (L[j + k] * (1 - a) + L[j + 4 + k] * a) * b; return (m(0) * dim | Math.min(255, m(1) / sunUp[0]) * (dim < 0.2 ? 0 : dim < 1 ? 0.3 : 1) << 8 | Math.min(255, m(2) / sunUp[1]) * (dim < 0.2 ? 0 : 1) << 16 | Math.min(255, m(3) + own) << 24) >>> 0; };
-    const shopAt = (x, z) => spill[clamp(z | 0, 0, TS - 1) * TS + clamp(x | 0, 0, TS - 1)], net = (x, z) => (x < 0 || z < 0 || x >= TS || z >= TS ? 0 : W[(z * 2 | 0) * 400 + (x * 2 | 0)]);
+    const shopAt = (x, z) => spill[clamp(z | 0, 0, TS - 1) * TS + clamp(x | 0, 0, TS - 1)], { net, ashore, planted } = footing(W);
     let his = false;                                                                                       // (true while what a building of its own, or a quarter, has standing there is set out: city.js, give)
     /** where he is set down when he comes to a place, and just before it (rules.keep: [x, z, r]), nobody sits or stands and nothing is put up */
     const arrivals = ((C.rules && C.rules.keep) || []).filter(q => q[0] > ox - 6 && q[0] < ox + TS + 6 && q[1] > oz - 6 && q[1] < oz + TS + 6).map(q => [q[0] - ox, q[1] - oz, q[2] * q[2]]), kept = (x, z) => { for (const q of arrivals) if ((x - q[0]) ** 2 + (z - q[1]) ** 2 < q[2]) return true; return false; };
@@ -261,9 +262,8 @@ export async function street(C, base) {
     const grid = Array.from({ length: 100 }, () => []), about = (x, z) => grid[clamp(z / 20 | 0, 0, 9) * 10 + clamp(x / 20 | 0, 0, 9)]; for (const g of segs) for (let r = clamp(g[10] / 20 | 0, 0, 9); r <= clamp(g[12] / 20 | 0, 0, 9); r++) for (let c = clamp(g[9] / 20 | 0, 0, 9); c <= clamp(g[11] / 20 | 0, 0, 9); c++) grid[r * 10 + c].push(g);
     const side = (g, x, z) => g[2] * (z - g[1]) - g[3] * (x - g[0]) > 0 ? 1 : -1, off = (g, x, z) => { const k = clamp((x - g[0]) * g[2] + (z - g[1]) * g[3], 0, g[4]); return Math.hypot(x - g[0] - g[2] * k, z - g[1] - g[3] * k); };
 
-    /** how far the roadway goes on from x, z along dx, dz; and the nearest dry foot to a spot that lies in it (kerbs may have been measured since the map's things were set out) */
+    /** how far the roadway goes on from x, z along dx, dz */
     const shore = (x, z, dx, dz, most) => { let s = 0; while (s < most) { const X = x + dx * (s + 0.25), Z = z + dz * (s + 0.25); if (X >= 0 && Z >= 0 && X < TS && Z < TS && net(X, Z) !== 1) break; s += 0.25; } return s; };
-    const ashore = (x, z) => { if (net(x, z) !== 1) return [x, z]; for (let d = 0.5; d < 7; d += 0.5) for (let k = 0; k < 16; k++) { const X = x + Math.cos(k * TAU / 16) * d, Z = z + Math.sin(k * TAU / 16) * d; if (net(X, Z) === 2 && net(X + Math.cos(k * TAU / 16) * 0.4, Z + Math.sin(k * TAU / 16) * 0.4) !== 1) return [X, Z]; } return null; };
     /* what the map knows */
     const [oP, oA, oX, oL, oH, oB, oM, oQ, oW, oK] = rec.o, [nP, nA, nX, nL, nH, nB, nM] = rec.n, U5 = 0.05; let q = oQ;
     for (let i = oP; i < oP + nP; i++) {
@@ -302,7 +302,7 @@ export async function street(C, base) {
     for (const [n, x, z, a] of T.things || []) { put(n, x, z, 0.13, a); shut(x, z); }
     for (const [x, z, ...L] of T.posts || []) { put('post', x, z, 0.13, 0); lie(3, x, z, 0.142, 0, 0.4, 0.4, 0.5); shut(x, z); for (const [n, a] of L) { const h = a * Math.PI / 180; if (!names.includes(n)) names.push(n); plate(0, x + Math.sin(h) * 0.42, z - Math.cos(h) * 0.42, 2.42, h - Math.PI / 2, 0.75, 0.40, names.indexOf(n)); } }
     let next = 9;                                                                      // (along a lake: how far on to the next bench)
-    for (let i = oM; i < oM + nM; i++) { const x = D.M[2 * i] * U5, z = D.M[2 * i + 1] * U5, h = D.Mh[i] * TAU / 65536, l = D.Ml[i] / 10, k = D.Mk[i], rep = Math.max(1, Math.round(l / 2)), told = T.told && k !== 2 && about(x, z).some(c => T.told.has(c[5]) && off(c, x, z) < c[7] + 8), own = ((C.rules && C.rules.divided) || []).find(q => x + ox > q.box[0] && z + oz > q.box[1] && x + ox < q.box[2] && z + oz < q.box[3]); if (told || within(T.quiet, x, z)) continue; put(own ? own.as : k === 0 ? 'rail' : k === 1 ? 'hedge' : 'fence', x, z, k === 2 ? 0.15 : 0.16, h - Math.PI / 2, { along: l / 2 / rep, rep }); shut(x, z, Math.sin(h), -Math.cos(h), l / 2, k === 1 ? 0.62 : 0.05);                                    // (nobody comes nearer to a hedge than an arm's length)
+    for (let i = oM; i < oM + nM; i++) { const k = D.Mk[i], at_ = k === 1 ? planted(D.M[2 * i] * U5, D.M[2 * i + 1] * U5) : [D.M[2 * i] * U5, D.M[2 * i + 1] * U5]; if (!at_) continue; const [x, z] = at_, h = D.Mh[i] * TAU / 65536, l = D.Ml[i] / 10, rep = Math.max(1, Math.round(l / 2)), told = T.told && k !== 2 && about(x, z).some(c => T.told.has(c[5]) && off(c, x, z) < c[7] + 8), own = ((C.rules && C.rules.divided) || []).find(q => x + ox > q.box[0] && z + oz > q.box[1] && x + ox < q.box[2] && z + oz < q.box[3]); if (told || within(T.quiet, x, z)) continue; put(own ? own.as : k === 0 ? 'rail' : k === 1 ? 'hedge' : 'fence', x, z, k === 2 ? 0.15 : 0.16, h - Math.PI / 2, { along: l / 2 / rep, rep }); shut(x, z, Math.sin(h), -Math.cos(h), l / 2, k === 1 ? 0.62 : 0.05);                                    // (nobody comes nearer to a hedge than an arm's length)
       if (k !== 2) continue; const ux = Math.sin(h), uz = -Math.cos(h), dry = (a, b) => net(a, b) > 0, on = dry(x - uz * 2.2, z + ux * 2.2) ? 1 : -1, nx = -uz * on, nz = ux * on;
       for (; next < l; next += 26) {      // one sits facing the water, a bin beside every other bench
         const r = dice(x + ox, z + oz, 11), a = next - l / 2, at = (p, q) => [x + ux * (a + p) + nx * q, z + uz * (a + p) + nz * q], [X, Z] = at(0, 1.2), look = facing(-nx, -nz), who = bag(['s_back', 's_phone', 's_tea', 's_old'], r); next += r() * 12; if (over(...at(0, 2.45), ux, uz, 0.9, 0.7, (p, q) => !dry(p, q)) || about(X, Z).some(c => off(c, X, Z) < ((c[8] & 3) === 3 ? 1 : c[7] + 0.6)) || !clear(X, Z, 1.3)) continue;
