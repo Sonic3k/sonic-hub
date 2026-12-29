@@ -7,7 +7,7 @@ beside each other, and within one they swung out and back where the measured off
    3. each line, with those it runs on in, smoothed over 28 m by a parabola (Savitzky-Golay): a bend of the street stays, a swing of 10 m does not. By 0.45 m at most; by 0.12 m where a raised bed or an island stands beside it
    Not at a crossing (what does not meet does not run on), nor on the decks, whose lines are the freeways' (xsec.py), nor further than REACH from a drive's line on the ground
    4. a freeway is many ways of the map too, and on each the broken lines (12 ft in every 48) began anew: two strokes stood nose to tail at every joint, or none for 20 m. Each deck now counts its metres on from the deck
-      it runs on from (a tile's `f`, its sixth number), and so do the joints of its concrete.   · <world> decks: this alone"""
+      it runs on from (a tile's `f`, its sixth number), and so do the joints of its concrete. Its edge meets the other's there too (`decks_run_on`).   · <world> decks: this alone"""
 import collections, json, math, os, sys
 import numpy as np
 T, HERE = 500, os.path.dirname(os.path.abspath(__file__))
@@ -73,10 +73,28 @@ def decks_run_on(tiles):
         while D[i]['s'] is None and i not in way: way.append(i); i = D[i]['from'][0] if D[i]['from'] else i
         for k in way[::-1]:
             fr = D[k]['from']; D[k]['s'] = D[k]['f'][5] / 10 if not fr or D[fr[0]]['s'] is None else (D[fr[0]]['s'] + D[fr[0]]['L'] + fr[1]) % (ROUND / 100)
+    # … and where one alone runs on into one alone, and its edge stands beside the other's by a hand's breadth and more, the wider is drawn in to it over 25 m
+    edge = lambda f, k, side: f[2 if side == 0 else 3] / 10 - (f[9 + 4 * k] >> (8 if side == 0 else 16) & 255) / 10; after = collections.Counter(d['from'][0] for d in D if d['from']); m = 0
+    for i, d in enumerate(D):
+        fr = d['from']
+        if not fr or after[fr[0]] != 1: continue
+        e = D[fr[0]]; dx, dz = d['a'][0] - e['b'][0], d['a'][1] - e['b'][1]; o = -dx * e['db'][1] + dz * e['db'][0]           # (how far right of the first one's line the second one's begins)
+        if math.hypot(dx, dz) > 0.8 or any(math.dist(q['a'][:2], d['a'][:2]) < 1.5 and abs(q['a'][2] - d['a'][2]) < 0.3 for j, q in enumerate(D) if j != i) or any(math.dist(q['b'][:2], d['a'][:2]) < 1.5 and abs(q['b'][2] - d['a'][2]) < 0.3 for q in D if q is not e): continue
+        ke = (len(e['f']) - 6) // 4 - 1
+        for side in (0, 1):
+            step = edge(e['f'], ke, side) - (edge(d['f'], 0, side) + (-o if side == 0 else o))
+            if abs(step) <= 0.12 or abs(step) > 3: continue
+            f, back = (e['f'], True) if step > 0 else (d['f'], False); n_ = (len(f) - 6) // 4; at = [0.0]
+            for k in range(1, n_): at.append(at[-1] + math.hypot(f[6 + 4 * k] - f[2 + 4 * k], f[7 + 4 * k] - f[3 + 4 * k]) / 10)
+            for k in range(n_):
+                u = (at[-1] - at[k]) if back else at[k]
+                if u >= 25: continue
+                sh = 8 if side == 0 else 16; was = f[9 + 4 * k] >> sh & 255; now = min(255, was + int(round(10 * abs(step) * (1 - u / 25)))); f[9 + 4 * k] += (now - was) << sh
+            m += 1
     n = 0
     for i, d in enumerate(D):
         start(i); v = int(round(10 * d['s'])); n += v != d['f'][5]; d['f'][5] = v
-    return n
+    return n, m
 class Line:
     def __init__(s, key, n, kind, wide, P): s.key, s.n, s.kind, s.wide, s.P, s.moved, s.next = key, n, kind, wide, P, False, [None, None]   # (next[0], next[1]: the line, and its end, that its beginning, its end run on into)
     def end(s, e):                                                                 # → its end's point, the way it leaves by
@@ -114,7 +132,7 @@ def write(world, tiles, was, kept, A):
     json.dump(ix, open(os.path.join(world, 'index.json'), 'w'), separators=(',', ':')); print('lines:', dict(A), n, 'tiles written')
 
 def lay(world, alone=False):
-    tiles = tiles_of(world); kept = lambda t: json.dumps([t.get('m'), [f[5] for f in t.get('f', [])]]); was = {k: kept(t) for k, t in tiles.items()}; A = collections.Counter(); A['decks that count their metres on from the one before'] = decks_run_on(tiles)
+    tiles = tiles_of(world); kept = lambda t: json.dumps([t.get('m'), t.get('f')]); was = {k: kept(t) for k, t in tiles.items()}; A = collections.Counter(); A['decks that count their metres on from the one before'], A['decks drawn in to the edge of the one they join'] = decks_run_on(tiles)
     if alone: return write(world, tiles, was, kept, A)
     A['rows: lines taken away'], A['rows: lines laid'] = seen(tiles); near = beside_drives(world)
     L, own = [], {}
