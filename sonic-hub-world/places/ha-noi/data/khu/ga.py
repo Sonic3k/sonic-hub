@@ -37,9 +37,9 @@ def trees():
     for u in np.arange(-54, -18, 5.4): add(u, 3.9, 9 if int(u) % 2 else 8, 3.4 + 1.4 * seed(u), 0, LIFT)
     for u in np.arange(19, 48, 5.4): add(u, 3.9, 9 if int(u) % 2 else 8, 3.2 + 1.4 * seed(u), 0, LIFT)
     add(-70, 7.5, 1, 12.5, 2005); add(-90, 15, 1, 12); add(74, 3, 2, 8, 0, 2009)
-    for u, v in ((-232, -116), (-221, -119), (-208, -114), (-196, -118), (-184, -116), (-173, -119), (46, -115), (60, -112), (74, -109), (88, -106), (101, -101)): add(u, v, [1, 5, 2][int(seed(u) * 3)], 8 + 5 * seed(v))
+    for u, v in ((-232, -116), (-221, -119), (-208, -114), (-196, -118), (-184, -116), (-173, -119), (46.7, -115.6), (60, -112), (74, -109), (88, -106), (101, -101)): add(u, v, [1, 5, 2][int(seed(u) * 3)], 8 + 5 * seed(v))
     add(-152, -24, 5, 9); add(121, -21, 1, 10)
-    add(6.5, 56.7, 11, 14.5, 0, 2015.5); return out          # the banyan before the northern corner of Trần Hưng Đạo: there in September 2014, gone by January 2017
+    add(7.7, 56.8, 11, 14.5, 0, 2015.5); return out          # the banyan before the northern corner of Trần Hưng Đạo: there in September 2014, gone by January 2017
 def rows():
     """[thing, x, over the street, z, angle, size, tone, from, to]"""
     out = []; ang = lambda du, dv: round(float(math.atan2(*(lambda d: (-d[0], d[1]))(S_ * du + F_ * dv))), 3)

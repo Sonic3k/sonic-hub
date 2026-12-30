@@ -31,7 +31,16 @@ export const footing = W => {
   };
   /** a hedge's place: on a strip, off the asphalt by the breadth of its leaves where there is room; null: there is no strip there */
   const planted = (x, z) => (net(x, z) < 2 ? null : ashore(x, z, v => v > 1));
-  return { net, ashore, planted };
+  /** a post beside others that stand where they must (traffic lights, by a street's name): sixty centimetres off, where the walk has room, if it would stand in one of them */
+  const apart = ([x, z], L) => { const by = (X, Z) => L.some(p => Math.hypot(p[0] - X, p[1] - Z) < 0.45); if (by(x, z)) for (let k = 0; k < 16; k++) { const X = x + Math.cos(k * TAU / 16) * 0.65, Z = z + Math.sin(k * TAU / 16) * 0.65; if (net(X, Z) === 2 && !beside(X, Z, 0.36) && !by(X, Z)) return [X, Z]; } return [x, z]; };
+  /** a post with a street's name by an alley: at its corner, not in the middle of its mouth */
+  const cornered = ([x, z], ways) => {
+    for (const [kd, hw, , w] of ways) if ((kd & 27) === 3) for (let k = 0; k + 3 < w.length; k += 2) {
+      const ax = w[k], az = w[k + 1], ux = w[k + 2] - ax, uz = w[k + 3] - az, l = Math.hypot(ux, uz) || 1, f = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (l * l))), px = ax + ux * f, pz = az + uz * f; if (Math.hypot(x - px, z - pz) >= Math.min(0.7, hw * 0.6)) continue;
+      for (const o of [hw + 0.45, hw + 0.9]) for (const s of [o, -o]) { const X = px - uz / l * s, Z = pz + ux / l * s; if (net(X, Z) === 2 && !beside(X, Z, 0.36)) return [X, Z]; }
+    } return [x, z];
+  };
+  return { net, ashore, planted, apart, cornered };
 };
 /** Where an alley's plate hangs, x, z, which looks along the heading h (radians, clockwise from the frame's north): on a house's wall. Where the house stands otherwise than when the plates were laid out (drawn back from a roadway, written down anew) it goes to the
     wall that is there and looks the same way, up to three metres and a half before it or behind. null: there is none and one walks below, it would hang in the air (over ground nobody walks on it hangs on a gate or a garden's wall and stays; at the square's edge

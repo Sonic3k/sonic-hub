@@ -10,9 +10,10 @@ const G0 = -13.4, flat = (x, z) => [x, z];
 const LOT = [[-251, 392.5], [-234.5, 464.5], [-249.5, 492], [-326, 507.5], [-337, 412]];
 const FRONT = [[-277.8, 397.4], [-259, 392.8], [-254.6, 393.4], [-251.6, 396.6], [-249.8, 402], [-248.9, 408], [-248.7, 414], [-250.2, 419.4], [-253, 423.4]];
 /** what it was from which day on */
-const TIMES = [['', 'field'], ['2009-04', 'site'], ['2013-10', 'frame'], ['2014-06', 'open']];
-/** the row of trees on the pavement before it, in all the pictures: [x, z, kind, height, a throw of the dice] */
-const TREES = [[-239, 410, 0, 10.4, 0.2], [-237.3, 418, 0, 9.6, 0.7], [-235.6, 426, 0, 11.2, 0.4], [-234, 434, 0, 10, 0.9], [-232.5, 442, 0, 10.8, 0.1], [-231, 450, 0, 9.8, 0.6], [-228.3, 465, 0, 10.6, 0.3]];
+const TIMES = [['', 'field'], ['2009-04', 'site'], ['2013-10', 'frame'], ['2014-01', 'gates'], ['2014-06', 'open']];
+/** the sheets along the street, and where they stand open from 2014 on, when the street's walk has its two ways in (data/city/drawn/lieu-giai.txt: mouths at 577 and 589): what is left of that side */
+const LEFT = [[0, 0.43], [0.55, 0.6], [0.7, 1]], sheets = (THREE, gates, mat) => { const [A, B] = LOT, at = f => [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]; return gates ? [...LEFT.map(([a, b]) => [at(a), at(b)]), ...LOT.slice(1).map((q, i) => [q, LOT[(i + 2) % LOT.length]])].map(l => rise(THREE, l, G0, G0 + 2.4, flat, 4, 4, mat)) : [rise(THREE, LOT, G0, G0 + 2.4, flat, 4, 4, mat)]; };
+// (the row of trees on the pavement before it, until 2013: data/city/drawn/lieu-giai.txt)
 
 /** 12 m by 12 m of its glass: pale panes, on each a blue spot with six sides, every second row half a pane on */
 const spots = THREE => sheet(THREE, 512, 512, g => {
@@ -43,8 +44,8 @@ export default {
   make({ THREE, stage }) {
     const std = o => new THREE.MeshStandardMaterial(o), both = { side: THREE.DoubleSide }, o = new THREE.Group(), bare = std({ color: '#8f8a80' });
     if (stage === 'field') o.add(ground(THREE, LOT, G0 + 0.06, 5, 8, std({ map: grass(THREE) })), rise(THREE, LOT, G0, G0 + 1.9, flat, 4, 4, std({ color: '#a59d8a', ...both })));
-    if (stage === 'site' || stage === 'frame') o.add(rise(THREE, LOT, G0, G0 + 2.4, flat, 4, 4, std({ color: '#8390bd', ...both })));
-    if (stage === 'frame') o.add(rise(THREE, FRONT, G0, G0 + 8.2, flat, 4, 4, std({ color: '#7b4a3c' })), lid(THREE, FRONT, G0 + 8.2, flat, bare));
+    if (stage === 'site' || stage === 'frame' || stage === 'gates') o.add(...sheets(THREE, stage === 'gates', std({ color: '#8390bd', ...both })));
+    if (stage === 'frame' || stage === 'gates') o.add(rise(THREE, FRONT, G0, G0 + 8.2, flat, 4, 4, std({ color: '#7b4a3c' })), lid(THREE, FRONT, G0 + 8.2, flat, bare));
     if (stage === 'open') {
       const lights = shop(THREE), rim = std({ color: '#9fb0ba' }), out = ([x, z]) => { const a = Math.atan2(z - 408, x + 270); return [x + Math.cos(a) * 4.2, z + Math.sin(a) * 4.2]; }, brim = [FRONT[1], ...FRONT.slice(1, -1).map(out), FRONT[8]];
       o.add(rise(THREE, FRONT, G0, G0 + 7, flat, 8, 7, std({ map: lights, emissive: '#ffd9a0', emissiveMap: lights, emissiveIntensity: 0.9 })), rise(THREE, FRONT, G0 + 7, G0 + 36, flat, 12, 12, std({ map: spots(THREE) })), lid(THREE, FRONT, G0 + 36, flat, bare));
@@ -52,6 +53,4 @@ export default {
     }
     return o;
   },
-  here(stage, o, city) { city.plant('lotte-dat', TREES).catch(e => console.warn('lotte-dat, its trees:', e && e.message || e)); },
-  away(city) { city.plant('lotte-dat', null); },
 };
