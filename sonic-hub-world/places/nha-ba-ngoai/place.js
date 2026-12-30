@@ -38,7 +38,7 @@ let now = meta.start;                                                           
 const DOWN = new Set(['truoc', 'sau', 'thang', 'phong-an']), OPEN = { c2004: 1.12, d2008: 1.12, e2010: 1.1, f2013: 1.38, g2018: 1.38 }, DINING = { chieu: 1.2, sang: 1.2, toi: 1.42 };      // (DINING: that much more in the innermost room, where one lamp has to do over dark wood)
 const R = rooms({
   id: meta.id, first: meta.start, room, between, solids: SOLIDS, dots: ph => DOTS[ph], parts: part, seen, sight, whole: 9000,
-  dim: (r, hour, ph) => (DOWN.has(r) ? (OPEN[ph] || 1) * (r === 'phong-an' ? DINING[hour] || 1 : 1) : 1),
+  dim: (r, hour, ph) => (DOWN.has(r) ? (OPEN[ph] || 1) * (r === 'phong-an' ? DINING[hour] || 1 : 1) : r === 'phong-dai' ? { sang: [1.35, 1.6], chieu: [1.12, 1.25] }[hour]?.[+(ph >= 'e')] || 1 : 1),      // (the long bedroom has its daylight from one end only)
   more({ renderer, scene, set, phase }) {
     now = phase; const glass = set.glass = lookingGlass({ renderer, scene, set, zone: 'truoc' });                    // the great mirror by the doors
     const TURNS = { quat1: 3.4, quat2: 2.6 };                                         // the ceiling fans, turns a second

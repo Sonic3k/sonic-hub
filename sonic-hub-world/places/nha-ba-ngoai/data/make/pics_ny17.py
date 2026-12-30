@@ -86,7 +86,13 @@ def sheet():
     for i in range(7):
         for k in range(17): y = 166 + k * 9; L = g.uniform(3, 7); c.rectangle(166 + i * 15, y, 8 * g.uniform(.6, 1.), L); c.set_source_rgba(*hx('#3f4346'), .80); c.fill()
     for i in range(22): c.rectangle(276, 220 + i * 3.8, 36, g.uniform(1, 2.8)); c.set_source_rgb(*hx('#2b2d2f')); c.fill()
-    c.restore(); save('ny17', arr(s), 88)
+    c.restore(); a = arr(s).copy()
+    # the lamp over the table makes pale what was drawn as the photographs (taken under it) have it: wings, potatoes and fish drawn deeper by as much
+    for i, j, q in ((0, 2, (.25, .42, .60)), (1, 2, (.28, .62, .86)), (2, 2, (.40, .50, .58)), (3, 1, (.75, .72, .72))): b = a[j * C:(j + 1) * C, i * C:(i + 1) * C]; b[:] = deeper(b, q)
+    save('ny17', a, 88)
+def deeper(a, q):
+    """a picture's light taken down by q (blue, green, red)"""
+    l = a.astype(np.float32) / 255; l = np.where(l <= .04045, l / 12.92, ((l + .055) / 1.055) ** 2.4) * np.array(q, np.float32); return (np.where(l <= .0031308, l * 12.92, 1.055 * np.maximum(l, 1e-9) ** (1 / 2.4) - .055) * 255).clip(0, 255).astype(np.uint8)
 def basket():
     """the wire of a bicycle's basket: black, in upright lozenges"""
     S, nx, ny = 384, 12, 8; y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S; d = np.minimum(*[abs(((x * nx + z * y * ny) % 1) - .5) / math.hypot(nx, ny) * S for z in (1, -1)]); a = np.zeros((S, S, 4), np.uint8); a[..., :3] = (26, 24, 24); a[..., 3] = (np.clip(3.4 - d, 0, 1) * 255).astype(np.uint8); save('basketwire', a, 90)
@@ -132,5 +138,5 @@ def herbs():
         c.new_path(); [c.line_to(*p) for p in P_]; c.close_path(); c.set_source_rgb(*hx('#2c4a30')); c.fill_preserve(); c.save(); c.clip()
         for i in range(60): u, v = g.uniform(0, L), g.uniform(-w, w); c.save(); c.translate(u, v); c.rotate(.7 * (1 if v > 0 else -1)); c.scale(g.uniform(8, 22), g.uniform(2, 6)); c.new_path(); c.arc(0, 0, 1, 0, 7); c.restore(); c.set_source_rgba(*hx(('#3f6440', '#223a26', '#4a7048', '#1c3022')[i % 4]), .42); c.fill()
         c.set_source_rgba(*hx('#7f9a6a'), .75); c.set_line_width(2.6); c.move_to(0, 0); c.line_to(L, 0); c.stroke(); c.set_line_width(1.3); c.set_source_rgba(*hx('#7f9a6a'), .5); [(c.move_to(L * q, 0), c.curve_to(L * (q + .06), d * w * .4, L * (q + .12), d * w * .7, L * (q + .20), d * w), c.stroke()) for q in (.10, .24, .38, .52, .66) for d in (-1, 1)]; c.restore(); c.restore()
-    save('herbs17', arr(s, True), 84)
+    a = arr(s, True); a[:, :W, :3] = deeper(a[:, :W, :3], (.42, .70, .60)); a[:, 2 * W:3 * W, :3] = deeper(a[:, 2 * W:3 * W, :3], (.55, .75, .70)); save('herbs17', a, 84)
 if __name__ == '__main__': sheet(); basket(); foil(); herbs()
