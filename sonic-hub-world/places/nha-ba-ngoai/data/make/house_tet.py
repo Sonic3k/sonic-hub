@@ -11,6 +11,10 @@ LIMBS = dict(                                                                   
     tall=([(1.27, 1.72, 2.12), (1.29, 1.92, 2.20), (1.30, 2.10, 2.32), (1.30, 2.30, 2.58), (1.30, 2.46, 2.81)], .011, .003),
     end=([(1.25, 1.76, 2.70), (1.23, 1.79, 2.88), (1.20, 1.87, 3.04), (1.16, 1.89, 3.24)], .009, .003), end2=([(1.25, 1.75, 2.60), (1.21, 1.62, 2.86), (1.17, 1.56, 3.08), (1.15, 1.59, 3.34)], .008, .003))
 TIN = ('9ab4d8', 'e3e7ee', '8a4ab8', '3aa0b0', 'c8a23a', '3a9a5a', 'b8325a')
+def twig(k, p, d, L, w, n, g, out, mat):
+    """as house_things.grown, but three-sided: there are more than a thousand of them"""
+    p, d = np.asarray(p, float), nrm(np.asarray(d, float)); m = p + d * L * .5 + g.normal(0, L * .05, 3); e = p + d * L + [0, L * .05, 0]; k.tube([tuple(p), tuple(m), tuple(e)], [w, w * .8, w * .55], mat, n=3, caps=False); out += [(m, d, w), (e, d, w)]
+    if n: [twig(k, p + (e - p) * g.uniform(.45, 1.), d + g.normal(0, .6, 3) + [0, .22, 0], L * g.uniform(.52, .80), w * .58, n - 1, g, out, mat) for _ in range(2 + (g.random() < .55))]
 def wildpeach(k):
     """a great wild peach, grey with lichen and still bare but for a few buds, tinsel wound on it, bows, a tag, small lanterns; its bowl of blue and white under a red cloth, on a stool under golden satin"""
     g = rng(11); m = 'lichen'; out = []; at = lambda x, z: k.at(x, 0, z)
@@ -29,9 +33,9 @@ def wildpeach(k):
         P = cr(P, 3); C[n] = np.array(P); k.tube([tuple(p) for p in P], list(np.linspace(w0, w1, len(P))), m, n=9 if w0 > .015 else 6)
         if n == 'trunk': continue
         for i in range(4 if n == 'west' else 2, len(P), 2 if w0 > .010 else 3):
-            d = nrm(P[i] - P[i - 1]); w = w0 + (w1 - w0) * i / len(P); [grown(k, P[i], d * .5 + g.normal(0, .75, 3) + [0, .50, 0], g.uniform(.13, .30), max(w * .42, .0024), 2 if w > .006 else 1, g, out, m, .6, .22) for _ in range(2 if n in ('west', 'over', 'south') else 1)]
+            d = nrm(P[i] - P[i - 1]); w = w0 + (w1 - w0) * i / len(P); [twig(k, P[i], d * .5 + g.normal(0, .75, 3) + [0, .50, 0], g.uniform(.13, .30), max(w * .42, .0026), 2 if w > .006 else 1, g, out, m) for _ in range(2 if n in ('west', 'over', 'south') else 1)]
     tips_ = [q for q in out if q[2] < .006]
-    for i in range(90): p, d, _ = tips_[int(g.integers(len(tips_)))]; k.ball(*(p + g.normal(0, .008, 3)), .0045, 'mt#a84a62', 5, 4, 1.2)
+    for i in range(90): p, d, _ = tips_[int(g.integers(len(tips_)))]; k.ball(*(p + g.normal(0, .008, 3)), .0045, 'mt#a84a62', 4, 3, 1.2)
     W_ = C['west']; garland(k, W_[8:-3] + [0, -.012, .012], TIN, .038, 3, 85); garland(k, [(.93, 1.52, 1.66), (.925, 1.40, 1.67), (.935, 1.28, 1.67), (.925, 1.14, 1.68)], TIN, .040, 5, 110); garland(k, np.concatenate([C['trunk'][5:], C['south']]) + [-.012, 0, .02], TIN, .040, 4, 85)
     def lantern(x, y, z, s=1.): wire(k, [(x, y + .03 * s, z), (x, y - .03 * s, z)], 'c81c1c', .001); TO.ell(k, (x, y - .062 * s, z), (.029 * s, .025 * s, .029 * s), 'gl#c81c1c', 12, 8); [k.cyl((x, y - a * s, z), (x, y - b * s, z), .013 * s, 'gl#d9b04a', n=8) for a, b in ((.040, .030), (.094, .084))]; [k.tube([(x + q * .004 * s, y - .094 * s, z), (x + q * .006 * s, y - .16 * s, z)], .0018, 'mt#c81c1c', n=3) for q in (-1, 0, 1)]
     lantern(.576, 1.99, 1.94, 1.15); lantern(.588, 1.80, 1.72, .8); lantern(.31, 1.90, 1.69, .8)

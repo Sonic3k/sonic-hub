@@ -134,8 +134,8 @@ def f2013(k, L):
 def rosetuft(k):
     """the little bunch of February 2013 in the violet globe: some sixty small roses, cream, peach and rust, close together in a dome, white specks between them, leaves only at its rim"""
     g = rng(213); P, N = plants.blob(g, 60, (0, .165, 0), (.125, .09, .125), .5); plants.cards(k, P, N, .07, 'fine', g, '#7ba072')
-    for i in range(62): t = (i + .5) / 62; y = 1 - t * 1.15; q = math.sqrt(max(0, 1 - y * y)); a = i * 2.4; d = np.array([math.cos(a) * q, y, math.sin(a) * q]); pompon(k, tuple(d * [.150, .170, .150] + [0, .172, 0]), tuple(d), .021, ('ecc8b0', 'e6b49a', 'c8522e', 'f0dcc4', 'd98a6a')[i % 5], i)
-    for i in range(70): d = nrm(g.normal(0, 1, 3) + [0, .5, 0]); k.ball(*(d * [.163, .183, .163] + [0, .172, 0]), .0050, 'mt#f0eee6', 5, 3)
+    for i in range(62): t = (i + .5) / 62; y = 1 - t * 1.15; q = math.sqrt(max(0, 1 - y * y)); a = i * 2.4; d = np.array([math.cos(a) * q, y, math.sin(a) * q]); rosehead(k, d * [.150, .170, .150] + [0, .172, 0], d, .022, ('ecc8b0', 'e6b49a', 'c8522e', 'f0dcc4', 'd98a6a')[i % 5])
+    for i in range(70): d = nrm(g.normal(0, 1, 3) + [0, .5, 0]); k.ball(*(d * [.163, .183, .163] + [0, .172, 0]), .0050, 'mt#f0eee6', 4, 3)
 def steelstool(k):
     """a little folding stool of steel tube"""
     k.lathe([(.001, .455), (.135, .455), (.140, .462), (.135, .474), (.001, .478)], 'gl#6a1a20', 22)

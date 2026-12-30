@@ -1,4 +1,4 @@
-"""The long room in the nineties: as it was on the afternoon of 3 March 1996 (four prints of that day solved together) and on a feast day about the year 2000 (two prints). The prints are scans of one size, so the length of the lens is known from the paper; a trimmed print has its middle to one side, which was found too."""
+"""The long room in the nineties: as it was on the afternoon of 3 March 1996 (four prints of that day solved together) and at the birthday feast of 2002 (two prints). The prints are scans of one size, so the length of the lens is known from the paper; a trimmed print has its middle to one side, which was found too."""
 from house_set import *
 XW, XE = -1.505, 1.505; RAIL = .11                                                           # the walls; how far from its wall a back of the carved set stands
 M.update(calpark=pic('calpark', .7))
@@ -7,16 +7,21 @@ def bigsofa(k, zc, n, m):
     with k.at(XW + .47, 0, zc, ry=90): sofacorner(k, ez=.0)
     with west(k, XW + .47, zc - .44 - n * .24): clothsofa(k, n, (0, 1), W_=.48)
     with south(k, XW + .475 + m * .25, zc): clothsofa(k, m, (1, 0), W_=.50)
-def spike(k, g, p, q, c, n=26, r=.0125):
-    """a spike of larkspur from p up to q: small flowers close together over its upper half, a few feathery leaves under them"""
-    p, q = np.array(p, float), np.array(q, float); k.tube([tuple(p), tuple((p + q) / 2 + g.normal(0, .008, 3)), tuple(q)], .0024, 'mt#6f8a50', n=4)
-    for i in range(n): t = .40 + .60 * i / n; a = i * 2.4; w = r * (1.5 - t * .95); k.ball(*(p + (q - p) * t + [math.cos(a) * w * 1.25, g.uniform(-.006, .006), math.sin(a) * w * 1.25]), w, 'mt#' + c[i % len(c)], 5, 3)
+def spike(k, g, p, q, c, n=30, r=.0125):
+    """a spike of larkspur from p up to q: small open flowers of five petals close together over its upper half, buds at its tip"""
+    p, q = np.array(p, float), np.array(q, float); k.tube([tuple(p), tuple((p + q) / 2 + g.normal(0, .008, 3)), tuple(q)], .0024, 'mt#6f8a50', n=4); P, N, T = {}, {}, {}
+    for i in range(n):
+        t = .38 + .60 * i / n; a = i * 2.4; w = r * (1.7 - t * 1.0); o = p + (q - p) * t; d = nrm(np.array([math.cos(a), g.uniform(-.1, .5), math.sin(a)])); u = nrm(np.cross(d, [0, 1., .1])); v = np.cross(d, u); m = c[i % len(c)]; X, Y, Z = P.setdefault(m, []), N.setdefault(m, []), T.setdefault(m, []); f = g.uniform(0, 1.2)
+        for j in range(5):
+            e = f + j * 1.2566; s = len(X); y = lambda z, h, l: o + d * (w * .55 + h * w) + (u * math.cos(z) + v * math.sin(z)) * w * l; X += [y(e, -.25, .10), y(e - .52, .10, .85), y(e, .25, 1.35), y(e + .52, .10, .85)]; Y += [nrm(d * .8 + (u * math.cos(e) + v * math.sin(e)) * .5)] * 4; Z += [[s, s + 1, s + 2], [s, s + 2, s + 3]]
+    for m in P: k.add(P[m], N[m], np.zeros((len(P[m]), 2)), T[m], 'leafy#' + m, lm=0)
+    [k.ball(*(q + (q - p) * .012 * j), .0052 - j * .0010, 'mt#8a8aa0', 5, 3) for j in range(3)]
 def calla(k, p, tip, r=.030):
     """a white calla: a horn rolled round on itself, open on one side"""
     p, tip = np.array(p, float), np.array(tip, float); d = nrm(tip - p); o = tip - d * .13; k.tube([tuple(p), tuple((p + o) / 2 + [.006, 0, .004]), tuple(o)], .0048, 'mt#8fae62', n=6); u = nrm(np.cross(d, [.3, .1, 1.])); v = np.cross(d, u); A = np.linspace(.35, 2 * np.pi - .1, 15)
     k.net(np.array([[tuple(o + d * (y + .030 * f * math.cos(a - np.pi)) + (u * math.cos(a) + v * math.sin(a)) * w) for a in A] for y, w, f in ((0, .006, 0), (.03, .010, 0), (.07, .017, .1), (.105, .024, .6), (.128, r, 1.))]), 'leafy#f3f1e4', two=True)
 def rose(k, p, q, c, r=.034, seed=1):
-    k.tube([tuple(p), tuple((np.array(p) + q) / 2 + [.004, 0, -.006]), tuple(q)], .003, 'mt#5f7a48', n=5); pompon(k, q, nrm(np.array(q, float) - p + [0, .1, 0]), r, c, seed)
+    k.tube([tuple(p), tuple((np.array(p) + q) / 2 + [.004, 0, -.006]), tuple(q)], .003, 'mt#5f7a48', n=5); rosehead(k, np.array(q, float), nrm(np.array(q, float) - p + [0, .1, 0]), r * 1.05, c, 10)
 def vase96(k):
     """the white china vase with a waved lip, two scrolled handles and a pink flower on its belly"""
     A = np.linspace(0, 2 * np.pi, 41); W_ = [(.050, 0), (.058, .010), (.050, .024), (.078, .070), (.094, .120), (.088, .165), (.064, .205), (.058, .225), (.076, .262), (.070, .258), (.050, .215)]
@@ -41,9 +46,9 @@ def apricot(k):
     P, N = plants.blob(g, 26, (.02, .105, .0), (.10, .025, .06), .4); plants.cards(k, P, N, .045, 'fine', g, '#6a7a4a'); lean = {n: (.55 if i % 2 else -.55) * (.4 + .6 * g.random()) for i, n in enumerate(TREE99)}; lean.update(trunk=.0, root=.3); base = {}
     for n, L in TREE99.items():
         s0, y0 = L[0]; z0 = min(((abs(s0 - q[0]) + abs(y0 - q[1]), q[2]) for q in base.values()), default=(0, 0))[1]; P = [(s / 1000, y / 1000 - .76, z0 + lean[n] * math.hypot(s - s0, (y - y0) * .35) / 1000) for s, y in L]; [base.__setitem__((n, i), (s, y, p[2])) for i, ((s, y), p) in enumerate(zip(L, P))]
-        r = (.0125, .0062) if n == 'trunk' else (.0105, .007) if n == 'root' else (.0046, .0014) if n in ('a1', 'c1', 'c2', 'd1', 'b2') else (.0032, .0011); C = cr(P, 3); k.tube([tuple(p) for p in C], np.linspace(*r, len(C)), 'mt#7a5f4a', n=6 if r[0] > .01 else 5)
+        r = (.0125, .0062) if n == 'trunk' else (.0105, .007) if n == 'root' else (.0046, .0014) if n in ('a1', 'c1', 'c2', 'd1', 'b2') else (.0032, .0011); C = cr(P, 3); k.tube([tuple(p) for p in C], np.linspace(*r, len(C)), 'mt#7a5f4a', n=6 if r[0] > .01 else 4)
         if n in ('trunk', 'root'): continue
-        for i in range(2, len(C), 1): p = np.array(C[i]) + g.normal(0, .004, 3); k.ball(*p, .0040 + .0018 * g.random(), 'mt#' + ('8a7f58', '7a6a4c', '9aa06a')[i % 3], 5, 4, 1.3)
+        for i in range(2, len(C), 1): p = np.array(C[i]) + g.normal(0, .004, 3); k.ball(*p, .0040 + .0018 * g.random(), 'mt#' + ('8a7f58', '7a6a4c', '9aa06a')[i % 3], 4, 3, 1.3)
     for p in ((-.045, .485, .03), (.053, .490, -.02), (-.12, .47, .04), (.02, .63, .01)): petals(k, p, (0, .3, 1), .006, .014, 5, 'leafy#f6f1ea', .3, .7, 1, seg=2)
 def lacevase(k):
     """a glass of carnations with a frill of white lace tied round it"""
@@ -93,7 +98,7 @@ def feasttable(k, x, z, dishes, bottles, chairs, c):
     for a, b, r in chairs:
         with k.at(a, 0, b, ry=r + 4 * math.sin(b * 9)): foldchair(k, c)
 def tea2000(k):
-    """what stood on the pearl table on the feast day, (x, z) in the room"""
+    """what stood on the pearl table at the feast of 2002, (x, z) in the room"""
     c = lambda x, z: k.at(x + .10, 0, z - .98)
     with c(-.22, 1.26): k.lathe([(.040, 0), (.070, .018), (.076, .045), (.072, .062), (.068, .062), (.001, .050)], 'gl#eed6d6', 26); g = rng(5); [k.ball(*(g.uniform(-.045, .045, 2)[0], .062, g.uniform(-.045, .045)), .008, 'mt#8a4a2a', 5, 4, .5) for _ in range(16)]
     with c(.0, 1.28): k.lathe([(.066, 0), (.074, .012), (.074, .060), (.070, .062)], 'gl#c81e2c', 12); k.lathe([(.077, .060), (.077, .078), (.060, .090), (.001, .094)], 'gl#d8283a', 12); k.box(-.030, .094, -.022, .040, .150, -.018, 'pa#c81e2c', r=.002)
@@ -114,7 +119,7 @@ def pcdesk(k, w=1.16, d=.60):
         with k.at(x, .735, .02): k.box(-.05, 0, -.06, .05, .27, .06, 'pl#17191c', r=.006); [k.box(-.045, .05 + i * .035, .0605, .045, .062 + i * .035, .062, 'pl#8a93a4', lm=0) for i in range(5)]
     with k.at(.42, .735, .20, ry=12): papers(k, .21, .29, .05, 9, 13)
     k.solid((-w / 2, 0, -d / 2), (w / 2, .9, d / 2))
-# ── a feast day about 2000: the sofa had been pushed toward the doors to make room for the long table; behind it the great black cabinet and the presents on it; the computer's desk by the wall. The dry apricot tree is of Tết 1999 ──
+# ── the birthday feast of 2002: the sofa had been pushed toward the doors to make room for the long table; behind it the great black cabinet and the presents on it; the computer's desk by the wall. The dry apricot tree is of Tết 1999 ──
 def f1999(k, L):
     at = k.at; bigsofa(k, 2.08, 2, 2)
     with at(-.10, 0, .98, ry=100): pearltable(k, 1.0, .54)
@@ -136,8 +141,7 @@ def f1999(k, L):
     with at(-.77, 0, 4.29, ry=90): pcdesk(k)
     with at(-1.24, 0, 4.36, ry=80): officechair(k)
 def larkspurs(k):
+    """the bunch on the black cabinet in 2002: eleven spikes, two of them leaning far out, small leaves at their feet"""
     g = rng(15)
-    for i in range(13):
-        a = i * 2.4; b = g.uniform(.06, .26); h = g.uniform(.32, .62); f = lambda t: np.array([math.cos(a) * b * t ** 1.4, .16 + h * t, math.sin(a) * b * t ** 1.4]); k.tube([tuple(f(t)) for t in (0, .5, 1.)], .0026, 'mt#4f7a44', n=4)
-        for j in range(12): t = .34 + j * .058; q = f(t) + g.uniform(-.011, .011, 3); k.ball(*q, .0125 * (1.25 - t * .7), 'mt#' + ('4a4a9a', '5f58ae', '6a4a9a', '3f3f86')[int(g.integers(4))], 6, 4)
-    P, N = plants.blob(g, 34, (0, .30, 0), (.12, .10, .12), .5); plants.cards(k, P, N, .15, 'fine', g, '#6f9a6a')
+    for i in range(11): a = i * 2.4; b = g.uniform(.05, .22) if i > 1 else .26; h = g.uniform(.34, .62) if i > 1 else .40; spike(k, g, (math.cos(a) * .015, .17, math.sin(a) * .015), (math.cos(a) * b, .17 + h, math.sin(a) * b), ('4a4a9a', '5f58ae', '6a4a9a', '3f3f86'), 24)
+    P, N = plants.blob(g, 34, (0, .30, 0), (.12, .10, .12), .5); plants.cards(k, P, N, .13, 'fine', g, '#7ea068')

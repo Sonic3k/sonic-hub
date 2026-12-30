@@ -11,7 +11,6 @@ rng = lambda *a: np.random.default_rng(a)
 def cr(P, m=6):
     """a smooth line through points (Catmull and Rom)"""
     P = np.asarray(P, float); Q = np.concatenate([[2 * P[0] - P[1]], P, [2 * P[-1] - P[-2]]]); t = np.linspace(0, 1, m, endpoint=False)[:, None]; o = [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(Q[:-3], Q[1:-2], Q[2:-1], Q[3:])]; return np.concatenate(o + [P[-1:]])
-def mirrored(P): P = np.asarray(P, float).copy(); P[:, 0] *= -1; return P
 # ── the front doors: four leaves that fold in pairs, a row of lights over them ──
 def leaf_(k, w, h, mat='doorw', t=.042, scroll='doorscroll', g=None, lever=0, brass=True):
     """a leaf, hinge at x 0 in the plane z 0: a fielded panel below, above it clear glass under a bow, the white iron behind the glass (at -z: the side of the yard)"""
@@ -141,10 +140,15 @@ def mums(k, n, h, y):
     for i in range(n):
         a = i * 2.4; q = .24 * math.sqrt((i + .5) / n); e = np.array([math.cos(a) * q, y + h * (1.02 - .35 * (q / .24) ** 2) + g.uniform(-.02, .02), math.sin(a) * q]); k.tube([(0, y - .1, 0), tuple(e * [.5, 1, .5] * [1, .62, 1]), tuple(e)], .003, 'mt#5f8248', n=5); d = nrm(np.array([math.cos(a) * q * 3.5, 1., math.sin(a) * q * 3.5])); pompon(k, e, d, .060, ('eeb030', 'f2c044', 'e8a426')[i % 3], i)
     P, N = plants.blob(g, 46, (0, y + h * .42, 0), (.17, h * .42, .17), .5); plants.cards(k, P, N, .15, 'broad', g, '#8fae6a')
+def rosehead(k, o, d, r, c, m=8):
+    """a rose half open: three cups one in another, their lips waved, the innermost shut"""
+    o, d = np.asarray(o, float), nrm(np.asarray(d, float)); u = nrm(np.cross(d, [.3, .2, 1.])); v = np.cross(d, u); A = np.linspace(0, 2 * np.pi, m)
+    for h, q, t in ((-.55, 1., 0.), (-.25, .74, .5), (.05, .48, 1.1)): k.net(np.array([[tuple(o + d * r * (y + (.07 * math.sin(a * 3 + t * 5) if w > q * .9 else 0)) + (u * math.cos(a + t) + v * math.sin(a + t)) * r * w * (1 + .10 * math.sin(a * 3))) for a in A] for y, w in ((h - .3, q * .30), (h + .20, q * .92), (h + .62, q), (h + .84, q * 1.10 if q == 1. else q * .84))]), 'leafy#' + c, two=True)
+    k.ball(*(o + d * r * .42), r * .30, 'leafy#' + c, 6, 4, 1.25)
 def roses(k, n, h, sp, y, cs, seed=8, leaf='#5f8a52', r=.034):
     g = rng(seed, n)
     for i in range(n):
-        a = i * 2.4; q = sp * math.sqrt((i + .5) / n); e = np.array([math.cos(a) * q, y + h * (1.0 - .45 * (q / sp) ** 2) * g.uniform(.92, 1.06), math.sin(a) * q]); k.tube([(0, y - .1, 0), tuple(e * [.45, 1, .45] * [1, .6, 1] + [0, y * .3, 0]), tuple(e)], .003, 'mt#4f7a40', n=5); d = nrm(np.array([math.cos(a) * q * 2.6, 1., math.sin(a) * q * 2.6]) + g.normal(0, .12, 3)); c = 'leafy#' + cs[i % len(cs)]; petals(k, e, d, r * .82, r * 1.45, 5, c, .92, .80, 3); k.ball(*(e + d * r * .8), r * .42, c, 7, 5, 1.2)
+        a = i * 2.4; q = sp * math.sqrt((i + .5) / n); e = np.array([math.cos(a) * q, y + h * (1.0 - .45 * (q / sp) ** 2) * g.uniform(.92, 1.06), math.sin(a) * q]); k.tube([(0, y - .1, 0), tuple(e * [.45, 1, .45] * [1, .6, 1] + [0, y * .3, 0]), tuple(e)], .003, 'mt#4f7a40', n=5); d = nrm(np.array([math.cos(a) * q * 2.6, 1., math.sin(a) * q * 2.6]) + g.normal(0, .12, 3)); rosehead(k, e + d * r * .3, d, r, cs[i % len(cs)], 9)
         petals(k, e - d * .004, d, r * .5, r * .5, 5, 'leafy#4f7a3a', .5, .3)
     P, N = plants.blob(g, 60, (0, y + h * .38, 0), (sp * .8, h * .40, sp * .8), .5); plants.cards(k, P, N, .17, 'broad', g, leaf)
 def lilies(k, n, h, y, cs=('d98aac', 'e6a4bc', 'f0dc8a', 'cf7098'), seed=12):
@@ -299,32 +303,18 @@ def teapot(k, c='eef0ec', s=1.):
 def saucercup(k, x, z, full=True, a=0.):
     with k.at(x, 0, z, ry=a): plate(k, .058); k.lathe([(.022, .008), (.030, .016), (.036, .048), (.0375, .054), (.035, .054), (.029, .020), (.001, .014)], 'gl#f3f3ee', 18); k.tube([tuple(p) for p in cr([(.035, .046, 0), (.052, .044, 0), (.050, .024, 0), (.032, .020, 0)], 3)], .0028, 'gl#f3f3ee', n=6); (k.disc(.0335, .044, 'gl#9a6a2a', 16) if full else None)
 def teaset(k, extra=''):
-    """the tea things as they stand on the low table; extra: what else lies there (tet, 1995, 1998, plain)"""
+    """the tea things as they stand on the low table; extra: what else lies there (tet: sweets and fruit of the New Year)"""
     teapot(k); g = rng(2)
     for i, (x, z) in enumerate(((.21, .11), (.23, -.09), (-.17, .14), (-.21, -.08), (.05, .19), (.02, -.18))): saucercup(k, x, z, i % 2 == 0, g.uniform(0, 360))
     if extra == 'tet':
         with k.at(-.42, 0, .04): tetbox(k)
         with k.at(.43, 0, -.03): plate(k, .13, 'f0ece0'); [mandarin(k, math.cos(a) * .055, .048, math.sin(a) * .055, i) for i, a in enumerate((.4, 2.4, 4.5))]; mandarin(k, 0, .105, 0, 5)
         with k.at(.36, 0, .19): plate(k, .085, 'e8d9b0'); [k.ball(math.cos(i * 2.4) * .034, .022, math.sin(i * 2.4) * .034, .016, ['gl#c8202a', 'gl#d9a83a', 'gl#2f7a4a', 'gl#e8dcc0'][i % 4], 7, 5, .7) for i in range(11)]
-    if extra == '1995':
-        with k.at(-.30, 0, .0): k.lathe([(.048, 0), (.052, .01), (.052, .075), (.050, .078)], 'gl#ece4cc', 22); k.lathe([(.053, .076), (.053, .088), (.030, .104), (.010, .108), (.012, .124), (.001, .128)], 'gl#ece4cc', 22); k.lathe([(.0525, .055), (.0532, .058), (.0532, .068), (.0525, .070)], 'gl#c98a9a', 22)
-        with k.at(-.08, 0, -.22): k.lathe([(.040, 0), (.052, .05), (.045, .11), (.048, .125)], 'glassblue', 20) if 'glassblue' in M else vase(k, .13, .05, 'd9e4e6'); daisies(k, 9, .16, .12)
-        with k.at(.42, 0, .12): k.box(-.09, 0, -.03, .09, .022, .03, 'pa#e0c42a', r=.003)
-        with k.at(.40, 0, -.14): plate(k, .075); [k.ball(math.cos(i * 2.4) * .03, .020, math.sin(i * 2.4) * .03, .013, ['gl#b8302a', 'gl#e6dcc4'][i % 2], 7, 5, .7) for i in range(8)]
-    if extra == '1998':
-        with k.at(-.40, 0, .06): plate(k, .13, 'e6e2d8'); [melon(k, math.cos(i * 1.05) * .055 * (i > 0), .02 + .028 * (i % 3), math.sin(i * 1.05) * .055 * (i > 0), i * 47) for i in range(9)]
-        with k.at(.40, 0, .02): k.lathe([(.05, 0), (.09, .05), (.115, .10), (.108, .10), (.08, .045), (.001, .012)], 'glassjar' if 'glassjar' in M else 'gl#cfd8d8', 24); dragonfruit(k, -.03, .10, 0); mandarin(k, .045, .11, .02, 3, .042)
-        with k.at(.40, 0, -.22): champagne(k)
-        with k.at(-.44, 0, -.20): k.lathe([(.040, 0), (.052, .06), (.050, .18), (.040, .25), (.044, .27), (.039, .268), (.036, .24), (.001, .22)], 'gl#c8501c', 20); carnations(k, 7, .30, .26)
 def tetbox(k):
     k.lathe([(.001, 0), (.115, 0), (.120, .008), (.120, .050)], 'gl#c2242a', 28); k.lathe([(.122, .048), (.123, .075), (.112, .084), (.001, .086)], 'gl#d8352c', 28); k.disc(.092, .0868, 'gl#e8b83a', 28); k.disc(.070, .0874, 'gl#c2242a', 28); k.disc(.030, .0880, 'gl#e8b83a', 20)
 def mandarin(k, x, y, z, i=0, r=.040): k.ball(x, y, z, r, 'gl#' + ('e07a26', 'e58a30', 'd96c1e')[i % 3], 14, 9, .86); k.ball(x, y + r * .84, z, .006, 'mt#5f7a34', 6, 4, .5); (blade(k, (x, y + r * .84, z), (x + .035, y + r * 1.1, z + .01), (0, .008, 0), .010, 'leafy#4f7a34', 3) if i % 2 else None)
 def melon(k, x, y, z, a):
     with k.at(x, y, z, ry=a, rx=12): k.add([(-.045, 0, 0), (.045, 0, 0), (0, .058, -.006), (-.045, 0, .018), (.045, 0, .018), (0, .058, .012)], [(0, 0, -1)] * 3 + [(0, 0, 1)] * 3, np.zeros((6, 2)), [[0, 2, 1], [3, 4, 5]], 'gl#d8343a', lm=0); k.add([(-.045, 0, 0), (0, .058, -.006), (0, .058, .012), (-.045, 0, .018), (.045, 0, 0), (.045, 0, .018), (0, .058, .012), (0, .058, -.006)], [(-.8, .6, 0)] * 4 + [(.8, .6, 0)] * 4, np.zeros((8, 2)), [[0, 3, 2], [0, 2, 1], [4, 7, 6], [4, 6, 5]], 'gl#d8343a', lm=0); k.box(-.045, -.008, 0, .045, .001, .018, 'gl#7fa04a', lm=0)
-def dragonfruit(k, x, y, z):
-    k.ball(x, y, z, .050, 'gl#d23a72', 14, 10, 1.18)
-    for i in range(10): a = i * 2.4; t = i / 10; o = np.array([x + math.cos(a) * .046, y - .035 + t * .08, z + math.sin(a) * .046]); blade(k, o, o + [math.cos(a) * .028, .030, math.sin(a) * .028], (0, .004, 0), .009, 'leafy#8aa04a', 3)
-def champagne(k): k.lathe([(.001, 0), (.040, 0), (.044, .008), (.044, .16), (.036, .20), (.017, .245), (.015, .285), (.018, .29), (.018, .30)], 'gl#12241a', 20); k.lathe([(.0165, .235), (.0185, .24), (.019, .30), (.017, .325), (.001, .33)], 'gl#d9b85a', 16); k.lathe([(.0445, .045), (.0448, .05), (.0448, .12), (.0445, .125)], 'pa#e9e6da', 20); k.lathe([(.0449, .05), (.0451, .055), (.0451, .065)], 'pa#b8242a', 20)
 def daisies(k, n, h, y):
     for i in range(n): a = i * 2.4; q = .11 * math.sqrt((i + .5) / n); e = np.array([math.cos(a) * q, y + h * (1 - .4 * (q / .11) ** 2), math.sin(a) * q]); k.tube([(0, y - .08, 0), tuple(e)], .002, 'mt#5a8a44', n=4); d = (math.cos(a) * q * 5, 1, math.sin(a) * q * 5); petals(k, e, d, .038, .014, 13, 'leafy#f4f2ea', .1, .24, 1, seg=2); k.ball(*(e + nrm(np.array(d)) * .006), .012, 'mt#d9a42a', 8, 5, .6)
 def carnations(k, n, h, y):
@@ -345,8 +335,6 @@ def frustum(A, B, z0, z1):
 def monitor(k, c='d8d2bf', pict='win98', dark=False):
     """a tube monitor on its foot"""
     m = 'pl#' + c; k.lathe([(.115, 0), (.118, .010), (.060, .028), (.045, .040)], m, 20); k.box(-.185, .045, -.02, .185, .375, .06, m, r=.018); k.box(-.170, .055, -.12, .170, .360, -.018, m, r=.02); k.add(*frustum((-.165, .06, .165, .355), (-.10, .10, .10, .29), -.100, -.33), m, lm=0); k.box(-.158, .078, .058, .158, .350, .0625, 'pl#2a2c2e', lm=0); pq(k, -.145, .090, .145, .338, .0640, pict, 40); k.box(.12, .055, .060, .145, .066, .063, 'pl#6a8a5a', lm=0)
-def tower(k, c='d8d2bf', bays=False):
-    m = 'pl#' + c; k.box(-.09, 0, -.21, .09, .40, .20, m, r=.008); k.box(-.092, .0, .20, .092, .405, .215, m, r=.008); [k.box(-.074, y, .215, .074, y + .038, .2185, 'pl#e8e4d6' if not bays else 'pl#5a5c5e', r=.002, lm=0) for y in (.345, .298, .251)]; k.box(-.052, .205, .215, .052, .222, .2175, 'pl#3a3a38', lm=0); k.cyl((.0, .12, .215), (.0, .12, .220), .012, 'pl#c9c4b4', n=12); k.box(.04, .115, .215, .05, .122, .2175, 'gl#3aa04a', lm=0); [k.box(-.06, .03 + i * .012, .215, .06, .034 + i * .012, .2165, 'pl#8a8678', lm=0) for i in range(4)]
 def keyboard(k, c='d8d2bf', d='efece2'): k.box(-.22, 0, -.078, .22, .018, .078, 'pl#' + c, r=.006); [k.box(-.208 + i * .0272, .018, -.062 + j * .0245, -.186 + i * .0272, .026, -.042 + j * .0245, 'pl#' + (d if (i + j) % 7 else c), lm=0) for i in range(15) for j in range(5)]
 def mouse(k, c='d8d2bf'): TO.ell(k, (0, .012, 0), (.028, .020, .048), 'pl#' + c, 12, 7); wire(k, [(0, .012, -.048), (.02, .004, -.12), (-.03, .004, -.22)], c, .002)
 def fan(k, name='quat', c='7fae97'):
@@ -475,21 +463,6 @@ def motorbike(k, col='#1d5a86', kind='wave', front='', basket=False, stand=True)
         for u in np.linspace(-1, 1, 6): k.tube([(.80, .70, u * .115), (.86, .94, u * .150)], .003, 'mt#2a2b2e', n=4); k.tube([(.60, .70, u * .115), (.80, .70, u * .115)], .003, 'mt#2a2b2e', n=4)
         for u in np.linspace(.62, .80, 4): [k.tube([(u, .70, s * .115), (u + (u - .60) * .3 - .01, .94, s * .150)], .003, 'mt#2a2b2e', n=4) for s in (-1, 1)]
     k.solid((-.95, 0, -.34), (.95, 1.05, .34))
-def loft_(k, S, mat, n=14):
-    """a skin through ellipses across x: (x, y, half height, half width), smooth from one to the next"""
-    superloft(k, S, mat, n, 2)
-def dresser(k):
-    """a low cabinet by the wall with an oval glass standing on it in a frame of carved black wood; two pictures over its left end"""
-    m = 'blackw'; b = lambda *q, **o: k.box(*q, m, **{**dict(r=.005), **o}); b(-.46, .06, .0, .46, .70, .40, grain='x'); b(-.49, .70, -.0, .49, .735, .43, r=.010, grain='x'); b(-.44, 0, .02, .44, .06, .36, grain='x')
-    for i in (-1, 0, 1): b(i * .30 - .142, .42, .40, i * .30 + .142, .67, .414, grain='x', lm=0); k.ball(i * .30, .545, .424, .011, 'mt#a8884a', 8, 6); b(i * .30 - .142, .09, .40, i * .30 + .142, .395, .414, grain='y', lm=0)
-    for x, c in ((-.36, 'e6dcd0'), (-.27, 'c9a0a8'), (.33, 'd8d2c0')): k.lathe([(.001, .735), (.022, .735), (.024, .745), (.024, .82), (.012, .85), (.012, .875), (.001, .877)], 'gl#' + c, 14) if x < 0 else [k.box(x - .06, .735, .16, x + .06, .775, .26, 'gl#' + c, r=.006)]
-    with k.at(.02, .735, .16, rx=-6):
-        T_ = np.linspace(0, 2 * np.pi, 49); a, h = .215, .365; cy = .47; O = np.array([[(np.cos(t) * a, cy + np.sin(t) * h, .012)] for t in T_]); k.add([(0, cy, .012)] + [tuple(o[0]) for o in O[:-1]], [[0, 0, 1]] * 49, np.zeros((49, 2)), [[0, i + 1, (i + 1) % 48 + 1] for i in range(48)], 'mirror', lm=0)
-        sec = [(.0, .012), (.012, .030), (.028, .034), (.044, .024), (.052, .004), (.050, -.012), (.0, -.012)]; k.net(np.array([[(np.cos(t) * (a + d), cy + np.sin(t) * (h + d), z) for d, z in sec] for t in T_])[:, ::-1], m, lm=0, two=True); g = rng(6)
-        for i in range(26): x = g.normal(0, .055); k.ball(x, cy + h + .065 + (.085 - abs(x)) * g.uniform(.1, 1.), g.uniform(.0, .022), g.uniform(.014, .026), m, 8, 5, .9)
-        for s in (-1, 1): k.tube([tuple(q) for q in cr([(s * .20, 0, 0), (s * .245, .10, .005), (s * .215, .22, .005), (s * .250, .34, .0)], 4)], .018, m, n=8); k.box(s * .245 - .05, 0, -.05, s * .245 + .05, .035, .07, m, r=.008); [k.ball(s * (.262 - .012 * i), cy - .16 + i * .11, .012, .020, m, 8, 5) for i in range(5)]
-        k.box(-.25, .0, -.03, .25, .045, .03, m, r=.006)
-    k.solid((-.48, 0, 0), (.48, .75, .43))
 def chopsticks(k, x, z, a, y=.006):
     with k.at(x, y, z, ry=a): [k.box(-.115, 0, s * .0052 - .0032, .115, .0062, s * .0052 + .0032, 'mt#8a5a34', lm=0) for s in (-1, 1)]
 def ricebowl(k, x, z, i=0):
@@ -562,12 +535,6 @@ def feast(k, w, d, L, seats, bottles=(), glasses=(), seed=1):
     for i, (x, z, a) in enumerate(seats): ricebowl(k, x, z, i); q = math.radians(a); chopsticks(k, x + math.cos(q) * .10, z - math.sin(q) * .10, a + 90 + g.uniform(-12, 12))
     [softbottle(k, *q) for q in bottles]; [glasscup(k, *q) for q in glasses]
 # ── Tết ──
-def kumquat(k, h=1.15, seed=4, tinsel=False):
-    g = rng(seed); k.lathe([(.13, 0), (.15, .015), (.205, .20), (.225, .275), (.232, .29), (.212, .29), (.20, .26)], 'bluewhite', 32); k.disc(.205, .265, 'mt#4a3a2a', 24); k.tube([tuple(p) for p in cr([(0, .25, 0), (.03, .42, .012), (-.012, .58, -.01), (.0, .80, 0)], 3)], [.024, .023, .021, .019, .018, .017, .016, .014, .012, .010], 'bark', n=8); C = [(0, .26 + h * .55, 0)]
-    for i in range(8): a = i * 2.4; y = .50 + i * .055; e = np.array([math.cos(a) * .24, y + .16, math.sin(a) * .24]); k.tube([(0, y, 0), tuple(e * [.5, 1, .5] + [0, .02 - .06, 0]), tuple(e)], [.010, .007, .004], 'bark', n=5)
-    P, N = plants.blob(g, 170, (0, .27 + h * .50, 0), (.33, h * .42, .33), .35); P[:, [0, 2]] *= (1.12 - .55 * np.clip((P[:, 1:2] - .5) / h, 0, 1)); plants.cards(k, P, N, .20, 'fine', g, '#8fb06a'); P, N = plants.blob(g, 74, (0, .26 + h * .47, 0), (.36, h * .42, .36), .0); P[:, [0, 2]] *= (1.12 - .55 * np.clip((P[:, 1:2] - .5) / h, 0, 1)); [(k.ball(*q, .0205, 'gl#' + ('e8871f', 'ee9a2c', 'dd7618')[i % 3], 9, 6, 1.05)) for i, q in enumerate(P)]
-    if tinsel: garland(k, [(math.cos(t * 9) * (.36 - .22 * t), .50 + t * .86, math.sin(t * 9) * (.36 - .22 * t)) for t in np.linspace(0, 1, 40)], ('d8dce2', 'c94a6a'), .016, 5)
-    k.solid((-.23, 0, -.23), (.23, 1.0, .23))
 def garland(k, path, cs, r, seed, dens=55):
     """tinsel: short bright strips standing off a string in all directions"""
     P = np.asarray(path, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = int(s[-1] * dens * 3); t = np.linspace(0, s[-1], n); Q = np.stack([np.interp(t, s, P[:, i]) for i in range(3)], 1); g = rng(seed); d = nrm(g.normal(0, 1, (n, 3))); e = nrm(np.cross(d, g.normal(0, 1, (n, 3)))) * .0036; o = d * (r * g.uniform(.6, 1.25, (n, 1)))
@@ -576,10 +543,3 @@ def grown(k, p, d, L, w, n, g, out, mat, spread=.55, up=.12):
     p, d = np.asarray(p, float), nrm(np.asarray(d, float)); m = p + d * L * .5 + g.normal(0, L * .05, 3); e = p + d * L + [0, L * .05, 0]; k.tube([tuple(q) for q in cr([p, m, e], 2)], [w, w * .90, w * .80, w * .72, w * .62], mat, n=7 if w > .008 else 4); out += [(m, d, w), (e, d, w)]
     if n:
         for _ in range(2 + (g.random() < .55)): grown(k, p + (e - p) * g.uniform(.45, 1.), d + g.normal(0, spread, 3) + [0, up, 0], L * g.uniform(.52, .80), w * .58, n - 1, g, out, mat, spread, up)
-def peachbranch(k, h=1.5, seed=2, flowers_=260, mat='mt#4a3428', lean=(.05, 1, .08), w=.022, n=4, y=.34, jar=True):
-    """a branch in blossom in a jar"""
-    g = rng(seed); out = []
-    if jar: k.lathe([(.12, 0), (.135, .01), (.175, .10), (.185, .20), (.150, .30), (.105, .355), (.118, .40), (.108, .40), (.09, .35), (.001, .345)], 'bluewhite', 32); k.solid((-.18, 0, -.18), (.18, .5, .18))
-    grown(k, (0, y, 0), lean, h * .34, w, n, g, out, mat); tips_ = [q for q in out if q[2] < w * .5]
-    for i in range(flowers_): p, d, _ = tips_[int(g.integers(len(tips_)))]; p = p - d * g.uniform(0, .10) + g.normal(0, .010, 3); c = ('e889a6', 'f0a8bc', 'dc6a90', 'f4c4d0')[int(g.integers(4))]; (petals(k, p, g.normal(0, 1, 3), .015, .006, 5, 'leafy#' + c, .1, .55, 1, seg=2) if g.random() < .62 else k.ball(*p, .0062, 'mt#d9547e', 5, 4, 1.2))
-    return out

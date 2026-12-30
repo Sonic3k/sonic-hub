@@ -57,7 +57,7 @@ def mirror(k, lean=7.9):
     with k.at(0, 0, .040, rx=lean):
         k.box(-X + .01, y0 + .01, -.022, X - .01, y1 - .01, .0, m); k.quad((-X + f, y0 + f, .010), (X - f, y0 + f, .010), (X - f, y1 - f, .010), (-X + f, y1 - f, .010), 'mirror', lm=20)
         moulded(k, -X, y0, X, y1, [(0, -.022), (0, .016), (.006, .024), (.018, .031), (.034, .035), (.050, .032), (.064, .024), (.070, .016), (.084, .016), (.0925, .010)], m)
-        n1, n2 = 34, 66; [k.ball(x, y, .018, .0062, m, 6, 4) for y in (y0 + .078, y1 - .078) for x in np.linspace(-X + .080, X - .080, n1)]; [k.ball(s * (X - .078), y, .018, .0062, m, 6, 4) for s in (-1, 1) for y in np.linspace(y0 + .095, y1 - .095, n2)]
+        n1, n2 = 34, 66; [k.ball(x, y, .018, .0062, m, 4, 3) for y in (y0 + .078, y1 - .078) for x in np.linspace(-X + .080, X - .080, n1)]; [k.ball(s * (X - .078), y, .018, .0062, m, 4, 3) for s in (-1, 1) for y in np.linspace(y0 + .095, y1 - .095, n2)]
         for s in (-1, 1):
             for a, c in ((.012, .235), (h - .238, h + .002)): b(min(s * (X - .030), s * (X + e)), a, -.022, max(s * (X - .030), s * (X + e)), c, .030, grain='y')
             ribbon(k, cr([(s * (X + e - .012), .040), (s * (X + e - .014), .012), (s * (X - .010), .004), (s * (X - .055), .012), (s * (X - .100), .010), (s * (X - .128), -.004), (s * (X - .118), -.020), (s * (X - .100), -.012)])[::s], .026, -.016, .030, m); k.ball(s * (X - .016), .014, .012, .020, m, 9, 6)
@@ -72,9 +72,6 @@ def tallstand(k, h=.76, r=.158):
     for i in range(4):
         with k.at(ry=90 * i + 45): ribbon(k, cr([(r * .70, h - .030), (r * 1.02, h - .070), (r * 1.10, h - .150), (r * .92, h - .270), (r * .80, h - .42), (r * .82, h - .60), (r * 1.02, .055), (r * 1.10, .012)], 4), .026, -.015, .015, m); k.box(0, .165, -.010, r * .84, .185, .010, m, r=.002, lm=0)
     k.solid((-r, 0, -r), (r, h, r))
-def lowstand(k, h=.512, r=.207):
-    """the low round stand of carved wood that served as a side table: a moulded top, an apron with leaves, five bowed legs"""
-    roundstand(k, h, r)
 def tvcabinet(k):
     """the low dark cupboard along the wall, 1.54 m: a thick top with three grooves, at each side a drawer over a door with a pale knob, an open slot in the middle for the player and a flap under it. Its back to the wall, about its middle"""
     m = 'darkw'; w, h, d = 1.475, .672, .515; b = lambda *q, **o: k.box(*q, m, **{**dict(r=.004), **o}); X = w / 2; C = .235

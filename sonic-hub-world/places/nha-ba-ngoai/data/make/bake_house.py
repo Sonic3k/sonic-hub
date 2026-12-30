@@ -2,8 +2,10 @@
 import sys, time, cv2, gzip, struct, json; from house_make import *; import light; from glowpack import *; from glow import look; from look_house import LAMPS, hour as the_hour
 light.NORTH = 5.
 # rooms as the page knows them: name, x0, y0, z0, x1, y1, z1, eye
-Z = [('loi-vao', -1.95, -.2, -9.8, -.8, 3, -3.1, (-1.36, 1.45, -6.2)), ('san', -2.0, -.2, -3.1, 2.0, 8.8, -.1, (0, 1.5, -1.7)), ('truoc', -1.8, -.1, -.1, 1.8, 3.4, 3.85, (0, 1.4, 2.0)), ('sau', -1.8, -.1, 3.85, 1.8, 3.4, 8.3, (0, 1.4, 6.0)), ('thang', -1.8, -.1, 8.3, 1.8, 3.4, 10.42, (-1.1, 1.5, 9.3)), ('bep', -1.8, -.1, 10.4, 1.8, 3.2, 14.4, (-.2, 1.45, 12.4)),
- ('dau-thang', -1.8, 3.4, 8.3, 1.8, 6.36, 10.42, (-.72, 4.95, 9.3)), ('phong-dai', -1.8, 3.4, -.1, 1.8, 6.36, 8.3, (0, 4.95, 4.6)), ('phong-ba', -1.8, 3.2, 10.42, 1.8, 6.36, 15.6, (-.35, 4.95, 12.7)), ('dau-thang-3', -1.8, 6.36, 8.3, 1.8, 9.4, 10.42, (-.85, 7.97, 9.3)), ('phong-nho', -1.8, 6.36, 4.95, 1.8, 9.4, 8.3, (-.2, 7.97, 6.8)), ('san-vuon', -9.3, 2.2, .8, 9.3, 15., 22.5, (.1, 7.97, 13.0))]
+Z = [('loi-vao', -1.75, -.2, -8.85, -.40, 3, -2.8, (-1.02, 1.45, -5.6)), ('san', -1.80, -.2, -2.8, 1.85, 8.8, -.1, (0, 1.5, -1.55)), ('truoc', -1.62, -.1, -.1, 1.62, 3.33, 3.66, (0, 1.4, 2.0)), ('sau', -1.62, -.1, 3.66, 1.62, 3.33, 8.2, (0, 1.4, 5.9)),
+ ('thang', -1.62, -.1, 8.2, 1.62, 3.33, 12.05, (-.95, 1.5, 9.6)), ('phong-an', -1.7, -.1, 12.05, 2.15, 3.33, 17.32, (-.3, 1.45, 13.9)),
+ ('dau-thang', -1.62, 3.33, 8.2, 1.62, 6.31, 12.05, (-.72, 4.9, 9.6)), ('phong-dai', -1.62, 3.33, -.1, 1.62, 6.31, 8.2, (0, 4.9, 4.1)), ('phong-ba', -1.7, 3.33, 12.05, 2.15, 6.31, 17.32, (-.15, 4.9, 14.4)),
+ ('dau-thang-3', -1.62, 6.31, 8.2, 1.62, 9.3, 12.05, (-.85, 7.9, 9.6)), ('phong-nho', -1.62, 6.31, 5.05, 1.62, 9.3, 8.2, (-.2, 7.9, 6.75)), ('san-vuon', -9.3, 2.2, .8, 9.5, 15., 24.2, (.3, 7.9, 14.7))]
 class Zoner:
     names = [''] + [z[0] for z in Z]
     def __call__(s, c, m):
@@ -21,7 +23,7 @@ def apertures(sc, base, hour, shut, key=.24):
             a = np.radians(h); im, _, _, _ = sc.image(np.array(e), look(e, (e[0] + np.sin(a), e[1] - .12, e[2] - np.cos(a))), 60, 96, 64, None, 40, 6); l = np.maximum(im @ [.3, .59, .11], 1e-5); v = float(np.exp(np.log(l).mean() * .7 + np.log(np.percentile(l, 80)) * .3)); a1 = (key / (v * base)) ** .72; a2 = (3.4 if n in ('phong-dai', 'phong-ba', 'phong-nho') else 1.7) / (np.percentile(l, 94) * base); q.append(min((a1 ** -3 + a2 ** -3) ** (-1 / 3), 8) * out.get(n, 1))
         md = float(np.median(q)); lo, hi = (.08, 16.) if n in ('san', 'san-vuon') else (max(.08, md * .5), md * 1.6); o[n] = [round(float(np.clip(v, lo, hi)), 3) for v in q]      # (in a room neither the window ahead nor a black wardrobe has the whole say)
     return o
-PLAIN = ('pt', 'lime', 'cast'); TILED = ('bigtile', 'whitew', 'cream40', 'yardtile', 'yardcement', 'figg', 'figb', 'stonefl', 'garden', 'mould', 'dull')
+PLAIN = ('pt', 'lime', 'cast'); TILED = ('cream40', 'yardtile', 'yardcement', 'figg', 'figb', 'stonefl', 'garden', 'mould', 'dull')
 def whites(pl, im, amount=.55):
     """what a camera would balance its white by in each room: the colour of the light on its plain walls, a little over half the way (all the way would turn a green wall cream as one looks at it from the next room)"""
     (r, c), X, N, mi, ok = pl.where(); G = im[r, c]; w = np.isin(np.array([n.split('#')[0] for n in pl.m['mats']])[mi], PLAIN); o = {}
@@ -62,7 +64,7 @@ def evenly(f):
     """says in the head of the shapes that the light on pale plaster and tiles is to be read evenly (engine/glow.js: GLOW_EVEN): the steps it is written down in showed there as patches of pink and green"""
     b = gzip.open(f).read(); n = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + n])
     for m in h['mats']:
-        if m['id'].split('#')[0] in ('cast', 'lime', 'cream40', 'yardtile', 'yardcement', 'bigtile', 'whitew'): m['even'] = True
+        if m['id'].split('#')[0] in ('cast', 'lime', 'cream40', 'yardtile', 'yardcement'): m['even'] = True
     j = json.dumps(h, ensure_ascii=False, separators=(',', ':')).encode(); j += b' ' * (-(8 + len(j)) % 8); open(f, 'wb').write(gzip.compress(b'GLOW' + struct.pack('<I', len(j)) + j + b[8 + n:], 9, mtime=0))
 EXPO = dict(sang=22., chieu=34., toi=60.); GLOW = dict(sang=dict(tube=4, tubeb=5, tubek=5, tubev=5, bulb=4, day=6, screen=.9), chieu=dict(tube=5, tubeb=5, tubek=5, tubeu=5, tubev=5, bulb=4, screen=1.1, day=3), toi=dict(tube=6, tubeb=6, tubek=6, tubeu=6, tubev=5, bulb=5, screen=1.2, day=.05))
 if __name__ == '__main__':
