@@ -757,7 +757,22 @@ repave -2014 tanzig 958:-24.9:-19.8 1000:-24.9:-19.8 1035:-24.9:-19.8 1080:-24.9
 step 1080.4-1042 @-24.86 h=.1 w=.22
 step 1042-1002.9 @-24.86 h=.1 w=.22
 step 997.7-958.3 @-24.86 h=.1 w=.22
-step 958.3-958.31 @-24.9--33 h=0 w=.02
+step 1002.9-1002.3 @-24.86 h=0 w=.02
+step 998.9-997.7 @-24.86 h=0 w=.02
+# its other three sides, as far back as the ground is lower (relief.py: COURT), the corners cut off as the net of heights cuts them; without them one looks in under the upper ground (review of 30/12/2026)
+step 960.3-959.07 @-24.86--25.29 h=0 w=.02
+step 959.07-958.35 @-25.29--25.51 h=0 w=.02
+step 958.35-958.2 @-25.51--26.2 h=0 w=.02
+step 958.2-958.21 @-26.2--53.5 h=0 w=.02
+step 1086-1086.01 @-53.5--37.3 h=0 w=.02
+step 1086-1085.86 @-37.3--36.63 h=0 w=.02
+step 1085.86-1084.54 @-36.63--36.18 h=0 w=.02
+step 1084.54-1083.4 @-36.18--36 h=0 w=.02
+step 1083.4-1081.6 @-36 h=0 w=.02
+step 1081.6-1080.51 @-35.95--35.55 h=0 w=.02
+step 1080.5-1080.51 @-35.55--26.2 h=0 w=.02
+step 1080.5-1079.6 @-26.2--25.32 h=0 w=.02
+step 1079.6-1078.3 @-25.32--24.86 h=0 w=.02
 # slip lane before the glass office block; the belt's two gaps for turning
 lay road 856:-25.6:-22.1 945:-25.6:-22.1
 lay road 1092:-9.8:-5.9 1111.3:-9.8:-5.9

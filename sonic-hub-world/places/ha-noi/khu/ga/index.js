@@ -5,7 +5,7 @@ import * as M from './mat.js';
 import * as I from './sanh.js';
 import * as Y from './san.js';
 import { VAT, FOOT, SHINE } from './vat.js';
-import { KINDS, LINE, SEAM, ofYear, running, rails } from '../tau.js';
+import { KINDS, LINE, SEAM, lower, ofYear, overs, running, rails } from '../tau.js';
 import { parts as houses } from '../nha.js';
 import * as A from './doi-dien.js';
 
@@ -44,10 +44,10 @@ export default {
     ...[1, -1].flatMap(s => [...spans('canh' + s, P(-31 * s, -10), 900, [1998, LIFT], o => M.wing(o.S, o.when, s)), ...spans('dau' + s, P(-53 * s, -10), 900, [1998, LIFT], o => M.end(o.S, o.when, s)), ...spans('cong' + s, P(-66 * s, -10), 620, [1998, LIFT], o => M.gateHouse(o.S, o.when, s))]),
     { id: 'sanh', at: P(0, -12), far: 130, make: o => I.hall(o.S, o.when) }, { id: 'doi', at: P(-32, -12), far: 110, make: o => I.waiting(o.S, o.when) }, { id: 've', at: P(32, -12), far: 110, make: o => I.tickets(o.S, o.when) },
     ...Object.entries(ROW).flatMap(([id, q]) => spans('nha-' + id, P(-(q[0] + q[1]) / 2, -12), 620, [1998, LIFT], o => { const [, r, m] = flank(id, q, TIDY(o.when)); return houses([[id, O, m]])[0].make({ ...o, D: { nha: { [id]: r } } }); })),
-    { id: 'ray', at: P(0, -60), far: 1000, make: o => rails(o.S, o.D.lines.ray) },
+    { id: 'ray', at: P(0, -60), far: 1000, make: o => rails(o.S, o.D.lines.ray, 'the tracks', overs(o.D, o.when)) },
     { id: 'mai-1', at: P(0, -50), far: 620, to: 2010.5, make: o => Y.shelters(o.S, o.when) }, { id: 'mai-2', at: P(0, -50), far: 620, from: 2010.5, to: LIFT, make: o => Y.shelters(o.S, o.when) }, { id: 'mai-dai', at: P(0, -26), far: 620, from: 2010.5, to: LIFT, make: o => Y.roofLong(o.S, o.when) }, { id: 'mai-dai-2', at: P(0, -26), far: 620, from: LIFT, make: o => Y.roofLong(o.S, o.when) }, { id: 'mai-moi', at: P(0, -60), far: 800, from: LIFT, make: o => Y.roofs(o.S) }, ...spans('cau', P(0, -50), 800, [LIFT, 2016], o => Y.walkways(o.S, o.when)).map(p => ({ ...p, from: Math.max(p.from, LIFT) })),
     ...eras.map((e, i) => ({ id: 'vat-' + e, at: P(0, -30), far: 420, from: i ? e : 0, to: eras[i + 1] ?? 9999, make: o => o.S.strew(VAT(o.S), rowsAt(o.D, o.when)), ...live })),
     ...eras.map((e, i) => ({ id: 'toa-' + e, at: P(0, -70), far: 900, from: i ? e : 0, to: eras[i + 1] ?? 9999, make: train, ...live })),
-    ...[1998, 2002, 2007, 2010.5, 2015.2].map((e, i, a) => ({ id: 'tau-' + e, at: P(0, -33), far: 700, from: i ? e : 0, to: a[i + 1] ?? 9999, make: o => running(o.S, o.C, o.when, { id: 'ga', line: o.D.lines.qua, to: c => c - LINE.joint, from: s => s + LINE.joint, mine: c => c >= SEAM }), ...live })),
+    ...[1998, 2002, 2007, 2010.5, 2015.2].map((e, i, a) => ({ id: 'tau-' + e, at: P(0, -33), far: 700, from: i ? e : 0, to: a[i + 1] ?? 9999, make: o => running(o.S, o.C, o.when, { id: 'ga', line: o.D.lines.qua, to: c => c - LINE.joint, from: s => s + LINE.joint, mine: c => c >= SEAM, low: lower(overs(o.D, o.when).get(o.D.lines.ray.length)) }), ...live })),
   ],
 };
