@@ -1,36 +1,41 @@
-// The house behind the shop on Cầu Gỗ, in every one of its times: in by the passage, across the yard, through the long room to the kitchen; up the stair, to the left the grandmother's room, to the right the long bedroom;
+// The house behind the shop on Cầu Gỗ, in every one of its times: in by the passage, across the yard, through the long room to the dining room; up the stair, to the left the grandmother's room, to the right the long bedroom;
 // up once more, to the left the garden, to the right the small bedroom; and all the way down again.
 // Run from the module's folder after a build: node places/nha-ba-ngoai/checks.mjs
 import { inside } from '../../tools/inside.mjs';
 import { UP as U, TOP as T, VIEWS, sight, part, seen } from './plan.js';
-const IN = [[-1.36, -3.6, 0], [-1.25, -2.0, 0], [0.70, -1.0, 0], [0.72, 0.5, 0]], BACK = [-1.05, 7.7, 0];
-const FLIGHT = [[-1.1, 8.9, 0], [0.4, 8.87, 0.86], [1.4, 9.05, 1.63], [1.4, 9.62, 2.02], [0.6, 9.8, 2.59], [-0.62, 9.8, U]], NEXT = [[-0.5, 8.9, U], [0.4, 8.87, U + 0.62], [1.4, 9.05, U + 1.34], [1.4, 9.62, U + 1.69], [0.6, 9.8, U + 2.22], [-0.62, 9.8, T]], down = w => [...w].reverse();
+/* before the works of 2009 one comes in by the doors' eastern pair, since then by the western */
+const IN = { early: [[-1.0, -3.2, 0], [-1.0, -2.2, 0], [0.6, -0.9, 0], [0.6, 0.4, 0]], late: [[-1.0, -3.2, 0], [-1.0, -1.9, 0], [-0.55, -0.9, 0], [-0.55, 0.4, 0]] }, BACK = [-0.9, 7.65, 0];
+const DINE = [[-0.87, 10.5, 0], [-0.87, 12.05, 0], [-0.75, 13.1, 0], [-0.87, 12.05, 0], [-0.87, 10.5, 0]];
+/* the heights: eight steps, four that wind, five back, each an eighteenth of the way up; then five, four and six, each a sixteenth. A tread is 20 cm and he halts within 12 of where he is sent, so up and down each has its own spots */
+const S = (T - U) / 16, FLIGHT = [[-0.95, 8.64, 0], [0.31, 8.63, U * 5 / 18], [1.2, 8.72, U * 9 / 18], [1.25, 9.3, U * 11 / 18], [0.4, 9.4, U * 15 / 18], [-0.5, 9.4, U]], NEXT = [[-0.5, 8.63, U], [0.52, 8.63, U + 3 * S], [1.2, 8.72, U + 6 * S], [1.25, 9.3, U + 8 * S], [0.4, 9.4, U + 12 * S], [-0.6, 9.4, T]];
+const DOWN = [[-0.5, 9.4, U], [0.5, 9.4, U * 15 / 18], [1.3, 9.19, U * 11 / 18], [1.2, 8.62, U * 9 / 18], [0.2, 8.63, U * 5 / 18], [-0.95, 8.64, 0]], AGAIN = [[-0.6, 9.4, T], [0.5, 9.4, U + 12 * S], [1.3, 9.19, U + 8 * S], [1.2, 8.62, U + 6 * S], [0.42, 8.63, U + 3 * S], [-0.5, 8.63, U]];
 /* the grandmother's room, between what stood there; back past the wardrobe at the head of the stair; the long bedroom as far as the door to the balcony */
-const LEFT = { early: [[-0.72, 10.9, U], [-0.62, 12.6, U], [-0.62, 13.6, U], [-0.62, 12.6, U], [-0.72, 10.9, U]], late: [[-0.72, 10.9, U], [0.5, 11.7, U], [1.2, 12.3, U], [0.5, 11.7, U], [-0.72, 10.9, U]] };
-const RIGHT = { early: [[-0.68, 9.5, U], [-0.66, 8.0, U], [0.0, 7.0, U], [0.0, 4.2, U], [-0.4, 2.6, U], [-0.5, 0.9, U], [-0.4, 2.6, U], [0.0, 4.2, U], [0.0, 7.0, U], [-0.66, 8.0, U], [-0.68, 9.4, U]], late: [[-0.68, 9.5, U], [-0.66, 8.0, U], [0.1, 7.2, U], [0.1, 5.2, U], [-0.1, 3.4, U], [-0.35, 0.9, U], [-0.1, 3.4, U], [0.1, 5.2, U], [0.1, 7.2, U], [-0.66, 8.0, U], [-0.68, 9.4, U]] };
-const ABOVE = [[-0.74, 10.9, T], [-0.3, 12.2, T], [0.7, 13.4, T], [-0.3, 12.2, T], [-0.74, 10.9, T], [-0.68, 9.5, T], [-0.66, 8.0, T], [0.0, 7.0, T], [-0.1, 5.7, T], [0.0, 7.0, T], [-0.66, 8.0, T], [-0.68, 9.4, T]];
-const way = (through, when) => [[-1.36, 1.52, -8.6], [...IN, ...through, ...FLIGHT, ...LEFT[when], ...RIGHT[when], ...NEXT, ...ABOVE, ...down(NEXT), [-0.68, 9.5, U], ...down(FLIGHT), BACK]];
+const LEFT = { early: [[-0.5, 10.7, U], [-0.5, 12.7, U], [-0.35, 15.2, U], [-0.5, 12.7, U], [-0.5, 10.7, U]], late: [[-0.5, 10.7, U], [-0.5, 12.8, U], [1.3, 13.83, U], [-0.5, 12.8, U], [-0.5, 10.7, U]] };
+const RIGHT = { early: [[-0.5, 9.3, U], [-0.45, 7.4, U], [-0.45, 0.8, U], [-0.45, 7.4, U], [-0.5, 9.3, U]], late: [[-0.5, 9.3, U], [-0.45, 7.4, U], [-0.2, 2.25, U], [-0.3, 2.0, U], [-0.45, 0.85, U], [-0.3, 2.0, U], [-0.2, 2.25, U], [-0.45, 7.4, U], [-0.5, 9.3, U]] };
+const ABOVE = [[-0.6, 10.7, T], [-0.5, 12.7, T], [0.9, 15.0, T], [-0.5, 12.7, T], [-0.6, 10.7, T], [-0.6, 9.4, T], [-0.6, 7.6, T], [-0.05, 5.85, T], [-0.6, 7.6, T], [-0.6, 9.3, T]];
+const way = (through, when) => [[-1.02, 1.5, -7.9], [...IN[when], ...through, ...DINE, ...FLIGHT, ...LEFT[when], ...RIGHT[when], ...NEXT, ...ABOVE, ...AGAIN, [-0.5, 9.3, U], ...DOWN, BACK]];
 
 /* what is left undrawn is told by the plan alone: from every view the part one stands in is there, and every number is one of the parts */
-const bad = Object.entries(VIEWS).filter(([, v]) => { const [x, y, z] = v.pose, s = seen(sight(x, y, z)); return !s.includes(part(x, z, y)) || s.some(n => !(n >= 0 && n < 12)); }).map(v => v[0]);
+const bad = Object.entries(VIEWS).filter(([, v]) => { const [x, y, z] = v.pose, s = seen(sight(x, y, z)); return !s.includes(part(x, z, y)) || s.some(n => !(n >= 0 && n < 17)); }).map(v => v[0]);
 console.log(bad.length ? 'FAIL' : 'PASS', '·', 'where he stands is always drawn', bad.join(' ')); if (bad.length) process.exitCode = 1;
 
 await inside('nha-ba-ngoai', {
-  calls: 200, tris: 2.9e5, kB: 2500,                                                         // (three floors of it, every piece there for its own sake: see EVIDENCE.md)
+  calls: 210, tris: 3e5, kB: 3500,                                                           // (three floors of it, every piece there for its own sake: see EVIDENCE.md; half a megabyte more than before for the flowers, the food, the chairs and the yard that were drawn after their photographs one by one,
+                                                                                             // and half a one for pages of light saved without loss: a lossy one leaves squares on bare walls, worst under the tube lights)
   /* between what stood in the long room in each of its times */
   ways: {
-    a1995: [way([[0.95, 1.4, 0], [1.0, 2.0, 0], [0.62, 2.75, 0], [0.6, 4.1, 0], [-0.95, 4.5, 0], BACK], 'early')],
-    b1999: [way([[0.95, 1.4, 0], [1.0, 2.0, 0], [0.62, 2.75, 0], [0.1, 4.1, 0], [-0.1, 4.9, 0], [-0.2, 5.36, 0], [-0.62, 5.5, 0], [-1.12, 5.85, 0], [-1.12, 7.4, 0], BACK], 'early')],
-    c2004: [way([[0.62, 1.9, 0], [0.62, 4.2, 0], [-0.9, 5.0, 0], [-1.3, 6.0, 0], [-0.45, 6.6, 0], BACK], 'early')],
-    d2008: [way([[0.72, 1.3, 0], [0.78, 2.4, 0], [0.5, 3.6, 0], [-0.3, 5.0, 0], BACK], 'early')],
-    e2010: [way([[0.3, 2.2, 0], [-0.3, 3.4, 0], [-1.2, 4.7, 0], [-1.2, 6.2, 0], BACK], 'late')],
-    f2013: [way([[0.62, 1.6, 0], [0.62, 3.0, 0], [-0.9, 3.3, 0], [-0.95, 4.9, 0], [-0.75, 6.4, 0], BACK], 'late')],
-    g2018: [way([[0.3, 2.2, 0], [-0.4, 3.4, 0], [-0.9, 5.0, 0], [-0.78, 6.7, 0], BACK], 'late')],
+    a1995: [way([[0.7, 2.0, 0], [1.08, 3.6, 0], [1.08, 4.5, 0], [-0.15, 6.15, 0], BACK], 'early')],
+    b1999: [way([[0.67, 1.4, 0], [0.67, 3.2, 0], [-0.17, 4.0, 0], [-0.17, 5.1, 0], [-0.4, 5.58, 0], [-0.8, 5.62, 0], [-1.0, 5.9, 0], BACK], 'early')],
+    c2004: [way([[0.45, 5.4, 0], [-0.36, 6.05, 0], [-0.52, 6.55, 0], [-0.55, 7.35, 0], BACK], 'early')],
+    d2008: [way([[0.40, 2.0, 0], [0.38, 3.0, 0], [0.55, 3.85, 0], [-0.4, 7.15, 0], BACK], 'early')],
+    e2010: [way([[-0.2, 1.6, 0], BACK], 'late')],
+    f2013: [way([[-0.3, 1.85, 0], [-0.36, 3.2, 0], [-0.62, 4.1, 0], [-1.0, 5.3, 0], [-1.0, 7.5, 0], BACK], 'late')],
+    g2018: [way([[0.2, 2.55, 0], [-0.15, 3.8, 0], [-0.75, 4.45, 0], BACK], 'late')],
   },
-  sights: { phases: ['d2008', 'g2018'], from: [
-    [-1.36, 1.5, -8.0], [-1.36, 1.5, -4.0], [-1.3, 1.5, -2.4], [0.8, 1.5, -1.0], [0.72, 1.5, 0.6], [0.62, 1.5, 3.0], [-1.1, 1.5, 5.0], [-1.1, 1.5, 7.8], [-1.0, 1.5, 9.2], [-0.7, 1.5, 11.2], [0.3, 1.5, 11.9],
-    [0.4, 2.27, 8.87], [1.4, 3.03, 9.05], [1.4, 3.6, 9.62], [0.6, 4.2, 9.8], [0.0, 4.75, 9.8], [-0.7, 4.95, 9.3], [-0.5, 4.95, 9.9], [-0.72, 4.95, 10.8], [-0.6, 4.95, 13.0], [1.1, 4.95, 12.2], [-0.66, 4.95, 8.1], [0.0, 4.95, 7.0], [0.0, 4.95, 4.2], [-0.4, 4.95, 0.9],
-    [0.4, 5.66, 8.87], [1.4, 6.2, 9.05], [1.4, 6.7, 9.62], [0.6, 7.2, 9.8], [-0.7, 7.97, 9.3], [-0.6, 7.97, 9.9], [-0.62, 7.97, 8.1], [0.0, 7.97, 7.0], [-0.2, 7.97, 5.6], [-0.75, 7.97, 10.8], [-0.5, 7.97, 12.0], [0.7, 7.97, 13.4], [0.8, 7.97, 11.4]] },
+  sights: { phases: ['d2008', 'f2013', 'g2018'], from: [
+    [-1.02, 1.5, -7.2], [-1.02, 1.5, -3.6], [-1.0, 1.5, -2.2], [0.6, 1.5, -0.9], [-0.55, 1.5, 0.6], [0.4, 1.5, 2.9], [-1.0, 1.5, 5.0], [-0.95, 1.5, 7.6], [-0.15, 1.5, 0.35], [-0.9, 1.5, 9.0], [-1.25, 1.5, 12.45], [0.95, 3.01, 8.6], [-0.87, 1.5, 11.0], [-0.7, 1.5, 12.8], [0.3, 1.5, 13.5],
+    [0.25, 2.44, 8.63], [1.2, 3.2, 8.72], [1.25, 3.58, 9.3], [0.4, 4.33, 9.4], [0.05, 4.7, 9.4], [-0.5, 4.9, 9.3], [-0.5, 4.9, 9.9], [-0.55, 4.9, 11.0], [-0.4, 4.9, 14.6], [1.3, 4.9, 13.8], [-0.5, 4.9, 7.9], [0.0, 4.9, 6.3], [0.0, 4.9, 3.8], [-0.35, 4.9, 0.9],
+    [0.4, 5.46, 8.63], [1.2, 6.02, 8.72], [1.25, 6.4, 9.3], [0.4, 7.15, 9.4], [-0.6, 7.9, 9.3], [-0.55, 7.9, 10.2], [-0.55, 7.9, 7.9], [-0.7, 7.9, 8.05], [0.0, 7.9, 6.9], [-0.15, 7.9, 5.8], [-0.55, 7.9, 12.6], [-0.3, 7.9, 13.7], [0.9, 7.9, 15.0], [1.0, 7.9, 13.0]] },
   /* the passage, the yard, the long bedroom's own wall and the balcony's door, the grandmother's window, the garden's parapet, the drop beside the stair on the top floor */
-  walls: { all: [[[-1.36, 1.52, -7.0], [2.5, -7.0], 2.6], [[-1.3, 1.46, -2.0], [-5.0, -2.0], 2.5], [[-0.2, 4.95, 6.2], [4.0, 6.2], 2.0], [[-0.6, 4.95, 0.9], [-0.7, -3.0], 2.7], [[-0.4, 4.95, 12.8], [-0.4, 17.0], 1.4], [[0.6, 7.97, 11.5], [5.0, 11.5], 3.0], [[-0.7, 7.97, 9.0], [1.4, 9.0], 1.6]] },
+  walls: { all: [[[-1.02, 1.5, -6.3], [2.5, -6.3], 2.9], [[-1.0, 1.45, -1.6], [-5.0, -1.6], 3.0], [[-0.2, 4.9, 5.5], [4.0, 5.5], 2.3], [[-0.55, 4.9, 0.9], [-0.62, -3.0], 2.7], [[-0.2, 4.9, 14.4], [-0.2, 18.6], 1.4], [[0.8, 7.9, 13.1], [5.4, 13.1], 3.0], [[-0.6, 7.9, 8.65], [1.4, 8.65], 1.5]] },
 });
