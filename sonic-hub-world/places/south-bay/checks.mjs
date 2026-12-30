@@ -804,7 +804,7 @@ const footHelpers = STANDS => {
     const ROUND = {
       'tree trunk': [[4175.8, 9027, 90], [4224.3, 8924.8, 180], [4269, 9026.4, 180]], palm: [[3892.92, 8804.79, 180], [3932.52, 8804.79, 180], [4005.2, 8804.8, 180]],
       'power pole': [[4225.86, 9001.85, 254], [4212.55, 8895.8, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3827.7, 8912.7, 0], [3793.96, 8891.52, 180]],
-      'signal pole': [[3827.4, 9003.3, 90], [3794.04, 9030.38, 272], [3602.7, 9419.2, 90]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
+      'signal pole': [[3827.4, 9003.3, 90], [3794.04, 9030.38, 272], [3600.7, 9420.3, 90]], 'stop sign post': [[4226.6, 9027.5, 270], [4207.47, 8805.6, 90], [4288.98, 8807.64, 65]],   // (w46: the third mast and the third post where the streets' measured kerbs put them; the first post stands by itself: the one it was has the street's name on a post of its own beside it now)
       'cabinet|pedestal': [[4212.25, 8779, 270], [4158.5, 9011.45, 0], [3850, 9009.4, 0]], hydrant: [[4212.03, 9031.7, 270], [3669.83, 9009.4, 270], [4065, 9011.4, 0]] };
     await page.evaluate(SWEEP);
     const met = await page.evaluate(async ([stand, round]) => {
