@@ -50,13 +50,16 @@ def further_in(pl, pt, X, N, lum):
     whole of it went black. Such a corner is lit from further in on its own faces, toward their middles, as far as it takes"""
     i = np.flatnonzero(~pl.on); T = pl.m['T'][(~pl.on)[pl.m['T']].any(1)]; P = pl.m['P']; mid = P[T].mean(1); n = len(P); c, k, far = np.zeros((n, 3)), np.zeros(n), np.zeros(n)
     for j in range(3): np.add.at(c, T[:, j], mid); np.add.at(k, T[:, j], 1); np.maximum.at(far, T[:, j], np.linalg.norm(mid - P[T[:, j]], axis=1))
-    c = (c / np.maximum(k, 1)[:, None])[i]; far = far[i]; P0 = P[i]; X = np.array(X, np.float32); o, b = pt(X, N, 24, 6, seed=11); l = lum(o); shut = (l <= 0) | (b >= .35); was = shut.sum()
-    def look(j, s): d = (c[j] - P0[j]) * s; Y = P0[j] + d - N[j] * np.minimum((d * N[j]).sum(1, keepdims=True), 0) + N[j] * 6e-4; o, b = pt(Y, N[j], 24, 6, seed=12); return Y, lum(o), b
+    c = (c / np.maximum(k, 1)[:, None])[i]; far = far[i]; P0 = P[i]; X = np.array(X, np.float32); s_ = np.full(len(i), .06); o, b = pt(X, N, 48, 6, seed=11); l = lum(o); shut = (l <= 0) | (b >= .35); was = shut.sum()
+    def spot(j, s): d = (c[j] - P0[j]) * np.reshape(s, (-1, 1)); return P0[j] + d - N[j] * np.minimum((d * N[j]).sum(1, keepdims=True), 0) + N[j] * 6e-4
+    def look(j, s): o, b = pt(spot(j, s), N[j], 48, 6, seed=12); return lum(o), b
     for s in (.16, .34, .6, .9):
         j = np.flatnonzero(shut)
         if not len(j): break
-        Y, m, b = look(j, s); g = (m > 0) & (b < .35); X[j[g]] = Y[g]; l[j[g]] = m[g]; shut[j[g]] = False
-    j = np.flatnonzero(~shut & (far > .10)); Y, m, b = look(j, .34); g = (b < .35) & (m > 2.5 * l[j]); X[j[g]] = Y[g]; print(f'  corners: {was} of {len(i)} stood in something, {shut.sum()} still do; {g.sum()} on long faces lit from further in', flush=True); return X
+        m, b = look(j, s); g = (m > 0) & (b < .35); s_[j[g]] = s; l[j[g]] = m[g]; shut[j[g]] = False
+    # the more light there is a third of the way in, the further in (little by little, so that of two doors side by side one does not come out twice as light as the other)
+    j = np.flatnonzero(~shut & (far > .10)); m, b = look(j, .34); t = np.clip((np.where(b < .35, m, 0) / np.maximum(l[j], 1e-9) - 1.2) / 1.6, 0, 1); s_[j] = np.maximum(s_[j], .06 + .28 * t); j = np.flatnonzero(s_ > .061); X[j] = spot(j, s_[j])
+    print(f'  corners: {was} of {len(i)} stood in something, {shut.sum()} still do; {len(j)} lit from further in', flush=True); return X
 def unspecked(pl, im):
     """a grain of light that stands alone on a plain wall, half as bright again as what lies round it, takes the middle of its neighbours"""
     tri = pl.tri; t = np.maximum(tri, 0); m = pl.m; ci = np.where(tri >= 0, m['C'][m['T'][t, 0]], -1).astype(np.float32); K = np.ones((5, 5), np.uint8); one = (cv2.dilate(ci, K) == cv2.erode(ci, K)) & (tri >= 0) & np.isin(np.array([n.split('#')[0] for n in m['mats']]), PLAIN + TILED)[m['M'][t]]
