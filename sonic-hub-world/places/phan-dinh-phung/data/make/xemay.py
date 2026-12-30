@@ -8,15 +8,15 @@ def skin(k, S, mat, n=14, e=1., flat=None, cap=True):
         for i, s in ((0, S[0]), (-1, S[-1])):
             v = np.array([float(np.sign(S[i][0] - S[i + (1 if i == 0 else -1)][0])) or 1., 0, 0]); T = np.array([[0, j, j + 1] for j in range(1, n - 1)]); f = np.cross(P[i][1] - P[i][0], P[i][n // 2] - P[i][0])[0] * v[0] < 0; k.add(P[i], np.tile(v, (n, 1)), np.zeros((n, 2)), T[:, ::-1] if f else T, mat)
 def wheel(k, x, y, r, w, fine, drum):
-    m, q = (22, 6) if fine else (14, 5); a = np.linspace(0, 2 * np.pi, m + 1); b = np.linspace(0, 2 * np.pi, q, endpoint=False)
+    m, q = (20, 6) if fine else (13, 4); a = np.linspace(0, 2 * np.pi, m + 1); b = np.linspace(0, 2 * np.pi, q, endpoint=False)
     def torus(R, hy, hz, mat, off=0.): P = np.array([[((R + np.cos(t) * hy) * np.cos(p), (R + np.cos(t) * hy) * np.sin(p), np.sin(t) * hz) for t in b] for p in a]); N = np.array([[nrm(np.array([np.cos(t) / hy * np.cos(p), np.cos(t) / hy * np.sin(p), np.sin(t) / hz])) for t in b] for p in a]); k.ring(P + [x, y, 0], N, mat, lm=0)
-    torus(r - w * .55, w * .55, w * .5, 'mt#1b1b1d'); b = np.linspace(0, 2 * np.pi, 4, endpoint=False); torus(r - w * 1.12, .008, w * .36, 'me#c3c6c9')
-    with k.at(x, y, 0, rx=90): k.lathe([(1e-3, -.062), (.022, -.06), (.024, -.045), (drum, -.042), (drum, .030), (.05, .040), (.022, .058), (1e-3, .06)], 'me#a2a5a9', 13 if fine else 7, sharp=(3, 4))
-    n = 16 if fine else 8
+    torus(r - w * .55, w * .55, w * .5, 'mt#1b1b1d'); b = np.linspace(0, 2 * np.pi, 3, endpoint=False); torus(r - w * 1.12, .008, w * .36, 'me#c3c6c9')
+    with k.at(x, y, 0, rx=90): k.lathe([(1e-3, -.062), (.022, -.06), (.024, -.045), (drum, -.042), (drum, .030), (.05, .040), (.022, .058), (1e-3, .06)], 'me#a2a5a9', 12 if fine else 6, sharp=(3, 4))
+    n = 14 if fine else 8
     for i in range(n): t = 2 * np.pi * i / n; u = t + (.42 if i % 2 else -.42); s = 1 if (i // 2) % 2 else -1; k.tube([(x + drum * .92 * np.cos(t), y + drum * .92 * np.sin(t), s * .026), (x + (r - w * 1.15) * np.cos(u), y + (r - w * 1.15) * np.sin(u), 0)], .0022 if fine else .003, 'me#c9ccd0', n=3, caps=False)
 def strip(k, P, mat, two=True): k.net(np.array(P), mat, two=two, lm=0)
 def xemay(k, col='#7a1418', fine=True, light='#c9ccce', dream=False, seed=0):
-    m, blk, iron, chrome = 'gl' + col, 'pl#1a1b1d', 'mt#6d7074', 'me#b9bcc0'; xf, xr, r = .625, -.590, .285; hy = .02; n = 12 if fine else 8
+    m, blk, iron, chrome = 'gl' + col, 'pl#1a1b1d', 'mt#6d7074', 'me#b9bcc0'; xf, xr, r = .625, -.590, .285; hy = .02; n = 11 if fine else 7
     with k.at(0, hy, 0):
         wheel(k, xf, r, r, .066, fine, .062); wheel(k, xr, r, r, .074, fine, .070)
         # the fork, its lower shells, the guard over the front wheel
@@ -45,14 +45,14 @@ def xemay(k, col='#7a1418', fine=True, light='#c9ccce', dream=False, seed=0):
         for s, q in ((-1, .080), (1, .095)):
             with k.at(-.055, .300, s * .098, rx=90 * s): k.lathe([(q, 0), (q, .018), (q * .82, .032), (1e-3, .036)], 'me#9da0a5', 18 if fine else 10, sharp=(1,))
         [k.box(.120 + .017 * i, .245, -.052, .127 + .017 * i, .352, .052, 'me#8b8e93', lm=0) for i in range(6 if fine else 3)]; k.box(.205, .262, -.040, .250, .336, .040, 'me#9da0a5', r=.008 if fine else 0, lm=0)
-        k.tube([(.235, .270, .0), (.262, .205, .045), (.180, .165, .100), (-.050, .165, .135), (-.260, .200, .150)], .0135, chrome, n=6, caps=False); k.tube([(-.250, .198, .150), (-.300, .210, .152), (-.560, .270, .160), (-.850, .335, .168), (-.900, .346, .169)], [.018, .036, .043, .041, .022], chrome, n=12 if fine else 8); strip(k, [[(x, y + .046 * math.cos(q), .160 + .008 * (i / 3) + .047 * math.sin(q)) for q in np.linspace(.3, 2.0, 5)] for i, (x, y) in enumerate(((-.40, .233), (-.52, .261), (-.64, .289), (-.74, .311)))], chrome)
+        k.tube([(.235, .270, .0), (.262, .205, .045), (.180, .165, .100), (-.050, .165, .135), (-.260, .200, .150)], .0135, chrome, n=6, caps=False); k.tube([(-.250, .198, .150), (-.300, .210, .152), (-.560, .270, .160), (-.850, .335, .168), (-.900, .346, .169)], [.018, .036, .043, .041, .022], chrome, n=10 if fine else 6); fine and strip(k, [[(x, y + .046 * math.cos(q), .160 + .008 * (i / 3) + .047 * math.sin(q)) for q in np.linspace(.3, 2.0, 5)] for i, (x, y) in enumerate(((-.40, .233), (-.52, .261), (-.64, .289), (-.74, .311)))], chrome)
         skin(k, [(-.120, .300, .048, .016, .6), (-.30, .300, .046, .016, .6), (-.52, .290, .056, .016, .6), (-.665, .285, .050, .016, .7), (-.690, .285, .020, .012, .9)], blk, 8)
     with k.at(0, hy, 0):
         for s in (-1, 1):
             k.tube([(xr, r, s * .085), (-.40, .32, s * .092), (-.22, .345, s * .080)], .012, blk, n=5); k.tube([(xr, r + .02, s * .098), (-.500, .660, s * .110)], .019, chrome if fine else iron, n=7 if fine else 5); fine and [k.cyl((xr + .09 * j / 7, r + .05 + .33 * j / 7, s * (.100 + .012 * j / 7)), (xr + .09 * (j + .55) / 7, r + .05 + .33 * (j + .55) / 7, s * (.100 + .012 * j / 7)), .0265, 'me#a6a9ad', n=8, caps=False) for j in range(7)]
-            k.cyl((.060, .262, s * .10), (.060, .262, s * .235), .0145, 'mt#19191b', n=6); k.cyl((-.33, .335, s * .10), (-.33, .335, s * .215), .0125, 'mt#19191b', n=6)
+            k.cyl((.060, .262, s * .10), (.060, .262, s * .235), .0145, 'mt#19191b', n=6 if fine else 4); k.cyl((-.33, .335, s * .10), (-.33, .335, s * .215), .0125, 'mt#19191b', n=6 if fine else 4)
             k.tube([(-.115, .205, s * .075), (-.205, .010 - hy, s * .150), (-.245, .004 - hy, s * .155)], .011, blk, n=5)
-        fine and k.tube([(-.13, .06, -.135), (-.13, .06, .135)], .009, blk, n=5); k.tube([(-.06, .245, -.12), (.10, .235, -.135), (.155, .250, -.135), (.155, .250, -.175)], .007, chrome, n=4); fine and k.tube([(-.06, .245, -.12), (-.20, .235, -.135), (-.245, .250, -.175)], .007, chrome, n=4); fine and k.tube([(.02, .245, .115), (.13, .225, .150), (.175, .245, .175)], .007, chrome, n=4)
+        fine and k.tube([(-.13, .06, -.135), (-.13, .06, .135)], .009, blk, n=5); fine and k.tube([(-.06, .245, -.12), (.10, .235, -.135), (.155, .250, -.135), (.155, .250, -.175)], .007, chrome, n=4); fine and k.tube([(-.06, .245, -.12), (-.20, .235, -.135), (-.245, .250, -.175)], .007, chrome, n=4); fine and k.tube([(.02, .245, .115), (.13, .225, .150), (.175, .245, .175)], .007, chrome, n=4)
         # behind: the dark guard, the plate, the lamp and its two indicators
         t = np.linspace(math.radians(70), math.radians(172), 8 if fine else 5); strip(k, [[(xr + (r + .030) * math.cos(q), r + (r + .030) * math.sin(q) + (.05 if j == 0 else 0), u * .060) for u in (-1, -.5, .5, 1)] for j, q in enumerate(t)], blk); skin(k, [(-.800, .705, .030, .055, .7), (-.850, .690, .034, .050, .7), (-.880, .655, .018, .040, .8)], blk, 8); ell(k, (-.845, .722, 0), (.030, .030, .062), 'gl#a31a14', 10 if fine else 7, 6); [(k.tube([(-.80, .690, s * .04), (-.815, .690, s * .105)], .008, blk, n=4), ell(k, (-.818, .690, s * .122), (.022, .019, .026), 'gl#d07a20', 8 if fine else 6, 5)) for s in (-1, 1)]
         k.quad((-.935, .455, -.095), (-.935, .455, .095), (-.900, .590, .095), (-.900, .590, -.095), 'platep' if fine else 'pl#eceae2', [(0, 0), (1, 0), (1, 1), (0, 1)], 0, two=True) if False else k.box(-.922, .462, -.095, -.914, .600, .095, 'pl#e9e7df', lm=0); fine and [k.box(-.9232, y0_, -.070, -.9222, y0_ + .034, .070, 'mt#1b1b1c', skip='xzZyY', lm=0) for y0_ in ()]; k.tube([(-.87, .650, 0), (-.915, .590, 0)], .010, blk, n=4)

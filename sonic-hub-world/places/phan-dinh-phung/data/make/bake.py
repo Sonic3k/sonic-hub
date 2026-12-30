@@ -1,5 +1,5 @@
-"""python3 bake.py <sets> <hours> <spp> <out> [--shapes] [--second=<spp>] [--scale=<k>] [--corners=<spp> [--page=<spp>]] [--eyes]: the school's sets, each lit among what stands round it (sets.py: WITH).
---corners: the light is written already; the corners' own light, and with --page the pages' too, is worked out again by a second look at what is written"""
+"""python3 bake.py <sets> <hours> <spp> <out> [--shapes] [--second=<spp>] [--scale=<k>] [--corners=<spp> [--page=<spp> [--whole]]] [--eyes]: the school's sets, each lit among what stands round it (sets.py: WITH).
+--corners: the light is written already; the corners' own light, and with --page the pages' too (where little light comes in: SHADY; --whole: all over), is worked out again by a second look at what is written; --corners=0 leaves the corners as they are"""
 import sys, os, json, time; sys.path.insert(0, '/home/claude/sch/make')
 import light, grime; from glowpack import *; import sets, sets_out, smats, nhaa as A, room14 as R, sol; M = smats.M; light.NORTH = 12.2
 FLAG = [a for a in sys.argv[1:] if a[:2] == '--']; ARG = [a for a in sys.argv[1:] if a[:2] != '--']; opt = lambda n, d=None: next((a.split('=')[1] for a in FLAG if a.startswith(f'--{n}=')), d)
@@ -38,31 +38,34 @@ def stairways():
     return o + [[x, y, q - .55, 0, 0, 1.1, 0, 2.4, 0] for q in A.ENDW for y in (1.4, 6.35)]
 # where a second look is taken at the page as well, and by which openings the light comes in there (none named: as at the first look): the arcade; corridor and room upstairs; the stairs
 SHADY = dict(chung=((BOX['arcade'][0], None),), trong=(((5.06, 0, -12, 84, 12, .5), None), ((.7, 0, -12, 5.06, 12, .5), stairways)))
-def behind(pl, im, reach=.12):
-    """the page where something hangs or stands close before a wall (a pilaster, a board, a cupboard): what it hides is dark, and that came through at its edges, in red and green once the page was packed. It takes the light from beside it"""
+def behind(pl, im, reach=.12, floor=.5):
+    """the page where something hangs or stands close before a wall (a pilaster, a board, a cupboard): what it hides is dark, and that came through at its edges, in red and green once the page was packed. And where a wall goes on below the floor that meets it: the light from under the house came up at its foot. Both take the light from beside them"""
     from embreex import rtcore_scene as rs; from embreex.mesh_construction import TriangleMesh
-    (r, c), P, N, M_, ok = pl.where(); sc = rs.EmbreeScene(); TriangleMesh(sc, pl.m['P'].astype(np.float32), pl.m['T'].astype(np.int32)); n = N / np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]; far = sc.run((P + n * 2e-3).astype(np.float32), n.astype(np.float32), dists=np.full(len(P), reach, np.float32), query='OCCLUDED')
-    hid = np.zeros(pl.tri.shape, bool); hid[r, c] = np.asarray(far) != -1; print(f'  {hid.sum()} texels lie behind something', flush=True); return np.where(hid[..., None], fill(np.where(hid[..., None], 0, im).astype(np.float32), (pl.tri >= 0) & ~hid), im)
+    (r, c), P, N, M_, ok = pl.where(); T = pl.m['T']; V = pl.m['P']; sc = rs.EmbreeScene(); TriangleMesh(sc, V.astype(np.float32), T.astype(np.int32)); n = N / np.maximum(np.linalg.norm(N, axis=1), 1e-9)[:, None]; far = sc.run((P + n * 2e-3).astype(np.float32), n.astype(np.float32), dists=np.full(len(P), reach, np.float32), query='OCCLUDED')
+    h = np.asarray(far) != -1; w = np.flatnonzero((np.abs(n[:, 1]) < .3) & ~h); up = np.asarray(sc.run((P[w] + n[w] * .012 - [0, .004, 0]).astype(np.float32), np.tile(np.float32([0, 1, 0]), (len(w), 1)), dists=np.full(len(w), floor, np.float32))); g = up >= 0; f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); f = f[:, 1] / np.maximum(np.linalg.norm(f, axis=1), 1e-12); h[w[g]] = f[up[g]] > .9
+    hid = np.zeros(pl.tri.shape, bool); hid[r, c] = h; print(f'  {hid.sum()} texels lie behind something or under a floor', flush=True); return np.where(hid[..., None], fill(np.where(hid[..., None], 0, im).astype(np.float32), (pl.tri >= 0) & ~hid), im)
 def again(pl, path, g, corner, page, dirt, parts, relight, near=False):
     """48 rays a corner leave the thin sides of the piers, in the shade, black here and orange there, and 48 a texel leave smears on the arcade's walls. So out of doors too there is a second look (glow.c: glow_second), at the light that is already written: nearly free of grain"""
-    import gzip, struct; b = gzip.decompress(open(path + '.glow', 'rb').read()); n = struct.unpack('<I', b[4:8])[0]; head = json.loads(b[8:8 + n]); top = head['scale']; a = cv2.imread(path + '.webp')[..., ::-1] / 255.; old = ((2 ** (a * RANGE) - 1) / (2 ** RANGE - 1) * top / g).astype(np.float32)
+    import gzip, struct; b = gzip.decompress(open(path + '.glow', 'rb').read()); n = struct.unpack('<I', b[4:8])[0]; head = json.loads(b[8:8 + n]); top = head['scale']; old = (np.load(path + '-page.npy') if os.path.exists(path + '-page.npy') else read_page(path + '.webp', top, pl.fine)) / g
+    lib.glow_clamp.argtypes = [C.c_float]; lib.glow_clamp(1.5 * top / g)      # (no single ray may bring more than half as much again as the brightest thing the file holds: a corner a finger's breadth from a lit spot had caught one, and the foot of the parasol shone in the night)
     t = time.time(); tri = pl.sc.cover(pl.W, pl.H); true = pl.sc.map; pl.sc.map = lambda *a, **k: (old.copy(), np.zeros(tri.shape, np.float32), tri); full = old.copy(); pl.tri = tri; (r_, c_), P_, N_, M_, _ = pl.where(); q = np.array([bool(M[n.split('#')[0]].get('sol')) for n in pl.m['mats']])[M_] & (N_[:, 1] > .7)
     if q.any() and pl.sc.s.srad[0] > 0: full[r_[q], c_[q]] += (pl.sc.sun(P_[q] + [0, .003, 0], .1, 16)[:, None] * np.array(list(pl.sc.s.srad)) * pl.sc.s.sdir[1] / np.pi).astype(np.float32)
     V = pl.light(1, 48, 7, clean=False)[1]; k = pl.sc.second(full, np.maximum(V, 0), tri, len(pl.m['P']), len(pl.m['T'])); print('  bright spots:', *k, flush=True)
-    V = pl.light(1, corner, 5, seed=2, clean=False)[1]; v = np.round(code(V[pl.vsrc] * g, top) * 255).astype(np.uint8); put(path + '.glow', head, [steps(np.stack([v[:, 0] - v[:, 1], v[:, 1], v[:, 2] - v[:, 1]], 1))])
+    if corner: V = pl.light(1, corner, 5, seed=2, clean=False)[1]; v = np.round(code(V[pl.vsrc] * g, top) * 255).astype(np.uint8); put(path + '.glow', head, [steps(np.stack([v[:, 0] - v[:, 1], v[:, 1], v[:, 2] - v[:, 1]], 1))])
     if not (page and parts): return
     F = dirt(np.ones_like(old)); new = old.copy(); (r, c), P, N, M_, ok = pl.where()
     for box, doors in parts:                                                # each part of the page, with the openings its light comes in by
         if doors: relight(doors()); pl.sc.second(full, np.maximum(V, 0), tri, len(pl.m['P']), len(pl.m['T']))
         t = time.time(); q = ((P > np.array(box[:3])) & (P < np.array(box[3:]))).all(1); some = np.full_like(tri, -1); some[r[q], c[q]] = tri[r[q], c[q]]; im, bad, _ = true(pl.W, pl.H, some, page, 5, seed=2, many=pl.many); print(f'  {q.sum()} texels of the page {time.time() - t:.0f} s', flush=True)
         on = (some >= 0) & (bad < .35); a = new / np.maximum(F, .05); a[on] = im[on]; a = denoise(a, lightmap=True); new[some >= 0] = (np.maximum(a, 0) * F)[some >= 0]; new = fill(new, tri >= 0)
-    if near: new = behind(pl, new)
-    from PIL import Image; Image.fromarray(np.round(code(new * g, top) * 255).clip(0, 255).astype(np.uint8)).save(path + '.webp', quality=92, method=6)
+    if near or pl.fine: new = behind(pl, new)
+    if pl.fine: np.save(path + '-page.npy', (new * g).astype(np.float32))
+    save_page(path + '.webp', new * g, top, 88 if pl.fine else 92, pl.fine)
 def main():
     names, hs, spp, out = ARG[0].split(','), ARG[1].split(','), int(ARG[2]), ARG[3]; os.makedirs(out, exist_ok=True); made = {}
     def of(n): made[n] = made.get(n) or (sol.apart(sets.ALL[n]().done(), n) if n[0] != 'o' else sets.ALL[n]().done()); return made[n]
     for name in names:
-        t = time.time(); [M[q].update(even=True) if name[0] != 'o' else M[q].pop('even', None) for q in smats.EVEN]; m = of(name); ins = name == 'trong'; z = Zone() if ins else None; pl = Place(m, M, '/home/claude/sch/tex', PW[name], 4096, SC[name] * float(opt('scale', 1)), z); base = f'{out}/{name}'; pl.shapes(base + '.glow', Zone.heads if ins else (), dict()); json.dump([[round(float(v), 3) for v in s] for s in m['solids']], open(f'{out}/solids-{name}.json', 'w'))
+        t = time.time(); [M[q].update(even=True) if name[0] != 'o' else M[q].pop('even', None) for q in smats.EVEN]; m = of(name); ins = name == 'trong'; z = Zone() if ins else None; pl = Place(m, M, '/home/claude/sch/tex', PW[name], 4096, SC[name] * float(opt('scale', 1)), z, apart=name[0] == 'o', fine=sets.FINE.get(name), foot=name != 'trong'); base = f'{out}/{name}'; pl.shapes(base + '.glow', Zone.heads if ins else (), dict()); json.dump([[round(float(v), 3) for v in s] for s in m['solids']], open(f'{out}/solids-{name}.json', 'w'))
         if '--shapes' in FLAG: continue
         oth = [of(o) for o in sets.WITH[name]]
         for h in hs:
@@ -72,7 +75,7 @@ def main():
                 (r, c), P_, N_, M_, ok = pl.where(); im[r, c] *= grime.factor(P_, N_, M_, m['mats'], ground=0., ledges=(A.Y3 - .15, 5.42, A.TOP, A.Y2 - .1), strength=.55); return im
             if '--eyes' in FLAG:                                         # how open the eye is, alone: into the heads of what is written
                 import gzip, struct; b = gzip.decompress(open(f'{base}-{h}.glow', 'rb').read()); n = struct.unpack('<I', b[4:8])[0]; head = json.loads(b[8:8 + n]); e = eyes(pl.sc, EXPO[h], OF.get(name, ())); head.update(eye=e, box={q: [round(float(x), 2) for x in BOX[q][0]] for q in e}) if e else None; put(f'{base}-{h}.glow', head, [np.frombuffer(b[8 + n:], np.uint8)]); print(name, h, e, flush=True); continue
-            if opt('corners'): again(pl, f'{base}-{h}', EXPO[h], int(opt('corners')), int(opt('page', 0)), dirt, SHADY.get(name, ()) if not opt('part') else SHADY[name][int(opt('part')):][:1], lambda doors: pl.sc.light(q['sun'], q['sky'], L, doors, .6), ins); print(name, h, 'again', round(time.time() - t), 's', flush=True); continue
+            if opt('corners'): again(pl, f'{base}-{h}', EXPO[h], int(opt('corners')), int(opt('page', 0)), dirt, (((-1e4,) * 3 + (1e4,) * 3, None),) if '--whole' in FLAG else SHADY.get(name, ()) if not opt('part') else SHADY[name][int(opt('part')):][:1], lambda doors: pl.sc.light(q['sun'], q['sky'], L, doors, .6), ins); print(name, h, 'again', round(time.time() - t), 's', flush=True); continue
             im, V = pl.light(spp, max(16, min(64, spp)), 7)
             sec = int(opt('second', 0))
             if ins and sec: im, V = pl.again(im, V, sec, max(32, sec // 2))

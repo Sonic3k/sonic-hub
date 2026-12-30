@@ -123,16 +123,18 @@ class Leaves:
         n = nrm(np.asarray(n, float)); b = np.asarray(up, float); b = b - n * (b @ n); b = nrm(b) if np.linalg.norm(b) > 1e-3 else nrm(np.cross(n, [1., .2, .1])); a = np.cross(b, n); u0, v0 = CELL[cell]; fl = s.r.random() < .5; e = (.008, .992)
         for j, (x, y) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))): s.P.append(np.asarray(c) + (a * x + b * y) * size / 2 - n * (bend * size if j % 2 else 0)); s.N.append(nrm(n + (a * x + b * y) * .22)); fx = e[(x > 0) != fl]; s.U.append(((u0 + fx) / 4, 1 - (v0 + e[y < 0]) / 2))
         s.K += [tint] * 4
-    def put(s, k, mat='twigs'):
+    def put(s, k, mat='twigs', less=0):
+        """less: every so-manieth spray is left out"""
         if not s.P: return
+        if less: q = np.repeat(np.arange(len(s.P) // 4) % less != less - 1, 4); s.P, s.N, s.U, s.K = ([v for v, o in zip(w, q) if o] for w in (s.P, s.N, s.U, s.K))
         n = len(s.P) // 4; T = (np.arange(n)[:, None, None] * 4 + np.array([[0, 1, 2], [0, 2, 3]])).reshape(-1, 3); k.add(np.array(s.P), np.array(s.N), np.array(s.U), T, mat); k.K[-1] = np.clip(k.K[-1] * np.array(s.K, float), 0, 1.6)
 def green(r, base=(1., 1., 1.), spread=.11): l = r.uniform(1 - spread, 1 + spread); h = r.normal(0, .05); return np.array(base) * [l * (1 + 1.2 * h), l * (1 + .3 * h), l * (1 - .8 * h)]
-def tuft(L, c, d, rr, n, far=False, tint=(1., 1., 1.), hang=.38, kinds=('khaya', 'khayab', 'khayad'), frm=None):
-    """a khaya's twig ends: whorls that look up and out, others that hang under them. c: where, d: which way the twig goes"""
+def tuft(L, c, d, rr, n, far=False, tint=(1., 1., 1.), hang=.38, kinds=('khaya', 'khayab', 'khayad'), frm=None, aside=False):
+    """a khaya's twig ends: whorls that look up and out, others that hang under them. c: where, d: which way the twig goes; aside: a tree nobody ever stands under, seen from the side over a roof: its sprays turn their faces outward, for those that lay flat showed as splinters"""
     r = L.r; c = np.asarray(c, float); frm = c if frm is None else np.asarray(frm, float)
     for i in range(n):                                                    # (thickest at the twig's end, some of them back along it)
         q = 1.12 - r.random() ** 1.6 * .85; o = r.normal(0, 1, 3); o = nrm(o) * r.uniform(.2, 1.) ** .6 * rr * np.array([1, .62, 1]) * (.6 + .4 * q); p = frm + (c - frm) * q + o; out = nrm(o * [1, .6, 1] + np.asarray(d) * .5 * rr)
-        if far: L.card(p, out * .7 + [0, .45, 0] + r.normal(0, .35, 3), r.normal(0, 1, 3), METRES['khayac'] * r.uniform(.85, 1.15), 'khayac', green(r, tint), .12)
+        if far: L.card(p, (out * [1, .45, 1] + [0, .10, 0] if aside else out * .7 + [0, .45, 0]) + r.normal(0, .35, 3), r.normal(0, 1, 3), METRES['khayac'] * r.uniform(.85, 1.15), 'khayac', green(r, tint), .12)
         elif r.random() < hang: L.card(p - [0, .18, 0], np.array([out[0], r.uniform(-.25, .35), out[2]]) + r.normal(0, .25, 3), np.array([0, 1., 0]) + r.normal(0, .22, 3), METRES['khayab'] * r.uniform(.8, 1.1), kinds[1], green(r, tint), .10)
         else: q = kinds[2] if r.random() < .22 else kinds[0]; L.card(p, out * .75 + [0, .55, 0] + r.normal(0, .30, 3), r.normal(0, 1, 3), METRES['khaya'] * r.uniform(.8, 1.12), q, green(r, tint), .12)
 if __name__ == '__main__':

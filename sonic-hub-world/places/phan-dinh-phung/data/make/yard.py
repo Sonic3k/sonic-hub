@@ -1,5 +1,5 @@
 """The schoolyard: its paving, the court, the stage, the trees and what stands under them (trunks placed from the all-round picture of 2021 and, west of it, where the sight lines of his photographs of 2005 to 2008 cross)"""
-from sk import *; import plants; from leafy import *; from things_out import pot, ell, wheel; from xemay import xemay; from nhaa import pic, frame, ctr, X0, BAY, N as N_, slope, flags3, FLAGC, pane, gleaf
+from sk import *; import plants; from leafy import *; from things_out import pot, ell, wheel; from xemay import xemay; from xehoi import suv; from nhaa import pic, frame, ctr, X0, BAY, N as N_, slope, flags3, FLAGC, pane, gleaf
 GY = 0.
 def ground(k, new=False):
     """cement slabs laid by hand before the main building and on the east side; the ball court and all of the west as far as the row is one worn skin of cement at the same height (5/9/2007, wet; 12/5/2008 before the stall and outside the stairs' door); bare earth and stones round the trees"""
@@ -91,7 +91,7 @@ def limb(k, p, d, L, r0, r1, g, up=.10, seg=5, crook=.16, n=6):
     """a limb from p along d, so long: crooked, bent a little toward the light as it goes (up), thinner to its end. Gives back its way, for what leaves it"""
     P = [np.asarray(p, float)]; d = nrm(np.asarray(d, float))
     for i in range(seg): d = nrm(d + g.normal(0, crook, 3) + [0, up, 0]); P.append(P[-1] + d * L / seg)
-    k.tube([tuple(q) for q in P], list(np.linspace(r0, r1, seg + 1)), 'bark', n=n, caps=False); return np.array(P)
+    T = {6: (0, 1, 3, 5, 6), 5: (0, 2, 4, 5), 4: (0, 2, 4), 3: (0, 2, 3)}.get(seg, range(seg + 1)); w = np.linspace(r0, r1, seg + 1); k.tube([tuple(P[i]) for i in T], [w[i] for i in T], 'bark', n=n, caps=False); return np.array(P)
 along = lambda P, s: np.array([np.interp(s * (len(P) - 1), range(len(P)), P[:, i]) for i in range(3)])
 def tree(k, t, i, dens=1., lime=False):
     """an old khaya: a dark stem that forks high, three to five limbs that climb steeply and crookedly and fork twice more, whorls of feathered leaves at every twig's end with the sky between them, the lowest limbs level and hanging (photographs of 2006 to 2008)"""
@@ -106,22 +106,22 @@ def tree(k, t, i, dens=1., lime=False):
     def inside_(p):                                                      # nothing grows out of the crown's round, nothing hangs lower than a man could reach with a broom
         q = np.array(p, float); v = np.array([(q[0] - top[0]) / rc, (q[1] - mid_y) / ry, (q[2] - top[2]) / rc]); e = np.linalg.norm(v); q = q if e < 1 else np.array([top[0], mid_y, top[2]]) + v / e * [rc, ry, rc]; q[1] = max(q[1], low + .3 * r.random()); return q
     def leaf(p, d, rr, n, frm=None):
-        p = inside_(p); far = not near or p[1] > 12.5; L_ = max(3, round(n * (.56 if far else 1.) * (dens if not near else 1.))); tuft(L, p, d, rr * (1.3 if far else 1.), L_, far, tint, frm=frm)
+        p = inside_(p); far = not near or p[1] > 12.5; L_ = max(3, round(n * (.56 if far else 1.) * (dens if not near else 1.))); tuft(L, p, d, rr * (1.3 if far else 1.), L_, far, tint, frm=frm, aside=not near)
     n1 = 5 if rc > 6 else 4; a0 = r.uniform(0, 6.28)
     for j in range(n1 if dens > .55 else 3):
-        a = a0 + j / n1 * 2 * np.pi + r.uniform(-.35, .35); e = np.radians(r.uniform(52, 70) if j else 84); d = np.array([math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)]); q0 = m0 * (r.uniform(.52, .74) if j else .72); P = limb(k, top - [0, .35, 0], d, (h - hf) * (r.uniform(.62, .80) if j else .84), q0, q0 * .30, r, .05, 6 if big else 4, .15, 9 if big else 5)
+        a = a0 + j / n1 * 2 * np.pi + r.uniform(-.35, .35); e = np.radians(r.uniform(52, 70) if j else 84); d = np.array([math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)]); q0 = m0 * (r.uniform(.52, .74) if j else .72); P = limb(k, top - [0, .35, 0], d, (h - hf) * (r.uniform(.62, .80) if j else .84), q0, q0 * .30, r, .05, 6 if big else 4, .15, 8 if big else 4)
         m = 5 if near else 3
         for c in range(m):
             s = (.26, .44, .62, .80, .97)[c] if near else (.38, .68, .97)[c]; b = a + (1 if c % 2 else -1) * r.uniform(.5, 1.35) + (0 if j else r.uniform(-1.5, 1.5)); f = np.radians(r.uniform(8, 48)); d2 = np.array([math.cos(b) * math.cos(f), math.sin(f), math.sin(b) * math.cos(f)]); p0 = along(P, s); q1 = q0 * (1 - .66 * s) * .56; Q_ = limb(k, p0, d2, rc * r.uniform(.42, .66) * (1.08 - .30 * s), q1, .022, r, .02, 4 if near else 3, .20, 4 if big else 3)
             for w, u in enumerate((.34, .52, .70, .86, 1.) if near else (.5, 1.)):
-                p1 = along(Q_, u); g = b + r.uniform(-1.3, 1.3); d3 = np.array([math.cos(g), r.uniform(-.45, .50), math.sin(g)]); e1 = inside_(p1 + d3 * r.uniform(.5, 1.25)); near and p1[1] < 11 and k.tube([tuple(p1), tuple(e1)], [.017, .007], 'bark', n=3, caps=False); leaf(e1, d3, r.uniform(.45, .80), 10, p1)
+                p1 = along(Q_, u); g = b + r.uniform(-1.3, 1.3); d3 = np.array([math.cos(g), r.uniform(-.45, .50), math.sin(g)]); e1 = inside_(p1 + d3 * r.uniform(.5, 1.25)); near and p1[1] < 7.5 and k.tube([tuple(p1), tuple(e1)], [.017, .007], 'bark', n=3, caps=False); leaf(e1, d3, r.uniform(.45, .80), 10, p1)
     for j in range((6 if near else 3) if kind == 'k' else 2):              # the limbs that leave the stem below its fork, nearly level, and what hangs from them: they close the view across the yard at three times a man's height
         a = a0 + .5 + j / 6 * 2 * np.pi * (1 if near else 2) + r.uniform(-.4, .4); s0 = curve(r.uniform(.84, 1.)); d = np.array([math.cos(a), r.uniform(.05, .45), math.sin(a)]); P = limb(k, s0, d, rc * r.uniform(.62, .96), m0 * .26, .022, r, -.05, 5 if near else 3, .15, 5 if big else 3)
         for u in (.42, .58, .74, .88, 1.) if near else (.6, 1.):
-            p1 = along(P, u); g = a + r.uniform(-1.4, 1.4); d3 = np.array([math.cos(g), r.uniform(-.7, .25), math.sin(g)]); e1 = inside_(p1 + d3 * r.uniform(.4, 1.1)); near and k.tube([tuple(p1), tuple(e1)], [.015, .006], 'bark', n=3, caps=False); leaf(e1, d3, r.uniform(.45, .75), 12, p1)
-    for _ in range(int((120 if near else 170) * (rc / 6.5) ** 2)):         # what fills the crown behind those: larger sprays in its shade, so that it stands as one mass against the sky
-        v = r.normal(0, 1, 3); v = nrm(v) * r.uniform(.15, .90 if near else .84) ** .8; p = inside_(np.array([top[0], mid_y, top[2]]) + v * [rc, ry, rc]); L.card(p, np.array([v[0] * .4, r.choice((-1., 1.)), v[2] * .4]) + r.normal(0, .45, 3), r.normal(0, 1, 3), METRES['khayac'] * (r.uniform(1., 1.3) if near else r.uniform(.82, 1.12)), 'khayac', green(r, tint * (.74 + .20 * np.linalg.norm(v)) * (1. if near else .90)), .12)
-    L.put(k)
+            p1 = along(P, u); g = a + r.uniform(-1.4, 1.4); d3 = np.array([math.cos(g), r.uniform(-.7, .25), math.sin(g)]); e1 = inside_(p1 + d3 * r.uniform(.4, 1.1)); near and p1[1] < 7.5 and k.tube([tuple(p1), tuple(e1)], [.015, .006], 'bark', n=3, caps=False); leaf(e1, d3, r.uniform(.45, .75), 12, p1)
+    for _ in range(int((120 if near else 210) * (rc / 6.5) ** 2)):         # what fills the crown behind those: larger sprays in its shade, so that it stands as one mass against the sky
+        v = r.normal(0, 1, 3); v = nrm(v) * (r.uniform(.15, .90) ** .8 if near else r.uniform(.42, .98)); p = inside_(np.array([top[0], mid_y, top[2]]) + v * [rc, ry, rc]); L.card(p, np.array([v[0] * .4, r.choice((-1., 1.)), v[2] * .4] if near else [v[0], v[1] * .4 + .1, v[2]]) + r.normal(0, .45, 3), r.normal(0, 1, 3), METRES['khayac'] * (r.uniform(1., 1.3) if near else r.uniform(.82, 1.12)), 'khayac', green(r, tint * (.74 + .20 * np.linalg.norm(v)) * (1. if near else .90)), .12)
+    L.put(k, less=7 if near else 0)
     if rt > .12: q = curve(min(1, 1.5 / hf)); k.solid((min(x, q[0]) - rt, 0, min(z, q[2]) - rt), (max(x, q[0]) + rt, 3, max(z, q[2]) + rt))      # (as far as it leans at the height of his eyes)
 TREETINT = ((1., 1., 1.), (.92, .98, 1.02), (1.10, 1.05, .90), (.96, 1.02, .94), (1.04, 1.0, .96), (.90, .95, .96), (1.12, 1.08, .88))
 def airy(k, x, z, h, rc, r):
@@ -220,9 +220,6 @@ def fallen(k, n=3300):
     for x, z in Q:
         s = g.uniform(.030, .066) if g.random() < .8 else g.uniform(.06, .10); i, j = int(g.integers(4)), int(g.integers(4)); u0, v0 = i / 4 + .004, j / 4 + .004; q = .242; c = g.uniform(0, 6.283); e, f = np.array([math.cos(c), math.sin(c)]) * s, np.array([-math.sin(c), math.cos(c)]) * s; h = [.004 + g.random() * .02 for _ in range(4)]
         p = [(x + (-e - f)[0], h[0], z + (-e - f)[1]), (x + (e - f)[0], h[1], z + (e - f)[1]), (x + (e + f)[0], h[2], z + (e + f)[1]), (x + (-e + f)[0], h[3], z + (-e + f)[1])]; k.add(p[::-1], np.tile([0, 1., 0], (4, 1)), [(u0, v0 + q), (u0 + q, v0 + q), (u0 + q, v0), (u0, v0)], [[0, 1, 2], [0, 2, 3]], 'dry', None, 0)
-def round_(k, P, N, m, **o):
-    """a ring whose faces look the way its normals do, whichever way its rows were laid"""
-    P, N = np.asarray(P, float), np.asarray(N, float); a, b, c = P[:-1], np.roll(P[:-1], -1, 1), np.roll(P[1:], -1, 1); k.ring(P, N, m, lm=0, flip=bool((np.cross(b - a, c - a) * (N[:-1] + N[1:])).sum() < 0), **o)
 def bust(k):
     """a head and shoulders half as large again as life, of pale cast stone, in a wound head-dress and a tunic closed at the side, on a tall shaft of dark granite with a small copper plate and a bowl for incense before it (12/5/2008, 08:02 to 08:07; the face is anybody's)"""
     G = 'granitg'; k.box(-.43, .2, -.37, .43, .34, .37, G, r=.012, lm=10); k.box(-.34, .34, -.29, .34, 1.70, .29, G, r=.014, lm=14); k.box(-.29, 1.70, -.24, .29, 1.79, .24, G, r=.01, lm=8); k.box(-.17, 1.34, .291, .17, 1.58, .305, 'mt#8f5238', r=.004, lm=0); [k.box(-.13 + .02 * (i % 2), 1.535 - .032 * i, .305, .13 - .03 * (i % 3), 1.543 - .032 * i, .306, 'mt#c08a6a', skip='z', lm=0) for i in range(6)]; b = 'stone'
@@ -295,15 +292,15 @@ def feather(k, x, z, h, rc, r, dens=1.):
         for j in range(5): b = a + (j - 2) * .75 + r.uniform(-.3, .3); e = t + np.array([math.cos(b) * rc * r.uniform(.35, .85), h * hh * r.uniform(.05, .44), math.sin(b) * rc * .72 * r.uniform(.35, .85)]); k.tube([tuple(t), tuple((t + e) / 2 + [0, .2, 0]), tuple(e)], [.040, .026, .012], 'bark', n=5); p, d = plants.blob(r, max(4, int(13 * dens)), e, (rc * .36, rc * .13, rc * .34), .4); P.append(p); N.append(d); p, d = plants.blob(r, max(2, int(4 * dens)), (t + e) / 2 + [0, .15, 0], (rc * .24, rc * .10, rc * .22), .4); P.append(p); N.append(d)
     fronds(k, np.concatenate(P), np.concatenate(N), .98, r); k.solid((x - .3, 0, z - .3), (x + .3, 3, z + .3))
 def xuathings(k, late=False):
-    """what stood about the yard in the years of 2005 to 2008: cement benches in rows, pots, the glazed notice boards and the red pick-up by the east house, the teachers' motorbikes, flags. late: after 2009, of which no picture tells: the benches, the pots and the motorbikes only"""
+    """what stood about the yard in the years of 2005 to 2008: cement benches in rows, pots, the glazed notice boards by the east house, the dark red car before its south wing and the teachers' motorbikes in a row beside it, their tails to the yard (19/3/2005), flags. late: after 2009, of which no picture tells: the benches, the pots and the motorbikes only"""
     for x, z, a in ((54.9, 1.5, 0), (58.4, 1.5, 0), (60.0, 1.5, 0), (62.6, 1.5, 0), (64.2, 1.5, 0), (62.4, 11.6, 268), (62.4, 13.3, 272), (63.2, 19.8, 255), (54.2, 14.4, 95), (54.3, 12.8, 90), (59.7, 27.0, 300), (60.6, 28.5, 300), (43.4, 37.2, 100), (43.8, 41.3, 60), (49.3, 31.0, 214), (50.7, 31.9, 212), (54.0, 38.6, 30), (52.6, 37.8, 30), (44.9, 23.0, 84), (45.3, 25.3, 70), (35.0, 30.0, 95), (59.9, 42.8, 195), (61.6, 42.4, 193), (45.1, 31.5, 183)): bench(k, x, z, a)
     youngpalm(k, 56.6, 1.5); bonsai(k, 50.3, 1.5, .30, .62, 21); bonsai(k, 61.3, 1.35, .40, .55, 22); bonsai(k, 65.6, 1.35, .38, .8, 23); dracaena(k, 68.6, 1.5, 2.6, 6); dracaena(k, 37.0, .95, 1.9, 8) if False else None
-    for i, z in enumerate((29.0, 32.2, 35.6, 44.8, 48.0, 51.2)): bonsai(k, 67.35, z, .40, 1.0, i + 3)
+    for i, z in enumerate((30.4, 33.35, 43.8, 47.1, 50.4, 53.8)): bonsai(k, 67.4, z, .40, 1.0, i + 3)
     for i, z in enumerate((13.4, 17.0, 23.4)): bonsai(k, 72.4, z, .40, 1.05, i + 13)
     cols = ('#7a1418', '#20242a', '#8d9298', '#1f3560', '#5a1c1c', '#c7c4bc', '#26402e', '#30343a')
     for i in range(7):
-        with k.at(65.9, 0, 29.6 + i * .74, ry=14 + (i * 37 % 9)): xemay(k, cols[i % 8], False, ('#c9ccce', '#2a2c30')[i % 2], i % 3 == 0)
-        k.solid((65.0, 0, 29.3 + i * .74), (66.8, 1, 29.9 + i * .74))
+        with k.at(65.9, 0, 39.7 + i * .74, ry=6 + (i * 37 % 9)): xemay(k, cols[i % 8], False, ('#c9ccce', '#2a2c30')[i % 2], i % 3 == 0)
+        k.solid((65.0, 0, 39.4 + i * .74), (66.8, 1, 40.0 + i * .74))
     for i in range(6):
         with k.at(71.2, 0, 20.9 + i * .82, ry=8 - (i * 29 % 13)): xemay(k, cols[(i * 3 + 1) % 8], False, ('#c9ccce', '#2a2c30')[(i // 2) % 2], i % 3 == 1)
     k.solid((70.2, 0, 20.5), (72.2, 1, 25.4))
@@ -312,7 +309,7 @@ def xuathings(k, late=False):
     for x, z, r, c in ((2.62, 2.85, 178, '#20242a'), (-.4, 3.5, 184, '#7a1418')):   # two under the porch at the north end of the row, seen from the foot of the stairs (19/5/2008)
         with k.at(x, 0, z, ry=r): xemay(k, c, True, '#c9ccce', c == '#7a1418')
         k.solid((x - .9, 0, z - .35), (x + .9, 1, z + .35))
-    with k.at(70.6, 0, 16.6, ry=3): pickup(k)
+    with k.at(66.5, 0, 36.25, ry=181.5): suv(k)
     for z in (5.6, 9.2): noticeboard(k, 70.4, z)
     for i in range(0, N_ + 1):                                          # flags on the piers of the arcade
         if i in (0, 9, 10): continue
@@ -322,19 +319,6 @@ def noticeboard(k, x, z, L=3.0, ry=-90):
     with k.at(x, 0, z, ry=ry):
         g = 'mt#2f5f4a'; h = L / 2; [k.box(q - .025, 0, zz - .025, q + .025, 2.06, zz + .025, g, lm=0) for q in (-h + .04, 0, h - .04) for zz in (-.12,)]; k.box(-h, .82, -.10, h, 2.0, -.02, g, r=.01, lm=8); pic(k, -h + .06, .88, h - .06, 1.94, 'noticeg', -.018, 24); [k.box(a, .82, -.02, b, 2.0, .05, g, lm=0) for a, b in ((-h, -h + .05), (-.03, .03), (h - .05, h))]; [k.box(-h, a, -.02, h, b, .05, g, lm=0) for a, b in ((.82, .87), (1.95, 2.0))]; k.quad((-h, .86, .035), (h, .86, .035), (h, 1.96, .035), (-h, 1.96, .035), 'glass', [(0, 0), (1, 0), (1, 1), (0, 1)], 0)
         k.quad((-h - .12, 2.03, .34), (h + .12, 2.03, .34), (h + .12, 2.24, -.36), (-h - .12, 2.24, -.36), 'tin#8fa39a', lm=6, two=True); [k.tube([(q, 2.0, -.10), (q, 2.06, .26)], .012, g, n=5) for q in (-h + .04, 0, h - .04)]; k.solid((-h, 0, -.2), (h, 2.0, .1))
-def pickup(k, col='#5a1218'):
-    """a four-door pick-up of the nineties, dark red; its front along +z"""
-    m = 'gl' + col; blk = 'pl#17181a'; gl = 'gl#12171a'; W = .82
-    prism(k, [(-2.40, .50), (-1.95, .42), (1.95, .42), (2.36, .50), (2.42, .66), (2.36, .90), (1.18, 1.00), (-2.42, 1.00), (-2.44, .70)], -W, W, m, lm=0); prism(k, [(1.20, .98), (.62, 1.52), (.42, 1.58), (-.66, 1.60), (-.86, 1.56), (-1.10, .98)], -.70, .70, m, lm=0)
-    for s in (-1, 1):
-        with k.at(s * .703, 0, 0, ry=90 * s):
-            f = -s
-            for P in ([(1.02, 1.03), (.20, 1.03), (.20, 1.50), (.58, 1.49)], [(.12, 1.03), (-.66, 1.03), (-.60, 1.51), (.12, 1.51)]): q = [(f * a, b) for a, b in P]; poly(k, q if s < 0 else q[::-1], [], gl, .004, lm=0)
-        for zz in (-1.42, 1.42):
-            with k.at(s * (W - .10), 0, zz, ry=90): wheel(k, 0, .35, 0, r=.35, w=.22, spokes=False); k.cyl((0, .35, -.12), (0, .35, .12), .19, 'me#9da1a6', n=14)
-        [k.tube([(s * (W + .005), .35 + .43 * math.sin(a), zz + .43 * math.cos(a)) for a in np.linspace(0, math.pi, 10)], .035, blk, n=5) for zz in (-1.42, 1.42)]; k.box(s * .60 - .16, .66, 2.36, s * .60 + .16, .84, 2.425, 'gl#d9dde0', r=.01, lm=0); k.box(s * .74 - .06, .62, -2.46, s * .74 + .06, .92, -2.42, 'gl#a81c14', lm=0); k.box(s * .92 - .08, 1.02, .92, s * .92 + .08, 1.16, .98, blk, r=.01, lm=0)
-    with k.at(0, 0, 0, rx=0): k.quad((-.62, 1.03, 1.166), (.62, 1.03, 1.166), (.58, 1.50, .660), (-.58, 1.50, .660), gl, lm=0)
-    k.box(-.70, .90, -2.36, .70, 1.004, -1.16, blk, skip='yxXzZ', lm=0); k.box(-W, .42, 2.36, W, .58, 2.50, 'me#a9adb1', r=.02, lm=0); k.box(-W, .42, -2.54, W, .56, -2.42, 'me#a9adb1', r=.02, lm=0); k.box(-.46, .68, 2.38, .46, .84, 2.43, blk, lm=0); k.solid((-W, 0, -2.5), (W, 1.6, 2.5))
 def wallthings(k):
     """along the yellow wall in 2006 and 2007: a few bicycles, motorbikes before the first shutter, a parasol, a tall board leaning (10/9/2006)"""
     from xedap import bicycle
@@ -368,15 +352,9 @@ def rules(k):
     with k.at(x - .52, 0, z + .16, ry=-62, rz=1.0): k.box(-1.06, .92, -.03, 1.06, 3.92, .0, 'mt#6d7276', skip='Z', lm=0); pic(k, -1.05, .93, 1.05, 3.91, 'notice', .004, 26); [k.tube([(q * .42, y, -.02), (q * .28, y + .05, -.34)], .012, 'mt#4d4a42', n=4) for q in (-1, 1) for y in (1.3, 3.5)]
 def bags(k, x, z, seed=3):
     """school bags thrown down flat at the foot of the hoop by those who play: black or navy cloth, a pocket on the front, two straps, one with a jacket over it (10/9/2006, 12/5/2008)"""
-    g = np.random.default_rng(seed); t = np.linspace(0, 2 * np.pi, 22, endpoint=False); sq = lambda v, p: np.sign(v) * np.abs(v) ** p
-    def pad(w, d, h, y0, m, e=.55, sag=.0, cx=0., cz=0.):               # a soft cushion lying down: round-cornered from above, flat below, higher at the end where the books are
-        R = [(.90, 0), (1., .22), (1., .52), (.93, .80), (.74, .95), (.40, 1.), (.06, 1.)]; P = np.array([[(cx + w * r * float(sq(np.cos(q), e)), y0 + h * f * (1 + sag * float(np.cos(q)) * r) + .008 * math.sin(q * 3 + r * 5) * (f > .3) * r * (r > .5), cz + d * r * float(sq(np.sin(q), e))) for q in t] for r, f in R]); N = nrm(np.cross(np.roll(P, -1, 1) - np.roll(P, 1, 1), np.gradient(P, axis=0))); N = N * np.sign(((P[1:4] - P[1:4].mean(1, keepdims=True)) * N[1:4]).sum(-1).mean()); N[-2:] = [0, 1, 0]; round_(k, P, N, m); c = P[-1].mean(0); j = len(t); k.add(np.r_[P[-1], [c]], np.tile([0, 1., 0], (j + 1, 1)), np.zeros((j + 1, 2)), [[i, j, (i + 1) % j] for i in range(j)], m)
+    g = np.random.default_rng(seed)
     for i, (dx, dz) in enumerate(((-.78, .28), (-.22, .06), (.30, .36), (.92, .20))):
-        c = ('1b1c1f', '202634', '232522', '2a2024')[i]; m = 'cl#' + c
-        with k.at(x + dx, 0, z + dz, ry=g.uniform(0, 180)):
-            pad(.225, .155, .125, 0, m, .6, .22); pad(.120, .115, .040, .112, 'cl#' + ('2a2c30', '2c3548', '30332e', '3a2c30')[i], .5, .1, -.05, .0); k.tube([(-.13, .150, .118), (-.05, .157, .120), (.03, .162, .118)], .004, 'mt#8d8f92', n=4)
-            for s in (-1, 1): k.tube([(.19, .11, s * .06), (.27, .10, s * .09), (.30, .035, s * .12), (.22, .012, s * .17), (.05, .010, s * .185), (-.12, .03, s * .165)], .011, 'cl#131417', n=5)
-            k.tube([(.215, .125, -.03), (.25, .165, 0), (.215, .125, .03)], .007, 'cl#131417', n=4)
+        with k.at(x + dx, 0, z + dz, ry=g.uniform(0, 180)): bag(k, ('1b1c1f', '202634', '232522', '2a2024')[i], ('2a2c30', '2c3548', '30332e', '3a2c30')[i])
 def lowlimbs(k, top, curve, hf, rc, m0, r, dens, big):
     """the limbs that leave a trunk below its fork and spread nearly level, leaves along their outer half: what closes the view across the yard at twice a man's height (10/9/2006, 12/5/2008)"""
     P, N, C = [], [], []; n = 6 if dens > .7 else 4

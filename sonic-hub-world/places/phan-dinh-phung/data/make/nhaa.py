@@ -1,5 +1,9 @@
 """The main building: three storeys of ochre lime wash, nineteen bays. Its front to the south (z 0); read off photographs of May 2008 and the all-round picture of 3/6/2021 laid straight (rect.py)"""
 from sk import *; from smats import DK, DK2
+BITS = dict(vendpic=(.501, .001, .749, .499), flagcup=(.752, .3145, .9355, .498), signnam=(.751, .2055, .999, .3035), signvpp=(.001, .127, .499, .498), signtc=(.001, .017, .3115, .1235))      # stex3.py, stallbits: the small flat things that lie on one sheet with the stall's
+def bitpic(k, x0, y0, x1, y1, what, z=0.):
+    """one of them, its light on its corners"""
+    u0, v0, u1, v1 = BITS[what]; k.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), 'stallbits', [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], 0)
 BAY, N, X0 = 4.3, 19, .78; X1 = X0 + N * BAY; L1, L2, L3, TOP = .39, 5.12, 9.42, 13.62; YR = TOP + .24; ZC, ZP, ZB, ZN = -.5, -3.4, -10.75, -11.2; PT = .35      # corridor's outer and inner faces, the classrooms' far wall
 ctr = lambda i: X0 + (i + .5) * BAY
 DW, DH = .75, 3.50                                                                                                    # half a classroom door's width, its height with the light over it (the photographs along the corridor, 12/5/2008: its head is level with the windows')
@@ -285,7 +289,7 @@ def pipe(k, x):
 def flags3(k, x, y, cols, s=1):
     """three small flags of coloured cloth in a white holder on a pier: they stand up out of it and the cloth hangs down along its pole (12/5/2008, 08:02 and 08:07)"""
     with k.at(x, y, .17):
-        k.quad((-.17, -.02, .05), (.13, -.02, .05), (.20, .30, .05), (-.23, .30, .05), 'flagcup', [(.08, 0), (.92, 0), (1, 1), (0, 1)], 0); k.quad((-.23, .30, 0), (-.23, .30, .05), (-.17, -.02, .05), (-.17, -.02, 0), 'mt#d8d6ce', lm=0); k.quad((.13, -.02, 0), (.13, -.02, .05), (.20, .30, .05), (.20, .30, 0), 'mt#d8d6ce', lm=0)
+        k.quad((-.17, -.02, .05), (.13, -.02, .05), (.20, .30, .05), (-.23, .30, .05), 'stallbits', [(.752 + .1835 * u, .3145 + .1835 * v) for u, v in ((.08, 0), (.92, 0), (1, 1), (0, 1))], 0); k.quad((-.23, .30, 0), (-.23, .30, .05), (-.17, -.02, .05), (-.17, -.02, 0), 'mt#d8d6ce', lm=0); k.quad((.13, -.02, 0), (.13, -.02, .05), (.20, .30, .05), (.20, .30, 0), 'mt#d8d6ce', lm=0)
         for i, c in enumerate(cols):
             a = (-.34, .0, .40)[i] + .03 * s; e = np.array([math.sin(a), math.cos(a)]); b = np.array([-.10 + .10 * i, .10]); L = (.98, 1.10, 1.06)[i]; zz = .02 + .045 * i; k.cyl((*b, zz), (*(b + e * L), zz), .008, 'mt#d9d2c0', n=4, caps=False); f = -1 if i == 0 else 1
             G = []

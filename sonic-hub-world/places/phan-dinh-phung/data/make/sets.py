@@ -23,7 +23,7 @@ def xe():
 def cu():
     k = Kit(seed=12); B.college(k, 'west'); B.stairshut(k); B.Cold(k); B.southwall(k); B.southwest(k); Y.bunting(k); Y.wallthings(k); Y.southtrees(k); Y.flametree(k); return k
 def dang():
-    k = Kit(seed=13); B.stairshut(k); B.southwall(k, tiles=False, rubble=True); B.southwest(k); B.hoarding(k); B.works(k); Y.rules(k); k.panel((-.6, -.02, 64.4), (1, 0, 0), (0, 0, -1), 68.8, 9.2, 'earth', lm=4); k.panel((32.3, .010, 55.7), (1, 0, 0), (0, 0, -1), 36.0, 9.4, 'earth', lm=5); return k
+    k = Kit(seed=13); B.stairshut(k); B.southwall(k, tiles=False, rubble=True); B.southwest(k); B.hoarding(k); B.works(k); Y.rules(k); k.panel((-.6, -.02, 64.4), (1, 0, 0), (0, 0, -1), 68.8, 9.2, 'sand', lm=4); k.panel((32.3, .010, 55.7), (1, 0, 0), (0, 0, -1), 36.0, 9.4, 'sand', lm=5); return k
 def moi():
     k = Kit(seed=14); B.stairshut(k); B.B(k, True); B.Cnew(k); B.hall(k); B.bikeshed(k); B.gate(k, True); B.pavilion(k); B.extension(k); Y.xuathings(k, True); B.westwall(k, spans=((-14.6, 43.3), (49.1, 50.4), (57.2, 58))); gatelamp(k); A.hallface(k); B.streetwall(k, 'new'); B.southground(k); [k.panel((x0, .012, 110.4), (1, 0, 0), (0, 0, -1), x1 - x0, 110.4 - z0, 'sand', lm=4) for x0, x1, z0 in ((-13.8, 15.4, 60.2), (15.4, 95, 65.55))]
     for x0, z0, x1, z1, m, q in ((15.4, 60.0, 29.5, 65.6, 'sand', 5), (68.1, 54.8, 95, 66.6, 'drive', 3), (-7.3, 56.9, -.4, 64.4, 'drive', 5)): k.panel((x0, -.006, z1), (1, 0, 0), (0, 0, -1), x1 - x0, z1 - z0, m, lm=q, uv0=(x0, -z1))      # behind it, where no other ground lies
@@ -33,9 +33,20 @@ def moi():
 def gatelamp(k):
     """the one lamp of the evening at the gate, one under the east house's arches"""
     for x, y, z in ((-6.6, 3.0, 43.7), (67.2, 3.4, 37.0)): k.ball(x, y, z, .07, 'bulbg', 10, 7); k.lamp('bulbg', 0, (x, y, z), r=.07)
-ALL = dict(chung=chung, cay=cay, trong=trong, xua=xua, xe=xe, cu=cu, dang=dang, moi=moi)
+def foot(f):
+    """what stands on the ground has no underside to show: faces that lie flat on it are left out, and the edge they shared with what rises from them looks the way that does. (They took their light from under the yard, where nothing kept the sun off, and every pot glowed round its foot)"""
+    def made():
+        k = f(); done = k.done
+        def d():
+            m = dict(done()); P, T = m['P'], m['T']; n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); a = np.maximum(np.linalg.norm(n, axis=1), 1e-12); y = P[T][:, :, 1]; flat = (y.max(1) < .003) & (y.min(1) > -.012) & (n[:, 1] < -.98 * a) & (m['C'][T[:, 0]] < 0); e = np.unique(T[flat]); m['T'], m['M'], m['D'] = (m[q][~flat] for q in 'TMD'); n = n[~flat]
+            if len(e): N = np.zeros_like(P); [np.add.at(N, m['T'][:, i], n) for i in range(3)]; l = np.linalg.norm(N[e], axis=1); q = l > 1e-9; m['N'] = m['N'].copy(); m['N'][e[q]] = N[e[q]] / l[q][:, None]
+            return m
+        k.done = d; return k
+    return made
+ALL = {n: foot(f) for n, f in dict(chung=chung, cay=cay, trong=trong, xua=xua, xe=xe, cu=cu, dang=dang, moi=moi).items()}
 TIMES = dict(k05=('chung', 'cay', 'trong', 'xua', 'xe', 'cu'), k07=('chung', 'cay', 'trong', 'xua', 'xe', 'cu'), k08=('chung', 'cay', 'trong', 'xua', 'xe', 'dang'), k10=('chung', 'cay', 'trong', 'moi'))
 # with what round it each set has its light worked out
+FINE = dict(trong=(4, 3), chung=(4, 3), xua=(4, 3), cu=(4, 3), dang=(4, 3), moi=(4, 3))      # whose page of light is written in finer steps of colour (glowpack.py: save_page): plain walls he stands before: all of them but the trees' and the bicycles'
 WITH = dict(chung=('cay', 'xua', 'cu', 'trong'), cay=('chung', 'xua', 'cu'), trong=('chung', 'cay', 'xua', 'cu'), xua=('chung', 'cay', 'cu', 'trong', 'xe'), xe=('chung', 'cay', 'xua', 'cu'), cu=('chung', 'cay', 'xua'), dang=('chung', 'cay', 'xua'), moi=('chung', 'cay', 'trong'))
 if __name__ == '__main__':
     from glowpack import *; import smats, time

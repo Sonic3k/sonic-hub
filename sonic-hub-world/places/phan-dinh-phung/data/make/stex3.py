@@ -2,7 +2,7 @@
 19/3/2005 and 5/9/2007, the hall's tiles and the steps on 19/5/2008, the boards of room 14 on 12/5/2008, the khaya's bark on 19/3/2005). Run after stex2.py: what has the same name takes its place."""
 import sys; sys.path.insert(0, '/home/claude/sch/make')
 from stex2 import *; import stex2, cv2
-stex2.SIZE.update(yardcon=2048, tileold=2048, tilered=2048, barebrick=2048, bark=1024, tile30=1024)
+stex2.SIZE.update(yardcon=2048, tileold=1024, tilered=1024, barebrick=2048, bark=1024, tile30=1024)
 def tracks(H, W, n, seed, L=(.2, .9), turn=.10, fork=.12, w=1.1):
     """hair cracks as cement has them: nearly straight, a little ragged, now and then one leaves another (periodic across the picture)"""
     r = np.random.default_rng(seed); im = np.zeros((H, W), np.uint8)
@@ -127,7 +127,7 @@ def vendpic(W=256, H=512):
     r = np.random.default_rng(4); [d.ellipse([x, y, x + w, y + w * .4], fill='#f2fafc') for x, y, w in zip(r.uniform(-40, 480, 16), r.uniform(60, 380, 16), r.uniform(60, 170, 16))]; x = -10
     while x < 520: w = r.uniform(22, 56); h = r.uniform(60, 190); d.rectangle([x, 620 - h, x + w, 640], fill=('#8fb9c9', '#7aa8bd', '#a5c6d2')[int(r.integers(3))]); x += w
     d.polygon([(150, 470), (400, 392), (420, 416), (168, 500)], fill='#e0468f'); [d.ellipse([a, b, a + 26, b + 26], fill='#f4c430') for a, b in ((196, 486), (236, 474), (346, 440), (384, 428))]; d.rectangle([0, 640, 512, 1024], fill='#1c9cc0'); d.polygon([(0, 640), (512, 600), (512, 690), (0, 720)], fill='#f6f3ea')
-    T = lambda p, t, z, c, f='BeVietnamPro-Bold': d.text(p, t, font=font(FD + f + '.ttf', z), fill=c, anchor='mm'); T((256, 664), 'nhẹ nhàng mỗi ngày', 58, '#d8407f', 'PatrickHand-Regular'); T((170, 800), '1.000đ', 86, '#ffffff'); [d.rectangle([40, y, 40 + w, y + 9], fill='#bfe3ee') for y, w in zip(range(870, 990, 22), (400, 360, 420, 300, 380, 340))]; d.rectangle([0, 0, 512, 78], fill='#e0468f'); T((256, 38), 'KHĂN GIẤY', 54, '#ffffff'); save('vendpic', np.asarray(im.resize((W, H), Image.LANCZOS)), 86)
+    T = lambda p, t, z, c, f='BeVietnamPro-Bold': d.text(p, t, font=font(FD + f + '.ttf', z), fill=c, anchor='mm'); T((256, 664), 'nhẹ nhàng mỗi ngày', 58, '#d8407f', 'PatrickHand-Regular'); T((170, 800), '1.000đ', 86, '#ffffff'); [d.rectangle([40, y, 40 + w, y + 9], fill='#bfe3ee') for y, w in zip(range(870, 990, 22), (400, 360, 420, 300, 380, 340))]; d.rectangle([0, 0, 512, 78], fill='#e0468f'); T((256, 38), 'KHĂN GIẤY', 54, '#ffffff'); return np.asarray(im.resize((W, H), Image.LANCZOS))
 class Front:
     """fronts of houses drawn side by side on one sheet, forty-eight dots a metre; x from the left of each, y up from its foot"""
     K = 48
@@ -217,7 +217,20 @@ def packs(W=2048, H=1024):
             for i in range(9): put(packet(72, 92, ('#3f9a8a', '#2f8f4a', '#58b0a8')[i % 3], r), x0 + 740 + i * 32, yb - (i % 2) * 22, r.uniform(-20, 20))
     for c, C in ((0, ['#2f9a4f', '#4fae52', '#d8b02a', '#c9302c', '#3f8f48']), (1, ['#c93a86', '#d85a9f', '#7a3f9a', '#c8302c', '#d8902a'])):      # hung up: a bunch of small ones, each over the next
         for i in range(150): x, y = c * K + r.uniform(40, K - 40), 3 * 256 + r.uniform(50, 254); w = int(r.integers(40, 62)); put(packet(w, int(w * 1.35), C[int(r.integers(len(C)))], r, oval=r.random() < .5), x, y, r.uniform(-60, 60))
-    a = np.asarray(A).astype(np.float32); save('packs', np.dstack([a[..., :3], np.where(a[..., 3] > 110, 255, a[..., 3])]), 84)
+    a = np.asarray(A).astype(np.float32); save('packs', np.dstack([a[..., :3], np.where(a[..., 3] > 110, 255, a[..., 3])]), 72)
+def soil(S=1024):
+    """bare ground beaten hard by feet, where the builders had been and the grass had not come back: grey-brown earth, dust lying pale on it, small stones, crumbs of brick and mortar, bits of leaf (2.4 m)"""
+    f = fbm(S, S, 4, 4, 5, 7, .62); m = fbm(S, S, 26, 26, 6, 5, .66); fine = fbm(S, S, 110, 110, 7, 3, .7); g = noise(S, S, 480, 480, 8); r = np.random.default_rng(12); k = np.clip(.46 + (f - .5) * .75 + (m - .5) * .55 + (fine - .5) * .55 + (g - .5) * .30, 0, 1); c = mix(hexc('#6b5d4a'), hexc('#a6957c'), k); du = np.clip((fbm(S, S, 5, 5, 15, 6, .6) - .54) * 4, 0, 1); c = mix(c, hexc('#bdae96'), du * .42 * np.clip(fine * 1.5 - .1, 0, 1)); we = np.clip((fbm(S, S, 3, 4, 19, 6, .6) - .58) * 4, 0, 1); c = c * (1 - .20 * we[..., None])
+    hm = m * 3 + fine * 3.5; hue = [hexc(q) for q in ('#8d8577', '#b3aa99', '#6f675a', '#cbc3b2', '#9a5b45', '#a9705a')]
+    for n, lo, hi, dark in ((7000, .6, 1.5, .10), (1500, 1.5, 3.0, .30), (170, 3.0, 6.5, .42)):      # each stone a shade under it first, then itself, its upper left paler
+        for x, y, q in zip(r.random(n) * S, r.random(n) * S, r.uniform(lo, hi, n)):
+            col = hue[int(r.choice(6, p=(.28, .22, .22, .12, .09, .07)))] * r.uniform(.82, 1.12); ax = (max(1, int(q * 8 * r.uniform(.75, 1.15))), max(1, int(q * 8 * r.uniform(.55, .95)))); t = r.uniform(0, 180); b = int(q * 2 + 4); x0, y0 = int(x) - b, int(y) - b
+            if x0 < 0 or y0 < 0 or x0 + 2 * b >= S or y0 + 2 * b >= S: continue
+            w = np.zeros((2 * b, 2 * b), np.float32); sh = w.copy(); p = (int((x - x0) * 8), int((y - y0) * 8)); cv2.ellipse(sh, (p[0] + int(q * 3.4), p[1] + int(q * 4.4)), ax, t, 0, 360, 1., -1, cv2.LINE_AA, 3); cv2.ellipse(w, p, ax, t, 0, 360, 1., -1, cv2.LINE_AA, 3); sl = (slice(y0, y0 + 2 * b), slice(x0, x0 + 2 * b)); c[sl] *= (1 - dark * sh)[..., None]; yy, xx = np.mgrid[0:2 * b, 0:2 * b]; li = 1 + .20 * np.clip(-((xx - x + x0) + (yy - y + y0) * 1.3) / max(1., q * 1.6), -1, 1) * (q > 1.4); c[sl] = c[sl] * (1 - w * .92)[..., None] + (col * li[..., None]) * (w * .92)[..., None]
+    for x, y in zip(r.random(130) * S, r.random(130) * S):                # bits of leaf, dry, and a few straws
+        t = r.uniform(0, 6.28); L = r.uniform(6, 15); w = L * r.uniform(.18, .34) if r.random() < .75 else 1.; d = np.array([math.cos(t), math.sin(t)]); o = np.array([-d[1], d[0]]); u = np.linspace(-1, 1, 7); P = np.r_[np.array([x, y]) + np.outer(u, d) * L + np.outer(w * (1 - u ** 2), o), (np.array([x, y]) + np.outer(u, d) * L - np.outer(w * (1 - u ** 2), o))[::-1]]; col = hexc(('#8a6a35', '#a5823f', '#6d5230', '#b79a55')[int(r.integers(4))]) * r.uniform(.8, 1.1); A = np.zeros((S, S), np.uint8); cv2.fillPoly(A, [np.round((P + [2, 3]) * 8).astype(np.int32)], 255, cv2.LINE_AA, 3); c = c * (1 - .3 * (A / 255.)[..., None]); A[:] = 0; cv2.fillPoly(A, [np.round(P * 8).astype(np.int32)], 255, cv2.LINE_AA, 3); c = c * (1 - (A / 255.)[..., None]) + col * (A / 255.)[..., None]
+    li = lambda q: np.where(q <= .04045, q / 12.92, ((q + .055) / 1.055) ** 2.4); now = li(np.clip(c / 255., 0, 1)).reshape(-1, 3).mean(0); old = li(cv2.imread(TEXD + 'oldcement.webp')[..., ::-1] / 255.).reshape(-1, 3).mean(0) * li(np.array([0xd9, 0xc7, 0xa2]) / 255.); w = np.array([.3, .59, .11]); stex2.save('soil', c * ((old @ w) / (now @ w)) ** (1 / 2.2), 80)      # (as light as what lay there before: the light on the houses round it stays right)
+TEXD = '/home/claude/sch/tex/'
 def stallbits(W=1024, H=512):
     """the small flat things of the stall, on one sheet: two kinds of little flag, the clock, the front of the oven, of the cold box, a newspaper, the steel of the case with the yard and passing legs in it"""
     s = 2; im = Image.new('RGBA', (W * s, H * s), (120, 110, 100, 0)); d = ImageDraw.Draw(im); r = np.random.default_rng(8); T = lambda p, t, z, c, f='PatrickHand-Regular', a='mm': d.text((p[0] * s, p[1] * s), t, font=font(FD + f + '.ttf', z * s), fill=c, anchor=a); R = lambda x0, y0, x1, y1, c, q=0: d.rounded_rectangle([x0 * s, y0 * s, x1 * s, y1 * s], q * s, fill=c)
@@ -236,7 +249,10 @@ def stallbits(W=1024, H=512):
     # the steel: ground below, a paler sky above, dents, two pairs of legs gone by
     a = np.asarray(im.resize((W, H), Image.LANCZOS)).astype(np.float32).copy(); h, w = 256, 384; y, x = np.mgrid[0:h, 0:w].astype(np.float32); b = fbm(h, w, 3, 4, 14, 4, .55); x2 = x + (b - .5) * 70; y2 = y + (fbm(h, w, 4, 5, 15, 4, .55) - .5) * 60; g = np.clip(y2 / h, 0, 1)[..., None]; c = np.array(rgb('#d3cbc0'), np.float32) * (1 - g) + np.array(rgb('#9b9086'), np.float32) * g
     for px, q in ((96, 20), (142, 22), (268, 15), (300, 16)): leg = np.clip(1.4 - np.abs(x2 - px - (y2 - 40) * .22 * (1 if px < 200 else -1)) / q, 0, 1) * np.clip((150 - y2) / 26, 0, 1); c = c * (1 - .74 * leg[..., None]) + np.array(rgb('#2b303c'), np.float32) * .74 * leg[..., None]
-    n = fbm(h, w, 60, 3, 16, 3, .6)[..., None]; c = c * (.90 + .20 * n) * (.86 + .28 * b[..., None]); a[256:512, 640:1024, :3] = c; a[256:512, 640:1024, 3] = 255; save('stallbits', a, 86)
+    n = fbm(h, w, 60, 3, 16, 3, .6)[..., None]; c = c * (.90 + .20 * n) * (.86 + .28 * b[..., None]); a[256:512, 640:1024, :3] = c; a[256:512, 640:1024, 3] = 255
+    # below them two boards of the row's (stex2.py), the door of the paper machine, the flags' holder, NAM in red by the men's door
+    b = np.zeros((1024, 1024, 4), np.float32); b[..., :3] = (120, 110, 100); b[:512] = a; b[512:896, :512, :3] = np.asarray(Image.open(TEXD + 'signvpp.webp').convert('RGB')); b[512:896, :512, 3] = 255; b[896:1008, :320, :3] = np.asarray(Image.open(TEXD + 'signtc.webp').convert('RGB')); b[896:1008, :320, 3] = 255; b[512:, 512:768, :3] = vendpic(); b[512:, 512:768, 3] = 255; b[512:704, 768:960, :3] = flagcup(); b[512:704, 768:960, 3] = 255
+    im = Image.new('RGB', (512, 206), rgb('#b9b0a0')); ImageDraw.Draw(im).text((256, 100), 'NAM', font=font(FD + 'BeVietnamPro-Bold.ttf', 148), fill=rgb('#a8302a'), anchor='mm'); q = np.asarray(im.resize((256, 103), Image.LANCZOS)).astype(np.float32); al = (np.abs(q - np.array(rgb('#b9b0a0'))).sum(2) > 90) * 255.; f = fbm(103, 256, 8, 20, 3, 4); b[712:815, 768:1024, :3] = np.where(al[..., None] > 0, np.array(rgb('#a8302a'), np.float32) * (.8 + .3 * f[..., None]), np.array(rgb('#a8302a'), np.float32)); b[712:815, 768:1024, 3] = al * (f > .28); save('stallbits', b, 84)
 def awning(W=512, H=512):
     """the awning's cloth, 1 m by 1 m: white with narrow bands of peach and blue-grey, dirt along its lower edge, washed by rain"""
     y, x = np.mgrid[0:H, 0:W].astype(np.float32); c = np.full((H, W, 3), 236, np.float32); u = (x / W * 4) % 1
@@ -246,8 +262,8 @@ def flagcup(W=192, H=192):
     """the little flags' holder: a white plate, red capitals, a green badge in a wreath"""
     s = 3; im = Image.new('RGB', (W * s, H * s), '#ecebe4'); d = ImageDraw.Draw(im); F = lambda z: font(FD + 'BeVietnamPro-ExtraBold.ttf', z * s); [d.text((50 * s, (38 + i * 34) * s), t, font=F(21), fill='#d2372c', anchor='mm') for i, t in enumerate(('PHAN', 'ĐÌNH', 'PHÙNG'))]; d.ellipse([106 * s, 26 * s, 164 * s, 84 * s], fill='#1f8a6a'); d.ellipse([116 * s, 36 * s, 154 * s, 74 * s], outline='#ecebe4', width=4 * s)
     for i in range(9): a = math.radians(20 + i * 15); [d.ellipse([(135 + q * 46 * math.cos(a) - 6) * s, (62 + 62 * math.sin(a) - 4) * s, (135 + q * 46 * math.cos(a) + 6) * s, (62 + 62 * math.sin(a) + 4) * s], fill='#2f9a72') for q in (-1, 1)]
-    save('flagcup', np.asarray(im.resize((W, H), Image.LANCZOS)), 84)
+    return np.asarray(im.resize((W, H), Image.LANCZOS))
 def main():
-    flagcup(); courtl(); vendpic(); across(); packs(); stallbits(); awning()
-    slabs(); court(); bark(); roof('tileold', ('#6d5a4e', '#8a7263', '#a38a78', '#b9a592'), .55, .85, 5); roof('tilered', ('#8a4a3c', '#a2584a', '#b7705e', '#c9988a'), .30, .62, 8); brickwall(); hallfloor(); steps(); plank(); mould(); tileedge(); pit()
+    courtl(); across(); packs(); awning(); stallbits()
+    slabs(); court(); bark(); roof('tileold', ('#6d5a4e', '#8a7263', '#a38a78', '#b9a592'), .55, .85, 5); roof('tilered', ('#8a4a3c', '#a2584a', '#b7705e', '#c9988a'), .30, .62, 8); brickwall(); hallfloor(); steps(); plank(); mould(); tileedge(); pit(); soil()
 if __name__ == '__main__': main() if len(sys.argv) < 2 else [globals()[n]() for n in sys.argv[1:]]; print({f: os.path.getsize(f'/home/claude/sch/tex/{f}.webp') // 1000 for f in ('slabs', 'yardcon', 'bark', 'tileold', 'tilered', 'barebrick', 'tile30', 'steppic', 'plank', 'mould', 'tileedge', 'pit') if os.path.exists(f'/home/claude/sch/tex/{f}.webp')})

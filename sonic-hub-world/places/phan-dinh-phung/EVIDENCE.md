@@ -103,6 +103,10 @@ college's plate; the board with this school's name hangs there from the last str
   tree, wider than high (the class of 2005–2006; from above on 12/5/2008, 09:10), a tall smooth grey stem with rings where its whorls of limbs left it and fans of five to seven leaves, before the
   corridor's window by room 14 (2/5, 9/5 and 19/5/2008), an airy one with small oval leaves in the bed, a young flame tree in a ring of brick and, in a wide bowl, a small feather palm with its
   oldest fronds dry (12/5/2008, 11:54).
+- **Before the east house's south wing** a small dark red car stood on 19/3/2005 (09:22 and 09:23), an off-roader grey below its doors, its front to the north, and south of it the teachers' motorbikes in a
+  row, their tails to the yard. The camera of the first, solved from seven pillars and two trunks, stood at x 48.4, z 42.5 and looked 66.6° from the plan's north; so the car's front is at z 33.9, its middle a metre and
+  three quarters out from the wing. The same two show that wing's ground floor: a window behind the second arch only, doors behind the others as far as the seventh; the third, fourth and fifth open
+  to the yard, balustrades before the rest. Its bricks are pale: 0.4 to 0.8 of the plaster's red, 0.2 to 0.4 of its green.
 - **Rain has left black mould** on the lower edge of the old classrooms' roof beam (19/3/2005) and, by the flagstaffs, under a sill of the front and down the course below it (12/5/2008, 08:02).
 - **The row along Cửa Bắc** is one long roof, red to the north and mossy to the south, in the photographs of 5/9/2007, which also give the order of its doors; the stall is the one of 12/5/2008, 07:55: an awning of white cloth with narrow peach and grey stripes let down on a pipe, small red and white flags on a string under it, a white panel behind with a round clock, bunches of packets, an oven on a shelf, the case of glass and steel in three shelves, a red trolley with a cold box, bottles in a crate, blue crates before the white door.
 - **The classroom's tubes** burn in the morning in the photographs of 19/5/2008, so they do here by day.
@@ -120,7 +124,7 @@ college's plate; the board with this school's name hangs there from the last str
 - Since when the traffic rules hung: they are in the photograph of 12/5/2008 and not in that of 10/9/2006, so they hang in the third stretch only.
 - How the walls round the bicycles ran, the iron door in the south one, the grey houses to its east; the walls and windows of the college's houses, whose roofs are in the pictures from the air.
 - That the walls on the streets stood in all those years as they did in January 2017. The gate on Phan Đình Phùng is drawn shut; how it looked in the college's time no picture shows, nor in which month it became the school's.
-- What stood about the yard after 2009: the benches, pots and motorbikes of 2008 stay, the boards, the flags and the pick-up go.
+- What stood about the yard after 2009: the benches, pots and motorbikes of the years before stay, the boards, the flags and the car go. The car's back: in both photographs a trunk hides it.
 - The gate before 2009 seen from the street, the main building's back on the first and third floors; the houses across Cửa Bắc between and beyond those named above, and every word on their boards (they say what is sold, not by whom).
 - Which makes the motorbikes were: all are drawn as one plain underbone, in the colours of those years.
 - Which bays room 14 has (the sixth and seventh from the west end): from the view down on the court out of the corridor's window before its door.

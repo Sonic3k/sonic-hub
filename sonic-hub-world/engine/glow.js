@@ -4,6 +4,8 @@
      <name>.glow          the shapes: gzip of 'GLOW', the length of a JSON head, the head, the numbers (see read())
      <name>-<hour>.webp   the light on the flat parts at an hour: light over pi, coded as
                           log2(1 + light / scale * (2 ^ RANGE - 1)) / RANGE: every step is the same few hundredths
+                          (where the shapes' head says `fine`: three grey pictures one above another: how bright, and
+                          so many times over how much redder and how much bluer — a picture keeps its colours coarsely)
      <name>-<hour>.glow   the light on the corners of everything too small for a chart, coded alike
      <picture>.webp       what the surfaces wear
      sol-<way>-<hour>.webp  where a place asks for it (o.sol): the sun on its level ground, finer than the light on the rest
@@ -94,13 +96,26 @@ vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
 const F_HEAD = `
 uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror, uCap; uniform vec3 uEye0, uBox0, uBox1, uWhite; uniform vec2 uLift, uTurn;
 centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;
+#ifdef GLOW_FINE
+float glowGrey(vec2 p) { return texture2D(tGlow, vec2(p.x, p.y / 3.0)).r; }
+vec3 glowPage(vec2 p) { return glowGrey(p) + vec3((texture2D(tGlow, vec2(p.x, (p.y + 1.0) / 3.0)).r - 0.501961) * GLOW_FINE.x, 0.0, (texture2D(tGlow, vec2(p.x, (p.y + 2.0) / 3.0)).r - 0.501961) * GLOW_FINE.y); }
+#else
+vec3 glowPage(vec2 p) { return texture2D(tGlow, p).rgb; }
+#endif
 vec3 glowHere() {
-  vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715)); float n = fract(52.9829189 * fract(h.x + h.y));
+  vec3 q = vLm.x > 0.9999 ? vVl : glowPage(vLm); vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715)); float n = fract(52.9829189 * fract(h.x + h.y));
 #if !defined( USE_MAP ) || defined( GLOW_EVEN )
   if (vLm.x <= 0.9999) {      // a plain wall (or pale plaster and white tiles, where the head says even): what is written down goes in 255 steps, in squares sixteen wide, and there they showed. Where the light runs evenly it is read round about as well, each reading for less the further it is from this one: all of it up to three steps, none from nine (a hard limit at five drew stairs of its own)
-    vec2 px = 1.0 / vec2(textureSize(tGlow, 0)); float a = n * 6.2832; vec4 s = vec4(q, 1.0);
-    for (int i = 0; i < 8; i++) { vec3 o = texture2D(tGlow, vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)).rgb, d = abs(o - q); s += vec4(o, 1.0) * clamp(1.5 - max(d.r, max(d.g, d.b)) * 42.5, 0.0, 1.0); a += 2.39996; }
+    vec2 px = 1.0 / vec2(textureSize(tGlow, 0)); float a = n * 6.2832;
+#ifdef GLOW_FINE
+    px.y *= 3.0; vec2 s = vec2(q.g, 1.0);                                          // (its colours are written finely enough)
+    for (int i = 0; i < 8; i++) { float o = glowGrey(vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)); s += vec2(o, 1.0) * clamp(1.5 - abs(o - q.g) * 42.5, 0.0, 1.0); a += 2.39996; }
+    q += s.x / s.y - q.g;
+#else
+    vec4 s = vec4(q, 1.0);
+    for (int i = 0; i < 8; i++) { vec3 o = glowPage(vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)), d = abs(o - q); s += vec4(o, 1.0) * clamp(1.5 - max(d.r, max(d.g, d.b)) * 42.5, 0.0, 1.0); a += 2.39996; }
     q = s.rgb / s.a;
+#endif
   }
 #endif
   q += (n - 0.5) / 255.0;                                                         // the steps of what is written down, broken up
@@ -182,7 +197,7 @@ export function glow(base, name, o = {}) {
   const S = o.soil, soil = S && { tPlan: { value: null }, tSoil: { value: null }, tMass: { value: null }, uPlan: { value: new THREE.Vector4(S.at[0], S.at[1], 1 / (S.at[2] - S.at[0]), 1 / (S.at[3] - S.at[1])) }, uFloor: { value: S.floor }, ...(S.sun || {}) }, liesAs = d => (S && GROUND.LIES.includes(S.mats[d.id]) ? S.mats[d.id] : null);
 
   function material(d, zone) {
-    const m = new THREE.MeshStandardMaterial({ roughness: d.rough ?? 0.6, metalness: d.metal ?? 0, side: d.two ? THREE.DoubleSide : THREE.FrontSide }), z = zoneOf(zone);
+    const fine = head.fine, m = new THREE.MeshStandardMaterial({ roughness: d.rough ?? 0.6, metalness: d.metal ?? 0, side: d.two ? THREE.DoubleSide : THREE.FrontSide }), z = zoneOf(zone);
     m.name = d.id; m.color.setRGB(...(d.color || [1, 1, 1])); if (d.emi) { m.emissive.setRGB(...d.emi); m.emissiveIntensity = 1; }
     if (d.alpha === 'cut') { m.alphaTest = 0.5; if (o.soft) { m.alphaTest = 0.4; m.alphaToCoverage = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; } } else if (d.alpha === 'blend' || d.opacity != null) { m.transparent = true; m.opacity = d.opacity ?? 1; m.depthWrite = !!d.depth; }
     m.envMapIntensity = d.shine ?? 1; m.vertexColors = !!d.tint; m.userData.glow = d; if (d.lamp) m.userData.lampGlow = d.lamp;
@@ -193,10 +208,10 @@ export function glow(base, name, o = {}) {
       if (d.leaf) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + F_LEAF); if (sol && d.sol) Object.assign(sh.uniforms, sol);
       const def = d.sway ? '#define GLOW_SWAY\n' : '';
       sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>' + V_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>' + V_BODY);
-      sh.fragmentShader = (d.even ? '#define GLOW_EVEN\n' : '') + (sol && d.sol ? '#define GLOW_SOL\n' : '') + (lies ? `#define LIES_${lies.toUpperCase()}\n` + (S.sun && lies !== 'stone' ? `#define DAPPLED ${lies === 'roof' ? 2 : 1}\n` : '') : '') + sh.fragmentShader.replace('#include <common>', '#include <common>' + F_HEAD + (sol && d.sol ? F_SOL : '') + (lies ? GROUND.HEAD : '')).replace('#include <lights_fragment_end>', F_BODY)
+      sh.fragmentShader = (fine ? `#define GLOW_FINE vec2(${fine.map(k => (1 / k).toFixed(6)).join()})\n` : '') + (d.even ? '#define GLOW_EVEN\n' : '') + (sol && d.sol ? '#define GLOW_SOL\n' : '') + (lies ? `#define LIES_${lies.toUpperCase()}\n` + (S.sun && lies !== 'stone' ? `#define DAPPLED ${lies === 'roof' ? 2 : 1}\n` : '') : '') + sh.fragmentShader.replace('#include <common>', '#include <common>' + F_HEAD + (sol && d.sol ? F_SOL : '') + (lies ? GROUND.HEAD : '')).replace('#include <lights_fragment_end>', F_BODY)
         .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= vColor * vColor;\n#endif');              // a tint is written down as its root, so that dark ones keep their steps
     };
-    m.customProgramCacheKey = () => 'glow' + (d.sway ? 's' : '') + (d.even ? 'e' : '') + (d.leaf ? 'l' : '') + (sol && d.sol ? 'o' : '') + (liesAs(d) ? liesAs(d) + (S.sun ? 'd' : '') : ''); mats.push(m); z.mats.push(m); return m;
+    m.customProgramCacheKey = () => 'glow' + (fine ? 'f' + fine.join() : '') + (d.sway ? 's' : '') + (d.even ? 'e' : '') + (d.leaf ? 'l' : '') + (sol && d.sol ? 'o' : '') + (liesAs(d) ? liesAs(d) + (S.sun ? 'd' : '') : ''); mats.push(m); z.mats.push(m); return m;
   }
   /** a mesh that spreads wide, cut into squares of so many metres that wear the same numbers: what lies behind one's back is not drawn; and before that into the rooms the place names (o.rooms), so that what lies round a corner is not drawn either */
   function parts(m, size, whole) {
@@ -244,7 +259,7 @@ export function glow(base, name, o = {}) {
   }
   const sheet = f => { const get = () => picture(base + f + '.webp', { srgb: false, repeat: false, aniso: 1, flip: false }); if (!o.pages) return get(); if (!o.pages.has(f)) o.pages.set(f, get()); return o.pages.get(f); };
   function lightOf(id) {
-    if (!lights.has(id)) lights.set(id, Promise.all([opened.then(({ head: h }) => sheet((h.page || name) + '-' + id)), open(base + name + '-' + id + '.glow').then(read), built]).then(async ([page, v]) => { const sun = sol && v.head.sol ? await solOf(id).catch(e => { console.warn('glow', e.message); return null; }) : null; page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; return { page, v, sun, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
+    if (!lights.has(id)) lights.set(id, Promise.all([opened.then(({ head: h }) => sheet((h.page || name) + '-' + id)), open(base + name + '-' + id + '.glow').then(read), built]).then(async ([page, v]) => { const sun = sol && v.head.sol ? await solOf(id).catch(e => { console.warn('glow', e.message); return null; }) : null; page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; if (head.fine) { page.format = THREE.RedFormat; page.unpackAlignment = 1; } return { page, v, sun, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
     return lights.get(id);
   }
   let wait = Promise.resolve(), scale = 1, share = 1;
