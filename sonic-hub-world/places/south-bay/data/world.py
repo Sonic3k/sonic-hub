@@ -2862,7 +2862,7 @@ def plan(W, roads, service, a, b, via=None, on=(None, None), bar=()):
             if not rev: g[nd[k]].append((nd[k + 1], c, (kind, rec['id'])))
             if not ow or rev: g[nd[k + 1]].append((nd[k], c, (kind, rec['id'])))
     for r in roads:
-        if r['id'] not in bar: link(r, 'r', r['v'], r['oneway'], r['rev'])              # (bar: (B4) the ways a drive could not be driven by: another_way)
+        if r['id'] not in bar and way_of(r['id']) not in bar: link(r, 'r', r['v'], r['oneway'], r['rev'])   # (bar: (B4) the ways a drive could not be driven by: another_way; or that driving.json says it does not take: every piece of them)
     for s in service: link(s, 's', 3.5, s['oneway'] and s['id'] in LOT_WAYS, False)      # (E: a car park's one-way lanes are driven one way)
     def snap(p, only=None):
         best = None
@@ -4582,7 +4582,7 @@ def region_places(extra=None):
         if p['region'] != REGION or p.get('level', 0) < 1: continue
         d = DRIVING['places'].get(p['id'])
         if p.get('far'):                                                            # (B3) a place outside the baked ground: a drive there ends at the edge, on the road that leaves for it (`edge`), and one from there begins there
-            if d and d.get('edge'): e = dict(edge=d['edge'], stages=[d['edge']], edge_box=d.get('edge_box')); out.append(dict(id=p['id'], key=d.get('key', p['id']), frm=p['name'], short=p.get('short', p['name']), leave=dict(e, spot=None), arrive={None: dict(e, to=p['name'])}, spots=[None], far=True))
+            if d and d.get('edge'): e = dict(edge=d['edge'], stages=[d['edge']], edge_box=d.get('edge_box')); out.append(dict(id=p['id'], key=d.get('key', p['id']), frm=p['name'], short=p.get('short', p['name']), leave=dict(e, spot=None, **({'bar': d['leave_bar']} if d.get('leave_bar') else {})), arrive={None: dict(e, to=p['name'])}, spots=[None], far=True))   # (`leave_bar`: ways of the map the drive from there does not take)
             continue
         spots = [s for s in p.get('spots') or [] if s.get('car')] or [s for s in (extra or {}).get(p['id'], []) if s.get('car')]
         if not spots: continue
@@ -6484,7 +6484,7 @@ def main():
     t1 = time.time(); FELT.clear(); FELT.update(feel([dict(r, kind='car') for r in routes])); print(' the routes\' feel, %d routes driven (%.0f s)' % (len(FELT), time.time() - t1), flush=True)
     MENDED.clear(); ANOTHER.clear()
     for i_, r in enumerate(routes):
-        why = audit(r, walls, down, FELT[r['id']]); mends, bar_ = [], []
+        why = audit(r, walls, down, FELT[r['id']]); mends, bar_ = [], list(made_of[r['id']].get('bar') or [])
         def made(spec_):
             q_ = route(W, roads, service, S, spec_); q_.update({k: r[k] for k in ('start',) if k in r}); f_ = feel([dict(q_, kind='car')])[r['id']]; return q_, f_, audit(q_, walls, down, f_)
         def mended_(q_, f_, left__, spec_):                                        # (B3: a wheel on a kerb, a sawn wheel: the line mended there and driven again)
