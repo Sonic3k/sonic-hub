@@ -405,7 +405,7 @@ export function setupFoot(o) {
     get ownHour() { return here && here.phase && here.phase.hours ? here.hour : null; },
     /* for the tools */
     state,
-    walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor, wheels: !!s.walk.wheels, outs: s.walk.outs || null, streets: s.walk.streets || null })),
+    walks: () => sites.filter(s => s.walk && s.walk.area).map(s => ({ id: s.id, name: s.name || null, area: s.walk.area, solids: s.shared ? s.shared.solids.length : 0, floor: !!s.walk.floor, wheels: !!s.walk.wheels, outs: s.walk.outs || null, streets: s.walk.streets || null, apart: s.walk.apart ?? null, speed: s.walk.speed || null, stand: s.walk.apart != null ? (interiors.find(i => i.stand && i.id === s.id) || {}).stand || null : null })),
     /** (run 10, for the checks) a site's floor and solids, by its id */
     walkSite: id => { const s = sites.find(q => q.id === id); return s && s.walk ? { floor: s.walk.floor || null, solids: s.shared ? s.shared.solids : [] } : null; },
     doors: () => interiors.filter(it => !it.page && !it.stand).map(it => ({ id: it.id, name: it.name || it.place.meta.title, door: it.door, out: it.out || null, open: open(it), from: it.from || null, to: it.to || null, of: it.of || null, hours: Object.keys(it.place.light.hours), cua: (it.place.views.cua || it.place.views[it.place.start] || Object.values(it.place.views)[0]).pose, exit: !!(it.place.views.cua) })),
