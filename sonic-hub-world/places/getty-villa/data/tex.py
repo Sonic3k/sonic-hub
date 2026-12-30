@@ -34,10 +34,10 @@ def path():
     N = 1024; im = np.zeros((N, N, 3), np.float32); im[:] = A3('#a48b70'); C = [A3(c) for c in ('#c2a88a', '#b3967a', '#927659', '#d3bea0', '#7f6a56', '#c79f84', '#a9a096')]
     def put(x, y, i, r): c = C[int(r.integers(len(C)))] * (.88 + .24 * r.random()); s = 1.6 + 3.6 * r.random() ** 2; cv2.ellipse(im, (int(x * 16), int(y * 16)), (int(s * 16), int(s * 11)), float(r.random() * 180), 0, 360, c.tolist(), -1, cv2.LINE_AA, 4)
     scatter(N, 26000, 21, put); g = noise(N, N, 300, 22, 4); im *= (.90 + .20 * g)[..., None]; rgb(im, 'da-rua', 82)
-    im = np.zeros((N, N, 3), np.float32); im[:] = A3('#6f655a'); H = np.zeros((N, N), np.float32); C = [A3(c) for c in ('#d9d0c2', '#c7bcab', '#ece6da', '#b6ab9d', '#a59a92', '#cdb9a0', '#e2d6c6')]
+    im = np.zeros((N, N, 3), np.float32); im[:] = A3('#8a7f70'); H = np.zeros((N, N), np.float32); C = [A3(c) for c in ('#e2d2bd', '#d2c1aa', '#f0e8da', '#c3b29d', '#b3a08e', '#dac2a4', '#e9dac5')]
     for k in range(2):
         def put(x, y, i, r, k=k):
-            c = C[int(r.integers(len(C)))] * (.80 + .16 * k + .12 * r.random()); s = 6.5 + 6.5 * r.random(); e = s * (.62 + .3 * r.random()); a = float(r.random() * 180); q = (int(x * 16), int(y * 16)); cv2.ellipse(im, q, (int(s * 16), int(e * 16)), a, 0, 360, (c * .72).tolist(), -1, cv2.LINE_AA, 4); cv2.ellipse(im, (q[0] - 14, q[1] - 16), (int(s * 13.2), int(e * 13.2)), a, 0, 360, c.tolist(), -1, cv2.LINE_AA, 4); cv2.ellipse(H, q, (int(s * 14), int(e * 14)), a, 0, 360, 1. + k + r.random(), -1, cv2.LINE_AA, 4)
+            c = C[int(r.integers(len(C)))] * (.88 + .10 * k + .10 * r.random()); s = 6.5 + 6.5 * r.random(); e = s * (.62 + .3 * r.random()); a = float(r.random() * 180); q = (int(x * 16), int(y * 16)); cv2.ellipse(im, q, (int(s * 16), int(e * 16)), a, 0, 360, (c * .72).tolist(), -1, cv2.LINE_AA, 4); cv2.ellipse(im, (q[0] - 14, q[1] - 16), (int(s * 13.2), int(e * 13.2)), a, 0, 360, c.tolist(), -1, cv2.LINE_AA, 4); cv2.ellipse(H, q, (int(s * 14), int(e * 14)), a, 0, 360, 1. + k + r.random(), -1, cv2.LINE_AA, 4)
         scatter(N, 4300, 23 + k, put)
     rgb(im, 'soi-trang', 82); nmap(cv2.GaussianBlur(H, (0, 0), 1.6), .9, 'soi-trang-n', 82)
     g, h, f = noise(N, N, 260, 25, 5), noise(N, N, 60, 26, 4), noise(N, N, 7, 27, 2); q = A3('#b7a78e') * (.66 + .34 * g + .16 * h + .16 * f)[..., None]; m = np.clip((noise(N, N, 180, 28, 4) - .52) * 7, 0, 1)[..., None]; q = q * (1 - .5 * m) + A3('#4b3b2c') * (.7 + .5 * f)[..., None] * .5 * m
@@ -60,7 +60,7 @@ def marble():
     N = 1024; w = noise(N, N, 330, 51, 5); u = np.mgrid[:N, :N].astype(np.float32) / N; f = np.abs(np.sin((u[1] * 2 + u[0] * 1 + (w - .5) * 2.4) * math.pi)); v = np.exp(-(f / .10) ** 1.1); f2 = np.abs(np.sin((u[1] * 3 - u[0] * 4 + (noise(N, N, 160, 52, 5) - .5) * 2.6) * math.pi)); v2 = np.exp(-(f2 / .045) ** 1.); c = noise(N, N, 200, 53, 4); q = A3('#e4e1dc') * (.93 + .10 * c)[..., None]; q = q + (A3('#a9a9ac') - q) * (np.clip(v * .50 * (.3 + c) + v2 * .28 * c, 0, 1))[..., None]; m = np.clip((noise(N, N, 260, 54, 4) - .62) * 6, 0, 1)[..., None]; q = q + (A3('#cbb394') - q) * m * .38; rgb(q, 'cam-thach', 84)
     N = 512; q = np.zeros((N, N, 3), np.float32); q[:] = A3('#a8452c'); q *= (.93 + .12 * noise(N, N, 170, 55, 4))[..., None]; q = np.ascontiguousarray(q.astype(np.float32)); C = [A3(x) for x in ('#b5563b', '#9a3b26', '#c07a5e', '#ad4d33', '#cfa88c', '#8f3522')]
     def put(x, y, i, r): cv2.fillPoly(q, [((np.array([x, y]) + (r.random((5, 2)) - .5) * (3.5 + 4 * r.random())) * 16).astype(np.int32)], (C[int(r.integers(len(C)) if r.random() < .7 else 0)]).tolist(), cv2.LINE_AA, 4)
-    scatter(N, 2300, 56, put); rgb(cv2.GaussianBlur(q, (0, 0), .7), 'nen-do', 82); f = cv2.GaussianBlur(q, (0, 0), .7); m_ = f.mean((0, 1)); f = m_ + (f - m_) * .45; rgb((f * [1.10, 1.72, 2.45] + [16, 6, 6]).clip(0, 236), 'nen-hong', 82)                 # (the sunk walk's floor: the same stuff, paler and more to pink: 0632, 0641)
+    scatter(N, 2300, 56, put); rgb((cv2.GaussianBlur(q, (0, 0), .7) * [1.20, 1.16, 1.02]).clip(0, 244), 'nen-do', 82); f = cv2.GaussianBlur(q, (0, 0), .7); m_ = f.mean((0, 1)); f = m_ + (f - m_) * .45; rgb((f * [1.10, 1.72, 2.45] + [16, 6, 6]).clip(0, 236), 'nen-hong', 82)                 # (the sunk walk's floor: the same stuff, paler and more to pink: 0632, 0641)
     N = 512; g, e, w = noise(N, N, 200, 57, 5), noise(N, N, 6, 582, 2), noise(N, N, 60, 584, 4); y = soft(581, N, 60, 3.) * .5 + soft(585, N, 40, 8.) * .5; y = y[(np.arange(N)[:, None] + (noise(N, N, 130, 586, 4) * 60).astype(int)) % N, np.arange(N)[None]]; u = soft(58, N, 3.4, 1.5); h = np.clip((u - np.quantile(u, .93)) * 9, 0, 1); v = soft(583, N, 15, 5.); f = np.clip((v - np.quantile(v, .86)) * 7, 0, 1)      # (0608: a pale rough stone in layers, small pits along them, a few shallow hollows)
     q = A3('#d2c5b3') * (.74 + .22 * g + .16 * w + .22 * (y - .5) + .12 * (e - .5))[..., None]; q = q + (A3('#b9b2aa') - q) * (np.clip((w - .5) * 3, 0, 1) * .5)[..., None]; q = q * (1 - .42 * h - .20 * f)[..., None]; rgb(q, 'travertin', 84); nmap(-h * 1.6 - f * 2.2 + y * 3 + w * 4 + g * 2 + e * .5, .9, 'travertin-n', 82)
     g, c = noise(N, N, 260, 59, 5), noise(N, N, 5, 60, 2); rgb(A3('#ffffff') * (.90 + .10 * g + .05 * (c - .5))[..., None], 'vua', 84); nmap(cv2.GaussianBlur(noise(N, N, 9, 61, 3), (0, 0), .8) * 1.6, .7, 'vua-n', 84)
@@ -128,16 +128,16 @@ def wall():
     M = 1004 / 3.92; S = 1004; k = 2; Y = lambda m: (3.92 - m) * M
     def base(seed):
         im = Image.new('RGB', (S * k, S * k), hexc('#d9d5cb')); d = ImageDraw.Draw(im); R = lambda x0, y0, x1, y1, c: d.rectangle([x0 * k, y1 * k, x1 * k, y0 * k], fill=hexc(c)); r = np.random.default_rng(seed)
-        R(0, Y(.0), S, Y(.90), '#c9922c'); R(0, Y(.02), S, Y(.09), '#8f5f22'); R(0, Y(.80), S, Y(.98), '#cc9a38')
-        for i in range(56): x = (i + .5) * S / 56; d.ellipse([(x - 6) * k, Y(.945) * k, (x + 6) * k, Y(.845) * k], outline=hexc('#8a5a24'), width=3 * k // 2)
-        [R(0, Y(q) + 1.5, S, Y(q) - 1.5, '#7f4a22') for q in (.80, .985, .16, .70)]
-        x = np.linspace(0, S, 200); w = lambda x: Y(.43) + 30 * np.sin(x / S * 2 * math.pi * 2); d.line([(a * k, w(a) * k) for a in x], fill=hexc('#7d3f28'), width=4 * k)
+        R(0, Y(.0), S, Y(.73), '#c9922c'); R(0, Y(.02), S, Y(.08), '#8f5f22'); R(0, Y(.65), S, Y(.80), '#cc9a38')
+        for i in range(56): x = (i + .5) * S / 56; d.ellipse([(x - 5.5) * k, Y(.77) * k, (x + 5.5) * k, Y(.685) * k], outline=hexc('#8a5a24'), width=3 * k // 2)
+        [R(0, Y(q) + 1.5, S, Y(q) - 1.5, '#7f4a22') for q in (.65, .805, .13, .57)]
+        x = np.linspace(0, S, 200); w = lambda x: Y(.35) + 22 * np.sin(x / S * 2 * math.pi * 2); d.line([(a * k, w(a) * k) for a in x], fill=hexc('#7d3f28'), width=4 * k)
         for i in range(8):                                                                          # the stem: a curl to each side in turn, small leaves, a flower at its heart
-            x0 = (i + .5) * S / 8; z = 1 if i % 2 else -1; c0 = (x0 + 14, w(x0) + z * 38); P = [(c0[0] + (40 * (1 - t * .80)) * math.cos(t * 10.5 + (0 if z > 0 else math.pi)), c0[1] + (40 * (1 - t * .80)) * math.sin(t * 10.5 * z)) for t in np.linspace(0, 1, 48)]; d.line([(a * k, b * k) for a, b in P], fill=hexc('#7d3f28'), width=int(3.4 * k))
+            x0 = (i + .5) * S / 8; z = 1 if i % 2 else -1; c0 = (x0 + 12, w(x0) + z * 30); P = [(c0[0] + (32 * (1 - t * .80)) * math.cos(t * 10.5 + (0 if z > 0 else math.pi)), c0[1] + (32 * (1 - t * .80)) * math.sin(t * 10.5 * z)) for t in np.linspace(0, 1, 48)]; d.line([(a * k, b * k) for a, b in P], fill=hexc('#7d3f28'), width=int(3.4 * k))
             for q in range(5): a = q * 1.2566 + .3; d.polygon([(px * k, py * k) for px, py in leafpoly(c0[0], c0[1], 22, 12, a, 6)], fill=mixc(hexc('#e2c8b4'), hexc('#7d3434'), .12 + .66 * (q % 2)))
             for q in range(7): X = x0 - 52 + 17 * q; d.polygon([(px * k, py * k) for px, py in leafpoly(X, w(X), 23, 10, (-1.1 if q % 2 else 1.1) + r.normal(0, .3), 6)], fill=mixc(hexc('#7d3a2c'), hexc('#a85c38'), r.random()))
         return im, d, R, r
-    def panels(R, d, X, y0=1.02, y1=2.10):
+    def panels(R, d, X, y0=.83, y1=2.10):
         for a, b in X: R(a, Y(y0), b, Y(y1), '#8a3d36'); R(a + 9, Y(y0) - 9, b - 9, Y(y1) + 9, '#ebe6da'); d.rectangle([(a + 17) * k, (Y(y1) + 17) * k, (b - 17) * k, (Y(y0) - 17) * k], outline=hexc('#b9ad97'), width=2 * k)
     def band(R, d, y0=2.14, y1=2.44):
         R(0, Y(y0), S, Y(y1), '#8fab90'); [R(0, Y(q) + 5, S, Y(q) - 5, '#c08f34') for q in (y0, y1)]; s = 6.4
@@ -212,7 +212,7 @@ def vine():
             e = (cx + R * q * .92 * math.sin(t + turn), cy - R * q * .92 * math.cos(t + turn)); p.line([(cx, cy), e], v, 5)
             for f in (.3, .5, .7):
                 for z in (-1, 1): b = (cx + (e[0] - cx) * f, cy + (e[1] - cy) * f); p.line([b, (b[0] + R * .27 * (1 - f * .5) * math.sin(t + turn + z * .8), b[1] - R * .27 * (1 - f * .5) * math.cos(t + turn + z * .8))], v, 2.6)
-    grape(256, 290, 225, hexc('#5d9630'), hexc('#b3cd84')); grape(768, 290, 225, hexc('#41742c'), hexc('#83aa60')); grape(1280, 290, 205, hexc('#97c446'), hexc('#d6e796')); grape(1792, 290, 225, hexc('#c8a436'), hexc('#4a7a28'), edge=hexc('#9aa03a'))
+    grape(256, 290, 225, hexc('#73a93c'), hexc('#c0d892')); grape(768, 290, 225, hexc('#548c38'), hexc('#97bd72')); grape(1280, 290, 205, hexc('#aed655'), hexc('#e0efa4')); grape(1792, 290, 225, hexc('#c8a436'), hexc('#4a7a28'), edge=hexc('#9aa03a'))
     for i, c in enumerate(((256, '#4f7f2a'), (768, '#3a5a2a'), (1280, '#9ab84a'), (1792, '#8a7a3a'))): p.line([(c[0], 290), (c[0] + 6, 508)], hexc(c[1]), 7)
     save(bleed(p.done().resize((1024, 256), Image.LANCZOS)), 'la-nho')
 def spray(p, r, cx, cy, n, L, C, W, H, lw=3, stem='#5a4a34', fan=.42, along=11, tip=0., up=-math.pi / 2, veins=True):
@@ -224,12 +224,12 @@ def spray(p, r, cx, cy, n, L, C, W, H, lw=3, stem='#5a4a34', fan=.42, along=11, 
             for z in (-1, 1): c = mixc(hexc(C[0]), hexc(C[1]), r.random() ** 1.3); leaf(p, X, Y, H * (.8 + .4 * r.random()), W * (.85 + .3 * r.random()), a + z * (.45 + .5 * r.random()), c, mixc(c, (225, 235, 170), .4) if veins else None, n=9, side=r.random(), tip=tip)
 def shrubs():
     """bay laurel (512), oleander with its pink heads (512), pomegranate (512), rose (512): twigs for the crowns"""
-    r = np.random.default_rng(101); p = Pen(2560, 512, 2); spray(p, r, 256, 500, 7, 390, ('#2d4823', '#80974f'), 24, 72, fan=.40, along=11); spray(p, r, 768, 504, 7, 345, ('#587734', '#a8bf66'), 13, 100, fan=.32, along=10, tip=.3); spray(p, r, 2304, 504, 8, 380, ('#567433', '#acc36a'), 13, 106, fan=.27, along=11, tip=.3)
+    r = np.random.default_rng(101); p = Pen(2560, 512, 2); spray(p, r, 256, 500, 7, 390, ('#38592a', '#92aa5a'), 24, 72, fan=.40, along=11); spray(p, r, 768, 504, 7, 345, ('#587734', '#a8bf66'), 13, 100, fan=.32, along=10, tip=.3); spray(p, r, 2304, 504, 8, 380, ('#567433', '#acc36a'), 13, 106, fan=.27, along=11, tip=.3)
     for x, y, R_, k0 in ((606, 226, 42, 20), (664, 122, 36, 17), (752, 84, 48, 28), (846, 168, 42, 20), (930, 236, 38, 17)):   # (its heads stand apart from one another, not in a row)
         for j in range(k0): a, q = r.random() * 6.283, r.random() ** .5 * R_; X, Y = x + q * math.cos(a), y + q * .8 * math.sin(a); c = mixc(hexc('#f293b0'), hexc('#ffe4ee'), r.random()); [p.dot(X + 8 * math.cos(b + j), Y + 8 * math.sin(b + j), 6.4, mixc(c, (190, 60, 90), .10 * (k_ % 2))) for k_, b in enumerate(np.arange(5) * 1.2566)]; p.dot(X, Y, 3, hexc('#c05a70'))
         for j in range(6): leaf(p, x + r.normal(0, R_ * .5), y + R_ * .7, 24, 6, -math.pi / 2 + r.normal(0, .5), hexc('#a8504e'), n=6)
     spray(p, r, 1280, 504, 7, 400, ('#6f9a2e', '#c8df68'), 15, 44, fan=.38, along=14, stem='#8a7a58'); [p.dot(1280 + r.normal(0, 120), 160 + 160 * r.random(), 17, hexc('#a83a2a')) for _ in range(3)]
-    spray(p, r, 1792, 504, 5, 400, ('#5a6a30', '#a3a45e'), 34, 46, fan=.46, along=7, stem='#6a5638')
+    spray(p, r, 1792, 504, 6, 410, ('#4d7434', '#a6c274'), 24, 40, fan=.42, along=12, stem='#6a5638')
     save(bleed(p.done().resize((1280, 256), Image.LANCZOS)), 'canh-la')
 def herbs():
     """low things in the beds, 512 × 512 each: ivy, silver-leaved santolina, lavender in flower, strap leaves (iris and agapanthus), a ground cover"""
@@ -265,7 +265,7 @@ KIND = dict(  # a tree far off: where its crown begins (of its height), how wide
  euca=dict(low=.20, wide=lambda q: math.sin(math.pi * (.14 + .78 * q)) ** .7 * .36, heads=56, size=(.045, .088), flat=.80, dab='hang', n=460, col=('#101b0f', '#859868'), bark='#a2937f', trunk=.022),
  leaf=dict(low=.12, wide=lambda q: math.sqrt(max(0, 1 - (1.72 * q - .72) ** 2)) * .37, heads=62, size=(.055, .095), flat=.66, dab='oval', n=470, col=('#101a0c', '#768f55'), bark='#5b4d40', trunk=.026),
  stone=dict(low=.55, wide=lambda q: math.sqrt(max(0, 1 - q ** 2.4)) * .41, heads=66, size=(.050, .085), flat=.52, dab='tuft', n=270, col=('#0d180c', '#6a8a50'), bark='#6a5344', trunk=.024),
- syc=dict(low=.17, wide=lambda q: math.sin(math.pi * (.13 + .76 * q)) ** .7 * .41, heads=50, size=(.045, .090), flat=.7, dab='star', n=190, col=('#2f3518', '#b3a962'), bark='#b7ab98', trunk=.024, dry=.46),
+ syc=dict(low=.17, wide=lambda q: math.sin(math.pi * (.13 + .76 * q)) ** .7 * .41, heads=62, size=(.040, .082), flat=.72, dab='star', n=135, col=('#4d4a1f', '#cdbd72'), bark='#c4b9a6', trunk=.024, dry=.52),
  sparse=dict(low=.22, wide=lambda q: math.sin(math.pi * (.18 + .72 * q)) ** .6 * .34, heads=26, size=(.05, .075), flat=.9, dab='star', n=70, col=('#565a34', '#a59c5e'), bark='#c0b5a2', trunk=.017, dry=.5),
  cypress=dict(low=.02, wide=lambda q: (1 - q) ** .55 * .11 * min(1, q * 9 + .5), heads=60, size=(.045, .065), flat=1.5, dab='up', n=170, col=('#142214', '#4a6440'), bark='#5b4a3c', trunk=.012))
 def painted(kind, seed, W=384, H=512, k=3):
@@ -324,8 +324,26 @@ def marbles():
 def trees():
     """eight trees, each whole, side by side (384 × 512 each): what stands beyond the walls is looked at from forty metres and more"""
     W, H = 384, 512; im = Image.new('RGBA', (W * 8, H)); [im.paste(datepalm(5) if q == 'palm' else painted(q, 300 + 7 * i), (W * i, 0)) for i, q in enumerate(STAND)]
-    a = np.asarray(im).astype(np.float32).copy(); n = W * 3; a[:, :n, :3] = np.clip(a[:, :n, :3] * [1.24, 1.16, 1.12] + [14, 12, 10], 0, 255); im = Image.fromarray(a.astype(np.uint8), 'RGBA')          # (the wood on the hill in his pictures is a pale olive in the haze of the sea, no deep green: 0579, 0633, 0646)
+    a = np.asarray(im).astype(np.float32).copy(); n = W * 3; a[:, :n, :3] = np.clip(a[:, :n, :3] * [1.24, 1.16, 1.12] + [14, 12, 10], 0, 255); a[:, 5 * W:6 * W, :3] *= [.84, .80, .70]; im = Image.fromarray(a.astype(np.uint8), 'RGBA')          # (the wood on the hill in his pictures is a pale olive in the haze of the sea, no deep green: 0579, 0633, 0646)
     save(bleed(im.resize((W * 8 * 3 // 4, H * 3 // 4), Image.LANCZOS)), 'cay-xa', 84)
-ALL = (box, path, pool, marble, marbles, keyband, squares, nets, fan, mosaic, wall, roof, ceiling, trunk, vine, shrubs, herbs, far, sycs, trees)
+def bark():
+    """a young tree's smooth grey bark, .36 m round by .72 up: faint rings, scars, a little lichen (0650)"""
+    W, H = 256, 512; a, b, c = noise(H, W, 90, 341, 4), noise(H, W, 22, 342, 3), noise(H, W, 6, 343, 2); y = np.arange(H, dtype=np.float32)[:, None]; k = np.random.default_rng(344); q = A3('#b4aca0') * (.80 + .22 * a + .16 * b + .08 * c)[..., None]
+    for i in range(26): t = k.random() * H; w = 1.2 + 1.8 * k.random(); d = np.minimum(np.abs(y - t + 5 * (a - .5)), H - np.abs(y - t)); q *= (1 - .22 * k.random() * np.exp(-(d / w) ** 2))[..., None]
+    m = np.clip((noise(H, W, 40, 345, 4) - .62) * 6, 0, 1)[..., None]; q = q + (A3('#cfcabc') - q) * m * .6; rgb(np.ascontiguousarray(q.astype(np.float32)), 'vo-cay', 80)
+def flags():
+    """the drive's grey flags of all shapes, their dark joints (4 m a tile), and a wall of rough buff stones (2.4 m): 0631"""
+    def cells(N, k, seed, lloyd=2, sy=1.):
+        r = np.random.default_rng(seed); P = r.random((k, 2)) * N; yy, xx = np.mgrid[0:N:4, 0:N:4]; q = np.stack([xx.ravel(), yy.ravel()], 1).astype(np.float32)
+        near = lambda P, q: (lambda D: (np.argpartition(D, 1, axis=1)[:, :2], np.partition(D, 1, axis=1)[:, :2]))(np.sqrt(((((q[:, None, 0] - P[None, :, 0] + N / 2) % N - N / 2)) ** 2 + (((q[:, None, 1] - P[None, :, 1] + N / 2) % N - N / 2) * sy) ** 2)))
+        for _ in range(lloyd):
+            i = np.argmin(np.sqrt(((((q[:, None, 0] - P[None, :, 0] + N / 2) % N - N / 2)) ** 2 + (((q[:, None, 1] - P[None, :, 1] + N / 2) % N - N / 2) * sy) ** 2)), 1); P = np.array([(P[c] + (((q[i == c] - P[c] + N / 2) % N) - N / 2).mean(0)) % N if (i == c).any() else P[c] for c in range(k)])
+        out = np.zeros((N, N), int); edge = np.zeros((N, N), np.float32); yy, xx = np.mgrid[0:N, 0:N]; q = np.stack([xx.ravel(), yy.ravel()], 1).astype(np.float32)
+        for a in range(0, len(q), 65536):
+            D = np.sqrt(((((q[a:a + 65536, None, 0] - P[None, :, 0] + N / 2) % N - N / 2)) ** 2 + (((q[a:a + 65536, None, 1] - P[None, :, 1] + N / 2) % N - N / 2) * sy) ** 2)); s = np.sort(D, 1)[:, :2]; out.ravel()[a:a + 65536] = D.argmin(1); edge.ravel()[a:a + 65536] = s[:, 1] - s[:, 0]
+        return out, edge, r
+    for name, N, k, seed, sy, C, J, w in (('da-phien', 768, 105, 361, 1., ('#96979b', '#8b8c91', '#a0a0a2', '#83858b', '#9a968f'), '#4e4d4c', 7.), ('da-hoc', 512, 60, 362, 1.7, ('#c9a878', '#b8946a', '#d5bb8e', '#a88862', '#bfae92'), '#7a6248', 9.)):
+        i, e, r = cells(N, k, seed, 2, sy); c = np.array([A3(C[int(r.integers(len(C)))]) * (.90 + .18 * r.random()) for _ in range(k)], np.float32)[i]; t = np.clip(e / w, 0, 1)[..., None]; q = A3(J) * (1 - t) + c * t; q *= (.90 + .14 * noise(N, N, 90, seed + 5, 4) + .08 * noise(N, N, 9, seed + 6, 2))[..., None]; rgb(np.ascontiguousarray(q.astype(np.float32)), name, 82)
+ALL = (box, path, pool, marble, marbles, keyband, squares, nets, fan, mosaic, wall, roof, ceiling, trunk, bark, flags, vine, shrubs, herbs, far, sycs, trees)
 if __name__ == '__main__':
     to(sys.argv[1]); only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; [f() for f in ALL if only is None or f.__name__ in only]; print(sum(os.path.getsize(f'{pen.OUT}/{f}') for f in os.listdir(pen.OUT)) // 1024, 'KB', len(os.listdir(pen.OUT)))

@@ -17,4 +17,4 @@ def lamps(m, id):
     """[16 numbers] a lamp for the tracer: the hall's far end, open to the inner court"""
     return [[q['kind'], *q['c'], *q['u'], *q['v'], q['r'], q['two'], *[float(x) for x in COURT[id]], 0] for q in m['lamps'] if q['name'] == 'court']
 EXPO = dict(sang=.93, trua=.78)
-GLOW = dict(sang=dict(court=1.0), trua=dict(court=1.5))
+GLOW = dict(sang=dict(court=.32), trua=dict(court=.5))

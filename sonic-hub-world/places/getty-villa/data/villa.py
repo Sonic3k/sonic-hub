@@ -69,7 +69,7 @@ def coffers(g, x0, z0, x1, z1, y, nx, nz, deep=.17, rib=.16):
     for a, b, c, d in H:
         X0, Z0, X1, Z1 = x0 + a, z0 + b, x0 + c, z0 + d; e = .075; Y = y + deep; A = [(X0, Z0), (X1, Z0), (X1, Z1), (X0, Z1)]; B = [(X0 + e, Z0 + e), (X1 - e, Z0 + e), (X1 - e, Z1 - e), (X0 + e, Z1 - e)]
         for i in range(4): j = (i + 1) % 4; p, q, s, t = A[i], A[j], B[j], B[i]; L = math.hypot(q[0] - p[0], q[1] - p[1]); g.quad([p[0], y, p[1]], [q[0], y, q[1]], [s[0], y + .10, s[1]], [t[0], y + .10, t[1]], 'coffer', uv=[[0, 0], [L, 0], [L - e, .09], [e, .09]], lm=0); g.quad([t[0], y + .10, t[1]], [s[0], y + .10, s[1]], [s[0], Y, s[1]], [t[0], Y, t[1]], 'cofferin', lm=0)
-        under(g, B[0][0], B[0][1], B[2][0], B[2][1], Y, 'cofferin', lm=0); m, n, k = (X0 + X1) / 2, (Z0 + Z1) / 2, min(wx, wz) * .185
+        under(g, B[0][0], B[0][1], B[2][0], B[2][1], Y, 'cofferin', lm=5); m, n, k = (X0 + X1) / 2, (Z0 + Z1) / 2, min(wx, wz) * .185
         for u, v in (((1, 0), (0, 1)),): C = [np.array([m, Y - .055, n])] + [np.array([m + k * math.cos(q), Y - .018, n + k * math.sin(q)]) for q in np.arange(8) * math.pi / 4]; uv = [[.5, .5]] + [[.5 + .5 * math.cos(q), .5 + .5 * math.sin(q)] for q in np.arange(8) * math.pi / 4]; g.add(C, [[0, -1, 0]] * 9, uv, [[0, 1 + i, 1 + (i + 1) % 8] for i in range(8)], 'flower')
 def fringe(g, p, q, y, out, step=.49, mat='antefix', back=False):
     """the row of small upright palm leaves along a roof's edge"""
@@ -95,8 +95,8 @@ def bench(g, x, z, ry=90, L=1.5):
             for t in (-1, 1): g.tube([[s * L * .36, .42, t * .05], [s * L * .36, .30, t * .17], [s * L * .36, .16, t * .10], [s * L * .36, .04, t * .16], [s * L * .36, .0, t * .20]], .013, 'iron', n=6)
             g.box(s * L * .36 - .012, .40, -.17, s * L * .36 + .012, .42, .17, 'iron', lm=0)
 def bays(a, b, n): return [a + (b - a) * i / n for i in range(n + 1)]
-WB, WF = 4.11, SOUTH_Y                                 # the wall's painted height; the south walk's floor
-SQUARES = (0, 2, 4, 6, 8, 10, 13, 15, 17, 19, 21)      # (0712 has the first at the north end and the third; 0645 the sixteenth: where they change step is a guess)
+WB, WF = COL_H + .11, SOUTH_Y                                 # the wall's painted height; the south walk's floor
+SQUARES = tuple(range(0, 22, 2))                       # (every other bay from the north end: 0644, 0645, 0712, 0713)
 def walkfloor(g, s):
     """red terrazzo in fields, bands of small stones between white marble at every column, a square of white lines in every other field"""
     x0, x1 = XC - .45, XW; y = WALK_Y; q = lambda a, b: (min(s * a, s * b), max(s * a, s * b))
@@ -122,10 +122,10 @@ def walk(g, s):
     for k in range(NB): coffers(g, a, cz(k) + .13, b, cz(k + 1) - .13, top + .10, 3, 3, deep=.16, rib=.15); g.box(a, top - .06, cz(k) - .13, b, top + .10, cz(k) + .13, 'beam', skip='xXY', lm=5) if k else None
     g.box(a, top - .06, ZS - .13, b, top + .10, ZS + .13, 'beam', skip='xXY', lm=5)
     for k in range(NB):                                                                              # the wall: a garland's bay, then a window's
-        z0, z1 = cz(k), cz(k + 1); win = k % 2 == 1; p, q = (z1, z0) if s < 0 else (z0, z1); d = -1 if s < 0 else 1; o = [W, y0, p]; u = [0, 0, d]; hole = [(1.45, .98, 2.47, 3.02)] if win else []
+        z0, z1 = cz(k), cz(k + 1); win = k % 2 == 1; p, q = (z1, z0) if s < 0 else (z0, z1); d = -1 if s < 0 else 1; o = [W, y0, p]; u = [0, 0, d]; hole = [(1.54, .88, 2.56, 2.90)] if win else []
         u = [0, 0, d]; n = np.cross(u, [0, 1, 0]); 
         if n[0] * -s < 0: p, q, d = q, p, -d; o = [W, y0, p]; u = [0, 0, d]
-        P = []; xs = [0, 1.45, 2.47, B] if win else [0, B]; ys = [0, .98, 3.02, WB] if win else [0, WB]; L = np.array([[a_, b_] for b_ in ys for a_ in xs]); T = []; nx = len(xs)
+        P = []; xs = [0, B / 2 - .51, B / 2 + .51, B] if win else [0, B]; ys = [0, .88, 2.90, WB] if win else [0, WB]; L = np.array([[a_, b_] for b_ in ys for a_ in xs]); T = []; nx = len(xs)
         for j in range(len(ys) - 1):
             for i in range(nx - 1):
                 if win and i == 1 and j == 1: continue
@@ -133,24 +133,24 @@ def walk(g, s):
         g.add(np.array(o) + L[:, :1] * np.array(u) + L[:, 1:] * np.array([0, 1., 0]), [[-s, 0, 0]] * len(L), L / [B, 4.0], T, 'walls' if win else 'wallg', L, 12)
         for e in (0,): g.add(np.array([[W - s * .012, y0, p - d * .13], [W - s * .012, y0, p + d * .13], [W - s * .012, y0 + 3.62, p + d * .13], [W - s * .012, y0 + 3.62, p - d * .13]]), [[-s, 0, 0]] * 4, [[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 1, 2], [0, 2, 3]], 'wallcol', [[0, 0], [.26, 0], [.26, 3.62], [0, 3.62]], 10)
         if win:
-            zc = p + d * 1.96; f = .11; I = W + s * .16                                             # a yellow frame with a gable, a lattice of marble, day behind it
-            for a_, b_, y_, z_ in ((-.51 - f, -.51, .98 - f, 3.02 + f), (.51, .51 + f, .98 - f, 3.02 + f)): g.box(W - s * .05, y0 + y_, zc + a_, W, y0 + z_, zc + b_, 'yellowf', skip='X' if s > 0 else 'x', lm=8)
-            for a_, b_ in ((.98 - f, .98), (3.02, 3.02 + f)): g.box(W - s * .05, y0 + a_, zc - .51, W, y0 + b_, zc + .51, 'yellowf', skip='X' if s > 0 else 'x', lm=8)
-            G = np.array([[W - s * .055, y0 + 3.14, zc - s * .74], [W - s * .055, y0 + 3.14, zc + s * .74], [W - s * .055, y0 + 3.48, zc]]); G = G[[1, 0, 2]] if np.cross(G[1] - G[0], G[2] - G[0])[0] * -s < 0 else G; g.add(G, [[-s, 0, 0]] * 3, [[0, 0], [1.5, 0], [.75, .34]], [[0, 1, 2]], 'yellowf'); G_ = G * [1, .62, .66] + [-s * .004, (y0 + 3.14 + .055) * 1 - (y0 + 3.14) * .62, zc * .34]; g.add(G_, [[-s, 0, 0]] * 3, [[0, 0], [1.5, 0], [.75, .34]], [[0, 1, 2]], 'gable'); g.box(W - s * .09, y0 + 3.10, zc - .76, W, y0 + 3.15, zc + .76, 'yellowd', skip='X' if s > 0 else 'x', lm=0)
-            O_ = W + s * .335; [g.quad([W, y0 + .98, zc + a_], [O_, y0 + .98, zc + a_], [O_, y0 + 3.02, zc + a_], [W, y0 + 3.02, zc + a_], 'cream', lm=0, two=True) for a_ in (-.51, .51)]; [g.quad([W, y0 + h_, zc - .51], [O_, y0 + h_, zc - .51], [O_, y0 + h_, zc + .51], [W, y0 + h_, zc + .51], 'cream', lm=0, two=True) for h_ in (.98, 3.02)]
-            Q = [[I - s * .04, y0 + .98, zc - s * .51 * -1], [I - s * .04, y0 + .98, zc + s * .51 * -1], [I - s * .04, y0 + 3.02, zc + s * .51 * -1], [I - s * .04, y0 + 3.02, zc - s * .51 * -1]]; LAT = ('latticeb', 'lattice', 'latticec')[(k // 2) % 3]; g.quad(Q[1], Q[0], Q[3], Q[2], LAT, uv=[[1, 0], [0, 0], [0, 1], [1, 1]], lm=0); g.quad(*[[q_[0] + s * .09, q_[1], q_[2]] for q_ in Q], LAT, uv=[[0, 0], [1, 0], [1, 1], [0, 1]], lm=0); g.box(I - .02, y0 + .90, zc - .56, I + .02, y0 + .98, zc + .56, 'white', lm=0)
+            zc = p + d * B / 2; f = .11; I = W + s * .075                                             # a yellow frame with a gable, a lattice of marble, day behind it
+            for a_, b_, y_, z_ in ((-.51 - f, -.51, .88 - f, 2.90 + f), (.51, .51 + f, .88 - f, 2.90 + f)): g.box(W - s * .05, y0 + y_, zc + a_, W, y0 + z_, zc + b_, 'yellowf', skip='X' if s > 0 else 'x', lm=8)
+            for a_, b_ in ((.88 - f, .88), (2.90, 2.90 + f)): g.box(W - s * .05, y0 + a_, zc - .51, W, y0 + b_, zc + .51, 'yellowf', skip='X' if s > 0 else 'x', lm=8)
+            G = np.array([[W - s * .055, y0 + 3.02, zc - s * .74], [W - s * .055, y0 + 3.02, zc + s * .74], [W - s * .055, y0 + 3.40, zc]]); G = G[[1, 0, 2]] if np.cross(G[1] - G[0], G[2] - G[0])[0] * -s < 0 else G; g.add(G, [[-s, 0, 0]] * 3, [[0, 0], [1.5, 0], [.75, .34]], [[0, 1, 2]], 'yellowf', [[0, 0], [1.5, 0], [.75, .34]], 10); G_ = G * [1, .62, .66] + [-s * .004, (y0 + 3.02 + .055) * 1 - (y0 + 3.02) * .62, zc * .34]; g.add(G_, [[-s, 0, 0]] * 3, [[0, 0], [1.5, 0], [.75, .34]], [[0, 1, 2]], 'gable', [[0, 0], [.9, 0], [.45, .22]], 10); g.box(W - s * .09, y0 + 2.98, zc - .76, W, y0 + 3.03, zc + .76, 'yellowd', skip='X' if s > 0 else 'x', lm=0)
+            O_ = W + s * .335; [g.quad([W, y0 + .88, zc + a_], [O_, y0 + .88, zc + a_], [O_, y0 + 2.90, zc + a_], [W, y0 + 2.90, zc + a_], 'cream', lm=0, two=True) for a_ in (-.51, .51)]; [g.quad([W, y0 + h_, zc - .51], [O_, y0 + h_, zc - .51], [O_, y0 + h_, zc + .51], [W, y0 + h_, zc + .51], 'cream', lm=0, two=True) for h_ in (.88, 2.90)]
+            Q = [[I - s * .04, y0 + .88, zc - s * .51 * -1], [I - s * .04, y0 + .88, zc + s * .51 * -1], [I - s * .04, y0 + 2.90, zc + s * .51 * -1], [I - s * .04, y0 + 2.90, zc - s * .51 * -1]]; LAT = ('latticeb', 'lattice', 'latticec')[(k // 2) % 3]; g.quad(Q[1], Q[0], Q[3], Q[2], LAT, uv=[[1, 0], [0, 0], [0, 1], [1, 1]], lm=0); g.quad(*[[q_[0] + s * .09, q_[1], q_[2]] for q_ in Q], LAT, uv=[[0, 0], [1, 0], [1, 1], [0, 1]], lm=0); g.box(I - .02, y0 + .80, zc - .56, I + .02, y0 + .88, zc + .56, 'white', lm=0)
     g.box(W - s * .02, y0, ZN, W, y0 + .13, ZS + 5, 'marble', skip='zZX' if s > 0 else 'zZx', lm=6); g.solid([min(W, W + s * .4), 0, ZN], [max(W, W + s * .4), 5, ZS + 5.5])
     # the roof leans from the wall down to the garden; its outside is only a wall with a cornice
     ye, yr = top + ENT, top + ENT + 1.62; xe, xr = s * (XC - .52), s * (XW + .35); a, b, c, d = [xe, ye, ZS + 5.6], [xe, ye, ZN + .3], [xr, yr, ZN + .3], [xr, yr, ZS + 5.6]; Q = (a, b, c, d) if s < 0 else (b, a, d, c); Q = Q if np.cross(np.subtract(Q[1], Q[0]), np.subtract(Q[3], Q[0]))[1] > 0 else (Q[1], Q[0], Q[3], Q[2]); slope(g, *Q); fringe(g, (xe - s * .02, ZN + .4), (xe - s * .02, ZS - .1), ye - .02, (-s, 0)); g.box(xe - .012, ye - .03, ZN + .3, xe + .012, ye + .065, ZS - .1, 'antefix', skip='zZ', lm=0); g.box(xr - .10, yr - .02, ZN + .3, xr + .10, yr + .09, ZS + 5.6, 'ridge', lm=3)
     zz = (ZN + .3, ZS + 5.3); O = s * (XW + .33); p0, p1 = (O, zz[0]), (O, zz[1]); a, b = ([O, -1.9, zz[1]], [O, -1.9, zz[0]]) if s > 0 else ([O, -1.9, zz[0]], [O, -1.9, zz[1]]); H = yr + 1.9 - .02; w_ = np.cross(np.subtract(b, a), [0, 1, 0]); a, b = (a, b) if w_[0] * s > 0 else (b, a)
     hol = []
-    for k in range(1, NB, 2): zc = cz(k) + B / 2; t = abs(zc - a[2]); hol.append((t - .51, 1.9 + y0 + .98, t + .51, 1.9 + y0 + 3.02))
+    for k in range(1, NB, 2): zc = cz(k) + B / 2; t = abs(zc - a[2]); hol.append((t - .51, 1.9 + y0 + .88, t + .51, 1.9 + y0 + 2.90))
     g.panel(a, U_(np.subtract(b, a)), [0, 1, 0], abs(zz[1] - zz[0]), H, 'cream', hol, lm=3)
-    for k in (2, 7, 13, 18): lantern(g, s * (XC + 2.3), top + .02, cz(k))
-    for k in (3, 8, 12, 17, 21): bench(g, s * (XC + .55), cz(k) + B / 2, 90)
-    x0 = XC - .45; [g.box(min(s * (x0 - .30 * (i + 1)), s * x0), 0, c - .86, max(s * (x0 - .30 * (i + 1)), s * x0), WALK_Y * (2 - i) / 3, c + .86, 'marble', lm=6) for c in CROSS for i in range(2)]      # two steps where a cross path meets the walk, a rail beside them
-    for c in CROSS:
-        for e in (-.95, .95): g.tube([[s * (x0 - 1.0), .0, c + e], [s * (x0 - 1.0), .86, c + e], [s * (x0 - .1), 1.30, c + e], [s * (x0 + .15), 1.30, c + e], [s * (x0 + .15), .45, c + e]], .018, 'iron', n=6); g.solid([min(s * (x0 - 1.0), s * x0), 0, c + e - .04], [max(s * (x0 - 1.0), s * x0), 1.2, c + e + .04])
+    for k in (4, 8, 12, 16, 20): lantern(g, s * (XC + .60), top + .02, cz(k) + B / 2)          # (by the columns, every fourth bay: 0580, 0594, 0644, 0712, 0713)
+    for k in ((5, 15) if s < 0 else (7, 15)): bench(g, s * (XC + .55), cz(k) + B / 2, 90)          # (0580, 0594, 0644, 0645, 0646, 0712, 0713; the east walk's second one by its other)
+    x0 = XC - .45; [g.box(min(s * (x0 - .30 * (i + 1)), s * x0), 0, c - .86, max(s * (x0 - .30 * (i + 1)), s * x0), WALK_Y / 2, c + .86, 'marble', lm=6) for c in CROSS for i in range(1)]      # two steps where a cross path meets the walk, a rail beside them
+    for c in CROSS[:1]:                                                                              # (only the northern one has them: 0580, 0712, 0713; none by 0645's)
+        for e in (-.95, .95): g.tube([[s * (x0 - 1.0), .0, c + e], [s * (x0 - 1.0), .86, c + e], [s * (x0 - .1), 1.12, c + e], [s * (x0 + .15), 1.12, c + e], [s * (x0 + .15), WALK_Y, c + e]], .018, 'iron', n=6); g.solid([min(s * (x0 - 1.0), s * x0), 0, c + e - .04], [max(s * (x0 - 1.0), s * x0), 1.2, c + e + .04])
 def arch(g, o, u, W, H, a, b, spring, mat, thick, lm=8):
     """a wall W by H with an arched opening from a to b (its round part begins at spring), seen from both sides"""
     o, u = np.array(o, float), np.array(u, float); v = np.array([0, 1., 0]); n = np.cross(u, v); r = (b - a) / 2; m = (a + b) / 2; t = np.linspace(math.pi, 0, 17); A = [(m + r * math.cos(k), spring + r * math.sin(k)) for k in t]; import mapbox_earcut as E
@@ -160,15 +160,15 @@ def arch(g, o, u, W, H, a, b, spring, mat, thick, lm=8):
     for (x0, y0), (x1, y1) in zip(C, C[1:]): p, q = o + u * x0 + v * y0, o + u * x1 + v * y1; Q = [p, q, q - n * thick, p - n * thick]; mid = o + u * m + v * spring * .6; Q = Q if np.cross(Q[1] - Q[0], Q[3] - Q[0]) @ (mid - p) > 0 else Q[::-1]; g.quad(*Q, mat, lm=6)
 def house(g):
     """the house's front: a porch of eight columns over a stair, a terrace on it, the upper floor with its gable, a wing at each side"""
-    Z = ZN; F = Z + .38; Y = PORCH_Y; Yt = 5.63; ZB = Z - 4.0; XE = 14.45; xs = (1.83, 4.92, 8.0, 11.09)
-    for s in (-1, 1): a, b = sorted((s * 1.52, s * XE)); g.box(a, 0, Z - .6, b, .30, Z + .72, 'white', lm=8); g.box(a, .30, Z - .6, b, Y - .07, F - .12, 'base', skip='yY', lm=6); g.box(a, Y - .07, Z - .6, b, Y, F - .05, 'marble', lm=8); g.solid([a, 0, Z - .6], [b, Y - .3, Z + .72])
+    Z = ZN; F = Z + .38; Y = PORCH_Y; Yt = 5.68; ZB = Z - 4.0; XE = 14.45; xs = (1.83, 4.92, 8.0, 11.09)
+    for s in (-1, 1): a, b = sorted((s * 1.52, s * XE)); g.box(a, 0, Z - .6, b, .72, Z + .72, 'white', lm=8); g.box(a, .72, Z - .6, b, Y - .07, Z + .02, 'base', skip='yY', lm=6); g.box(a, Y - .07, Z - .6, b, Y, Z + .08, 'marble', lm=8); g.solid([a, 0, Z - .6], [b, Y - .3, Z + .72])
     flat(g, -XE, ZB, XE, Z - .60, Y, 'redfloor', lm=6); 
     for i in range(9): x = -XE + 2 * XE * i / 8; [(flat(g, max(-XE, x + a), ZB + .3, min(XE, x + b), Z - .7, Y + .002, m, 6) if m == 'marble' or abs(x) > XE - .1 else band(g, x + a, ZB + .3, x + b, Z - .7, Y + .002, 6)) for a, b, m in ((-.33, -.175, 'marble'), (-.175, .175, 'key'), (.175, .33, 'marble')) if max(-XE, x + a) < min(XE, x + b) - .01]
     for s in (-1, 1):
-        for x in xs: corinth(g, s * x, Z, .30, Yt, .72, red=1.58)
+        for x in xs: corinth(g, s * x, Z, .72, Yt, .72, red=1.38)
         P = [s * (1.83 + .45)] + [s * x for x in xs[1:]] + [s * 14.0]
         for p, q in zip(P, P[1:]): a, b = sorted((p + s * .42, q - s * .42)); rail(g, (a, Z - .02), (b, Z - .02), Y, 1.0)
-        x = s * 14.2; g.box(x - .36, .30, Z - .36, x + .36, Yt - .78, Z + .36, 'white', lm=8, solid=True); g.box(x - .42, .30, Z - .42, x + .42, .62, Z + .42, 'white', lm=0); g.box(x - .40, Yt - .78, Z - .40, x + .40, Yt - .70, Z + .40, 'white', lm=0); g.box(x - .37, Yt - .70, Z - .37, x + .37, Yt - .10, Z + .37, 'white', lm=4); g.box(x - .48, Yt - .10, Z - .48, x + .48, Yt, Z + .48, 'white', lm=0)
+        x = s * 14.2; g.box(x - .36, .72, Z - .36, x + .36, Yt - .78, Z + .36, 'white', lm=8, solid=True); g.box(x - .42, .72, Z - .42, x + .42, .92, Z + .42, 'white', lm=0); g.box(x - .40, Yt - .78, Z - .40, x + .40, Yt - .70, Z + .40, 'white', lm=0); g.box(x - .37, Yt - .70, Z - .37, x + .37, Yt - .10, Z + .37, 'white', lm=4); g.box(x - .48, Yt - .10, Z - .48, x + .48, Yt, Z + .48, 'white', lm=0)
         for i in range(3):
             with g.at(x + (i - 1) * .24, 0, Z + .34): acanthus(g, -math.pi / 2, .02, .10, Yt - .69, Yt - .30, .26, 'column')
     # the stair, a white wall at each side
@@ -188,7 +188,7 @@ def house(g):
     for x in xx[1:-1]: g.box(x - .14, Yt - .10, ZB, x + .14, Yt + .06, Z - .38, 'beam', skip='zZY', lm=5)
     for x in (-9.5, -3.4, 0, 3.4, 9.5): lantern(g, x, Yt, Z - 2.0, .85)
     # the porch's back wall: painted bays, a tall door with the inner court's day behind it, dark windows and doors in yellow frames
-    H = Yt + .06 - Y; op = [(-1.15, 0, 1.15, 3.25)]; wi = [(2.45, 1.40, 3.32, 2.85), (5.95, 0, 7.0, 2.85), (8.6, .0, 9.7, 2.85), (11.4, 1.40, 12.5, 2.85)]; wi = wi + [(-c, b, -a, d) for a, b, c, d in wi]; hol = [(a + XE, b, c + XE, d) for a, b, c, d in op + wi]; xs_ = sorted({0, 2 * XE, *[h[0] for h in hol], *[h[2] for h in hol], *[XE + s * q for s in (-1, 1) for q in (1.83, 4.92, 8.0, 11.09)]}); ys_ = sorted({0, H, *[h[1] for h in hol], *[h[3] for h in hol]})
+    H = Yt + .06 - Y; op = [(-1.15, 0, 1.15, 3.25)]; wi = [(2.45, 1.24, 3.32, 2.76), (6.05, 1.24, 6.98, 2.76), (8.80, 1.24, 9.72, 2.76), (11.60, 1.24, 12.48, 2.76)]; wi = wi + [(-c, b, -a, d) for a, b, c, d in wi]; hol = [(a + XE, b, c + XE, d) for a, b, c, d in op + wi]; xs_ = sorted({0, 2 * XE, *[h[0] for h in hol], *[h[2] for h in hol], *[XE + s * q for s in (-1, 1) for q in (1.83, 4.92, 8.0, 11.09)]}); ys_ = sorted({0, H, *[h[1] for h in hol], *[h[3] for h in hol]})
     for i in range(len(xs_) - 1):
         a, b = xs_[i], xs_[i + 1]; m = (a + b) / 2 - XE; bay = int(abs(m) > 1.83) + int(abs(m) > 4.92) + int(abs(m) > 8.0) + int(abs(m) > 11.09); mat = 'wallp'
         for c, d in zip(ys_, ys_[1:]):
@@ -197,7 +197,7 @@ def house(g):
             g.quad([a - XE, Y + c, ZB], [b - XE, Y + c, ZB], [b - XE, Y + d, ZB], [a - XE, Y + d, ZB], mat, uv=[[a / 3.92, c / H], [b / 3.92, c / H], [b / 3.92, d / H], [a / 3.92, d / H]], lm=9)
     for a, b, c, d in wi:
         f = .13; [g.box(p, Y + q, ZB, r_, Y + s_, ZB + .07, 'yellowf', skip='z', lm=6) for p, q, r_, s_ in ((a - f, b, a, d + f), (c, b, c + f, d + f), (a, d, c, d + f))]; g.quad([a, Y + b, ZB - .14], [c, Y + b, ZB - .14], [c, Y + d, ZB - .14], [a, Y + d, ZB - .14], 'glassd', lm=0); [g.box(a + (c - a) * i / 4 - .012, Y + b, ZB - .13, a + (c - a) * i / 4 + .012, Y + d, ZB - .10, 'iron', lm=0) for i in range(1, 4)]; [g.box(a, Y + b + (d - b) * i / 6 - .012, ZB - .13, c, Y + b + (d - b) * i / 6 + .012, ZB - .10, 'iron', lm=0) for i in range(1, 6)]
-        m = (a + c) / 2; G = [[m - .5 * (c - a) - .24, Y + d + f, ZB + .06], [m + .5 * (c - a) + .24, Y + d + f, ZB + .06], [m, Y + d + f + .36, ZB + .06]]; g.add(G, [[0, 0, 1]] * 3, [[0, 0], [1, 0], [.5, .3]], [[0, 1, 2]], 'yellowf')
+        m = (a + c) / 2; G = [[m - .5 * (c - a) - .24, Y + d + f, ZB + .06], [m + .5 * (c - a) + .24, Y + d + f, ZB + .06], [m, Y + d + f + .36, ZB + .06]]; g.add(G, [[0, 0, 1]] * 3, [[0, 0], [1, 0], [.5, .3]], [[0, 1, 2]], 'yellowf', [[0, 0], [1.3, 0], [.65, .36]], 10); g.add([[m + (q[0] - m) * .62, q[1] + (.055 if k < 2 else -.075), q[2] + .006] for k, q in enumerate(G)], [[0, 0, 1]] * 3, [[0, 0], [1, 0], [.5, .3]], [[0, 1, 2]], 'gable', [[0, 0], [.8, 0], [.4, .23]], 10)
         for p, w in ((a, 1), (c, -1)): g.quad([p, Y + b, ZB], [p, Y + b, ZB - .14], [p, Y + d, ZB - .14], [p, Y + d, ZB], 'yellowd', lm=0, two=True)
     for x in (-11.09, -8.0, -4.92, 4.92, 8.0, 11.09): g.quad([x - .17, Y, ZB + .016], [x + .17, Y, ZB + .016], [x + .17, Y + 3.92, ZB + .016], [x - .17, Y + 3.92, ZB + .016], 'wallcol', uv=[[0, 0], [1, 0], [1, 1], [0, 1]], lm=9)     # painted columns behind the real ones (0581)
     D = 9.0; ZD = ZB - D                                                                             # the hall behind the door, open at its far end
@@ -268,7 +268,7 @@ def stonecol(g, x, z, y, top):
         s = rt * 1.42; g.box(-s, t + cap * .88, -s, s, h, s, 'stonecol', lm=0); g.solid([-.33, 0, -.33], [.33, 2, .33])
 def south(g):
     """the walk at the garden's foot, level with its paths: white columns on a marble bench towards the garden, stone ones outside, an open terrace with a railing over the drive (0617-0619, 0632-0641)"""
-    y = SOUTH_Y; X = XC - .45; hb = WALK_Y - .003; Z0, Z1 = ZS + .33, ZS + SD; Zr = Z1 + SR; Z2 = Zr + .10; top = WALK_Y + COL_H; N = SN; w = SB; K = [w / 2 + w * i for i in range(5)]; b = .315
+    y = SOUTH_Y; X = XC - .45; hb = .447; Z0, Z1 = ZS + .33, ZS + SD; Zr = Z1 + SR; Z2 = Zr + .10; top = WALK_Y + COL_H; N = SN; w = SB; K = [w / 2 + w * i for i in range(5)]; b = .315
     for s in (-1, 1):
         # the bench: its white slab, a slab of rose marble under each column, three grey ones between two; the key along its top
         lo = lambda p, q: (min(s * p, s * q), max(s * p, s * q)); a, c = lo(GAP, X); g.box(a, hb - .047, ZS - .34, c, hb, Z0 + .015, 'marble', skip='y', lm=9); g.box(a + .012 * (s > 0), y, ZS - .32, c - .012 * (s < 0), hb - .047, Z0 - .02, 'marbleg', skip='yYz', lm=6); g.solid([a, y, ZS - .34], [c, .47, Z0])
@@ -320,7 +320,7 @@ def south(g):
         g.solid([min(s * 19.2, s * 19.6), y, ZS], [max(s * 19.2, s * 19.6), 4, Z2]); g.box(min(s * 19.25, s * 19.6), y - .6, Zw, max(s * 19.25, s * 19.6), y + 1.05, Z2, 'cream', lm=4)
 def endwall(g, a, b, z, low, top):
     """what closes a long walk at its south end: painted as the wall beside it, a window with a lattice in its middle, its foot plain where the sunk walk runs under it"""
-    c = (a + b) / 2; W = b - a; y0 = WALK_Y; hw, s0, s1, f, H, t = .625, .98, 2.85, .11, top + .1 - y0, .34
+    c = (a + b) / 2; W = b - a; y0 = WALK_Y; hw, s0, s1, f, H, t = .625, .88, 2.75, .11, top + .1 - y0, .34
     def face(mat, w, h0, h1, uv, lm):                                                               # a wall's face about the window, in the frame of who looks at it
         xs, ys = [-w / 2, -hw, hw, w / 2], [h0, s0, s1, h1]; L = np.array([[p, q] for q in ys for p in xs]); T = []
         for j in range(3):

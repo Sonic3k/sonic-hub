@@ -4,8 +4,16 @@ from plan import *
 from villa import flat
 import plants as V
 HERE = os.path.dirname(os.path.abspath(__file__)); L = json.load(open(os.path.join(HERE, 'land.json'))); CELL = dict(leaf=(0, 0, 1 / 3, 1), pine=(1 / 3, 0, 2 / 3, 1), syc=(2 / 3, 0, 1, 1))
-def high(x, z):
+SOUTH = json.load(open(os.path.join(HERE, 'south.json')))         # the drive below the south terrace, finer (its note says off what)
+def low(x, z):
+    """the same, on the finer ground below the south terrace; None outside it"""
+    (a, p, n), (b, q, m) = SOUTH['x'], SOUTH['z']; i, j = (x * 100 - a) / p, (z * 100 - b) / q
+    if not (-.02 <= i <= n - .98 and -.02 <= j <= m - .98): return None
+    Y = SOUTH['y']; i, j = min(n - 1.0001, max(0, i)), min(m - 1.0001, max(0, j)); k, l = int(i), int(j); u, v = i - k, j - l; return (Y[l][k] * (1 - u) * (1 - v) + Y[l][k + 1] * u * (1 - v) + Y[l + 1][k] * (1 - u) * v + Y[l + 1][k + 1] * u * v) / 100
+def high(x, z, near=True):
     """the ground's height at a point (metres over the garden's paths)"""
+    y = low(x, z) if near else None
+    if y is not None: return y
     X, Z, A = L['xs'], L['zs'], L['near']
     if X[0] <= x < X[-1] and Z[0] <= z < Z[-1]: i, j = int((x - X[0]) // 5), int((z - Z[0]) // 5); u, v = (x - X[i]) / 5, (z - Z[j]) / 5; return A[j][i] * (1 - u) * (1 - v) + A[j][i + 1] * u * (1 - v) + A[j + 1][i] * (1 - u) * v + A[j + 1][i + 1] * u * v
     r = math.hypot(x, z); a = (math.degrees(math.atan2(x, -z)) % 360) / 360 * 96; R = L['rs']; j = max(0, min(len(R) - 2, sum(q <= r for q in R) - 1)); t = min(1, max(0, (r - R[j]) / (R[j + 1] - R[j]))); k = int(a) % 96; f = a - int(a); row = lambda m: L['far'][m][k] * (1 - f) + L['far'][m][(k + 1) % 96] * f; return row(j) * (1 - t) + row(j + 1) * t
@@ -16,11 +24,28 @@ def land(g):
     for j in range(len(Z) - 1):
         for i in range(n - 1):
             x, z = X[i] + 2.5, Z[j] + 2.5
-            if (-20 < x < 20 and -105 < z < 52) or (-45 < x < 24 and -100 < z < -46): continue
+            if (-20 < x < 20 and -105 < z < 52) or (-45 < x < 24 and -100 < z < -46) or (-45 < x < 45 and 50 < z < 130): continue
             m = 'sett' if (21 < x < 37 and -18 < z < 52) or (-20 < x < 32 and 52 < z < 66) or (-14 < x < -4 and 66 < z < 140) else 'slope'; k = j * n + i; T[m] += [[k, k + n, k + n + 1], [k, k + n + 1, k + 1]]
     for m, t in T.items(): g.add(P.reshape(-1, 3), N.reshape(-1, 3), P.reshape(-1, 3)[:, [0, 2]], t, m, lm=0)
+    south(g)
     R, F = np.array(L['rs'], float), np.array(L['far'], float); a = np.arange(97) * 2 * math.pi / 96; F = np.concatenate([F, F[:, :1]], 1); F[0] = np.minimum(F[0], [high(R[0] * math.sin(q), -R[0] * math.cos(q)) - 1.5 for q in a]); Q = np.stack([R[:, None] * np.sin(a), F, -R[:, None] * np.cos(a)], 2); g.net(Q[:, ::-1] if np.cross(Q[0, 1] - Q[0, 0], Q[1, 0] - Q[0, 0])[1] < 0 else Q, 'hill', lm=0, uv=(Q[:, ::-1] if np.cross(Q[0, 1] - Q[0, 0], Q[1, 0] - Q[0, 0])[1] < 0 else Q)[..., [0, 2]])
     q = [math.radians(d) for d in range(0, 361, 12)]; S = np.array([[[500 * math.sin(t), -52.0, -500 * math.cos(t)] for t in q], [[9000 * math.sin(t), -52.0, -9000 * math.cos(t)] for t in q]]); g.net(S[:, ::-1] if np.cross(S[0, 1] - S[0, 0], S[1, 0] - S[0, 0])[1] < 0 else S, 'sea', lm=0)
+def south(g):
+    """the drive below the south terrace, seen over its railing (0631): the bank, the paving and its islands laid on the ground, their kerbs, the wall under the bank"""
+    (a, p, n), (b, q, m) = SOUTH['x'], SOUTH['z']; X, Z, Y = (a + p * np.arange(n)) / 100, (b + q * np.arange(m)) / 100, np.array(SOUTH['y']) / 100.; P = np.stack([np.tile(X, (m, 1)), Y, np.tile(Z[:, None], (1, n))], 2); N = np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1)); N /= np.linalg.norm(N, axis=2)[..., None]; T = {'slope': [], 'bank': []}
+    for j in range(m - 1):
+        for i in range(n - 1): x, z = X[i] + p / 200, Z[j] + q / 200; k = j * n + i; T['bank' if 9 < x < 38 and z > 72 or x < -20 else 'slope'] += [[k, k + n, k + n + 1], [k, k + n + 1, k + 1]]
+    for s, t in T.items(): g.add(P.reshape(-1, 3), N.reshape(-1, 3), P.reshape(-1, 3)[:, [0, 2]], t, s, lm=0)
+    for s, dy in (('sett', .05), ('turf', .10), ('sandy', .09)):
+        V, t = np.array(SOUTH['parts'][s]['v']) / 100., np.array(SOUTH['parts'][s]['t']); W = np.array([[x, low(x, z) + dy, z] for x, z in V]); f = np.cross(W[t[:, 1]] - W[t[:, 0]], W[t[:, 2]] - W[t[:, 0]])[:, 1] < 0; t[f] = t[f][:, ::-1]; e = .5; M = np.array([[(low(x - e, z) or 0) - (low(x + e, z) or 0), 2 * e, (low(x, z - e) or 0) - (low(x, z + e) or 0)] for x, z in V]); g.add(W, M / np.linalg.norm(M, axis=1)[:, None], V, t, s, lm=0)
+    for K in SOUTH['kerbs']:
+        K = np.array(K) / 100.; D = np.gradient(K, axis=0); D /= np.linalg.norm(D, axis=1)[:, None]; o = np.stack([-D[:, 1], D[:, 0]], 1) * .09; y = np.array([low(x, z) for x, z in K]); R = [np.column_stack([K[:, 0] + u * o[:, 0], y + h, K[:, 1] + u * o[:, 1]]) for u, h in ((1, .02), (1, .19), (-1, .19), (-1, .02))]; [g.quad(R[c][i], R[c][i + 1], R[c + 1][i + 1], R[c + 1][i], 'kerb', lm=0, two=True) for c in range(3) for i in range(len(K) - 1)]
+    W = np.array(SOUTH['wall']) / 100.
+    for (x0, z0, h0), (x1, z1, h1) in zip(W, W[1:]):
+        L = math.hypot(x1 - x0, z1 - z0); n_ = max(1, int(L / 2.5)); f = np.linspace(0, 1, n_ + 1)
+        for u, v in zip(f, f[1:]):
+            A, B = [(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, h0 + (h1 - h0) * t) for t in (u, v)]; ya, yb = low(A[0] - .4, A[1]) - .2, low(B[0] - .4, B[1]) - .2
+            g.quad([A[0], ya, A[1]], [B[0], yb, B[1]], [B[0], B[2], B[1]], [A[0], A[2], A[1]], 'rubble', uv=[[L * u, 0], [L * v, 0], [L * v, B[2] - yb], [L * u, A[2] - ya]], lm=0, two=True); g.quad([A[0], A[2], A[1]], [B[0], B[2], B[1]], [B[0] + .5, B[2], B[1]], [A[0] + .5, A[2], A[1]], 'rubble', lm=0, two=True)
 STAND = ('pine', 'euca', 'leaf', 'stone', 'syc', 'sparse', 'cypress', 'palm')
 def stand(g, r, x, z, top, R, kind):
     """a tree looked at from afar: its whole picture (tex.py trees) on two sheets that cross in its trunk"""
@@ -36,7 +61,7 @@ TREES = [  # x, z, its top over the garden's paths, how wide, what kind (heights
  (-14, 76, 8, 7, 'syc'), (1.5, 78, 9, 7, 'syc'), (-11, 88, 10, 7, 'syc'), (5, 90, 12.5, 7.5, 'syc'), (11, 79, 12, 7.5, 'syc'), (18, 82, 11, 7, 'syc'), (25, 86, 14, 7, 'leaf'), (-1, 98, 12, 7, 'syc'), (-5.8, 80, 25, 13.8, 'sparse'), (34, 74, 15, 6, 'leaf'), (30, 100, 16, 7, 'leaf'), (18, 108, 15, 7, 'leaf'), (40, 88, 20, 6, 'pine'), (2, 118, 14, 7, 'pine'), (-24, 66, 3.5, 5, 'leaf'), (-36, 80, 8, 7, 'leaf'), (-40, 98, 9, 7, 'leaf'), (-32, 110, 7, 6, 'leaf'), (-52, 88, 13, 7, 'pine'), (-20, 122, 8, 6, 'leaf'), (50, 104, 19, 7, 'pine'), (-60, 70, 15, 6, 'pine'), (28, 122, 16, 8, 'pine')]
 def trees(g, r):
     """each where the laser survey of 2016 has its crown, as high and as wide (round.json, 31/12/2026: until then their places were the aerial picture's, their heights by three of his pictures); TREES says which kind stands there"""
-    for x, z, t, R, k in json.load(open(os.path.join(HERE, 'round.json')))['trees']: stand(g, r, x, z, t, None if k in ('palm', 'cypress') else R, k)
+    for x, z, t, R, k in json.load(open(os.path.join(HERE, 'round.json')))['trees']: x, z = min(((a, b) for a, b in ((23.3, 83.), (8.2, 74.3), (7.2, 84.)) if k == 'syc' and math.hypot(a - x, b - z) < 4.1), key=lambda q: math.hypot(q[0] - x, q[1] - z), default=(x, z)); stand(g, r, x, z, t, None if k in ('palm', 'cypress') else R, k)
     for i in range(110):                                                                            # brush and young trees on the slopes, near enough to be seen from the south terrace and over the roofs
         a = r.random() * 6.283; q = 62 + 80 * r.random(); x, z = q * math.sin(a), 20 - q * math.cos(a)
         if (-45 < x < 40 and -100 < z < 66): continue
