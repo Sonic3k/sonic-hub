@@ -12,7 +12,7 @@ def cr(P, m=6):
     """a smooth line through points (Catmull and Rom)"""
     P = np.asarray(P, float); Q = np.concatenate([[2 * P[0] - P[1]], P, [2 * P[-1] - P[-2]]]); t = np.linspace(0, 1, m, endpoint=False)[:, None]; o = [.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3) for a, b, c, d in zip(Q[:-3], Q[1:-2], Q[2:-1], Q[3:])]; return np.concatenate(o + [P[-1:]])
 # ── the front doors: four leaves that fold in pairs, a row of lights over them ──
-def leaf_(k, w, h, mat='doorw', t=.042, scroll='doorscroll', g=None, lever=0, brass=True):
+def leaf_(k, w, h, mat='doorw', t=.042, scroll='doorscroll', g=None, lever=0, brass=True, pane=True):
     """a leaf, hinge at x 0 in the plane z 0: a fielded panel below, above it clear glass under a bow, the white iron behind the glass (at -z: the side of the yard)"""
     s = .078; g0, g1 = g or (.93, h - .10); z = t / 2; b = lambda *q, **o: k.box(*q, mat, r=.004, **o)
     b(0, 0, -z, s, h, z, grain='y'); b(w - s, 0, -z, w, h, z, grain='y'); b(s, 0, -z, w - s, .16, z, grain='x'); b(s, g0 - .13, -z, w - s, g0, z, grain='x'); b(s, g1, -z, w - s, h, z, grain='x')
@@ -25,7 +25,7 @@ def leaf_(k, w, h, mat='doorw', t=.042, scroll='doorscroll', g=None, lever=0, br
     for (x0, y0), (x1, y1) in zip(P[:-1], P[1:]): k.add([[x0, y0, z - .003], [x1, y1, z - .003], [x1, y1, -z + .003], [x0, y0, -z + .003]], [[0, -1, 0]] * 4, [[x0, 0], [x1, 0], [x1, t], [x0, t]], [[0, 1, 2], [0, 2, 3]], mat, lm=0)
     for x in (s, w - s): k.box(x - .006, g0, z - .004, x + .006, g1 - rise, z + .004, mat, lm=0)
     k.box(s, g0 - .002, z - .004, w - s, g0 + .010, z + .004, mat, lm=0)
-    k.quad((s, g0, 0), (w - s, g0, 0), (w - s, g1, 0), (s, g1, 0), 'glass', lm=0); scroll and pq(k, s + .004, g0 + .004, w - s - .004, g1 - .004, -.012, scroll, lm=0)
+    pane and k.quad((s, g0, 0), (w - s, g0, 0), (w - s, g1, 0), (s, g1, 0), 'glass', lm=0); scroll and pq(k, s + .004, g0 + .004, w - s - .004, g1 - .004, -.012, scroll, lm=0)
     if brass:
         B = 'mt#7a6238'
         for q in (z, -z - .0016):
@@ -37,8 +37,8 @@ def leaf_(k, w, h, mat='doorw', t=.042, scroll='doorscroll', g=None, lever=0, br
 def astragal(k, h, mat='blackw'):
     """the turned black slip that covers the joint of a pair: half a column with a knop at its middle"""
     y = [0, .05, .06, .10, .11, h * .44, h * .455, h * .47, h * .49, h * .51, h * .53, h * .545, h * .56, h - .11, h - .10, h - .06, h - .05, h]; r = [.016, .016, .020, .020, .012, .012, .019, .013, .021, .021, .013, .019, .012, .012, .020, .020, .016, .016]; k.lathe([(.001, 0)] + list(zip(r, y)) + [(.001, h)], mat, 10)
-def frontdoors(k, DR, LEAF, west=False):
-    """four leaves in pairs that meet in the middle, a row of lights over them. One pair is folded away against its jamb: the eastern one, or (west) the western"""
+def frontdoors(k, DR, LEAF, west=False, ajar=False):
+    """four leaves in pairs that meet in the middle, a row of lights over them. One pair is folded away against its jamb: the eastern one, or (west) the western. ajar: the glazed light of the easternmost leaf, a small casement of its own, stands open into the room (Tết 2012)"""
     a0, a1, y0, y1 = DR; f = .05; m = 'doorw'; b = lambda *q, **o: k.box(*q, m, r=.004, **o); zf = (-.13, -.02)
     b(a0, 0, zf[0], a0 + f, y1, zf[1], grain='y'); b(a1 - f, 0, zf[0], a1, y1, zf[1], grain='y'); b(a0 + f, y1 - f, zf[0], a1 - f, y1, zf[1], grain='x'); b(a0 + f, LEAF, zf[0], a1 - f, LEAF + .07, zf[1] + .012, grain='x'); w = (a1 - a0 - 2 * f) / 4
     k.box(a0 - .035, 0, -.021, a0 + .012, y1 + .035, .012, m, r=.006, grain='y'); k.box(a1 - .012, 0, -.021, a1 + .035, y1 + .035, .012, m, r=.006, grain='y'); k.box(a0 + .012, y1 - .012, -.021, a1 - .012, y1 + .035, .012, m, r=.006, grain='x')          # its architrave in the room
@@ -46,7 +46,9 @@ def frontdoors(k, DR, LEAF, west=False):
         x = a0 + f + i * w; b(x + .004, LEAF + .074, -.105, x + .044, y1 - f - .003, -.062, grain='y'); b(x + w - .044, LEAF + .074, -.105, x + w - .004, y1 - f - .003, -.062, grain='y'); b(x + .044, LEAF + .074, -.105, x + w - .044, LEAF + .108, -.062, grain='x'); b(x + .044, y1 - f - .037, -.105, x + w - .044, y1 - f - .003, -.062, grain='x')
         k.quad((x + .044, LEAF + .108, -.083), (x + w - .044, LEAF + .108, -.083), (x + w - .044, y1 - f - .037, -.083), (x + .044, y1 - f - .037, -.083), 'glass', lm=0); pq(k, x + .046, LEAF + .110, x + w - .046, y1 - f - .039, -.095, 'transom', lm=0)
     for i in ((2, 3) if west else (0, 1)):
-        with k.at(a0 + f + i * w + .002, .006, -.06): leaf_(k, w - .004, LEAF - .01)
+        with k.at(a0 + f + i * w + .002, .006, -.06): leaf_(k, w - .004, LEAF - .01, pane=not (ajar and i == 3))
+    if ajar:
+        with k.at(a1 - f - .078, .955, -.030, ry=-80): q, h, t = w - .168, 1.265, .044; [k.box(x, 0, -.014, x + t, h, .014, m, r=.003, lm=0, grain='y') for x in (0, q - t)]; [k.box(t, y, -.014, q - t, y + t, .014, m, r=.003, lm=0, grain='x') for y in (0, h - t)]; k.quad((t, t, 0), (q - t, t, 0), (q - t, h - t, 0), (t, h - t, 0), 'glass', lm=0)
     # what the leaves and the lights close against, so that no day comes in round them
     [b(x - .013, LEAF + .06, -.122, x + .013, y1 - f, -.100, grain='y') for x in (a0 + f + w, a0 + f + 2 * w, a0 + f + 3 * w)]; b(a0 + f - .002, LEAF + .060, -.122, a1 - f + .002, LEAF + .088, -.100, grain='x'); b(a0 + f - .002, y1 - f - .018, -.122, a1 - f + .002, y1 - f + .002, -.100, grain='x'); [b(x, LEAF + .06, -.122, x + .018, y1 - f, -.100, grain='y') for x in (a0 + f - .002, a1 - f - .016)]
     b(a0 + f - .002, LEAF - .022, -.122, a1 - f + .002, LEAF + .004, -.092, grain='x'); b(a0 + f - .002, 0, -.122, a0 + f + .016, LEAF, -.092, grain='y')
@@ -87,15 +89,12 @@ def roundstand(k, h=.74, r=.215, n=5):
         with k.at(ry=(i + .5) * 360 / n + 14): k.box(r * .80, h - .098, -.045, r * .835, h - .040, .045, m, r=.004, lm=0)
     k.solid((-r * 1.1, 0, -r * 1.1), (r * 1.1, h, r * 1.1))
 def bigvase(k, kind='none', body='crackle'):
-    """the pale vase with brown lines run over it that stood by the mirror for years; what was in it: gladioli (Tết 2002), tulips (2/2008); a white one with two ears and chrysanthemums (summer 1998)"""
+    """the pale vase with brown lines run over it that stood by the mirror for years; what was in it: gladioli (Tết 2002); a white one with two ears and chrysanthemums (summer 1998)"""
     if body == 'crackle':
         k.lathe([(.055, 0), (.060, .006), (.082, .03), (.104, .065), (.112, .10), (.108, .135), (.090, .165), (.066, .185), (.055, .20)], 'crackle', 32); k.lathe([(.055, .20), (.053, .215), (.056, .25), (.068, .30), (.076, .325), (.074, .33), (.062, .30), (.050, .25), (.046, .21)], 'gl#e2c78a', 32)
     else:
         k.lathe([(.070, 0), (.072, .02), (.050, .045), (.062, .08), (.092, .15), (.094, .22), (.066, .285), (.060, .31), (.082, .36), (.080, .365), (.054, .31), (.05, .26)], 'gl#eef0ec', 30); [k.tube(cr([(s * .070, .325, 0), (s * .115, .30, 0), (s * .125, .24, 0), (s * .090, .20, 0)]), .008, 'gl#eef0ec', n=8) for s in (-1, 1)]; k.lathe([(.068, .280), (.0705, .286), (.068, .292)], 'cl#c8202c', 24); [k.net(np.array([[(x + dx, .286 - .16 * t + .02 * math.sin(t * 7 + x * 60), .070 + .012 * math.sin(t * 5)) for dx in (-.008, .008)] for t in np.linspace(0, 1, 7)]), 'cl#c8202c', two=True) for x in (-.018, .02)]
     if kind == 'glad': gladioli(k, 9, .66, .32, ('f0d83a', 'e8cf2e', 'f4e26a'), 3)
-    elif kind == 'tulips': tulips(k, 8, .30, .31)
-    elif kind == 'mums': mums(k, 17, .34, .36)
-    elif kind == 'tulips5': tulips(k, 5, .26, .31)
 def petals(k, o, d, r, L, n, mat, cup=.6, w=.55, layers=1, lean=.0, seg=3):
     """a ring (or several) of petals about the direction d: r how wide it opens, cup: how far they close"""
     d = nrm(np.asarray(d, float)); u = nrm(np.cross(d, [.31, .2, .93])); v = np.cross(d, u); o = np.asarray(o, float); P, N, T, i0 = [], [], [], 0
@@ -110,11 +109,6 @@ def petals(k, o, d, r, L, n, mat, cup=.6, w=.55, layers=1, lean=.0, seg=3):
 def blade(k, a, b, bend, w, mat, seg=4, face=None):
     """a long leaf from a to b, sagging by `bend`"""
     a, b, bend = (np.asarray(q, float) for q in (a, b, bend)); d = nrm(b - a); s = nrm(np.cross(d, face if face is not None else [d[2] + .01, .3, -d[0]])); k.net(np.array([[a + (b - a) * t + bend * math.sin(math.pi * t) + s * w * z * math.sin(math.pi * min(.96, .12 + .84 * t)) for z in (-1, 0, 1)] for t in np.linspace(0, 1, seg + 1)]), mat, two=True)
-def tulips(k, n, h, y):
-    g = rng(4, n)
-    for i in range(n):
-        a = i * 2.4 + g.uniform(-.3, .3); q = g.uniform(.25, 1.) * .17; e = np.array([math.cos(a) * q, y + h * g.uniform(.72, 1.05), math.sin(a) * q]); m = np.array([math.cos(a) * q * .35, y + h * .5, math.sin(a) * q * .35]); k.tube([tuple(p) for p in cr([(0, y - .12, 0), m, e], 3)], .0042, 'mt#7fa05a', n=6); d = nrm(e - m); c = ('e07aa2', 'd95f90', 'eb9ab8')[i % 3]; petals(k, e, d, .021, .062, 3, 'leafy#' + c, .95, .86, 2)
-    for i in range(n): a = i * 2.4 + .9; L = h * g.uniform(.65, .95); blade(k, (math.cos(a) * .02, y - .03, math.sin(a) * .02), (math.cos(a) * .16, y + L, math.sin(a) * .16), (math.cos(a) * -.03, .05, math.sin(a) * -.03), .020, 'leafy#6f9a5a')
 def gladioli(k, n, h, y, cs, seed):
     g = rng(seed, n)
     for i in range(n):
@@ -134,12 +128,6 @@ def pompon(k, o, d, r, c, seed=0):
             for t, ww in ((.10, .05), (.55, .105), (.90, .090), (1.03, .025)): x = e + (t - .5) * .55; c_ = o + ra * l * t * math.cos(x) + d * l * t * math.sin(x); m = nrm(d * math.cos(e) - ra * math.sin(e)); P += [c_ - ta * ww * r, c_ + ta * ww * r]; N += [nrm(m + ra * .35)] * 2
             T += [[b + z, b + z + 1, b + z + 3] for z in (0, 2, 4)] + [[b + z, b + z + 3, b + z + 2] for z in (0, 2, 4)]
         k.add(P, N, np.zeros((len(P), 2)), T, 'leafy#%02x%02x%02x' % tuple((v * (1.06 - .055 * q)).clip(0, 255).astype(int)), lm=0)
-def mums(k, n, h, y):
-    """yellow chrysanthemums, a whole armful in leaf"""
-    g = rng(6, n)
-    for i in range(n):
-        a = i * 2.4; q = .24 * math.sqrt((i + .5) / n); e = np.array([math.cos(a) * q, y + h * (1.02 - .35 * (q / .24) ** 2) + g.uniform(-.02, .02), math.sin(a) * q]); k.tube([(0, y - .1, 0), tuple(e * [.5, 1, .5] * [1, .62, 1]), tuple(e)], .003, 'mt#5f8248', n=5); d = nrm(np.array([math.cos(a) * q * 3.5, 1., math.sin(a) * q * 3.5])); pompon(k, e, d, .060, ('eeb030', 'f2c044', 'e8a426')[i % 3], i)
-    P, N = plants.blob(g, 46, (0, y + h * .42, 0), (.17, h * .42, .17), .5); plants.cards(k, P, N, .15, 'broad', g, '#8fae6a')
 def rosehead(k, o, d, r, c, m=8):
     """a rose half open: three cups one in another, their lips waved, the innermost shut"""
     o, d = np.asarray(o, float), nrm(np.asarray(d, float)); u = nrm(np.cross(d, [.3, .2, 1.])); v = np.cross(d, u); A = np.linspace(0, 2 * np.pi, m)
@@ -151,13 +139,6 @@ def roses(k, n, h, sp, y, cs, seed=8, leaf='#5f8a52', r=.034):
         a = i * 2.4; q = sp * math.sqrt((i + .5) / n); e = np.array([math.cos(a) * q, y + h * (1.0 - .45 * (q / sp) ** 2) * g.uniform(.92, 1.06), math.sin(a) * q]); k.tube([(0, y - .1, 0), tuple(e * [.45, 1, .45] * [1, .6, 1] + [0, y * .3, 0]), tuple(e)], .003, 'mt#4f7a40', n=5); d = nrm(np.array([math.cos(a) * q * 2.6, 1., math.sin(a) * q * 2.6]) + g.normal(0, .12, 3)); rosehead(k, e + d * r * .3, d, r, cs[i % len(cs)], 9)
         petals(k, e - d * .004, d, r * .5, r * .5, 5, 'leafy#4f7a3a', .5, .3)
     P, N = plants.blob(g, 60, (0, y + h * .38, 0), (sp * .8, h * .40, sp * .8), .5); plants.cards(k, P, N, .17, 'broad', g, leaf)
-def lilies(k, n, h, y, cs=('d98aac', 'e6a4bc', 'f0dc8a', 'cf7098'), seed=12):
-    g = rng(seed, n)
-    for i in range(n):
-        a = i * 2.4; q = .19 * math.sqrt((i + .5) / n); e = np.array([math.cos(a) * q, y + h * g.uniform(.62, 1.02), math.sin(a) * q]); k.tube([(0, y - .1, 0), tuple(e * [.4, 1, .4] * [1, .6, 1] + [0, y * .3, 0]), tuple(e)], .0032, 'mt#5a8a44', n=5); d = nrm(np.array([math.cos(a) * 1.1, .55, math.sin(a) * 1.1]) + g.normal(0, .15, 3))
-        if i % 5 == 4: k.tube([tuple(e), tuple(e + d * .045), tuple(e + d * .085)], [.007, .013, .004], 'leafy#d9c49a', n=7)
-        else: c = cs[i % len(cs)]; petals(k, e, d, .078, .060, 6, 'leafy#' + c, .25, .30, 1, seg=4); [k.tube([tuple(e), tuple(e + d * .055 + g.normal(0, .010, 3))], .0012, 'mt#8a4a2a', n=3) for _ in range(5)]
-    for i in range(16): a = g.uniform(0, 6.28); t = g.uniform(.1, .8); blade(k, (math.cos(a) * .05 * t, y + h * t * .7, math.sin(a) * .05 * t), (math.cos(a) * .17, y + h * (t * .7 + .12), math.sin(a) * .17), (0, .03, 0), .012, 'leafy#4f8040', 3)
 # ── the carved set of dark wood ──
 def clothsofa(k, seats, arm=(1, 1), W_=.60, D=.88):
     """the big sofa of dark blue-green cloth: high backs with a double seam run down them, fat cushions, arms rolled over"""
@@ -320,12 +301,6 @@ def teaset(k, extra=''):
 def tetbox(k):
     k.lathe([(.001, 0), (.115, 0), (.120, .008), (.120, .050)], 'gl#c2242a', 28); k.lathe([(.122, .048), (.123, .075), (.112, .084), (.001, .086)], 'gl#d8352c', 28); k.disc(.092, .0868, 'gl#e8b83a', 28); k.disc(.070, .0874, 'gl#c2242a', 28); k.disc(.030, .0880, 'gl#e8b83a', 20)
 def mandarin(k, x, y, z, i=0, r=.040): k.ball(x, y, z, r, 'gl#' + ('e07a26', 'e58a30', 'd96c1e')[i % 3], 14, 9, .86); k.ball(x, y + r * .84, z, .006, 'mt#5f7a34', 6, 4, .5); (blade(k, (x, y + r * .84, z), (x + .035, y + r * 1.1, z + .01), (0, .008, 0), .010, 'leafy#4f7a34', 3) if i % 2 else None)
-def melon(k, x, y, z, a):
-    with k.at(x, y, z, ry=a, rx=12): k.add([(-.045, 0, 0), (.045, 0, 0), (0, .058, -.006), (-.045, 0, .018), (.045, 0, .018), (0, .058, .012)], [(0, 0, -1)] * 3 + [(0, 0, 1)] * 3, np.zeros((6, 2)), [[0, 2, 1], [3, 4, 5]], 'gl#d8343a', lm=0); k.add([(-.045, 0, 0), (0, .058, -.006), (0, .058, .012), (-.045, 0, .018), (.045, 0, 0), (.045, 0, .018), (0, .058, .012), (0, .058, -.006)], [(-.8, .6, 0)] * 4 + [(.8, .6, 0)] * 4, np.zeros((8, 2)), [[0, 3, 2], [0, 2, 1], [4, 7, 6], [4, 6, 5]], 'gl#d8343a', lm=0); k.box(-.045, -.008, 0, .045, .001, .018, 'gl#7fa04a', lm=0)
-def daisies(k, n, h, y, sp=.11, r=.038):
-    for i in range(n): a = i * 2.4; q = sp * math.sqrt((i + .5) / n); e = np.array([math.cos(a) * q, y + h * (1 - .55 * (q / sp) ** 2), math.sin(a) * q]); k.tube([(0, y - .08, 0), tuple(e * [.6, .75, .6] + [0, y * .25, 0]), tuple(e)], .002, 'mt#5a8a44', n=4); d = (math.cos(a) * q / sp * 1.35, 1 - .45 * q / sp, math.sin(a) * q / sp * 1.35); petals(k, e, d, r, .014, 14, 'leafy#f4f2ea', .1, .26, 2, seg=2); k.ball(*(e + nrm(np.array(d)) * .006), r * .32, 'mt#d9a42a', 9, 6, .6)
-def carnations(k, n, h, y):
-    for i in range(n): a = i * 2.4; q = .13 * math.sqrt((i + .5) / n); e = np.array([math.cos(a) * q, y + h * (1 - .3 * (q / .13) ** 2), math.sin(a) * q]); k.tube([(0, y - .1, 0), tuple(e * [.4, .7, .4] + [0, y * .3, 0]), tuple(e)], .0025, 'mt#7a9a7a', n=4); pompon(k, e, (math.cos(a) * q * 3, 1, math.sin(a) * q * 3), .034, ('d94a6a', 'f0ece0')[i % 2], i + 50)
 def narcissus(k):
     """Tết 1995: narcissus in a brown bowl on the carved stand"""
     k.lathe([(.05, 0), (.085, .02), (.115, .07), (.118, .10), (.110, .10), (.09, .05), (.001, .03)], 'gl#8a6a34', 28); k.disc(.108, .085, 'mt#6a5f4a', 24); g = rng(6)
@@ -339,9 +314,6 @@ def frustum(A, B, z0, z1):
     for i in range(4):
         j = (i + 1) % 4; q = [a[i], a[j], b[j], b[i]]; n = nrm(np.cross(q[1] - q[0], q[3] - q[0])); c = (a.mean(0) + b.mean(0)) / 2; n = n if n @ (np.mean(q, 0) - c) > 0 else -n; m = len(V); V += q; N += [n] * 4; T += [[m, m + 1, m + 2], [m, m + 2, m + 3]]
     m = len(V); V += list(b); N += [np.array([0, 0, np.sign(z1 - z0)])] * 4; T += [[m, m + 1, m + 2], [m, m + 2, m + 3]]; return V, N, np.zeros((len(V), 2)), T
-def monitor(k, c='d8d2bf', pict='win98', dark=False):
-    """a tube monitor on its foot"""
-    m = 'pl#' + c; k.lathe([(.115, 0), (.118, .010), (.060, .028), (.045, .040)], m, 20); k.box(-.185, .045, -.02, .185, .375, .06, m, r=.018); k.box(-.170, .055, -.12, .170, .360, -.018, m, r=.02); k.add(*frustum((-.165, .06, .165, .355), (-.10, .10, .10, .29), -.100, -.33), m, lm=0); k.box(-.158, .078, .058, .158, .350, .0625, 'pl#2a2c2e', lm=0); pq(k, -.145, .090, .145, .338, .0640, pict, 40); k.box(.12, .055, .060, .145, .066, .063, 'pl#6a8a5a', lm=0)
 def keyboard(k, c='d8d2bf', d='efece2'): k.box(-.22, 0, -.078, .22, .018, .078, 'pl#' + c, r=.006); [k.box(-.208 + i * .0272, .018, -.062 + j * .0245, -.186 + i * .0272, .026, -.042 + j * .0245, 'pl#' + (d if (i + j) % 7 else c), lm=0) for i in range(15) for j in range(5)]
 def mouse(k, c='d8d2bf'): TO.ell(k, (0, .012, 0), (.028, .020, .048), 'pl#' + c, 12, 7); wire(k, [(0, .012, -.048), (.02, .004, -.12), (-.03, .004, -.22)], c, .002)
 def fan(k, name='quat', c='8fbaa2', d=.075):
@@ -361,9 +333,6 @@ def framed(k, w, h, mat, frame_='gl#b08a3a', t=.05, mount=0): k.box(-w / 2 - t, 
 def hungsheet(k, w, h, mat, nail=.10):
     """a sheet calendar on its string"""
     k.box(-w / 2 - .004, h - .010, .002, w / 2 + .004, h + .004, .010, 'pl#8a2a20', lm=0); q = [[(-w / 2 + w * u, h * v, .006 + .010 * (1 - v) * math.sin(u * 3.1) + .003 * math.sin(u * 9)) for u in np.linspace(0, 1, 7)] for v in np.linspace(0, 1, 6)]; k.net(np.array(q), mat, uv=np.stack(np.meshgrid(np.linspace(0, 1, 7), np.linspace(0, 1, 6)), 2), lm=40, two=True); wire(k, [(-w * .30, h, .006), (0, h + nail, .004), (w * .30, h, .006)], 'b8a88a', .0014); k.ball(0, h + nail, .006, .005, 'iron', 6, 4)
-def prints(k):
-    """four small pictures in red frames in a row over the bench (2009)"""
-    for i in range(4): x = (i - 1.5) * .39; k.box(x - .135, 0, 0, x + .135, .36, .018, 'gl#9a1c1c', r=.004, skip='z'); k.box(x - .118, .017, .017, x + .118, .343, .0195, 'pa#efeadb', lm=0); pq(k, x - .095, .050, x + .095, .318, .0205, 'print_%s' % 'abca'[i], 40)
 def helmet(k, c, visor=False, y=0):
     k.lathe([(.122, 0), (.133, .012), (.137, .055), (.128, .100), (.104, .140), (.064, .166), (.001, .176)], 'gl#' + c, 24); k.lathe([(.118, .001), (.122, 0)], 'black', 20); k.net(np.array([[(math.cos(a) * (.136 + .055 * t), .030 - .012 * t, math.sin(a) * (.136 + .055 * t)) for a in np.linspace(.35, 2.79, 13)] for t in (0, 1)]), 'gl#' + ('1a1a1c' if visor else c), two=True); k.tube([tuple(p) for p in cr([(-.12, .01, .02), (-.10, -.0, .10), (.02, .004, .16), (.11, .0, .10), (.12, .01, .02)], 3)], .005, 'black', n=4)
 def cloths_(k, cs, w=.30, d=.22):
@@ -420,11 +389,6 @@ def arcskin(k, x, y, r, a0, a1, w, mat, drop=.030, n=22, taper=(.7, .55)):
     u = np.linspace(-1, 1, 9); A = np.radians(np.linspace(a0, a1, n)); P = []
     for i, a in enumerate(A): t = i / (n - 1); f = min(1, taper[0] + (1 - taper[0]) * t * 6) * min(1, taper[1] + (1 - taper[1]) * (1 - t) * 6); P.append([(x + (r - drop * abs(v) ** 3) * np.cos(a), y + (r - drop * abs(v) ** 3) * np.sin(a), v * w * f) for v in u])
     k.net(np.array(P)[:, ::-1] if a1 > a0 else np.array(P), mat, lm=0, two=True)
-def sheeted(k, w, d, h, c, seed, mat='silk'):
-    """bundles under a sheet of thin plastic: a lumpy heap w by d, h high, its hem hanging a little"""
-    g = rng(seed); B = [(g.uniform(-.38, .38) * w, g.uniform(-.30, .30) * d, g.uniform(.13, .24) * w, g.uniform(.55, 1.) * h) for _ in range(7)]; u, v = np.meshgrid(np.linspace(-1, 1, 31), np.linspace(-1, 1, 19)); x, z = u * w / 2, v * d / 2; y = np.zeros_like(x)
-    for bx, bz, r, bh in B: q = np.clip(1 - ((x - bx) / r) ** 2 - ((z - bz) / (r * .9)) ** 2, 0, 1); y = np.maximum(y, bh * q ** .42)
-    y = cv2.GaussianBlur(y.astype(np.float32), (5, 5), 1.0); e = np.clip((1 - np.maximum(np.abs(u), np.abs(v))) * 7, 0, 1); y = (y + .012 * np.sin(x * 38 + z * 21 + seed) * np.sin(z * 44 - x * 17) + .02) * e ** .6; k.net(np.stack([x, y, z], 2)[::-1], mat + '#' + c, lm=0, two=True)
 def motorbike(k, col='#1d5a86', kind='wave', front='', basket=False, stand=True):
     """the underbone everybody had, along x, its front to the east: a nosed shield that wraps round the shins, a low waist, a long seat, a lamp in the cowl of the handlebar"""
     ell = TO.ell; m = 'gl' + col; f = 'gl' + (front or col); blk, gr, st = 'pl#191a1d', 'me#8f9298', 'me#a9abae'; tint = 'gl#e08a2e'
@@ -497,26 +461,17 @@ def mound(k, r, h, c, seed, y=.012, n=(29, 9), bump=.20, fine=1.):
     g = rng(seed); u, v = np.meshgrid(np.linspace(0, 1, n[0]), np.linspace(0, 1, n[1])); t = u * 2 * np.pi; ph = g.uniform(0, 6.28, 20); q = (1 - v ** 1.15) * r * (1 + .10 * np.sin(t * 2 + ph[0]) + .07 * np.sin(t * 3 + ph[1])); X, Z = q * np.cos(t), -q * np.sin(t); b = 0
     for i in range(7): a = g.uniform(0, 3.14); w = fine * (70 + 32 * i); b = b + np.sin((X * math.cos(a) + Z * math.sin(a)) * w + ph[2 + i]) * np.sin((Z * math.cos(a) - X * math.sin(a)) * w * .8 + ph[10 + i]) * .8 ** i
     H = y + h * np.sin(np.clip(v * 1.7, 0, 1) * np.pi / 2) * (1 + bump * b * np.minimum(v * 4, 1)); P = np.stack([X, H, Z], 2); P[-1] = P[-1].mean(0); k.net(P, c, lm=0)
-def lettuce(k, r, n, seed, y=.03, cs=('9fcf52', '8abf42', 'c6e68e', 'b2da68')):
-    """leaves of lettuce thrown together: pale at the rib, green and ruffled at the edge"""
-    g = rng(seed); u = np.linspace(-1, 1, 9); v = np.linspace(0, 1, 5); mound(k, r * .78, r * .42, 'leafy#6f9f36', seed, y, (17, 5), .3)
-    for i in range(n):
-        a = i * 2.4 + g.uniform(-.5, .5); q = r * .80 * math.sqrt((i + .5) / n); L = r * g.uniform(.46, .70); w = r * g.uniform(.26, .38); ph = g.uniform(0, 6.28, 3); G = []; up = g.uniform(15, 75) - 34 * i / n
-        for t in v: ww = w * (.35 + .85 * math.sin(min(t * 1.2, 1) * 1.57)) * (1 - .30 * max(0, t - .8) / .2); G.append([(x * ww, t * L * (1 - .12 * x * x) + .05 * w * math.sin(x * 11 + ph[1]) * t, (.28 * L * t * t - .30 * w * (1 - x * x)) + .24 * w * t * math.sin(x * 9 + ph[0] + t * 5) * abs(x) ** .5) for x in u])
-        with k.at(math.cos(a) * q, y + r * .46 * (1 - (q / r) ** 2) - .004, -math.sin(a) * q, ry=math.degrees(a) + 90 + g.uniform(-60, 60)):
-            with k.at(rx=90 - up): k.net(np.array(G), 'leafy#' + cs[int(g.integers(4))], lm=0, two=True)
 def dish(k, x, z, kind, r=.115):
     with k.at(x, 0, z):
         g = rng(int(abs(x * 1000)) + 7, int(abs(z * 1000))); sd = int(abs(x * 1000) + abs(z * 377))
         if kind in ('soup', 'broth'):
             k.lathe([(.05, 0), (.055, .012), (.095, .035), (.125, .075), (.128, .090), (.124, .090), (.115, .070), (.08, .035), (.001, .022)], 'gl#eaf0f0', 30); k.lathe([(.1262, .070), (.1284, .0755), (.1290, .082)], 'gl#6f93b8', 30); k.disc(.118, .074, 'gl#b88a4a' if kind == 'soup' else 'gl#c9bd94', 28); [k.ball(math.cos(a) * q, .074, math.sin(a) * q, .012, 'mt#' + c, 7, 5, .4) for a, q, c in zip(g.uniform(0, 6.28, 12), g.uniform(.02, .10, 12), ['6f9a3a', 'd9cfae', 'c9682a', '7fa84a'] * 3)]; k.tube([(.05, .080, 0), (.11, .105, .02), (.17, .135, .035)], [.007, .006, .007], 'steelm', n=6); return
         at_ = lambda q: (lambda a, b: (math.cos(a) * b, math.sin(a) * b))(g.uniform(0, 6.283), r * q * math.sqrt(g.random()))
-        if kind in ('salad', 'curry'): k.lathe([(.04, 0), (.045, .010), (.080, .030), (.105, .060), (.107, .068), (.103, .068), (.07, .030), (.001, .02)], 'gl#eef0ec', 28); k.lathe([(.0945, .0405), (.1035, .0535)], 'gl#c98a96', 28)
+        if kind == 'curry': k.lathe([(.04, 0), (.045, .010), (.080, .030), (.105, .060), (.107, .068), (.103, .068), (.07, .030), (.001, .02)], 'gl#eef0ec', 28); k.lathe([(.0945, .0405), (.1035, .0535)], 'gl#c98a96', 28)
         else: k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .016), (r, .021), (r * .985, .023), (r * .62, .007), (.001, .006)], 'gl#f1f1ec', 28); k.lathe([(r * .90, .0162), (r * .965, .0206)], 'gl#c98a8a', 28)
-        if kind == 'salad': lettuce(k, .115, 24, sd, .045)
-        elif kind == 'curry':                                                                   # dried bamboo shoots stewed with pork
-            mound(k, .098, .040, 'mt#8a6526', sd, .044, bump=.22)
-            for i in range(26): u, w = at_(.80); hh = .072 + .024 * (1 - (u * u + w * w) / .0074); lump(k, u, hh, w, g.uniform(.016, .030), .006, .008, 'mt#' + ('b48a34', '9a7228', 'c49c48', '6a4a1e', '7f7a34')[i % 5], sd + i, (7, 4), .2, g.uniform(0, 180))
+        if kind == 'curry':                                                                   # dried bamboo shoots stewed with pork
+            mound(k, .099, .042, 'mt#876628', sd, .046, bump=.20)
+            for i in range(40): u, w = at_(.80); q = 1 - (u * u + w * w) / .0074; hh = .064 + .042 * q; lump(k, u, hh, w, g.uniform(.013, .025), g.uniform(.005, .009), g.uniform(.006, .010), 'mt#' + ('a8802e', '8f6a24', 'b89440', '5f4018', '7f7230')[i % 5], sd + i, (8, 5), .24, g.uniform(0, 180))
         elif kind == 'bun': mound(k, r * .80, .050, 'mt#f4f5f0', sd, .010, (41, 12), .055, 2.1); [k.tube([tuple(q) for q in cr([(u, .050, w), (u + g.normal(0, .02), .062, w + g.normal(0, .02)), (u + g.normal(0, .035), .045, w + g.normal(0, .035))], 3)], .0022, 'mt#fafaf6', n=3, caps=False) for u, w in (at_(.5) for _ in range(9))]
         elif kind == 'gio':                                                                     # a pressed sausage cut into wedges, the cold slices laid round
             [k.net(np.array([[(math.cos(b) * q, .016 + .010 * (i % 2) + .004 * math.sin(b * 3 + i), math.sin(b) * q) for b in np.linspace(i * .785, i * .785 + 1.0, 5)] for q in (r * .30, r * .86)]), 'mt#' + ('e0a99c', 'd99a8e')[i % 2], lm=0, two=True) for i in range(8)]
@@ -525,13 +480,11 @@ def dish(k, x, z, kind, r=.115):
                 with k.at(u, .030 + .012 * (i % 3), w, ry=g.uniform(0, 360), rx=g.uniform(-16, 16)): k.extrude([(0, 0), (.040, 0), (.031, .026)], 0, .020, 'mt#' + ('dcb0a6', 'e4beb2')[i % 2], lm=0, bottom=True)
         elif kind == 'cha': [lump(k, *(lambda q: (q[0], .022 + .022 * (1 - (q[0] ** 2 + q[1] ** 2) / (r * r)), q[1]))(at_(.72)), g.uniform(.016, .024), .010, .015, 'mt#' + ('c9a08a', 'b98a72', 'd8b49a')[i % 3], sd + i, (9, 5), .14, g.uniform(0, 180)) for i in range(13)]
         elif kind == 'nem': heap(k, r * .74, .040, 15, ['mt#a8662a', 'mt#8f4f1e', 'mt#b87a34'], .018, 7, 'roll', .020)
-        elif kind == 'chicken': [lump(k, *(lambda q: (q[0], .022 + .030 * (1 - (q[0] ** 2 + q[1] ** 2) / (r * r)), q[1]))(at_(.72)), g.uniform(.020, .032), .012, g.uniform(.013, .019), 'mt#' + ('dcb866', 'e6cd94', 'cfa04a', 'ecdcb4')[i % 4], sd + i, (11, 6), .20, g.uniform(0, 180)) for i in range(16)]
+        elif kind == 'chicken': [lump(k, *(lambda q: (q[0], .022 + .030 * (1 - (q[0] ** 2 + q[1] ** 2) / (r * r)), q[1]))(at_(.72)), g.uniform(.020, .032), .012, g.uniform(.013, .019), 'mt#' + ('dcb866', 'e6cd94', 'cfa04a', 'ecdcb4')[i % 4], sd + i, (8, 5), .20, g.uniform(0, 180)) for i in range(27)]
         elif kind == 'mix':                                                                     # vegetables fried together: cauliflower, carrots, black fungus, a little green
-            mound(k, r * .78, .022, 'mt#c9bb8c', sd, .010, bump=.2)
-            for i in range(15): u, w = at_(.72); hh = .032 + .020 * (1 - (u * u + w * w) / (r * r)); c = 'mt#' + ('ece4cc', 'e4d8b8', 'f2ecda')[i % 3]; lump(k, u, hh, w, .017, .012, .016, c, sd + i, (13, 6), .30, i * 50)
-            for i in range(8): u, w = at_(.80); lump(k, u, .044 - .012 * (u * u + w * w) / (r * r), w, .015, .0032, .011, 'mt#dd6f22', sd + 40 + i, (9, 4), .10, i * 70)
-            for i in range(9): u, w = at_(.82); lump(k, u, .042 - .010 * (u * u + w * w) / (r * r), w, .017, .006, .012, 'mt#' + ('3a2a22', '4a3428')[i % 2], sd + 60 + i, (9, 4), .34, i * 40)
-            for i in range(6): u, w = at_(.80); lump(k, u, .044, w, .012, .009, .010, 'mt#5f8a34', sd + 80 + i, (9, 5), .34, i * 40)
+            mound(k, r * .80, .034, 'mt#b9ab74', sd, .010, bump=.22)
+            for n_, sz, cs, r_ in ((26, (.014, .012, .013), ('ece4cc', 'e0d6b2', 'f0e8d6'), .28), (9, (.015, .0036, .011), ('dd6f22', 'e28434'), .10), (9, (.016, .006, .012), ('3a2a22', '4a3428'), .32), (11, (.012, .010, .011), ('5f8a34', '78a044'), .30)):
+                for i in range(n_): u, w = at_(.80); hh = .024 + .036 * (1 - (u * u + w * w) / (r * r)); lump(k, u, hh + g.uniform(0, .008), w, *sz, 'mt#' + cs[i % len(cs)], sd + i + n_ * 7, (8, 5), r_, i * 50)
         elif kind == 'greens': [k.tube([(u - math.cos(b) * .026, .020 + .010 * (i % 3), w - math.sin(b) * .026), (u, .026 + .010 * (i % 3), w), (u + math.cos(b) * .026, .020 + .010 * (i % 3), w + math.sin(b) * .026)], .0048, 'mt#' + ('6f9a3a', '86b04c', '557f2c')[i % 3], n=6) for i, ((u, w), b) in enumerate((at_(.62), g.uniform(0, 3.14)) for _ in range(26))]
         elif kind == 'meat': [lump(k, *(lambda q: (q[0], .022 + .028 * (1 - (q[0] ** 2 + q[1] ** 2) / (r * r)), q[1]))(at_(.70)), g.uniform(.018, .026), .012, g.uniform(.013, .018), 'mt#' + ('5a2a18', '7a3f20', '48200f')[i % 3], sd + i, (9, 5), .22, g.uniform(0, 180)) for i in range(16)]
 def glasscup(k, x, z, c='c98a2a', h=.095, r=.034):
@@ -545,9 +498,10 @@ def feast(k, w, d, L, seats, bottles=(), glasses=(), seed=1):
     [softbottle(k, *q) for q in bottles]; [glasscup(k, *q) for q in glasses]
 # ── Tết ──
 def garland(k, path, cs, r, seed, dens=55):
-    """tinsel: short bright strips standing off a string in all directions"""
-    P = np.asarray(path, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = int(s[-1] * dens * 3); t = np.linspace(0, s[-1], n); Q = np.stack([np.interp(t, s, P[:, i]) for i in range(3)], 1); g = rng(seed); d = nrm(g.normal(0, 1, (n, 3))); e = nrm(np.cross(d, g.normal(0, 1, (n, 3)))) * .0036; o = d * (r * g.uniform(.6, 1.25, (n, 1)))
-    for j, c in enumerate(cs): i = np.arange(j, n, len(cs)); V = np.stack([Q[i] - e[i], Q[i] + e[i], Q[i] + o[i] + e[i], Q[i] + o[i] - e[i]], 1).reshape(-1, 3); k.add(V, np.repeat(nrm(np.cross(e[i], o[i])), 4, 0), np.zeros((len(V), 2)), (np.array([[0, 1, 2], [0, 2, 3]])[None] + (np.arange(len(i)) * 4)[:, None, None]).reshape(-1, 3), 'tinsel#' + c, lm=0)
+    """tinsel: fine bright needles standing off a string in all directions, its colour changing every hand's breadth; small flowers punched from foil along it"""
+    P = np.asarray(path, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = int(s[-1] * dens * 10); g = rng(seed); t = np.sort(g.uniform(0, s[-1], n)); at = lambda t: np.stack([np.interp(t, s, P[:, i]) for i in range(3)], -1); Q = at(t); d = nrm(g.normal(0, 1, (n, 3))); e = nrm(np.cross(d, g.normal(0, 1, (n, 3)))) * .0022; o = d * (r * g.uniform(.80, 1.35, (n, 1))); c_ = (np.floor(t / .085).astype(int) + (g.random(n) < .22) * g.integers(1, len(cs), n)) % len(cs)
+    for j, c in enumerate(cs): i = np.flatnonzero(c_ == j); V = np.stack([Q[i] - e[i], Q[i] + e[i], Q[i] + o[i]], 1).reshape(-1, 3); (k.add(V, np.repeat(nrm(np.cross(e[i], o[i]) + [0, 1e-6, 0]), 3, 0), np.zeros((len(V), 2)), np.arange(len(V)).reshape(-1, 3), 'foil#' + c, lm=0) if len(i) else None)
+    for j in range(int(s[-1] / .045)): p = at(np.array([(j + .5) * .045]))[0]; d_ = nrm(g.normal(0, 1, 3) + [0, -.3, 0]); petals(k, p + d_ * r * .75, d_, .0125, .003, 5, 'foil#' + ('2a86d0', 'e0b430', '8a3cc4', '2a9c50', 'd83a3a')[int(g.integers(5))], .1, .62, 1, seg=1)
 def grown(k, p, d, L, w, n, g, out, mat, spread=.55, up=.12):
     p, d = np.asarray(p, float), nrm(np.asarray(d, float)); m = p + d * L * .5 + g.normal(0, L * .05, 3); e = p + d * L + [0, L * .05, 0]; k.tube([tuple(q) for q in cr([p, m, e], 2)], [w, w * .90, w * .80, w * .72, w * .62], mat, n=7 if w > .008 else 4); out += [(m, d, w), (e, d, w)]
     if n:

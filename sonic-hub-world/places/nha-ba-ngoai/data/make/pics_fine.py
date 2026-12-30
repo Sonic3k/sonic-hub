@@ -350,5 +350,19 @@ def petals96():
     a = mix(mix(one * col('#d8431e'), col('#e8842a'), 1.2 - v * 1.5), col('#f0c24a'), e * (.35 + .6 * v)); save('tulipfire', (a * (1 + .05 * st)).clip(0, 255).astype(np.uint8), 86)
     a = mix(mix(one * col('#a01a1c'), col('#7a1014'), 1 - v * 1.4), col('#c8382c'), e * .6); save('tulipred', (a * (1 + .05 * st)).clip(0, 255).astype(np.uint8), 86)
     a = mix(mix(one * col('#f3e6dc'), col('#e8a9b4'), (v - .35) * 1.3), col('#dfe0b0'), 1 - v / .22); save('tulipblush', (a * (1 + .025 * st)).clip(0, 255).astype(np.uint8), 86)
-ALL = dict(yard19=yard19, petals96=petals96, rings=rings, redsheet=redsheet, door03=door03, birch=birch, bedcloth18=bedcloth18, finetweed=finetweed, veneers18=veneers18, cobalt=cobalt, damp=damp, crochet=crochet, frames14=frames14, tvshow=tvshow, tablethings=tablethings, leafvase=leafvase, redleafvase=redleafvase, petals=petals_, matred=RED, matgreen=GREEN, lace=lambda: undercloth('lace', True), laceplain=lambda: undercloth('laceplain', False), doily=paperlace, fig_green=ringtile, sofa96=sofacloths)
+def bowl12():
+    """the bowl of the wild peach of 2012: white, a broad cobalt band of leaves and small flowers under its lip and at its foot, between them panels with a spray in each"""
+    W, H = 640, 256; s, k = surf(W, H, '#e6eaee'); g = rs(212); B, D = '#22397e', '#3f5da6'; k.set_line_cap(cairo.LINE_CAP_ROUND)
+    for y0, y1 in ((0, 66), (214, 256)):
+        k.set_source_rgb(*hx(B)); k.rectangle(0, y0, W, y1 - y0); k.fill()
+        for i in range(150 if y0 == 0 else 80): x, y, r = g.uniform(0, W), g.uniform(y0 + 5, y1 - 5), g.uniform(3, 7); k.save(); k.translate(x, y); k.rotate(g.uniform(0, 6.28)); k.set_source_rgba(*hx(('#dfe6f0', '#aebede', '#7f97cc')[i % 3]), .92); k.scale(r, r * .5); k.arc(0, 0, 1, 0, 6.3); k.restore(); k.fill()
+        k.set_source_rgb(*hx('#e6eaee')); [(k.rectangle(0, y, W, 2.4), k.fill()) for y in (y0 + 3, y1 - 5)]
+    for x0 in (0, 320):
+        k.set_source_rgb(*hx(B)); k.set_line_width(30); k.move_to(x0 + 160, 60); k.curve_to(x0 + 138, 100, x0 + 182, 170, x0 + 160, 216); k.stroke(); k.set_source_rgb(*hx('#cfd9ea')); k.set_line_width(2.5); [(k.move_to(x0 + 160 + q, 62), k.curve_to(x0 + 138 + q, 100, x0 + 182 + q, 170, x0 + 160 + q, 214), k.stroke()) for q in (-11, 11)]
+        for px, py, r in ((60, 128, 21), (104, 152, 16), (232, 124, 22), (276, 156, 15), (24, 162, 12)):
+            for i in range(7): a = i * .8976; k.set_source_rgba(*hx(D if i % 2 else B), .95); k.arc(x0 + px + math.cos(a) * r * .62, py + math.sin(a) * r * .55, r * .42, 0, 6.3); k.fill()
+            k.set_source_rgb(*hx('#e6eaee')); k.arc(x0 + px, py, r * .22, 0, 6.3); k.fill(); k.set_source_rgba(*hx(D), .9); k.set_line_width(3); k.move_to(x0 + px, py + r * .8); k.curve_to(x0 + px - 8, py + r + 16, x0 + px + 14, 200, x0 + px + 6, 212); k.stroke()
+        for i in range(26): x, y, a = x0 + g.uniform(6, 312), g.uniform(92, 206), g.uniform(0, 6.28); k.save(); k.translate(x, y); k.rotate(a); k.set_source_rgba(*hx(D), .75); k.scale(9, 3.4); k.arc(0, 0, 1, 0, 6.3); k.restore(); k.fill()
+    save('bowl12', cv2.GaussianBlur(arr(s), (0, 0), .8), 86)
+ALL = dict(yard19=yard19, bowl12=bowl12, petals96=petals96, rings=rings, redsheet=redsheet, door03=door03, birch=birch, bedcloth18=bedcloth18, finetweed=finetweed, veneers18=veneers18, cobalt=cobalt, damp=damp, crochet=crochet, frames14=frames14, tvshow=tvshow, tablethings=tablethings, leafvase=leafvase, redleafvase=redleafvase, petals=petals_, matred=RED, matgreen=GREEN, lace=lambda: undercloth('lace', True), laceplain=lambda: undercloth('laceplain', False), doily=paperlace, fig_green=ringtile, sofa96=sofacloths)
 if __name__ == '__main__': [ALL[n]() for n in (sys.argv[1:] or ALL)]

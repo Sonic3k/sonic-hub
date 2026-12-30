@@ -39,11 +39,11 @@ M.update({'pt': dict(color='#ffffff', nmap='paint_n', tile=[.6, .6], rough=.84, 
  **{n: pic(n, .4) for n in ('lotus', 'bonsai', 'bankcal', 'officecal', 'tetcard')}, **{f'stitch_{i}': pic(f'stitch_{i}', .35) for i in range(4)},
  'win98': dict(map='win98', color='#000000', emap='win98', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.15), 'dvd': dict(map='dvd', color='#000000', emap='dvd', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.12),
  'doorw': wood('redwood', '#719ec8', .30), 'sofaw': wood('sofa', '#66a0ff', .22), 'blackw': wood('sofa', '#4f93f4', .20), 'darkw': wood('sofa', '#507cd2', .28), 'brownw': wood('mahogany', '#ffffff', .30), 'redbox': wood('redwood', '#d8b0a0', .28), 'pinew': wood('pine', '#ffc886', .34), 
- 'navy': dict(map='sofacloth', color='#ffffff', nmap='weave_n', tile=[.6, .6], rough=.95, nk=.5), 'sofaback': dict(map='sofaback', color='#ffffff', nmap='weave_n', tile=[1, 1], clamp=True, rough=.95), 'terry': dict(map='terry', color='#ffffff', tile=[.12, .12], rough=1.), 'silk': dict(color='#ffffff', rough=.42, two=True), 'tinsel': dict(color='#ffffff', rough=.16, metal=.8, two=True), 'cello': dict(color='#f2f4f6', rough=.06, opacity=.16, two=True, gflag=2, shine=1), 'cellolit': dict(color='#f8fafc', rough=.10, opacity=.55, two=True, shade=True, thin=.5), 'bag': dict(color='#e6e9ea', rough=.35, opacity=.62, two=True, shade=True, thin=.6),
+ 'navy': dict(map='sofacloth', color='#ffffff', nmap='weave_n', tile=[.6, .6], rough=.95, nk=.5), 'sofaback': dict(map='sofaback', color='#ffffff', nmap='weave_n', tile=[1, 1], clamp=True, rough=.95), 'terry': dict(map='terry', color='#ffffff', tile=[.12, .12], rough=1.), 'silk': dict(color='#ffffff', rough=.42, two=True), 'tinsel': dict(color='#ffffff', rough=.16, metal=.8, two=True), 'foil': dict(color='#ffffff', rough=.20, metal=.30, two=True), 'cello': dict(color='#f2f4f6', rough=.06, opacity=.16, two=True, gflag=2, shine=1), 'cellolit': dict(color='#f8fafc', rough=.10, opacity=.55, two=True, shade=True, thin=.5), 'bag': dict(color='#e6e9ea', rough=.35, opacity=.62, two=True, shade=True, thin=.6),
  'lichen': dict(map='lichen', color='#ffffff', tile=[.24, .24], rough=.95), 'crackle': dict(map='crackle', color='#ffffff', tile=[.46, .23], rough=.18), 'bluewhite': dict(map='bluewhite', color='#ffffff', tile=[.62, .31], rough=.12), 'speckled': dict(map='speckled', color='#ffffff', tile=[.5, .5], rough=.16), 'pumice': dict(map='pumice', color='#ffffff', tile=[.30, .30], rough=.98), 'pond': dict(color='#20281f', rough=.05),
  'frost': dict(color='#dfe8e6', rough=.35, opacity=.72, two=True, shade=True, thin=.62), 'dull': dict(map='concrete', nmap='concrete_n', color='#c9c4ba', tile=[1.6, 1.6], rough=.95, nk=.7), 'weave': dict(map='cloth', color='#ffffff', tile=[.12, .12], rough=.95), 'glassjar': dict(color='#dfe8ea', rough=.05, opacity=.22, two=True, gflag=2, shine=1)})
 ROOFLIGHT = (.20, 8.62, 1.30, 9.58)                                                          # the light over the stair
-PAINT = dict(a1995='pt#f2e8c8', b1999='pt#f2e8c8', c2004='pt#efe5c0', d2008='pt#e9e3c6', e2010='pt#e7eec6', f2013='pt#f1f1ec', g2018='pt#edede6')
+PAINT = dict(a1995='pt#f2e8c8', b1999='pt#f2e8c8', c2004='pt#efe5c0', d2008='pt#e9e3c6', e2010='pt#eef0cb', f2013='pt#f1f1ec', g2018='pt#edede6')
 new = lambda p: p >= 'f'; stair = lambda p: p >= 'e'
 PLASTER = 'pt#f1efe6'
 # ── the long room ──
@@ -75,7 +75,7 @@ def the_shell(k, p):
             k.quad((W - .002, .55, L - .004), (W - .62, .55, L - .004), (W - .62, 3.0, L - .004), (W - .002, 3.0, L - .004), 'stains', [[0, 0], [1, 0], [1, 1], [0, 1]], 30)
             k.quad((W - .0025, 2.868, 6.10), (W - .0025, 2.868, L - .002), (W - .0025, BE, L - .002), (W - .0025, BE, 6.10), 'stains', [[.0, .30], [1, .30], [1, .42], [.0, .42]], 30); k.tube([(W - .03, 3.040, L - .012), (.84, 3.018, L - .012), (.1, 2.985, L - .012), (OPEN[1] - .02, 2.965, L - .012)], .0018, 'black', n=4)      # (damp over the garden; a wire along the wall)
             k.cyl((W - .025, 0, L - .025), (W - .025, BE, L - .025), .012, 'pl#dcdccc', n=8); k.box(W - .05, 1.92, L - .055, W - .004, 1.96, L - .004, 'rust', lm=0)
-    frontdoors(k, DR, LEAF, west=stair(p))                                                # (since the sofa set stands by the eastern wall one comes in by the western pair: 14/11/2010)
+    frontdoors(k, DR, LEAF, west=stair(p), ajar=p == 'f2013')                                                # (since the sofa set stands by the eastern wall one comes in by the western pair: 14/11/2010)
     # what is electric on the walls
     with west(k, -W, L - .12): conduit(k, 1.62 if not stair(p) else 1.90, BE, sock=not stair(p))
     with west(k, -W, 1.05): conduit(k, 1.92, BE - .02, sock=False)
@@ -234,12 +234,12 @@ def greens(k, p):
         with at(1.36, 0, 1.24): k.box(-.10, 0, -.16, .10, .045, .16, 'dull#2f4a3a', r=.004); k.lathe([(.001, .045), (.05, .045), (.085, .095), (.075, .16), (.060, .17), (.054, .165), (.001, .16)], 'bluewhite', 22)
         return
     corner = p >= 'e'
-    with at(1.36, -.06, -2.74): (bigpot(k, 'bluewhite', .19, .36), ladypalm(k, 2.95 if p == 'f2013' else 2.6, 10, 21)) if corner else (bigpot(k, 'mt#9a5a3c', .19, .27), ladypalm(k, 1.7, 6, 21))
+    with at(1.36, -.06, -2.74): (bluepot19(k), dracaena(k, 2.9 if p == 'f2013' else 2.5, 13, 65)) if corner else (bigpot(k, 'mt#9a5a3c', .19, .27), ladypalm(k, 1.7, 6, 21))
     if p < 'e':
         for x, z, rr, h, c, kind in ((.76, -2.80, .15, .24, 'b0644a', 'spider'), (1.48, -2.04, .14, .22, '8a4a34', 'croton'), (.24, -2.86, .13, .20, '6a6f6a', 'fern')):
             with at(x, -.06, z): bigpot(k, 'mt#' + c, rr, h); plantin(k, kind, h, g)
     else:
-        with at(-.30, -.06, -2.78): bigpot(k, 'mt#a8603e', .20, .30); ladypalm(k, 2.35, 9, 33)
+        with at(.62, -.06, -2.70): bigpot(k, 'mt#a8603e', .20, .34); dracaena(k, 2.35, 10, 33)
         for x, z, rr, h, c, kind in ((.90, -2.78, .15, .24, 'b0644a', 'spider'), (1.50, -2.04, .14, .22, '8a4a34', 'croton'), (.50, -2.84, .13, .20, 'd8d6cc', 'fern'), (.14, -2.86, .14, .22, 'a85a3a', 'azalea')):
             with at(x, -.06, z): bigpot(k, 'mt#' + c, rr, h); plantin(k, kind, h, g)
         with at(.50, 1.66, -2.92): hangpot(k, '20508a', g, 'pothos', .55)
@@ -289,28 +289,6 @@ def hangpot(k, c, g, kind, L_):
         a = g.uniform(0, 6.283); L1 = L_ * g.uniform(.45, 1.15); p0 = np.array([math.cos(a) * .10, .15, math.sin(a) * .10]); S = cr([(0, .12, 0), p0 + [0, .03, 0], p0 * [1.7, 0, 1.4] + [0, .10 - L1 * .30, 0], p0 * [1.9, 0, 1.3] + [g.normal(0, .06), .10 - L1, 0]], 5); S[:, 2] = np.maximum(S[:, 2], -.14); k.tube([tuple(q) for q in S], .0022, 'mt#7a9a4a', n=3, caps=False)
         for j in range(3, len(S), 1 if kind != 'vines' else 2): d = np.array([math.cos(a) + g.normal(0, .8), g.uniform(-.8, .5), abs(math.sin(a)) * .5 + g.uniform(.1, .9)]); heart(S[j], d, g.uniform(.045, .075) * (1.15 if kind == 'lime' else 1.), cs[int(g.integers(4))])
     for i in range(22 if kind != 'tuft' else 10): a = g.uniform(0, 6.283); q = g.uniform(.02, .13); heart(np.array([math.cos(a) * q, .15 + .10 * g.random(), math.sin(a) * q]), (math.cos(a), g.uniform(.0, .9), math.sin(a) + .3), g.uniform(.05, .085) * (1.2 if kind == 'lime' else 1.), cs[int(g.integers(4))])
-def carvedstool(k):
-    m = 'redbox'; k.box(-.16, .225, -.16, .16, .250, .16, m, r=.006); k.box(-.145, .16, -.145, .145, .225, .145, m, r=.004); k.box(-.170, .135, -.170, .170, .160, .170, m, r=.006); k.box(-.150, .05, -.150, .150, .135, .150, m, r=.004); [k.box(sx * .135 - .030, 0, sz * .135 - .030, sx * .135 + .030, .06, sz * .135 + .030, m, r=.010) for sx in (-1, 1) for sz in (-1, 1)]
-    for ry in (0, 90, 180, 270):
-        with k.at(ry=ry): k.box(-.09, .075, .150, .09, .112, .153, 'mt#4a2418', lm=0); k.box(-.07, .180, .145, .07, .205, .148, 'mt#4a2418', lm=0)
-    k.solid((-.17, 0, -.17), (.17, .25, .17))
-def trough(k):
-    """the little mountain in its trough of grey stone: hollow stones, a yellow pagoda, a bridge, an old man, two at chess, an angler; ferns in its cracks"""
-    # the trough: sides that swell and draw in, lobes at its corners, feet
-    def ring_(w, d, n=64): t = np.linspace(0, 2 * np.pi, n + 1); e = 5.; c, s = np.cos(t), np.sin(t); r = (np.abs(c) ** e + np.abs(s) ** e) ** (-1 / e); f = 1 - .055 * np.cos(t * 4) ** 8 + .03 * np.sin(t * 2) ** 12; return np.stack([w / 2 * c * r * f, d / 2 * s * r * f], 1)
-    prof = [(.80, .74, .035), (.86, .80, .05), (.96, .92, .13), (.93, .88, .20), (1.00, .98, .285), (1.03, 1.02, .30), (1.03, 1.02, .335), (.97, .94, .340), (.93, .88, .300)]; G = np.array([[(x, y, -z) for x, z in ring_(1.02 * a, .50 * b)] for a, b, y in prof]); k.net(G, 'dull#8f8c88', lm=26, two=True); w_ = ring_(1.02 * .93, .50 * .88, 32); k.add([(0, .300, 0)] + [(x, .300, -z) for x, z in w_], [[0, 1, 0]] * 34, np.zeros((34, 2)), [[0, i + 1, i + 2] for i in range(32)], 'pond', lm=0); [k.box(sx * .36 - .06, 0, sz * .17 - .05, sx * .36 + .06, .06, sz * .17 + .05, 'dull#7f7c78', r=.012, lm=0) for sx in (-1, 1) for sz in (-1, 1)]; k.solid((-.54, 0, -.27), (.54, .6, .27)); g = rng(5)
-    def stone(cx, cz, y0, h, w, seed, lean=(0, 0), top=.35, bulge=.0):
-        q = rng(seed); ph = q.uniform(0, 6.28, 9); u, v = np.meshgrid(np.linspace(0, 1, 31), np.linspace(0, 1, 17)); a = u * 2 * np.pi; r = w * ((1 - v) * 1.0 + v * top + bulge * np.sin(v * np.pi) ** 2) * np.sqrt(np.clip(1 - np.clip((v - .86) / .14, 0, 1) ** 2, 0, 1)); r = r * (1 + .20 * np.sin(a * 2 + ph[0] + v * 3) + .14 * np.sin(a * 3 + ph[1] - v * 7) + .10 * np.sin(a * 5 + ph[2] + v * 13) + .06 * np.sin(a * 9 + ph[3] + v * 23) + .04 * np.sin(a * 14 + ph[4] - v * 31)) + .003; yy = y0 + v * h + .018 * np.sin(a * 3 + ph[5]) * v; P = np.stack([cx + lean[0] * v ** 1.3 + np.cos(a) * r, yy, cz + lean[1] * v - np.sin(a) * r], 2); k.net(P, 'pumice', lm=0, uv=np.stack([u * w * 6.3, v * h], 2))
-    stone(.06, -.05, .28, .52, .150, 3, (.02, 0), .95, .10); stone(.15, -.04, .56, .26, .105, 4, (.05, .02), .70, .25); stone(-.04, -.07, .62, .24, .085, 5, (-.03, 0), .6, .2); stone(-.31, -.06, .27, .30, .115, 6, (-.05, 0), .75, .15); stone(-.26, .06, .27, .12, .10, 7, (0, 0), .8); stone(.33, .02, .27, .15, .135, 8, (.02, 0), .8); stone(.02, .10, .27, .10, .16, 9, (0, 0), .85); stone(-.12, .13, .27, .07, .09, 10); stone(.22, .13, .27, .07, .10, 11)
-    ye = 'gl#d9a43a'
-    with k.at(-.175, .385, .075): k.box(-.034, 0, -.034, .034, .012, .034, ye, lm=0); [k.lathe([(.027 - i * .0026, .012 + i * .036), (.026 - i * .0026, .034 + i * .036), (.040 - i * .0036, .036 + i * .036), (.024 - i * .0026, .048 + i * .036)], ye, 8) for i in range(6)]; k.lathe([(.010, .228), (.012, .236), (.004, .245), (.005, .255), (.001, .268)], ye, 8); k.box(-.006, .014, .0265, .006, .030, .0285, 'mt#5a3a14', lm=0)
-    with k.at(-.075, .378, .115): figure(k, 'd8c48a', True)
-    with k.at(.075, .365, .125): S = cr([(-.055, .0), (-.03, .030), (0, .040), (.03, .030), (.055, .0)], 3); [k.tube([(x, y_, z) for x, y_ in S], .006, 'gl#c9822a', n=6) for z in (-.014, .014)]; [k.box(x - .004, y_ - .002, -.014, x + .004, y_ + .004, .014, 'gl#b87020', lm=0) for x, y_ in S[::2]]; [k.tube([(x, y_ + .016, z) for x, y_ in S], .0022, 'gl#d9943a', n=4) for z in (-.016, .016)]
-    with k.at(.285, .405, .075): figure(k, 'cfb46a', True)
-    with k.at(.355, .405, .085, ry=180): figure(k, 'd9c48a', True)
-    with k.at(.320, .405, .085): k.box(-.013, 0, -.013, .013, .018, .013, 'mt#8a6a3a', lm=0)
-    with k.at(.06, .345, .175): figure(k, 'b8862e', False)
-    for x, y_, z, n in ((.02, .60, .06, 7), (-.10, .46, .02, 6), (.24, .66, .02, 6), (-.36, .52, .0, 5), (.38, .42, -.06, 5)): [frond(k, np.array([x, y_, z]), i * 2.4 + x * 9, g.uniform(.08, .15), g, ('7fae44', '94c057', '6a9a38')[i % 3], 6) for i in range(n)]
 def figure(k, c, seated):
     m = 'gl#' + c
     if seated: TO.ell(k, (0, .012, .004), (.026, .013, .020), m, 10, 6); TO.ell(k, (0, .034, 0), (.016, .022, .013), m, 10, 7); k.ball(0, .063, .002, .0105, 'gl#e0c49a', 9, 7); TO.ell(k, (0, .054, .011), (.004, .012, .003), 'gl#eceae0', 6, 5)

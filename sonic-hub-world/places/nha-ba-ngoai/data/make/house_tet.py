@@ -1,5 +1,7 @@
 """Tết Nhâm Thìn, 23 January 2012: the wild peach before the mirror. Its great limbs were traced in a photograph taken from the room's western side and set at their depth by the bows, the tag and the lanterns that hang on them, seen again from the back of the room; the small twigs are grown."""
 from house_set import *
+from house_flowers import painted
+M.update(bowl12=dict(map='bowl12', color='#ffffff', tile=[1, 1], rough=.14))
 LIMBS = dict(                                                                                # in the room, metres; how thick at either end
     trunk=([(1.21, .70, 1.68), (1.21, .89, 1.69), (1.21, 1.01, 1.70), (1.21, 1.16, 1.74), (1.215, 1.28, 1.77)], .029, .026),
     west=([(1.215, 1.27, 1.77), (1.12, 1.38, 1.73), (1.03, 1.45, 1.69), (.94, 1.51, 1.65), (.85, 1.57, 1.61), (.76, 1.61, 1.57), (.66, 1.65, 1.53), (.59, 1.66, 1.49), (.50, 1.64, 1.45), (.40, 1.63, 1.41), (.31, 1.63, 1.37), (.22, 1.60, 1.33), (.12, 1.58, 1.29), (.03, 1.56, 1.25), (-.04, 1.53, 1.22), (-.10, 1.53, 1.19)], .019, .004),
@@ -10,7 +12,7 @@ LIMBS = dict(                                                                   
     north=([(.99, 1.46, 1.50), (1.04, 1.62, 1.28), (1.08, 1.82, 1.02), (1.10, 2.04, .86), (1.11, 2.14, .80)], .008, .003),
     tall=([(1.27, 1.72, 2.12), (1.29, 1.92, 2.20), (1.30, 2.10, 2.32), (1.30, 2.30, 2.58), (1.30, 2.46, 2.81)], .011, .003),
     end=([(1.25, 1.76, 2.70), (1.23, 1.79, 2.88), (1.20, 1.87, 3.04), (1.16, 1.89, 3.24)], .009, .003), end2=([(1.25, 1.75, 2.60), (1.21, 1.62, 2.86), (1.17, 1.56, 3.08), (1.15, 1.59, 3.34)], .008, .003))
-TIN = ('9ab4d8', 'e3e7ee', '8a4ab8', '3aa0b0', 'c8a23a', '3a9a5a', 'b8325a')
+TIN = ('6aa0e4', '8a5ad0', 'dfe4ee', 'e2b43c', '3aa2c4', 'd8506a', '4aa864', 'b8c4e4')
 def twig(k, p, d, L, w, n, g, out, mat):
     """as house_things.grown, but three-sided: there are more than a thousand of them"""
     p, d = np.asarray(p, float), nrm(np.asarray(d, float)); m = p + d * L * .5 + g.normal(0, L * .05, 3); e = p + d * L + [0, L * .05, 0]; k.tube([tuple(p), tuple(m), tuple(e)], [w, w * .8, w * .55], mat, n=3, caps=False); out += [(m, d, w), (e, d, w)]
@@ -25,7 +27,7 @@ def wildpeach(k):
         A = np.linspace(0, 2 * np.pi, 73); sq = lambda a, r: .88 * r / max(abs(math.cos(a)), abs(math.sin(a))); far = lambda a: .13 + .25 * abs(math.sin(2 * a)) ** 2.2                       # a square of satin laid over a square seat: long at its corners
         rows = [[(math.cos(a) * sq(a, .175) * f, .452, math.sin(a) * sq(a, .175) * f) for a in A] for f in (0.02, .55, 1.)] + [[(math.cos(a) * (min(sq(a, .185), .235) + .040 * t * (1 + .9 * math.sin(a * 11 + 1.3))), .448 - far(a) * t, math.sin(a) * (min(sq(a, .185), .235) + .040 * t * (1 + .9 * math.sin(a * 11 + 1.3)))) for a in A] for t in (.12, .4, .7, 1.)]
         k.net(np.array(rows)[::-1], 'silk#b9963c', two=True)
-        with k.at(0, .455, 0): k.lathe([(.001, .0), (.126, 0), (.133, .010), (.172, .060), (.208, .125), (.220, .180), (.217, .225), (.202, .262), (.198, .268)], 'bluewhite', 36)
+        with k.at(0, .455, 0): k.disc(.126, .001, 'gl#dfe4ea', 28, up=False); painted(k, [(.126, 0), (.133, .010), (.172, .060), (.208, .125), (.220, .180), (.217, .225), (.202, .262), (.198, .268)], 'bowl12', 2, 40)
         rows = [[(math.cos(a) * r, .738 - d, math.sin(a) * r) for a in A] for r, d in ((.02, 0), (.11, .001), (.197, .004), (.220, .016))] + [[(math.cos(a) * (.225 + (.026 + .026 * math.sin(a * 8 + .8)) * t), .722 - (.105 + .022 * math.cos(a * 8 + 2.2)) * t, math.sin(a) * (.225 + (.026 + .026 * math.sin(a * 8 + .8)) * t)) for a in A] for t in (.35, .7, 1.)]
         k.net(np.array(rows)[::-1], 'silk#c2181e', two=True); k.solid((-.2, 0, -.2), (.2, .9, .2))
     C = {}
@@ -33,7 +35,7 @@ def wildpeach(k):
         P = cr(P, 3); C[n] = np.array(P); k.tube([tuple(p) for p in P], list(np.linspace(w0, w1, len(P))), m, n=9 if w0 > .015 else 6)
         if n == 'trunk': continue
         for i in range(4 if n == 'west' else 2, len(P), 2 if w0 > .010 else 3):
-            d = nrm(P[i] - P[i - 1]); w = w0 + (w1 - w0) * i / len(P); [twig(k, P[i], d * .5 + g.normal(0, .75, 3) + [0, .50, 0], g.uniform(.13, .30), max(w * .42, .0026), 2 if w > .006 else 1, g, out, m) for _ in range(2 if n in ('west', 'over', 'south') else 1)]
+            d = nrm(P[i] - P[i - 1]); w = w0 + (w1 - w0) * i / len(P); [twig(k, P[i], d * .5 + g.normal(0, .75, 3) + [0, .50, 0], g.uniform(.13, .30), max(w * .42, .0026), 2 if w > .006 else 1, g, out, 'mt#75675c') for _ in range(2 if n in ('west', 'over', 'south') else 1)]
     tips_ = [q for q in out if q[2] < .006]
     for i in range(90): p, d, _ = tips_[int(g.integers(len(tips_)))]; k.ball(*(p + g.normal(0, .008, 3)), .0045, 'mt#a84a62', 4, 3, 1.2)
     W_ = C['west']; garland(k, W_[8:-3] + [0, -.012, .012], TIN, .038, 3, 85); garland(k, [(.93, 1.52, 1.66), (.925, 1.40, 1.67), (.935, 1.28, 1.67), (.925, 1.14, 1.68)], TIN, .040, 5, 110); garland(k, np.concatenate([C['trunk'][5:], C['south']]) + [-.012, 0, .02], TIN, .040, 4, 85)

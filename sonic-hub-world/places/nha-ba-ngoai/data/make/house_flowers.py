@@ -3,6 +3,9 @@
 from house_things import *
 M.update({n: dict(map=n, color='#ffffff', tile=[1, 1], clamp=True, rough=.62, two=True, shade=True, thin=.35) for n in ('tulippetal', 'lilypetal', 'lilyyellow')})
 M.update(leafvase=dict(map='leafvase', color='#ffffff', tile=[.484, .204], rough=.14), redleafvase=dict(map='redleafvase', color='#ffffff', tile=[.40, .28], rough=.16))
+def painted(k, prof, mat, rep, n=40):
+    """turned round the y axis with a picture laid round it, rep times; its foot at the first point of prof"""
+    p = np.array(prof, float); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; t = np.linspace(0, 6.28319, n + 1); k.net(np.array([[(math.cos(a) * r, y, -math.sin(a) * r) for a in t] for r, y in p]), mat, lm=0, two=True, uv=np.stack(np.meshgrid(np.linspace(0, rep, n + 1), l / l[-1]), 2))
 def strap(k, P, w, mat, face=(0, 0, 1.), m=4):
     """a long leaf along the points P, w its half breadth, a little hollow along its middle"""
     C = cr(P, m); t = nrm(np.gradient(C, axis=0)); s = nrm(np.cross(t, np.asarray(face, float))); n = np.cross(s, t); u = np.linspace(0, 1, len(C)); q = w * np.sin(np.pi * np.clip(.10 + .90 * u, 0, 1)) ** .75; k.net(np.stack([C + s * (z * q)[:, None] + n * (abs(z) * q * .30)[:, None] for z in (-1, 0, 1)], 1), mat, two=True)

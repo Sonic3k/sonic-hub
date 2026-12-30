@@ -155,7 +155,7 @@ def roofs(k, p):
     r_ = D.ROOFLIGHT; top = TH + .125; E = 1.80; X = 2.10; g = D.DEND + .22; sh = lambda *q: k.box(*q, 'shell', lm=0); zs = z1 + .02
     [sh(*q) for q in ((-E, top, n0, r_[0], top + .03, zs), (r_[2], top, n0, E, top + .03, zs), (r_[0], top, n0, r_[2], top + .03, r_[1]), (r_[0], top, r_[3], r_[2], top + .03, zs), (-E, UH + .12, -.16, E, UH + .15, n0 + .02))]
     # (round the ground floor and the first: before and behind the line where the dining room widens; round the top of the house)
-    for a, b, y0, y1, c, d in ((-9.0, -.16, -.4, D.SKY + .1, -E, E), (-.16, HALL_(D), -.4, UH + .12, -E, E), (HALL_(D), g, -.4, UH + .12, -E, X), (n0 + .02, zs, TP - .62, TH + .12, -W - .12, W + .12)):
+    for a, b, y0, y1, c, d in ((-9.0, -.16, -.4, D.SKY + .1, -E, E), (-.16, HALL_(D), -.4, UH + .12, -E, E), (HALL_(D), g, -.4, UH + .12, -E, X), (n0 + .02, z1 - .03, TP - .62, TH + .12, -W - .12, W + .12)):
         sh(c - .02, y0, a, c, y1, b); sh(d, y0, a, d + .02, y1, b)
 HALL_ = lambda D: D.HALL[3] - .1
 def neighbours(k, p, D):

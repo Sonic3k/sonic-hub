@@ -19,7 +19,7 @@ def wardrobe18(k):
 def puffed(k, c, r, mat, seed, ry=0, n=(26, 14)):
     """a bag of thin plastic, full of air and soft things, lying: swollen, drawn into folds, flat underneath"""
     g = rng(seed); ph = g.uniform(0, 6.28, 6)
-    with k.at(*c, ry=ry): a, b = np.meshgrid(np.linspace(0, 6.28319, n[0]), np.linspace(-1.5708, 1.5708, n[1])); f = 1 + .055 * np.sin(a * 3 + ph[0] + b * 2) + .045 * np.sin(a * 7 + ph[1] - b * 5) * np.cos(b) + .035 * np.sin(a * 11 + b * 9 + ph[2]) * np.cos(b) + .05 * np.sin(b * 6 + ph[3]); y = np.sin(b); k.net(np.stack([np.cos(a) * np.cos(b) ** .8 * r[0] * f, np.where(y < 0, y * .45, y) * r[1] * f, -np.sin(a) * np.cos(b) ** .8 * r[2] * f], 2), mat, lm=0, two=True)
+    with k.at(*c, ry=ry): a, b = np.meshgrid(np.linspace(0, 6.28319, n[0]), np.linspace(-1.5708, 1.5708, n[1])); f = 1 + .055 * np.sin(a * 3 + ph[0] + b * 2) + .045 * np.sin(a * 7 + ph[1] - b * 5) * np.cos(b) + .035 * np.sin(a * 11 + b * 9 + ph[2]) * np.cos(b) + .05 * np.sin(b * 6 + ph[3]); y = np.sin(b); q = np.clip(np.cos(b), 0, 1) ** .8; k.net(np.stack([np.cos(a) * q * r[0] * f, np.where(y < 0, y * .45, y) * r[1] * f, -np.sin(a) * q * r[2] * f], 2), mat, lm=0, two=True)
 def ontop18(k):
     """on the wardrobe, 1.76 up: a black case under sheets of greyish plastic, a green bag with a red knot, tubes of paper in film. Own x north, z out of the wall"""
     k.box(-.65, 0, .10, -.02, .235, .54, 'cl#17181a', r=.03); [k.box(-.40 + i * .10, .09, .54, -.385 + i * .10, .13, .546, 'black', lm=0) for i in range(3)]

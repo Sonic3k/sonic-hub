@@ -3,7 +3,7 @@
 Its own axes: x east, z away from the street; the tiled wall z 10.5, the window's wall z 15.417, the west wall x -1.68 (in the house it lies DX east and DZ further back: house_make.py). The east wall does not stand square: 3.15 m from
 the west one at the tiles, 3.56 at the window; the counter and the cupboards run along it askew, as the pictures have it.
 Before 2010 there are only three glimpses, through two doorways, of 19/10/2004: the same window, yellow-green walls, a pale blue refrigerator in the corner by it, a low cupboard with jars of green glass and a thermos. Nothing is put where they show nothing but the table with its chairs, which are those of 2013."""
-from house_things import *
+from house_things import *; from house_feast13 import evening13
 ZN, ZS, XW, XE0, XE1, CEIL, TH_ = 10.5, 15.417, -1.68, 1.466, 1.88, 3.22, .24
 WIN, BACK, DOOR = (-1.219, .38, .92, 2.30), (.672, 1.737, 0, 2.40), (-1.61, -.58, 0, 2.37)
 SLANT = math.degrees(math.atan2(XE1 - XE0, ZS - ZN)); xe = lambda z: XE0 + (XE1 - XE0) * (z - ZN) / (ZS - ZN)
@@ -238,7 +238,7 @@ def laid2013(k, p):
         with west(k, XW + .335, z): chair(k)
     for x, z, a in ((.315, 12.84, -93), (.300, 13.33, -89), (.320, 13.82, -91), (-.70, 14.91, 178), (-.20, 14.92, 183)):
         with k.at(x, 0, z, ry=a): chair(k)
-    with k.at(-.469, .7505, z0 + .81, ry=90): (tea if p == 'e2010' else newyear if p == 'g2018' else tet)(k)
+    with k.at(-.469, .7505, z0 + .81, ry=90): (tea if p == 'e2010' else newyear if p == 'g2018' else evening13)(k)
     if p == 'f2013':
         with k.at(-1.035, 0, 12.20): pram(k)
     if p == 'g2018':
@@ -246,9 +246,6 @@ def laid2013(k, p):
         with k.at(-1.36, .40, 12.46, ry=62): ricecooker(k)
         with k.at(-1.655, 0, 12.70, ry=90, rx=-7): [k.box(*q, 'pinew', r=.003, grain=g) for q, g in (((-.30, 0, 0, -.235, .92, .045), 'y'), ((.0, 0, 0, .065, .92, .045), 'y'), ((-.30, .85, -.002, .065, .92, .047), 'x'), ((-.235, .42, .004, .0, .48, .04), 'x'))]
         with k.at(.62, 0, 12.52, ry=20): plasticstool(k, 'e9ebee', .44, '3a5fb0')
-def tet(k):
-    """the table of the last day of the year, 9/2/2013: greens in a heap, noodles, stewed bamboo, sausage in slices, chicken, vegetables fried together (x along the table, away from the street; z toward the counter)"""
-    feast(k, 1.6, .8, [(-.60, -.02, 'mix', .12), (-.40, .16, 'gio', .12), (-.33, -.15, 'chicken', .12), (-.14, .06, 'salad'), (.02, -.18, 'curry'), (.12, .20, 'bun', .13), (.26, .0, 'mix', .125), (.36, -.19, 'cha', .10), (.52, .15, 'curry'), (.60, -.08, 'salad'), (-.62, .22, 'bun', .115)], [(-.70, -.33, 180), (-.24, -.34, 180), (.24, -.34, 180), (.66, -.33, 180), (-.66, .34, 0), (-.16, .34, 0), (.34, .34, 0), (.74, .0, 90)], [(-.46, .02), (.44, -.02), (.70, .30, 'b01c1c')], [(-.50, -.34), (-.04, -.35), (.46, -.35, '2a0f14'), (.12, .36), (-.42, .37, '2a0f14')])
 def newyear(k):
     """New Year's Day 2017: a fish in its foil, chicken wings, potatoes, beans, a big bowl of soup, a green bottle with a white cap"""
     feast(k, 1.6, .8, [(-.40, .0, 'chicken', .12), (-.42, .24, 'meat', .11), (-.16, .22, 'nem', .11), (.16, -.12, 'greens', .12), (.40, .10, 'soup'), (.02, .26, 'cha', .10), (.62, -.10, 'mix', .12)], [(-.68, -.32, 180), (-.20, -.34, 180), (.30, -.34, 180), (-.66, .34, 0), (.24, .35, 0), (.70, .26, 90)], [], [(-.02, -.30), (.52, -.34)])

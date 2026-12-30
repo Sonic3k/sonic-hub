@@ -39,13 +39,6 @@ def foammat():
             if pos: cv2.polylines(J, [np.round(P * 8).astype(np.int32)], False, 1, 2, cv2.LINE_AA, 3)
     # the joints at the picture's rim, half on either side
     K = J.copy(); J = np.maximum(J, np.maximum(np.roll(K, q, 0), np.roll(K, q, 1))); J = cv2.GaussianBlur(J, (0, 0), .8); hi = np.roll(J, (3, 3), (0, 1)); a = a * (1 - .38 * J[..., None]) + 18 * np.clip(hi - J, 0, 1)[..., None]; a *= 1 + .05 * cloud(S, 40, 402)[..., None]; save('foammat', np.rot90(a.clip(0, 255).astype(np.uint8)).copy(), 80)
-def redcloth():
-    """the spread of the bed in the corner: large pale flowers on red"""
-    S = 640; s, c = surf(S, S, '#c2384a'); r = rs(411)
-    for i, (x, y) in enumerate(scattered(S, 118, 412)):
-        t0, R = r.uniform(0, 6), r.uniform(52, 68); L = [(r.uniform(0, 6.3), r.uniform(.8, 1.2)) for _ in range(5)]
-        for u, v in around(S, x, y): [leaflet(c, u + math.cos(t) * R * .7, v + math.sin(t) * R * .7, t + .3, R * .95 * z, R * .22, ('#e08c92', '#a52a3c', '#d9707c')[k % 3], '#c2384a') for k, (t, z) in enumerate(L)]; bloom(c, u, v, R, [('#f1cfcb', '#d6606e'), ('#efd9d0', '#cc4a5c'), ('#eec0be', '#c03c50')][i % 3], '#e8b46a', 6, t0)
-    save('redcloth', woven(arr(s), .035, 1, 41), 82)
 def nemvang():
     """the mattress that stands against the wall: satin the colour of old gold, quilted in upright bars with round tops, no two rows of them level; pale squares with a sprig of three leaves"""
     S = 768; n, m = 12, 5; yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); w, h = S / n, S / m; co = np.floor(xx / w).astype(int); off = np.array([0, .55, .22, .78, .40, .95, .12, .66, .30, .85, .47, .70], np.float32)[co % n]; u = (xx / w) % 1 * 2 - 1; v = (yy / h + off) % 1
@@ -104,12 +97,6 @@ def kinhhoa():
     S = 512; yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); a = np.full((S, S, 3), (206, 220, 222), np.float32); a *= (1 + .018 * np.sign(np.sin(xx / 16 * 2 * np.pi)) * np.sign(np.sin(yy / 16 * 2 * np.pi)))[..., None]; a[(xx % 16 < 2) | (yy % 16 < 2)] *= .95; s, c = surf(S, S, '#000000')
     for i, (x, y) in enumerate(scattered(S, 150, 461)): [bloom(c, u, v, 46, ('#ffffff', '#9a9a9a'), '#707070', 6, i, 2) for u, v in around(S, x, y)]
     f = cv2.GaussianBlur(arr(s).astype(np.float32), (0, 0), 1.6)[..., :1] / 255; a = a * (1 + .05 * (f - .3)) * (1 + .010 * cloud(S, 30, 462)[..., None]); save('kinhhoa', a.clip(0, 255).astype(np.uint8), 80)
-def rosettes():
-    """black cloth printed with white rings of petals"""
-    S = 256; s, c = surf(S, S, '#16151a')
-    for x, y in scattered(S, 62, 471):
-        for u, v in around(S, x, y): [(c.set_source_rgb(*hx('#c9c7c4')), c.arc(u + math.cos(k * 1.047) * 13, v + math.sin(k * 1.047) * 13, 7.5, 0, 7), c.fill()) for k in range(6)]; c.set_source_rgb(*hx('#16151a')); c.arc(u, v, 7, 0, 7); c.fill()
-    save('rosettes', arr(s), 82)
 def toon(c, W, H):
     """a cartoon that is nobody's: a round fish with a hat looks at a star at the bottom of a green sea"""
     g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgb(0, *hx('#0f6d78')); g.add_color_stop_rgb(.7, *hx('#0a3f56')); g.add_color_stop_rgb(1, *hx('#07263a')); c.set_source(g); c.paint(); r = rs(481)
@@ -121,9 +108,5 @@ def toon(c, W, H):
     c.set_source_rgb(1, 1, 1); c.arc(x + k * .62, y - k * .22, k * .34, 0, 7); c.fill(); c.set_source_rgb(.05, .08, .12); c.arc(x + k * .72, y - k * .20, k * .16, 0, 7); c.fill(); c.set_line_width(k * .07); c.arc(x + k * .78, y + k * .22, k * .30, .3, 2.0); c.stroke()
     c.set_source_rgb(*hx('#e8486a')); X, Y, q = W * .78, H * .70, H * .13; c.move_to(X, Y - q); [c.line_to(X + math.cos(-1.571 + i * .628) * q * (.45 if i % 2 else 1), Y + math.sin(-1.571 + i * .628) * q * (.45 if i % 2 else 1)) for i in range(1, 10)]; c.close_path(); c.fill(); c.set_source_rgb(1, 1, 1); [(c.arc(X + s * q * .20, Y - q * .1, q * .13, 0, 7), c.fill()) for s in (-1, 1)]
     for i in range(14): c.set_source_rgba(.85, 1, 1, .55); c.set_line_width(2); c.arc(W * r.uniform(.5, .98), H * r.uniform(.05, .55), H * r.uniform(.008, .03), 0, 7); c.stroke()
-def tweed():
-    """the cushion of the bent-wood chair: threads of dark and light brown, no two alike, over and under"""
-    S = 384; r = rs(441); q = 4; n = S // q; C = np.array([(40, 48, 58), (52, 62, 76), (66, 80, 98), (92, 112, 134), (34, 38, 44)], np.float32); P = [.30, .30, .22, .06, .12]; warp, weft = C[r.choice(5, n, p=P)], C[r.choice(5, n, p=P)]; over = (np.add.outer(np.arange(n), np.arange(n)) // 1) % 2 == 0; a = np.where(over[..., None], warp[None], weft[:, None]); slub = r.random((n, n)); a = np.where((slub > .93)[..., None], C[3] * .9, a)
-    a = np.repeat(np.repeat(a, q, 0), q, 1); yy, xx = np.mgrid[0:S, 0:S]; b = np.repeat(np.repeat(over, q, 0), q, 1); u = np.where(b, xx % q, yy % q) - (q - 1) / 2; a *= (1.10 - .16 * np.abs(u))[..., None]; a = cv2.GaussianBlur(a, (0, 0), .7) * (1 + .05 * r.normal(0, 1, (S, S, 1))); save('tweed', a.clip(0, 255).astype(np.uint8), 78)
-UPS = dict(tweed=tweed, foammat=foammat, redcloth=redcloth, nemvang=nemvang, nemdo=nemdo, flowerheap=flowerheap, rugdark=rugdark, reedmat=reedmat, kinhhoa=kinhhoa, rosettes=rosettes, toon=lambda: sheet('toon', 512, 384, toon, 84))
+UPS = dict(foammat=foammat, nemvang=nemvang, nemdo=nemdo, flowerheap=flowerheap, rugdark=rugdark, reedmat=reedmat, kinhhoa=kinhhoa, toon=lambda: sheet('toon', 512, 384, toon, 84))
 if __name__ == '__main__': [UPS[n]() for n in (sys.argv[1:] or UPS)]

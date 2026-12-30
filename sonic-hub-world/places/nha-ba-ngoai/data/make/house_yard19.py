@@ -149,9 +149,6 @@ def redstand19(k):
 def octpot(k):
     """a white pot with eight sides, narrow at its foot, stained there"""
     k.lathe([(.001, 0), (.055, 0), (.059, .006), (.064, .020), (.100, .085), (.113, .122), (.117, .130), (.117, .140), (.110, .140), (.106, .122)], 'gl#e9e6da', 8); k.lathe([(.0562, .0005), (.0602, .0065), (.0652, .0205), (.078, .044)], 'mt#c9bca4', 8); k.disc(.107, .121, 'mt#3f3326', 16)
-def painted(k, prof, mat, rep, n=40):
-    """turned round the y axis with a picture laid round it, rep times; its foot at the first point of prof"""
-    p = np.array(prof, float); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; t = np.linspace(0, 6.28319, n + 1); k.net(np.array([[(math.cos(a) * r, y, -math.sin(a) * r) for a in t] for r, y in p]), mat, lm=0, two=True, uv=np.stack(np.meshgrid(np.linspace(0, rep, n + 1), l / l[-1]), 2))
 def bluepot19(k):
     """the great pot of the clump: cobalt glaze with pale flowers, a flat rim with a painted border; bark on its earth"""
     painted(k, [(.118, 0), (.122, .010), (.150, .10), (.176, .22), (.188, .33), (.190, .362)], 'cobalt', 2); painted(k, [(.190, .362), (.206, .372), (.206, .390), (.198, .397), (.172, .398)], 'cobaltrim', 7); k.lathe([(.172, .398), (.168, .390), (.166, .350)][::-1], 'gl#24387a', 40); k.disc(.167, .356, 'mt#3f3024', 24); g = rng(75)
