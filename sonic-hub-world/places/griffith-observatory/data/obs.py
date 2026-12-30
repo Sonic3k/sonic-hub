@@ -38,7 +38,7 @@ def belt(g, L, first=0., strips=True, x0=0., z=0., top=True, key=True):
             if c < x0 + .1: continue
             for i in (-1, 0, 1): g.box(c + i * .062 - .025, 7.15, z - .01, c + i * .062 + .025, 8.14, z + .030, 'white', skip='zyY', lm=0); g.box(c + i * .062 - .025, 6.94, z, c + i * .062 + .025, 7.05, z + .050, 'white', skip='zY', lm=0)
     g.box(x0, 8.30, z - .02, L, 8.55, z + .095, 'white', skip='z', lm=10)
-    if top: g.box(x0, 8.55, z - .82, L, COPE, z + .145, 'white', r=.02, lm=10); q_in(g, x0, L, z - .80)
+    if top: g.box(x0, 8.55, z - PT, L, COPE, z + .10, 'white', r=.02, lm=10); g.box(x0, ROOF, z - PT + .05 - .17, L, ROOF + .16, z - PT + .06, 'white', skip='yz' if 0 else 'yZ', lm=9); g.box(x0, 8.40, z - PT + .012, L, 8.56, z - .3, 'white', skip='yY', lm=8); g.quad((x0, 8.40, z - PT + .012), (L, 8.40, z - PT + .012), (L, 8.40, z - PT + .05), (x0, 8.40, z - PT + .05), 'white', lm=0); q_in(g, x0, L, z - PT + .05)      # (1596, 1607, 1616: a cope a hand high on the roof's side, over a wall that stands back a little, a low step at its foot)
 def q_in(g, x0, x1, z): g.panel((x1, ROOF, z), (-1, 0, 0), (0, 1, 0), x1 - x0, 8.55 - ROOF, 'wall', lm=10)          # the parapet's inner side
 def cylwall(g, c, r, b0, b1, y0, y1, mat, n=None, inside=False, lm=10, uv=None, v0=0.):
     """an upright wall on a circle about c from bearing b0 to b1 (degrees, clockwise), seen from outside (or from inside)"""
@@ -55,15 +55,23 @@ def ringwall(g, c, r0, r1, b0, b1, y0, y1, mat, lm=10, n=None, ends=True, bottom
         for b, s in ((b0, -1), (b1, 1)):
             a, d = polar(b, r0, c), polar(b, r1, c); lo, hi = (y0, y1) if np.ndim(y1) == 0 and np.ndim(y0) == 0 else ((np.ravel(y0)[0 if s < 0 else -1]), (np.ravel(y1)[0 if s < 0 else -1])); k = [(a[0], lo, a[1]), (d[0], lo, d[1]), (d[0], hi, d[1]), (a[0], hi, a[1])]; k = k if s < 0 else [k[1], k[0], k[3], k[2]]; g.quad(*k, mat, lm=lm)
 # ── the pieces ──
+def door(g, w):
+    """the door under the grille of the wing's third window: two dark leaves of two panes each, a strip of grille left beside them (1583)"""
+    x0, x1, z = w - WIN + .27, w + WIN, -.33; y0, y1 = TERR, 3.76; g.box(w - WIN, y0, z - .06, w + WIN, y0 + .02, .05, 'step', lm=0); g.box(x0 - .05, y0, z, x0, y1, z + .10, 'bronze', skip='z', lm=0); g.box(w - WIN, y1, z, x1, y1 + .07, z + .10, 'bronze', skip='z', lm=0); g.quad((x0, y0, z + .035), (x1, y0, z + .035), (x1, y1, z + .035), (x0, y1, z + .035), 'glass', lm=0); m = (x0 + x1) / 2
+    for a, b in ((x0, m - .005), (m + .005, x1)):
+        g.box(a, y0, z + .02, a + .085, y1, z + .075, 'leaf', skip='z', lm=0); g.box(b - .085, y0, z + .02, b, y1, z + .075, 'leaf', skip='z', lm=0)
+        for h0, h1 in ((y0, y0 + .20), (y0 + .82, y0 + .95), (y1 - .11, y1)): g.box(a, h0, z + .02, b, h1, z + .073, 'leaf', skip='z', lm=0)
+    g.picture((w - WIN, y0 + .02, z + .01), (x0 - .05, y0 + .02, z + .01), (x0 - .05, y1, z + .01), (w - WIN, y1, z + .01), 'grille1', lm=0)
 def wing(g):
     """the east wing; the west one is this in a glass"""
     # south: over the terrace
     L = XE - XM
-    with g.at(XM, 0, ZS): front(g, L, [w - XM for w in SOUTH], TERR, TERR + .38, first=16.0 - XM)
+    with g.at(XM, 0, ZS): front(g, L, [w - XM for w in SOUTH], TERR, TERR + .38, first=16.0 - XM); door(g, SOUTH[2] - XM)
+    a = 8.75; z = ZS; g.box(a, 6.3, z - PT + .05, XM + .02, 8.56, z - .02, 'wall', skip='yYX', lm=10); g.box(a, 8.55, z - PT, XM, COPE, z + .10, 'white', r=.02, lm=10); g.box(a, ROOF, z - PT - .12, XM, ROOF + .16, z - PT + .06, 'white', skip='yZ', lm=9); g.box(a, 8.40, z - PT + .012, XM, 8.56, z - .3, 'white', skip='yY', lm=8)          # the same parapet runs on over the metal roofs of the middle block (1615, 1616)
     # the balcony of the parapet, over its last stretch and round to the stairs
     a, b = 25.84, 31.0; z = ZB
     with g.at(0, 0, z):
-        q(g, a, 6.33, b, 7.05, 0, 'wall'); q(g, a + .3, KEY[0], b - .3, KEY[1], .004, 'key', v0=KEY[0], lm=8); g.box(a, 7.05, -.02, b, 7.15, .055, 'white', skip='z', lm=8); q(g, a, 7.15, b, 8.15, 0, 'wall'); q(g, a, 8.15, b, 8.30, .012, 'teeth', v0=8.15, lm=8); g.box(a, 8.30, -.02, b, 8.55, .095, 'white', skip='z', lm=10); g.box(a - .1, 8.55, -.62, b + .1, COPE, .145, 'white', r=.02, lm=10); g.panel((b, ROOF, -.60), (-1, 0, 0), (0, 1, 0), b - a, 8.55 - ROOF, 'wall', lm=10)
+        q(g, a, 6.33, b, 7.05, 0, 'wall'); q(g, a + .3, KEY[0], b - .3, KEY[1], .004, 'key', v0=KEY[0], lm=8); g.box(a, 7.05, -.02, b, 7.15, .055, 'white', skip='z', lm=8); q(g, a, 7.15, b, 8.15, 0, 'wall'); q(g, a, 8.15, b, 8.30, .012, 'teeth', v0=8.15, lm=8); g.box(a, 8.30, -.02, b, 8.55, .095, 'white', skip='z', lm=10); g.box(a - .1, 8.55, -.62, b + .1, COPE, .11, 'white', r=.02, lm=10); g.panel((b, ROOF, -.60), (-1, 0, 0), (0, 1, 0), b - a, 8.55 - ROOF, 'wall', lm=10)
         for c in (25.96, 27.62, 29.30, 30.88):
             for i in (-1, 0, 1): g.box(c + i * .062 - .025, 7.15, -.01, c + i * .062 + .025, 8.14, .030, 'white', skip='zyY', lm=0); g.box(c + i * .062 - .025, 6.94, 0, c + i * .062 + .025, 7.05, .050, 'white', skip='zY', lm=0)
         g.quad((a, 6.33, -.5), (b, 6.33, -.5), (b, 6.33, 0), (a, 6.33, 0), 'white', lm=8); g.panel((a, 6.33, -.5), (0, 0, 1), (0, 1, 0), .5, 8.55 - 6.33, 'wall', lm=10); g.panel((b, 6.33, 0), (0, 0, -1), (0, 1, 0), .62, 8.55 - 6.33, 'wall', lm=10)
@@ -72,7 +80,7 @@ def wing(g):
     with g.at(XE, 0, ZN, ry=180): front(g, L, [XE - w for w in NORTH], .30, 2.32, head=5.16, first=.62)
     # the wall's flat end strip beside the round, and the wing's roof
     g.box(XE - .26, TERR, ZS - .3, XE, 6.33, ZS + .05, 'white', skip='zYy', lm=10); roof = [(x0, ZN + .8), (XE, ZN + .8), (XE, ZS - .8), (HALL[2] + .2, ZS - .8), (HALL[2] + .2, ZP + .8), (x0, ZP + .8)]
-    g.panel((HALL[2], ROOF, ZS - .8), (1, 0, 0), (0, 0, -1), 24.6 - HALL[2], ZS - .8 - ZN - .8, 'roofing', lm=8, uv0=(0, 0))
+    g.panel((HALL[2], ROOF, ZS - .56), (1, 0, 0), (0, 0, -1), 24.6 - HALL[2], ZS - ZN - 1.12, 'roofing', lm=8, uv0=(0, 0))
 def endround(g, side='e'):
     """a side dome, the wall it stands on, the stairs that wind up round it (built as the east one)"""
     c = DOMES['e']; r0, r1, r2 = STAIR; b0, b1 = 14., 166.
@@ -125,7 +133,7 @@ def middle(g):
             with g.at(px, 0, pz, ry=ry): q(g, 0, .3, L, SHADE[1], 0, 'wall54', v0=6.07 - 2.16 * 3); g.box(0, .1, -.05, L, 1.35, .055, 'white', skip='zy', lm=8); belt(g, L, first=L / 2 - STRIP if L > 4 else L / 2)
         w = (a + b) / 2
         with g.at(w, 0, ZP, ry=180): g.box(-.36, 2.35, -.05, .36, 4.95, .045, 'white', skip='z', lm=0); g.picture((-.24, 2.5, .05), (.24, 2.5, .05), (.24, 4.8, .05), (-.24, 4.8, .05), 'window', lm=10)
-        g.panel((a, ROOF, z0 if b < 0 else ZN + .8), (1, 0, 0), (0, 0, -1), b - a, (z0 if b < 0 else ZN + .8) - ZP - .8, 'roofing', lm=8, uv0=(0, 0))
+        g.panel((a, ROOF, z0 if b < 0 else ZN + .56), (1, 0, 0), (0, 0, -1), b - a, (z0 if b < 0 else ZN + .56) - ZP - .8, 'roofing', lm=8, uv0=(0, 0))
     g.panel((-11.4, ROOF, 12.05), (1, 0, 0), (0, 0, -1), -8.3 + 11.4, 12.05 + 1.3, 'roofing', lm=8, uv0=(0, 0))
     # the way in: a tall opening between them, three pairs of bronze doors under a bronze lattice
     a, b = PAV[0][1], PAV[1][0]; w = (a + b) / 2
@@ -193,7 +201,8 @@ def great(g):
         n = int(round(2 * math.pi * GR * math.cos(math.radians((e0 + e1) / 2)) / .86)); r = GR; el = np.radians([e0, (e0 + e1) / 2, e1]); az = np.radians(np.arange(n + 1) * 360 / n)
         for k in range(n):
             A, V = np.meshgrid(az[k:k + 2], el); D = np.stack([np.cos(V) * np.sin(A), np.sin(V), -np.cos(V) * np.cos(A)], 2); X = (D * r + [c[0], GY, c[1]]).reshape(-1, 3); tn = .90 + .2 * rng.random(); hue = np.array([1 + .06 * rng.random(), 1., .94 + .08 * rng.random()]) * tn
-            with g.tinted(*hue): g.add(X, D.reshape(-1, 3), [[0, 0], [1, 0], [0, .5], [1, .5], [0, 1], [1, 1]], [[0, 3, 1], [0, 2, 3], [2, 5, 3], [2, 4, 5]], 'sheet')
+            me = (el[0] + el[2]) / 2; ma = (az[k] + az[k + 1]) / 2; F = np.array([math.cos(me) * math.sin(ma), math.sin(me), -math.cos(me) * math.cos(ma)]); M = D.reshape(-1, 3) * .45 + F * .55; M /= np.linalg.norm(M, axis=1)[:, None]           # (each sheet nearly flat: the rings and the sheets take the light one by one, 1615)
+            with g.tinted(*hue): g.add(X, M, [[0, 0], [1, 0], [0, .5], [1, .5], [0, 1], [1, 1]], [[0, 3, 1], [0, 2, 3], [2, 5, 3], [2, 4, 5]], 'sheet')
     with g.at(c[0], GY, c[1]): g.lathe([(GR * math.cos(math.radians(t)), GR * math.sin(math.radians(t))) for t in (83.6, 87)] + [(.55, GR + .02), (.5, GR + .16), (1e-4, GR + .22)], 'leadd', 24)
 def promenade(g):
     """the walk round the drum: its floor, its parapet, ten piers a man walks through, the two doors with their broad landings"""

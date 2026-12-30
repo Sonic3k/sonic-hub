@@ -11,7 +11,7 @@ def scatter(N, n, seed, draw):
                 if -40 < x + dx < N + 40 and -40 < y + dy < N + 40: draw(x + dx, y + dy, i, np.random.default_rng(q))
 def soft(seed, N, sx, sy):
     q = int(3 * max(sx, sy)); a = np.pad(np.random.default_rng(seed).random((N, N)).astype(np.float32), q, mode='wrap'); a = cv2.GaussianBlur(a, (0, 0), sigmaX=sx, sigmaY=sy)[q:-q, q:-q]; return (a - a.min()) / np.ptp(a)
-def cement(N, seed, streak=.05):
+def cement(N, seed, streak=.018):
     """white cement paint: clouds of a hand's breadth, thin grey runs down it, a grain"""
     g, h, f = noise(N, N, N * .42, seed, 4), noise(N, N, N * .1, seed + 1, 3), noise(N, N, 4, seed + 2, 2); s = soft(seed + 3, N, 3.5, N * .16); return (.955 + .045 * g + .022 * (h - .5) + .020 * (f - .5) - streak * np.clip((s - .62) * 3, 0, 1))[..., None]
 def walls():
@@ -53,25 +53,26 @@ def lattice():
     a = np.asarray(p.done().convert('RGB')).astype(np.float32); a *= (.90 + .16 * noise(H, W, 120, 31, 4))[..., None]; rgb(a, 'luoi-cua', 86)
 def copper():
     """a sheet of the great dome's copper (.86 by 2.4 m): gone brown and grey, a standing seam at its side, a lap at its foot, dents; the side domes' skin (1 m): laps every half metre, brown under green"""
-    W, H = 256, 720; g, h = noise(H, W, 150, 41, 4), noise(H, W, 28, 42, 3); q = A3('#8b8276') * (.80 + .30 * g + .10 * (h - .5))[..., None]; s = soft(43, 720, 4, 120)[:, :W]; q = q + (A3('#9aa08c') - q) * np.clip((s - .60) * 1.6, 0, .35)[..., None]; q = np.ascontiguousarray(q.astype(np.float32)); q[:, :3] *= .42; q[:, 3:7] = q[:, 3:7] * .4 + A3('#c9c2b2') * .6; q[:, 7:10] *= .62; q[-6:, :] *= .52; q[-11:-6, :] *= 1.15; q[:4, :] *= .75
+    W, H = 256, 720; g, h = noise(H, W, 150, 41, 4), noise(H, W, 28, 42, 3); q = A3('#aca294') * (.80 + .30 * g + .10 * (h - .5))[..., None]; s = soft(43, 720, 4, 120)[:, :W]; q = q + (A3('#9aa08c') - q) * np.clip((s - .60) * 1.6, 0, .35)[..., None]; q = np.ascontiguousarray(q.astype(np.float32)); q[:, :9] *= .40; q[:, 9:22] = q[:, 9:22] * .3 + A3('#d2cbbb') * .7; q[:, 22:30] *= .60; q[-20:, :] *= .45; q[-30:-20, :] = q[-30:-20, :] * .6 + A3('#c9c2b2') * .415; q[:4, :] *= .75
     for x in (40, 128, 214): cv2.circle(q, (x, H - 16), 2, A3('#4c473f').tolist(), -1, cv2.LINE_AA)
     rgb(q, 'dong-tam', 86)
     N = 512; g, h, f = noise(N, N, 210, 45, 4), noise(N, N, 46, 46, 4), noise(N, N, 5, 47, 2); t = np.clip(.62 * g + .30 * h + .10 * f + .05, 0, 1); q = A3('#4d4a3e') + (A3('#77836e') - A3('#4d4a3e')) * np.clip((t - .30) * 1.7, 0, 1)[..., None]; q *= (.93 + .14 * f)[..., None]
-    for j in (0, 256): q[j:j + 3] *= .46; q[(j + 3):(j + 6)] = q[(j + 3):(j + 6)] * .75 + A3('#a3ad98') * .25
-    q[:, 0:2] *= .55; rgb(q, 'dong-vom', 86)
+    q *= .74
+    for j in (0, 256): q[j:j + 22] *= .34; q[(j + 22):(j + 36)] = q[(j + 22):(j + 36)] * .62 + A3('#8f9886') * .38
+    q[:, 0:4] *= .55; rgb(q, 'dong-vom', 86)
     g, h, f = noise(N, N, 160, 48, 4), noise(N, N, 30, 49, 4), soft(50, N, 5, 70); t = np.clip(.5 * g + .3 * h + .35 * f - .1, 0, 1); q = A3('#3f5a4c') + (A3('#8fb5a0') - A3('#3f5a4c')) * np.clip((t - .25) * 1.6, 0, 1)[..., None]; rgb(q, 'dong-xanh', 84)
 def grass():
     """mown grass, 1.6 m a tile: short blades, straw between, a few bare specks; and the west lawn's new turf, in bands .56 m wide as the mower left them (2.24 m)"""
-    for name, N, lo, hi, dry, n in (('co', 1024, '#2c4413', '#7f9a47', .16, 15000), ('co-moi', 1024, '#23470f', '#6fa23a', .03, 15000)):
+    for name, N, lo, hi, dry, n in (('co', 1024, '#3a531c', '#93a95a', .18, 15000), ('co-moi', 1024, '#40702a', '#9dcc62', .04, 15000)):
         im = np.zeros((N, N, 3), np.float32); im[:] = A3('#2a3713'); a, b = A3(lo), A3(hi); z, y_ = noise(N, N, 260, 61, 4), noise(N, N, 70, 62, 3)
         def put(x, y, i, r):
             t = r.random(); c = a + (b - a) * (t * .75 + .25 * z[int(y) % N, int(x) % N]); c = A3('#b3a56c') * (.7 + .35 * r.random()) if r.random() < dry * (.4 + 1.6 * y_[int(y) % N, int(x) % N]) else c; L = 13 + 16 * r.random(); th = r.normal(-1.45, .75); cv2.line(im, (int(x * 8), int(y * 8)), (int((x + L * math.cos(th)) * 8), int((y + L * math.sin(th)) * 8)), c.tolist(), 1 if r.random() < .5 else 2, cv2.LINE_AA, 3)
         scatter(N, n, 63, put)
-        if name == 'co-moi': x = np.arange(N) / N * 4; w = np.tanh(np.sin(x * math.pi) * 6); im = im * (1 + .17 * w)[None, :, None] + np.array([6, 9, 2]) * np.clip(w, 0, 1)[None, :, None]
+        if name == 'co-moi': x = np.arange(N) / N * 4; w = np.tanh(np.sin(x * math.pi) * 6); im = im * (1 + .085 * w)[None, :, None] + np.array([3, 5, 1]) * np.clip(w, 0, 1)[None, :, None]
         im *= (.86 + .28 * z)[..., None]; rgb(im, name, 80)
 def paving():
     """cement paving, grey with a warm cast, in slabs 3.05 m each way (a tile of two by two): joints, stains, hair cracks, a mark or two of gum; asphalt (2 m)"""
-    N = 1536; g, h, f = noise(N, N, 700, 71, 5), noise(N, N, 130, 72, 4), noise(N, N, 5, 73, 2); q = A3('#b3aea4') * (.90 + .10 * g + .12 * (h - .5) + .07 * (f - .5))[..., None]; r = np.random.default_rng(74); k = N // 2
+    N = 1536; g, h, f = noise(N, N, 700, 71, 5), noise(N, N, 130, 72, 4), noise(N, N, 5, 73, 2); q = A3('#cfcac0') * (.90 + .10 * g + .12 * (h - .5) + .07 * (f - .5))[..., None]; r = np.random.default_rng(74); k = N // 2
     for i in range(2):
         for j in range(2): q[i * k:(i + 1) * k, j * k:(j + 1) * k] *= .955 + .09 * r.random()
     b = np.clip((noise(N, N, 420, 75, 4) - .56) * 5, 0, 1)[..., None]; q = q * (1 - .07 * b); q = np.ascontiguousarray(q.astype(np.float32))
@@ -79,10 +80,10 @@ def paving():
         x, y, a = r.random() * N, r.random() * N, r.random() * 6.28; P = [(x, y)]
         for _ in range(26): a += r.normal(0, .28); x += 16 * math.cos(a); y += 16 * math.sin(a); P.append((x, y))
         for dx in (-N, 0, N):
-            for dy in (-N, 0, N): cv2.polylines(q, [np.array([(u + dx, v + dy) for u, v in P], np.int32)], False, A3('#8d877c').tolist(), 1, cv2.LINE_AA)
+            for dy in (-N, 0, N): cv2.polylines(q, [np.array([(u + dx, v + dy) for u, v in P], np.int32)], False, A3('#a39d91').tolist(), 1, cv2.LINE_AA)
     for i in range(70): x, y, s = r.random() * N, r.random() * N, 1.5 + 3 * r.random(); cv2.ellipse(q, (int(x), int(y)), (int(s * 1.5), int(s)), r.random() * 180, 0, 360, (A3('#7b766d') * (.8 + .4 * r.random())).tolist(), -1, cv2.LINE_AA)
     for j in (0, k): q[(j - 2) % N:(j - 2) % N + 5 if j else None] *= 1; [q.__setitem__(((j + d) % N,), q[(j + d) % N] * s) for d, s in ((-2, .80), (-1, .55), (0, .48), (1, .60), (2, 1.06))]; [q.__setitem__((slice(None), (j + d) % N), q[:, (j + d) % N] * s) for d, s in ((-2, .80), (-1, .55), (0, .48), (1, .60), (2, 1.05))]
-    rgb(q, 'lat', 80); N = 768; g, f = noise(N, N, 260, 76, 4), noise(N, N, 3, 77, 2); q = A3('#56565a') * (.80 + .26 * g + .42 * (f - .5))[..., None]; rgb(q, 'nhua', 78)
+    rgb(q, 'lat', 80); N = 768; g, f = noise(N, N, 260, 76, 4), noise(N, N, 3, 77, 2); q = A3('#76767a') * (.80 + .26 * g + .36 * (f - .5))[..., None]; rgb(q, 'nhua', 78)
 def mesh():
     """chain-link: diamonds of wire, .24 m a tile; and the walk's own railing, its black wire net (.20 m)"""
     N = 256; p = Pen(N, N, 4); c = hexc('#aab0b4'); k = N / 4

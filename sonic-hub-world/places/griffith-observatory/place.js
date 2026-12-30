@@ -5,12 +5,14 @@ import * as THREE from 'three';
 import { glow, filesOf, film, picture, WHITE } from '../../engine/glow.js';
 import meta from './meta.js';
 import * as P from './plan.js';
+import { measuredSky } from '../../engine/measuredsky.js';
+import { SUN, SKY as OVER } from './sky.js';
 import { card, notes } from './cards.js';
 
 /** the sun's place at each hour: degrees from north, degrees up (11:53; 13:36) */
-export const SUN = { trua: [156.0, 55.0], chieu: [201.9, 55.4] };
+export { SUN };
 const from = ([az, el]) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [-Math.sin(a) * Math.cos(e), -Math.sin(e), Math.cos(a) * Math.cos(e)]; };
-const none = { lamps: {}, sun: ['#000000', 0], hemi: ['#ffffff', '#b8b0a0', 0.9], room: ['#e8eef4', '#d6dde4', '#a9a08e', '#ffffff'], env: 0.4, exposure: 1, fog: null }, SKY = { top: '#2f62ac', mid: '#6c9cd4', horizon: '#c2d3e2', ground: '#8a7a62', sun: '#fff6e0', glow: '#fff3dc', stars: 0, bands: 0 };
+const none = { lamps: {}, sun: ['#000000', 0], hemi: ['#ffffff', '#b8b0a0', 0.9], room: ['#e8eef4', '#d6dde4', '#a9a08e', '#ffffff'], env: 0.4, exposure: 1, fog: null }, SKY = { top: '#1c54ac', mid: '#4488dd', horizon: '#a8c8ea', ground: '#8a7a62', sun: '#fff6e0', glow: '#fff3dc', stars: 0, bands: 0 };
 const LIGHT = {
   sun: from(SUN.trua), outdoor: true, shadow: { center: [0, 1, 0], left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 4 }, lamps: {},
   hours: { trua: { ...none, dir: from(SUN.trua), sky: { ...SKY } }, chieu: { ...none, dir: from(SUN.chieu), sky: { ...SKY } } },
@@ -20,18 +22,18 @@ export default {
   meta, near: 0.08, far: 9000, views: P.VIEWS, start: 'dai-ngam', arrive: 'dai-ngam', bounds: P.BOUNDS, floor: (x, z) => P.walk(x, z) ?? 999, speed: 1.6, tapRange: 40, light: LIGHT, notes, card,
   build({ scene, ctx, renderer }) {
     film(renderer, true); WHITE.value.set(1, 1, 1); renderer.toneMappingExposure = 1;
-    const base = filesOf(meta.id), sets = [glow(base, 'dai', { hour: ctx.hour, quiet: true, cells: 30, least: 14000 }), glow(base, 'doi', { hour: ctx.hour, quiet: true, cells: 420, least: 30000 })], air = new Map(); for (const s of sets) scene.add(s.group);
+    const base = filesOf(meta.id), sets = [glow(base, 'dai', { hour: ctx.hour, quiet: true, cells: 30, least: 14000 }), glow(base, 'doi', { hour: ctx.hour, quiet: true, cells: 420, least: 30000 })], air = new Map(), sky = measuredSky(OVER, { trua: null, chieu: null }); for (const s of sets) scene.add(s.group); scene.add(sky.mesh); sky.setHour(ctx.hour);
     let hour = ctx.hour, gone = false, stands = false, stale = false;
     /** the town and the mountains far off, as they were pictured at an hour */
     const rings = id => { if (!air.has(id)) air.set(id, Promise.all(RINGS.map(n => picture(`${base}${n}-${id}.webp`, { repeat: false }).catch(() => null)))); return air.get(id); };
-    const wear = id => rings(id).then(T => { if (gone || hour !== id) return; for (const m of sets[1].mats) { const i = RINGS.indexOf(m.name); if (i >= 0 && T[i]) { m.map = T[i]; m.needsUpdate = true; } } });
+    const wear = id => rings(id).then(T => { if (gone || hour !== id) return; sky.setHour(id); sets[0].group.traverse(o => { if (o.isMesh && /^tent/.test(o.material.name)) o.visible = id === 'chieu'; });      /* (the blue canopy was put up after he had passed: 1545, 1601) */ for (const m of sets[1].mats) { const i = RINGS.indexOf(m.name); if (i >= 0 && T[i]) { m.map = T[i]; m.needsUpdate = true; } } });
     const all = id => Promise.all([...sets.map(s => s.setHour(id)), ...sets.map(s => s.built)]).then(() => wear(id));
     const seen = all(hour).then(() => { if (gone) return; for (const s of sets) s.group.visible = true; stands = stale = true; }); seen.catch(e => { if (!gone) console.warn('the hill did not come:', e && e.message || e); });
     return {
       loaded: seen, set: sets[0], sets, get waiting() { return !stands; }, settled: () => seen, setYear() {}, setDate() {}, door() {},
       setHour(id) { if (id === hour) return; hour = id; all(id).then(() => { if (hour === id) stale = true; }, () => {}); },
       animate(dt) { film(renderer, !scene.userData.look); if (!stands) return; for (const s of sets) s.tick(dt); if (stale) { stale = false; sets[0].mirror(renderer, scene, scene.children.filter(o => o.isSprite || (o.isMesh && o.renderOrder >= 19))); } },
-      dispose() { gone = true; film(renderer, false); for (const s of sets) s.dispose(); for (const p of air.values()) p.then(T => T.forEach(t => t && t.dispose()), () => {}); },
+      dispose() { gone = true; film(renderer, false); sky.dispose(); for (const s of sets) s.dispose(); for (const p of air.values()) p.then(T => T.forEach(t => t && t.dispose()), () => {}); },
     };
   },
 };

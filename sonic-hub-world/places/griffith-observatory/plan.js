@@ -12,7 +12,10 @@ export function land(x, z) {
   return ((Y[k] * (1 - a) + Y[k + 1] * a) * (1 - b) + (Y[k + n] * (1 - a) + Y[k + n + 1] * a) * b) / 100;
 }
 /* what stands in the way: [x, z, how far round it] */
-const POSTS = [[-1, -53.9, 4.4], [-1, -47.6, 0.75], [-43, -13, 2.75], [-9.2, -50.6, 1.1], [-17.6, -35.2, 0.4], [-17.6, -53.4, 0.4], [-17.6, -71.5, 0.4], [15.5, -37.2, 0.4], [15.5, -61.0, 0.4], [18.1, -36.7, 0.25], [16.9, -41.2, 0.5], [17.8, -41.4, 0.5], [4.9, -9.75, 0.35], [-46, -31.5, 0.35], [-46, -27.5, 0.35]];
+const POSTS = [[-1, -53.9, 4.4], [-1, -47.6, 0.75], [-42.02, -14.25, 2.75], [-9.2, -50.6, 1.1], [-17.6, -35.2, 0.4], [-17.6, -53.4, 0.4], [-17.6, -71.5, 0.4], [15.5, -37.2, 0.4], [15.5, -61.0, 0.4], [18.1, -36.7, 0.25], [-41.1, -39.3, 0.55], [-40.7, -40.6, 0.55], [4.9, -9.75, 0.35], [-44.8, -32.4, 0.35], [-47, -29.4, 0.35], [-38.2, -158.6, 0.5], [-33.2, -149.6, 0.5], [-28.45, -140.3, 0.5]];
+/* on the roof, one wing told, the other its picture in a glass: the boxes for air against the parapets [x, north or south], the coin telescopes [x, z, how far round] */
+const AIRBOX = [[11.7, 0], [18.1, 0], [15.2, 1], [21.6, 1]], SCOPES = [[12.65, 10.57, 0.5], [10.85, 10.8, 0.4], [11.6, 10.8, 0.4], [18.35, 10.8, 0.4], [19.1, 10.8, 0.4]];
+const PAD = [[16.7, -27.6], [17.0, -25.3], [19.3, -25.6], [19.3, -21.9], [18.6, -21.0], [16.7, -20.6]];                                // the cement pad where the hill's trail begins
 const STAIR = [14, 166], FOOT = [[24, 60, 105, 150, 178], [0.42, 0.72, 1.02, 1.45, TERR]];
 /** the floor under a point: the hill's paving and lawns, the flights before the doors, the terraces, the walk round the great dome, the stairs round the two small ones, the roof; null where nobody may stand */
 export const walk = (x, z) => {
@@ -26,9 +29,9 @@ export const walk = (x, z) => {
     if (b >= 322 && r < 6.1) return ROOF;
     else if (b < STAIR[0] && r < 7.2) return null;
   }
-  if (X < 24.8 && X > 9.9 && z > -0.15 && z < 11.15) return ROOF;                                                                      // the wings' roof
-  if (X < 9.95 && z > 14.0 && Math.hypot(x - GREAT[0], z - GREAT[1]) > 13.75 && z < GREAT[1] - 8) return ROOF;                         // between the hall and the great dome
-  if (X >= 9.0 && X < 9.95 && z > 11.1 && z <= 14.0) return ROOF;
+  if (X < 24.8 && X > 9.9 && z > -0.05 && z < 11.22) return AIRBOX.some(q => Math.abs(X - q[0]) < 1.05 && (q[1] ? z > 10.72 : z < 0.45)) || (w && x > -27.1 && x < -24.9 && z < 0.45) || SCOPES.some(q => Math.hypot(X - q[0], z - q[1]) < q[2]) ? null : ROOF;                                                                      // the wings' roof
+  if (X < 8.4 && z > 14.0 && Math.hypot(x - GREAT[0], z - GREAT[1]) > 13.75 && z < GREAT[1] - 8) return ROOF;                         // between the hall and the great dome
+  if (X > 6.55 && z > -0.05 && (X < 8.4 ? z <= 14.0 : X <= 9.9 && z < 11.22)) return ROOF;                                                 // beside the hall, on to the great dome
   if (X > 15.45 && X < (w ? 34.6 : 29.05) && z > 12.45 && z < 25.9) { const s = !w && X < 16.35 && z < 21.2 ? mix(z, [13.4, 21.2], [PROM, TERR]) : TERR; return !w && Math.abs(X - 16.55) < 0.2 && z < 21.2 ? null : s; }      // the terraces; the slope beside the middle block
   if (w && X >= 34.6 && X < 36.4 && z > 13.2 && z < 19.9) return mix(X, [34.9, 36.2], [TERR, 0.36]);                                   // the west terrace's steps
   if (z >= 25.9 && z < 33.0 && X < 17.75 && (X > 15.4 || z > 26.4) && Math.hypot(X - GREAT[0], z - GREAT[1]) > 14.5 && X > 11.4) return X < 17.55 - 0.18 * Math.max(0, z - 30) ? mix(z, [26.1, 30.2], [TERR, PROM]) : null;                            // from the terrace to the walk round the great dome
@@ -39,6 +42,8 @@ export const walk = (x, z) => {
   }
   if (z > -8.3 && X < (z < -1.3 ? 27.9 : 30.55) && z < 26.5) return null;                                                                                   // the building, the planting at its foot
   if (X > 30.55 && r > 7.2 && r < 8.7 && b < 27 && z > -1.3) return land(x, z);
+  if (inside(PAD, x, z)) return land(x, z);
+  if (x > 14.4 && x < 16.05 && z > -40.3 && z < -38.25) return -0.34;                                                                  // the head of the stair to the lower terrace
   if (z > 20 || !inside(EDGE, x, z) || inside(CLOSED, x, z)) return null;
   if (BEDS.some(q => x > q[0] - 0.2 && x < q[2] + 0.2 && z > q[1] - 0.2 && z < q[3] + 0.2)) return null;
   if (POSTS.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) return null;

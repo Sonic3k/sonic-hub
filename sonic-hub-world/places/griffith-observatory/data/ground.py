@@ -14,7 +14,7 @@ def h(x, z):
     return HG[j, i] * (1 - a) * (1 - b) + HG[j, i + 1] * a * (1 - b) + HG[j + 1, i] * (1 - a) * b + HG[j + 1, i + 1] * a * b
 def tri(poly):
     p = poly if isinstance(poly, Polygon) else Polygon(poly); R = [np.array(p.exterior.coords)[:-1]] + [np.array(r.coords)[:-1] for r in p.interiors]; V = np.concatenate(R); T = E.triangulate_float64(V, np.cumsum([len(r) for r in R]).astype(np.uint32)).reshape(-1, 3).astype(int); a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; s = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (b[:, 1] - a[:, 1]) * (c[:, 0] - a[:, 0]); T[s > 0] = T[s > 0][:, ::-1]; return V, T
-def drape(g, poly, mat, dy=0., y=None, cell=3., lm=6, uv=None, tint=None):
+def drape(g, poly, mat, dy=0., y=None, cell=3., lm=6, uv=None, tint=None, h=h):
     """a piece of ground laid over the land: cut along a net so that it follows it; one chart"""
     poly = poly if hasattr(poly, 'geom_type') else Polygon(poly); poly = poly.buffer(0); X0, Z0, X1, Z1 = poly.bounds; V, T, n = [], [], 0; key = {}
     pr = prepared.prep(poly); cs = [Box(i * cell, j * cell, (i + 1) * cell, (j + 1) * cell) for i in range(int(X0 // cell), int(X1 // cell) + 1) for j in range(int(Z0 // cell), int(Z1 // cell) + 1)] if y is None else [None]
@@ -32,6 +32,11 @@ def drape(g, poly, mat, dy=0., y=None, cell=3., lm=6, uv=None, tint=None):
     V = np.array(V); Y = np.full(len(V), y) if y is not None else h(V[:, 0], V[:, 1]) + dy; e = .4
     N = np.tile([0., 1, 0], (len(V), 1)) if y is not None else np.stack([-(h(V[:, 0] + e, V[:, 1]) - h(V[:, 0] - e, V[:, 1])) / 2 / e, np.ones(len(V)), -(h(V[:, 0], V[:, 1] + e) - h(V[:, 0], V[:, 1] - e)) / 2 / e], 1)
     g.add(np.stack([V[:, 0], Y, V[:, 1]], 1), N, V if uv is None else uv(V), np.array(T), mat, V, lm)
+    if mat == 'paving' and y is None: g.K[-1] = g.K[-1] * tone(V[:, 0], V[:, 1])[:, None]
+TONE = np.load(os.path.join(HERE, 'pave.npz'))
+def tone(x, z):
+    """how light each piece of the paving is: slab beside slab poured at other times, as the laser saw them (its own light, no shadows; a metre a cell)"""
+    F, (ax, az) = TONE['f'].astype(float) / 100, TONE['at']; u, v = np.clip(np.asarray(x) - ax - .5, 0, F.shape[1] - 1.01), np.clip(np.asarray(z) - az - .5, 0, F.shape[0] - 1.01); i, j = u.astype(int), v.astype(int); a, b = u - i, v - j; return F[j, i] * (1 - a) * (1 - b) + F[j, i + 1] * a * (1 - b) + F[j + 1, i] * (1 - a) * b + F[j + 1, i + 1] * a * b
 C = lambda c, r, n=40: Polygon([polar(b, r, c) for b in np.linspace(0, 360, n, endpoint=False)])
 R = lambda x0, z0, x1, z1: Box(min(x0, x1), min(z0, z1), max(x0, x1), max(z0, z1))
 def steps(g, x0, x1, z0, y0, z1, y1, n, mat='step'):
@@ -41,7 +46,24 @@ def steps(g, x0, x1, z0, y0, z1, y1, n, mat='step'):
         za, zb, ya, yb = z0 + k * dz, z0 + (k + 1) * dz, y0 + k * dy, y0 + (k + 1) * dy; a, b = (x1, x0) if s > 0 else (x0, x1); g.quad((a, ya, za), (b, ya, za), (b, yb, za), (a, yb, za), mat, lm=6); g.quad((a, yb, za), (b, yb, za), (b, yb, zb), (a, yb, zb), mat, lm=6)
 def edge():
     """where the paving ends all round, from the look-out by the car park to the building's own foot"""
-    return WEST + [(-48.6, 20.0), (-37.2, 20.0), (-37.2, 13.0)] + arc(DOMES['w'], 8.6, 200, 330, 14) + [(-30.0, -1.2), (30.0, -1.2)] + arc(DOMES['e'], 8.6, 20, 160, 14) + [(33.4, 14.0), (36.6, 6.0), (38.0, -4.0), (35.6, -10.2), (28.8, -14.8), (22.6, -18.6), (17.8, -23.6), (15.3, -28.0), (15.0, -60.0), (15.0, -79.0), (17.6, -88.0), (19.6, -98.), (20.2, -112.), (16.4, -124.), (15.0, -138.), (17.4, -152.), (21.6, -172.6)]
+    return WEST + [(-48.6, 20.0), (-37.2, 20.0), (-37.2, 13.0)] + arc(DOMES['w'], 8.6, 200, 330, 14) + [(-30.0, -1.2), (30.0, -1.2)] + arc(DOMES['e'], 8.6, 20, 160, 14) + [(33.4, 14.0), (36.6, 6.0), (38.0, -4.0), (36.2, -8.0), (33.0, -10.9), (29.6, -12.4), (26.2, -13.9), (24.2, -15.6), (23.0, -17.1), (21.0, -17.0), (19.8, -17.5), (18.8, -18.2), (17.8, -19.3), (17.1, -21.0), (16.8, -23.4), (16.9, -25.4), (16.9, -27.7), (15.25, -27.6), (14.95, -31.5), (14.6, -36.0), (14.95, -38.3), (16.0, -38.3), (16.0, -40.3), (14.95, -40.5), (14.95, -60.0), (15.0, -79.0), (17.6, -88.0), (19.6, -98.), (20.2, -112.), (16.4, -124.), (15.0, -138.), (17.4, -152.), (21.6, -172.6)]
+import shapely
+FIRM = Polygon(edge()).buffer(0); INNER = FIRM.buffer(-1.7); NEAR = FIRM.buffer(.8)
+def hp(x, z):
+    """the height of the paved ground: along its edge that of the paving a step within, not of the slope that falls away beside it (the survey's net is 1.5 m wide and rounds the edge off)"""
+    x, z = np.asarray(x, float), np.asarray(z, float); sh = x.shape; x, z = x.ravel().copy(), z.ravel().copy(); p = shapely.points(x, z); far = ~shapely.contains(INNER, p)
+    if far.any(): c = shapely.get_coordinates(shapely.shortest_line(INNER, p[far])).reshape(-1, 2, 2)[:, 0]; x[far], z[far] = c[:, 0], c[:, 1]
+    return h(x, z).reshape(sh)
+def hy(x, z): return float(hp(x, z)) if NEAR.contains(shapely.Point(x, z)) else float(h(x, z))
+def curb(g, pts):
+    """the low kerb under a railing, and the wall that holds the paving over the slope"""
+    for a, b in zip(pts, pts[1:]):
+        a, b = np.array(a, float), np.array(b, float); L = float(np.hypot(*(b - a))); n = max(1, int(round(L / 2.4))); d = (b - a) / L; o = np.array([d[1], -d[0]]) * .11
+        for i in range(n):
+            p, r = a + (b - a) * i / n, a + (b - a) * (i + 1) / n; y0, y1 = hy(*p) + .13, hy(*r) + .13; f = lambda q, s, y: (q[0] + s * o[0], y, q[1] + s * o[1])
+            for s in (1, -1): k = [f(p, s, y0 - (.15 if s == IN else 2.2)), f(r, s, y1 - (.15 if s == IN else 2.2)), f(r, s, y1), f(p, s, y0)]; g.quad(*(k if s > 0 else [k[1], k[0], k[3], k[2]]), 'step', lm=6)
+            g.quad(f(p, 1, y0), f(r, 1, y1), f(r, -1, y1), f(p, -1, y0), 'step', lm=6)
+IN = -1
 def flat(g):
     L = {k: Polygon(v).buffer(0) for k, v in lawns().items()}; rd = Polygon(road()).buffer(0).difference(Polygon(ISLAND).buffer(.35)); isl = Polygon(ISLAND).buffer(0); bed = C(RING, BED); beds = [R(*b) for b in BEDS]; circ = C(CIRC, CR)
     grass = unary_union(list(L.values()))
@@ -49,7 +71,7 @@ def flat(g):
     W = Polygon(edge()).buffer(0)
     pave = W.difference(unary_union([grass, rd, isl.buffer(.35), bed] + beds + [R(-11.2, -8.6, 9.2, -.9), R(-7.0, -11.4, 4.6, -8.4)]))
     for k in L: drape(g, L[k], 'turf' if k == 'w' else 'grass', .015, lm=5)
-    drape(g, pave, 'paving', 0., lm=6); drape(g, rd, 'asphalt', -.10, lm=4); drape(g, isl, 'soild', .06, lm=4); drape(g, bed, 'soil', .03, lm=5); [drape(g, b, 'soild', .02, lm=5) for b in beds]
+    drape(g, pave, 'paving', 0., lm=6, cell=1.5, h=hp); drape(g, rd, 'asphalt', -.10, lm=4); drape(g, isl, 'soild', .06, lm=4); drape(g, bed, 'trail', .03, lm=5); [drape(g, b, 'soild', .02, lm=5) for b in beds]
     ed = np.array(Polygon(road()).buffer(0).exterior.coords)                          # the road's kerb, painted red along the turning place
     def kerb(P_, mat, out):
         for a, b in zip(P_, P_[1:]):
@@ -95,5 +117,5 @@ def below(g):
     drape(g, Polygon([(15.0, 26.4), (30.2, 26.4), (33.4, 20.0), (35.0, 24.0), (33.0, 34.0), (30.4, 44.0), (12.0, 44.0), (9.2, 46.2)] + arc(GD, PR2, 140, 86, 8)).buffer(0), 'paving', .02, lm=3); drape(g, R(-57.0, -40.0, -49.0, 28.0), 'asphalt', .02, lm=2)
     g.box(-49.0, -5.0, -35.4, -48.5, 1.28, 20.4, 'wall', skip='y', lm=5); g.box(-49.0, -5.0, 19.9, -37.4, 1.28, 20.4, 'wall', skip='y', lm=5)
 def build(g):
-    flat(g); side(g); below(g)
+    flat(g); side(g); below(g); curb(g, WEST)
     with g.at(m=MIR): side(g, True)
