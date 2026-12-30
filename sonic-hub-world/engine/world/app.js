@@ -689,6 +689,8 @@ async function start(world) {
     weather: () => wet, lit: () => tiles.lit(),
     /** what stands beyond the squares held, as the last frame has it: { squares, boxes, trees, palms, lights } (far.js) */
     beyond: () => (far ? { ...far.info(), parts: far.root.children.map(o => [o.name, o.visible, o.count ?? null]) } : null),
+    /** … for the checks: its root, and whether a square is held in full */
+    beyondRoot: () => (far ? far.root : null), heldSquare: (i, j) => tiles.whole(i + '_' + j),
     /** the world seen from a point towards another ([x, y, z] each); from() goes back to the car */
     from: (eye, at, fov) => { free = eye ? { eye, at, fov } : null; pose(0); },
     /** for a tool that takes the world's picture its own way (places/nang-huong/data/make/outlook.mjs: with how far everything is) */

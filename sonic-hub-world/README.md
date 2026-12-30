@@ -290,13 +290,26 @@ load, and what a frame may cost is checked.
       python3 strokes.py ../world                           # which of the white ones are solid, which broken, where there is none, as the aerial picture has them
       <venv>/bin/python rails.py ../world                   # the freight railways: tracks, banks, bridges over streets, level crossings
       python3 onface.py ../world                            # signs, windows and awnings set on the faces they stand on
+      python3 airfield.py ../world                          # the airport's long sheds as sheds; the hall of 1929 left to airfield.js
       python3 tones.py ../world                             # how light each piece of paving is (after all that lays or takes away paving: it goes by the lists' order)
       <venv>/bin/python levels.py ../world                  # which of two pieces of paving lies on top
       <venv>/bin/python walkzone.py osm/*.osm               # last the walk zone, read off those tiles (their fingerprint is in it)
+      python3 far.py ../world                               # what stands beyond the squares held: world/far/, out of the tiles themselves and what was fetched for the rest (below)
 
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
   `../../esa-el-segundo-2015/streets.js` beside it. The map changes daily: a world is the same bytes only from the same files.
   A road the map calls a freeway's ramp, and is a street, is held to its class by a row in `road_class.json`.
+- **Beyond the squares held** (`engine/world/far.js`; a world asks for it by `beyond`). The city goes on to six kilometres, and behind it stand the Palos Verdes hills, the mountains north of the basin, the skylines of downtown and
+  Century Boulevard. `data/far.py` writes it: of every square of the tiles its houses as boxes, its crowns, palms and lamps (a square not held in full is drawn from these); of the squares no map was fetched for, the houses within sight of a
+  road he can drive (OpenStreetMap, `far_ring.json.gz`), beyond those homes strewn by a rule; the hills from the elevations of the U.S. Geological Survey (`far_hills.json.gz`), lines of a ridge one behind the other. Nothing of it is built for good: what lies before
+  the eye is copied into one list of boxes, one of trees, one of palms, a draw call each. The air between is the hour's own haze (`fog: [colour, −share a metre, 1]`): it thickens evenly from the eye on. Colours seen in his
+  pictures: `far_seen.json`. `node places/south-bay/far-checks.mjs` checks it.
+- **A floor high over the ground** (`places/south-bay/att-office.js`: the one he worked on at AT&T, fourth of the tower at 2230 E Imperial Highway, 29/4/2021). A site of the world itself, not a page of its own: through its glass lie the
+  freeway with its cars, the airport, the hills. Its `walk` says how high it lies (`apart`): the ground under it stays the street's, no walk zone runs into it, its dots show only to who is on it. The way up is a row of
+  `interiors` in the atlas with a place to stand (`stand`) in place of a page: a touch on the tower's door carries him there, a dot with `to` (the lift) carries him down (`foot.js` `carry`). Its shapes and light are made beforehand
+  (`data/att/`, `engine/glow.js`) and fetched when he comes to the door. `node places/south-bay/office-checks.mjs`.
+- **The walk to it, and the yard beside it** (`att-walk.js` over `att-walk.json` and `att-yard.json`): paving in bands, date palms (`engine/plants.js` `datePalmAt`), long grass (`tuftAt`), lights, the tables under the palms he photographed the same
+  day; the parking structure's white front. **The airport's south side** (`airfield.js`): three plain white aircraft on their stands, containers, the white hall of 1929.
 - **After dark, and after rain.** `engine/world/tiles.js` draws what burns as the eye has it: a street lamp a bright point with a little glare and a pool of light under it; where the world says `sparks: true` also the signals' lamps and the
   other cars', from however far (one draw call for all of them, `lamps’ glare`). A lamp is warm where nothing says otherwise, white or orange where it was seen so (`data/lamps.json` `lit`, `hung`; `tints` out of `tilework.js`).
   There, too, what stands beside a street takes its lamps' light, in their colours (`engine/world/lamplight.js`: walls, piers, posts, hedges, trees): the pools of light are drawn once from straight above each time the lamps near the eye are
@@ -969,8 +982,8 @@ places/south-bay/edge-checks.mjs` sends a ray through each thing read in his pic
 
 Not there yet: more routes and sites, more of the years' layers. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
-floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
-jacarandas yet; the lawns are flat colour.
+floors are a shell. Of the plants: one street, one kind by lot where no picture says which; date palms and jacarandas only where
+they were seen, no pines yet; the lawns are flat colour.
 
 ## Looks
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""airfield.py <world>: the airport's south side in a world's tiles, after a bake and before tones.py (which gives every row its tone): any number of times
+"""airfield.py <world>: the airport's south side in a world's tiles, after a bake (nothing that comes after it reads the houses): any number of times
    · its long sheds: the map says no more of them than `building=yes`, and they stood there as blocks of offices with rows of windows. SEEN from the window of his floor (IMG_6737, 29/4/2021) and on the aerial picture (NAIP 2022):
      sheds of pale metal with roll-up doors: kind 4, the industrial shed's
    · the white hall of 1929 (x 946-992, z -1205...-1159) is built by hand (airfield.js): its block leaves the tiles"""
