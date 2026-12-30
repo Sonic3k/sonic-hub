@@ -216,6 +216,19 @@
       ]
     },
     {
+      "id": "griffith-observatory", "region": "south-bay", "name": "Đài thiên văn Griffith", "short": "Griffith", "address": "2800 E Observatory Rd, Los Angeles",
+      "kind": "đài thiên văn", "level": 3, "site": null,
+      "times": [
+        { "from": "2015-09-19", "to": "2015-09-19", "what": "đi đài thiên văn" }
+      ],
+      "src": "times: the clock of his pictures IMG_1533-1648 (19/9/2015 11:51-14:28). place: the building on OpenStreetMap and in the county's laser survey of 2016; what stands on the hill is solved from the pictures (places/griffith-observatory/EVIDENCE.md)",
+      "far": { "point": [34.11842, -118.30035], "from": ["extended-stay"], "note": "outside the baked South Bay, some 23 km north-north-east of its origin: a drive there ends in a cut to this scene. In September 2015 he lived at Extended Stay, El Segundo. `point`: the lawn before the building; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "griffith-observatory", "name": "Đài thiên văn", "from": "2015-09-19", "to": "2015-09-19", "door": null, "out": null }
+      ]
+    },
+    {
       "id": "point-vicente", "region": "south-bay", "name": "Point Vicente", "short": "Point Vicente", "address": "Palos Verdes Dr W, Rancho Palos Verdes",
       "kind": "công viên ven biển", "level": 3, "site": null,
       "times": [
