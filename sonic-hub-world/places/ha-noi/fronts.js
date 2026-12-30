@@ -154,11 +154,13 @@ export const FRONTS = [
 ];
 
 /* What of the ground there is known by itself. LAID: a pavement laid anew: the map's pavements of the sort `own` whose middle lies in the box wear the tiles of the sort `as` from that day on. DIVIDED: what parts two roadways there,
-   in the place of what the map's reader threw */
+   in the place of what the map's reader threw; `less`: metres that a hedge or a railing there is shorter at its beginning and at its end, where its strip ends on the edge of two squares (a square knows its own ground alone) */
 export const LAID = [
   { box: [1880, -520, 1927, 10], own: 4, as: 1, from: '2017-06', src: 'Tôn Đức Thắng, the west pavement: dark bricks in the panoramas of 4/2017, pale slabs of stone in those of 10/2018' },
   { box: [1920, -178, 2090, -160], own: 0, as: 4, from: '1998', src: 'Quốc Tử Giám, the side of the temple: red-brown bricks in the panoramas of 10/2014 and 10/2018; before that guessed' },
 ];
 export const DIVIDED = [
   { box: [1890, -520, 1950, 10], as: 'rail', src: 'Tôn Đức Thắng: white railings on posts between the roadways in the panoramas of 10/2014' },
+  { box: [-131, 798, -127, 804], less: [0, 5.3], src: 'Nguyễn Chí Thanh: the green between the main roadway and the side lane ends at z 800' },
+  { box: [1978, 799, 1981, 802], less: [0, 1.9], src: 'the divider ends just over the edge of a square' }, { box: [6796, 453, 6799, 456], less: [0, 1], src: 'the same' },
 ];

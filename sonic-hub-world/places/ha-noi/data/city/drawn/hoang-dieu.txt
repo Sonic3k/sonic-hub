@@ -34,7 +34,7 @@ mouth right 526-534 526-532.6 to=60 r=4     # Bắc Sơn
 mouth right 587-597.4 585.6-596.6 to=60 r=3.6
 mouth right 652.2-655.8 to=13.3 r=2.4
 mouth right 710-713.8 to=13.3 r=2.4
-mouth right 992.9-997.1 to=13 r=.9
+mouth right 993.5-996.9 to=13 r=.9
 mouth right 1088.6-1100.4 1087.6-1099 to=40 r=5.6     # Trần Phú
 mouth right 1177.6-1186.2 1178-1184.6 to=40 r=4.4     # Cao Bá Quát
 mouth left 19.2-23 to=15.9 r=1.6
