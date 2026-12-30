@@ -71,10 +71,10 @@ def grass():
         im *= (.86 + .28 * z)[..., None]; rgb(im, name, 80)
 def paving():
     """cement paving, grey with a warm cast, in slabs 3.05 m each way (a tile of two by two): joints, stains, hair cracks, a mark or two of gum; asphalt (2 m)"""
-    N = 1536; g, h, f = noise(N, N, 700, 71, 5), noise(N, N, 130, 72, 4), noise(N, N, 5, 73, 2); q = A3('#b3aea4') * (.80 + .26 * g + .16 * (h - .5) + .07 * (f - .5))[..., None]; r = np.random.default_rng(74); k = N // 2
+    N = 1536; g, h, f = noise(N, N, 700, 71, 5), noise(N, N, 130, 72, 4), noise(N, N, 5, 73, 2); q = A3('#b3aea4') * (.90 + .10 * g + .12 * (h - .5) + .07 * (f - .5))[..., None]; r = np.random.default_rng(74); k = N // 2
     for i in range(2):
         for j in range(2): q[i * k:(i + 1) * k, j * k:(j + 1) * k] *= .955 + .09 * r.random()
-    b = np.clip((noise(N, N, 420, 75, 4) - .56) * 5, 0, 1)[..., None]; q = q * (1 - .13 * b); q = np.ascontiguousarray(q.astype(np.float32))
+    b = np.clip((noise(N, N, 420, 75, 4) - .56) * 5, 0, 1)[..., None]; q = q * (1 - .07 * b); q = np.ascontiguousarray(q.astype(np.float32))
     for i in range(5):
         x, y, a = r.random() * N, r.random() * N, r.random() * 6.28; P = [(x, y)]
         for _ in range(26): a += r.normal(0, .28); x += 16 * math.cos(a); y += 16 * math.sin(a); P.append((x, y))
@@ -98,5 +98,18 @@ def soil():
     N = 1024; g, h, f = noise(N, N, 330, 85, 5), noise(N, N, 60, 86, 4), noise(N, N, 5, 87, 2); q = A3('#ffffff') * (.70 + .22 * g + .16 * h + .10 * f)[..., None]; q = np.ascontiguousarray(q.astype(np.float32))
     def put(x, y, i, r): s = (4 + 12 * r.random() ** 1.6); k = .50 + .32 * r.random(); c = np.array([232, 240, 214]) * k; cv2.circle(q, (int(x * 8 + 14), int(y * 8 + 18)), int(s * 8), (np.array([150, 142, 128]) * .72).tolist(), -1, cv2.LINE_AA, 3); cv2.circle(q, (int(x * 8), int(y * 8)), int(s * 8), c.tolist(), -1, cv2.LINE_AA, 3); cv2.circle(q, (int((x - s * .25) * 8), int((y - s * .3) * 8)), int(s * 5), (c * 1.18).clip(0, 255).tolist(), -1, cv2.LINE_AA, 3)
     scatter(N, 1500, 88, put); rgb(cv2.GaussianBlur(q, (0, 0), 1.), 'bui-doi', 80)
+def seed():
+    """the paper lanterns of a flame tree in seed: two sprays (256 dots each), salmon, rose and rust"""
+    r = np.random.default_rng(91); p = Pen(1024, 512, 2)
+    for cx in (256, 768):
+        for i in range(5): a = -math.pi / 2 + (i - 2) * .36; p.line([(cx, 500), (cx + 380 * math.cos(a), 500 + 380 * math.sin(a))], hexc('#8a5a3a'), 4)
+        for i in range(120):
+            a, q = r.random() * 6.283, r.random() ** .55; x, y = cx + 215 * q * math.cos(a), 235 + 205 * q * math.sin(a); c = mixc(hexc('#c8562f') if r.random() < .5 else hexc('#d9755a'), hexc('#f6c6a4'), r.random() ** 1.4); s = 17 + 11 * r.random(); t = r.random() * 6.283; p.poly([(x + s * w * math.cos(t + b), y + s * w * math.sin(t + b)) for b, w in ((0, 1.25), (1.2, .85), (2.4, .8), (3.6, .8), (4.9, .85))], c); p.line([(x - s * .5 * math.cos(t), y - s * .5 * math.sin(t)), (x + s * 1.1 * math.cos(t), y + s * 1.1 * math.sin(t))], mixc(c, (110, 40, 20), .45), 1.6)
+        for i in range(16): a, q = r.random() * 6.283, r.random() ** .5 * 220; leaf(p, cx + q * math.cos(a), 250 + q * .9 * math.sin(a), 46, 17, r.random() * 6.283, mixc(hexc('#4f7030'), hexc('#8fae58'), r.random()), n=7)
+    save(bleed(p.done().resize((512, 256), Image.LANCZOS)), 'hoa-lua')
+def borrowed(names=('box', 'shrubs', 'far', 'trees')):
+    """leaves the garden at Malibu is drawn with (places/getty-villa/data/tex.py): the same hand"""
+    import importlib.util
+    s = importlib.util.spec_from_file_location('gv_tex', os.path.join(HERE, '../../getty-villa/data/tex.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); [getattr(m, n)() for n in names]
 if __name__ == '__main__':
-    to(sys.argv[1]); [f() for f in (walls, key, teeth, lattice, copper, grass, paving, mesh, soil)]
+    to(sys.argv[1]); [f() for f in (walls, key, teeth, lattice, copper, grass, paving, mesh, soil, seed, borrowed)]

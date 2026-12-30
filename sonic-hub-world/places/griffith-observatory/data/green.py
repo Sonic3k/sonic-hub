@@ -1,0 +1,59 @@
+"""What grows: clipped hedges and low planting along the building, round bushes on the banks, the sage round the monument, two tall cypresses, the tree in seed on the east side; and on the slopes every bush and tree the survey saw within 270 m of the walks (crowns.json)."""
+import os, sys, json, math, importlib.util, numpy as np
+HERE = os.path.dirname(os.path.abspath(__file__)); GV = os.path.join(HERE, '../../getty-villa/data')
+def borrow(name):
+    """the garden's own tools for leaves and twigs (places/getty-villa/data), under a name of their own"""
+    s = importlib.util.spec_from_file_location('gv_' + name, os.path.join(GV, name + '.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
+V = borrow('plants'); unit = V.unit
+from plan import *
+from ground import h as high
+MASS = (0, 0, 1 / 3, 1); STAND = ('pine', 'euca', 'leaf', 'stone', 'syc', 'sparse', 'cypress', 'palm')
+Y = lambda x, z: float(high(x, z))
+def bush(g, r, x, z, R, H, y=None, n=None, mat='mass', uv=MASS, tint=None, size=None):
+    """a loose round bush: leaf cards on an egg, lying mostly along its skin; its light goes by the egg, not by the card"""
+    y = Y(x, z) if y is None else y; c = np.array([x, y + H * .5, z]); E = np.array([R, H * .55, R]); n = n or int(9 + 9 * R); s0 = size or max(.55, min(1.7, .62 * R + .28)); P, N, U, T = [], [], [], []; u0, v0, u1, v1 = uv
+    for i in range(n):
+        d = unit(r.normal(0, 1, 3)); d[1] = abs(d[1]) if r.random() < .8 else d[1]; q = .62 + .30 * r.random(); p = c + d * E * q; t = unit(np.cross(d, r.normal(0, 1, 3))); b = unit(np.cross(d, t)); s = s0 * (.75 + .5 * r.random()); a, e = t * s, b * s; k = len(P); P += [p - a - e, p + a - e, p + a + e, p - a + e]; N += [unit((w - c) / E) for w in P[-4:]]; U += [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]; T += [[k, k + 1, k + 2], [k, k + 2, k + 3]]
+    if tint is not None:
+        with g.tinted(*tint): g.add(P, N, U, T, mat)
+    else: g.add(P, N, U, T, mat)
+def stand(g, r, x, z, y, H, kind, w=None, tint=None):
+    """a tree looked at from afar: its whole picture on two sheets that cross in its trunk"""
+    k = STAND.index(kind); w = w or H * .375; a0 = math.atan2(z + 30, x) + math.pi / 2 + r.normal(0, .15); f = r.random() < .5; u0, u1 = (k + (1 if f else 0)) / 8, (k + (0 if f else 1)) / 8; m = y + H * .45
+    for i in (-1, 1):
+        a = a0 + i * .52; c, q = math.cos(a) * w, math.sin(a) * w; P = np.array([[x - c, y, z - q], [x + c, y, z + q], [x + c, m, z + q], [x - c, m, z - q], [x + c, y + H, z + q], [x - c, y + H, z - q]]); N = [unit(np.array([(p[0] - x) / w, (p[1] - m) / H * 1.4 + .15, (p[2] - z) / w]) + np.array([-math.cos(a0 - math.pi / 2), 0, -math.sin(a0 - math.pi / 2)]) * .35) for p in P]; A = (P, N, [[u0, 0], [u1, 0], [u1, .45], [u0, .45], [u1, 1], [u0, 1]], [[0, 1, 2], [0, 2, 3], [3, 2, 4], [3, 4, 5]], 'stand')
+        if tint is not None:
+            with g.tinted(*tint): g.add(*A)
+        else: g.add(*A)
+def cypress(g, r, x, z, H, R=.62):
+    y = Y(x, z); prof = lambda q: R * min(1, q * 7 + .35) * (1 - max(0, q - .25) / .75) ** .62; n, m = 12, 12; P = np.zeros((m + 1, n, 3)); a = np.arange(n) * 2 * math.pi / n
+    for j, q in enumerate(np.linspace(0, 1, m + 1)): w = 1 + r.normal(0, .06, n); P[j] = np.stack([x + max(.02, prof(q)) * .92 * w * np.cos(a), np.full(n, y + .15 + q * (H - .15)), z - max(.02, prof(q)) * .92 * w * np.sin(a)], 1)
+    P = np.concatenate([P, P[:, :1]], 1); g.net(P, 'cypress', lm=0); 
+    for i in range(520):
+        q = r.random() ** 1.15; b = r.random() * 6.283; R_ = max(.05, prof(q)); d = np.array([math.cos(b), 0, -math.sin(b)]); p = np.array([x, y + .15 + q * (H - .25), z]) + d * R_ * .95; o = unit(d * .35 + [0, 1, 0]); t = np.cross(o, d); s = .17 * (.8 + .5 * r.random()); V.card(g, p, t * s, o * s * 1.5, 'twig', V.TW['nerium'])
+def flame(g, r, x, z, H=5.2, R=2.6):
+    """the tree in seed: its head under hundreds of paper lanterns, salmon to rust, green leaves between (1591, 1623)"""
+    y = Y(x, z); g.tube([(x, y - .1, z), (x + .1, y + 1.1, z), (x, y + 1.9, z)], [.13, .10, .09], 'bark', 8, caps=False)
+    for i in range(7): a = i * .9; g.tube([(x, y + 1.7, z), (x + .8 * math.cos(a), y + 2.6, z + .8 * math.sin(a)), (x + 1.7 * math.cos(a), y + 3.5 + .5 * r.random(), z + 1.7 * math.sin(a))], [.07, .045, .015], 'bark', 5, caps=False)
+    c = np.array([x, y + H - R * .82, z]); E = np.array([R, R * .82, R])
+    for i in range(420):
+        d = unit(r.normal(0, 1, 3)); d[1] = max(d[1], -.5); d = unit(d); q = .55 + .45 * r.random() ** .6; p = c + d * E * q; o = unit(d + [0, .3, 0] + r.normal(0, .3, 3)); s = .52 * (.8 + .4 * r.random()); a = unit(np.cross(o, r.normal(0, 1, 3))); V.card(g, p, a * s * .5, o * s * .5, 'flame' if r.random() < .80 else 'twig', (0, 0, 1, 1) if False else ((0, 0, .5, 1) if r.random() < .5 else (.5, 0, 1, 1)) if True else 0, bend=.12)
+def site(g):
+    r = np.random.default_rng(31)
+    for b in BEDS: V.hedge(g, r, [(b[0] + .3, b[3] - .32), (b[2] - .3, b[3] - .32)], w=.50, h=.52, y=Y((b[0] + b[2]) / 2, b[3]), lm=6, solid=False, step=.8); [bush(g, r, x, (b[1] + b[3]) / 2 - .35 + r.normal(0, .15), .42, .5, n=9, size=.34, tint=(1.0, .82, .62)) for x in np.arange(b[0] + .7, b[2] - .5, .95)]
+    for x0, x1 in ((9.8, 28.6), (-30.5, -11.8)): V.hedge(g, r, [(x0, -3.7), (x1, -3.7)], w=.55, h=.62, y=.42, lm=6, solid=False, step=.9); [bush(g, r, x, -2.2 + r.normal(0, .2), .55 + .2 * r.random(), .75 + .35 * r.random(), y=.4, n=12, size=.42) for x in np.arange(x0 + .6, x1 - .3, 1.25)]
+    for i in range(18):                                                             # the sage round the monument (1648, 1545)
+        a = i * 20 + r.normal(0, 3)
+        if 176 < a % 360 < 186: continue
+        q = 3.75 + .35 * r.random(); x, z = polar(a, q, RING); bush(g, r, x, z, .62, .78 + .2 * r.random(), n=20, size=.40, tint=(1.02, 1.06, .80))
+    for x, z, R, H in ((22.4, -15.0, 1.45, 1.35), (25.6, -12.4, .9, .8), (28.4, -11.9, 1.05, .8), (20.6, -20.2, .9, .7), (17.0, -31.4, .8, .7), (17.2, -26.0, .9, .6), (18.6, -28.4, .8, .7), (30.6, -10.6, .9, .7)): bush(g, r, x, z, R, H, n=int(26 * R + 8), size=.44, tint=(.92, 1.0, .82))
+    for x in (6.3, -8.3): cypress(g, r, x, -5.9, 10.6)
+    flame(g, r, 39.4, -5.6)
+def slopes(g):
+    J = json.load(open(os.path.join(HERE, 'crowns.json')))['rows']; r = np.random.default_rng(44); C = np.array([0, 0])
+    for x, z, y, H, R in J:
+        if 36 < x < 43 and -10 < z < -2: continue                                     # (the tree in seed)
+        q = r.random(); far = math.hypot(max(0, abs(x + 1) - 34), max(0, max(-172 - z, z - 45)))
+        if H < 4.2: t = np.array([1.20, 1.02, .72]) if q < .55 else np.array([1.0, 1.05, .80]) if q < .85 else np.array([1.55, 1.25, .95]); bush(g, r, x, z, max(.55, R), max(.7, H), y=y - .15, n=int(7 + 5 * R) if far > 60 else int(16 + 12 * R), tint=t * (.80 + .3 * r.random()))
+        elif H < 7.5 and far < 75: g.tube([(x, y - .3, z), (x, y + H * .45, z)], [.13, .08], 'bark', 6, caps=False); bush(g, r, x, z, max(1.1, R), H * .78, y=y + H * .24, n=int(26 + 16 * R), tint=np.array([1.0, 1.0, .82]) * (.8 + .3 * r.random()), size=.85)
+        else: stand(g, r, x, z, y - .3, H + .3, 'pine' if H > 11 and q < .6 else 'euca' if H > 9 and q < .85 else 'leaf', w=max(.30 * H, min(.55 * H, R * 1.15)), tint=np.array([1.0, .98, .86]) * (.85 + .3 * r.random()))

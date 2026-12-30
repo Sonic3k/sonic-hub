@@ -8,5 +8,8 @@ def made(parts=None):
     if on('obs'): import obs; obs.build(g)
     if on('ground'): import ground; ground.build(g)
     if on('things'): import things; things.build(g)
-    if on('plants'): import plants; plants.build(g)
+    if on('green'): import green; green.site(g)
     return g
+def around():
+    """the hills, what grows on the slopes, the rings of picture beyond (a file of its own: its light is reckoned, not followed)"""
+    g = Kit(lm=0); import hills, green; at = dict(net=g.nv); hills.net(g); at['under'] = g.nv; hills.under(g); at['grown'] = g.nv; green.slopes(g); at['sign'] = g.nv; hills.sign(g); at['rings'] = g.nv; hills.rings(g); at['end'] = g.nv; return g, at
