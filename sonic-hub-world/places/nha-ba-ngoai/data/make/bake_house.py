@@ -31,14 +31,32 @@ def whites(pl, im, amount=.55):
         k = w & (X[:, 0] >= x0) & (X[:, 0] < x1) & (X[:, 1] >= y0) & (X[:, 1] < y1) & (X[:, 2] >= z0) & (X[:, 2] < z1)
         if k.sum() > 50: g = np.exp(np.log(np.maximum(G[k], 1e-7)).mean(0)); g = g / g[1]; o[n] = [round(float(np.clip(v, .6, 1.7)), 3) for v in (1 / g) ** amount]
     return o
-def enclosed(sc):
-    """what lies inside a closed thing (the wall behind a stair, the floor under a chest) meets no light at all. Where it looks from within at the underside of a tread or a board, too few of its rays end on the backs of faces for
-    Place.light to know it for hidden: it stayed on the page as a black spot, and that ran out from under every edge. No light, and a back here and there: that is inside, and takes the light from beside it"""
-    mp, pt, lum = sc.map, sc.points, lambda a: a @ np.array([.3, .59, .11], np.float32)
-    def known(l, b, on): b = b.copy(); b[on & (b > .04) & (l < .01 * np.median(l[on & (b < .35)]))] = 1.; return b
-    def map_(*a, **q): o, b, t = mp(*a, **q); return o, known(lum(o), b, t >= 0), t
-    def points_(*a, **q): o, b = pt(*a, **q); return o, known(lum(o), b, np.ones(len(b), bool))
+def enclosed(pl):
+    """what lies inside a closed thing or right behind one (the wall in the back of a stair, the floor under a chest) meets no light at all. Where it looks from within at the underside of a tread or a board, too few of its rays end on
+    the backs of faces for Place.light to know it for hidden: it stayed on the page as a black spot, and that ran out from under every edge. The first look of the first hour tells which it is, by day no spot in the open is without any
+    light; from then on they are hidden and take the light from beside them (a second look would find light there: what the first had filled in)"""
+    sc = pl.sc; mp, pt, lum = sc.map, sc.points, lambda a: a @ np.array([.3, .59, .11], np.float32); pl.hid = getattr(pl, 'hid', {})
+    def known(what, l, b, on):
+        if what not in pl.hid: pl.hid[what] = on & ((l <= 0) | (b > .04) & (l < .01 * np.median(l[on & (b < .35)]))); print(f'  {(pl.hid[what] & (b < .35)).sum()} of {on.sum()} lie inside something', flush=True)
+        b = b.copy(); b[pl.hid[what]] = 1.; return b
+    def map_(*a, **q): o, b, t = mp(*a, **q); return o, known('page', lum(o), b, t >= 0), t
+    def points_(X, N, *a, **q):
+        if len(X) != (~pl.on).sum(): return pt(X, N, *a, **q)
+        if 'at' not in pl.hid: pl.hid['at'] = further_in(pl, pt, X, N, lum)
+        o, b = pt(pl.hid['at'], N, *a, **q); return o, known('corners', lum(o), b, np.ones(len(b), bool))
     sc.map, sc.points = map_, points_
+def further_in(pl, pt, X, N, lum):
+    """from where the corners of what has no place on the page are lit. A long face has corners at its two ends only: where both stand in something (a bar between two posts, the edge of a stone behind an oven) or in the dark beside it, the
+    whole of it went black. Such a corner is lit from further in on its own faces, toward their middles, as far as it takes"""
+    i = np.flatnonzero(~pl.on); T = pl.m['T'][(~pl.on)[pl.m['T']].any(1)]; P = pl.m['P']; mid = P[T].mean(1); n = len(P); c, k, far = np.zeros((n, 3)), np.zeros(n), np.zeros(n)
+    for j in range(3): np.add.at(c, T[:, j], mid); np.add.at(k, T[:, j], 1); np.maximum.at(far, T[:, j], np.linalg.norm(mid - P[T[:, j]], axis=1))
+    c = (c / np.maximum(k, 1)[:, None])[i]; far = far[i]; P0 = P[i]; X = np.array(X, np.float32); o, b = pt(X, N, 24, 6, seed=11); l = lum(o); shut = (l <= 0) | (b >= .35); was = shut.sum()
+    def look(j, s): d = (c[j] - P0[j]) * s; Y = P0[j] + d - N[j] * np.minimum((d * N[j]).sum(1, keepdims=True), 0) + N[j] * 6e-4; o, b = pt(Y, N[j], 24, 6, seed=12); return Y, lum(o), b
+    for s in (.16, .34, .6, .9):
+        j = np.flatnonzero(shut)
+        if not len(j): break
+        Y, m, b = look(j, s); g = (m > 0) & (b < .35); X[j[g]] = Y[g]; l[j[g]] = m[g]; shut[j[g]] = False
+    j = np.flatnonzero(~shut & (far > .10)); Y, m, b = look(j, .34); g = (b < .35) & (m > 2.5 * l[j]); X[j[g]] = Y[g]; print(f'  corners: {was} of {len(i)} stood in something, {shut.sum()} still do; {g.sum()} on long faces lit from further in', flush=True); return X
 def unspecked(pl, im):
     """a grain of light that stands alone on a plain wall, half as bright again as what lies round it, takes the middle of its neighbours"""
     tri = pl.tri; t = np.maximum(tri, 0); m = pl.m; ci = np.where(tri >= 0, m['C'][m['T'][t, 0]], -1).astype(np.float32); K = np.ones((5, 5), np.uint8); one = (cv2.dilate(ci, K) == cv2.erode(ci, K)) & (tri >= 0) & np.isin(np.array([n.split('#')[0] for n in m['mats']]), PLAIN + TILED)[m['M'][t]]
@@ -80,4 +98,4 @@ if __name__ == '__main__':
     for p in ps:
         m = made(p); pl = Place(m, M, os.environ.get('TEX', '/home/claude/vb/make/tex'), 2048, 2048, 1, Zoner()); pl.shapes(f'{out}/{p}.glow', heads(), dict()); evenly(f'{out}/{p}.glow'); json.dump([[round(float(v), 3) for v in b] for b in m['solids']], open(f'{out}/solids-{p}.json', 'w'))
         for h in hs:
-            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); enclosed(pl.sc); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); del pl.sc.map, pl.sc.points; g = EXPO[h]; im = through_glass(pl, undimmed(pl, evened(pl, unspecked(pl, im)), g)); ap = apertures(pl.sc, g, h, p < 'e'); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)
+            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); enclosed(pl); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); del pl.sc.map, pl.sc.points; g = EXPO[h]; im = through_glass(pl, undimmed(pl, evened(pl, unspecked(pl, im)), g)); ap = apertures(pl.sc, g, h, p < 'e'); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)

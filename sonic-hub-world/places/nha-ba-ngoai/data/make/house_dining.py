@@ -113,8 +113,8 @@ def kitchen(k, p):
     k.panel((-.56, .94, ZN + .006), (1, 0, 0), (0, 1, 0), XE0 + .56, 1.12, 'walltile', uv0=(.788 + 1e-4, .08 + 1.2))
     with alongeast(k, ZN): k.panel((0, .85, .006), (1, 0, 0), (0, 1, 0), 3.17, 1.21, 'walltile', uv0=(.10, 1.19))
     top = 'granit2'; w = 'pine2'; zf = 11.0
-    k.box(-.605, CT - .045, ZN + .001, 1.0, CT, zf + .045, top, r=.010); k.box(-.56, CT, ZN - .006, XE0, .940, ZN + .024, top, r=.004)
-    with alongeast(k, 11.0): L = 2.63; k.box(.02, CT - .045, .001, L, CT, .68, top, r=.010); k.box(-.50, CT, -.006, L, .940, .022, top, r=.004)
+    k.box(-.605, CT - .045, ZN + .001, 1.0, CT, zf + .045, top, r=.010); k.box(-.56, CT, ZN - .006, XE0, .940, ZN + .024, top, r=.004); lip = lambda x0, x1, z: k.net(np.array([[(x, .9406, v) for x in np.linspace(x0, x1, 14)] for v in (z + .0205, z + .0005)]), top, lm=0); lip(-.56, XE0, ZN)      # (its upper edge once more, with corners all along: those of the bar lie hidden at its two ends and it was black)
+    with alongeast(k, 11.0): L = 2.63; k.box(.02, CT - .045, .001, L, CT, .68, top, r=.010); k.box(-.50, CT, -.006, L, .940, .022, top, r=.004); lip(-.50, L, -.002)
     # the cupboards under it: doors only, in pairs, their handles together near the top
     k.box(-.585, 0, ZN + .02, XE0 - .02, .09, zf - .05, 'gl#cfcbc0'); k.box(-.585, .09, ZN + .02, XE0 - .02, .805, zf, w, r=.002, grain='y'); X = [-.565, -.165, .235, .635]
     for i in range(3): raised(k, X[i], .105, X[i + 1], .785, zf); ornate(k, X[i + 1] - .030 if i % 2 == 0 else X[i] + .030, .675, zf + .019)
