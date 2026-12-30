@@ -211,7 +211,7 @@ export function setupTiles(scene, o) {
   const M = {
     flat: (m => (o.grain ? grained(m) : m))(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 })),      // the ground's flat colours, the roofs, poles and posts: one mesh a square
     road: Object.assign(o.road.clone(), { vertexColors: true, onBeforeCompile: o.road.onBeforeCompile, customProgramCacheKey: o.road.customProgramCacheKey }),   // (three.js copies a material without its own program: until 29/12/2026 the streets had the asphalt's stones and none of its cracks, patches and slow change of tone)
-    wire: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }),      // the wires between the poles: as `flat`, told apart so that a look can keep them lines (engine/look.js: thin)
+    wire: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, transparent: true, depthWrite: false }),      // the wires between the poles: told apart so that they stay lines however far they hang (below; in a drawn look, engine/look.js: thin)
     marks: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     conc: Object.assign(o.walk.clone(), { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 1 }),   // (w41: where a deck of concrete and one of asphalt overlap by a hand at one height, the asphalt is seen, not now the one and now the other)
     walls: new THREE.MeshStandardMaterial({ vertexColors: true, map: sheet, emissiveMap: sheetLit, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.86 }),
@@ -231,7 +231,23 @@ export function setupTiles(scene, o) {
   const LEAF = o.sparks ? Object.assign(plantMaterial().clone(), { onBeforeCompile: plantMaterial().onBeforeCompile, customProgramCacheKey: plantMaterial().customProgramCacheKey, userData: plantMaterial().userData }) : plantMaterial();
   if (o.sparks) { for (const k of ['flat', 'conc', 'walls', 'tree', 'palm']) lamplit(M[k]); lamplit(LEAF, true); }                // (what stands by a street after dark takes its lamps' light)
   if (o.wet) { wetten(M.road); wetten(M.conc, 0.6); wetten(M.marks, 0.4); }              // (a world some of whose days are wet: setWet)
-  M.wire.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wire;').replace('#include <project_vertex>', 'transformed.y -= wire.w * 0.025 * smoothstep(180.0, 340.0, -(modelViewMatrix * vec4(transformed, 1.0)).z);\n#include <project_vertex>'); };   // (a wire is a hand's breadth of nothing from some hundred metres off: it thins away instead of breaking into dots)
+  /* a wire is 5 cm of nothing: less than a pixel from sixty metres, and what is thinner than a pixel is hit by some samples and missed by others: it broke into dots. So it is laid flat to the screen along its own way, never
+     narrower than 1.4 pixels, and as much of it is seen as there truly is: a line that grows fainter with the distance, as a wire does against the sky */
+  const screen_ = { value: new THREE.Vector2(1280, 720) };
+  M.wire.onBeforeCompile = sh => {
+    sh.uniforms.uScreen = screen_;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wire; uniform vec2 uScreen; varying float vWhole;').replace('#include <project_vertex>', `#include <project_vertex>
+  vWhole = 1.0;
+  #ifndef TOON
+  {
+    mat4 pm = projectionMatrix * modelViewMatrix; vec4 wc = pm * vec4(transformed - vec3(0.0, wire.w * 0.025, 0.0), 1.0), wd = pm * vec4(wire.xyz, 0.0);
+    vec2 on = (wd.xy * wc.w - wc.xy * wd.w) * uScreen; on /= max(length(on), 1e-6);
+    float own = 0.025 * projectionMatrix[1][1] * uScreen.y / max(wc.w, 0.05), px = max(1.4, own);
+    vWhole = own / px * (1.0 - smoothstep(280.0, 440.0, wc.w)); gl_Position = wc; gl_Position.xy += vec2(-on.y, on.x) * wire.w * px / uScreen * wc.w;
+  }
+  #endif`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWhole;').replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vWhole;');
+  };
   M.wire.userData.thin = 0.025;                                                        // (half a wire's thickness, as tilework.js draws it)
   const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), treeDot: treeFarUnit(8), palm: palmGeo(), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), pool: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8', '#8d9a88', '#7f8a78'].map(c => new THREE.Color(c));   // (run 4: 6, 7 a row's dark glossy / dark crown — SEEN-9 B2's big street trees)
@@ -588,6 +604,7 @@ export function setupTiles(scene, o) {
   return {
     /** call every frame with where the eye is and the world's own clock */
     update(x, z, now) {
+      if (o.renderer) o.renderer.getDrawingBufferSize(screen_.value);
       time = now; plantTime.value = now;
       const ci = Math.floor(x / T), cj = Math.floor(z / T);
       const order = []; for (let di = -KEEP; di <= KEEP; di++) for (let dj = -KEEP; dj <= KEEP; dj++) order.push([Math.abs(di) + Math.abs(dj), ci + di, cj + dj]);
@@ -599,7 +616,7 @@ export function setupTiles(scene, o) {
       for (const t of tiles.values()) {
         if (t.state !== 'live') continue;
         const dx = Math.max(t.i * T - x, 0, x - (t.i + 1) * T), dz = Math.max(t.j * T - z, 0, z - (t.j + 1) * T), d = Math.hypot(dx, dz);
-        if (t.marks) t.marks.visible = d < Math.min(330, FLAT); if (t.wires) t.wires.visible = d < 340;   // (from there on a wire has thinned away)
+        if (t.marks) t.marks.visible = d < Math.min(330, FLAT); if (t.wires) t.wires.visible = d < 440;   // (from there on a wire has thinned away)
         if (FLAT < Infinity) { if (t.road) t.road.visible = d < FLAT; if (t.conc) t.conc.visible = d < FLAT; }
         if (t.glow) t.glow.visible = night && d < Math.min(300, 1.6 * FLAT); if (t.worn) t.worn.visible = d < Math.min(150, FLAT);
         if (t.trees) { const g = d < 140 ? G.treeHi : d < 420 ? G.treeLo : G.treeDot;   /* (a crown four hundred metres off is some ten points wide) */ if (t.trees.geometry !== g) t.trees.geometry = g; }

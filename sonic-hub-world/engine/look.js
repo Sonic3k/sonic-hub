@@ -227,8 +227,8 @@ uniform float uSoft, uSheen; uniform vec3 uEnvTint; uniform sampler2D uEnv;
     const sig = (m.map ? 1 : 0) | (m.emissiveMap ? 2 : 0) | (m.alphaMap ? 4 : 0) | (m.transparent ? 8 : 0) | (m.vertexColors ? 16 : 0) | (m.side << 5) | (m.alphaTest > 0 ? 128 : 0) | (m.fog ? 256 : 0);
     if (s.ver !== m.version || s.sig !== sig) {     // the place changed what the material is made of: the stand-in follows
       s.ver = m.version; s.sig = sig;
-      t.transparent = m.transparent; t.vertexColors = m.vertexColors; t.side = m.side; t.shadowSide = m.shadowSide; t.alphaTest = m.alphaTest; t.fog = m.fog;
-      t.depthWrite = m.depthWrite; t.depthTest = m.depthTest; t.blending = m.blending; t.premultipliedAlpha = m.premultipliedAlpha;
+      t.transparent = m.transparent && !m.userData.thin; t.vertexColors = m.vertexColors; t.side = m.side; t.shadowSide = m.shadowSide; t.alphaTest = m.alphaTest; t.fog = m.fog;
+      t.depthWrite = m.depthWrite || !!m.userData.thin; t.depthTest = m.depthTest; t.blending = m.blending; t.premultipliedAlpha = m.premultipliedAlpha;   // (a wire is a whole line here, `program`)
       t.polygonOffset = m.polygonOffset; t.polygonOffsetFactor = m.polygonOffsetFactor; t.polygonOffsetUnits = m.polygonOffsetUnits;
       t.needsUpdate = true;
     }
