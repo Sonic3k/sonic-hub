@@ -1,4 +1,4 @@
-"""joints.py <world dir>: what ought to touch, touches: laid right after a bake, before anything reads the ground.
+"""joints.py <world dir> [step …]: what ought to touch, touches: laid right after a bake, before anything reads the ground.
 
 1. A raised middle is one thing where two ways of the map follow one another. streets.py lays the middle of a divided
    road way by way; where the next way's begins a little to one side, or its end is taken for the middle's own, both are
@@ -8,7 +8,12 @@
 2. Bare ground seen in a slit narrower than SLIT between a roadway and what it ought to reach (the next way's paving where
    the street bends at the joint, its own middle, a walk) is paved: rows of `o`, the paving where roads meet. A strip
    between two walks, or between a walk and a middle, stays as it is: that may be grass.
-Run again it finds nothing.
+3. A tunnel's cover reaches to the far edge of what passes over its mouth. The map ends each bore's `tunnel` where its
+   drawer did; a road of the airport that lies partly beyond the southbound one's end was a road over an open cut. And two
+   bores side by side end together (within TWIN of one another).
+4. A wall, a fence or a hedge of the map that runs along an open cut stood on its edge there; the edge drawn here lies a
+   little elsewhere (its bank 1 : 2), and a piece of it hung over the bank. Such a piece is left out.
+Run again it finds next to nothing. (steps by name: middles, slits, mouths, hung.)
 """
 import sys, os, json, math, collections
 import shapely
@@ -109,4 +114,67 @@ def slits():
     write(new); seen.sort(reverse=True); print('slits of bare ground beside a roadway, paved:', {k: round(v, 1) for k, v in n.items()}, seen[:14], flush=True)
 
 
-middles(); slits()
+COVER, WALLS, TWIN = 1 << 24, 3, 14.0                                                          # (a deck's fourth number at each point: covered · a wall on either side)
+
+
+def mouths():
+    """3: the cover of a tunnel led on under what passes over its mouth"""
+    n = collections.Counter(); seen = []
+    for f in sorted(os.listdir(W)):
+        t = json.load(open(W + f)); ox, oz = t['i'] * T, t['j'] * T; over = None; hit = False; pts_ = lambda e: [(ox + e[6 + 4 * k] / 10, oz + e[7 + 4 * k] / 10) for k in range((len(e) - 6) // 4)]
+        bores = [(a, shapely.LineString(Q[k:k + 2])) for a, e in enumerate(t.get('f', [])) for Q in [pts_(e)] for k in range(len(Q) - 1) if e[9 + 4 * k] & e[13 + 4 * k] & COVER and e[8 + 4 * k] < -300]
+        def twin(a, p, u):                                                        # (does another bore's cover run beside point p of deck a, u its way)
+            for b, l in bores:
+                if b == a or l.distance(shapely.Point(p)) > TWIN: continue
+                q = l.interpolate(l.project(shapely.Point(p)))
+                if abs((p[0] - q.x) * u[0] + (p[1] - q.y) * u[1]) < 1.0: return True
+            return False
+        for a, e in enumerate(t.get('f', [])):
+            m = (len(e) - 6) // 4; P = pts_(e); on = lambda k: e[9 + 4 * k] >> 24 & 1
+            for k, d in [(k, 1) for k in range(m - 1) if on(k) and not on(k + 1)] + [(k, -1) for k in range(1, m) if on(k) and not on(k - 1)]:
+                if e[8 + 4 * k] > -300: continue                                     # (less than three metres down: no room under a road)
+                if over is None:
+                    G = [g for q, g in pieces(t['i'], t['j'])]
+                    for v in t.get('r', []):
+                        L = [(ox + v[q] / 10, oz + v[q + 1] / 10) for q in range(2, len(v) - 1, 2)]
+                        if len(L) > 1: G.append(shapely.LineString(L).buffer(v[0] / 10, cap_style=2))
+                    over = shapely.union_all(G)
+                q = k + d
+                while 0 <= q < m and e[8 + 4 * q] < -300:
+                    l = math.dist(P[q - d], P[q]) or 1.0
+                    if not (shapely.LineString([P[q - d], P[q]]).intersection(over).length > 0.5 or twin(a, P[q], ((P[q][0] - P[q - d][0]) / l, (P[q][1] - P[q - d][1]) / l))): break
+                    e[9 + 4 * q] |= COVER | WALLS; hit = True; n['points covered'] += 1; seen.append((round(P[q][0], 1), round(P[q][1], 1))); q += d
+        if hit: json.dump(t, open(W + f, 'w'), separators=(',', ':'))
+    print("tunnels' covers led on under what passes over their mouths:", dict(n), seen[:12], flush=True)
+
+
+def hung():
+    """4: pieces of a wall, a fence or a hedge (`bl`) over an open cut or its banks, left out"""
+    n = 0; seen = []; Q = []
+    for i, j in sorted(tiles()):
+        for e in json.load(open(f'{W}{i}_{j}.json')).get('f', []):
+            P = [(i * T + e[6 + 4 * k] / 10, j * T + e[7 + 4 * k] / 10, e[8 + 4 * k] / 100, e[9 + 4 * k]) for k in range((len(e) - 6) // 4)]
+            for a, b in zip(P, P[1:]):
+                if min(a[2], b[2]) > -0.3 or a[3] & b[3] & COVER: continue
+                l = math.dist(a[:2], b[:2]) or 1.0; rx, rz = -(b[1] - a[1]) / l, (b[0] - a[0]) / l; bank = a[3] >> 48 & 3
+                def edge(p, s, bit):
+                    o = e[2 if s < 0 else 3] / 10 - (p[3] >> (8 if s < 0 else 16) & 255) / 10 + (2 * max(0.0, -p[2]) if bank & bit else 0.0); return p[0] + rx * s * o, p[1] + rz * s * o
+                Q.append(Polygon([edge(a, -1, 1), edge(b, -1, 1), edge(b, 1, 2), edge(a, 1, 2)]).buffer(0).buffer(-0.35))
+    tree = STRtree(Q)
+    for i, j in sorted(tiles()):
+        f = f'{W}{i}_{j}.json'; t = json.load(open(f)); out = []; hit = False
+        for b in t.get('bl', []):
+            P = [(b[k], b[k + 1]) for k in range(2, len(b) - 1, 2)]; run = [P[0]]
+            for p, q in zip(P, P[1:]):
+                s = shapely.LineString([(i * T + p[0] / 10, j * T + p[1] / 10), (i * T + q[0] / 10, j * T + q[1] / 10)])
+                if any(Q[k].intersection(s).length > 0.3 for k in tree.query(s)):
+                    n += 1; hit = True; seen.append((round(s.centroid.x), round(s.centroid.y)))
+                    if len(run) > 1: out.append(b[:2] + [v for c in run for v in c])
+                    run = [q]
+                else: run.append(q)
+            if len(run) > 1: out.append(b[:2] + [v for c in run for v in c])
+        if hit: t['bl'] = out; json.dump(t, open(f, 'w'), separators=(',', ':'))
+    print('pieces of a wall or a fence that hung over an open cut, left out:', n, seen[:20], flush=True)
+
+
+for step in ([globals()[k] for k in sys.argv[2:]] or (middles, slits, mouths, hung)): step()

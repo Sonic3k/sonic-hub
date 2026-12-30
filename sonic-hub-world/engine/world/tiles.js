@@ -233,7 +233,7 @@ export function setupTiles(scene, o) {
   if (o.wet) { wetten(M.road); wetten(M.conc, 0.6); wetten(M.marks, 0.4); }              // (a world some of whose days are wet: setWet)
   M.wire.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wire;').replace('#include <project_vertex>', 'transformed.y -= wire.w * 0.025 * smoothstep(180.0, 340.0, -(modelViewMatrix * vec4(transformed, 1.0)).z);\n#include <project_vertex>'); };   // (a wire is a hand's breadth of nothing from some hundred metres off: it thins away instead of breaking into dots)
   M.wire.userData.thin = 0.025;                                                        // (half a wire's thickness, as tilework.js draws it)
-  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), pool: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
+  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), treeDot: treeFarUnit(8), palm: palmGeo(), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), pool: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8', '#8d9a88', '#7f8a78'].map(c => new THREE.Color(c));   // (run 4: 6, 7 a row's dark glossy / dark crown — SEEN-9 B2's big street trees)
   /* Near the eye a tree is drawn leaf by leaf and a palm gets its head of leaves (engine/plants.js): one pool of
      instances for each kind, filled from the squares' own lists with what stands within NEAR metres; a tree taken into
@@ -602,7 +602,7 @@ export function setupTiles(scene, o) {
         if (t.marks) t.marks.visible = d < Math.min(330, FLAT); if (t.wires) t.wires.visible = d < 340;   // (from there on a wire has thinned away)
         if (FLAT < Infinity) { if (t.road) t.road.visible = d < FLAT; if (t.conc) t.conc.visible = d < FLAT; }
         if (t.glow) t.glow.visible = night && d < Math.min(300, 1.6 * FLAT); if (t.worn) t.worn.visible = d < Math.min(150, FLAT);
-        if (t.trees) { const g = d < 140 ? G.treeHi : G.treeLo; if (t.trees.geometry !== g) t.trees.geometry = g; }
+        if (t.trees) { const g = d < 140 ? G.treeHi : d < 420 ? G.treeLo : G.treeDot;   /* (a crown four hundred metres off is some ten points wide) */ if (t.trees.geometry !== g) t.trees.geometry = g; }
         if (t.cars) { t.cars.visible = d < Math.min(620, 1.4 * FLAT) && t.cars.count > 0; const g = d < 160 ? G.carLo : G.carFar; if (t.cars.geometry !== g) t.cars.geometry = g; }
         if (t.heads) { t.heads.visible = d < 420; if (sig !== lastSig && d < 420) paintSignals(t); }
       }

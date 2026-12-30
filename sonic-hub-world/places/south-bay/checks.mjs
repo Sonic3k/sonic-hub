@@ -804,7 +804,7 @@ const footHelpers = STANDS => {
     const ROUND = {
       'tree trunk': [[4175.8, 9027, 90], [4224.3, 8924.8, 180], [4269, 9026.4, 180]], palm: [[3892.92, 8804.79, 180], [3932.52, 8804.79, 180], [4005.2, 8804.8, 180]],
       'power pole': [[4225.86, 9001.85, 254], [4212.55, 8895.8, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3827.7, 8912.7, 0], [3793.96, 8891.52, 180]],
-      'signal pole': [[3827.4, 9003.3, 90], [3794.04, 9030.38, 272], [3602.7, 9419.2, 90]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
+      'signal pole': [[3827.4, 9003.3, 90], [3794.04, 9030.38, 272], [3600.7, 9420.3, 90]], 'stop sign post': [[4226.6, 9027.5, 270], [4207.47, 8805.6, 90], [4288.98, 8807.64, 65]],   // (w46: the third mast and the third post where the streets' measured kerbs put them; the first post stands by itself: the one it was has the street's name on a post of its own beside it now)
       'cabinet|pedestal': [[4212.25, 8779, 270], [4158.5, 9011.45, 0], [3850, 9009.4, 0]], hydrant: [[4212.03, 9031.7, 270], [3669.83, 9009.4, 270], [4065, 9011.4, 0]] };
     await page.evaluate(SWEEP);
     const met = await page.evaluate(async ([stand, round]) => {
@@ -1055,9 +1055,11 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   const fs = await import('fs'), dir = new URL('./world/', import.meta.url);
   const index = JSON.parse(fs.readFileSync(new URL('index.json', dir))), A = index.streets || {};
   const routes = JSON.parse(fs.readFileSync(new URL('routes.json', dir))).map(r => JSON.parse(fs.readFileSync(new URL(`routes/${r.id}.json`, dir))));
-  ok('the streets keep their own rules: no limit line inside a crosswalk, no crosswalk where nobody stops, every signal with crosswalks, STOP on the road at every stop sign, no corner that crosses itself',
-    A['limit lines inside a crosswalk'] === 0 && A['crosswalks at a crossing nobody stops at'] === 0 && A['signals without a crosswalk'] === 0 && A['STOP on the road'] >= A.stops && A.stops > 100 && A['corners whose outline crosses itself'] === 0,
-    `${A.crossings} crossings (${A.signals} with signals), ${A['crosswalks the map has']} crosswalks from the map and ${A['crosswalks by the rule']} by the rule, ${A['limit lines']} limit lines, ${A.corners} round corners, ${Math.round(A['kerb m'] / 1000)} km of kerb`);
+  // (a signal has crosswalks but where the aerial picture shows none: the rows `none` of data/cross_seen.json and cross_read.json, each with its place)
+  const noneThere = [...JSON.parse(fs.readFileSync(new URL('data/cross_seen.json', import.meta.url))).rows, ...JSON.parse(fs.readFileSync(new URL('data/cross_read.json', import.meta.url))).cross].filter(q => q.way === 'none'), bare = A['signals without a crosswalk, at'] || [];
+  ok('the streets keep their own rules: no limit line inside a crosswalk, no crosswalk where nobody stops, every signal with crosswalks but where the aerial picture shows none, STOP on the road at every stop sign, no corner that crosses itself',
+    A['limit lines inside a crosswalk'] === 0 && A['crosswalks at a crossing nobody stops at'] === 0 && bare.every(([x, z]) => noneThere.some(q => Math.hypot(q.at[0] - x, q.at[1] - z) < 30)) && bare.length === A['signals without a crosswalk'] && A['STOP on the road'] >= A.stops && A.stops > 100 && A['corners whose outline crosses itself'] === 0,
+    `${A.crossings} crossings (${A.signals} with signals), ${A['crosswalks the map has']} crosswalks from the map and ${A['crosswalks by the rule']} by the rule, ${bare.length} signals with none, as the picture shows them, ${A['limit lines']} limit lines, ${A.corners} round corners, ${Math.round(A['kerb m'] / 1000)} km of kerb`);
   // the roadway comes first (streets.py, roadway_first): nothing that is not roadway lies on a roadway of its own layer — no
   // walk, kerb, apron, median or island (what lay there was cut from it), no parked car on a crossing or on another street's
   // roadway; a crossing is paved as what is road there, never as the hull of its points

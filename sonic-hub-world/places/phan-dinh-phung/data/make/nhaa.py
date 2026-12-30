@@ -1,5 +1,9 @@
 """The main building: three storeys of ochre lime wash, nineteen bays. Its front to the south (z 0); read off photographs of May 2008 and the all-round picture of 3/6/2021 laid straight (rect.py)"""
 from sk import *; from smats import DK, DK2
+BITS = dict(vendpic=(.501, .001, .749, .499), flagcup=(.752, .3145, .9355, .498), signnam=(.751, .2055, .999, .3035), signvpp=(.001, .127, .499, .498), signtc=(.001, .017, .3115, .1235))      # stex3.py, stallbits: the small flat things that lie on one sheet with the stall's
+def bitpic(k, x0, y0, x1, y1, what, z=0.):
+    """one of them, its light on its corners"""
+    u0, v0, u1, v1 = BITS[what]; k.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), 'stallbits', [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], 0)
 BAY, N, X0 = 4.3, 19, .78; X1 = X0 + N * BAY; L1, L2, L3, TOP = .39, 5.12, 9.42, 13.62; YR = TOP + .24; ZC, ZP, ZB, ZN = -.5, -3.4, -10.75, -11.2; PT = .35      # corridor's outer and inner faces, the classrooms' far wall
 ctr = lambda i: X0 + (i + .5) * BAY
 DW, DH = .75, 3.50                                                                                                    # half a classroom door's width, its height with the light over it (the photographs along the corridor, 12/5/2008: its head is level with the windows')
@@ -85,7 +89,7 @@ def front(k):
     for i in range(N):
         x = ctr(i); band(k, arcpts(x - BAY / 2 + .02, x + BAY / 2 - .02, 3.94, 4.86, 16), .17, .07, 'white'); band(k, arcpts(x - 1.57, x + 1.57, 3.60, 4.20, 14), .045, .02, 'ochre2', side=1); keystone(k, x, 4.27, 5.10)
         if i not in (0, 9): parapet(k, x)
-        with k.at(x, 0, 0): openwin(k, Y2, H2_); prism(k, [(0, Y2 - .27), (.10, Y2 - .27), (.17, Y2 - .20), (.18, Y2 - .02), (0, Y2 - .0)], -WW - .21, WW + .21, 'ochre'); k.box(-WW, Y2 - .02, -.50, WW, Y2, .02, 'ochre', skip='yzxXZ', lm=0)
+        with k.at(x, 0, 0): openwin(k, Y2, H2_); prism(k, [(0, Y2 - .27), (.10, Y2 - .27), (.17, Y2 - .20), (.18, Y2 - .02), (0, Y2 - .0)], -WW - .21, WW + .21, 'ochre'); k.box(-WW, Y2 - .02, -.50, WW, Y2 + .004, .02, 'ochre', skip='yzxXZ', lm=0)
         with k.at(x, 0, 0): openwin(k, Y3, H3_ - .16, round_=True); k.box(-WW - .20, Y3 - .02, 0, WW + .20, Y3 + .03, .18, 'ochre', skip='z', lm=0)
         # the head of the upper window: a white block at either side, brick on edge over it
         band(k, arcpts(-WW - .14 + x, WW + .14 + x, Y3 + H3_ - .17, Y3 + H3_ + .05, 10), .40, .035, 'brickr', side=1); [k.box(x + s * (WW + .20) - .19, 12.26, 0, x + s * (WW + .20) + .19, 13.12, .045, 'white', skip='z', lm=0) for s in (-1, 1)]
@@ -101,6 +105,10 @@ def front(k):
         l, r = max(X0, x - BAY / 2 + WW + .39), min(X1, x + BAY / 2 - WW - .39)
         for y0, y1 in ((12.72, 13.20), (12.57, 12.63), (12.36, 12.42)): k.box(l, y0, 0, r, y1, .022, 'brickr', skip='z', lm=10 if y1 - y0 > .2 else 0)
     [pipe(k, X0 + i * BAY) for i in (1, 5, 9, 13, 16)]
+    if not hasattr(k, 'least'):                                          # years of rain: black mould under a few of the sills and down the course below them, most of it by the flagstaffs (12/5/2008, 08:02)
+        S = lambda a, b, y1, h, z, u: k.quad((a, y1 - h, z), (b, y1 - h, z), (b, y1, z), (a, y1, z), 'mould', [(u, 1 - h / .75), (u + b - a, 1 - h / .75), (u + b - a, 1), (u, 1)], 9)
+        for i, u, h in ((7, 1.45, .46), (6, .1, .24), (2, 2.7, .2), (12, .85, .30), (15, 1.9, .22)): S(ctr(i) - WW - .15, ctr(i) + WW + .15, Y2 - .27, h, .006, u); S(ctr(i) - WW - .19, ctr(i) + WW + .19, Y2 - .03, .16, .186, u + .7)
+        for a_, b_, u in ((30.2, 34.9, 1.2), (8.0, 10.2, .2), (53.0, 56.0, 1.6), (66.5, 69.6, .4)): S(a_, b_, 5.645, .20, .166, u)
     # eaves: a white slab, its deep cream lip
     k.box(X0 - 1.2, TOP, -.5, X1 + 1.2, TOP + .08, 1.46, 'ceilw', skip='z', lm=6); k.box(X0 - 1.2, TOP - .05, 1.36, X1 + 1.2, TOP + .32, 1.52, 'cream', lm=8)
 def roof(k):
@@ -279,12 +287,15 @@ def pipe(k, x):
     """a rain pipe down the front, round the course over the arcade and on down beside its pier"""
     m = 'mt#c4a86a'; k.cyl((x, 5.74, .10), (x, 13.58, .10), .055, m, n=9, caps=False); [k.cyl((x, y, .10), (x, y + .07, .10), .068, m, n=9) for y in (7.1, 8.9, 10.7, 12.4)]; k.tube([(x, 5.76, .10), (x, 5.62, .16), (x, 5.52, .24), (x, 5.30, .24), (x, 5.16, .16), (x, 4.10, .13), (x - .08, 3.90, .17), (x - .42, 3.62, .26), (x - .50, 3.40, .27), (x - .50, 1.2, .24), (x - .50, .2, .24)], .05, m, n=8)
 def flags3(k, x, y, cols, s=1):
-    """three small flags of coloured cloth in a white holder on a pier"""
-    with k.at(x, y, .17): 
-        poly(k, [(-.10, 0), (.10, 0), (.19, .30), (-.19, .30)], [], 'mt#e9e7e0', .05, lm=0); k.quad((-.19, .30, 0), (-.19, .30, .05), (-.10, 0, .05), (-.10, 0, 0), 'mt#d8d6ce', lm=0); k.quad((.10, 0, 0), (.10, 0, .05), (.19, .30, .05), (.19, .30, 0), 'mt#d8d6ce', lm=0)
+    """three small flags of coloured cloth in a white holder on a pier: they stand up out of it and the cloth hangs down along its pole (12/5/2008, 08:02 and 08:07)"""
+    with k.at(x, y, .17):
+        k.quad((-.17, -.02, .05), (.13, -.02, .05), (.20, .30, .05), (-.23, .30, .05), 'stallbits', [(.752 + .1835 * u, .3145 + .1835 * v) for u, v in ((.08, 0), (.92, 0), (1, 1), (0, 1))], 0); k.quad((-.23, .30, 0), (-.23, .30, .05), (-.17, -.02, .05), (-.17, -.02, 0), 'mt#d8d6ce', lm=0); k.quad((.13, -.02, 0), (.13, -.02, .05), (.20, .30, .05), (.20, .30, 0), 'mt#d8d6ce', lm=0)
         for i, c in enumerate(cols):
-            a = (i - 1) * .42 + .04 * s; e = np.array([math.sin(a), math.cos(a)]); L = 1.12; k.cyl((e[0] * .05, .05, .02), (e[0] * L, .05 + e[1] * L, .02 + .05 * i), .008, 'mt#d9d2c0', n=4, caps=False); f = -1 if i == 0 else 1
-            G = [[(e[0] * (L - v * .50) + f * u * .13 * (1 - .45 * v) + .025 * math.sin(v * 5 + u * 4 + i), .05 + e[1] * (L - v * .50) - u * (.50 - .22 * v), .02 + .05 * i + .045 * math.sin(u * 4 + v * 4 + i)) for u in np.linspace(0, 1, 5)] for v in np.linspace(0, 1, 5)]; k.net(np.array(G), 'cl#' + c, two=True, lm=0)
+            a = (-.34, .0, .40)[i] + .03 * s; e = np.array([math.sin(a), math.cos(a)]); b = np.array([-.10 + .10 * i, .10]); L = (.98, 1.10, 1.06)[i]; zz = .02 + .045 * i; k.cyl((*b, zz), (*(b + e * L), zz), .008, 'mt#d9d2c0', n=4, caps=False); f = -1 if i == 0 else 1
+            G = []
+            for v in np.linspace(0, 1, 8):                                # down the pole: narrow at the tip, broad and folded lower down, its free corner lowest
+                w = (.05 + .20 * v ** .8) * (1 - .25 * max(0, v - .8) / .2); q = b + e * (L * (1 - .60 * v)); G.append([(q[0] + f * w * u + .012 * math.sin(v * 7 + i), q[1] - .10 * u * v - .02 * math.cos(u * 9) * v, zz + .012 + .035 * math.sin(u * 7.5 + i * 2 + v * 1.4) * (.3 + v)) for u in np.linspace(0, 1, 9)])
+            k.net(np.array(G), 'cl#' + c, two=True, lm=0)
 def parapet(k, x):
     """between two piers of the arcade: a base of ochre plaster, a course of pierced blocks, a coping of dark red tiles over a yellow beam"""
     a, b = x - 1.57, x + 1.57; k.box(a, 0, -.36, b, .40, -.06, 'ochre', skip='yxX', lm=10); k.box(a, .40, -.14, b, .455, -.02, 'white', skip='xXz', lm=10); k.box(a, .40, -.38, b, .455, -.14, 'ochre2', skip='xXZy', lm=10); [pic(k, a, .455, b, .895, 'lattice', z, 12 if z > -.2 else 9, True) for z in (-.13, -.25)]

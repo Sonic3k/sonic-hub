@@ -275,7 +275,7 @@ export function makeBuilder() {
     else if (!t.n) (t.g ? flat : road).up(Y.base, BASE[t.g ? 1 : 0], [0, 0, T, 0, T, T, 0, T], ox, oz, t.g ? 1 : 4);          // (n: nothing under — a place that lays its own ground and takes only the streets)
     for (const u of t.u || []) poly(u[0] ? flat : road, Y.use - (u[0] ? 0 : STEP), USE[u[0]], u, 1, ox, oz, u[0] ? 1 : 4);
     /* how light a piece of paving is, where the aerial picture told (data/tones.py: `tn`, by the lists' own order, hundredths of the asphalt's tone) */
-    const lower = (k, i) => { const v = t.tn && t.tn['l' + k]; return v ? +v[i] * STEP : 0; };
+    const lower = (k, i) => { const v = t.tn && t.tn['l' + k]; return v ? (+v[i] || 0) * STEP : 0; };   // (a piece the years' layers put at a list's end has no level)
     const toned = (k, i, c) => { const v = t.tn && t.tn[k] && t.tn[k][i]; return v ? [v / 100, v / 100, v / 100] : c; };
     (t.a || []).forEach((a, i) => poly(a[0] & 15 ? flat : road, (a[0] & 16 ? -0.012 : a[0] & 32 ? Y.area + 0.022 : Y.area + (a[0] === 1 ? 0.01 : 0)) - lower('a', i), a[0] & 15 ? AREA[a[0] & 15] : toned('a', i, AREA[0]), a, 1, ox, oz, a[0] & 15 ? 1 : 4));   // (+ 32: a car park's ground laid over the yards and the greens round it, world.py lot_ground) (B2: + 16, a lot's front on the ground the hotel place lays under itself: over that place's asphalt, −0.018, under its drives)
 

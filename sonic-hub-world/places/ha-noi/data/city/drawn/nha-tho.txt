@@ -99,6 +99,6 @@ bikes 60-71 7.4 88 step=.74 p=.5
 bikes 11-30 -8.6 -88 step=.74 p=.55
 bikes 35-54 -8 -88 step=.74 p=.6
 bikes 56-63 -8 -88 step=.74 p=.6
-names 5.6:6.6 Phố_Nhà_Thờ@90 Phố_Nhà_Chung@0
+names 6.3:7.9 Phố_Nhà_Thờ@90 Phố_Nhà_Chung@0
 thing cab1 4.2:-6.6:-60
 thing nopark -1.9:-11.6:150

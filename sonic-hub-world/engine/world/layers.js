@@ -59,7 +59,7 @@ export function makeLayers(rows) {
           for (const k of kinds) {
             if (k === 'bars') { const m = (t.m || []).filter(q => !((q[0] === 3 || q[0] === 7) && q.slice(2).every((c, i) => i % 2 ? c / 10 >= a[1] && c / 10 <= c1[1] : c / 10 >= a[0] && c / 10 <= c1[0]))); n.box[k] = (n.box[k] || 0) + (t.m || []).length - m.length; if (t.m) t.m = m; continue; }   // (marks are in centimetres)
             const rowsOf = t[k] || [], out = k === 'sl' ? q => has(q[0] / 10, q[1] / 10) : k === 'p' || k === 'sk' || k === 'pw' ? q => has(q[1], q[2]) : q => { for (let i = POINT[k]; i + 1 < q.length; i += 2) if (!has(q[i], q[i + 1])) return false; return true; };
-            const kept = rowsOf.filter(q => !out(q)); n.box[k] = (n.box[k] || 0) + rowsOf.length - kept.length; if (t.tn && t.tn[k]) t.tn[k] = t.tn[k].filter((_, i) => !rowsOf[i] || !out(rowsOf[i])); if (t[k]) t[k] = kept;
+            const kept = rowsOf.filter(q => !out(q)); n.box[k] = (n.box[k] || 0) + rowsOf.length - kept.length; if (t.tn && t.tn[k]) t.tn[k] = t.tn[k].filter((_, i) => !rowsOf[i] || !out(rowsOf[i])); if (t.tn && t.tn['l' + k]) t.tn['l' + k] = [...t.tn['l' + k]].filter((_, i) => !rowsOf[i] || !out(rowsOf[i])).join(''); if (t[k]) t[k] = kept;
           }
         }
         for (const q of (r.set && r.set.b) || []) {

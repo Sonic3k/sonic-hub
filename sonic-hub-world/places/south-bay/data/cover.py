@@ -112,7 +112,7 @@ def read(world):
     import cv2, numpy as np, canopy as CN
     tiles = {}
     for f in os.listdir(os.path.join(world, 'tiles')): t = json.load(open(os.path.join(world, 'tiles', f))); t['a'] = t['a'][:len(t['a']) - t['ac']] if t.get('ac') else t.get('a', []); tiles[(t['i'], t['j'])] = t
-    zones = [[(z['ring'][q], z['ring'][q + 1]) for q in range(0, len(z['ring']) - 1, 2)] for z in json.load(open(os.path.join(world, 'zones.json')))]; far, wide = CN.near(world, REACH), CN.near(world, BANKS); rs = os.path.join(HERE, 'roadside_seen.json'); banks = {tuple(c) for c in json.load(open(rs))['cells']} if os.path.exists(rs) else set()
+    zones = [[(z['ring'][q], z['ring'][q + 1]) for q in range(0, len(z['ring']) - 1, 2)] for z in json.load(open(os.path.join(world, 'zones.json')))]; far, wide, close = CN.near(world, REACH), CN.near(world, BANKS), CN.near(world, 25.0); rs = os.path.join(HERE, 'roadside_seen.json'); banks = {tuple(c) for c in json.load(open(rs))['cells']} if os.path.exists(rs) else set()
     out, A = [], collections.Counter()
     for i, j in sorted(CN.squares(world)):
         if (i, j) not in tiles or not os.path.exists('c_%d_%d.jpg' % (i, j)) or not os.path.exists(os.path.join('..', 'n_%d_%d.jpg' % (i, j))): A['squares left out'] += 1; continue
@@ -129,7 +129,10 @@ def read(world):
         for c, name in ((4, 'asphalt'), (2, 'earth'), (3, 'concrete'), (1, 'lawn')):
             if name == 'lawn' and not paved: continue                            # (the ground of a square of homes is a yard's already)
             M = ((F == c) & free).astype(np.uint8); M = cv2.morphologyEx(M, cv2.MORPH_CLOSE, disc); M = cv2.morphologyEx(M, cv2.MORPH_OPEN, disc); M &= free.astype(np.uint8); M = M[a:a + w, a:a + w]
-            for r in rings(M, LEAST[name]): q = [v for x, z in r for v in (int(round(x / PX * 10)), int(round(z / PX * 10)))]; out.append([i, j, KIND[name]] + q); A[name] += 1; A['points'] += len(r)
+            for r in rings(M, LEAST[name]):
+                if not any((int((i * T + x / PX) // 5), int((j * T + z / PX) // 5)) in close for x, z in r): r = [tuple(map(float, v)) for v in cv2.approxPolyDP(np.array(r, np.float32).reshape(-1, 1, 2), 1.0 * PX, True)[:, 0]]   # (what lies nowhere near his line: to a metre)
+                if len(r) < 3: continue
+                q = [v for x, z in r for v in (int(round(x / PX * 10)), int(round(z / PX * 10)))]; out.append([i, j, KIND[name]] + q); A[name] += 1; A['points'] += len(r)
     J = {'note': 'what the ground beside the routes is covered with, read off the aerial picture (NAIP 2022, U.S. Geological Survey, public domain) by cover.py: [i, j, the tiles\' kind of area, x, z, … (dm in the square)]', 'areas': out}
     with gzip.GzipFile(os.path.join(HERE, 'cover_seen.json.gz'), 'wb', mtime=0) as f: f.write(json.dumps(J, separators=(',', ':')).encode())
     print(dict(A), os.path.getsize(os.path.join(HERE, 'cover_seen.json.gz')) // 1024, 'kB')
