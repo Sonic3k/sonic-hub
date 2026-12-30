@@ -232,7 +232,7 @@ export async function street(C, base) {
     const f = [], u = [], s = [], ff = [], fu = [], pf = [], pu = []; let sat = 0;                          // things (8 numbers, 4, their shape), what lies flat (7, 3), plates (6, 3)
     /** the light at a spot, packed: sky, morning sun, evening sun, lamps; dim: under a parasol, own: a lamp of its own */
     const lightAt = (x, z, dim = 1, own = 0) => { const a0 = clamp(x / 4, 0, 49.999), b0 = clamp(z / 4, 0, 49.999), c = a0 | 0, r = b0 | 0, a = a0 - c, b = b0 - r, i = 4 * (r * 51 + c), j = i + 204, m = k => (L[i + k] * (1 - a) + L[i + 4 + k] * a) * (1 - b) + (L[j + k] * (1 - a) + L[j + 4 + k] * a) * b; return (m(0) * dim | Math.min(255, m(1) / sunUp[0]) * (dim < 0.2 ? 0 : dim < 1 ? 0.3 : 1) << 8 | Math.min(255, m(2) / sunUp[1]) * (dim < 0.2 ? 0 : 1) << 16 | Math.min(255, m(3) + own) << 24) >>> 0; };
-    const shopAt = (x, z) => spill[clamp(z | 0, 0, TS - 1) * TS + clamp(x | 0, 0, TS - 1)], { net, ashore, planted } = footing(W);
+    const shopAt = (x, z) => spill[clamp(z | 0, 0, TS - 1) * TS + clamp(x | 0, 0, TS - 1)], { net, ashore, planted, apart, cornered } = footing(W);
     let his = false;                                                                                       // (true while what a building of its own, or a quarter, has standing there is set out: city.js, give)
     /** where he is set down when he comes to a place, and just before it (rules.keep: [x, z, r]), nobody sits or stands and nothing is put up */
     const arrivals = ((C.rules && C.rules.keep) || []).filter(q => q[0] > ox - 6 && q[0] < ox + TS + 6 && q[1] > oz - 6 && q[1] < oz + TS + 6).map(q => [q[0] - ox, q[1] - oz, q[2] * q[2]]), kept = (x, z) => { for (const q of arrivals) if ((x - q[0]) ** 2 + (z - q[1]) ** 2 < q[2]) return true; return false; };
@@ -265,9 +265,9 @@ export async function street(C, base) {
     /** how far the roadway goes on from x, z along dx, dz */
     const shore = (x, z, dx, dz, most) => { let s = 0; while (s < most) { const X = x + dx * (s + 0.25), Z = z + dz * (s + 0.25); if (X >= 0 && Z >= 0 && X < TS && Z < TS && net(X, Z) !== 1) break; s += 0.25; } return s; };
     /* what the map knows */
-    const [oP, oA, oX, oL, oH, oB, oM, oQ, oW, oK] = rec.o, [nP, nA, nX, nL, nH, nB, nM] = rec.n, U5 = 0.05; let q = oQ;
+    const [oP, oA, oX, oL, oH, oB, oM, oQ, oW, oK] = rec.o, [nP, nA, nX, nL, nH, nB, nM] = rec.n, U5 = 0.05, lit = (T.lights || []).map(q => [q[7], q[8]]); let q = oQ; for (let i = oH; i < oH + nH; i++) if (!within(T.still, D.H[2 * i] * U5, D.H[2 * i + 1] * U5)) { const p = ashore(D.H[2 * i] * U5, D.H[2 * i + 1] * U5); if (p) lit.push(p); }
     for (let i = oP; i < oP + nP; i++) {
-      const at_ = ashore(D.P[2 * i] * U5, D.P[2 * i + 1] * U5); if (!at_ || (T.posted && T.posted.some(p => Math.hypot(p[0] - at_[0], p[1] - at_[1]) < 42))) { q += D.Pn[i]; continue; } const [x, z] = at_; put('post', x, z, 0.13, 0); lie(3, x, z, 0.142, 0, 0.4, 0.4, 0.5); shut(x, z); const had = [];
+      const at_ = ashore(D.P[2 * i] * U5, D.P[2 * i + 1] * U5); if (!at_ || (T.posted && T.posted.some(p => Math.hypot(p[0] - at_[0], p[1] - at_[1]) < 42))) { q += D.Pn[i]; continue; } const [x, z] = apart(cornered(at_, T.ways), lit); put('post', x, z, 0.13, 0); lie(3, x, z, 0.142, 0, 0.4, 0.4, 0.5); shut(x, z); const had = [];
       for (let k = 0; k < D.Pn[i]; k++, q++) { const h = D.ph[q] * TAU / 256, dx = Math.sin(h), dz = -Math.cos(h), low = had.filter(p => dx * p[0] + dz * p[1] > 0.6).length; had.push([dx, dz]); plate(0, x + dx * 0.42, z + dz * 0.42, 2.42 - 0.43 * low, h - Math.PI / 2, 0.75, 0.40, D.pn[q]); }
     }
     const hang = nA ? hooks(T.far.geometry.getAttribute('at').array, T.far.geometry.getAttribute('nor').array, net) : null;

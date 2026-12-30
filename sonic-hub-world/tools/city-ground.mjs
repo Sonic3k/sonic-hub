@@ -19,7 +19,7 @@ export async function cityOf(place = 'ha-noi') {
   globalThis.fetch = async u => (fs.existsSync(u) ? { ok: true, status: 200, arrayBuffer: async () => buf(u), json: async () => JSON.parse(fs.readFileSync(u)) } : { ok: false, status: 404 });
   const file = f => (f === 'drawn.json' && process.env.DRAWN ? process.env.DRAWN : base + f), json = f => JSON.parse(fs.readFileSync(file(f))), index = json('index.json'), kit = json('kit.json'), R = resolve({ ...RULES, rows: ROWS, fronts: [...FRONTS, ...PHO], more: FILL, laid: LAID, divided: DIVIDED, keep: [], most: 170 }, kit);
   const src = cityWork.toString(), at_ = '  return {\n    async init(m) {'; if (!src.includes(at_)) throw new Error('tools/city-ground.mjs: the Worker (engine/city/work.js) hands out its functions otherwise than this knows');
-  const W = (0, eval)('(' + src.replace(at_, '  return {\n    numbers, high,\n    async init(m) {') + ')')(ears()), suns = ['sang', 'chieu'].map(h => (HOURS[h] && HOURS[h].sun ? HOURS[h].sun.dir : [0, -1, 0]));
+  const W = (0, eval)('(' + src.replace(at_, '  return {\n    numbers, high, known, taken: (cx, cz, X, Z, t) => plots.length > 0 && taken(cx, cz, X, Z, t),\n    async init(m) {') + ')')(ears()), suns = ['sang', 'chieu'].map(h => (HOURS[h] && HOURS[h].sun ? HOURS[h].sun.dir : [0, -1, 0]));
   await W.init({ do: 'init', base, kit, rules: R, suns, lamps: [], ghost: json('ghost.json'), soft: [], fronts: json('fronts.json'), drawn: buf(file('drawn.json')), relief: null, index: { blocks: index.blocks } }); await W.grounds({ n: 46 });
   const QS = K_.QUARTERS || K_.KHU || K_.default || [], quarters = (Array.isArray(QS) ? QS : Object.values(QS)).filter(q => q && q.file).map(Q => {
     const f = path.join(ROOT, P, 'world', Q.file); if (!fs.existsSync(f)) return null; const D = JSON.parse(fs.readFileSync(f));
@@ -77,8 +77,34 @@ export function standing(r, houses) {
   const aside = (x, z, far = 1, m = 0.35) => { if (sort(x, z) !== 'lane') return false; for (let d = 0.2; d <= far; d += 0.15) for (const [a, b] of ROUND) { const p = x + a * d, q = z + b * d; if (level(p, q) === 1 && !house(p, q) && ROUND.every(([a, b]) => level(p + a * m, q + b * m) === 1 && !house(p + a * m, q + b * m))) return true; } return false; };
   return { sort, level, house: (x, z) => !!house(x, z), indoors, aside, parked };
 }
-/** the houses that stand in a square on the day shown, each its corners in the square's metres; and whether a spot lies in one */
-export async function housesIn(W, i, j) { const t = await W.numbers(i, j), R = []; if (!t) return R; let a = 0; for (let k = 0; k < t.hn.length; k++) { const n = t.hn[k]; if (W.high(t, k, a)) R.push(Array.from(t.hp.subarray(2 * a, 2 * (a + n)), v => v / 100)); a += n; } return R; }
+/** how far round its middle what stands there takes up the ground, metres: a trunk by its height, posts, bins, cabinets. What is not named here is small and light, or stands under something on purpose (a tea stall by a tree, a parasol) */
+const FEET = { pole: 0.13, light: 0.12, mast0: 0.15, signal0: 0.12, bin: 0.24, binor: 0.24, cab1: 0.42, cab2: 0.3, adbox: 0.4, adcab: 0.4, adcol: 0.5, adpole: 0.12, hydrant: 0.15, bollard: 0.1, post: 0.05, busstop: 0.06, stop10: 0.06, xing: 0.05, noentry: 0.05, noentry1: 0.05, nopark: 0.05, noturn: 0.05, rules: 0.08, wayboard: 0.08, wayboard0: 0.08, wayboard2: 0.08 };
+export const foot = (what, h) => (what === 'tree' ? Math.max(0.08, Math.min(0.5, h * 0.02)) : FEET[what] || 0);
+/** of all that stands on a square ([what, x, z, foot(what)] each), the pairs that stand one in the other: [i, j, how far apart]; two trunks: nearer than eighty centimetres (one tree told twice) */
+export function crowd(L) {
+  const G = new Map(), R = [], of = (x, z) => Math.floor(x / 2) * 4096 + Math.floor(z / 2); L.forEach((q, k) => { if (!q[3]) return; const c = of(q[1], q[2]); if (!G.has(c)) G.set(c, []); G.get(c).push(k); });
+  L.forEach((q, k) => { if (q[3]) for (let u = -2; u <= 2; u += 2) for (let v = -2; v <= 2; v += 2) for (const m of G.get(of(q[1] + u, q[2] + v)) || []) { if (m <= k) continue; const p = L[m], d = Math.hypot(p[1] - q[1], p[2] - q[2]); if (d < p[3] + q[3] || (p[0] === 'tree' && q[0] === 'tree' && d < 0.8)) R.push([k, m, d]); } }); return R;
+}
+/** where an alley or a street goes out over a walk to its roadway: [x, z, x, z, half its breadth] each stretch. (A path that runs along a walk or through a green is none: it does not come to a roadway within fourteen metres) */
+export function mouths(r, g = groundAt(r.ground)) {
+  const M = [], up = s => s === 'walk' || s === 'kerb' || s === 'belt'; for (const [kd, hw, , w] of r.ways) { if (kd & 24) continue; const P = []; for (let k = 0; k + 3 < w.length; k += 2) { const dx = w[k + 2] - w[k], dz = w[k + 3] - w[k + 1], n = Math.max(1, Math.round(Math.hypot(dx, dz) / 0.25)); for (let q = k ? 1 : 0; q <= n; q++) P.push([w[k] + dx * q / n, w[k + 1] + dz * q / n]); }
+    const S = P.map(([x, z]) => (g(x, z) || ['none'])[0]); for (let a = 0; a < P.length; a++) { if (!up(S[a])) continue; let b = a; while (b + 1 < P.length && up(S[b + 1])) b++; if (b - a < 56 && S.slice(a, b + 1).filter(s => s !== 'kerb').length * 2 > b - a && (S[a - 1] === 'road') !== (S[b + 1] === 'road')) M.push([...P[a], ...P[b], hw]); a = b; } } return M;
+}
+/** how deep a spot lies in one of them, metres: less than nothing, it is beside */
+export const inMouth = (M, x, z) => M.reduce((m, [a, b, c, d, hw]) => { const ux = c - a, uz = d - b, f = Math.max(0, Math.min(1, ((x - a) * ux + (z - b) * uz) / (ux * ux + uz * uz || 1e-9))); return Math.max(m, hw - Math.hypot(x - a - ux * f, z - b - uz * f)); }, -9);
+/** is a spot in the way of whoever goes in or out there? */
+export const blocks = (M, x, z) => M.some(m => m[4] - inMouth([m], x, z) < Math.min(0.7, m[4] * 0.6));
+/** a steel lamp of the city's (its sort, how it is turned): how far out its arm reaches; does the head hang over a roadway? 0: it does, or there is none within four metres; else how far off the roadway is */
+export const REACH = { 1: 2.4, 2: 2.2, 8: 2.4, 13: 2.5 };
+export function unlit(g, sort, x, z, a) {
+  const l = REACH[sort], over = f => ['road', 'lane', 'own'].includes((g(x + Math.sin(a) * l * f, z - Math.cos(a) * l * f) || ['road'])[0]); if (!l || over(1) || over(0.7)) return 0;
+  for (let d = 0.3; d <= 4.2; d += 0.15) if (ROUND.some(([u, v]) => (g(x + u * d, z + v * d) || [''])[0] === 'road')) return d; return 0;
+}
+/** the houses that stand in a square on the day shown, each its corners in the square's metres: those that the page draws (one that lies where a building or a quarter brings its own is left out there, and so it is here) */
+export async function housesIn(W, i, j) {
+  const t = await W.numbers(i, j), R = []; if (!t) return R; const one = W.known(t); let a = 0;
+  for (let k = 0; k < t.hn.length; k++) { const n = t.hn[k], r = Array.from(t.hp.subarray(2 * a, 2 * (a + n)), v => v / 100), X = r.filter((_, q) => !(q % 2)), Z = r.filter((_, q) => q % 2), mid = l => l.reduce((u, v) => u + v, 0) / n; if ((one ? one.H[k] : W.high(t, k, a)) && ((t.cut && t.cut[k]) || !W.taken(mid(X) + i * TS, mid(Z) + j * TS, X, Z, t))) R.push(r); a += n; } return R;
+}
 /** its walls and fences: [what (a shape of the kit; 'map': one the city guessed), points in the square's metres] */
 export async function wallsIn(W, i, j, kit) { const t = await W.numbers(i, j), R = []; if (!t) return R; let a = 0; for (let k = 0; k < t.fn.length; k++) { const n = t.fn[k], w = t.fx && t.fx[k] >= 0 ? t.wy[t.fx[k]] : null; R.push([w ? (kit.mods[w.m] || {}).n || 'wall' : 'map', Array.from(t.fp.subarray(2 * a, 2 * (a + n)), v => v / 100)]); a += n; } return R; }
 export const inRing = (r, x, z) => { let c = false; for (let i = 0, n = r.length >> 1, j = n - 1; i < n; j = i++) if ((r[2 * i + 1] > z) !== (r[2 * j + 1] > z) && x < r[2 * i] + (z - r[2 * i + 1]) / (r[2 * j + 1] - r[2 * i + 1]) * (r[2 * j] - r[2 * i])) c = !c; return c; };
@@ -103,9 +129,9 @@ export function signsOf(base) {
   const row = k => { const [at, n, c, wide, step] = h.at[k], B = new Uint8Array(b, 8 + n0 + at), a = new Int32Array(n * c); for (let q = 0; q < c; q++) { const p = q * n * (wide ? 2 : 1); let v = 0; for (let i = 0; i < n; i++) { let u = B[p + i]; if (wide) u |= B[p + n + i] << 8; if (step) u = v = (v + ((u >>> 1) ^ -(u & 1))) & 65535; a[i * c + q] = u; } } return a; };
   const D = Object.fromEntries(Object.keys(h.at).map(k => [k, row(k)])), where = new Map(), o = Array(10).fill(0), within = (R, x, z) => !!R && R.some(q => inRing(q, x, z)); for (const [i, j, ...n] of h.sq) { where.set(i + '_' + j, { o: o.slice(), n }); n.forEach((v, q) => { o[q] += v; }); }
   return (i, j, T) => {
-    const rec = where.get(i + '_' + j), out = []; if (!rec) return out; const { ashore, planted } = footing(T.ground.walk), [oP, , , , oH, oB, oM] = rec.o, [nP, , , , nH, nB, nM] = rec.n;
-    for (let k = oP; k < oP + nP; k++) { const a = ashore(D.P[2 * k] * U5, D.P[2 * k + 1] * U5); if (a && !(T.posted && T.posted.some(p => Math.hypot(p[0] - a[0], p[1] - a[1]) < 42))) out.push(['post', ...a]); }
-    for (let k = oH; k < oH + nH; k++) { const x = D.H[2 * k] * U5, z = D.H[2 * k + 1] * U5, a = within(T.still, x, z) ? null : ashore(x, z); if (a) out.push(['light', ...a]); }
+    const rec = where.get(i + '_' + j), out = []; if (!rec) return out; const { ashore, planted, apart, cornered } = footing(T.ground.walk), lit = (T.lights || []).map(q => [q[7], q[8]]), [oP, , , , oH, oB, oM] = rec.o, [nP, , , , nH, nB, nM] = rec.n;
+    for (let k = oH; k < oH + nH; k++) { const x = D.H[2 * k] * U5, z = D.H[2 * k + 1] * U5, a = within(T.still, x, z) ? null : ashore(x, z); if (a) { out.push(['light', ...a]); lit.push(a); } }
+    for (let k = oP; k < oP + nP; k++) { const a = ashore(D.P[2 * k] * U5, D.P[2 * k + 1] * U5); if (a && !(T.posted && T.posted.some(p => Math.hypot(p[0] - a[0], p[1] - a[1]) < 42))) out.push(['post', ...apart(cornered(a, T.ways), lit)]); }
     for (let k = oB; k < oB + nB; k++) { const x = D.B[2 * k] * U5, z = D.B[2 * k + 1] * U5, a = within(T.still, x, z) ? null : ashore(x, z); if (a) out.push([D.Bk[k] ? 'shelter' : 'busstop', ...a]); }
     for (let k = oM; k < oM + nM; k++) { const x = D.M[2 * k] * U5, z = D.M[2 * k + 1] * U5, a = D.Mk[k] === 1 && !within(T.quiet, x, z) ? planted(x, z) : null; if (a) out.push(['hedge', ...a]); }
     return out;
