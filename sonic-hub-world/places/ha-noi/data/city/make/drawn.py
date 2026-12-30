@@ -802,6 +802,7 @@ if ONLY:                                                                        
     for k, n in most.items(): assert names[k][:n + 1] == was_[k][:n + 1], f'{k}: the lists begin otherwise than in the file: run it for all'
     sq = {**{k: v for k, v in was_['sq'].items() if not its(k)}, **{k: v for k, v in sq.items() if its(k)}}
 json.dump(dict(years=[Y0, Y1], **names, sq=sq), open(OUT, 'w'), separators=(',', ':'))
+if '--as-written' not in sys.argv: sys.stdout.flush(); import subprocess; subprocess.run(['node', HERE + '/setdown.mjs', OUT], check=True)      # (what stands beside the streets, on the ground as the page has it: out of the roadway, out of the houses, off the kerbs)
 
 # ── what does not agree with itself ──
 bad = 0; print('ended before another street:', *short, sep='\n')
