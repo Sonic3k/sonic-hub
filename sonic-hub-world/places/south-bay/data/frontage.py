@@ -764,8 +764,17 @@ class Frontage:
             fl = (1 if bench else 0) | (2 if shelter else 0) | (4 if not back_in else 0)
             ij, t = tile(*post)
             if t is None: continue
-            if G.why(post[0], post[1], 0.13, walk=False):
-                A['bus stops: no place for the post (left out) · map'] += 1; continue
+            if G.why(post[0], post[1], 0.13, walk=False):                        # (something stands or drives in there: the post a few steps along the same walk)
+                for s_ in (1.5, -1.5, 3.0, -3.0, 5.0, -5.0, 8.0, -8.0):
+                    w_ = G.walk_near(kx + ux * s_, kz + uz * s_, 3.0)
+                    if w_ is None or abs(w_[2][0] * ux + w_[2][1] * uz) < 0.9: continue
+                    (k_, b_, u_) = w_; d_ = math.hypot(b_[0] - k_[0], b_[1] - k_[1]); q_ = ((b_[0] - k_[0]) / (d_ or 1), (b_[1] - k_[1]) / (d_ or 1)); p_ = (k_[0] + q_[0] * 0.6, k_[1] + q_[1] * 0.6)
+                    if G.why(p_[0], p_[1], 0.13, walk=False): continue
+                    (kx, kz), (ux, uz), wd, (nx, nz), post = k_, u_, d_, q_, p_; break
+                else:
+                    A['bus stops: no place for the post (left out) · map'] += 1; continue
+                back_in = wd - depth - 0.15 >= 0.6 + 0.1 + 1.2; fl = (fl & 3) | (4 if not back_in else 0); ij, t = tile(*post); A['bus stops a few steps along their walk · map'] += 1
+                if t is None: continue
             a = math.degrees(math.atan2(uz, ux))
             t.setdefault('bs', []).append([int(round((post[0] - ij[0] * T) * 10)), int(round((post[1] - ij[1] * T) * 10)), int(round(a)), int(round(nx * 100)), int(round(nz * 100)), int(round(wd * 10)), fl])
             A['bus stops · map'] += 1; A['bus stops · corridor'] += incor(*post)
