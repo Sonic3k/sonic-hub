@@ -6,6 +6,9 @@
 # (ten metres apart all the way: make/panos.py kerbs) and what stands on the walks read off its own ground, 0.3 m near by, a metre at ten. Google's of 1/2017 (looked at in place) have the same trees, lamps, lines and tiles. GUESSED: that they stood so in 2005 to 2013 (the trees are a hundred years old); all that is
 # marked so below, where no picture is: 35-47, 93-107, 214-226, 273-330, 356-406, 735-767 and everything on the walks past 1005.
 lay road 0:-10:12.4 1.5:-8.4:11.8 3:-7.1:11.2 5:-6:10.4 6.5:-5.6:9.4 8:-5.3:7.4 9.5:-5.1:6.3 11.5:-5:5.4 15:-5:5 1262:-5:5
+# (at the corner of Hùng Vương a wedge of the map's asphalt was left between two walks; farther on, beside a belt of the map's, a crescent of walk in the roadway)
+area walk -.35:-25.4 -.2:-25.2 .7:-20.6 2.2:-12.1 2.4:-11.7 0:-11.6 -.2:-10.4 -.6:-13.2 -1.5:-21.3
+area road 732.9:52.6 734.3:53.2 734.8:55.9 733.3:58.3 731.9:57.5 732.6:55
 lay walk front 0 1262
 mouth left 106.5-126 109.8-124.2 to=30 r=8
 mouth right 107-127.6 109.8-124.2 to=30 r=8

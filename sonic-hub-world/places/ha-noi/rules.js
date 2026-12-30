@@ -77,6 +77,8 @@ export const RULES = {
   },
   tins: P('#9f4a40', '#8f4238', '#a9564c', '#4f7f69', '#5f8f7a', '#7f9fb2', '#c3c6c7', '#a8876b', '#d0cfc8'),
   names: { plain: 'x_plain', hatch: 'x_hatch', steel: 'x_steel', raw: 'u_bare', paint: 'x_paint' },
+  /* the ground floors that reach far out before their wall (a lean-to of a metre and a half, a flight of steps), how far, and what stands there instead where the walk is not so deep: nothing of a house stands on a roadway */
+  deep: { k_shop: [1.48, 'k_door'], i_door: [2.08, 'i_win'], v_door: [1.44, 'v_win'] },
   /* what closes a street where no house stands, by the kind of wall (data/city/make/walls.py: plain, iron railings, state, hoarding, hedge): its parts (one for the whole stretch, or `each` bay for itself), its gates, a gate every so many metres */
   walls: [
     { paint: 'worn', bay: 3.4, every: 26, each: true, parts: { w_wall: 5, w_old: 2 }, gates: { w_gate: 3, w_gate2: 3, w_door: 3 } },
@@ -97,5 +99,5 @@ export function resolve(R, kit) {
   for (const [x, z, ...l] of R.fronts || []) { const k = Math.floor(x / 200) + '_' + Math.floor(z / 200); (fronts[k] = fronts[k] || []).push({ x, z, at: l.map(([from, n, c, up, g, t, b, kind, st]) => ({ from, n: n === '-' ? null : n, c: bays(c, q => P(q)[0]), up: bays(up, q => q.split('/').map(id).filter(v => v != null)), g: bays(g, id), t: bays(t, id), boards: b && b !== '-' ? b.split(',') : null, b: !!(b && b !== '-'), k: kind, st })) }); }
   const more = {}; for (const h of R.more || []) { const k = Math.floor(h[0] / 200) + '_' + Math.floor(h[1] / 200); (more[k] = more[k] || []).push(h); }      // (houses the map has not: fill.js)
   const walls = R.walls.map(w => ({ ...w, parts: some(w.parts), gates: some(w.gates) })), shutters = list(R.shutters).flatMap(([m, w]) => Array(w).fill(m)), flank = list(R.flank).flatMap(([m, w]) => Array(w).fill(m));
-  return { ...R, rows, fronts, more, walls, styles, roofs, shutters, flank, kinds: R.kinds.map(k => ({ ...k, styles: open(k.styles), low: open(k.low), high: open(k.high), here: k.here ? k.here.map(h => ({ ...h, styles: open(h.styles) })) : null })), plain: no.get(R.names.plain), hatch: no.get(R.names.hatch), steel: no.get(R.names.steel), raw: no.get(R.names.raw), paint: no.get(R.names.paint), board: 250 };
+  return { ...R, rows, fronts, more, walls, styles, roofs, shutters, flank, deep: Object.fromEntries(Object.entries(R.deep || {}).filter(([k, [, o]]) => no.has(k) && no.has(o)).map(([k, [d, o]]) => [no.get(k), [d, no.get(o)]])), kinds: R.kinds.map(k => ({ ...k, styles: open(k.styles), low: open(k.low), high: open(k.high), here: k.here ? k.here.map(h => ({ ...h, styles: open(h.styles) })) : null })), plain: no.get(R.names.plain), hatch: no.get(R.names.hatch), steel: no.get(R.names.steel), raw: no.get(R.names.raw), paint: no.get(R.names.paint), board: 250 };
 }
