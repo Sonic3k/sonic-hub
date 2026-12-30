@@ -1,9 +1,10 @@
 # Ngõ 210 Đội Cấn from its second bend south, past the gate of THCS Thống Nhất (s 38 to 46) and along the school's wall. Left is east, right west, where the school's own ground begins at s 31 (buildings/truong-thong-nhat)
-# Read off all-round pictures of 9 and 10/2018 at both ends of this stretch and before the gate, the map's outlines, the air of 2002. Seen: five metres of asphalt, a strip of drain slabs along the east side, the yellow house with mouldings and brown shutters at the corner of the side lane, the two-stemmed tree, the cables on the school's side.
+# Read off all-round pictures of 9 and 10/2018 at both ends of this stretch and before the gate, the map's outlines, the air of 2002. Seen: the asphalt between a strip of drain slabs along the east side and one of cement before the school, the yellow house with mouldings and brown shutters at the corner of the side lane, the two-stemmed tree, the cables on the school's side.
 # The white house of six floors on the west side (s 8 to 19) went up after the pictures from the air of 2012; what stood there before, and all fronts before 2008, are guessed.
 lay alley 1:-2.6:3.2 8:-2.6:3.4 30:-2.6:3.4 100:-2.6:3.4
-lay road 3:-1.5:3.0 30:-1.5:3.2 100:-1.5:3.2
-way 4:-1.5:2.2 98:-1.5:2
+# (before the school a strip of cement a metre and a half to two metres broad lies between the asphalt and the wall: its two old trees stand in it, one of them on a low bed laid with tiles. Seen in 9/2018; that it was so in his years is guessed)
+lay road 3:-1.5:3.0 27:-1.5:3.2 33:-1.5:2 82:-1.5:2 88:-1.5:3.2 100:-1.5:3.2
+way 4:-1.5:2.2 33:-1.5:1.9 98:-1.5:1.9
 mouth left 34.4-37.2 to=9 r=.4 alley
 mouth left 61-63.6 to=7 r=.4 alley
 poles heavy 6.75:3.37 27.4:3.52 58.62:3.52 88:-2.1

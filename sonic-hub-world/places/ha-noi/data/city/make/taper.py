@@ -3,6 +3,7 @@ a metre to four. Here the broad one runs out into the narrow one in a slant, fou
 import math, numpy as np, shapely; from shapely.geometry import Point, Polygon, box
 BYHAND = [Polygon([(1196.12, -363.8), (1196.89, -364.2), (1198.4, -361.2), (1197.7, -360.9)]),       # what is roadway, by hand: a spike at the end of the green where Kim Mã begins
           Polygon([(3.9, 4173.4), (10.9, 4174.3), (11.0, 4175.6), (9.1, 4176.1), (3.9, 4174.4)])]     # … and one that a belt far in the south put out into the roadway beside it
+WALKED = [Polygon([(21.9, 43.62), (24.15, 43.62), (24.15, 46.1), (22.2, 46.1)])]                   # what is walk, by hand: before the shop at the mouth of alley 34 on Vạn Bảo, where neither the street that is written down nor the estate lays any (from z 46 on it is the street's: drawn/van-bao.txt)
 TS = 200.; LEAST, MOST, RUN, SLANT = .4, 4., 2.4, 4.                                                 # (how far aside; how long either straight run beside it must be; metres along for each aside)
 
 def jumps(R, o):
@@ -61,7 +62,15 @@ def spur(p, W, polys, off):
     u = u / l; u = u if u @ d > 0 else -u; e = m + u * .55; g = shapely.linestrings([e - np.array([-u[1], u[0]]) * 4, e + np.array([-u[1], u[0]]) * 4]).intersection(W)      # (how broad what it hangs on is, across the way it points)
     return max([q.length for q in getattr(g, 'geoms', [g]) if q.distance(shapely.points(e)) < .1], default=0) > max(2.4, 2.4 * w)
 
-def shave(S, G, road, around, solid, polys, off, one, lay):
+def stray(S, road, polys, most=600.):
+    """small pieces of roadway that hang together with no street and have no way in them: what was left between two houses, or within a divider, of the breadth that a street was guessed to have, and a few bridges that the map bars to wheels. They are walk (an island in a pond: a lawn)"""
+    P = polys(shapely.union_all(np.array([p.buffer(.03) for r in road.values() for p in polys(r)]))); P = [p for p in P if p.area < most]; W = []
+    for k, t in S.items():
+        a = 0
+        for m, kd in zip(t['wn'], t['wk']): l = t['wp'][a:a + m] / 100. + [k[0] * TS, k[1] * TS]; a += int(m); m > 1 and not kd & 24 and W.append(shapely.linestrings(l))
+    T = shapely.STRtree(W); return [p for p in P if sum(W[i].intersection(p).length for i in T.query(p)) < 3]
+
+def shave(S, G, road, around, solid, polys, off, one, lay, alone=()):
     """slivers of kerb less than two feet wide that stick out into a roadway or lie in it alone, left over where the map's breadths cut a belt or a walk short, are roadway (one of ten metres and more, a foot wide, is a low wall between two roadways, and stays), and so is a spur up to three feet wide that sticks out sideways from a divider;
     and a cut of asphalt less than a stride wide that runs into a walk or between two is walk"""
     up = {k: one([solid(r) for ty, _, r in g if ty in (1, 3, 5, 6)]) for k, g in G.items()}; n = [0, 0]; gone, come = {}, {}; near = lambda k, by=0: box(k[0] * TS - by, k[1] * TS - by, (k[0] + 1) * TS + by, (k[1] + 1) * TS + by)
@@ -75,20 +84,27 @@ def shave(S, G, road, around, solid, polys, off, one, lay):
                 out.setdefault(k, []).append(p.buffer(.03, join_style=2)); n[out is come] += mine(p, k)
         for p in polys(off(W, W.buffer(-.46, join_style=2).buffer(.48, join_style=2))):
             if p.area > .25 and p.length > 2.6 and p.intersects(near(k)) and p.boundary.intersection(R_).length > .6 * p.length and spur(p, W, polys, off): gone.setdefault(k, []).append(p.buffer(.04, join_style=2)); n[0] += mine(p, k)
+    for p in alone:                                                                                 # (stray: with the hand's breadth of kerb that a neighbouring square may have of it)
+        for k in {(int(x // TS), int(z // TS)) for x, z in p.exterior.coords}:
+            if k in S and one([solid(r) for ty, _, r in G[k] if ty == 0]).intersection(p).area > .05: come.setdefault(k, []).append(p.buffer(.03, join_style=2)); n[1] += mine(p, k)
     for p in BYHAND:
         for k in {(int(x // TS), int(z // TS)) for x, z in p.exterior.coords}:
             if k in S and up[k].intersection(p).area > .05: gone.setdefault(k, []).append(p)
-    for k in {*gone, *come}:
-        X, C = (one(q.get(k, [])).intersection(near(k)) for q in (gone, come)); X = off(X, C); Q = [solid(r) for _, _, r in G[k]]; o = []; add = {}
+    hand = {}
+    for p in WALKED:
+        for k in {(int(x // TS), int(z // TS)) for x, z in p.exterior.coords}:
+            if k in S and road[k].intersection(p).area > .3: hand.setdefault(k, []).append(p)
+    for k in {*gone, *come, *hand}:
+        X, C = (one(q.get(k, [])).intersection(near(k)) for q in (gone, come)); H = one(hand.get(k, [])).intersection(near(k)); X = off(X, one([C, H])); Q = [solid(r) for _, _, r in G[k]]; o = []; add = {}; bare = []
         for p in polys(C):                                                                          # (of the sort that lies along the most of it)
-            l = [(p.buffer(.05).intersection(q).area, i) for i, q in enumerate(Q) if G[k][i][0] in (1, 3, 5, 6) and q.distance(p) < .05]; l and add.setdefault(max(l)[1], []).append(p)
-        C = one([p for l in add.values() for p in l]); road[k] = off(one([road[k], X]), C)
+            l = [(p.buffer(.05).intersection(q).area, i) for i, q in enumerate(Q) if G[k][i][0] in (1, 3, 5, 6) and q.distance(p) < .05]; (add.setdefault(max(l)[1], []) if l else bare).append(p)
+        C = one([H, *(p for l in (*add.values(), bare) for p in l)]); road[k] = off(one([road[k], X]), C)
         for i, (ty, own, r) in enumerate(G[k]):
             less = X if ty in (1, 3, 5, 6) else C if ty == 0 else None
             if i not in add and (less is None or not Q[i].intersects(less)): o.append((ty, own, r)); continue
             u = off(Q[i], less) if Q[i].intersects(less) else Q[i]; u = off(one([u, *add[i]]), one([q for j, q in enumerate(Q) if j != i and G[k][j][0] not in (0, 8)])) if i in add else u
             o += [(ty, own, rings(e)) for p in polys(u) if p.area > .2 for e in grid(p.simplify(.02))]
-        o += [(0, 0, rings(e)) for p in polys(X) for e in grid(p) if e.area > .02]; lay(S[k], o)
+        o += [(0, 0, rings(e)) for p in polys(X) for e in grid(p) if e.area > .02] + [(5, 0, rings(e)) for p in bare for e in grid(p) if p.area > 2] + [(1, 3, rings(e)) for p in polys(H) for e in grid(p)]; lay(S[k], o)
     return n
 
 def taper(S, G, road, around, told, solid, polys, off, one, lay):
