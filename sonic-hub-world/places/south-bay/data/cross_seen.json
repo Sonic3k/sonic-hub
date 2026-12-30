@@ -155,5 +155,6 @@
   {"at": [2309.7, -353.6], "street": "South La Cienega Boulevard", "way": "lines", "line": [[2322.45, -356.25], [2296.82, -355.93]], "wide": 3.9, "yellow": false},
   {"at": [2307.9, -679.8], "street": "South La Cienega Boulevard", "way": "none", "stop": [[2318.16, -664.67], [2308.0, -664.89]]},
   {"at": [8777.2, 3474.2], "street": "West Redondo Beach Boulevard", "way": "lines", "line": [[8761.24, 3467.14], [8774.41, 3487.95]], "wide": 4.0, "yellow": false},
-  {"at": [4728.8, 7123.6], "street": "Prairie Avenue", "way": "lines", "line": [[4714.24, 7123.5], [4743.23, 7123.5]], "wide": 3.6, "yellow": false}
+  {"at": [4728.8, 7123.6], "street": "Prairie Avenue", "way": "lines", "line": [[4714.24, 7123.5], [4743.23, 7123.5]], "wide": 3.6, "yellow": false},
+  {"at": [-103.9, -1115.7], "street": "South Sepulveda Boulevard", "way": "none"}
 ]}

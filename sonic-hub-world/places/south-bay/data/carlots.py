@@ -3,7 +3,7 @@
 usage: <venv>/bin/python carlots.py <world>      after the bake, before walkzone.py; any number of times: what it laid before (within 0.3 m of a row's place) is taken away first
    · none where it would stand in a wall, on a roadway or a walk, or in a car that is there already"""
 import collections, json, math, os, sys
-T, HERE = 500, os.path.dirname(os.path.abspath(__file__))
+T, HERE, CLEAR = 500, os.path.dirname(os.path.abspath(__file__)), 2.25
 
 def box(x, z, a, l=4.7, w=1.85):
     from shapely.geometry import Polygon
@@ -41,4 +41,20 @@ def lay(world):
         if (q[0], q[1]) in done: q[2] = done[(q[0], q[1])]
     json.dump(ix, open(os.path.join(world, 'index.json'), 'w'), separators=(',', ':')); print(dict(A), len(done), 'tiles written')
 
-if __name__ == '__main__': lay(sys.argv[1])
+def in_the_way(world):
+    """a parked car whose middle lies less than CLEAR from the line of one of his drives is taken away (the bake puts none there; a lane that was moved by a hand's breadth since may)"""
+    near, n = {}, 0
+    for f in os.listdir(os.path.join(world, 'routes')):
+        r = json.load(open(os.path.join(world, 'routes', f))); P, y = r['pts'], r.get('y')
+        for k in range(len(P) // 2):
+            if not (y and y[k] > 1500): x, z = P[2 * k] / 1000, P[2 * k + 1] / 1000; near.setdefault((int(x // 4), int(z // 4)), []).append((x, z))
+    for f in sorted(os.listdir(os.path.join(world, 'tiles'))):
+        f = os.path.join(world, 'tiles', f); t = json.load(open(f)); bad = []
+        for k, q in enumerate(t.get('p', [])):
+            if q[0] != 5: continue
+            x, z = t['i'] * T + q[1] / 10, t['j'] * T + q[2] / 10; a, b = int(x // 4), int(z // 4)
+            if any(math.hypot(x - u, z - v) < CLEAR for c in (-1, 0, 1) for d in (-1, 0, 1) for u, v in near.get((a + c, b + d), ())): bad.append(k)
+        if bad: t['p'] = [q for k, q in enumerate(t['p']) if k not in bad]; n += len(bad); open(f, 'w').write(json.dumps(t, separators=(',', ':')))
+    print('parked cars in the way of a drive, taken away:', n)
+
+if __name__ == '__main__': lay(sys.argv[1]); in_the_way(sys.argv[1])

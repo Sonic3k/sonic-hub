@@ -1055,9 +1055,11 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   const fs = await import('fs'), dir = new URL('./world/', import.meta.url);
   const index = JSON.parse(fs.readFileSync(new URL('index.json', dir))), A = index.streets || {};
   const routes = JSON.parse(fs.readFileSync(new URL('routes.json', dir))).map(r => JSON.parse(fs.readFileSync(new URL(`routes/${r.id}.json`, dir))));
-  ok('the streets keep their own rules: no limit line inside a crosswalk, no crosswalk where nobody stops, every signal with crosswalks, STOP on the road at every stop sign, no corner that crosses itself',
-    A['limit lines inside a crosswalk'] === 0 && A['crosswalks at a crossing nobody stops at'] === 0 && A['signals without a crosswalk'] === 0 && A['STOP on the road'] >= A.stops && A.stops > 100 && A['corners whose outline crosses itself'] === 0,
-    `${A.crossings} crossings (${A.signals} with signals), ${A['crosswalks the map has']} crosswalks from the map and ${A['crosswalks by the rule']} by the rule, ${A['limit lines']} limit lines, ${A.corners} round corners, ${Math.round(A['kerb m'] / 1000)} km of kerb`);
+  // (a signal has crosswalks but where the aerial picture shows none: the rows `none` of data/cross_seen.json and cross_read.json, each with its place)
+  const noneThere = [...JSON.parse(fs.readFileSync(new URL('data/cross_seen.json', import.meta.url))).rows, ...JSON.parse(fs.readFileSync(new URL('data/cross_read.json', import.meta.url))).cross].filter(q => q.way === 'none'), bare = A['signals without a crosswalk, at'] || [];
+  ok('the streets keep their own rules: no limit line inside a crosswalk, no crosswalk where nobody stops, every signal with crosswalks but where the aerial picture shows none, STOP on the road at every stop sign, no corner that crosses itself',
+    A['limit lines inside a crosswalk'] === 0 && A['crosswalks at a crossing nobody stops at'] === 0 && bare.every(([x, z]) => noneThere.some(q => Math.hypot(q.at[0] - x, q.at[1] - z) < 30)) && bare.length === A['signals without a crosswalk'] && A['STOP on the road'] >= A.stops && A.stops > 100 && A['corners whose outline crosses itself'] === 0,
+    `${A.crossings} crossings (${A.signals} with signals), ${A['crosswalks the map has']} crosswalks from the map and ${A['crosswalks by the rule']} by the rule, ${bare.length} signals with none, as the picture shows them, ${A['limit lines']} limit lines, ${A.corners} round corners, ${Math.round(A['kerb m'] / 1000)} km of kerb`);
   // the roadway comes first (streets.py, roadway_first): nothing that is not roadway lies on a roadway of its own layer — no
   // walk, kerb, apron, median or island (what lay there was cut from it), no parked car on a crossing or on another street's
   // roadway; a crossing is paved as what is road there, never as the hull of its points

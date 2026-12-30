@@ -7,7 +7,8 @@ beside each other, and within one they swung out and back where the measured off
    3. each line, with those it runs on in, smoothed over 28 m by a parabola (Savitzky-Golay): a bend of the street stays, a swing of 10 m does not. By 0.45 m at most; by 0.12 m where a raised bed or an island stands beside it
    Not at a crossing (what does not meet does not run on), nor on the decks, whose lines are the freeways' (xsec.py), nor further than REACH from a drive's line on the ground
    4. a freeway is many ways of the map too, and on each the broken lines (12 ft in every 48) began anew: two strokes stood nose to tail at every joint, or none for 20 m. Each deck now counts its metres on from the deck
-      it runs on from (a tile's `f`, its sixth number), and so do the joints of its concrete. Its edge meets the other's there too (`decks_run_on`).   · <world> decks: this alone"""
+      it runs on from (a tile's `f`, its sixth number), and so do the joints of its concrete. Its edge meets the other's there too (`decks_run_on`).
+   5. a short yellow line laid over a longer one is taken away (`twice`).   · <world> decks: 4 alone"""
 import collections, json, math, os, sys
 import numpy as np
 T, HERE = 500, os.path.dirname(os.path.abspath(__file__))
@@ -123,6 +124,36 @@ def seen(tiles):
             if k in tiles and m not in tiles[k].get('m', []): tiles[k].setdefault('m', []).append(m); n[1] += 1
     return n
 
+def twice(tiles):
+    """5. a short yellow line laid over a longer one that runs the same way (two ways of the map had a hand in it) crosses it at a hair's angle: the short one goes"""
+    L, C = [], collections.defaultdict(list); n = 0
+    for (i, j), t in tiles.items():
+        for k, l in enumerate(t.get('m', [])):
+            if l[0] not in YELLOW or l[1] >= 25 or len(l) < 6: continue
+            P = [(i * T + l[q] / 100, j * T + l[q + 1] / 100) for q in range(2, len(l) - 1, 2)]; L.append(((i, j), k, P, sum(math.dist(a, b) for a, b in zip(P, P[1:]))))
+            for a, b in zip(P, P[1:]):
+                for u in range(int(min(a[0], b[0]) // 20), int(max(a[0], b[0]) // 20) + 1):
+                    for v in range(int(min(a[1], b[1]) // 20), int(max(a[1], b[1]) // 20) + 1): C[(u, v)].append((len(L) - 1, a, b))
+    def off(p, q):
+        """how far p lies from line q, by the pieces in its square"""
+        d = 9.0
+        for k, a, b in C.get((int(p[0] // 20), int(p[1] // 20)), ()):
+            if k != q: continue
+            ux, uz = b[0] - a[0], b[1] - a[1]; u = max(0, min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uz) / max(1e-9, ux * ux + uz * uz))); d = min(d, math.hypot(p[0] - a[0] - u * ux, p[1] - a[1] - u * uz))
+        return d
+    gone = collections.defaultdict(set)
+    for S in list(C.values()):
+        for x, (p, a, b) in enumerate(S):
+            for q, c, d in S[x + 1:]:
+                if p == q: continue
+                ux, uz, vx, vz = b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]; e = ux * vz - uz * vx
+                if abs(e) < 1e-9: continue
+                wx, wz = c[0] - a[0], c[1] - a[1]; f, g = (wx * vz - wz * vx) / e, (wx * uz - wz * ux) / e
+                if not (0 <= f <= 1 and 0 <= g <= 1): continue
+                s, l = (p, q) if L[p][3] < L[q][3] else (q, p)
+                if L[s][3] < 12 and all(off(P, l) < 0.35 for P in L[s][2]): gone[L[s][0]].add(L[s][1])
+    for k, G in gone.items(): n += len(G); tiles[k]['m'] = [l for q, l in enumerate(tiles[k]['m']) if q not in G]
+    return n
 def write(world, tiles, was, kept, A):
     size, n = {}, 0
     for k_, t in tiles.items():
@@ -240,6 +271,7 @@ def lay(world, alone=False):
         if mv < 0.03: continue
         A['lines moved'] += 1; A['m of lines moved by over 10 cm'] += int((np.hypot(*(F[i][0] - o0).T) > 0.1).sum()); Q = slim(F[i][0]); ox, oz = s.key[0] * T, s.key[1] * T
         tiles[s.key]['m'][s.n] = [s.kind, s.wide] + [int(round(v)) for x, z in Q for v in ((x - ox) * 100, (z - oz) * 100)]
+    A['short lines laid over a longer one, taken away'] = twice(tiles)
     write(world, tiles, was, kept, A)
 
 if __name__ == '__main__': lay(sys.argv[1], 'decks' in sys.argv[2:])

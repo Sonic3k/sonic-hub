@@ -67,7 +67,13 @@ def deck_levels(TT, n):
         was = dict(lev)
     for p in order:
         if lev[p]: t = W[key[p][:2]]; t.setdefault('tn', {}).setdefault('lf', [0] * len(t['f']))[key[p][2]] = lev[p]; n['decks at level %d' % lev[p]] += 1
-    n['decks: square metres still within 2.8 mm'] = sum(fight(p, lev[p]) for p in order) // 2
+    # what the levels leave still fighting, of one paving and all but one tone: one tone, the bigger deck's
+    big = np.bincount(D, minlength=len(ids)); left = sorted(((int((np.abs(d - (lev[p] - lev[q]) * s) < 0.0028).sum()), p, q) for p in order for q, d, s in near[p] if q in lev and F(q) and big[p] <= big[q] and p != q), reverse=True); done = set()
+    for c, p, q in left:
+        A, B = look(p), look(q)
+        if c < 2 or p in done or A[0] != B[0] or A == B or abs(A[1][0] - B[1][0]) > 8: continue
+        t, k = W[key[p][:2]], key[p][2]; t['tn']['f'][3 * k:3 * k + 3] = list(B[1]); done |= {p, q}; n['decks of one tone with the one they lie on'] += 1
+    n['decks: square metres still within 2.8 mm'] = sum(int((np.abs(d - (lev[p] - lev[q]) * s) < 0.0028).sum()) for p in order for q, d, s in near[p] if q in lev and look(p) != look(q)) // 2
 
 
 def main(world):
@@ -126,7 +132,10 @@ def main(world):
     for p in P:
         t = TT[p[2]]; L = (t.get('tn') or {}).get(p[1])
         if L and isinstance(p[4], int) and L[p[3]] != p[4]: L[p[3]] = p[4]
-    deck_levels(TT, n); size = {}
+    for turn in (0, 1):                                                      # (twice: decks brought to one tone no longer need a level each)
+        for t in TT.values(): (t.get('tn') or {}).pop('lf', None)
+        m = collections.Counter(); deck_levels(TT, m)
+    n.update(m); size = {}
     for f, t in TT.items():
         for c in ('lk', 'lr', 'la', 'lf'):
             if c in (t.get('tn') or {}): t['tn'][c] = ''.join(map(str, t['tn'][c]))
