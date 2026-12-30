@@ -49,8 +49,20 @@ def recede(S, G, road, around, known, told, solid, polys, off, one, lay):
         o += [(1, min(near)[1] if near else 3, rings(e)) for p in polys(X) for e in grid(p) if e.area > .1]; lay(t, o)
     return n, len(cut)
 
+def spur(p, W, polys, off):
+    """does a narrow piece of walk or divider stick out sideways from what it hangs on (a footpath of the map that ran through a divider and out over its kerb), or lie by itself, a few metres long? The tip of a divider, which runs out the way the divider runs, does neither"""
+    c = np.array(shapely.minimum_rotated_rectangle(p).exterior.coords)[:4]; a, b = c[1] - c[0], c[2] - c[1]; u, v = (a, b) if np.hypot(*a) > np.hypot(*b) else (b, a); l, w = np.hypot(*u), np.hypot(*v)
+    if not 1.2 < l < 8: return False
+    on = polys(p.buffer(.08).intersection(off(W, p.buffer(.02))))
+    if not on: return l < 4.2 and all(q.area < 1.3 * p.area + .3 for q in polys(W) if q.distance(p) < .02)
+    if len(on) > 1 and shapely.union_all(on).buffer(.4).geom_type != 'Polygon': return False           # (it hangs on two: a narrow stretch of a divider)
+    m = np.array(shapely.union_all(on).centroid.coords[0]); d = m - np.array(p.centroid.coords[0])
+    if np.hypot(*d) < .2 * l: return False
+    u = u / l; u = u if u @ d > 0 else -u; e = m + u * .55; g = shapely.linestrings([e - np.array([-u[1], u[0]]) * 4, e + np.array([-u[1], u[0]]) * 4]).intersection(W)      # (how broad what it hangs on is, across the way it points)
+    return max([q.length for q in getattr(g, 'geoms', [g]) if q.distance(shapely.points(e)) < .1], default=0) > max(2.4, 2.4 * w)
+
 def shave(S, G, road, around, solid, polys, off, one, lay):
-    """slivers of kerb less than two feet wide that stick out into a roadway or lie in it alone, left over where the map's breadths cut a belt or a walk short, are roadway (one of ten metres and more, a foot wide, is a low wall between two roadways, and stays);
+    """slivers of kerb less than two feet wide that stick out into a roadway or lie in it alone, left over where the map's breadths cut a belt or a walk short, are roadway (one of ten metres and more, a foot wide, is a low wall between two roadways, and stays), and so is a spur up to three feet wide that sticks out sideways from a divider;
     and a cut of asphalt less than a stride wide that runs into a walk or between two is walk"""
     up = {k: one([solid(r) for ty, _, r in g if ty in (1, 3, 5, 6)]) for k, g in G.items()}; n = [0, 0]; gone, come = {}, {}; near = lambda k, by=0: box(k[0] * TS - by, k[1] * TS - by, (k[0] + 1) * TS + by, (k[1] + 1) * TS + by)
     grid = lambda p: polys(shapely.set_precision(p, .05)); rings = lambda p: [np.array(p.exterior.coords)[:-1], *(np.array(h.coords)[:-1] for h in p.interiors if Polygon(h).area > .02)]; mine = lambda p, k: k[0] * TS <= p.centroid.x < (k[0] + 1) * TS and k[1] * TS <= p.centroid.y < (k[1] + 1) * TS
@@ -61,6 +73,8 @@ def shave(S, G, road, around, solid, polys, off, one, lay):
             for p in polys(off(A, A.buffer(-w, join_style=2).buffer(w + .02, join_style=2))):
                 if p.area < least or (p.length > most and (A is R or p.area > p.length * .12)) or p.area < p.length * .02 or not p.intersects(near(k)) or p.boundary.intersection(B).length < .6 * p.length: continue
                 out.setdefault(k, []).append(p.buffer(.03, join_style=2)); n[out is come] += mine(p, k)
+        for p in polys(off(W, W.buffer(-.46, join_style=2).buffer(.48, join_style=2))):
+            if p.area > .25 and p.length > 2.6 and p.intersects(near(k)) and p.boundary.intersection(R_).length > .6 * p.length and spur(p, W, polys, off): gone.setdefault(k, []).append(p.buffer(.04, join_style=2)); n[0] += mine(p, k)
     for p in BYHAND:
         for k in {(int(x // TS), int(z // TS)) for x, z in p.exterior.coords}:
             if k in S and up[k].intersection(p).area > .05: gone.setdefault(k, []).append(p)
