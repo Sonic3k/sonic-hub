@@ -68,10 +68,12 @@ def sheet():
     for i in range(170): x, y = g.uniform(0, C, 2); dot(x, y, g.uniform(10, 40), g.uniform(2, 7), '#f4dc92' if i % 2 else '#c08a30', .26, g.normal(0, .15))
     for i in range(9): x, y = g.uniform(0, C, 2); dot(x, y, 4, 3, '#4a3014', .8)
     c.restore()
-    # the flesh of a fish: strands along it, the brown line in its middle, a rest of its skin along one side
-    g = cell(2, 2, '#c9b096', 308)
-    for i in range(520): x, y = g.uniform(0, C, 2); c.set_source_rgba(*hx(('#e2d2bc', '#a88e74', '#d6bea2', '#8e745c', '#eee2ce')[i % 5]), .50); c.set_line_width(g.uniform(1, 4)); c.move_to(x, y); c.curve_to(x + 26, y + g.normal(0, 3), x + 52, y + g.normal(0, 4), x + g.uniform(50, 110), y + g.normal(0, 6)); c.stroke()
-    for y0, w, h, al in ((158, 20, '#7a5c44', .55), (300, 34, '#5d676c', .85), (278, 12, '#8d9490', .7)): dot(160, y0, 230, w / 2, h, al)
+    # the flesh of a fish: strands along it, the brown hollow where its bone lay, a rest of its skin along one side
+    g = cell(2, 2, '#a58c72', 308)
+    for i in range(560): x, y = g.uniform(-40, C, 2); c.set_source_rgba(*hx(('#c4ae90', '#86705a', '#b59c80', '#6c5644', '#d3c2a6', '#94785a')[i % 6]), .52); c.set_line_width(g.uniform(1, 4.4)); c.move_to(x, y); c.curve_to(x + 26, y + g.normal(0, 3), x + 52, y + g.normal(0, 4), x + g.uniform(50, 110), y + g.normal(0, 6)); c.stroke()
+    for i in range(26): x, y = g.uniform(0, C), g.uniform(20, 250); dot(x, y, g.uniform(10, 34), g.uniform(2, 5), '#4e3c2e', .42, g.normal(0, .12))
+    dot(160, 158, 230, 12, '#54402f', .75); dot(160, 300, 260, 26, '#4a5256', .95); dot(160, 276, 240, 9, '#a9aca2', .75)
+    for i in range(46): dot(g.uniform(0, C), g.uniform(290, 320), g.uniform(4, 13), g.uniform(2, 4), '#262d33' if i % 3 else '#79858a', .75, g.normal(.5, .3))
     c.restore()
     # the blue on the big bowl (upper half); the bottle's lid and its label (lower half)
     g = cell(3, 2, '#e4eaf0', 309); [(c.set_source_rgba(*hx('#56789e'), .9), c.set_line_width(w), c.move_to(0, y), c.line_to(C, y), c.stroke()) for y, w in ((8, 3.6), (17, 1.6))]
@@ -88,4 +90,47 @@ def sheet():
 def basket():
     """the wire of a bicycle's basket: black, in upright lozenges"""
     S, nx, ny = 384, 12, 8; y, x = np.mgrid[0:S, 0:S].astype(np.float32) / S; d = np.minimum(*[abs(((x * nx + z * y * ny) % 1) - .5) / math.hypot(nx, ny) * S for z in (1, -1)]); a = np.zeros((S, S, 4), np.uint8); a[..., :3] = (26, 24, 24); a[..., 3] = (np.clip(3.4 - d, 0, 1) * 255).astype(np.uint8); save('basketwire', a, 90)
-if __name__ == '__main__': sheet(); basket()
+def foil():
+    """kitchen foil crumpled and smoothed out again, a piece 18 cm wide: small faces that lie every way, one bright, the next dark, fine bright creases between them"""
+    from scipy.spatial import cKDTree
+    S = 512; r = rs(321); y, x = np.mgrid[0:S, 0:S].astype(np.float32); X = np.stack([x + soft(r.normal(0, 1, (S, S)).astype(np.float32), 9) * 90, y + soft(r.normal(0, 1, (S, S)).astype(np.float32), 9) * 90], 2); a = np.zeros((S, S), np.float32); e = np.zeros((S, S), np.float32)
+    for n, w, sl in ((60, .40, .006), (240, .42, .015), (1300, .18, .030)):
+        p = r.uniform(0, S, (n, 2)); q = np.concatenate([p + [i * S, j * S] for i in (-1, 0, 1) for j in (-1, 0, 1)]); d, k = cKDTree(q).query(X.reshape(-1, 2), k=2); d, k = d.reshape(S, S, 2), k.reshape(S, S, 2) % n; v, g = r.beta(.9, .9, n), r.normal(0, sl, (n, 2)); near = np.concatenate([p] * 1)[k[..., 0]]; o = (X - near + S / 2) % S - S / 2
+        a += w * np.clip(v[k[..., 0]] + (o * g[k[..., 0]]).sum(2), 0, 1); e = np.maximum(e, np.clip(1.6 - (d[..., 1] - d[..., 0]) * .5, 0, 1) * (r.uniform(0, 1, n)[k[..., 0]] > .45) * w * 2.0)
+    a = np.clip((a - .5) * 1.0 + .66, .30, .96); a = np.clip(a + e * .26, 0, 1); rgb = a[..., None] * np.array([204, 209, 211.]) + 22; m = (cloud(S, 60, 322).clip(.8, 1.8) - .8)[..., None] * .5; rgb = rgb * (1 - m * np.array([.42, .22, .12])); save('foilcrush', cv2.GaussianBlur(rgb.astype(np.float32), (0, 0), .7).clip(0, 255).astype(np.uint8), 82)
+def herbs():
+    """leaves, stalk down: lettuce, pale and frilled at its lip; red perilla, all but black, toothed; a sprig of coriander; the leaf of a rose, five toothed leaflets on their stalk"""
+    H, W = 384, 256; s, c = surf(4 * W, H); g = rs(323); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_join(cairo.LINE_JOIN_ROUND)
+    def blade(half, teeth, deep, cx):
+        L, R_ = [], []
+        for t in np.linspace(0, 1, 150): w = half(t); z = 1 + deep * (abs(math.sin(t * teeth * math.pi)) - .5) + g.normal(0, deep * .12); L.append((cx - w * z, H - 12 - t * (H - 26))); R_.append((cx + w * (1 + deep * (abs(math.sin(t * teeth * math.pi + .7)) - .5)), H - 12 - t * (H - 26)))
+        return L + R_[::-1]
+    def fill(P, h): c.new_path(); [c.line_to(*p) for p in P]; c.close_path(); c.set_source_rgb(*hx(h)); c.fill_preserve(); c.save(); c.clip()
+    # lettuce
+    fill(blade(lambda t: 118 * (math.sin(min(1, t * 1.02 + .03) * math.pi) ** .62) * (.42 + .62 * t), 15, .15, 128), '#7fae3c')
+    for i in range(300): t, u = g.uniform(0, 1), g.uniform(-1, 1); x, y = 128 + u * 120 * (.4 + .6 * t), H - 12 - t * 358; k = ('#a9cf62', '#5f9430', '#8fbd4a', '#c4dc86', '#4a7a26')[i % 5]; c.save(); c.translate(x, y); c.rotate(-math.pi / 2 + u * .9 + g.normal(0, .4)); c.scale(g.uniform(10, 34), g.uniform(4, 11)); c.new_path(); c.arc(0, 0, 1, 0, 7); c.restore(); c.set_source_rgba(*hx(k), .34); c.fill()
+    for q in range(-5, 6): c.set_source_rgba(*hx('#d9e6ac'), .75); c.set_line_width(2.6 - .25 * abs(q)); c.move_to(128 + q * 2, H - 20 - 26 * abs(q)); c.curve_to(128 + q * 9, H - 110 - 20 * abs(q), 128 + q * 17, H - 200, 128 + q * 23, 60 + 6 * q * q); c.stroke()
+    z = cairo.LinearGradient(128, H, 128, 40); z.add_color_stop_rgba(0, *hx('#eef0d2'), 1); z.add_color_stop_rgba(1, *hx('#c6da90'), .5); c.set_source(z); c.new_path(); c.move_to(116, H); c.line_to(140, H); c.line_to(131, 40); c.line_to(125, 40); c.close_path(); c.fill(); c.restore()
+    # perilla
+    fill(blade(lambda t: 100 * math.sin(min(1, t * .98 + .06) * math.pi) ** .85 * (1.12 - .55 * t) if t > .10 else 5, 17, .13, 384), '#3a2436')
+    for i in range(150): t, u = g.uniform(.1, 1), g.uniform(-1, 1); x, y = 384 + u * 100 * (1.05 - .6 * t), H - 12 - t * 358; c.save(); c.translate(x, y); c.rotate(-math.pi / 2 + u * .9); c.scale(g.uniform(10, 26), g.uniform(3, 8)); c.new_path(); c.arc(0, 0, 1, 0, 7); c.restore(); c.set_source_rgba(*hx(('#54344e', '#241422', '#463a30', '#6a4860')[i % 4]), .40); c.fill()
+    c.set_source_rgba(*hx('#7a5268'), .9); c.set_line_width(4); c.move_to(384, H); c.line_to(384, 40); c.stroke(); c.set_line_width(1.8); [(c.move_to(384, H - 70 - q * 42), c.curve_to(384 + d * 30, H - 92 - q * 42, 384 + d * 60, H - 116 - q * 40, 384 + d * (92 - 9 * q), H - 146 - q * 36), c.stroke()) for q in range(6) for d in (-1, 1)]; c.restore()
+    # coriander
+    c.set_source_rgb(*hx('#7ea24a')); c.set_line_width(5); c.move_to(640, H); c.curve_to(634, H - 90, 642, H - 150, 640, H - 200); c.stroke(); c.set_line_width(3.4)
+    for x, y, r, y0 in ((640, 92, 66, H - 200), (566, 170, 52, H - 170), (716, 164, 54, H - 180), (592, 262, 34, H - 96), (690, 268, 34, H - 110)):
+        c.set_source_rgb(*hx('#7ea24a')); c.move_to(640, y0); c.curve_to(640, y0 - 20, x, y + r + 20, x, y + r * .3); c.stroke(); a0 = math.atan2(y - y0, x - 640)
+        for q, w in ((-1.05, .74), (-.5, .9), (0, 1.), (.5, .9), (1.05, .74)):
+            t = a0 + q
+            for m in (-.26, 0, .26): u, v = x + math.cos(t) * r * .42 * w, y + r * .30 + math.sin(t) * r * .42 * w; ex, ey = u + math.cos(t + m) * r * .52 * w, v + math.sin(t + m) * r * .52 * w; c.set_source_rgb(*hx(('#5f9a3a', '#4d8630', '#74ae48')[int(abs(q * 7 + m * 9)) % 3])); c.set_line_width(r * .34 * w); c.move_to(x, y + r * .30); c.line_to(ex, ey); c.stroke()
+        for q in (-1.05, -.5, 0, .5, 1.05): c.set_source_rgba(*hx('#a6cc78'), .7); c.set_line_width(1.6); c.move_to(x, y + r * .3); c.line_to(x + math.cos(a0 + q) * r * .8, y + r * .3 + math.sin(a0 + q) * r * .8); c.stroke()
+    # a rose's leaf
+    c.set_source_rgb(*hx('#4a5a34')); c.set_line_width(5); c.move_to(896, H); c.curve_to(892, H - 80, 899, H - 160, 896, 150); c.stroke()
+    for x, y, a_, L, w in ((896, 172, -math.pi / 2, 164, 52), (896, 236, -math.pi * .845, 122, 42), (896, 228, -math.pi * .155, 122, 42), (896, 322, -math.pi * .90, 112, 38), (896, 314, -math.pi * .10, 112, 38)):
+        c.save(); c.translate(x, y); c.rotate(a_); P_ = []
+        for sg in (-1, 1):
+            R_ = [(10 + t * (L - 10), sg * w * (math.sin(min(1, t * .96 + .06) * math.pi) ** .8) * (1.18 - .42 * t) * (1 + .11 * ((t * 11) % 1 - .5))) for t in np.linspace(0, 1, 90)]; P_ += R_ if sg < 0 else R_[::-1]
+        c.new_path(); [c.line_to(*p) for p in P_]; c.close_path(); c.set_source_rgb(*hx('#2c4a30')); c.fill_preserve(); c.save(); c.clip()
+        for i in range(60): u, v = g.uniform(0, L), g.uniform(-w, w); c.save(); c.translate(u, v); c.rotate(.7 * (1 if v > 0 else -1)); c.scale(g.uniform(8, 22), g.uniform(2, 6)); c.new_path(); c.arc(0, 0, 1, 0, 7); c.restore(); c.set_source_rgba(*hx(('#3f6440', '#223a26', '#4a7048', '#1c3022')[i % 4]), .42); c.fill()
+        c.set_source_rgba(*hx('#7f9a6a'), .75); c.set_line_width(2.6); c.move_to(0, 0); c.line_to(L, 0); c.stroke(); c.set_line_width(1.3); c.set_source_rgba(*hx('#7f9a6a'), .5); [(c.move_to(L * q, 0), c.curve_to(L * (q + .06), d * w * .4, L * (q + .12), d * w * .7, L * (q + .20), d * w), c.stroke()) for q in (.10, .24, .38, .52, .66) for d in (-1, 1)]; c.restore(); c.restore()
+    save('herbs17', arr(s, True), 84)
+if __name__ == '__main__': sheet(); basket(); foil(); herbs()

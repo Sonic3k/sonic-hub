@@ -41,13 +41,15 @@ def sausages(k, r=.084, wedges=0, seed=3):
 def ricebig(k):
     """one of the eating bowls, filled with rice to a round heap as high again as itself"""
     bowl13(k, .061, .056); g = rng(140); f = np.linspace(-.25, 1.5708, 10); t = np.linspace(0, 2 * np.pi, 31); b = np.array([[1 + .016 * math.sin(a * 7 + p * 5) + .012 * math.sin(a * 13 - p * 11) for a in t] for p in f]); k.net(np.array([[(.0545 * math.cos(p) * b[j, i] * math.cos(a), .056 + .058 * math.sin(p) * b[j, i], -.0545 * math.cos(p) * b[j, i] * math.sin(a)) for i, a in enumerate(t)] for j, p in enumerate(f)]), 'feast', lm=0, uv=np.array([[food(3, 0, .5 + .46 * (1 - j / 9) * math.cos(a), .5 + .46 * (1 - j / 9) * math.sin(a)) for a in t] for j in range(10)]))
+def leaf17(k, p, ry, rx, L, w, which, curl, wave, ph):
+    """a leaf from the picture of four (0 lettuce, 1 perilla, 2 coriander, 3 a rose's), its stalk at p, standing up and falling back over: curl how far, wave how much its lip is ruffled"""
+    n, m = (5, 6) if which == 0 else (3, 4); u = np.linspace(-1, 1, n); G = []
+    for t in np.linspace(0, 1, m): b = curl * t * t; y, z = L * (t - .18 * curl * t ** 3), L * b * .55; G.append([(x * w / 2, y - abs(x) ** 2 * w * .10 * t, z - .16 * w * (1 - x * x) + wave * w * (.25 + .75 * t) * abs(x) ** 1.2 * math.sin(t * 11 + ph + (2.1 if x > 0 else 0)) + wave * w * .35 * t ** 2 * math.sin(x * 6 + ph)) for x in u])
+    with k.at(*p, ry=ry), k.at(rx=rx): k.net(np.array(G), 'herbs17', lm=0, two=True, uv=np.array([[((which + .5 + .49 * x) / 4, .01 + .98 * t) for x in u] for t in np.linspace(0, 1, m)]))
 def greens13(k, seed):
-    """a bowl heaped with torn lettuce and herbs, the leaves small and curled, a dome of them"""
-    bowl13(k, .102, .070); g = rng(138, seed); mound(k, .080, .058, 'leafy#8fbf48', seed, .045, (21, 6), .25); u = np.linspace(-1, 1, 6); v = np.linspace(0, 1, 5); n = 42
-    for i in range(n):
-        a = i * 2.39996 + g.uniform(-.3, .3); t_ = (i + .5) / n; q = .086 * math.sqrt(t_); y = .060 + .058 * math.sqrt(max(0., 1 - t_)); L = g.uniform(.044, .062); w = g.uniform(.025, .035); ph = g.uniform(0, 6.28, 3); G = np.array([[(x * w * (.22 + .92 * math.sin(min(t * 1.12, 1) * 1.57)), t * L * (1 - .16 * x * x), .30 * L * t * t - .34 * w * (1 - x * x) + (.10 + .40 * t) * w * math.sin(x * 9 + ph[0] + t * 5) * abs(x) ** .7) for x in u] for t in v])
-        with k.at(math.cos(a) * q * .66, y - .014, -math.sin(a) * q * .66, ry=math.degrees(a) + 90 + g.uniform(-70, 70)):
-            with k.at(rx=g.uniform(-14, 40) + 48 * t_): k.net(G, 'lettuce', lm=0, two=True, uv=np.array([[food(0, 2, (x + 1) / 2, t) for x in u] for t in v]))
+    """a bowl heaped with torn lettuce, the leaves small and frilled, a dome of them"""
+    bowl13(k, .102, .070); g = rng(138, seed); mound(k, .074, .044, 'leafy#6f9a3c', seed, .045, (17, 5), .25); n = 40
+    for i in range(n): a = i * 2.39996 + g.uniform(-.3, .3); t_ = (i + .5) / n; q = .080 * math.sqrt(t_); l = g.uniform(.056, .080); leaf17(k, (math.cos(a) * q * .66, .050 + .054 * (1 - t_) ** .7, -math.sin(a) * q * .66), math.degrees(a) + 90 + g.uniform(-45, 45), 22 + 40 * t_ + g.uniform(-9, 9), l, l * g.uniform(.74, .94), 0, g.uniform(.2, .8) * (1.1 - .5 * t_), .12, g.uniform(0, 6.28))
 def sauce13(k, c='e9e3c8'): k.lathe([(.022, 0), (.026, .004), (.046, .018), (.048, .022), (.045, .022), (.024, .007), (.001, .006)], 'gl#f0f1ee', 22); k.disc(.037, .0135, 'gl#' + c, 18); g = rng(136); [k.ball(*(lambda q: (q[0], .0145, q[1]))(scattered(g, .034, 1.)), .0026, 'mt#f4f0dc', 5, 3) for _ in range(14)]
 def soda13(k):
     """a small bottle of red drink, a red label round its waist, its cap red"""

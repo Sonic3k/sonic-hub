@@ -1,21 +1,21 @@
 """The table at noon on New Year's Day 2017. Two pictures taken four seconds apart from its southern end; the telephone that took them wrote down which way was down, so only its place had to be found: by the table's edges, the pier in
 the west wall and what stands in both. Where each dish stands and how wide it is was read off its rim in one or both (they agree to a centimetre). x along the table toward the street, z across it toward the counter, metres, the glass is y 0.
 What lies outside both pictures (the eastern edge beside the potatoes) is left empty."""
-from house_things import *; from house_feast13 import bowl13
+from house_things import *; from house_feast13 import bowl13, leaf17
 from house_flowers import leaflet
-M.update(ny17=dict(map='ny17', color='#ffffff', tile=[1, 1], clamp=True, rough=.34), ny17d=dict(map='ny17', color='#ffffff', tile=[1, 1], clamp=True, rough=.16), foil17=dict(color='#d3d6d9', rough=.30, metal=.72, two=True))
+M.update(ny17=dict(map='ny17', color='#ffffff', tile=[1, 1], clamp=True, rough=.34), ny17d=dict(map='ny17', color='#ffffff', tile=[1, 1], clamp=True, rough=.16), foil17=dict(map='foilcrush', color='#ffffff', tile=[.18, .18], rough=.30, metal=.30, two=True))
 def cell17(i, j, u, v, w=1, h=1): return (i + .012 + (w - .024) * u) / 4, 1 - (j + .012 + (h - .024) * (1 - v)) / 3                     # a place on the sheet (pics_ny17.py); v upward
 def round17(k, rows, cell, n=36, wh=(1, 1), under='gl#f1f1ec', a=1., b=1., mat='ny17d'):
     """a dish seen from above with its picture laid flat on it: rows (radius, height) from the middle to the rim; a, b: how far it is drawn out along x and z"""
     t = np.linspace(0, 2 * np.pi, n + 1); r1 = rows[-1][0]; f = lambda r, q: cell17(*cell, .5 + .5 * r / r1 * math.cos(q), .5 + .5 * r / r1 * math.sin(q), *wh)
-    k.net(np.array([[(r * a * math.cos(q), y, -r * b * math.sin(q)) for q in t] for r, y in rows]), mat, lm=0, uv=np.array([[f(r, q) for q in t] for r, y in rows]))
-    r, y = rows[-1]; und = [(r * .56, 0), (r * .60, .002), (r * .95, y * .70), (r * 1.004, y - .0012), (r, y)]; k.net(np.array([[(p * a * math.cos(q), h, -p * b * math.sin(q)) for q in t] for p, h in und][::-1]), under, lm=0)
+    k.net(np.array([[(r * a * math.cos(q), y, -r * b * math.sin(q)) for q in t] for r, y in rows[::-1]]), mat, lm=0, uv=np.array([[f(r, q) for q in t] for r, y in rows[::-1]]))
+    r, y = rows[-1]; und = [(r * .56, 0), (r * .60, .002), (r * .95, y * .70), (r * 1.004, y - .0012), (r, y)]; k.net(np.array([[(p * a * math.cos(q), h, -p * b * math.sin(q)) for q in t] for p, h in und]), under, lm=0)
 def white17(k, r=.100): k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .016), (r, .021), (r * .985, .023), (r * .62, .007), (.001, .006)], 'gl#f3f3ef', 30)
 def piece(k, p, L, w, h, seed, ry=0., rz=0., cell=None, mat='ny17', n=(8, 7), taper=.35, blunt=.55, rough=.10):
     """a piece of something cooked, longer than wide, thicker at one end: a wing, a stick; it wears a window of its cell"""
     g = rng(17, seed); t, q = np.meshgrid(np.linspace(0, 1, n[0]), np.linspace(0, 2 * np.pi, n[1])); ph = g.uniform(0, 6.28, 4); r = np.sin(np.pi * np.clip(t, .02, .98)) ** blunt * (1 - taper * t) * (1 + rough * np.sin(q * 2 + ph[0] + t * 4) + rough * np.sin(t * 9 + ph[1]) + rough * .7 * np.sin(q * 3 + ph[2] - t * 6))
     P = np.stack([(t - .5) * L, h * r * np.sin(q), w * r * np.cos(q)], 2); u0, v0 = g.uniform(0, .45, 2)
-    with k.at(*p, ry=ry), k.at(rz=rz): k.net(P[::-1], mat if cell else 'mt#' + mat, lm=0, uv=np.array([[cell17(*cell, u0 + .5 * t[j, i], v0 + .5 * q[j, i] / 6.2832) for i in range(n[0])] for j in range(n[1])])[::-1] if cell else None)
+    with k.at(*p, ry=ry), k.at(rz=rz): k.net(P, mat if cell else 'mt#' + mat, lm=0, uv=np.array([[cell17(*cell, u0 + .5 * t[j, i], v0 + .5 * q[j, i] / 6.2832) for i in range(n[0])] for j in range(n[1])]) if cell else None)
 def pile17(k, n, r, L, w, h, cell, seed, bones=0, top=.036):
     """so many of them heaped on a plate, highest in the middle"""
     g = rng(170, seed)
@@ -34,15 +34,12 @@ def cup17(k, x, z, a=0., tea=True):
         k.lathe([(.023, 0), (.026, .004), (.0300, .036), (.0308, .060), (.0290, .060), (.0265, .020), (.001, .010)], 'gl#eef0f0', 20); [k.lathe([(r + .0004, y), (r + .0005, y + t)], 'gl#' + c, 20) for r, y, t, c in ((.03035, .046, .0045, '1d1f24'), (.0302, .036, .0060, '27356f'))]
         if tea: k.disc(.0284, .041, 'tea#a85a24', 18)
         k.tube([tuple(p) for p in cr([(.0295, .050, 0), (.044, .046, 0), (.042, .022, 0), (.028, .016, 0)], 3)], .0026, 'gl#eef0f0', n=6)
-def greens17(k, n, r, top, seed, L=(.060, .092), dark=12, cori=18, c='6f9a3c'):
-    """lettuce, red perilla and coriander in a heap, no dish"""
-    g = rng(171, seed); mound(k, r * .80, top * .62, 'leafy#%s' % c, seed, .006, (19, 5), .25); u = np.linspace(-1, 1, 6); v = np.linspace(0, 1, 5)
-    for i in range(n):
-        a = i * 2.39996 + g.uniform(-.3, .3); t_ = (i + .5) / n; q = r * .92 * math.sqrt(t_); y = top * .30 + top * .62 * math.sqrt(max(0., 1 - t_)); l = g.uniform(*L); w = l * g.uniform(.42, .56); ph = g.uniform(0, 6.28)
-        G = np.array([[(x * w * (.22 + .92 * math.sin(min(t * 1.12, 1) * 1.57)), t * l * (1 - .16 * x * x), .30 * l * t * t - .34 * w * (1 - x * x) + (.10 + .40 * t) * w * math.sin(x * 9 + ph + t * 5) * abs(x) ** .7) for x in u] for t in v])
-        with k.at(math.cos(a) * q * .82, y - .012, -math.sin(a) * q * .82, ry=math.degrees(a) + 90 + g.uniform(-50, 50)), k.at(rx=g.uniform(-8, 40) + 46 * t_): k.net(G, 'lettuce', lm=0, two=True, uv=np.array([[food(0, 2, (x + 1) / 2, t) for x in u] for t in v]))
-    for j, (m, l, w, cs, lift) in enumerate(((dark, .060, .023, ('4a2a3e', '5a3448', '3a2032'), .030), (cori, .030, .015, ('4a8a38', '5c9c42', '3c7430'), .036))):
-        for i in range(m): a = i * 2.39996 + j + g.uniform(-.4, .4); q = r * .86 * math.sqrt((i + .5) / m); y = top * .32 + top * .62 * math.sqrt(max(0., 1 - (q / r) ** 2)) + lift; d = nrm(np.array([math.cos(a + g.normal(0, .8)), g.uniform(-.1, .5), -math.sin(a + g.normal(0, .8))])); leaflet(k, (math.cos(a) * q, y - .012, -math.sin(a) * q), d, l * g.uniform(.8, 1.2), w * g.uniform(.85, 1.15), cs[i % 3], (g.normal(0, .3), 1., g.normal(0, .3)))
+def greens17(k, n, r, top, seed, L=(.075, .120), dark=12, cori=18, c='5c8a34'):
+    """lettuce, red perilla and coriander in a heap: the lettuce lies outward all round, the small leaves are strewn over its middle"""
+    g = rng(171, seed); mound(k, r * .60, top * .50, 'leafy#%s' % c, seed, .006, (15, 4), .25)
+    for i in range(n): a = i * 2.39996 + g.uniform(-.3, .3); t_ = (i + .5) / n; q = r * .74 * math.sqrt(t_); l = g.uniform(*L); y = .006 + top * .60 * (1 - t_) ** .7; leaf17(k, (math.cos(a) * q * .66, y, -math.sin(a) * q * .66), math.degrees(a) + 90 + g.uniform(-38, 38), 30 + 44 * t_ + g.uniform(-9, 9), l, l * g.uniform(.72, .92), 0, g.uniform(.2, .8) * (1.1 - .6 * t_), .10, g.uniform(0, 6.28))
+    for m, which, l0, l1, w_, lift in ((dark, 1, .050, .074, .68, .016), (cori, 2, .046, .066, .72, .020)):
+        for i in range(m): a = i * 2.39996 + which + g.uniform(-.4, .4); q = r * .80 * math.sqrt((i + .5) / m); y = top * (.30 + .52 * math.sqrt(max(0., 1 - (q / r) ** 2))) + lift; l = g.uniform(l0, l1); leaf17(k, (math.cos(a) * q - .4 * l * math.cos(a), y - .010, -math.sin(a) * q + .4 * l * math.sin(a)), g.uniform(0, 360), g.uniform(38, 82), l, l * w_, which, g.uniform(.1, .7), .05, g.uniform(0, 6.28))
 def foil17(k, edge, c, lift, seed, bed, rings=(.28, .50, .68, .82, .92, 1.)):
     """a crumpled sheet of foil: edge its outline seen from above, c its middle; its rim stands up; bed: the middle and the half axes of the dish it lies in"""
     g = rng(172, seed); E = np.array(cr(np.array([[x, 0, z] for x, z in [*edge, edge[0]]]), 5))[:-1][:, [0, 2]]; m = len(E); E = np.r_[E, E[:1]]; R = [np.tile([[c[0], .012, c[1]]], (m + 1, 1))]; deep = lambda x, z: .010 + .024 * np.clip((np.hypot((x - bed[0]) / bed[2], (z - bed[1]) / bed[3]) - .55) / .42, 0, 1) ** 1.4
@@ -51,7 +48,7 @@ def foil17(k, edge, c, lift, seed, bed, rings=(.28, .50, .68, .82, .92, 1.)):
     for j in range(len(P) - 1):
         for i in range(m): T0 += [[P[j, i], P[j + 1, i], P[j + 1, i + 1]], [P[j, i], P[j + 1, i + 1], P[j, i + 1]]]
     V = np.array(T0); N = np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]); ln = np.linalg.norm(N, axis=1); V, N = V[ln > 1e-9], N[ln > 1e-9] / ln[ln > 1e-9][:, None]; s = np.where(N[:, 1] < 0, -1, 1)[:, None]; N = N * s
-    k.add(V.reshape(-1, 3), np.repeat(N, 3, 0), np.zeros((len(V) * 3, 2)), np.array([[3 * i, 3 * i + 1, 3 * i + 2] if s[i, 0] > 0 else [3 * i, 3 * i + 2, 3 * i + 1] for i in range(len(V))]), 'foil17', lm=0)
+    k.add(V.reshape(-1, 3), np.repeat(N, 3, 0), V.reshape(-1, 3)[:, [0, 2]] + [.03 * seed, .05 * seed], np.array([[3 * i, 3 * i + 1, 3 * i + 2] if s[i, 0] > 0 else [3 * i, 3 * i + 2, 3 * i + 1] for i in range(len(V))]), 'foil17', lm=0)
 def fish17(k, a, b, w, y, seed, bits=16):
     """a fish baked in foil and opened: a its head, b its tail; its flesh in two long halves, the bone between them, what it was stuffed with"""
     g = rng(173, seed); a, b = np.array(a, float), np.array(b, float); d = b - a; L = float(np.linalg.norm(d)); ry = -math.degrees(math.atan2(d[1], d[0]))
@@ -62,7 +59,7 @@ def fish17(k, a, b, w, y, seed, bits=16):
         k.tube([(L * .16, .017, -.004), (L * .55, .015, 0), (L * .96, .008, .002)], [.0036, .0030, .0014], 'mt#a08a6c', n=5)
         k.net(np.array([[(L * (.075 + .085 * math.cos(p) * math.cos(f)), .012 + .015 * math.sin(f) + .0012 * math.sin(p * 5 + f * 6), w * .74 * math.sin(p) * math.cos(f)) for p in np.linspace(0, -6.2832, 14)] for f in np.linspace(-1.2, 1.57, 7)]), 'ny17', lm=0, uv=np.array([[cell17(2, 2, .1 + .5 * i / 13, .055 + .02 * jj / 6) for i in range(14)] for jj in range(7)]))
         for i in range(bits):
-            x, z = L * g.uniform(.05, .60), w * g.uniform(-1.05, 1.05); c, s = (('dcd094', (.017, .0030, .012)), ('cdbf80', (.012, .0028, .010)), ('46622a', (.010, .0016, .0026)), ('e2d8aa', (.020, .0034, .009)), ('5c7a34', (.008, .0014, .0022)), ('d6c68a', (.015, .0030, .006)), ('b8361e', (.004, .0016, .003)))[i % 7]
+            x, z = L * g.uniform(.05, .60), w * g.uniform(-1.05, 1.05); c, s = (('aca468', (.019, .0022, .011)), ('c3b27c', (.0045, .0022, .0036)), ('3a5422', (.010, .0014, .0026)), ('b9b076', (.021, .0024, .008)), ('4c6a2a', (.008, .0012, .0022)), ('b7a672', (.0050, .0024, .0040)), ('a8321e', (.0036, .0014, .0026)))[i % 7]
             with k.at(x, .021 + .006 * (1 - (z / w) ** 2) + g.uniform(0, .004), z, ry=g.uniform(0, 360), rx=g.uniform(-18, 18)): TO.ell(k, (0, 0, 0), s, 'mt#' + c, 9, 4)
 def bottle17(k):
     """a green bottle nearly 30 cm high under a white cup for a lid; dark drink half way up it, slips of paper to left and right"""
@@ -122,9 +119,9 @@ def newyear(k):
     with P(-.060, -.190, ry=8): bottle17(k)
     # greens: a great heap at the southern end, a bowl of them at the other
     with P(-.700, .150): k.lathe([(.080, 0), (.086, .003), (.132, .022), (.145, .034), (.142, .036), (.090, .010), (.001, .008)], 'gl#eef0ee', 30)
-    with P(-.700, .150, .012): greens17(k, 58, .150, .100, 1, (.050, .080), 34, 70)
+    with P(-.700, .150, .012): greens17(k, 54, .150, .095, 1, (.075, .118), 20, 34)
     with P(.455, .187): white17(k, .092)
-    with P(.455, .187, .008): greens17(k, 20, .092, .060, 2, (.034, .054), 3, 40, '5f8f3a')
+    with P(.455, .187, .008): greens17(k, 14, .092, .052, 2, (.046, .064), 3, 26, '5f8f3a')
     # paper napkins in their sleeves, half a lime
     for x, z, a, l, w_, lab in ((.695, -.262, 4, .135, .165, 1), (-.255, -.280, 41, .150, .135, 0), (-.400, .335, 12, .135, .130, 0)):
         with P(x, z, ry=a): k.box(-l / 2, .0006, -w_ / 2, l / 2, .010, w_ / 2, 'pa#f3f4f4', r=.003, lm=0); k.box(-l / 2 - .012, .0004, -w_ / 2 - .006, l / 2 + .010, .0108, w_ / 2 + .006, 'glass', lm=0); (k.box(-l * .36, .0110, w_ * .12, -l * .06, .0114, w_ * .46, 'pa#3a5fb4', lm=0), k.box(-l * .33, .0114, w_ * .17, -l * .09, .0117, w_ * .27, 'pa#e8ecf4', lm=0)) if lab else None

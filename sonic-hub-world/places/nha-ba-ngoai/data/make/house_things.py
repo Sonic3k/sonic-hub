@@ -602,3 +602,4 @@ def grown(k, p, d, L, w, n, g, out, mat, spread=.55, up=.12):
     p, d = np.asarray(p, float), nrm(np.asarray(d, float)); m = p + d * L * .5 + g.normal(0, L * .05, 3); e = p + d * L + [0, L * .05, 0]; k.tube([tuple(q) for q in cr([p, m, e], 2)], [w, w * .90, w * .80, w * .72, w * .62], mat, n=7 if w > .008 else 4); out += [(m, d, w), (e, d, w)]
     if n:
         for _ in range(2 + (g.random() < .55)): grown(k, p + (e - p) * g.uniform(.45, 1.), d + g.normal(0, spread, 3) + [0, up, 0], L * g.uniform(.52, .80), w * .58, n - 1, g, out, mat, spread, up)
+M.update(herbs17=dict(map='herbs17', color='#ffffff', tile=[1, 1], clamp=True, rough=.46, alpha='cut'))      # (drawn once for either side: leaf17)

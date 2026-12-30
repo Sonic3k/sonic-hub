@@ -54,12 +54,18 @@ def sprigs(k, n, c, sp, L, cs, seed, down=.2):
         leaflet(k, p + d * l * .5, d, l, l * .33, m, up, True); [leaflet(k, p + d * l * .28, nrm(d * .55 + s * z), l * .82, l * .28, m, up, True) for z in (-1, 1)]
 ROSES13 = [(.023, 1.441, 7.647, .026), (-.100, 1.443, 7.639, .031), (-.031, 1.427, 7.775, .026), (-.105, 1.490, 7.719, .030), (-.168, 1.453, 7.726, .031), (-.101, 1.467, 7.870, .026), (-.241, 1.487, 7.790, .032), (-.264, 1.441, 7.779, .034), (-.257, 1.427, 7.896, .029), (-.235, 1.409, 8.000, .027), (-.317, 1.368, 7.863, .032), (-.243, 1.388, 7.678, .037), (.026, 1.367, 7.565, .028), (-.049, 1.375, 7.595, .030), (-.135, 1.372, 7.572, .035), (-.164, 1.361, 7.606, .035), (-.007, 1.311, 7.530, .030), (-.118, 1.283, 7.566, .034), (-.322, 1.324, 7.763, .036), (-.376, 1.324, 7.895, .034), (-.344, 1.380, 8.000, .028), (-.431, 1.336, 7.934, .035),
           (-.170, 1.500, 7.930, .030), (-.050, 1.390, 7.930, .030), (-.330, 1.300, 7.640, .032)]      # the last three stand behind the others and are guessed
+def roseleaves(k, n, c, sp, L, seed, down=.2):
+    """a rose's leaves, five leaflets each, from the picture of leaves (herbs17), about the middle c, within sp of it, looking outward and a little down"""
+    g = rng(seed); c, sp = np.asarray(c, float), np.asarray(sp, float); V = (0, .34, .70, 1.)
+    for i in range(n):
+        q = nrm(g.normal(0, 1, 3)); p = c + q * sp * g.uniform(.45, 1.) ** .7; d = nrm(q * [1, .4, 1] + [0, -down, 0] + g.normal(0, .35, 3)); up = nrm(np.array([0, 1., 0]) + q * .8 + g.normal(0, .15, 3)); s = nrm(np.cross(d, up)); m = np.cross(s, d); l = L * g.uniform(.82, 1.16); w = l * .36
+        k.net(np.array([[p + d * l * (t - .12 * t * t) + s * z * w + m * (.16 * abs(z) * w - .20 * l * t * t) for z in (-1, 0, 1)] for t in V]), 'herbs17', lm=0, two=True, uv=np.array([[((3.5 + .49 * z) / 4, .01 + .98 * t) for z in (-1, 0, 1)] for t in V]))
 def roses13(k, o):
     """the red roses of 23/2/2013 in the white jug, o: where its foot stands"""
     o = np.array(o, float); g = rng(231); foot = np.array([0, .235, 0]); m = np.array([-.17, 1.02, 7.78]) - o
     for i, (x, y, z, r) in enumerate(ROSES13):
         e = np.array([x, y, z]) - o; d = nrm((e - m) * [1.15, 1, 1.15] + g.normal(0, .05, 3)); rosebloom(k, e, d, r * 1.02, ('a81226', '960e20', 'b81a30')[i % 3], g.uniform(.2, .9), i); s = e - d * r; k.tube([tuple(p) for p in cr([foot + [g.normal(0, .015), 0, g.normal(0, .015)], foot * .45 + s * .55 + g.normal(0, .012, 3), s], 3)], .0028, 'mt#46603a', n=4)
-    G = ('263f2c', '2f4b33', '1f3525', '38553a'); TO.ell(k, (.0, .47, -.02), (.085, .17, .075), 'mt#16231a', 10, 8); sprigs(k, 78, (.02, .44, -.02), (.21, .17, .18), .064, G, 232); sprigs(k, 86, (-.02, .585, -.01), (.235, .10, .20), .062, G, 234, .1); sprigs(k, 34, (.02, .33, .0), (.17, .08, .14), .062, G, 233, .5); [leaflet(k, p, d, .055, .018, '5a2430') for p, d in (((-.13, .50, .19), (-.3, -.6, .3)), ((-.15, .48, .21), (-.6, -.4, .2)))]
+    TO.ell(k, (.0, .45, -.02), (.052, .13, .048), 'mt#1c2b20', 10, 8); roseleaves(k, 84, (.02, .44, -.02), (.21, .17, .18), .118, 232); roseleaves(k, 88, (-.02, .585, -.01), (.235, .10, .20), .108, 234, .1); roseleaves(k, 36, (.02, .33, .0), (.17, .08, .14), .110, 233, .5)
 def lilybloom(k, o, d, L, mat, seed=0, wide=.0265):
     """an oriental lily wide open: three broad petals over three narrow ones, bent back at their ends, six dark anthers"""
     g = rng(seed, 9); d = nrm(np.asarray(d, float)); u = nrm(np.cross(d, [.31, .2, .93])); v = np.cross(d, u); o = np.asarray(o, float); V = np.linspace(0, 1, 7); a00 = g.uniform(0, 2)
