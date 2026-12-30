@@ -58,7 +58,7 @@ a steel tank, a long cream building with brown shutters). A picture of 2000 at a
 Upstairs there are pictures of three moments only. The phases to 2009 are furnished as about 2003, those from 2010 as in 2016 and 2018; the notes on the page say so in each.
 
 A boundary between phases is the first picture that shows the change, or the year's end where none does. The page starts in 2008. A room may hold things from several days of its phase: the peach tree of
-New Year 2012 and the flowers of February 2013.
+New Year 2012 and the flowers of February 2013. What stood in the very way of whoever walks through is left out: a white sack by the western doors on 28/9/2013.
 
 ## What is guessed
 
@@ -101,6 +101,7 @@ In `data/make/`:
 - `look_house.py`: quick pictures. `bake_house.py` (`python3 bake_house.py out phases hours`): shapes, light on a page and on corners, how far the eye opens in each room and what it takes for white. `calm_pages.py`: the
   saved pages of light once more, chart by chart (saving had left squares on bare walls). `solids_house.py`: what stops the walker.
 
-They need the kit of `places/van-bao-507/data/make` and its light tracer. The page reads them by `engine/rooms.js`.
+They need the kit of `places/van-bao-507/data/make` and its light tracer, and for the rockery of 2019 `scikit-image`, `scipy` and `fast_simplification`. The page reads them by `engine/rooms.js`.
+The looking glass by the doors is a true one (`engine/lookingglass.js`): the room is drawn once more from the far side of the glass, only when the glass is in sight and near.
 Of three floors only what can be seen from the room one is in is drawn (`part` and `seen` in `plan.js`). `node places/nha-ba-ngoai/checks.mjs` walks from the street to the garden and the small bedroom and down
 again in every phase.
