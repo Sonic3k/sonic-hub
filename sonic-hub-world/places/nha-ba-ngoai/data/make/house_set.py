@@ -57,28 +57,33 @@ def teatable(k, w=1.08, d=.55, h=.525, cloth='lace'):
     for x in np.linspace(-X + .135, X - .135, 10): b(x - .017, .166, -Z + .074, x + .017, .183, Z - .074, r=.003, grain='z', lm=0)
     if cloth: pq2(k, -X + .060, -Z + .058, X - .060, Z - .058, h - .0088, cloth, 64)
     k.box(-X, h - .0075, -Z, X, h, Z, 'glasstop', lm=0); e = 'gl#7fae9c'; [k.box(*q, e, lm=0) for q in ((-X, h - .0068, Z - .0005, X, h - .0008, Z + .0004), (-X, h - .0068, -Z - .0004, X, h - .0008, -Z + .0005), (-X - .0004, h - .0068, -Z, -X + .0005, h - .0008, Z), (X - .0005, h - .0068, -Z, X + .0004, h - .0008, Z))]; k.solid((-X, 0, -Z), (X, h, Z))
+M.update(apron13=dict(cut('apron13', '#6f9bf4', .24), two=True, shine=.7))
 def carvedstand(k, h=.512, r=.207, n=5):
-    """the round carved stand with crochet on it (2008 before the mirror, 2013 by the bench): a wide top with a round lip and a step under it, an apron hung with pierced coins and round bosses, legs that begin in a knob beyond the top, swell out, draw in and run into a disc near the floor, their feet curled"""
-    m = 'blackw'; lat = lambda P, q=36, lm=0: k.lathe([(a * r, h + b) for a, b in P], m, q, lm)
-    lat([(.005, -.030), (.86, -.030), (.90, -.0265), (.955, -.0245), (.985, -.018), (1., -.0105), (.987, -.0035), (.965, 0)]); k.disc(r * .965, h, m, 36, lm=34); k.lathe([(r * .9985, h - .0128), (r * 1.0012, h - .0105), (r * .998, h - .0075)], 'mt#6e5f56', 36)
-    lat([(.79, -.112), (.83, -.104), (.845, -.090), (.845, -.044), (.82, -.030)], 30); lat([(.80, -.030), (.80, -.112)], 30)
-    f = max(h - .36, .17); S = cr([(r * .82, h - .040), (r * .90, h - .070), (r * 1.10, h - .115), (r * 1.22, h - .165), (r * 1.18, h - .225), (r * 1.00, h - .290), (r * .87, f), (r * .84, (f + .06) / 2 + .02), (r * .90, .065), (r * 1.04, .030), (r * 1.18, .017), (r * 1.25, .034), (r * 1.20, .054)], 4); w = np.interp(np.linspace(0, 1, len(S)), [0, .10, .25, .42, .6, .85, 1], [.030, .034, .052, .046, .034, .030, .020])
+    """the round carved stand with paper lace on it (2008 before the mirror, 2013 by the bench): a wide top with a round lip and a step under it, between the legs an apron pierced with a coin between two leaves, its lower edge hung in a bow; the legs begin in a knob beyond the top, swell out, draw in and
+    run into a disc near the floor, a curl on their inner side, their feet turned up"""
+    m = 'blackw'; lat = lambda P, q=44, lm=0: k.lathe([(a * r, h + b) for a, b in P], m, q, lm)
+    lat([(.005, -.030), (.86, -.030), (.90, -.0265), (.955, -.0245), (.985, -.018), (1., -.0105), (.992, -.0045), (.975, -.0008), (.962, 0)]); k.disc(r * .962, h, m, 44, lm=34); k.lathe([(r * .9985, h - .0128), (r * 1.0012, h - .0105), (r * .996, h - .0062)], 'mt#6e5f56', 44)
+    R_ = r * .845; u = np.linspace(0, 1, 8)
     for i in range(n):
-        with k.at(ry=i * 360 / n + 12):
-            bow(k, S, w, -.019, .019, m); k.ball(r * 1.005, h - .050, 0, .0155, m, 10, 7); k.tube([(r * .90, h - .068, 0), (r * .965, h - .060, 0), (r * 1.0, h - .050, 0)], [.014, .011, .012], m, n=7); k.ball(r * 1.19, .053, 0, .012, m, 8, 5)
-            bow(k, cr([(r * 1.02, h - .150), (r * 1.07, h - .185), (r * 1.00, h - .215), (r * .93, h - .195), (r * .97, h - .170)], 3), np.full(13, .011), -.021, .021, m)
-        for j, d in ((0, 0), (-1, .29), (1, .29)):
-            with k.at(ry=(i + .5) * 360 / n + 12 + j * 360 / n * d):
-                if j: k.ball(r * .845, h - .072, 0, .015, m, 9, 6)
-                else:
-                    with k.at(r * .845, h - .072, 0, rz=-90): k.lathe([(.0135, .001), (.0140, .009), (.0165, .0115), (.0195, .010), (.0205, .001)], m, 14); [k.box(-.0022, .001, -.013, .0022, .0085, .013, m, lm=0) if a else k.box(-.013, .001, -.0022, .013, .0085, .0022, m, lm=0) for a in (0, 1)]
-    k.lathe([(.001, .058), (r * .80, .058), (r * .85, .068), (r * .82, .080)], m, 26); k.disc(r * .82, .080, m, 26); k.solid((-r * 1.15, 0, -r * 1.15), (r * 1.15, h, r * 1.15))
+        a0, a1 = (math.radians((i + q) * 360 / n + 12) for q in (.06, .94)); A = a0 + (a1 - a0) * u; k.net(np.array([[(math.cos(a) * (R_ - .006 * (1 - v)), h - .030 - .098 * (1 - v), -math.sin(a) * (R_ - .006 * (1 - v))) for a in A] for v in (0, .5, 1)]), 'apron13', two=True, uv=np.array([[(q, v) for q in u] for v in (0, .5, 1)]), lm=0, thick=.004)
+    f = max(h - .36, .17); S = cr([(r * .84, h - .036), (r * .90, h - .064), (r * 1.06, h - .104), (r * 1.20, h - .155), (r * 1.19, h - .215), (r * 1.02, h - .285), (r * .87, f), (r * .84, (f + .06) / 2 + .02), (r * .90, .065), (r * 1.04, .030), (r * 1.18, .017), (r * 1.25, .034), (r * 1.20, .054)], 3); w = np.interp(np.linspace(0, 1, len(S)), [0, .10, .25, .42, .6, .85, 1], [.0175, .0195, .0265, .0245, .0185, .0160, .0100])
+    for i in range(n):
+        with k.at(ry=i * 360 / n + 12), k.at(m=np.diag([1., 1., .86, 1.])):
+            k.tube([(x, y, 0) for x, y in S], list(w), m, n=10); k.ball(r * 1.010, h - .049, 0, .0175, m, 12, 8); k.tube([(r * .88, h - .066, 0), (r * .955, h - .058, 0), (r * 1.0, h - .049, 0)], [.018, .0125, .0135], m, n=8); k.ball(r * 1.19, .053, 0, .012, m, 8, 5)
+            k.tube([(x, y, 0) for x, y in cr([(r * 1.10, h - .125), (r * 1.03, h - .150), (r * .93, h - .152), (r * .87, h - .178), (r * .89, h - .205), (r * .95, h - .204), (r * .955, h - .186)], 3)], list(np.interp(np.linspace(0, 1, 19), [0, .3, 1], [.016, .0135, .0085])), m, n=8); k.ball(r * .925, h - .190, 0, .0115, m, 9, 6)
+            k.box(r * .74, h - .128, -.021, r * .870, h - .030, .021, m, r=.005, grain='y')
+    k.lathe([(.001, .058), (r * .80, .058), (r * .85, .068), (r * .82, .080)], m, 28); k.disc(r * .82, .080, m, 28); k.solid((-r * 1.15, 0, -r * 1.15), (r * 1.15, h, r * 1.15))
 def moulded(k, x0, y0, x1, y1, prof, mat):
     """a moulding round a frame, mitred: prof (how far in from the outer edge, how far out from the wall)"""
     for (a, za), (b_, zb) in zip(prof[:-1], prof[1:]):
         A = [(x0 + a, y0 + a), (x1 - a, y0 + a), (x1 - a, y1 - a), (x0 + a, y1 - a)]; B = [(x0 + b_, y0 + b_), (x1 - b_, y0 + b_), (x1 - b_, y1 - b_), (x0 + b_, y1 - b_)]
         for i in range(4):
             j = (i + 1) % 4; P = np.array([(*A[i], za), (*A[j], za), (*B[j], zb), (*B[i], zb)]); n = nrm(np.cross(P[1] - P[0], P[2] - P[0])); u = P[:, :2] if i % 2 == 0 else P[:, 1::-1]; k.add(P, [n] * 4, u, [[0, 1, 2], [0, 2, 3]], mat, lm=0)
+M.update(crest12=dict(cut('crest12', '#6f9bf4', .22), two=False, shine=.8))
+def carved(k, h):
+    """the carving on the mirror's head (crest.py), a net bent after its heights"""
+    import crest; H, on = crest.heights(420); w = cv2.GaussianBlur(on, (0, 0), 4.) + 1e-3; Z = cv2.GaussianBlur((H * on).astype(np.float32), (0, 0), 4.) / w; n, m = 43, 12; U, V = np.linspace(0, 1, n), np.linspace(0, 1, m); at = lambda u, v: float(Z[min(int((1 - v) * H.shape[0]), H.shape[0] - 1), min(int(u * H.shape[1]), H.shape[1] - 1)])
+    k.net(np.array([[(crest.X0 + u * (crest.X1 - crest.X0), h + crest.Y0 + v * (crest.Y1 - crest.Y0), .030 + 1.15 * at(u, v)) for u in U] for v in V]), 'crest12', uv=np.array([[(u, v) for u in U] for v in V]), lm=0)
 def mirror(k, lean=7.9):
     """the great mirror on its nails, its foot at y 0 and 6 cm from the wall, its head leaning out: 78 cm wide between its corners, which stand 3 cm further out and curl below; 1.37 m high, carved roses along its head. A row of beads runs round the glass"""
     m = 'blackw'; w, h, e = .775, 1.377, .034; f = .092; X = w / 2; b = lambda *q, **o: k.box(*q, m, **{**dict(r=.010, lm=0), **o}); g = rng(5); y0, y1 = .036, h
@@ -90,8 +95,7 @@ def mirror(k, lean=7.9):
             for a, c in ((.012, .235), (h - .238, h + .002)): b(min(s * (X - .030), s * (X + e)), a, -.022, max(s * (X - .030), s * (X + e)), c, .030, grain='y')
             ribbon(k, cr([(s * (X + e - .012), .040), (s * (X + e - .014), .012), (s * (X - .010), .004), (s * (X - .055), .012), (s * (X - .100), .010), (s * (X - .128), -.004), (s * (X - .118), -.020), (s * (X - .100), -.012)])[::s], .026, -.016, .030, m); k.ball(s * (X - .016), .014, .012, .020, m, 9, 6)
         k.box(-X - .004, h - .004, -.022, X + .004, h + .010, .036, m, r=.004, lm=0)
-        for x, y, r in ((-.115, .062, .058), (-.030, .050, .046), (.055, .058, .054), (.140, .040, .044), (-.205, .034, .040), (.215, .030, .036), (-.075, .098, .030), (.015, .094, .032), (.095, .088, .026), (-.275, .020, .026), (.285, .018, .024)): spray(k, x, h + y, .010, r, m, g, 7)
-        for s in (-1, 1): ribbon(k, cr([(s * .33, h + .012), (s * .29, h + .030), (s * .245, h + .026), (s * .20, h + .050), (s * .16, h + .040)])[::s], .016, -.006, .022, m)
+        carved(k, h)
 def mirrorat(k, XE, z=1.815, y=.764): 
     with east(k, XE, z, y): mirror(k)
 def tallstand(k, h=.76, r=.158):
@@ -183,6 +187,13 @@ def intercom(k):
     k.box(-.090, 0, 0, .090, .290, .012, 'pl#d5d6d0', r=.004, skip='z'); k.box(-.058, .105, .012, .052, .278, .058, 'pl#e9e6da', r=.008, skip='z'); k.cyl((-.003, .205, .058), (-.003, .205, .062), .026, 'pl#3a3c3e', n=18); k.cyl((-.045, .050, .012), (-.045, .050, .040), .026, 'pl#e2d6b0', n=16); k.box(.016, .022, .012, .070, .078, .030, 'pl#e6d9ae', r=.005, skip='z'); k.box(.030, .036, .030, .056, .064, .035, 'pl#efe6c6', r=.002, lm=0)
     k.box(-.007, .290, 0, .007, 1.74, .008, 'pl#e4e0d2', skip='z', lm=0)
 def redbox(k):
-    """the little box on the stand: dark red sides, a slate-dark lid that stands over them, a small brass catch"""
-    k.box(-.115, 0, -.085, .115, .062, .085, 'gl#6e1418', r=.005); k.box(-.120, .062, -.090, .120, .086, .090, 'gl#2c2a30', r=.006); k.box(-.010, .050, .0852, .010, .070, .0915, 'mt#8f7a4a', r=.002, lm=0)
-def doilyon(k, r=.150, y=.0015): t = np.linspace(0, 2 * np.pi, 33); k.add([(0, y, 0)] + [(r * math.cos(a), y, -r * math.sin(a)) for a in t], [[0, 1, 0]] * 34, [(.5, .5)] + [(.5 + .49 * math.cos(a), .5 + .49 * math.sin(a)) for a in t], [[0, i + 1, i + 2] for i in range(32)], 'doily', lm=0)
+    """the box that stood half on the lace: sides of dark red lacquer 5 cm high, a lid of grey-green cloth, a little domed"""
+    k.box(-.105, 0, -.078, .105, .050, .078, 'gl#7a1a18', r=.004); u = np.linspace(-1, 1, 7); k.net(np.array([[(x * .106, .050 + .015 * (1 - x ** 4) * (1 - z ** 4) + (.0005 if abs(x) < 1 and abs(z) < 1 else 0), z * .079) for x in u] for z in u[::-1]]), 'cl#5c6a66', lm=0)
+def doilyon(k, r=.150, y=.0015, off=None):
+    """paper lace laid on a stand; off (x, z, R): how far its middle lies from that of a top R wide: what stands over the edge hangs down"""
+    q = np.linspace(0, 2 * np.pi, 49); F = (0, .35, .62, .80, .90, 1.)
+    def p(f, a):
+        x, z = r * f * math.cos(a), r * f * math.sin(a)
+        if not off: return x, y, -z
+        X, Z = x + off[0], -z + off[1]; d = math.hypot(X, Z); o = max(0., d - off[2]); e = min(o, .010); return X * (off[2] + e * .7) / d - off[0] if o else x, y - e * .35 - max(0, o - .010) * .97, Z * (off[2] + e * .7) / d - off[1] if o else -z
+    P = [p(f, a) for f in F for a in q]; m = len(q); k.net(np.array(P).reshape(len(F), m, 3)[::-1], 'doily', uv=np.array([[(.5 + .497 * f * math.cos(a), .5 + .497 * f * math.sin(a)) for a in q] for f in F[::-1]]), lm=0)

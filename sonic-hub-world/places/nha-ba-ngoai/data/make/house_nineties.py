@@ -1,12 +1,12 @@
 """The long room in the nineties: as it was on the afternoon of 3 March 1996 (four prints of that day solved together) and at the birthday feast of 2002 (two prints). The prints are scans of one size, so the length of the lens is known from the paper; a trimmed print has its middle to one side, which was found too."""
-from house_set import *; import house_flowers96 as F96
-XW, XE = -1.505, 1.505; RAIL = .11                                                           # the walls; how far from its wall a back of the carved set stands
+from house_set import *; import house_flowers96 as F96; from house_flowers import leaflet, rosebloom
+XE = 1.505; RAIL = .045                                                                     # the eastern wall; how far from its wall a back of the carved set stands
 M.update(calpark=pic('calpark', .7))
 def bigsofa(k, zc, n, m):
     """the cloth sofa in its corner: n seats along the western wall, m along its back; zc: the middle of the corner's depth. Seats 48 cm, an arm at each open end"""
-    with k.at(XW + .47, 0, zc, ry=90): sofacorner(k, ez=.0)
-    with west(k, XW + .47, zc - .44 - n * .24): clothsofa(k, n, (0, 1), W_=.48)
-    with south(k, XW + .475 + m * .25, zc): clothsofa(k, m, (1, 0), W_=.50)
+    with k.at(wx(zc) + .47, 0, zc, ry=90): sofacorner(k, ez=.0)
+    with onwest(k, zc - .44 - n * .24, 0, .47): clothsofa(k, n, (0, 1), W_=.48)
+    with south(k, wx(zc) + .475 + m * .25, zc): clothsofa(k, m, (1, 0), W_=.50)
 def vase96(k):
     """the white china vase with a waved lip, two scrolled handles and a pink flower on its belly"""
     A = np.linspace(0, 2 * np.pi, 41); W_ = [(.050, 0), (.058, .010), (.050, .024), (.078, .070), (.094, .120), (.088, .165), (.064, .205), (.058, .225), (.076, .262), (.070, .258), (.050, .215)]
@@ -44,26 +44,53 @@ def tea96(k):
     [k.box(x - .014, 0, z - .008, x + .014, .012, z + .008, 'pa#' + c, r=.004) for x, z, c in ((.17, .33, 'c22a2a'), (.12, .37, 'd9a23a'))]
 # ── 3/3/1996: the sofa in the south-western corner of its half; behind its back the white table, pushed to the wall and drawn short, with everything on it that had been given; a chair or two, the old cupboard far back ──
 def f1995(k, L):
-    at = k.at; bigsofa(k, 2.825, 3, 2)
-    with at(-.34, 0, 1.52, ry=90): blacktable(k, 1.03, .57, .45)
-    with at(-.34, .45, 1.52): tea96(k)
-    with at(-.61, 0, 3.65, ry=-3): foldtable(k, 1.38)
-    with at(-.39, .745, 3.62): vase96(k); F96.bunch96(k, (-.39, .745, 3.62))
-    with at(-.735, .745, 3.48): F96.carnations96(k)
-    with at(-.04, .745, 3.72): F96.tulips96(k, (-.04, .745, 3.72))
-    with at(-.553, .745, 3.571, ry=186):
+    at = k.at; bigsofa(k, 2.815, 3, 2)
+    with at(.0, 0, 1.52, ry=94): blacktable(k, 1.03, .57, .45)
+    with at(.0, .45, 1.52): tea96(k)
+    with at(-.45, 0, 3.65, ry=-3): foldtable(k, 1.38)
+    with at(-.225, .745, 3.62): vase96(k); F96.bunch96(k, (-.225, .745, 3.62))
+    with at(-.545, .745, 3.49): F96.carnations96(k)
+    with at(.08, .745, 3.72): F96.tulips96(k, (.08, .745, 3.72))
+    with at(-.375, .745, 3.571, ry=186):
         k.box(-.045, 0, -.045, .045, .285, .045, 'gl#121215', r=.002); k.add([(-.045, .088, .0454), (.045, .148, .0454), (.045, .198, .0454), (-.045, .138, .0454)], [(0, 0, 1)] * 4, np.zeros((4, 2)), [[0, 1, 2], [0, 2, 3]], 'pa#c9a24a', lm=0); k.add([(-.045, .094, .0456), (.045, .154, .0456), (.045, .192, .0456), (-.045, .132, .0456)], [(0, 0, 1)] * 4, np.zeros((4, 2)), [[0, 1, 2], [0, 2, 3]], 'pa#17171b', lm=0); [k.box(-.034, y0, .0452, .034, y1, .0458, 'pa#c9a24a', lm=0) for y0, y1 in ((.262, .264), (.060, .062), (.046, .048))]
-    with at(.03, .745, 3.90): mumpot(k, '8a1420', 3, .34)
-    with at(-.250, .745, 3.470): k.lathe([(.055, 0), (.050, .008), (.030, .030), (.034, .048)], 'gl#e4e2da', 20)
-    with at(-.250, .790, 3.470): bowl(k, .098, .055, 'e4e2da'); [mandarin(k, x, y, z, i, r) for x, y, z, i, r in ((.045, .078, .0, 1, .043), (-.040, .080, -.020, 2, .042), (.0, .076, .046, 4, .040), (.030, .138, -.004, 0, .042))]; k.ball(-.052, .080, .040, .036, 'gl#d9a24a', 14, 9, .92)
-    for x, z, r in ((-.22, 3.90, .042), (-.33, 3.93, .034)):
+    with at(.15, .745, 3.90): mumpot(k, '8a1420', 3, .34)
+    with at(-.085, .745, 3.470): k.lathe([(.055, 0), (.050, .008), (.030, .030), (.034, .048)], 'gl#e4e2da', 20)
+    with at(-.085, .790, 3.470): bowl(k, .098, .055, 'e4e2da'); [mandarin(k, x, y, z, i, r) for x, y, z, i, r in ((.045, .078, .0, 1, .043), (-.040, .080, -.020, 2, .042), (.0, .076, .046, 4, .040), (.030, .138, -.004, 0, .042))]; k.ball(-.052, .080, .040, .036, 'gl#d9a24a', 14, 9, .92)
+    for x, z, r in ((-.06, 3.90, .042), (-.17, 3.93, .034)):
         with at(x, .745, z): k.lathe([(r * .7, 0), (r, r * .8), (r, r * 2.1), (r * .72, r * 2.7), (r * .86, r * 3.1), (r * .72, r * 3.1), (.001, r * 2.5)], 'gl#cfcdc4', 20)
-    with west(k, XW, 1.47, 1.53): hungsheet(k, .50, .72, 'calpark')
+    with onwest(k, 1.61, 1.50): hungsheet(k, .53, .715, 'calpark')
+    with at(-1.206, 0, .008): cornertable(k)                                                # (from a print of the year before: 1995)
+    with at(-1.190, 1.0, .215): earedvase(k); mums95(k)
     with at(1.18, 0, 1.18): roundstand(k, .72, .205)
     with at(1.18, .72, 1.18): narcissus(k)
-    for x, z, r in ((-1.20, 3.99, 178), (.42, 4.08, 192), (.62, 6.30, 230)):
+    for x, z, r in ((-1.04, 4.30, 178), (.54, 4.10, 192), (.62, 6.30, 230)):
         with at(x, 0, z, ry=r): foldchair(k, '5a1a22')
     with south(k, 1.12, L - .01): oldcabinet(k)
+def leafy_(k, n, c, sp, L, seed, cs=('2f5a38', '3d6b42', '26492e')):
+    """the leaves of a bunch: n of them about the middle c, within sp of it, looking outward and up"""
+    g = rng(seed); c, sp = np.asarray(c, float), np.asarray(sp, float)
+    for i in range(n): q = nrm(g.normal(0, 1, 3) + [0, .1, 0]); p = c + q * sp * g.uniform(.55, 1.); d = nrm(q * [1, .35, 1] + [0, .30, 0] + g.normal(0, .3, 3)); leaflet(k, p, d, L * g.uniform(.75, 1.2), L * g.uniform(.30, .42), cs[i % len(cs)], nrm(np.array([0, 1., 0]) + q * .7), True)
+def mumhead(k, o, d, r, seed):
+    """a great shaggy chrysanthemum looking along d: four rings of narrow petals, the outer ones long and bent back at the tip, the inner ones closing over the heart"""
+    g = rng(seed); d = nrm(np.asarray(d, float)); u = nrm(np.cross(d, [.31, .2, .93])); v = np.cross(d, u); o = np.asarray(o, float)
+    for n, ln, a0, a1, w, c in ((22, 1., 8, -26, .125, 'f6c426'), (20, .86, 26, 4, .125, 'f3bb20'), (16, .66, 48, 40, .115, 'efb01c'), (11, .44, 70, 92, .105, 'e7a218')):
+        P, N, T = [], [], []
+        for i in range(n):
+            a = (i + g.uniform(-.25, .25)) / n * 6.283 + ln * 3; ra = u * math.cos(a) + v * math.sin(a); ta = np.cross(d, ra); L = r * ln * g.uniform(.86, 1.10); e0, e1 = math.radians(a0 + g.uniform(-7, 7)), math.radians(a1 + g.uniform(-9, 9)); p = o + ra * r * .06 + d * r * .10; b = len(P)
+            for j, (t, ww) in enumerate(((0, .45), (.42, 1.), (.82, .92), (1., .30))):
+                e = e0 + (e1 - e0) * t; p = p + (ra * math.cos(e) + d * math.sin(e)) * L * (0 if j == 0 else (.42, .40, .18)[j - 1]); P += [p - ta * r * w * ww, p + ta * r * w * ww]; N += [nrm(d * math.cos(e) - ra * math.sin(e) + d * .3)] * 2
+            for j in range(3): q = b + 2 * j; T += [[q, q + 1, q + 3], [q, q + 3, q + 2]]
+        k.add(P, N, np.zeros((len(P), 2)), T, 'leafy#' + c)
+def mums95(k):
+    """seven great yellow chrysanthemums, a red ribbon tied round the vase's neck, its ends hanging down before it (a print of 1995; from the vase's foot)"""
+    for x, y, z, r in ((-.175, .571, .015, .050), (-.124, .596, -.055, .050), (.017, .621, -.045, .054), (.081, .546, .075, .052), (.177, .575, .045, .056), (.200, .557, -.035, .048), (.304, .504, .015, .044)):
+        r *= 1.12; d = nrm(np.array([x * 1.6 + .22, .42, z * 1.6 + .50])); mumhead(k, (x, y, z), d, r, 40 + int(abs(x) * 999)); petals(k, np.array([x, y, z]) - d * r * .10, d, r * .30, r * .24, 9, 'leafy#4f7a44', .5, .22); k.tube([(x * .12, .16, z * .12), (x * .55, .40, z * .5), (x, y, z)], .0028, 'mt#3f6a3a', n=5)
+    leafy_(k, 60, (.03, .400, .01), (.185, .120, .140), .080, 95); P, N = plants.blob(rng(951), 74, (.028, .405, .01), (.185, .140, .140), .45); plants.cards(k, P, N, .135, 'broad', rng(952), '#6fa078'); c = 'silk#c81e2c'; k.lathe([(.0445, .196), (.0460, .201), (.0445, .206)], c, 20)
+    for s in (-1, 1): k.net(np.array([[(s * (.004 + .040 * math.sin(q * 3.14)), .204 + .016 * math.sin(q * 6.28) + w * .012, .046 + .012 * math.sin(q * 3.14)) for q in np.linspace(0, 1, 9)] for w in (-.5, .5)]), c, two=True); k.net(np.array([[(s * .008 + s * .014 * t + .004 * math.sin(t * 9), .198 - (.215 if s > 0 else .150) * t, .050 + .034 * math.sin(min(t * 2.2, 1.57)) + .005 * math.sin(t * 11) + dx * .3) for dx in (0,)] + [(s * .008 + s * .014 * t + .015 + .004 * math.sin(t * 9 + .6), .198 - (.215 if s > 0 else .150) * t, .048 + .034 * math.sin(min(t * 2.2, 1.57)) + .005 * math.sin(t * 11 + 1))] for t in np.linspace(0, 1, 9)]), c, two=True)
+def roses02(k):
+    """five roses the colour of apricots in the same vase at the feast of 2002 (from its foot)"""
+    for i, (x, y, z) in enumerate(((-.166, .421, .045), (-.048, .388, .015), (-.006, .397, -.035), (.061, .440, -.005), (.132, .331, .025))): d = nrm(np.array([x * 1.6, 1., z * 1.6 + .25])); rosebloom(k, (x, y - .012, z), d, .030, ('ee9a34', 'e8762e', 'f0862c', 'f2b23e', 'ea7a34')[i], .55, 60 + i); petals(k, (x, y - .014, z), d, .014, .014, 5, 'leafy#4f7a3a', .5, .3); k.tube([(x * .12, .16, z * .12), (x * .6, .31, z * .6), (x, y - .01, z)], .0026, 'mt#4a703c', n=5)
+    leafy_(k, 34, (.0, .315, .01), (.125, .070, .100), .062, 102, ('3f6b3e', '55834c', '34583a'))
 def feasttable(k, x, z, dishes, bottles, chairs, c):
     with k.at(x, 0, z, ry=90): foldtable(k, 1.80)
     with k.at(x, .745, z, ry=90): feast(k, 1.8, .72, dishes, [(-.62, .26, 0), (-.10, .28, 0), (.42, .27, 0), (-.58, -.26, 180), (-.06, -.28, 180), (.50, -.27, 180)], bottles, [(-.30, .30, 'c98a2a'), (.18, .30, 'c98a2a'), (.22, -.30, 'c98a2a'), (-.32, -.30, 'c98a2a')])
@@ -93,14 +120,14 @@ def pcdesk(k, w=1.16, d=.60):
     k.solid((-w / 2, 0, -d / 2), (w / 2, .9, d / 2))
 # ── the birthday feast of 2002: the sofa had been pushed toward the doors to make room for the long table; behind it the great black cabinet and the presents on it; the computer's desk by the wall. The dry apricot tree is of Tết 1999 ──
 def f1999(k, L):
-    at = k.at; bigsofa(k, 2.08, 2, 2)
-    with at(-.10, 0, .98, ry=100): pearltable(k, 1.0, .54)
-    with at(-.10, .46, .98): tea2000(k)
-    with west(k, XW, 1.60, 1.865): framed(k, .777, .525, 'cranes', 'gl#5a625c', .045)
-    with at(-1.27, 0, .22): bambooshelf(k)
-    with at(-1.27, 1.33, .24): k.lathe([(.001, 0), (.052, 0), (.060, .02), (.050, .10), (.036, .15), (.050, .175), (.001, .17)], 'gl#eceef2', 22); roses(k, 11, .26, .16, .16, ('e08a2a', 'e89a3a', 'd9761e'), 6, r=.030)
-    with at(-1.34, 0, 3.22): roundstand(k, .76, .150)
-    with at(-1.34, .76, 3.22, ry=150): apricot(k)
+    at = k.at; bigsofa(k, 2.47, 2, 2)
+    with at(.044, 0, 1.55, ry=92.7): pearltable(k, 1.0, .54)
+    with at(.044, .46, 1.55, ry=-7.3): tea2000(k)
+    with onwest(k, 1.826, 1.74): framed(k, .777, .50, 'cranes', 'gl#5a625c', .045)
+    with at(-1.206, 0, .008): cornertable(k)
+    with at(-1.190, 1.0, .215): earedvase(k); roses02(k)
+    with at(-1.12, 0, 3.42): roundstand(k, .76, .150)
+    with at(-1.12, .76, 3.42, ry=150): apricot(k)
     with at(1.18, 0, 1.30): roundstand(k, .72, .205)
     with at(1.18, .72, 1.30): bigvase(k, 'glad', 'white')
     with south(k, .44, L - .01): blackcabinet(k)
@@ -109,9 +136,9 @@ def f1999(k, L):
         with at(-.014, 0, .22): fiveplate(k)
         with at(.33, 0, .22): vase_at(k, 0, 0, 0, .21, .079, 'cream'); larkspurs(k)
         with at(.638, 0, .22): winestand(k)
-    feasttable(k, .345, 5.55, [(-.58, .02, 'nem'), (-.20, -.05, 'gio'), (.18, .06, 'mix'), (.55, -.03, 'chicken'), (-.38, .16, 'greens', .08), (.36, -.18, 'cha', .09), (0, .20, 'bun', .10)], [(.75, .10), (.73, -.02, 'c9661a', 'e0761c', 'e8a03a')], [(-.36, 5.54, 90), (-.36, 6.20, 90), (1.05, 5.20, -90), (1.05, 5.92, -90), (.62, 4.25, 0)], '1c1c1e')
-    with at(-.77, 0, 4.29, ry=90): pcdesk(k)
-    with at(-1.24, 0, 4.36, ry=80): officechair(k)
+    feasttable(k, .345, 5.62, [(-.58, .02, 'nem'), (-.20, -.05, 'gio'), (.18, .06, 'mix'), (.55, -.03, 'chicken'), (-.38, .16, 'greens', .08), (.36, -.18, 'cha', .09), (0, .20, 'bun', .10)], [(.75, .10), (.73, -.02, 'c9661a', 'e0761c', 'e8a03a')], [(-.33, 5.96, 90), (-.33, 6.50, 90), (1.05, 5.27, -90), (1.05, 5.99, -90), (.62, 4.32, 0)], '1c1c1e')
+    with at(-.70, 0, 4.66, ry=90): pcdesk(k)
+    with at(-1.06, 0, 4.76, ry=80): officechair(k)
 def larkspurs(k):
     """the bunch on the black cabinet in 2002: eleven spikes, two of them leaning far out, small leaves at their feet"""
     g = rng(15)

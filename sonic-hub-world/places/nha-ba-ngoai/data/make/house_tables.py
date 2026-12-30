@@ -1,7 +1,7 @@
 """What lay on the low glass table on three days that were photographed from near by, every dish where it stood: 24 February 2008 (one picture, its camera known from the room), 23 February 2013 (a birthday: three pictures solved together
 with the dishes by the edges of glass and cloth), 21 February 2015 (another: one picture, by the marks the cloth has every 8 cm). In the room's own directions, about the middle of the glass: x east, z south. No word that stood on a cake, a card or a wrapper is written out."""
 from house_things import *
-M.update(tablethings=dict(map='tablethings', color='#ffffff', tile=[1, 1], clamp=True, rough=.30, two=True), flame=dict(color='#ffcf8a', rough=.5, emi=(1., .72, .36), lamp='flame'))
+M.update(tablethings=dict(map='tablethings', color='#ffffff', tile=[1, 1], clamp=True, rough=.30, two=True), flame=dict(map='flame13', emap='flame13', color='#000000', emi=(1., .80, .50), lamp='flame', tile=[1, 1], clamp=True, rough=1., alpha='blend', two=True))
 def cell(i, j, u=0., v=0.): return (i + .02 + .96 * u) / 3, 1 - (j + 1 - .02 - .96 * v) / 3                       # a place on the sheet of nine pictures
 def label(k, P, i, j): k.quad(*P, 'tablethings', [cell(i, j, *q) for q in ((0, 0), (1, 0), (1, 1), (0, 1))], lm=0)
 def foilbag(k, i, j, L=.115, W=.078, H=.036):
@@ -50,7 +50,11 @@ def shelf08(k):
 # ── 23/2/2013, a birthday ──
 def swirl(k, r, h, c='f4f1ec'):
     """a knob of whipped cream, turned"""
-    A = np.linspace(0, 2 * np.pi, 13); k.net(np.array([[(math.cos(a) * q * (1 + .13 * math.cos(a * 6 + y * 5)), y * h, -math.sin(a) * q * (1 + .13 * math.cos(a * 6 + y * 5))) for a in A] for y, q in ((0, r * .92), (.22, r), (.48, r * .80), (.72, r * .50), (.92, r * .20), (1., r * .02))]), 'pl#' + c, lm=0)
+    A = np.linspace(0, 2 * np.pi, 25); f = lambda a, y: 1 + .15 * math.cos(a * 6 + y * 4.2); k.net(np.array([[(math.cos(a) * q * f(a, y), y * h, -math.sin(a) * q * f(a, y)) for a in A] for y, q in ((0, r * .94), (.26, r), (.55, r * .74), (.82, r * .36), (1., r * .02))]), 'pl#' + c, lm=0)
+def flame(k, x, y, z, i=0, h=.036):
+    """a candle's flame: its picture on three panes that cross"""
+    w = h * .30
+    with k.at(x, y - h * .22, z, ry=i * 37): [k.quad(*[(math.cos(a) * u, v, math.sin(a) * u) for u, v in ((-w, 0), (w, 0), (w, h), (-w, h))], 'flame', [[0, 0], [1, 0], [1, 1], [0, 1]], 0) for a in (0, 1.047, 2.094)]
 def cherry(k, y): k.ball(0, y + .008, 0, .0095, 'gl#c8101c', 9, 6); k.tube([(0, y + .016, 0), (.003, y + .030, .002), (.009, y + .042, .004)], .0008, 'mt#6a3a24', n=3, caps=False)
 def goldboard(k, r): k.lathe([(r * .98, 0), (r, .001), (r, .003), (.002, .0032)], 'me#c9a862', 34)
 def cake13(k):
@@ -63,10 +67,10 @@ def cake13(k):
         if i % 2 == 0:
             with k.at(math.cos(a) * .066, H + .004, math.sin(a) * .066, ry=-math.degrees(a) + 90, rx=-12): k.add([(-.021, 0, 0), (.021, 0, 0), (.002, .050, 0)], [(0, 0, 1)] * 3, [cell(0, 2, *q) for q in ((0, 0), (1, 0), (.5, 1))], [[0, 1, 2]], 'tablethings', lm=0)
     for i, (a, r, c) in enumerate(((.5, .060, 'c9a23a'), (1.1, .086, 'b9bcc0'), (1.75, .070, 'c9a23a'), (2.4, .086, '2f4f9a'), (3.0, .062, 'b9bcc0'), (3.7, .086, 'c9a23a'), (4.3, .052, '2f4f9a'), (4.75, .084, 'c9a23a'), (5.3, .080, 'd86a8a'), (5.55, .086, 'd86a8a'), (6.0, .050, 'b9bcc0'))):
-        x, z = math.cos(a) * r, math.sin(a) * r; L = .095 + .012 * (i % 3); q = .010 * math.sin(i * 2.1); k.tube([(x, H, z), (x + q, H + L, z + q * .5)], .0013, 'mt#' + c, n=4); k.ball(x + q * 1.06, H + L + .010, z + q * .5, .0042, 'flame', 6, 5, 2.4)
+        x, z = math.cos(a) * r, math.sin(a) * r; L = .095 + .012 * (i % 3); q = .010 * math.sin(i * 2.1); k.tube([(x, H, z), (x + q, H + L, z + q * .5)], .0013, 'mt#' + c, n=4); flame(k, x + q * 1.04, H + L, z + q * .5, i)
 def sweettray(k, w=.186, d=.240):
     """a tray of gilt plastic with sixteen sweets in red foil, two cherries on the paper of each"""
-    m = 'gl#b99d62'; X, Z = w / 2, d / 2; [k.box(-X + e, y, -Z + e, X - e, y + .003, Z - e, m, lm=0) for e, y in ((0, 0), (.004, .003), (.008, .006))]; x0, z0 = X - .018, Z - .020
+    m = 'gl#aea678'; X, Z = w / 2, d / 2; [k.box(-X + e, y, -Z + e, X - e, y + .003, Z - e, m, lm=0) for e, y in ((0, 0), (.004, .003), (.008, .006))]; x0, z0 = X - .018, Z - .020
     for i in range(5): t = -1 + i / 2; k.box(t * x0 - .0025, .009, -z0, t * x0 + .0025, .024, z0, m, lm=0); k.box(-x0, .009, t * z0 - .0025, x0, .024, t * z0 + .0025, m, lm=0)
     for i in range(4):
         for j in range(4): x, z = (i - 1.5) * x0 / 2, (j - 1.5) * z0 / 2; k.box(x - .0145, .009, z - .0165, x + .0145, .033, z + .0165, 'gl#8e121c', r=.004, lm=0); label(k, [(x + .011, .0333, z + .013), (x + .011, .0333, z - .013), (x - .011, .0333, z - .013), (x - .011, .0333, z + .013)], 1, 2)
@@ -83,11 +87,15 @@ def apple13(k, r=.045):
     A = np.linspace(0, 2 * np.pi, 21); V = [(-1., .10), (-.93, .42), (-.62, .80), (-.10, 1.), (.38, .97), (.74, .74), (.88, .42), (.84, .20), (.70, .03)]; k.net(np.array([[(math.cos(a) * r * w, r * .92 * (1 + y), -math.sin(a) * r * w) for a in A] for y, w in V]), 'tablethings', uv=np.array([[cell(1, 1, abs(i / 10 - 1), (y + 1) / 1.9) for i in range(21)] for y, w in V]), lm=0); k.tube([(0, r * 1.55, 0), (.003, r * 1.95, .002)], .0014, 'mt#5a4028', n=4)
 def applepieces(k, r=.105):
     """five pieces of a pale apple on a plate with a border of small flowers"""
-    A = np.linspace(0, 2 * np.pi, 31); k.lathe([(r * .55, 0), (r * .60, .003), (r, .016)], 'gl#efece2', 30); k.net(np.array([[(math.cos(a) * q, y, -math.sin(a) * q) for a in A] for q, y in ((r * .70, .0085), (r, .0175))]), 'tablethings', uv=np.array([[cell(2, 2, (i / 30 * 5) % 1.0001, .5 + .5 * v) for i in range(31)] for v in (0, 1)]), lm=0); k.disc(r * .70, .0085, 'gl#efece2', 30)
+    A = np.linspace(0, 2 * np.pi, 31); k.lathe([(r * .55, 0), (r * .60, .003), (r, .016)], 'gl#efece2', 30); k.net(np.array([[(math.cos(a) * q, y, -math.sin(a) * q) for a in A] for q, y in ((r, .0175), (r * .70, .0085))]), 'tablethings', uv=np.array([[cell(2, 2, (i / 30 * 5) % 1.0001, .5 + .5 * v) for i in range(31)] for v in (1, 0)]), lm=0); k.disc(r * .70, .0085, 'gl#efece2', 30, lm=40)
     for x, z, a in ((-.040, -.040, 70), (.030, -.048, 20), (.045, .010, -30), (-.005, .040, 160), (-.060, .025, 115)):
-        with k.at(x, .010, z, ry=a): U = np.linspace(-1, 1, 9); W_ = .018 * np.sqrt(np.clip(1 - U ** 2, 0, 1)); C = [(u * .042, 0, -.016 * (1 - u * u)) for u in U]; k.net(np.array([[(c[0], 0, c[2] - w) for c, w in zip(C, W_)], [(c[0], w * 1.25, c[2]) for c, w in zip(C, W_)], [(c[0], 0, c[2] + w) for c, w in zip(C, W_)]]), 'gl#e4d3a0', two=True, lm=0); k.net(np.array([[(c[0], .0004, c[2] - w * 1.03) for c, w in zip(C, W_)], [(c[0], w * .30, c[2] - w * .80) for c, w in zip(C, W_)]]), 'gl#c9a63a', two=True, lm=0)
+        with k.at(x, .010, z, ry=a): U = np.linspace(-1, 1, 9); W_ = .018 * np.sqrt(np.clip(1 - U ** 2, 0, 1)); C = [(u * .042, 0, -.016 * (1 - u * u)) for u in U]; k.net(np.array([[(c[0], 0, c[2] - w) for c, w in zip(C, W_)], [(c[0], w * 1.25, c[2]) for c, w in zip(C, W_)], [(c[0], 0, c[2] + w) for c, w in zip(C, W_)]]), 'gl#ecdfb0', two=True, lm=0); k.net(np.array([[(c[0], .0004, c[2] - w * 1.03) for c, w in zip(C, W_)], [(c[0], w * .30, c[2] - w * .80) for c, w in zip(C, W_)]]), 'gl#dcc878', two=True, lm=0)
 def gummies(k, r=.080):
-    ovalplate(k, r, r, .014, ('e9e4dc', 'c9a0a8', 'efece4', 'efece4')); [TO.ell(k, (x, y + .008, z), (.0150, .0085, .0125), 'mt#' + ('e8a8a0', 'e9c29a', 'dfe0a0', 'e6b8b8', 'c9dc9a', 'e2948c')[i % 6], 7, 5) for i, (x, y, z, a) in enumerate(heap_(24, r, r, .022, 131))]
+    """jelly in sugar, cut like slices of fruit, leaning one on another"""
+    k.lathe([(r * .55, 0), (r * .60, .003), (r * .93, .013), (r, .017), (r * .985, .0185)], 'gl#efeee8', 28); k.disc(r * .72, .0072, 'gl#efeee8', 28); china(k, [(r * .72, .0072), (r * .93, .0140), (r * .985, .0184)], 28, 4, True); g = rng(131)
+    for i in range(21):
+        a = i * 2.39996; q = r * .74 * math.sqrt((i + .5) / 21)
+        with k.at(math.cos(a) * q, .011 + .020 * (1 - (i + .5) / 21), math.sin(a) * q, ry=g.uniform(0, 360), rx=g.uniform(8, 30)): lump(k, 0, 0, 0, .0185, .0062, .0150, 'gl#' + ('ecaa9e', 'f0cfa4', 'e4dca2', 'ecbab4', 'f2dcc0', 'e79c92')[i % 6], 131 + i, (11, 5), .11)
 def spoons(k):
     """a small plate, four spoons and two knives laid over its edge"""
     plate(k, .053, 'f1efe8')
@@ -102,7 +110,7 @@ def table13(k):
         with at(x, 0, z, ry=a): sweettray(k)
     with at(.185, 0, .007): gummies(k)
     with at(.115, 0, .400): plate(k, .076, 'eceae4'); [mandarin(k, math.cos(a) * .040, .042, math.sin(a) * .040, i * 2, .033) for i, a in enumerate((.3, 1.56, 2.8, 4.1, 5.3))]; mandarin(k, .004, .088, .002, 0, .032)
-    with at(-.165, 0, .325): bowl(k, .086, .032, 'e9e4d6', foot=.55); k.lathe([(.0835, .0295), (.0700, .0185)], 'gl#7a1c20', 28); k.lathe([(.0700, .0185), (.0660, .0165)], 'gl#c9a24a', 28); [k.ball(math.cos(i * 2.4) * .054 * math.sqrt((i % 8 + .5) / 8), .030 + (.034 if i > 7 else 0), math.sin(i * 2.4) * .054 * math.sqrt((i % 8 + .5) / 8), .0205, 'gl#' + ('8fb23a', '9dbf48', '7fa232')[i % 3], 10, 7) for i in range(12)]
+    with at(-.165, 0, .325): bowl(k, .086, .032, 'e9e4d6', foot=.55); k.lathe([(.0835, .0295), (.0700, .0185)], 'gl#7a1c20', 28); k.lathe([(.0700, .0185), (.0660, .0165)], 'gl#c9a24a', 28); [k.ball(math.cos(i * 2.4) * .054 * math.sqrt((i % 8 + .5) / 8), .030 + (.034 if i > 7 else 0), math.sin(i * 2.4) * .054 * math.sqrt((i % 8 + .5) / 8), .0205, 'gl#' + ('86a63a', '94b248', '789834')[i % 3], 12, 8) for i in range(12)]
     with at(-.127, 0, -.205): applepieces(k)
     with at(.215, 0, .278): spoons(k)
     with at(.050, 0, -.385): apple13(k)

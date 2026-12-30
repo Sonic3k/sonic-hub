@@ -23,7 +23,7 @@ def apertures(sc, base, hour, shut, key=.24):
             a = np.radians(h); im, _, _, _ = sc.image(np.array(e), look(e, (e[0] + np.sin(a), e[1] - .12, e[2] - np.cos(a))), 60, 96, 64, None, 40, 6); l = np.maximum(im @ [.3, .59, .11], 1e-5); v = float(np.exp(np.log(l).mean() * .7 + np.log(np.percentile(l, 80)) * .3)); a1 = (key / (v * base)) ** .72; a2 = (3.4 if n in ('phong-dai', 'phong-ba', 'phong-nho') else 1.7) / (np.percentile(l, 94) * base); q.append(min((a1 ** -3 + a2 ** -3) ** (-1 / 3), 8) * out.get(n, 1))
         md = float(np.median(q)); lo, hi = (.08, 16.) if n in ('san', 'san-vuon') else (max(.08, md * .5), md * 1.6); o[n] = [round(float(np.clip(v, lo, hi)), 3) for v in q]      # (in a room neither the window ahead nor a black wardrobe has the whole say)
     return o
-PLAIN = ('pt', 'lime', 'cast'); TILED = ('cream40', 'yardtile', 'yardcement', 'figg', 'figb', 'stonefl', 'garden', 'mould', 'dull')
+PLAIN = ('pt', 'lime', 'cast', 'yardlime'); TILED = ('cream40', 'yardtile', 'yardcement', 'figg', 'figb', 'stonefl', 'garden', 'mould', 'dull')
 def whites(pl, im, amount=.55):
     """what a camera would balance its white by in each room: the colour of the light on its plain walls, a little over half the way (all the way would turn a green wall cream as one looks at it from the next room)"""
     (r, c), X, N, mi, ok = pl.where(); G = im[r, c]; w = np.isin(np.array([n.split('#')[0] for n in pl.m['mats']])[mi], PLAIN); o = {}
@@ -64,9 +64,9 @@ def evenly(f):
     """says in the head of the shapes that the light on pale plaster and tiles is to be read evenly (engine/glow.js: GLOW_EVEN): the steps it is written down in showed there as patches of pink and green"""
     b = gzip.open(f).read(); n = struct.unpack('<I', b[4:8])[0]; h = json.loads(b[8:8 + n])
     for m in h['mats']:
-        if m['id'].split('#')[0] in ('cast', 'lime', 'cream40', 'yardtile', 'yardcement'): m['even'] = True
+        if m['id'].split('#')[0] in ('cast', 'lime', 'yardlime', 'cream40', 'yardtile', 'yardcement'): m['even'] = True
     j = json.dumps(h, ensure_ascii=False, separators=(',', ':')).encode(); j += b' ' * (-(8 + len(j)) % 8); open(f, 'wb').write(gzip.compress(b'GLOW' + struct.pack('<I', len(j)) + j + b[8 + n:], 9, mtime=0))
-EXPO = dict(sang=22., chieu=34., toi=60.); GLOW = dict(sang=dict(tube=4, tubeb=5, tubek=5, tubev=5, bulb=4, day=6, screen=.9, flame=5), chieu=dict(tube=5, tubeb=5, tubek=5, tubeu=5, tubev=5, bulb=4, screen=1.1, day=3, flame=6), toi=dict(tube=6, tubeb=6, tubek=6, tubeu=6, tubev=5, bulb=5, screen=1.2, day=.05, flame=6))
+EXPO = dict(sang=22., chieu=34., toi=60.); GLOW = dict(sang=dict(tube=4, tubeb=5, tubek=5, tubev=5, bulb=4, day=6, screen=.9, flame=2.4), chieu=dict(tube=5, tubeb=5, tubek=5, tubeu=5, tubev=5, bulb=4, screen=1.1, day=3, flame=2.4), toi=dict(tube=6, tubeb=6, tubek=6, tubeu=6, tubev=5, bulb=5, screen=1.2, day=.05, flame=2.4))
 if __name__ == '__main__':
     out, ps, hs = sys.argv[1], sys.argv[2].split(','), sys.argv[3].split(','); spp = int(sys.argv[4]) if len(sys.argv) > 4 else 64; os.makedirs(out, exist_ok=True); t = time.time()
     for p in ps:

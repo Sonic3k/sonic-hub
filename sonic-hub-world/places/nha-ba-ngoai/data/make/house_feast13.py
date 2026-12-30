@@ -1,12 +1,13 @@
 """The table of the last evening of the year, 9 February 2013. Two photographs from either end of it were solved with the room; every dish, bowl and glass was then read off on the table's own plane in both and set at the middle of the two (they agree to 6 cm). x along the table toward the street, z across it toward the counter, metres."""
 from house_things import *
-def plate13(k, r, c='f2f2ee', rim='c98a8a'): k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .016), (r, .021), (r * .985, .023), (r * .62, .007), (.001, .006)], 'gl#' + c, 22); k.lathe([(r * .90, .0162), (r * .965, .0206)], 'gl#' + rim, 22)
-def bowl13(k, r=.107, h=.068, rim='c98a96'): k.lathe([(r * .37, 0), (r * .42, .010), (r * .75, h * .44), (r * .98, h * .88), (r, h), (r * .963, h), (r * .65, h * .44), (.001, h * .30)], 'gl#eef0ec', 22); [TO.ell(k, (math.cos(a) * r * .935, h * .70, math.sin(a) * r * .935), (.007, .005, .007), 'gl#' + rim, 5, 3) for a in np.arange(9) * .698]
+def plate13(k, r, c='f2f2ee'): k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .016), (r, .021), (r * .985, .023), (r * .62, .007), (.001, .006)], 'gl#' + c, 22); china(k, [(r * .72, .0112), (r * .93, .0172), (r * .985, .0236)], 22, 4, True)
+def bowl13(k, r=.107, h=.068): k.lathe([(r * .37, 0), (r * .42, .010), (r * .75, h * .44), (r * .98, h * .88), (r, h), (r * .963, h), (r * .65, h * .44), (.001, h * .30)], 'gl#eef0ec', 22); china(k, [(r * .757, h * .44), (r * .935, h * .74), (r * .990, h * .90)], 22, 4)
 def scattered(g, r, q): a, b = g.uniform(0, 6.283), r * q * math.sqrt(g.random()); return math.cos(a) * b, math.sin(a) * b
 def pickles(k, r=.088, seed=1):
     """shallots and radish out of their brine"""
     plate13(k, r); g = rng(131, seed)
-    for i in range(30): u, w = scattered(g, r, .74); lump(k, u, .012 + .022 * (1 - (u * u + w * w) / (r * r * .6)), w, g.uniform(.009, .016), .0048, .0062, 'mt#' + ('e9dfc2', 'dccda4', 'f1ebd8', 'd3c08e')[i % 4], seed + i, (7, 4), .16, g.uniform(0, 180))
+    heaped(k, r * .74, .022, (3, 1), 60 + seed, .010, (25, 7), .14)
+    for i in range(9): u, w = scattered(g, r, .66); lump(k, u, .012 + .022 * (1 - (u * u + w * w) / (r * r * .6)), w, g.uniform(.009, .016), .0048, .0062, 'mt#' + ('e9dfc2', 'dccda4', 'f1ebd8', 'd3c08e')[i % 4], seed + i, (7, 4), .16, g.uniform(0, 180))
 def stalks(k, r=.092, seed=2, shell=True):
     """spring onions cut to a finger's length, white at one end; a few slices of cucumber"""
     if shell: plate13(k, r)
@@ -38,15 +39,14 @@ def sausages(k, r=.105, wedges=0, seed=3):
         a = i * 2.2 + .4; q = r * (.18 + .34 * ((i * .618) % 1))
         with k.at(math.cos(a) * q, .028 + .010 * (i % 2), math.sin(a) * q, ry=g.uniform(0, 360), rx=g.uniform(-10, 10)): k.extrude([(0, 0), (.044, 0), (.034, .028), (.014, .040)], 0, .024, 'mt#' + ('d9b7ac', 'cfa79b', 'e2c6ba')[i % 3], lm=0, bottom=True)
 def ricebig(k):
-    bowl13(k, .100, .066); mound(k, .090, .056, 'mt#f4f3ec', 77, .050, (33, 10), .045, 2.8); g = rng(137)
-    for _ in range(60): u, w = scattered(g, .080, 1.); d = nrm(g.normal(0, 1, 3)) * .0036; o = np.array([u, .055 + .054 * math.sqrt(max(0, 1 - (u * u + w * w) / .0081)), w]); k.tube([tuple(o - d), tuple(o + d)], .0011, 'mt#f8f7f0', n=3, caps=False)
+    bowl13(k, .100, .066); heaped(k, .092, .062, (3, 0), 77, .050, (33, 10), .025, 1.5)
 def greens13(k, seed):
     """a bowl heaped with torn lettuce and herbs, the leaves small and curled, a dome of them"""
-    bowl13(k, .120, .072); g = rng(138, seed); mound(k, .095, .070, 'leafy#5f8f30', seed, .045, (21, 7), .25); u = np.linspace(-1, 1, 7); v = np.linspace(0, 1, 4)
-    for i in range(52):
-        a = i * 2.39996 + g.uniform(-.3, .3); t_ = (i + .5) / 52; q = .108 * math.sqrt(t_); y = .058 + .072 * math.sqrt(max(0., 1 - t_)); L = g.uniform(.036, .058); w = g.uniform(.018, .027); ph = g.uniform(0, 6.28, 3); G = np.array([[(x * w * (.35 + .85 * math.sin(min(t * 1.2, 1) * 1.57)), t * L * (1 - .15 * x * x), .32 * L * t * t - .30 * w * (1 - x * x) + .42 * w * t * math.sin(x * 8 + ph[0] + t * 4) * abs(x) ** .5) for x in u] for t in v])
-        with k.at(math.cos(a) * q * .82, y - .010, -math.sin(a) * q * .82, ry=math.degrees(a) + 90 + g.uniform(-50, 50)):
-            with k.at(rx=g.uniform(-15, 55) + 45 * t_): k.net(G, 'leafy#' + ('9ed04e', '86bf3e', 'bfe284', 'aad65e', '5f9a34')[int(g.integers(5))], lm=0, two=True)
+    bowl13(k, .120, .072); g = rng(138, seed); mound(k, .092, .060, 'leafy#6d9a34', seed, .045, (21, 6), .25); u = np.linspace(-1, 1, 6); v = np.linspace(0, 1, 5); n = 36
+    for i in range(n):
+        a = i * 2.39996 + g.uniform(-.3, .3); t_ = (i + .5) / n; q = .104 * math.sqrt(t_); y = .056 + .060 * math.sqrt(max(0., 1 - t_)); L = g.uniform(.062, .088); w = g.uniform(.030, .043); ph = g.uniform(0, 6.28, 3); G = np.array([[(x * w * (.22 + .92 * math.sin(min(t * 1.12, 1) * 1.57)), t * L * (1 - .16 * x * x), .30 * L * t * t - .34 * w * (1 - x * x) + (.10 + .40 * t) * w * math.sin(x * 9 + ph[0] + t * 5) * abs(x) ** .7) for x in u] for t in v])
+        with k.at(math.cos(a) * q * .80, y - .014, -math.sin(a) * q * .80, ry=math.degrees(a) + 90 + g.uniform(-45, 45)):
+            with k.at(rx=g.uniform(-14, 40) + 48 * t_): k.net(G, 'lettuce', lm=0, two=True, uv=np.array([[food(0, 2, (x + 1) / 2, t) for x in u] for t in v]))
 def sauce13(k, c='e9e3c8'): k.lathe([(.022, 0), (.026, .004), (.046, .018), (.048, .022), (.045, .022), (.024, .007), (.001, .006)], 'gl#f0f1ee', 22); k.disc(.037, .0135, 'gl#' + c, 18); g = rng(136); [k.ball(*(lambda q: (q[0], .0145, q[1]))(scattered(g, .034, 1.)), .0026, 'mt#f4f0dc', 5, 3) for _ in range(14)]
 def soda13(k):
     """a small bottle of red drink, a red label round its waist, its cap red"""

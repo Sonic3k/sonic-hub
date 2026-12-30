@@ -1,7 +1,7 @@
 """phố Cầu Gỗ, the house behind the shop: a passage beside the shop, a yard open to the sky, the long room, the stair, a corridor past it, the dining room, the rooms upstairs.
 Metres; x east, y up, z away from the street; 0, 0, 0: the middle of the long room's front wall, inside, on the floor (its -z is 5° east of north).
 What the photographs give (the places the cameras stood in, the lenses and the rooms solved together from the edges they show; the measure is that of a floor tile, 40 cm, and of a wall tile, 25 x 40 cm):
-the long room is 3.01 m wide and 8.07 m deep, 3.05 m to the foot of its cornice, the opening at its back 0.84 m, the front doors 2.44 m wide with their frame, their leaves 2.36 m high under a row of lights; the stair
+the long room is 8.07 m deep and, its western wall being no straight one, 2.90 m wide at the doors, 2.79 m at the pilasters and 3.0 m at the back (house_things.py: WESTWALL), 3.05 m to the foot of its cornice, the opening at its back 0.84 m, the front doors 2.44 m wide with their frame, their leaves 2.36 m high under a row of lights; the stair
 climbs eight steps to a post, winds and comes back; the dining room (house_dining.py) is 3.14 m wide at its tiled wall, 3.53 m at its window, 4.9 m deep. How long the corridor between them is, is known to half a metre.
 The yard is measured from three pictures of February 2019 by the joints of its floor. The passage is drawn from pictures that show pieces of it, its length guessed.
 A phase: a1995 b1999 c2004 d2008 e2010 f2013 g2018. What stands in the long room, phase by phase: house_long.py, house_nineties.py; the pieces themselves: house_set.py, house_tables.py, house_flowers.py, house_flowers96.py, house_tet.py, house_things.py;
@@ -15,7 +15,7 @@ W, L, H, BE = 1.505, 8.07, 3.25, 3.05; T = .24; PH = ['a1995', 'b1999', 'c2004',
 UP, UH, TP, TH = 3.40, 6.23, 6.40, 9.03                                                      # the first floor and its ceiling, the top floor and its ceiling
 HALL = (-W, L + T, W, 11.92); BATH = (-.29, 9.73, W, 11.80); DX, DZ = .20, 1.67; DEND = 17.087        # the stair and the corridor; the small room behind the stair; the dining room's own measures (house_dining.py) stand so much east and south; its window wall
 KD = (-1.410, -.380, 0, 2.39)                                                               # the door to the dining room
-DR = (-1.14, 1.234, 0, 2.92); LEAF = 2.37; OPEN = (-1.345, -.500, 0, BE); VENT = (.103, .840, 2.575, 3.045); PIL = (3.55, 3.78, .154); GARDEN = (4.67, 7.86, .49, 2.86); VENT2 = (-.07, .66, 1.92, 2.20)
+DR = (-1.14, 1.234, 0, 2.92); LEAF = 2.37; OPEN = (-1.345, -.500, 0, BE); VENT = (.103, .840, 2.575, 3.045); GARDEN = (4.67, 7.86, .49, 2.86); VENT2 = (-.07, .66, 1.92, 2.20)
 # The two bedrooms toward the street were solved against a width of 3.36 m, before the joints of the floor said 3.01: they keep those numbers, everything in them drawn that much smaller; the yard and the passage too.
 Q = W / 1.68; q_ = lambda r: (r[0] * Q, r[1] * Q, UP + r[2] * Q, UP + r[3] * Q)
 _DB, _WB, _DL = (-1.43, -.37, .06, 2.42), (.12, 1.21, 1.03, 2.50), (-1.060, -.167, 0, 2.50); DB, WB, DL = q_(_DB), q_(_WB), q_(_DL)      # the door to the balcony, the window beside it, the door to the stair
@@ -36,34 +36,43 @@ wood = lambda m, c, r=.24: dict(map=m, color=c, tile=[1.2, .6], rough=r)
 M.update(plants.MATS)
 M.update({'pt': dict(color='#ffffff', nmap='paint_n', tile=[.6, .6], rough=.84, nk=.35), 'lime': dict(map='limewash', nmap='paint_n', color='#ffffff', tile=[2.6, 2.6], rough=.9, nk=.3), 'cast': dict(map='roughcast', nmap='roughcast_n', color='#ffffff', tile=[1.7, 1.7], rough=.95, nk=1.), 'stonefl': dict(map='stonefloor', color='#ffffff', tile=[1.2, 1.2], rough=.30), 'cream40': dict(map='creamtile40', color='#ffffff', tile=[1.2, 1.2], rough=.15),
  'figg': dict(map='fig_green', color='#ffffff', tile=[.4, .4], rough=.30), 'figb': dict(map='fig_brown', color='#ffffff', tile=[.4, .4], rough=.30), 'garden': pic('garden', .34), 'mould': pic('mould', .95), 'lace': pic('lace', .7), 'laceplain': pic('laceplain', .7), 'doily': cut('doily', r=.9), 'bedcloth': dict(map='bedcloth', color='#ffffff', tile=[1.3, 1.3], rough=.95), 'greenfl': dict(M['greenfl'], tile=[.9, .9]) if 'greenfl' in M else dict(color='#8fa08a', rough=.95), 'pearl': dict(map='pearl', color='#ffffff', tile=[.50, .50], rough=.07),
- 'doorscroll': cut('doorscroll'), 'transom': cut('transom'), 'baluster_a': cut('baluster_a'), 'baluster_b': cut('baluster_b'), 'grille': cut('grille'), 'grilledark': cut('grille', '#2f2a28'), 'ventiron': cut('ventiron', '#4a4440'), 'fret': cut('fret', '#6a4a42', .3), 'altarfret': cut('altarfret', '#4a322e', .26), 'keyfrieze': cut('keyfrieze', '#4a322e', .26), 'bracket': cut('bracket', '#4a322e', .26), 'flaking': dict(cut('flaking', r=.95), two=False), 'flaked13': dict(cut('flaked13', r=.95), two=False), 'collage': pic('collage', .2), 'pairframe': pic('pairframe', .2), 'rockart': pic('rockart', .3), 'sketch': pic('sketch', .3), 'yardcement': dict(map='yardcement', color='#ffffff', nmap='concrete_n', tile=[2., 2.], rough=.88, nk=.4), 'yardtile': dict(map='yardtile', color='#ffffff', tile=[1., 1.], rough=.42), 
+ 'doorscroll': cut('doorscroll'), 'transom': cut('transom'), 'baluster_a': cut('baluster_a'), 'baluster_b': cut('baluster_b'), 'grille': cut('grille'), 'grilledark': cut('grille', '#2f2a28'), 'ventiron': cut('ventiron', '#4a4440'), 'fret': cut('fret', '#6a4a42', .3), 'altarfret': cut('altarfret', '#4a322e', .26), 'keyfrieze': cut('keyfrieze', '#4a322e', .26), 'bracket': cut('bracket', '#4a322e', .26), 'flaking': dict(cut('flaking', r=.95), two=False), 'flaked13': dict(cut('flaked13', r=.95), two=False), 'collage': pic('collage', .2), 'pairframe': pic('pairframe', .2), 'rockart': pic('rockart', .3), 'sketch': pic('sketch', .3), 'yardlime': dict(map='yardlime', nmap='roughcast_n', color='#ffffff', tile=[2.6, 2.6], rough=.95, nk=.45), 'damp09': dict(map='damp09', color='#ffffff', tile=[1, 1], clamp=True, rough=.95, alpha='blend', offset=1), 'yardcement': dict(map='yardcement', color='#ffffff', nmap='concrete_n', tile=[2., 2.], rough=.88, nk=.4), 'yardtile': dict(map='yardtile', color='#ffffff', tile=[1., 1.], rough=.42), 
  **{n: pic(n, .4) for n in ('lotus', 'bonsai', 'bankcal', 'bankcal08', 'officecal', 'tetcard')}, 'stoolweave': dict(map='stoolweave', color='#ffffff', tile=[1, 1], clamp=True, rough=.42), 'vinylred': dict(map='vinylred', color='#ffffff', tile=[.11, .11], rough=.30), 'oldchrome': dict(color='#8f8468', rough=.30, metal=.75), **{f'stitch_{i}': pic(f'stitch_{i}', .35) for i in range(4)},
  'win98': dict(map='win98', color='#000000', emap='win98', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.15), 'dvd': dict(map='dvd', color='#000000', emap='dvd', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.12),
- 'doorw': wood('redwood', '#719ec8', .30), 'sofaw': wood('sofa', '#66a0ff', .22), 'blackw': wood('sofa', '#4f93f4', .20), 'darkw': wood('sofa', '#507cd2', .28), 'brownw': wood('mahogany', '#ffffff', .30), 'redbox': wood('redwood', '#d8b0a0', .28), 'pinew': wood('pine', '#ffc886', .34), 
+ 'doorw': dict(wood('redwood', '#84a2bc', .30), shine=.8), 'blondw': wood('pine', '#ffeccc', .34), 'sofaw': dict(wood('sofa', '#83adff', .24), shine=.65), 'blackw': dict(wood('sofa', '#6f9bf4', .22), shine=.7), 'darkw': dict(wood('sofa', '#6488d8', .28), shine=.7), 'brownw': wood('mahogany', '#ffffff', .30), 'redbox': wood('redwood', '#d8b0a0', .28), 'pinew': wood('pine', '#ffc886', .34), 
  'navy': dict(map='sofacloth', color='#ffffff', nmap='weave_n', tile=[.6, .6], rough=.95, nk=.5), 'sofaback': dict(map='sofaback', color='#ffffff', nmap='weave_n', tile=[1, 1], clamp=True, rough=.95), 'terry': dict(map='terry', color='#ffffff', tile=[.12, .12], rough=1.), 'silk': dict(color='#ffffff', rough=.42, two=True), 'tinsel': dict(color='#ffffff', rough=.16, metal=.8, two=True), 'foil': dict(color='#ffffff', rough=.20, metal=.30, two=True), 'cello': dict(color='#f2f4f6', rough=.06, opacity=.16, two=True, gflag=2, shine=1), 'cellolit': dict(color='#f8fafc', rough=.10, opacity=.55, two=True, shade=True, thin=.5), 'bag': dict(color='#e6e9ea', rough=.35, opacity=.62, two=True, shade=True, thin=.6), 'clearbag': dict(color='#cfd8d4', rough=.14, opacity=.34, two=True, shade=True, thin=.8, shine=1),
  'lichen': dict(map='lichen', color='#ffffff', tile=[.24, .24], rough=.95), 'crackle': dict(map='crackle', color='#ffffff', tile=[.46, .23], rough=.18), 'bluewhite': dict(map='bluewhite', color='#ffffff', tile=[.62, .31], rough=.12), 'speckled': dict(map='speckled', color='#ffffff', tile=[.5, .5], rough=.16), 'pumice': dict(map='pumice', color='#ffffff', tile=[.30, .30], rough=.98), 'pond': dict(color='#20281f', rough=.05),
- 'frost': dict(color='#dfe8e6', rough=.35, opacity=.72, two=True, shade=True, thin=.62), 'dull': dict(map='concrete', nmap='concrete_n', color='#c9c4ba', tile=[1.6, 1.6], rough=.95, nk=.7), 'weave': dict(map='cloth', color='#ffffff', tile=[.12, .12], rough=.95), 'glassjar': dict(color='#dfe8ea', rough=.05, opacity=.22, two=True, gflag=2, shine=1)})
+ 'frost': dict(color='#dfe8e6', rough=.35, opacity=.72, two=True, shade=True, thin=.62), 'dull': dict(map='concrete', nmap='concrete_n', color='#c9c4ba', tile=[1.6, 1.6], rough=.95, nk=.7), 'weave': dict(map='cloth', color='#ffffff', tile=[.12, .12], rough=.95), 'glassjar': dict(color='#a9bcc0', rough=.05, opacity=.17, two=True, gflag=2, shine=1)})
 ROOFLIGHT = (.20, 8.62, 1.30, 9.58)                                                          # the light over the stair
-PAINT = dict(a1995='pt#f2e8c8', b1999='pt#f2e8c8', c2004='pt#efe5c0', d2008='pt#e9e3c6', e2010='pt#eef0cb', f2013='pt#f1f1ec', g2018='pt#edede6')
+PAINT = dict(a1995='pt#f2e9d6', b1999='pt#f2e9d6', c2004='pt#ede5cb', d2008='pt#e6e3ce', e2010='pt#eef0cb', f2013='pt#f1f1ec', g2018='pt#edede6')
 new = lambda p: p >= 'f'; stair = lambda p: p >= 'e'
 PLASTER = 'pt#f1efe6'
 # ── the long room ──
+def jointed(x, z, s=.3965, turn=.0201):
+    """where the joints of the floor of 2010 lie: tiles of 40 cm (in the scale of the plan), their rows running a little to the east as they go back; one joint passes 38 cm east of the middle of the doors, one lies 2.85 m from them"""
+    return ((x - .381 - turn * z) * math.cos(turn) * .4 / s, -(z - 2.849 + turn * (x - .381)) * .4 / s)
 def the_shell(k, p):
     wall = PAINT[p]; fl = 'cream40' if new(p) else 'stonefl'; z0, z1, d = PIL; gone = p in ('c2004', 'd2008')
-    floor(k, (-W, 0, W, L), fl); [ceil(k, (-W + .215, a + .215, W - .215, b - .215), 'pt#f1efe6', H, lm=24) for a, b in ((0, z0 + .04), (z1 - .04, L - .22))]      # (as far as it shows between the cornices)
+    flatpoly(k, [(W, 0), (W, L), (wx(L), L), (wx(z1), z1), (FACE, z1), (FACE, z0), (wx(z0), z0), (wx(0), 0)], 0, fl, 64, True, jointed if new(p) else None); rings = [[(wx(0), 0), (W, 0), (W, z0 + .04), (wx(z0), z0 + .04)], [(wx(z1), z1 - .04), (W, z1 - .04), (W, L - .22), (wx(L - .22), L - .22)]]
+    for c in rings: flatpoly(k, inset(c, .215), H, 'pt#f1efe6', 24, False)                    # (the ceiling as far as it shows between the cornices)
     top = H - .19; face(k, 'S', 0, -W, W, wall, [DR], y1=top); reveal(k, 'x', -.2, 0, DR, wall)
-    for s, x, side in ((-1, -W, 'E'), (1, W, 'W')):
-        face(k, side, x, 0, z0, wall, y1=top); face(k, side, x, z1, L, wall, y1=top); face(k, side, x - s * d, z0, z1, wall, y1=top, lm=30); face(k, 'N', z0, *sorted((x - s * d, x)), wall, y1=top, lm=30); face(k, 'S', z1, *sorted((x - s * d, x)), wall, y1=top, lm=30); k.solid(*[tuple(q) for q in ((min(x, x - s * d), 0, z0), (max(x, x - s * d), H, z1))])
+    face(k, 'W', W, 0, z0, wall, y1=top); face(k, 'W', W, z1, L, wall, y1=top)
+    for a, b in ((z0, 0), (L, z1)): u = np.array([wx(b) - wx(a), 0, b - a]); n = np.linalg.norm(u); k.panel((wx(a), 0, a), u / n, (0, 1, 0), n, top, wall)
+    for side, x, a, b in (('W', W - d, W - d, W), ('E', FACE, None, FACE)): face(k, side, x, z0, z1, wall, y1=top, lm=30); face(k, 'N', z0, wx(z0) if a is None else a, b, wall, y1=top, lm=30); face(k, 'S', z1, wx(z1) if a is None else a, b, wall, y1=top, lm=30)
+    k.solid((W - d, 0, z0), (W, H, z1)); k.solid((-W, 0, z0), (FACE, H, z1)); [k.solid((-W, 0, a), (max(wx(a), wx(b)), H, b)) for q in ((0, 1.2, 2.4, z0), (z1, 4.8, 5.7, 6.6, 7.4)) for a, b in zip(q[:-1], q[1:])]
     for a, b in ((z0 + .04, z1 - .04), (L - .22, L)): k.box(-W, BE, a, W, H, b, PLASTER, skip='xXY')
     k.box(-W - .2, H + .004, -.16, W + .2, UP - .004, L + T - .04, 'dull', lm=2)                    # the slab itself (nothing shines through it)
-    cornice(k, -W, 0, W, z0 + .04, H); cornice(k, -W, z1 - .04, W, L - .22, H)
+    for c in rings: cornice4(k, c, H)
     if stair(p): stepped(k, wall); face(k, 'N', L, -W, OPEN[0], wall, y1=BE); face(k, 'S', L + T, -W, OPEN[0], wall, y1=BE); face(k, 'E', OPEN[0], L, L + T, wall, y1=BE); k.box(-W, BE, L, W, H + .002, L + T, wall, skip='xXzY', lm=30)
     else: face(k, 'N', L, -W, W, wall, [OPEN, VENT], y1=BE); reveal(k, 'x', L, L + T, OPEN, wall); reveal(k, 'x', L, L + T, VENT, wall); vent(k); k.solid((OPEN[1], 0, L), (W, H, L + T))
     k.solid((-W, 0, L), (OPEN[0], H, L + T))
     if new(p):                                                                            # the skirting of 2010: grey-brown tile
         g = 'gl#8f8778'; h = .115
         for q in ((-W, 0, DR[0] - .04, .010), (DR[1] + .04, 0, W, .010)): k.box(q[0], 0, q[1], q[2], h, q[3], g, skip='yz', lm=30)
-        for s in (-1, 1): x = s * W; [k.box(x, 0, a, x - s * .010, h, b, g, skip='y', lm=30) for a, b in ((0, z0), (z1, L))]; k.box(x - s * d, 0, z0 - .010, x - s * (d + .010), h, z1 + .010, g, skip='y', lm=30); k.box(x, 0, z0 - .010, x - s * d, h, z0, g, skip='y', lm=0); k.box(x, 0, z1, x - s * d, h, z1 + .010, g, skip='y', lm=0)
+        for a, b in ((0, z0), (z1, L)):
+            k.box(W, 0, a, W - .010, h, b, g, skip='y', lm=30)
+            with onwest(k, (a + b) / 2): q = (b - a) / 2 / math.cos(math.radians(2)); k.box(-q, 0, 0, q, h, .010, g, skip='yz', lm=30)
+        for s, x, f in ((1, W, W - d), (-1, -W, FACE)): k.box(f, 0, z0 - .010, f - s * .010, h, z1 + .010, g, skip='y', lm=30); k.box(x, 0, z0 - .010, f, h, z0, g, skip='y', lm=0); k.box(x, 0, z1, f, h, z1 + .010, g, skip='y', lm=0)
         k.box(-.47, 0, L - .010, W, h, L, g, skip='y', lm=30)
         x = W - .0010; k.quad((x, .12, .25), (x, .12, 2.85), (x, .72, 2.85), (x, .72, .25), 'flaked13', [[0, 0], [1, 0], [1, 1], [0, 1]], 30)      # where the damp lifted the paint again, under the mirror and beside it (28/9/2013)
     if 'b' <= p < 'e':                                                                    # the garden, from the pilaster to the corner, until the works of 2009
@@ -77,8 +86,8 @@ def the_shell(k, p):
             k.cyl((W - .025, 0, L - .025), (W - .025, BE, L - .025), .012, 'pl#dcdccc', n=8); k.box(W - .05, 1.92, L - .055, W - .004, 1.96, L - .004, 'rust', lm=0)
     frontdoors(k, DR, LEAF, west=stair(p), ajar=p == 'f2013')                                                # (since the sofa set stands by the eastern wall one comes in by the western pair: 14/11/2010)
     # what is electric on the walls
-    with west(k, -W, L - .12): conduit(k, 1.62 if not stair(p) else 1.90, BE, sock=not stair(p))
-    with west(k, -W, 1.05): conduit(k, 1.92, BE - .02, sock=False)
+    with onwest(k, L - .12): conduit(k, 1.62 if not stair(p) else 1.90, BE, sock=not stair(p))
+    with onwest(k, 1.05): conduit(k, 1.92, BE - .02, sock=False)
     if stair(p):
         with east(k, W, 7.74): conduit(k, 1.16, BE)
         k.tube([tuple(q) for q in cr([(W - .02, 1.12, 7.74), (W - .07, 1.02, 7.82), (W - .16, .82, 7.94), (W - .28, .70, 7.98)], 4)], .003, 'black', n=5)
@@ -170,7 +179,7 @@ def sandals(k, x, y, z, c, a=0):
 def the_front(k, p):
     """(k stands in the old measure: in_front; what grows in the yard is as large as it is: greens)"""
     F = FRONTAL; YARD, PASS, FRONT, SKY, DR, DB, WB = F.YARD, F.PASS, F.FRONT, F.SKY, F.DR, F.DB, F.WB
-    x0, z0, x1, z1 = YARD; wl = 'cast#e2d8c0' if p < 'f' else 'cast#fbeed0'; fl = 'yardtile' if new(p) else 'yardcement'; q0, qz, q1, qe = PASS
+    x0, z0, x1, z1 = YARD; wl = 'yardlime#ece2cc' if p < 'f' else 'yardlime#fffaf0'; fl = 'yardtile' if new(p) else 'yardcement'; q0, qz, q1, qe = PASS
     floor(k, (x0, z0, x1, z1), fl, -.06); face(k, 'E', x0, z0, z1, wl, y0=-.06, y1=SKY); face(k, 'W', x1, z0, z1, 'lime#ece4d0' if p < 'f' else 'lime#f3eee0', y0=-.06, y1=SKY); face(k, 'N', z1, x0, x1, wl, [DR, DB, WB], y0=-.06, y1=FRONT); k.box(x0, FRONT, z1 - .06, x1, FRONT + .09, z1 + .20, 'stained', lm=16); nw = (.35, 1.45, 3.9, 5.2); face(k, 'S', z0, x0, x1, wl, [(q0, q1, -.06, 2.55), nw], y0=-.06, y1=SKY)
     pq(k, nw[0], nw[2], nw[1], nw[3], z0 - .04, 'grille', lm=0); k.quad((nw[0], nw[2], z0 - .14), (nw[1], nw[2], z0 - .14), (nw[1], nw[3], z0 - .14), (nw[0], nw[3], z0 - .14), 'glassdark', lm=0); [k.box(*q, 'doorw', r=.004, lm=0) for q in ((nw[0], nw[2], z0 - .13, nw[0] + .05, nw[3], z0 - .07), (nw[1] - .05, nw[2], z0 - .13, nw[1], nw[3], z0 - .07), (.875, nw[2], z0 - .13, .925, nw[3], z0 - .07), (nw[0], nw[3] - .05, z0 - .13, nw[1], nw[3], z0 - .07), (nw[0], nw[2], z0 - .13, nw[1], nw[2] + .05, z0 - .07))]
     k.box(nw[0] - .12, nw[3] + .06, z0, nw[1] + .12, nw[3] + .13, z0 + .40, 'dull#cfc8ba', r=.006)              # a slab over that window
