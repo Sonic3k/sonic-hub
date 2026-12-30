@@ -77,7 +77,7 @@ export function asSite(B, city, base) {
   /* does it show from where he is */
   const shows = () => !B.near || B.near(last);
   /* its own metres are those of the flat: it stands so much higher as the ground does there (relief.js; the ground of its plot is level: data/city/make/heights.py), and whatever asks it something asks in those metres */
-  const up = () => land.rise(B.at[0], B.at[1]), own_ = p => ({ x: p.x, y: p.y - up(), z: p.z }), risen = w => (!w || !w.floor ? w : { ...w, floor: (x, z, y) => w.floor(x, z, y === undefined || y === null ? y : y - up()) + up(), ...(w.nameAt ? {} : null), ...(w.shut ? { shut: (x, z, y, free) => w.shut(x, z, y - up(), free) } : null) });
+  const up = () => land.rise(B.at[0], B.at[1]), own_ = p => ({ x: p.x, y: p.y - up(), z: p.z }), risen = w => (!w || !w.floor ? w : { ...w, floor: (x, z, y) => { const f = w.floor(x, z, y === undefined || y === null ? y : y - up()); return f === null || f === undefined ? f : f + up(); }, ...(w.nameAt ? {} : null), ...(w.shut ? { shut: (x, z, y, free) => w.shut(x, z, y - up(), free) } : null) });
   const nameAt = () => (B.nameAt ? B.nameAt(last.x, last.z, last.y) : B.name);
   const walk = risen(!B.net ? B.walk && { nameAt, ...B.walk } : {
     area: [{ box: B.box, has: (x, z) => live && !!net && net.has(x, z) }], floor: (x, z, y) => net.floor(x, z, y), speed: B.speed || 1.6, tapRange: 26, nameAt,
