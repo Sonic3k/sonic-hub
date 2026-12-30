@@ -268,7 +268,7 @@ def folk(RW):
     l = LineString(max(parts(lake), key=lambda g: g.area).exterior.coords)
     for s in (60, 64, 300, 540, 545, 900, 1180, 1186, 1500, 1820, 1825, 2100):
         p, q = l.interpolate(s % l.length), l.interpolate((s + .5) % l.length); d = np.array([q.x - p.x, q.y - p.y]); d /= np.linalg.norm(d) + 1e-9; n = np.array([-d[1], d[0]]); n = n if lake.contains(Point(p.x + n[0], p.y + n[1])) else -n; e = np.array([p.x, p.y]) - n * .75; own_park.contains(Point(e)) and (add('s_back', round(float(e[0]), 2), round(float(e[1]), 2), me(*n), .1, w=3), add('stool', round(float(e[0]), 2), round(float(e[1]), 2), 0, .1, w=3))
-    for x, z, a in ((3936, 1287, .8), (3459, 1129, 1.2), (3745, 465, .2)): add('bike', x, z, a, 0, w=3); add('t_wait', round(x + .9 * math.cos(a), 2), round(z + .9 * math.sin(a), 2), round(a + 2, 2), 0, w=3)
+    for x, z, a in ((3922, 1259, .8), (3459, 1129, 1.2), (3745, 465, .2)): add('bike', x, z, a, 0, w=3); add('t_wait', round(x + .9 * math.cos(a), 2), round(z + .9 * math.sin(a), 2), round(a + 2, 2), 0, w=3)
     return out
 def before():
     """who and what is before the main gate → folk: sellers under their sunshades and who stops by them, small groups that wait or talk; and the rows [car or not, x, z, the way it looks, when, from, to]: motorbikes nose

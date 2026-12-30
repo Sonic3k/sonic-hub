@@ -2,20 +2,20 @@
 its houses, they stood out on the asphalt, and there no walk was left. Here a house gives way to the roadway and to a walk of 1.2 m beside it (its new side looks on the street as the one that went did), and what is left bare between a roadway
 and whatever lies next is walk too. Poles that stood out in a lane go to its side, trees in the water ashore. In the squares themselves (world/city/sq), so that drawn.py, which reads them, is to be run after it (and before it: the roadways written down by hand count here as well). Run again it finds nothing left to do (--near: only the squares round the streets that are written down, a quarter of a minute: after a change to one of those; --see: nothing is written).
 Two things go by a house's middle: fronts.json (houses known one by one), whose places are written anew here, and the looks a house throws for itself, which stay as they are as long as its first corner stands."""
-import sys, os, json, glob, math, time, numpy as np, shapely; from shapely.geometry import MultiPolygon, Polygon, box; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import unpack as U
+import sys, os, re, json, glob, math, time, numpy as np, shapely; from shapely.geometry import MultiPolygon, Polygon, box; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import unpack as U
 CITY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'world', 'city'); BY = 1.2; TS = 200.; HID, SIDE, STREET, LANE = 0, 1, 2, 3; ESTATE = box(-14, -62, 40, 46)      # (the estate's own ground, streets.js: his Vạn Bảo goes on where the city's ends)
 def polys(g): return [p for p in ([g] if g.geom_type == 'Polygon' else getattr(g, 'geoms', [])) if p.geom_type == 'Polygon' and p.area > 0]
 flat = lambda g: MultiPolygon(polys(shapely.make_valid(g))); off = lambda a, b: shapely.difference(flat(a), flat(b), grid_size=.01); one = lambda l: shapely.union_all([flat(q) for q in l] or [Polygon()], grid_size=.01)
 def solid(R):
     p = Polygon(R[0], [r for r in R[1:] if len(r) > 2]) if len(R[0]) > 2 else Polygon(); return p if p.is_valid else p.buffer(0)
-def cut(p, role, y0, Z):
+def cut(p, role, y0, Z, least=9.):
     """a house's ring without what lies in Z: (ring, roles, heights its sides begin at) or None: nothing worth standing is left; further pieces of some size after it"""
     P = Polygon(p); P = P if P.is_valid else P.buffer(0); out = []; n = len(p); e = np.roll(p, -1, 0) - p; L = np.maximum(np.hypot(*e.T), 1e-6); went = np.zeros(4)
     for a in range(n): l = shapely.linestrings([p[a], p[(a + 1) % n]]); went[int(role[a]) & 3] += l.intersection(Z).length
     new = STREET if went[STREET] > .3 else LANE if went[LANE] > .3 else SIDE if went[HID] + went[SIDE] > .3 else STREET
     for q in sorted(polys(P.difference(Z)), key=lambda q: -q.area):
         q = Polygon(q.exterior).simplify(.12)
-        if q.area < (9 if not out else 16) or q.buffer(-.8).area < 1: continue
+        if q.area < (least if not out else 16) or q.buffer(-.8).area < 1: continue
         r = np.array(q.exterior.coords)[:-1]; s = np.sum(r[:, 0] * np.roll(r[:, 1], -1) - np.roll(r[:, 0], -1) * r[:, 1]); r = r if s > 0 else r[::-1]; k = int(np.argmin(np.hypot(*(r - p[0]).T))); r = np.roll(r, -k, 0)
         f = np.roll(r, -1, 0) - r; M = np.maximum(np.hypot(*f.T), 1e-6); mid = r + f / 2; ro, yo = [], []
         for a in range(len(r)):
@@ -30,6 +30,7 @@ def main(see=False, near=False):
         d = D.get(f'{k[0]}_{k[1]}'); no = set((d or {}).get('gout') or []); R = [(q, solid(r)) for q, (ty, _, r) in enumerate(g) if ty == 0]; mine[k] = shapely.union_all([r for _, r in R] or [Polygon()]); own = shapely.union_all([r for q, r in R if q not in no] or [Polygon()]); o = np.array([k[0] * TS, k[1] * TS]); by = []
         if d: by = [solid([np.reshape(r, (-1, 2)) / 100. + o for r in R]) for kind, *R in (d.get('bed') or []) if kind & 15 == 0] + [solid([np.reshape(r, (-1, 2)) / 100. + o for r in R]) for _, _, kind, *R in (d.get('over') or []) if kind & 15 == 0]
         road[k] = shapely.union_all([own, *by]) if by else own
+    lists = [os.path.join(CITY, '..', '..', f) for f in ('fronts.js', 'khu/pho.js')]; texts = [open(f).read() for f in lists]; WHERE = re.compile(r'\[\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),\s*(?=\[|\{)'); byname = np.array([[float(v) for v in q] for t in texts for q in WHERE.findall(t)]); went = []      # (houses known one by one by their middle: what is left of one of them is kept, however small, and its line in the list follows it)
     print(len(S), 'squares read', round(time.time() - t0), 's', flush=True); N = dict(cut=0, gone=0, pieces=0, known=0, walk=0., places=0, thorns=0, cracks=0, holes=0, ways=0); TOLD_ = {tuple(int(v) for v in q.split('_')) for q in D}; keep = {}; H = {k: [p / 100. + [k[0] * TS, k[1] * TS] for p in t['hp']] for k, t in S.items()}; about = {}
     those = [(k, t) for k, t in S.items() if not near or any(f'{k[0] + a}_{k[1] + b}' in D for a in (-1, 0, 1) for b in (-1, 0, 1))]
     around = lambda k, w, m: shapely.union_all([w[q].intersection(m) for a in (-1, 0, 1) for b in (-1, 0, 1) for q in [(k[0] + a, k[1] + b)] if q in w and not w[q].is_empty] or [Polygon()])
@@ -40,10 +41,11 @@ def main(see=False, near=False):
         if not len(hit): continue
         ov = shapely.area(shapely.intersection(P[hit], near_)); hit = hit[ov > .06]; c = np.split(np.arange(len(t['hr'])), np.cumsum(t['hn'].astype(int))[:-1]); ro = [t['hr'][q] for q in c]; yo = [t['hy'][q] for q in c]; more = []
         for h in hit:
-            p = H[k][h]; got = cut(p, ro[h], yo[h], Z); m = p.mean(0); key = lambda m: f'{math.floor(m[0] * 2 + .5)},{math.floor(m[1] * 2 + .5)}'; N['cut'] += 1
+            p = H[k][h]; m = p.mean(0); known = np.hypot(*(byname - m).T).min() < .75; got = cut(p, ro[h], yo[h], Z, 5. if known else 9.); key = lambda m: f'{math.floor(m[0] * 2 + .5)},{math.floor(m[1] * 2 + .5)}'; N['cut'] += 1
             if not got: t['hh'][h] = 0; N['gone'] += 1; continue
             r, a, b = got[0]; r = np.round((r - [k[0] * TS, k[1] * TS]) * 10) / 10 + [k[0] * TS, k[1] * TS]; H[k][h] = r; ro[h] = np.array(a, np.uint8); yo[h] = np.array(b, np.uint8)
             if key(m) in plots: plots[key(r.mean(0))] = plots.pop(key(m)); N['known'] += 1
+            if known: went.append((byname[np.argmin(np.hypot(*(byname - m).T))], r.mean(0)))
             for q in got[1:]: more.append((h, q)); N['pieces'] += 1
         for h, (r, a, b) in more:
             H[k].append(r); ro.append(np.array(a, np.uint8)); yo.append(np.array(b, np.uint8))
@@ -137,5 +139,8 @@ def main(see=False, near=False):
     if see: return S, N
     size = [0, 0]
     for f, ks in F.items(): size[0] += os.path.getsize(f); size[1] += U.write(f, [S[k] for k in ks])
+    for f, t in zip(lists, texts):
+        u = WHERE.sub(lambda q: next((f'[{b[0]:.1f}, {b[1]:.1f}, ' for a, b in went if abs(a[0] - float(q[1])) < .01 and abs(a[1] - float(q[2])) < .01), q[0]), t)
+        if u != t: open(f, 'w').write(u); print('moved in', os.path.basename(f))
     json.dump(FR, open(CITY + '/fronts.json', 'w'), separators=(',', ':'), ensure_ascii=False); print('written:', size[0] // 1000, '→', size[1] // 1000, 'kB', round(time.time() - t0), 's')
 if __name__ == '__main__': main('--see' in sys.argv, '--near' in sys.argv)

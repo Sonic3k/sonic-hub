@@ -5,7 +5,7 @@ export const TS = 200, TAU = Math.PI * 2;
     divider that the way runs along. W the net, H the cells a building lays its own ground on (his kerbs the net does not know: it is looked at again behind them) */
 export const strip = (W, H, x, z, nx, nz, w) => {
   let from = 0; for (let v = 0; v < w + 0.25; v += 0.25) {
-    const a = Math.floor((x + nx * v) * 2), b = Math.floor((z + nz * v) * 2); if (a < 0 || b < 0 || a > 399 || b > 399) break; const q = b * 400 + a, dry = !(H && H[q]) && W[q] !== 1;
+    const a = Math.floor((x + nx * v) * 2), b = Math.floor((z + nz * v) * 2); if (a < 0 || b < 0 || a > 399 || b > 399) break; const q = b * 400 + a, dry = !(H && H[q]) && W[q] !== 1; if (!v && dry && !W[q]) return [0, w];                 // (the way itself lies on ground nobody has laid: a site of its own, the estate; nothing is known of its kerbs)
     if (from === v - 0.25 || !v ? dry : false) { if (v > 2.6) return [0, 0]; from = v; continue; } if (dry) return [from && from + 0.25, Math.max(0, v - 0.25)];
   } return from + 0.5 >= w && from ? [0, 0] : [from && from + 0.25, w];
 };

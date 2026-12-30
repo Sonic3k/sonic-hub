@@ -6,6 +6,7 @@ import sys; from lay import *
 S_, F_ = np.array([.4463, .8949]), np.array([.8949, -.4463]); O = np.array([2744.4, -136.])               # along the tracks to the south, out toward the street, the middle of the front
 at = lambda u, v: O + S_ * u + F_ * v; q = lambda *p: ring(*[c for u, v in zip(p[::2], p[1::2]) for c in at(u, v)]); rc = lambda u0, v0, u1, v1: q(u0, v0, u1, v0, u1, v1, u0, v1)
 uv = lambda p: np.stack([(np.asarray(p, float) - O) @ S_, (np.asarray(p, float) - O) @ F_], -1)
+E_ = lambda u: float(np.interp(u, [-58, -13, 0, 17, 23, 62, 80], [22.4, 21.9, 21.5, 21.5, 21.2, 20.3, 20.3]))      # where the forecourt ends, over the street: the kerb of the city's roadway. Nothing of the station's stands beyond (places/ha-noi/checks-ground.mjs)
 LIFT = 2014.72                                                                                            # autumn 2014: the platforms raised (street picture of 26/9/2014: the front still old; aerial of 24/9/2014: dug up)
 MOMENTS = [(1998, 1999), (2010, 2012.5), (LIFT, 2016)]
 # ── the piece of the city that is the quarter's ──
@@ -43,14 +44,14 @@ def rows():
     """[thing, x, over the street, z, angle, size, tone, from, to]"""
     out = []; ang = lambda du, dv: round(float(math.atan2(*(lambda d: (-d[0], d[1]))(S_ * du + F_ * dv))), 3)
     add = lambda k, u, v, y=0., du=0, dv=1, a=0, b=9999, s=1.: out.append([k, *(lambda p: (round(float(p[0]), 2), y, round(float(p[1]), 2)))(at(u, v)), ang(du, dv), s, 0, a, b])
-    for u in (-64, -22, 24, 66): add('cot3', u, 19.5, 0)
+    for u in (-64, -22.6, 24, 66): add('cot3', u, 19.5, 0)
     for u in (-64, -22, 24, 66): add('cot3', u, 3.4 if abs(u) > 60 else 7.6, 0, b=LIFT) if abs(u) > 60 else None
     for v, us in ((-45.2, range(-165, 120, 34)), (-58.4, range(-150, 120, 34)), (-70.7, range(-160, 120, 38)), (-84.1, range(-140, 100, 38))):
         for u in us: add('cotsan', u, v, .36, b=LIFT); u % 2 == 0 and add('ghesan', u + 9, v, .36, 0, 1, b=LIFT); add('ghesan', u + 12, v, .98, 0, 1, a=LIFT); add('thung', u + 5, v + 1.8, .36, b=LIFT); add('thung', u + 5, v + 1.6, .98, a=LIFT)
     for u in range(-215, 140, 52): add('cotcao', u, -98.8 if u < 60 else -96, .02)
     for u in range(-52, 57, 9): add('cocdo', u, 7.0, 0, a=2005, b=LIFT) if abs(u) > 16 else None
     for u in np.arange(-15, 15.5, 2.5): add('cocda', u, 7.4, 0, a=LIFT + .4)
-    for u in np.arange(-56, 78, 3.4): add('cocda', u, 25.4, .01, a=LIFT + .4) if abs(u) > 17 else None
+    for u in np.arange(-56, 78, 3.4): add('cocda', u, E_(u) - .4, .01, a=LIFT + .4) if abs(u) > 17 else None
     # the waiting hall and the hall of tickets: rows of steel seats
     for v in (-16.6, -14.9, -12.1, -10.4): [add('ghesat', u, v, .4, 0, 1 if v in (-16.6, -12.1) else -1) for u in np.arange(-46, -20, 2.35)]
     for u in np.arange(19.5, 46, 2.35): add('ghesat', u, -7.1, .4, 0, -1)
@@ -58,7 +59,7 @@ def rows():
     for u, v, du in ((-30, -22.8, 1), (-33, -23.1, 1), (30, -22.6, -1), (61, -22.8, 1), (64.5, -22.4, 1), (-72, -23.2, 1)): add('xekeo', u, v, .4, du, .12)
     for u, v in ((-90, -23.4), (-86.4, -23.2), (-93.6, -23.5), (-82, -23.3), (84, -22.8), (88, -23)): add('thungxe', u, v, .4, 1, .04, b=2018)
     # cyclos drawn up before the forecourt, fewer from year to year; bicycles against the wall of the wings
-    for k, (u, v, du, dv) in enumerate(((-13.5, 24.6, .3, 1), (-11.9, 24.9, .25, 1), (-10.2, 24.5, .4, 1), (9.8, 24.8, -.2, 1), (11.5, 24.4, -.35, 1), (13.1, 24.9, -.3, 1), (-8.4, 24.9, .3, 1), (15.0, 24.6, -.3, 1), (-54, 8.6, 1, .3), (-51.2, 8.9, 1, .2), (52, 9.2, -1, .3))): add('xichlo', u, v, 0, du, dv, b=[2008.5, 2005, 2003, 2008.5, 2004, 2002][k % 6])
+    for k, (u, v, du, dv) in enumerate(((-13.5, -1.7, .3, 1), (-11.9, -1.4, .25, 1), (-10.2, -1.8, .4, 1), (9.8, -1.5, -.2, 1), (11.5, -1.9, -.35, 1), (13.1, -1.4, -.3, 1), (-8.4, -1.4, .3, 1), (15.0, -1.7, -.3, 1), (-54, 8.6, 1, .3), (-51.2, 8.9, 1, .2), (52, 9.2, -1, .3))): add('xichlo', u, v if v > 0 else E_(u) + v, 0, du, dv, b=[2008.5, 2005, 2003, 2008.5, 2004, 2002][k % 6])
     return out
 def folk(RW):
     """[who or what, x, z, the way it looks, over the street, when, from, to, more]"""
@@ -79,10 +80,10 @@ def folk(RW):
             for a, b in ((0, LIFT), (LIFT, 9999)): add(stand[int(seed(k, v, 2) * 5)], u, v + 1.6 * (seed(v, k) - .5), seed(k) - .5, 1 if seed(k, 5) < .5 else -1, y(a), w=[7, 4, 6, 3][int(seed(k, 6) * 4)], a=a, b=b)
             if seed(k, v, 9) < .3: add(sit[int(seed(k, 4) * 5)], u + 1.2, v, 1, .2, .38, w=6, b=LIFT); add('stool', u + 1.2, v, 0, 1, .36, w=6, b=LIFT)
     # tea and bread by the canopy, those who carry one off by motorbike, sellers with a pole
-    for u, v, du, dv in ((-60.5, 9, 0, 1), (71, 6.5, .2, 1), (-24, 23.6, 0, -1), (47, 23.4, 0, -1)):
+    for u, v, du, dv in ((-60.5, 9, 0, 1), (71, 6.5, .2, 1), (-24, E_(-24) - 1.4, 0, -1), (47.4, E_(47) - 1.4, 0, -1)):      # (the last two in a gap between the cars, at the kerb: stalls)
         d = np.array([du, dv]) / math.hypot(du, dv); e = np.array([-d[1], d[0]]); p = lambda a, b: (u + e[0] * a + d[0] * b, v + e[1] * a + d[1] * b); add('tea', *p(0, 0), *d, .01, w=7); add('parasol', *p(.1, -.35), 0, 1, .01, w=3); add('s_seller', *p(0, -.62), *d, .01); add('stool', *p(0, -.62), 0, 1, .01)
         for a, b in ((-.8, .7), (.05, .95), (.85, .65)): add('stool', *p(a, b), 0, 1, .01); seed(u, a) < .8 and add(sit[int(seed(a, u) * 6)], *p(a, b), *-(e * a + d * b), .01)
-    for u, v, du, dv, b in ((-12.7, 23.4, .4, 1, 2008.5), (-9.4, 23.3, -.5, 1, 2005), (10.7, 23.2, .3, 1, 2008.5), (12.3, 23.6, -.6, .6, 2004), (-52.6, 7.4, 1, .6, 2004)): add(stand[int(seed(u) * 5)], u, v, du, dv, .01, w=7, b=b)
+    for u, v, du, dv, b in ((-12.7, -2.9, .4, 1, 2008.5), (-9.4, -3, -.5, 1, 2005), (10.7, -3.1, .3, 1, 2008.5), (12.3, -2.7, -.6, .6, 2004), (-52.6, 7.4, 1, .6, 2004)): add(stand[int(seed(u) * 5)], u, v if v > 0 else E_(u) + v, du, dv, .01, w=7, b=b)
     for u in np.arange(-47, -20, 1.7): seed(u, 11) < .5 and add('bike', u, 6.6, .1, 1, .01, w=7, b=[2001, 2004][int(seed(u, 12) * 2)])
     for u in np.arange(21, 47, 1.7): seed(u, 11) < .4 and add('bike', u, 6.6, -.1, 1, .01, w=7, b=[2001, 2003][int(seed(u, 12) * 2)])
     return out
@@ -109,7 +110,7 @@ def stalls():
     for u in np.arange(-57, 66, 2.75):
         r = seed(u, 1); mid = -15 < u < 17
         if not mid:
-            r < .22 and add(1, u, 13.2, 0, 1, 0, 2003); r < .5 and add(1, u, 13.2 + .3 * r, 0, 1, 2003, 2007); r < .88 and add(1, u, 17.6 + .4 * r, 0, 1 if r < .5 else -1, 2007); seed(u, 2) < .62 and add(1, u, 9.6 + .3 * r, 0, 1, 2007)
+            r < .22 and add(1, u, 13.2, 0, 1, 0, 2003); r < .5 and add(1, u, 13.2 + .3 * r, 0, 1, 2003, 2007); r < .88 and u not in (-24, 47.5) and add(1, u, 17.6 + .4 * r, 0, 1 if r < .5 else -1, 2007); seed(u, 2) < .62 and add(1, u, 9.6 + .3 * r, 0, 1, 2007)
     for v in (9.0, 11.4, 16.0, 18.4, 22.2):
         for u in np.arange(67.5, 78, .72): seed(u, v) < .8 and add(0, u, v, .1, 1 if v in (9.0, 16.0, 22.2) else -1)
     for v in (11.8, 17.0):

@@ -11,7 +11,7 @@ const sortOf = (y, lay) => (lay === 17 ? 'kerb' : y < -0.02 ? (y < -0.5 ? 'water
 const yearly = s => { const [y, m, d] = String(s).split('-').map(Number); return y + ((m || 7) - 1) / 12 + ((d || 15) - 1) / 372; };
 const unstep = r => { const o = new Array(r.length); let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { o[i] = x += r[i]; o[i + 1] = z += r[i + 1]; } return o; };
 
-/** the city of a place: { W the Worker's own functions, when(day), square(i, j): one with the ways as its buildings and quarters have them that day, squares: [[i, j], …], drawn: drawn.json, kit, base } */
+/** the city of a place: { W the Worker's own functions, when(day), square(i, j): one with the ways as its buildings and quarters have them that day, setOut(): what its quarters set out that day, squares: [[i, j], …], drawn: drawn.json, kit, base } */
 export async function cityOf(place = 'ha-noi') {
   const at = f => import(pathToFileURL(path.join(ROOT, f)).href), P = `places/${place}/`;
   const [{ cityWork }, { ears }, { RULES, resolve }, { ROWS }, { FRONTS, LAID, DIVIDED }, { PHO }, { FILL }, { HOURS }, B_, K_] = await Promise.all(['engine/city/work.js', 'engine/city/ears.js', ...['rules.js', 'rows.js', 'fronts.js', 'khu/pho.js', 'fill.js', 'hours.js', 'buildings/index.js', 'khu/index.js'].map(f => P + f)].map(at));
@@ -25,10 +25,10 @@ export async function cityOf(place = 'ha-noi') {
     const f = path.join(ROOT, P, 'world', Q.file); if (!fs.existsSync(f)) return null; const D = JSON.parse(fs.readFileSync(f));
     for (const runs of Object.values(D.squares)) for (const r of runs) for (const l of r[2]) for (let i = l[0] === 9 && l.length === 7 && l[3] > 1 ? 6 : 5; i < l.length; i++) l[i] = unstep(l[i]); return { Q, D };
   }).filter(Boolean);
-  let bent = [];
+  let bent = [], now = 0;
   /** another day: what the page tells the Worker then (engine/city/city.js: give); gives back the plots of that day's buildings */
   async function when(day) {
-    const y = +day.slice(0, 4), w = yearly(day), plots = [], add = (id, ring, more) => (Array.isArray(ring[0]) ? ring : [ring]).forEach((r, i) => { const { solid, lamps, shut, tall, cut, ...rest } = more || {}; plots.push({ id, ring: r, ...rest, ...(i ? null : { solid, lamps, shut, tall, cut }) }); }); await W.when({ day, n: 0, shut: false }); bent = [];
+    const y = +day.slice(0, 4), w = now = yearly(day), plots = [], add = (id, ring, more) => (Array.isArray(ring[0]) ? ring : [ring]).forEach((r, i) => { const { solid, lamps, shut, tall, cut, ...rest } = more || {}; plots.push({ id, ring: r, ...rest, ...(i ? null : { solid, lamps, shut, tall, cut }) }); }); await W.when({ day, n: 0, shut: false }); bent = [];
     for (const B of B_.BUILDINGS) {
       if (B.states) { const a = B.asIn ? B.asIn(y, day) : y, s = B.states.find(q => a >= q.from && a <= q.to), r = s && (s.ring || B.ring); if (r) add(B.id, r, { own: s.own ?? B.own, dark: s.dark, shut: s.shut, cut: s.cut || B.cut }); continue; }
       if (!B.ring || (B.from && day < B.from) || (B.to && day > B.to + '~') || (B.on && !B.on(day, 'sang'))) continue; const m = B.stage ? (B.plot ? B.plot(B.stage(day)) : null) : { ground: !!B.ground, bare: !!B.bare, ...(B.shut && { shut: B.shut }), ...(B.solid && { solid: B.solid(day) }) }; add(B.id, B.ring, m); if ((m && m.ways) || B.ways) bent.push((m && m.ways) || B.ways);
@@ -40,7 +40,9 @@ export async function cityOf(place = 'ha-noi') {
     await W.plots({ do: 'plots', plots }); return plots;
   }
   const square = async (i, j) => { const r = await W.square({ i, j }); if (r) for (const f of bent) r.ways = r.ways.map(q => { const o = f(q, { i, j }); return o === false ? [q[0] | 8, q[1], '', q[3]] : o || q; }); return r; };      // (city.js: mended)
-  return { W, when, square, squares: index.squares.map(q => q.slice(0, 2)), drawn: json('drawn.json'), kit, base };
+  /** what the quarters set out on that day, on their own ground and at its edges: [what, x, z], the region's metres */
+  const setOut = () => quarters.flatMap(({ D }) => [[D.rows, 7, 1, 3], [D.stalls, 5, 1, 2], [D.folk, 6, 1, 2]].flatMap(([l, t, x, z]) => (l || []).filter(r => now >= r[t] && now < r[t + 1]).map(r => [typeof r[0] === 'string' ? r[0] : 'parked', r[x], r[z]])));
+  return { W, when, setOut, square, squares: index.squares.map(q => q.slice(0, 2)), drawn: json('drawn.json'), kit, base };
 }
 /** the ground of a square from above: (x, z) → [sort, how high] of what lies uppermost there; 'own': a building's own ground, which is not the city's */
 export function groundAt(g) {
@@ -52,6 +54,22 @@ export function groundAt(g) {
     for (const k of B[Math.floor(z / 5) * 40 + Math.floor(x / 5)]) { const a = idx[k], b = idx[k + 1], c = idx[k + 2], ax = pos[3 * a], az = pos[3 * a + 2], bx = pos[3 * b] - ax, bz = pos[3 * b + 2] - az, cx = pos[3 * c] - ax, cz = pos[3 * c + 2] - az, d = bx * cz - bz * cx; if (Math.abs(d) < 1e-9) continue; const px = x - ax, pz = z - az, u = (px * cz - pz * cx) / d, v = (bx * pz - bz * px) / d; if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue; const h = pos[3 * a + 1] * (1 - u - v) + pos[3 * b + 1] * u + pos[3 * c + 1] * v - GROUND; if (h > y) { y = h; lay = nor[4 * a + 3]; } }
     return lay < 0 ? null : [sortOf(y, lay), y];
   };
+}
+/** how deep a spot lies within the breadth that people and traffic take of a way, metres; less than nothing: beside it. driven: of ways for wheels only, no alleys and paths */
+export const inWay = (r, x, z, driven) => { let m = -9; for (const [kd, hw, , w] of r.ways) { if (kd & 24 || (driven && (kd & 3) === 3)) continue; for (let k = 0; k + 3 < w.length; k += 2) { const ax = w[k], az = w[k + 1], ux = w[k + 2] - ax, uz = w[k + 3] - az, f = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1e-9))); m = Math.max(m, hw - Math.hypot(x - ax - ux * f, z - az - uz * f)); } } return m; };
+/** how a motorbike or a car may be left standing on a square's ground: parked(x, z, a, car): '' or what is wrong with it (all its wheels on one level, no part of it in a house, no motorbike on a roadway, a car on one only hard by its side);
+    a: the way its nose points, as traffic.js has it (cos east, sin south). level(x, z): 0 on a roadway, a lane or bare ground, 1 on what lies a kerb higher, 2 on a building's own ground, 3 in water. deep(x, z): how far within a house, 0: in none */
+const RAISED = new Set(['walk', 'belt', 'kerb', 'square', 'green']), WHEELS = { bike: [[-0.62, 0], [0, 0], [0.62, 0]], car: [[-1.3, -0.72], [-1.3, 0.72], [1.3, -0.72], [1.3, 0.72], [0, 0]] }, BODY = { bike: [0.92, 0.3], car: [2.05, 0.84] };
+export function standing(r, houses) {
+  const g = groundAt(r.ground), H = houses.map(h => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let k = 0; k < h.length; k += 2) { a = Math.min(a, h[k]); b = Math.max(b, h[k]); c = Math.min(c, h[k + 1]); d = Math.max(d, h[k + 1]); } return [a, b, c, d, h]; });
+  const sort = (x, z) => (g(x, z) || ['none'])[0], level = (x, z) => { const s = sort(x, z); return RAISED.has(s) ? 1 : s === 'own' ? 2 : s === 'water' ? 3 : 0; }, house = (x, z) => H.find(([a, b, c, d, h]) => x > a && x < b && z > c && z < d && inRing(h, x, z));
+  const deep = (x, z) => { const q = house(x, z); if (!q) return 0; const h = q[4], n = h.length; let m = 1e9; for (let k = 0; k < n; k += 2) { const a = h[k], b = h[k + 1], ux = h[(k + 2) % n] - a, uz = h[(k + 3) % n] - b, f = Math.max(0, Math.min(1, ((x - a) * ux + (z - b) * uz) / (ux * ux + uz * uz || 1e-9))); m = Math.min(m, Math.hypot(x - a - ux * f, z - b - uz * f)); } return Math.max(m, 0.001); };
+  const parked = (x, z, a, car) => {
+    const c = Math.cos(a), s = Math.sin(a), at = (u, v) => [x + c * u - s * v, z + s * u + c * v], [L, B] = BODY[car ? 'car' : 'bike'], on = WHEELS[car ? 'car' : 'bike'].map(q => level(...at(...q))); if (on.includes(2)) return ''; if (on.includes(3)) return 'in water';
+    for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, 1]) if (house(...at(u * L, v * B))) return 'in a house'; if (on.some(l => l !== on[0])) return 'astride a kerb'; if (on[0] || sort(x, z) !== 'road' || inWay(r, x, z, true) <= 0) return ''; if (!car) return 'on the roadway';
+    for (const e of [0.15, 0.35, 0.6]) { for (const u of [-1, 0, 1]) for (const v of [-B - e, B + e]) if (level(...at(u * L, v)) === 1) return ''; for (const u of [-L - e, L + e]) for (const v of [-B, 0, B]) if (level(...at(u, v)) === 1) return ''; } return 'out in the roadway';
+  };
+  return { sort, level, deep, parked };
 }
 /** the houses that stand in a square on the day shown, each its corners in the square's metres; and whether a spot lies in one */
 export async function housesIn(W, i, j) { const t = await W.numbers(i, j), R = []; if (!t) return R; let a = 0; for (let k = 0; k < t.hn.length; k++) { const n = t.hn[k]; if (W.high(t, k, a)) R.push(Array.from(t.hp.subarray(2 * a, 2 * (a + n)), v => v / 100)); a += n; } return R; }

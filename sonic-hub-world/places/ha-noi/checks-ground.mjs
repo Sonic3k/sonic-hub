@@ -3,25 +3,25 @@
 // and only the ones that somebody had seen were mended (what it found on 30/12/2026: 163 in the streets that are written down, over the years, 216 in the whole city on one day, 65 km of house fronts out on the asphalt, 120 km of roadway against bare earth, two dozen streets led over a walk).
 // Run from the module's folder, no build needed: node places/ha-noi/checks-ground.mjs [first|second]      (first: the streets that are written down; second: all the city; about five minutes both; MOST=60: names more places, LEAST=3: only what runs over a walk for three metres and more)
 import { footing, kerbs, strip } from '../../engine/city/foot.js';
-import { cityOf, groundAt, housesIn, wallsIn, inRing, cells, signsOf, SORT } from '../../tools/city-ground.mjs';
+import { cityOf, groundAt, housesIn, wallsIn, inRing, inWay, cells, signsOf, SORT } from '../../tools/city-ground.mjs';
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const part = process.argv[2] || 'both', C = await cityOf(), WRITTEN = Object.keys(C.drawn.sq).map(k => k.split('_').map(Number)), signs = signsOf(C.base), t0 = Date.now(), MOST = +process.env.MOST || 12, spots = l => l.slice(0, MOST).map(o => `${o.what} at ${o.x}, ${o.z}${o.y ? ' in ' + (o.y.length > 5 ? `${o.y[0]}–${o.y.at(-1)}` : o.y.join(' ')) : ''}`).join('; ') + (l.length > MOST ? ` … and ${l.length - MOST} more` : '');
 /* what hangs over a roadway, or closes it on purpose */
 const SPANS = new Set(['bangron', 'archway', 'brickgate', 'stonegate', 'barriers']), MEANT = new Set(['w_sheet', 'w_hoard', 'w_board', 'w_panel', 'w_gate', 'w_gate2', 'w_slide', 'w_door', 'w_pylon']), HARD = new Set(['road', 'lane']), RING = Array.from({ length: 12 }, (_, k) => [Math.cos(k / 6 * Math.PI), Math.sin(k / 6 * Math.PI)]);
+/** what the quarters (the station, the park) set out that day, square by square: lamps, posts, benches, stalls, whoever stands or sits there, what is parked. Their yards are of asphalt too: only the breadth of a way that is driven on is barred to it */
+const setOut = () => { const m = new Map(); for (const [n, x, z] of C.setOut()) { const i = Math.floor(x / 200), j = Math.floor(z / 200), k = i + '_' + j; if (!m.has(k)) m.set(k, []); m.get(k).push([n, x - i * 200, z - j * 200, 0, true]); } return m; };
 /** everything that stands on a square: [what, x, z, how thick its foot is] */
-const standing = (i, j, r) => {
+const standing = (i, j, r, more) => {
   const o = [], { trees, poles } = r.items; for (let k = 0; k < trees.length; k += 8) o.push(['tree', trees[k], trees[k + 1], trees[k + 3] > 12 ? 0.3 : 0.15]); for (let k = 0; k < poles.length; k += 8) o.push(['pole', poles[k], poles[k + 1], 0.12]);
   for (const [n, x, z] of r.things || []) if (!SPANS.has(n)) o.push([n, x, z, 0.08]); for (const q of r.lights || []) o.push(['light', q[7], q[8], 0.12]); for (const [n, x, z] of r.stops || []) o.push([n, x, z, 0.08]); for (const [x, z] of r.posts || []) o.push(['post', x, z, 0.05]);
-  for (const [n, x, z] of signs(i, j, r)) o.push([n, x, z, n === 'hedge' ? 0 : 0.05]); return o;
+  for (const [n, x, z] of signs(i, j, r)) o.push([n, x, z, n === 'hedge' ? 0 : 0.05]); return more ? o.concat(more) : o;
 };
-/** how deep a spot lies within the breadth that people and traffic take of a way, metres; less than nothing: beside it */
-const inWay = (r, x, z) => { let m = -9; for (const [kd, hw, , w] of r.ways) { if (kd & 24) continue; for (let k = 0; k + 3 < w.length; k += 2) { const ax = w[k], az = w[k + 1], ux = w[k + 2] - ax, uz = w[k + 3] - az, f = Math.max(0, Math.min(1, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1e-9))); m = Math.max(m, hw - Math.hypot(x - ax - ux * f, z - az - uz * f)); } } return m; };
 /** what of it stands where it must not: on a roadway (or with a part of its foot), in the middle of a lane people go along (at its side, hard against the houses, is where the poles of an alley stand), in water */
-const wrong = (i, j, r, year, into) => {
+const wrong = (i, j, r, year, into, more) => {
   const g = groundAt(r.ground), { net } = footing(r.ground.walk), sort = (x, z) => (g(x, z) || ['none'])[0], driven = (x, z) => RING.filter(([a, b]) => net(x + a * 0.9, z + b * 0.9) === 1).length > 4; let n = 0;      // (driven: a forecourt of asphalt that a quarter lays for people on foot is no roadway)
-  for (const [what, x, z, foot] of standing(i, j, r)) {
+  for (const [what, x, z, foot, yard] of standing(i, j, r, more)) {
     const s = sort(x, z); if (s === 'own') continue; n++;
-    if ((s === 'road' && driven(x, z)) || s === 'water' || (s === 'lane' && inWay(r, x, z) > 0.5 && RING.every(([a, b]) => HARD.has(sort(x + a * 0.34, z + b * 0.34)))) || (!HARD.has(s) && foot && RING.filter(([a, b]) => sort(x + a * foot, z + b * foot) === 'road').length > 3)) { const X = +(x + i * 200).toFixed(1), Z = +(z + j * 200).toFixed(1), k = what + X + ',' + Z; if (!into.has(k)) into.set(k, { what, x: X, z: Z, y: [] }); into.get(k).y.push(year); }
+    if ((s === 'road' && (yard ? inWay(r, x, z, true) > 0 : driven(x, z))) || s === 'water' || (s === 'lane' && inWay(r, x, z) > 0.5 && RING.every(([a, b]) => HARD.has(sort(x + a * 0.34, z + b * 0.34)))) || (!HARD.has(s) && foot && RING.filter(([a, b]) => sort(x + a * foot, z + b * foot) === 'road').length > 3)) { const X = +(x + i * 200).toFixed(1), Z = +(z + j * 200).toFixed(1), k = what + X + ',' + Z; if (!into.has(k)) into.set(k, { what, x: X, z: Z, y: [] }); into.get(k).y.push(year); }
   } return n;
 };
 /** a wall or a fence that runs out into a roadway, farther than a gate is wide (but hoardings, gates, the walls of a flyover's ramps) */
@@ -40,7 +40,7 @@ const ESTATE = [-14, -62, 40, 46], athome = (x, z) => x > ESTATE[0] && x < ESTAT
 const astray = (i, j, r, into) => { const g = groundAt(r.ground), W = r.ground.road || r.ground.walk; for (const [kd, w, name, p] of r.ways) { if (kd & 24 || (kd & 3) === 3 || SUNK.test(name)) continue; let n = 0, at = null; const end = () => { if (n / 2 >= LEAST) into.push({ what: `${name || 'a way'}, ${n / 2} m`, x: +(at[0] + i * 200).toFixed(1), z: +(at[1] + j * 200).toFixed(1) }); n = 0; };
   for (let k = 0; k + 3 < p.length; k += 2) { const dx = p[k + 2] - p[k], dz = p[k + 3] - p[k + 1], l = Math.hypot(dx, dz); for (let s = 0.25; s < l; s += 0.5) {
     const x = p[k] + dx * s / l, z = p[k + 1] + dz * s / l, q = g(x, z); if (!q || ['road', 'lane', 'rails', 'own'].includes(q[0]) || (q[0] === 'yard' && athome(x + i * 200, z + j * 200))) { end(); continue; }
-    if ((kd & 4 ? [1] : [1, -1]).every(d => { const [a, b] = strip(W, r.ground.hole, x, z, -dz / l * d, dx / l * d, w); return b - a > 0.9; })) { end(); continue; }      // (along a narrow divider: there is room on either side of it)
+    if (q[0] !== 'yard' && (kd & 4 ? [1] : [1, -1]).every(d => { const [a, b] = strip(W, r.ground.hole, x, z, -dz / l * d, dx / l * d, w); return b - a > 0.9; })) { end(); continue; }      // (along a narrow divider: there is room on either side of it)
     if (!n) at = [x, z]; n++; } } end(); } };
 /** where whoever rides on the outermost place that a way has for him (traffic.js: room, off the kerbs by the same rule: foot.js) has his wheel on a walk or a divider, metres */
 const rides = (i, j, r, into) => { const g = groundAt(r.ground); for (const [kd, hw, name, p] of r.ways) { if (kd & 24 || (kd & 3) === 3 || SUNK.test(name)) continue; const n = p.length / 2, X = [], Z = []; for (let k = 0; k < n; k++) { const m = k ? Math.ceil(Math.hypot(p[2 * k] - p[2 * k - 2], p[2 * k + 1] - p[2 * k - 1]) / 10) : 1; for (let q = 1; q <= m; q++) { const f = k ? q / m : 0, a = Math.max(0, k - 1); X.push(p[2 * a] + (p[2 * k] - p[2 * a]) * f); Z.push(p[2 * a + 1] + (p[2 * k + 1] - p[2 * a + 1]) * f); } }
@@ -49,13 +49,14 @@ const rides = (i, j, r, into) => { const g = groundAt(r.ground); for (const [kd,
 
 if (part !== 'second') {                                                                            // ── the streets that are written down, year by year ──
   const W = new Map(), A = new Map(), Q = new Map(); let n = 0;
-  for (let y = C.drawn.years[0]; y <= C.drawn.years[1]; y++) { await C.when(y + '-06-09'); for (const [i, j] of WRITTEN) { const r = await C.square(i, j); if (!r) continue; n += wrong(i, j, r, y, W); await fenced(i, j, r, y, W); if ([2003, 2008, 2011, 2014, 2017].includes(y)) { const l = [], m = []; astray(i, j, r, l); rides(i, j, r, m); for (const o of m) { const k = o.what + o.x + o.z; if (!Q.has(k)) Q.set(k, { ...o, y: [] }); Q.get(k).y.push(y); } for (const o of l) { const k = o.what + o.x + o.z; if (!A.has(k)) A.set(k, { ...o, y: [] }); A.get(k).y.push(y); } } } }
-  ok(`the streets that are written down, ${C.drawn.years.join(' to ')}: whatever stands in them stands on a walk, a divider or a lawn, in every year`, !W.size, W.size ? `${W.size} do not: ${spots([...W.values()])}` : `${n} looked at`);
+  for (let y = C.drawn.years[0]; y <= C.drawn.years[1]; y++) { await C.when(y + '-06-09'); const S = setOut(); for (const [i, j] of WRITTEN) { const k = i + '_' + j, r = await C.square(i, j); if (!r) continue; n += wrong(i, j, r, y, W, S.get(k)); S.delete(k); await fenced(i, j, r, y, W); if ([2003, 2008, 2011, 2014, 2017].includes(y)) { const l = [], m = []; astray(i, j, r, l); rides(i, j, r, m); for (const o of m) { const k = o.what + o.x + o.z; if (!Q.has(k)) Q.set(k, { ...o, y: [] }); Q.get(k).y.push(y); } for (const o of l) { const k = o.what + o.x + o.z; if (!A.has(k)) A.set(k, { ...o, y: [] }); A.get(k).y.push(y); } } }
+    for (const [k, l] of S) { const [i, j] = k.split('_').map(Number), r = await C.square(i, j); if (r) n += wrong(i, j, r, y, W, l); } }      // (the station's and the park's squares)
+  ok(`the streets that are written down, the station and the park, ${C.drawn.years.join(' to ')}: whatever stands in them stands on a walk, a divider or a lawn, in every year`, !W.size, W.size ? `${W.size} do not: ${spots([...W.values()])}` : `${n} looked at`);
   ok('… and no way that is driven on runs over a walk or a divider', !A.size, A.size ? `${A.size} do: ${spots([...A.values()])}` : '');
   ok('… nor has whoever rides hard by the kerb a wheel on one', !Q.size, Q.size ? `${Q.size} places: ${spots([...Q.values()])}` : ''); console.log(Math.round((Date.now() - t0) / 1000) + ' s');
 }
 if (part !== 'first') {                                                                             // ── all the city, on one day ──
-  const plots = await C.when('2011-06-09'), own = plots.filter(q => q.street).map(q => q.street), yards = plots.filter(q => q.open).map(q => q.ring), W = new Map(), L_ = [], A = [], Q = [], F = new Map(); let n = 0, road = 0; for (const [i, j] of C.squares) { const r = await C.square(i, j); if (!r) continue; n += wrong(i, j, r, 2011, W); await fenced(i, j, r, 2011, F); astray(i, j, r, A); rides(i, j, r, Q); road += await borders(i, j, r, L_); }
+  const plots = await C.when('2011-06-09'), own = plots.filter(q => q.street).map(q => q.street), yards = plots.filter(q => q.open).map(q => q.ring), W = new Map(), L_ = [], A = [], Q = [], F = new Map(), S = setOut(); let n = 0, road = 0; for (const [i, j] of C.squares) { const r = await C.square(i, j); if (!r) continue; n += wrong(i, j, r, 2011, W, S.get(i + '_' + j)); await fenced(i, j, r, 2011, F); astray(i, j, r, A); rides(i, j, r, Q); road += await borders(i, j, r, L_); }
   for (const [k, o] of F) if (!yards.some(q => inRing(q, o.x, o.z))) W.set(k, o);                    // (the yards of the station and of the park are of asphalt, and fenced where they are fenced)
   const L = L_.filter(o => !own.some(q => inRing(q, o.x, o.z)));                                     // (what divides a street that a building brings himself, he lays: work.js)
   const sum = (w, from = 0) => L.filter(o => o.what === w && o.long >= from).reduce((a, o) => a + o.long, 0), long = (w, from) => L.filter(o => o.what === w && o.long >= from).sort((a, b) => b.long - a.long).map(o => ({ ...o, what: `${o.long.toFixed(0)} m` }));
