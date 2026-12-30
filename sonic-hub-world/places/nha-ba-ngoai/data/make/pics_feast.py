@@ -48,10 +48,10 @@ def feast():
         for dx, dy, w, h, al in ((2.6, 3.4, 8.6, '#83867e', .38), (0, 0, 7.2, '#cfd1ca', 1.), (-.9, -1.1, 4.4, '#fcfcf8', 1.)): c.set_source_rgba(*hx(h), al); c.set_line_width(w); c.new_path(); c.move_to(P[0][0] + dx, P[0][1] + dy); c.curve_to(*[v + (dx, dy)[j % 2] for q in P[1:] for j, v in enumerate(q)]); c.stroke()
     c.restore(); g = cell(2, 0, '#6a5a2c', 203)
     for i, (x, y, a) in enumerate(spots(g, 120)): k = i % 12; at(x, y, a, lambda: floret(g, g.uniform(23, 36)) if k in (1, 4, 6, 9, 11) else carrot(g, g.uniform(15, 21)) if k in (2, 7) else fungus(g, g.uniform(17, 27)) if k in (0, 5, 8) else green(g, g.uniform(40, 62), g.uniform(10, 16)))
-    c.restore(); g = cell(3, 0, '#b9b9b0', 204)
+    c.restore(); g = cell(3, 0, '#dcdcd4', 204)
     for x, y, a in spots(g, 3000, 4):
         c.save(); c.translate(x, y); c.rotate(a)
-        for dx, dy, L, W, h in ((1.4, 1.8, 6.4, 2.9, '#8f8f86'), (0, 0, 6.2, 2.7, '#dcdcd4'), (-.4, -.6, 5.0, 1.8, '#fefef9')): c.save(); c.translate(dx, dy); c.scale(L, W); c.new_path(); c.arc(0, 0, 1, 0, 6.3); c.restore(); c.set_source_rgb(*hx(h)); c.fill()
+        for dx, dy, L, W, h in ((1.4, 1.8, 6.4, 2.9, '#c2c2b8'), (0, 0, 6.2, 2.7, '#ebebe4'), (-.4, -.6, 5.0, 1.8, '#fefefa')): c.save(); c.translate(dx, dy); c.scale(L, W); c.new_path(); c.arc(0, 0, 1, 0, 6.3); c.restore(); c.set_source_rgb(*hx(h)); c.fill()
         c.restore()
     c.restore(); g = cell(0, 1, '#a88a48', 205); [at(x, y, a, lambda i=i: chop(g, g.uniform(30, 46), (('#fbf2dc', '#eddcb4', '#c9a868'), ('#f6e8c4', '#e4c98c', '#b98f48'), ('#f2dcb0', '#dcb878', '#a87c40'))[i % 3], '#b08a4c', ('#e2b23c', '#d8a22e', None)[i % 3])) for i, (x, y, a) in enumerate(spots(g, 74))]; c.restore()
     g = cell(1, 1, '#4a260e', 206)
