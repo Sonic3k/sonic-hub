@@ -177,7 +177,7 @@
   "397521987": {"l": -5.3, "r": 4.35, "lanes": [3.55, 2.85, 3.25], "why": "the walk was read with it"},
   "398755392": {"l": -9.2, "r": 3.75, "lanes": [2.95, 3.55, 3.4, 3.05], "why": "read 3.9 m aside, its lane to turn left left out"},
   "397521978": {"r": 4.75, "lanes": [3.43, 3.4, 3.3, 2.85], "why": "the walk was read with it"},
-  "1110256160": {"l": -6.5, "r": 4.75, "lanes": [3.4, 3.4, 4.45], "why": "its first lane lies under the freeway's edge; the walk was read with it"},
+  "1110256160": {"l": -7.15, "r": 4.45, "off": [[0.0, 1.05], [166.2, -0.25]], "prof": "fffs", "lanes": [3.75, 3.35, 3.55, 0.95], "why": "30/12/2026: its lines at z -882.45, -879.05 and -875.5 all along, its south kerb at -874.6 (NAIP 2022); its first lane lies under the freeway's edge, out to a narrow raised kerb at z -886.2 (his picture IMG_6737, from the window over it)"},
   "1110256161": {"l": -6.6, "r": 8.0, "lanes": [3.2, 3.0, 3.7, 4.7], "why": "its first lane lies under the freeway's edge"},
   "383061721": {"l": -6.2, "r": 5.15, "off": [[0, -0.6], [149, 0.2]], "lanes": [3.4, 3.35, 4.6], "why": "its lines read by eye along it, 30/12/2026 (it had no place of its own beside the map's line, so it was not used)"},
   "1028089132": {"l": -9.0, "r": 5.0, "lanes": [3.2, 3.4, 3.6, 3.8], "why": "its first lanes lie under the freeway's edge"},
