@@ -3,7 +3,7 @@
 // and what the ground is (tools/city-ground.mjs). It exists because a check of the numbers said that nothing stood in a roadway while benches, stools, railings, trunks and a hoarding did: they were in none of the lists it read.
 import { launch, open } from './lib.mjs';
 import { cityOf, housesIn, cells, SORT as S } from './city-ground.mjs';
-const SPAN = 84, N = 1400, K = 0.4, TOP = 1.3, FAR = 6, TS = 200, M = 2000, px = SPAN / N;
+const SPAN = 84, N = 1400, K = 0.4, TOP = 1.3, FAR = 11, TS = 200, M = 2000, px = SPAN / N;
 export const WHAT = ['', 'stands on a roadway', 'raised ground on a roadway', 'asphalt level on a walk', 'no ground at all'];
 /** all that moves or is laid out for a moment, by the names its meshes have */
 const MOVES = '^(traffic|folk|people|street folk|street walkers|walkers|leaf shade|my car|foot dots|foot mark|part tau)';
@@ -28,14 +28,15 @@ export async function fromAbove(day, stations, seen = null, say = null) {
   const b = await launch(), { page, logs } = await open(b, { width: 480, height: 300, mobile: false, place: 'ha-noi', query: `?at=${day}T08:00` }), found = []; let road = 0; await page.evaluate(lens, { SPAN, N, K, TOP, FAR, MOVES });
   /** one look: what of the picture is amiss, thing by thing, and how many points of roadway it shows */
   const look = async (x, z, label) => {
-    const { z: z64, lv, rise: r64 } = await page.evaluate(s => window.__above(s), [x, z]), D = Buffer.from(z64, 'base64'), HB = Buffer.from(r64, 'base64'), HG = new Int16Array(HB.buffer.slice(HB.byteOffset, HB.byteOffset + HB.length)), rise = (X, Z) => { const a = Math.round((X - x + 50) * 2), b = Math.round((Z - z + 50) * 2); return a < 0 || b < 0 || a > 199 || b > 199 ? 0 : HG[b * 200 + a] / 1000; };
+    const { z: z64, lv, rise: r64 } = await page.evaluate(s => window.__above(s), [x, z]), D = Buffer.from(z64, 'base64'), HB = Buffer.from(r64, 'base64'), HG = new Int16Array(HB.buffer.slice(HB.byteOffset, HB.byteOffset + HB.length)), rise = (X, Z) => { const a = (X - x + 50) * 2, b = (Z - z + 50) * 2, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, k = j * 200 + i; if (i < 0 || j < 0 || i > 198 || j > 198) return 0; const p = HG[k], q = HG[k + 1], r = HG[k + 200], s = HG[k + 201]; return (Math.max(p, q, r, s) - Math.min(p, q, r, s) > 300 ? HG[Math.round(b) * 200 + Math.round(a)] : (p * (1 - u) + q * u) * (1 - v) + (r * (1 - u) + s * u) * v) / 1000; },      // (over a wall there is nothing between its two grounds)
+      bank = (X, Z) => { const k = Math.round((Z - z + 50) * 2) * 200 + Math.round((X - x + 50) * 2); return !(k > 400 && k < 39600) || Math.hypot(HG[k + 2] - HG[k - 2], HG[k + 400] - HG[k - 400]) > 700; };      // (a bank, steeper than one in three: how high a thing lies over it cannot be told to a hand's breadth)
     const near = []; for (let i = Math.floor((x - 44) / TS); i <= Math.floor((x + 44) / TS); i++) for (let j = Math.floor((z - 44) / TS); j <= Math.floor((z + 44) / TS); j++) near.push([i, j, await get(i, j)]);
     const cell = (X, Z) => { for (const [i, j, q] of near) { const u = X - i * TS, v = Z - j * TS; if (u >= 0 && v >= 0 && u < TS && v < TS) return q ? q[Math.floor(v * 10) * M + Math.floor(u * 10)] : -1; } return -1; }, all = (X, Z, r, f) => f(cell(X, Z)) && f(cell(X + r, Z)) && f(cell(X - r, Z)) && f(cell(X, Z + r)) && f(cell(X, Z - r)), isRoad = v => v === S.road, isWalk = v => v === S.walk || v === S.belt || v === S.green;
     const F = new Uint8Array(N * N), pts = new Map(), Y = seen ? new Float32Array(N * N).fill(-9) : null, Q = seen ? new Int8Array(N * N).fill(-1) : null, L = []; let nr = 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const k = j * N + i, d = (D[2 * k] * 256 + D[2 * k + 1]) / 65535; if (d >= 0.9999) { const X = x + (i + 0.5) * px - SPAN / 2, Z = z - ((j + 0.5) * px - SPAN / 2); if (rise(X, Z) + 0.4 <= lv + TOP) { F[k] = 4; pts.set(k, [X, 0, Z]); } continue; }      // (ground higher than the lens lets in is cut away with the roofs)
       const yl = TOP - d * (TOP + FAR), X = x + (i + 0.5) * px - SPAN / 2 - K * yl, Z = z - ((j + 0.5) * px - SPAN / 2), up = rise(X, Z), y = yl + lv - up; if (Y) { Y[k] = y; Q[k] = cell(X, Z); } let s = 0; if (y > 1.6 || up + 0.4 > lv + TOP) continue;      // (ground that lies higher than the lens lets in: seen from another station)
-      if (y > 0.2) { if (all(X, Z, 0.13, isRoad)) s = 1; } else if (y > 0.06) { if (all(X, Z, 0.35, isRoad)) s = 2; } else if (y < 0.04 && y > -0.12) { nr++; if (all(X, Z, 0.35, isWalk)) s = 3; } if (s) { F[k] = s; pts.set(k, [X, y, Z]); }
+      if (y > 0.2) { if (all(X, Z, 0.13, isRoad)) s = 1; } else if (y > 0.06) { if (all(X, Z, 0.35, isRoad)) s = 2; } else if (y < 0.04 && y > -0.12) { nr++; if (all(X, Z, 0.35, isWalk)) s = 3; } if (s > 1 && bank(X, Z)) s = 0; if (s) { F[k] = s; pts.set(k, [X, y, Z]); }
     }
     if (seen) seen(label, Y, Q, F);
     const had = new Uint8Array(N * N); for (const k0 of pts.keys()) {                              // (points that hang together are one thing)

@@ -515,7 +515,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
      
       if (turn > 0 && s < ${RIDE}) { vec4 x = uAxle[int(B.w)]; vec2 h = vec2(turn == 1 ? x.x : x.y, x.z), q = p.xy - h; float r = -B.x / x.z, c = cos(r), d = sin(r); p.xy = h + vec2(q.x * c - q.y * d, q.x * d + q.y * c); n.xy = vec2(n.x * c - n.y * d, n.x * d + n.y * c); }
       { float c = cos(B.y), d = sin(B.y); p.yz = vec2(p.y * c - p.z * d, p.y * d + p.z * c); n.yz = vec2(n.y * c - n.z * d, n.y * d + n.z * c); }                    // (he leans)
-      p *= B.z; vec3 w = vec3(A.x + p.x * A.z - p.z * A.w, ${GROUND.toFixed(1)} + rise(A.xy) + p.y + (s >= ${RIDE} ? B.x : -dp), A.y + p.x * A.w + p.z * A.z); vN = vec3(n.x * A.z - n.z * A.w, n.y, n.x * A.w + n.z * A.z);
+      p *= B.z; float hill = rise(A.xy + A.zw * 1.2), dale = rise(A.xy - A.zw * 1.2); vec3 w = vec3(A.x + p.x * A.z - p.z * A.w, ${GROUND.toFixed(1)} + mix(dale, hill, 0.5 + p.x / 2.4) + p.y + (s >= ${RIDE} ? B.x : -dp), A.y + p.x * A.w + p.z * A.z); vN = vec3(n.x * A.z - n.z * A.w, n.y, n.x * A.w + n.z * A.z);      // (on a slope it stands as the slope does)
       vec3 c = t.rgb; if (slot > 0) { vec4 D = texelFetch(tWho, ivec2(s, slot < 5 ? 3 : 4), 0); vec3 e = of(D[(slot - 1) & 3]); c *= e; } vC = c * c; vO = b.w / 255.0; vO *= vO; vL = texelFetch(tWho, ivec2(s, 2), 0); vW = w;
       vec4 mvPosition = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>

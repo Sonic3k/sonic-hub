@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { glow, unpackNet, holds } from '../glow.js';
 import { standing, seer } from './building.js';
+import { land } from './relief.js';
 
 /** small things (a stool, a spoke, a packet) are drawn no farther off than this; wide shapes are cut into squares this wide (from so many corners on), so that what lies behind him is not drawn */
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, SPARE = COARSE ? 0.6 : 1, FINE = 50 * SPARE, CELL = 60, SMALL = 24, CUT = 30000;      // (SPARE: on a telephone all of it nearer)
@@ -45,13 +46,13 @@ export function asPlot(B, city, base) {
     build({ scene, ctx }) {
       let C = null, hour = ctx.hour, year = null, turn = 0, on = null, coming = null, failed = false, last = 0; const seen = new THREE.Vector3();
       let early = null;                                                          // (the state whose ground was given away before anything of it stood: see come)
-      const dots = (B.dots || []).map(d => ({ id: d.id, pos: d.pos, r: d.r || 0.6, off: true, card: d.card })); ctx.hot.push(...dots);
+      const dots = (B.dots || []).map(d => ({ id: d.id, pos: [...d.pos], y: d.pos[1], r: d.r || 0.6, off: true, card: d.card })); ctx.hot.push(...dots);
       /* on: { S, o, sets, fine } what stands (fine: the pieces that are not drawn from everywhere); coming: the state on its way. What stood there goes only when the next one stands */
       async function come(S) {
         const me = ++turn; coming = S; C = C || await city(); if (me !== turn) return;
         /* where the city's squares there are not made yet (the page opens here, or he is set down here), they wait for this plot's net, a small file, and are made once, by it: no street of the city's own that is taken down again a moment later */
         const net_ = S.net ? unpackNet(base + 'b/' + S.net + '.net') : Promise.resolve(null), ground = { own: S.own, dark: S.dark, shut: S.shut, cut: S.cut || B.cut }; if (!on && (early || C.unmade(S.ring))) { C.hold(B.id, box); net_.then(net => { if (me === turn) { C.walk.lay(B.id, net); early = S; C.give(B.id, S.ring, { ...ground, tall: net && net.tall }); } C.hold(B.id, null); }, () => C.hold(B.id, null)); }
-        const o = new THREE.Group(), fine = [], pics = worn(base, S.glow.length), sets = S.glow.map(n => glow(base + 'b/', n, { hour, pictures: base, cells: q => (q.zone === 'd' ? SMALL : CELL), least: CUT, trim: S.trim, pics, flat: COARSE, aniso: COARSE ? 2 : 8 })), it = { S, o, sets, fine }; for (const s of sets) o.add(s.group); o.position.y = S.lift || 0;
+        const o = new THREE.Group(), fine = [], pics = worn(base, S.glow.length), sets = S.glow.map(n => glow(base + 'b/', n, { hour, pictures: base, cells: q => (q.zone === 'd' ? SMALL : CELL), least: CUT, trim: S.trim, pics, lift: (x, z) => land.rise(x, z), flat: COARSE, aniso: COARSE ? 2 : 8 })), it = { S, o, sets, fine }; for (const s of sets) o.add(s.group); o.position.y = S.lift || 0;
         const [net] = await Promise.all([net_, ...sets.map(s => s.built.then(() => s.settled()))]).catch(e => { gone(it); if (me === turn) back(); throw e; });
         for (const s of sets) s.group.traverse(q => { if (!q.isMesh) return; const f = farOf(q); if (f < Infinity) { q.userData.far = f; fine.push(q); } }); if (me !== turn) return gone(it); o.name = 'building ' + B.id;
         if (early !== S) { C.walk.lay(B.id, net); await C.give(B.id, S.ring, { ...ground, tall: net && net.tall }); } early = null; if (me !== turn) { gone(it); if (!on && !coming) { C.walk.lay(B.id, null); C.give(B.id, null); } return; }      // (the net first: the squares are made anew by it)
@@ -60,7 +61,7 @@ export function asPlot(B, city, base) {
       function gone({ o, sets }) { o.removeFromParent(); for (const s of sets) s.dispose(); worn(base, -sets.length); }
       function back() { if (early) { early = null; C.walk.lay(B.id, null); C.give(B.id, null); } }
       async function go() { turn++; coming = null; const was = on; on = null; standing.delete(B.id); if (!was) { if (C) { C.hold(B.id, null); back(); } return; } await C.give(B.id, null); if (!on) C.walk.lay(B.id, null); gone(was); }
-      seer(p => { for (const s of on ? on.sets : []) if (s.eyes && s.boxes && Object.values(s.boxes).some(b => holds(b, p))) return { by: s.eyes, box: s.boxes }; return null; });
+      seer(p => { const up = land.rise(p.x, p.z), q = up ? { x: p.x, y: p.y - up, z: p.z } : p; for (const s of on ? on.sets : []) if (s.eyes && s.boxes && Object.values(s.boxes).some(b => holds(b, q))) return { by: s.eyes, box: s.boxes, up }; return null; });
       const start = S => come(S).catch(e => { failed = true; coming = null; console.warn('plot', B.id + ':', e && e.message || e); });
       function near(at_once) { if (!on.fine.length) return; const t = performance.now(); if (!at_once && t - last < 160) return; last = t; for (const m of on.fine) { const { min: a, max: b } = m.geometry.boundingBox; m.visible = Math.hypot(Math.max(a.x - seen.x, 0, seen.x - b.x), Math.max(a.z - seen.z, 0, seen.z - b.z)) < m.userData.far; } }
       return {
@@ -72,7 +73,7 @@ export function asPlot(B, city, base) {
         setYear(y, date) { year = B.asIn ? B.asIn(y, date) : y; for (const d of dots) d.off = !d.card(year); },
         ...(dots.length ? { card: id => { const d = dots.find(q => q.id === id); return d && year != null ? d.card(year) : null; } } : {}),
         animate(dt, clock, cam) {
-          if (!cam || failed) return; seen.copy(cam.position); const d = far(seen), S = year == null ? null : stateOf(year), near_ = d < reach || (d < reach + 120 && (on || coming));
+          if (!cam || failed) return; seen.copy(cam.position); seen.y -= land.rise(seen.x, seen.z); for (const d of dots) d.pos[1] = d.y + land.rise(d.pos[0], d.pos[2]); const d = far(seen), S = year == null ? null : stateOf(year), near_ = d < reach || (d < reach + 120 && (on || coming));
           if (!near_ || !S) { if (on || coming) go(); } else if (key(coming || (on && on.S)) !== key(S)) start(S);
           if (on && (on.o.visible = !B.sees || B.sees(seen))) { near(); for (const s of on.sets) s.tick(dt); }
         },
