@@ -14,7 +14,7 @@ def alongeast(k, z, y=0., out=0.): return k.at(xe(z) - out, y, z, ry=-90 + SLANT
 def the_dining(k, p, D, wall):
     """k stands in the room's own axes already"""
     shell(k, p, D, wall); window(k); backdoor(k); outside(k, p, D)
-    with k.at(XW + .042, .010, 10.270, ry=97 if p == 'c2004' else 90), k.at(-.935, 0, 0): barredleaf(k, p)          # (on 19/10/2004 its free edge stood a hand's breadth off the wall)
+    with k.at(XW + .042 if p == 'c2004' else DOOR[0] + .066, .010, 10.270, ry=97 if p == 'c2004' else 90), k.at(-.935, 0, 0): barredleaf(k, p)          # (on 19/10/2004 its free edge stood a hand's breadth off the wall)
     (laid2013 if new(p) else seen2004)(k, p)
 def shell(k, p, D, wall):
     floor(k, (XW, ZN, XE1, ZS), 'cream40' if p >= 'f' else 'figb', lm=64); ceil(k, (XW, ZN, XE1, ZS), 'pt#efece2', CEIL); face(k, 'S', ZN, XW, XE1, wall, [DOOR], y1=CEIL); face(k, 'N', ZS, XW, XE1, wall, [BACK, WIN], y1=CEIL); face(k, 'E', XW, ZN, ZS, wall, y1=CEIL)
@@ -89,7 +89,7 @@ def barredleaf(k, p):
     w, h = .935, 2.045; m = 'doorw'; t = .038; q = lambda *v, **o: k.box(*v, m, **{**dict(r=.004), **o}); s0, s1 = .125, .110; g0, g1 = 1.03, h - .075
     q(0, 0, 0, s0, h, t, grain='y'); q(w - s1, 0, 0, w, h, t, grain='y'); q(s0, 0, 0, w - s1, .20, t, grain='x'); q(s0, .90, 0, w - s1, g0, t, grain='x'); q(s0, g1, 0, w - s1, h, t, grain='x')
     with k.at(0, 0, 0): field(k, rect(s0, .20, w - s1, .90), [(0, t), (.006, t - .012), (.036, t - .012), (.062, t - .003), (.068, t - .003)], m, lm=0)
-    k.quad((s0, g0, .010), (w - s1, g0, .010), (w - s1, g1, .010), (s0, g1, .010), 'mt#2c302c', lm=0); c = 'mt#e9e3cf'
+    k.quad((s0, g0, .010), (w - s1, g0, .010), (w - s1, g1, .010), (s0, g1, .010), 'mt#2c302c', lm=0); k.quad((w - s1, .19, .004), (s0, .19, .004), (s0, g1 + .01, .004), (w - s1, g1 + .01, .004), m, lm=0); c = 'mt#e9e3cf'
     for x in np.arange(s0 + .045, w - s1 - .02, .155): k.box(x - .020, g0, .016, x + .020, g1, .022, c, lm=0)
     for y in (1.19, 1.332, 1.474, 1.616, 1.758, 1.900): k.box(s0, y - .004, .023, w - s1, y + .004, .031, c, lm=0)
     k.box(.030, .93, t, .064, 1.16, t + .004, 'mt#a08a4a', r=.002, lm=0); k.box(-.004, .96, .006, .0, 1.12, .032, 'mt#b89a4a', lm=0); k.cyl((.047, 1.09, t), (.047, 1.09, t + .044), .008, 'steelm', n=8, caps=False); k.tube([(.047, 1.09, t + .044), (.080, 1.092, t + .049), (.155, 1.086, t + .047)], [.009, .009, .007], 'steelm', n=8); k.solid((0, 0, 0), (w, h, t + .02))
@@ -148,7 +148,8 @@ def pan(k, a=0):
 def oven(k):
     """the microwave with its door to the room, a newspaper over it, what one puts by in bags on that"""
     k.box(-.225, .012, 0, .225, .232, .310, 'me#a4a6a8', r=.008); k.box(-.222, .030, .306, .222, .222, .322, 'pl#8d9092', r=.006); k.box(-.205, .048, .322, .095, .206, .324, 'gl#15171a', lm=0); k.box(.115, .040, .322, .212, .214, .324, 'gl#2a2c30', lm=0); [k.cyl((.164, y, .324), (.164, y, .336), .018, 'pl#8f9498', n=12) for y in (.150, .090)]
-    g = rng(4); u, v = np.meshgrid(np.linspace(-1, 1, 11), np.linspace(-1, 1, 9)); P = np.stack([u * .262, .236 + .003 * np.sin(u * 7 + v * 4) - .085 * np.clip(np.abs(u) - .86, 0, 1) / .14 * .5 - .10 * np.clip(v - .80, 0, 1) / .20 * (1 + .3 * np.sin(u * 5)), .150 + v * .205], 2); k.net(P[::-1], 'pa#cfcabc', lm=0, two=True)
+    a, b = np.meshgrid(np.linspace(-.272, .272, 45), np.linspace(-.004, .392, 35)); dx, dz = np.clip(np.abs(a) - .230, 0, 1), np.clip(b - .327, 0, 1); d = np.hypot(dx, dz); wave = .0022 * np.sin(a * 31 + b * 17) + .0014 * np.sin(b * 53 - a * 11)      # (one sheet: flat on top, creased over its edges, what hangs down stands off a little)
+    k.net(np.stack([np.sign(a) * (np.minimum(np.abs(a), .230) + .006 * np.tanh(dx / .008) + dx * .16 + dx * dz * 9), .2355 + np.abs(wave) * (d == 0) - d * .97, np.minimum(b, .327) + .006 * np.tanh(dz / .008) + dz * .14 + dx * dz * 9 + wave * np.clip(dz * 40, 0, 2)], 2)[::-1], 'pa#cfcabc', lm=0, two=True)
 def fridge(k):
     """a refrigerator of dark silver with two doors, a pale strip down the side they open; an enamelled badge, the sheet it came with; on its head a black tray and a steel colander with a yellow cloth"""
     m = 'me#787d80'; w = .585; b = lambda *q, **o: k.box(*q, **o); k.box(0, .04, .02, w, 1.555, .50, 'pl#43494a', r=.008); k.box(.02, 0, .05, w - .02, .05, .46, 'black', lm=0)
@@ -186,7 +187,7 @@ def oncounter(k, p):
         k.box(-.115, CT, .055, .105, CT + .250, .205, 'pl#e9eaea', r=.010)
         with k.at(-.01, CT + .252, .145): k.lathe([(.001, 0), (.055, 0), (.059, .008), (.059, .128), (.050, .140)], 'glassjar', 22); k.lathe([(.001, .004), (.054, .004), (.054, .050), (.001, .052)], 'mt#f0ede2', 18); k.lathe([(.0594, .038), (.0598, .040), (.0598, .108), (.0594, .110)], 'pa#dcc046', 22, a0=200, a1=340); k.lathe([(.053, .138), (.054, .140), (.054, .163), (.001, .165)], 'pl#3f86c4', 20)
         with k.at(-.17, CT, .400): k.lathe([(.001, 0), (.062, 0), (.070, .012), (.070, .120), (.060, .132)], 'gl#d9681a', 22); k.lathe([(.066, .128), (.068, .158), (.030, .170), (.001, .171)], 'pl#26201d', 20); k.tube([(-.066, .105, 0), (-.103, .108, 0), (-.108, .045, 0), (-.070, .035, 0)], .008, 'pl#26201d', n=6)
-        with k.at(.0, CT, .475): k.lathe([(.001, 0), (.082, 0), (.092, .085), (.096, .088), (.088, .084)], 'gl#e4dfcf', 24); k.lathe([(.001, .086), (.070, .086), (.112, .148), (.138, .186), (.146, .190), (.132, .186), (.104, .146), (.066, .094), (.001, .092)], 'weave#efe2b4', 28); mound(k, .124, .062, 'mt#dccfae', 8, .182, (31, 10), .065, 1.5)
+        with k.at(.0, CT, .475): k.lathe([(.001, 0), (.082, 0), (.092, .085), (.096, .088), (.088, .084), (.078, .008), (.001, .006)], 'gl#e4dfcf', 24); k.lathe([(.001, .086), (.070, .086), (.112, .148), (.138, .186), (.146, .190), (.132, .186), (.104, .146), (.066, .094), (.001, .092)], 'weave#efe2b4', 28); mound(k, .124, .062, 'mt#dccfae', 8, .182, (31, 10), .065, 1.5)
 def chair(k, back=.955):
     """a dining chair of dark red wood, high in the back: a smooth board across it with round corners, broad slats from that to the seat with narrow gaps, the posts bent backward; a flat seat. Its back to -z"""
     m = 'chairw'; q = lambda *v, **o: k.box(*v, m, **{**dict(r=.005), **o}); w = .230; zb = lambda y: -.200 - .085 * max(0, (y - .44) / .52) ** 1.35; foot = back - .235

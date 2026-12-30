@@ -152,7 +152,7 @@ def roofs(k, p):
     for s, f in ((-1, 'W'), (1, 'E')): face(k, f, s * (W + .14), n0, z1 + .02, 'cast#cdbf9c', y0=TP - .6, y1=TH + .42, lm=8)
     face(k, 'N', n0, -W - .14, W + .14, 'cast#cdbf9c', [D.WN], y0=UH + .2, y1=TH + .42, lm=10); floor(k, (-W - .14, D.YARD[3], W + .14, n0), 'yardcement', UH + .22, lm=10)
     # shells
-    r_ = D.ROOFLIGHT; top = TH + .125; E = 1.80; X = 2.10; g = D.DEND + .22; sh = lambda *q: k.box(*q, 'shell', lm=0); zs = z1 + .02
+    r_ = D.ROOFLIGHT; top = TH + .125; E = 1.80; X = 2.14; g = D.DEND + .22; sh = lambda *q: k.box(*q, 'shell', lm=0); zs = z1 + .02
     [sh(*q) for q in ((-E, top, n0, r_[0], top + .03, zs), (r_[2], top, n0, E, top + .03, zs), (r_[0], top, n0, r_[2], top + .03, r_[1]), (r_[0], top, r_[3], r_[2], top + .03, zs), (-E, UH + .12, -.16, E, UH + .15, n0 + .02))]
     # (round the ground floor and the first: before and behind the line where the dining room widens; round the top of the house)
     for a, b, y0, y1, c, d in ((-9.0, -.16, -.4, D.SKY + .1, -E, E), (-.16, HALL_(D), -.4, UH + .12, -E, E), (HALL_(D), g, -.4, UH + .12, -E, X), (n0 + .02, z1 - .03, TP - .62, TH + .12, -W - .12, W + .12)):
@@ -163,8 +163,8 @@ def neighbours(k, p, D):
     W, UP, UH, T, KZ, u, TH = D.W, D.UP, D.UH, D.T, D.GRAN[3], D.TP, D.TH; g0, g1 = KZ + T, KZ + 1.25; R = 9.
     # behind the well: a low tiled roof on the one side, a flat one with the tank on the other; the long house beyond
     S = lambda a, b, c, d, m, lm=10: k.quad(a, b, c, d, m, None, lm)
-    S((-.54, 3.12, g1 - .02), (-R, 3.12, g1 - .02), (-R, 4.20, g1 + 2.2), (-.54, 4.20, g1 + 2.2), 'ngoi'); f0 = u - .03
-    k.box(-.54, 3.0, g1, -.40, f0 + .28, g1 + 2.2, 'stained', lm=8); floor(k, (-.40, g1, R, g1 + 4.35), 'yardcement', f0, lm=10); k.box(-.54, f0 - .12, g1 - .04, R, f0 + .20, g1 + .10, 'stained', lm=10); face(k, 'N', g1 + 2.2, -R, -.54, 'cast#d9c9a4', y0=3.4, y1=4.9, lm=6)
+    S((-.54, D.LOW, g1 - .02), (-R, D.LOW, g1 - .02), (-R, D.LOW + 1.08, g1 + 2.2), (-.54, D.LOW + 1.08, g1 + 2.2), 'ngoi'); f0 = u - .03
+    k.box(-.54, D.LOW - .12, g1, -.40, f0 + .28, g1 + 2.2, 'stained', lm=8); floor(k, (-.40, g1, R, g1 + 4.35), 'yardcement', f0, lm=10); k.box(-.54, f0 - .12, g1 - .04, R, f0 + .20, g1 + .10, 'stained', lm=10); face(k, 'N', g1 + 2.2, -R, -.54, 'cast#d9c9a4', y0=D.LOW + .28, y1=D.LOW + 1.78, lm=6)
     with k.at(.62, f0, g1 + 1.30): tank(k)
     longhouse(k, g1 + 4.35, 2., u + 7.6, u)
     # to the sides: sheet iron to the west, tiles to the east, walls that close the view, lower on the east where the morning comes over

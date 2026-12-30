@@ -17,7 +17,7 @@ def stalks(k, r=.073, seed=2, shell=True):
         with k.at(-.028 + .010 * i, .022 + .002 * i, -.040 + .004 * (i % 2), ry=30, rx=24): k.extrude([(-.019, 0), (.019, 0), (.012, .013), (0, .0165), (-.012, .013)], 0, .0035, 'mt#' + ('b4d27c', 'a3c866')[i % 2], lm=0, bottom=True)
 def platter(k, r=.102):
     """the big dish with a painted border, blue-black and brick red; green slices and onion stalks on it"""
-    k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .017), (r, .022), (r * .985, .024)], 'gl#8a4438', 26); k.lathe([(.001, .006), (r * .60, .0075), (r * .74, .0125)][::-1][::-1], 'gl#e6ddd0', 26); k.lathe([(r * .74, .0125), (r * .90, .0185)], 'gl#2c3450', 26); k.lathe([(r * .90, .0185), (r * .985, .0242)], 'gl#a8503e', 26)
+    k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .017), (r, .022), (r * .985, .024)], 'gl#8a4438', 26); k.lathe([(r * .74, .0125), (r * .60, .0075), (.001, .006)], 'gl#e6ddd0', 26); k.lathe([(r * .90, .0185), (r * .74, .0125)], 'gl#2c3450', 26); k.lathe([(r * .985, .0242), (r * .90, .0185)], 'gl#a8503e', 26)
     for i in range(9): a = i * .698; TO.ell(k, (math.cos(a) * r * .82, .0165, math.sin(a) * r * .82), (.009, .0016, .009), 'gl#' + ('d8743c', 'e6dccb', 'c8483a')[i % 3], 8, 4)
     with k.at(-.008, .003, .010, s=.82): stalks(k, .1, 5, False)
     g = rng(133)
