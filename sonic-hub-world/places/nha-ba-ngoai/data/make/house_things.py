@@ -174,8 +174,8 @@ def clothsofa(k, seats, arm=(1, 1), W_=.60, D=.88, top=.838):
     prof = cr([(-.44, .22), (-.455, .50), (-.445, .72), (-.400, .835), (-.325, .865), (-.250, .835), (-.205, .74), (-.180, .60), (-.165, .45), (-.160, .36)], 3); prof = lowered(prof, top); v = np.r_[0, np.cumsum(np.linalg.norm(np.diff(prof, axis=0), axis=1))]
     for i in range(seats):
         x0 = -w / 2 + i * W_; U = np.linspace(0, 1, 9); e = 1 - .45 * np.abs(2 * U - 1) ** 7; rows = []; uv = []
-        for u, q in zip(U, e): rows.append([(x0 + W_ * u, y * (1 - .018 * (1 - q)), z - .020 * (1 - q) * (1 if z > -.32 else -1)) for z, y in prof]); fr = np.clip((v - v[12]) / (v[-1] - v[12]), 0, 1); uv.append([(u, 1 - f_ if j >= 12 else .985) for j, f_ in enumerate(fr)])
-        k.net(np.array(rows)[:, 12:], 'sofaback', lm=30, uv=np.array(uv)[:, 12:]); k.net(np.array(rows)[:, :13], c, lm=30)
+        for u, q in zip(U, e): rows.append([(x0 + W_ * u, y * (1 - .018 * (1 - q)), z - .020 * (1 - q) * (1 if z > -.32 else -1)) for z, y in prof]); uv.append([(u, 1 - f_) for f_ in np.clip((v - v[9]) / (v[-1] - v[9]), 0, 1)])
+        k.net(np.array(rows)[:, 9:], 'sofaback', lm=30, uv=np.array(uv)[:, 9:]); k.net(np.array(rows)[:, :10], c, lm=30)      # (the seams run on over the crest: the picture's first 13 %)
         P = cr([(-.17, .375), (-.10, .420), (.10, .432), (.28, .424), (.375, .390), (.405, .330), (.395, .26), (.36, .235)], 3); rows = [[(x0 + W_ * u, y * (1 - .03 * (1 - q)) , z * (1 - .02 * (1 - q))) for z, y in P] for u, q in zip(U, e)]; k.net(np.array(rows), c, lm=30)
     for s, on in zip((-1, 1), arm):
         x = s * w / 2
@@ -183,12 +183,17 @@ def clothsofa(k, seats, arm=(1, 1), W_=.60, D=.88, top=.838):
             with k.at(x + s * .115, 0, 0):
                 A = cr([(-.115, .05), (-.115, .30), (-.125, .40), (-.108, .465), (-.050, .500), (.050, .500), (.108, .465), (.125, .40), (.115, .30), (.115, .05)], 4); Z = [(-.40, 1.), (.28, 1.), (.355, .985), (.400, .94), (.425, .86)]; G = np.array([[(p[0] * q, p[1] * (1 - (1 - q) * .35), z) for p in A] for z, q in Z]); k.net(G if s > 0 else G, c, lm=26, two=True); e_ = G[-1]; ce = e_.mean(0) * [1, 1, 1]; k.add(np.r_[[ce], e_], [[0, 0, 1]] * (len(e_) + 1), np.r_[[ce], e_][:, :2], [[0, i + 1, i + 2] for i in range(len(e_) - 1)] + [[0, len(e_), 1]], c, lm=0)
                 q_ = np.linspace(0, 2 * np.pi, 25); O_ = lambda f, z: [(ce[0] + math.sin(a) * .066 * f, ce[1] + .035 + math.cos(a) * .118 * f, z) for a in q_]; k.net(np.array([O_(1.10, .4265), O_(1.0, .4315), O_(.90, .4275)]), c, lm=0, two=True); k.net(np.array([O_(.90, .4275), O_(.45, .4330), O_(.02, .4345)]), 'navy', lm=0, two=True)
-        else: Q_ = np.r_[P * [.98, .97], [(-.17, .235)]]; k.add([(x, y, z) for z, y in Q_], [[s, 0, 0]] * len(Q_), [(z, y) for z, y in Q_], [[0, i, i + 1] for i in range(1, len(Q_) - 1)], c, lm=0)
+        else: Q_ = np.r_[P * [.991, .9865], [(-.17, .235)]]; k.add([(x, y, z) for z, y in Q_], [[s, 0, 0]] * len(Q_), [(z, y) for z, y in Q_], [[0, i, i + 1] for i in range(1, len(Q_) - 1)], c, lm=0)
         E_ = [(z - .009 * (1 if z > -.32 else -1), y * (1 - .018 * .45)) for z, y in prof]; k.add([(x, y, z) for z, y in E_], [[s, 0, 0]] * len(E_), E_, [[0, i, i + 1] for i in range(1, len(E_) - 1)], c, lm=0)
     k.solid((-w / 2 - (.23 if arm[0] else 0), 0, -D / 2), (w / 2 + (.23 if arm[1] else 0), .8, D / 2))
+def cornerseat(k, c, D, ez):
+    """the cushion of the corner: as high as its neighbours where it meets them, sinking toward the two backs, its open sides going down in the joints"""
+    S = lambda t: np.interp(t, [-.200, -.170, -.135, -.100, -.040, .040], [.350, .375, .402, .420, .4275, .432]); X = np.r_[-.200, -.170, -.135, -.100, -.040, np.linspace(.06, D / 2 - .065, 4), D / 2 - .030, D / 2 - .012, D / 2 - .003]; Z = np.r_[[z for z in (-.200, -.170, -.135, -.100, -.070, .06, .18, .30) if z < ez - .055], ez - .050, ez - .026, ez - .010, ez - .002]
+    low = lambda d: float(np.interp(d, [.002, .010, .026, .050], [.011, .0060, .0022, 0])); G = np.array([[(x, min(S(x), S(z)) - max(low(D / 2 - x), low(ez - z)), z) for z in Z] for x in X])
+    k.net(G, c, lm=30); [k.net(np.array([E, E * [1, 0, 1] + [0, .235, 0]]), c, lm=0) for E in (G[-1], G[::-1, -1])]; k.box(D / 2 - .010, .05, ez - .010, D / 2 + .010, .405, ez + .010, c, lm=0)      # (where three cushions meet)
 def sofacorner(k, D=.88, ez=.44, top=.838):
     """the corner piece between two stretches: its back runs round behind; ez: how far its second side reaches"""
-    c = 'navy'; k.box(-D / 2 + .02, .05, -D / 2 + .02, D / 2, .24, ez, c, r=.03); k.box(-D / 2 + .24, .24, -D / 2 + .24, D / 2, .428, ez, c, r=.05, lm=30)
+    c = 'navy'; k.box(-D / 2 + .02, .05, -D / 2 + .02, D / 2, .24, ez, c, r=.03); cornerseat(k, c, D, ez)
     prof = cr([(-.44, .22), (-.455, .50), (-.445, .72), (-.400, .835), (-.325, .865), (-.250, .835), (-.205, .74), (-.180, .60), (-.165, .36)], 3); prof = lowered(prof, top); R_ = []; e = lambda q: [(z - .020 * (1 - q) * (1 if z > -.32 else -1), y * (1 - .018 * (1 - q))) for z, y in prof]
     R_ = [[(x, y, z) for z, y in e(q)] for x, q in ((D / 2 + .004, .55), (D / 2 - .03, .82), (D / 2 - .075, .94), (D / 2 - .15, .995))]      # its ends are drawn in as those of the stretches are
     short = ez < .16      # (where the second stretch begins at once, the round itself is drawn in at its end)
@@ -220,15 +225,22 @@ def pearltable(k, w=1.22, d=.66, h=.46):
     k.solid((-w / 2, 0, -d / 2), (w / 2, h, d / 2))
 def cupdown(k, x, y, z):
     with k.at(x, y, z): k.lathe([(.031, 0), (.030, .022), (.020, .046), (.018, .050), (.001, .050)], 'gl#f0f1ec', 12)
+def padded(k, poly, rows, c, mid=.004):
+    """a pad with its edge rolled smoothly: rows = [(inset, height), …] from the rim inwards, its middle swelling by mid; poly anticlockwise as seen from +z"""
+    import things; R_ = [np.c_[things.inset(poly, d) if d else np.asarray(poly, float), np.full(len(poly), z)] for d, z in rows]; o = R_[-1].mean(0); R_ += [o + (R_[-1] - o) * [q, q, 1] + [0, 0, mid * (1 - q * q)] for q in (.6, .0005)]; k.net(np.array([np.r_[r, r[:1]] for r in R_]), c, lm=0)
+ROLL = lambda h: [(0, 0), (0, h * .35), (.0015, h * .58), (.0055, h * .78), (.0125, h * .91), (.0230, h * .98), (.0380, h)]                    # the section of such an edge
+def dee(w, d, r=.022, rise=.055):
+    """the outline of a seat: straight in front, its two front corners round, bowed behind"""
+    A = np.radians(np.linspace(180, 270, 5)); return [(-w / 2 + r + r * math.cos(a), -d / 2 + r + r * math.sin(a)) for a in A] + [(w / 2 - r - r * math.cos(a), -d / 2 + r + r * math.sin(a)) for a in A[::-1]] + [(w / 2 * math.cos(t), d / 2 - rise + rise * math.sin(t)) for t in np.linspace(0, math.pi, 13)]
 def foldchair(k, c='5a1a22', H=.79):
     """the folding chair: a bow of steel tube that is back and front legs in one, a second pair crossing it; the padded back no higher than a hand, hollowed in a wave below, a dark plate riveted behind it (seen from behind at the feast of 2002)"""
     q = 'chrome'
     for s in (-1, 1):
         k.tube([tuple(p) for p in cr([(s * .172, H - .055, -.236), (s * .186, .62, -.190), (s * .200, .50, -.130), (s * .212, .40, -.040), (s * .218, .20, .120), (s * .222, .015, .235)], 3)], .0110, q, n=8); k.tube([tuple(p) for p in cr([(s * .188, .425, .195), (s * .190, .36, .120), (s * .196, .18, -.080), (s * .202, .015, -.245)], 3)], .0100, q, n=8); [k.cyl((s * x, 0, z), (s * x, .028, z), .015, 'black', n=8) for x, z in ((.222, .238), (.202, -.248))]; k.cyl((s * .198, .40, -.040), (s * .218, .40, -.040), .010, 'black', n=8)
     k.tube([tuple(p) for p in cr([(-.172, H - .055, -.236), (-.150, H - .022, -.243), (-.112, H - .011, -.246), (.112, H - .011, -.246), (.150, H - .022, -.243), (.172, H - .055, -.236)], 4)], .0110, q, n=8)
-    with k.at(0, .438, .010, rx=-90): field(k, arch(-.1925, -.2, .1925, .2, .055, 8, .0), [(0, 0), (.004, .020), (.014, .032), (.030, .036)], 'gl#' + c); k.box(-.185, -.195, -.016, .185, .195, .002, 'gl#' + c, r=.008)
+    with k.at(0, .438, .010, rx=-90): padded(k, dee(.385, .400), ROLL(.036), 'gl#' + c); k.box(-.185, -.195, -.016, .185, .140, .002, 'gl#' + c, r=.008)
     B = [(x, -.048 - .011 * math.cos(math.pi * x / .105)) for x in np.linspace(-.150, .150, 13)] + [(.158, -.034)] + [(.111 + .048 * math.cos(t), .007 + .048 * math.sin(t)) for t in np.linspace(0, math.pi / 2, 5)]; B += [(-x, y) for x, y in B[:12:-1]]
-    with k.at(0, H - .078, -.234, rx=-8): field(k, B, [(0, 0), (.004, .011), (.014, .019), (.028, .022)], 'gl#' + c)
+    with k.at(0, H - .078, -.234, rx=-8): padded(k, B, [(0, 0), (.0005, .007), (.003, .0125), (.008, .0170), (.015, .0200), (.024, .0215)], 'gl#' + c, .001)
     with k.at(0, H - .078, -.234, rx=8, ry=180): field(k, B, [(0, 0), (.003, .004), (.016, .007)], 'gl#2f322a'); [k.ball(s * .121, .014, .008, .0065, q, 8, 5, .6) for s in (-1, 1)]
     k.tube([(-.220, .11, .172), (.220, .11, .172)], .008, q, n=6); k.tube([(-.199, .11, -.150), (.199, .11, -.150)], .008, q, n=6); k.solid((-.22, 0, -.24), (.22, .8, .22))
 def bowchair(k, c='4a1d1a'):

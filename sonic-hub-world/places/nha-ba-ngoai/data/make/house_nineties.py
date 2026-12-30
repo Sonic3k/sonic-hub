@@ -106,10 +106,10 @@ def redchair(k, c='4c191d'):
         k.tube([(s * X, .398, .168), (s * X, .398, -.165)], .0095, q, n=7); k.tube([(s * X, .275, .170), (s * X, .275, -.177)], .0080, q, n=6); [k.cyl((s * X, 0, z), (s * X, .024, z), .0145, 'black', n=8) for z in (.172, -.205)]
     for y in (.398, .312, .252): k.tube([(-X, y, .170), (X, y, .170)], .0090, q, n=7)
     k.tube([(-X, .398, -.165), (X, .398, -.165)], .0090, q, n=7)
-    with k.at(0, .404, .004, rx=-90): field(k, board_(.352, .366, .045), [(0, 0), (.003, .026), (.012, .044), (.034, .054)], 'gl#' + c)
+    with k.at(0, .404, .004, rx=-90): padded(k, board_(.352, .366, .045), ROLL(.054), 'gl#' + c)
     P = board_(.366, .378, .070, 6)
-    with k.at(0, .668, -.196, rx=-9): field(k, P, [(0, 0), (.003, .020), (.012, .036), (.036, .046)], 'gl#' + c)
-    with k.at(0, .668, -.196, rx=9, ry=180): field(k, P, [(0, 0), (.003, .010), (.012, .014)], 'gl#' + c)
+    with k.at(0, .668, -.196, rx=-9): padded(k, P, ROLL(.046), 'gl#' + c, .006)
+    with k.at(0, .668, -.196, rx=9, ry=180): padded(k, P, ROLL(.014), 'gl#' + c, .003)
     k.solid((-.19, 0, -.23), (.19, .86, .18))
 def patbowl(k, r=.057, h=.055):
     """a bowl of the time: a broad band of brick red between dark blue lines, pale medallions in it"""
