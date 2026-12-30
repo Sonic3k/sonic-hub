@@ -8,7 +8,7 @@ const place = (x, z, deg) => ({ at: [x, -13.4, z], turn: deg * Math.PI / 180 });
 const site = (id, name, at, reach, ring, glow, stand, more) => ({ id, name, at, reach, ring: ring.flat(), glow, stand, waited: 160, ...more });
 /** a corner of a place's own plan → the region's */
 const lay = ({ at, turn }, pts) => pts.map(([u, v]) => [at[0] + u * Math.cos(turn) + v * Math.sin(turn), at[2] - u * Math.sin(turn) + v * Math.cos(turn)]);
-const BS = place(1908, -1182, 110), QH = place(1745.6, -1230.9, 106.1), NL = place(3240.9, -961.9, 148), AN = place(134.03, 358.94, 35.58), SQ = place(207.4, 313.99, 35.54);
+const BS = place(1912.3, -1178.8, 106.7), QH = place(1745.6, -1230.9, 106.1), NL = place(3240.9, -961.9, 148), AN = place(134.03, 358.94, 35.58), SQ = place(207.4, 313.99, 35.54);
 const round = (x, z, r, n = 16) => Array.from({ length: n }, (_, k) => [x + r * Math.cos(k / n * 2 * Math.PI), z + r * Math.sin(k / n * 2 * Math.PI)]);
 
 /* The English school (nhà 2C). Its axes: x to the east along the street, z out to it (data/city/moc/moc.py: km_nha). What stands on its ground: the houses, the shed; its fence, a line one does not go through, with the way in left open */
@@ -33,8 +33,8 @@ export default [
   site('thap-nuoc-hang-dau', 'Tháp nước Hàng Đậu', [2510.7, -1996.7], 320, round(2510.7, -1996.7, 10.9), ['bn', { set: 'bn-nau', to: '2011-06-30' }, { set: 'bn-trang', from: '2011-07-01', to: '2013-06-30' }, { set: 'bn-kem', from: '2013-07-01' }], place(2510.7, -1996.7, 0)),
   // way 1498023654, its walls 698018287 and 698018284: a narrow strip along gate, pillars and wall, the temple's trees stay the city's
   site('den-quan-thanh', 'Đền Quán Thánh', [1318, -1738], 260, [[1303.9, -1768.8], [1309.6, -1750.6], [1303, -1747.6], [1310.2, -1731.2], [1316.4, -1733.9], [1323.4, -1718], [1330, -1720.6], [1353, -1732.2], [1385.8, -1748.4], [1384.4, -1751], [1351.6, -1734.8], [1324.8, -1721.4], [1321.6, -1741.6], [1317, -1751], [1312.6, -1749], [1306.2, -1769.6]], ['qt', 'qt-tuong'], place(1313.65, -1743.6, -66.4)),
-  // its place and its steps off the pictures from the air, its face from the street; the same on every day of them
-  site('dai-liet-si-bac-son', 'Đài tưởng niệm các anh hùng liệt sĩ', [1915, -1180], 320, lay(BS, [[-24.5, -19.5], [24.5, -19.5], [24.5, 22], [27.5, 22], [27.5, 52.2], [-27.5, 52.2], [-27.5, 22], [-24.5, 22]]), ['ls'], BS),
+  // its place, its steps, its beds and its wall off the pictures from the air (the block it stands on is the map's, and fits them), its face from the street; the same on every day of them
+  site('dai-liet-si-bac-son', 'Đài tưởng niệm các anh hùng liệt sĩ', [1915, -1180], 320, lay(BS, [[-17.2, -19.4], [17.2, -19.4], [17.2, 30.8], [8.4, 30.8], [8.4, 46.9], [21.7, 46.9], [21.7, 48.4], [-22, 48.4], [-22, 46.9], [-6.8, 46.9], [-6.8, 30.8], [-17.2, 30.8]]), ['ls'], BS),
   // ways 695966191, 695966192, 695966197. The hall of Ba Đình, which was pulled down in 2008, stands on 24/5/2004; its ground is an open dig on 22/6/2009 and a pit on 9/2/2010; the new house was begun on 12/10/2009 and opened on 20/10/2014, and is raw up to its round roof on 3/11/2013. How far it had come in 2011 and 2012: a guess
   site('nha-quoc-hoi', 'Nhà Quốc hội', [1746, -1231], 480, lay(QH, [[-51.5, -51.5], [51.5, -51.5], [51.5, 51.5], [-51.5, 51.5]]), [{ set: 'qh-cu', to: '2007-12-31' }, { set: 'qh-xay', from: '2012-01-01', to: '2014-02-28' }, { set: 'qh', from: '2014-03-01' }], QH),
   // way 28912942 and, in the square, 30 m before the front, the garden with Our Lady (the map's green there, and a picture of 1/2017); the ring takes in the steps, their railing, the gates on either side. The boxes of flowers along the street are there in 1/2017: since when is a guess

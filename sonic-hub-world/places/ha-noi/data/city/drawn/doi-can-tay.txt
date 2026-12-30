@@ -6,6 +6,7 @@ lay road 15:-5:12.5 17:-4.8:9.6 19.5:-4.7:6.5 22:-4.6:4.2 24:-4.6:3 26:-4.6:2.55
 lay walk front 15 252
 mouth left 64.6-71.4 to=45 r=1.6
 mouth left 173-177.2 to=11.3 r=.5 alley      # ngõ 294 between its two posts; from there on the school's own shapes (buildings/nguyen-ba-ngoc)
+names 171.6:-4.9 Phố_Đội_Cấn@0 Ngõ_294_Phố_Đội_Cấn@-90     # at the corner; the map had it in the middle of the lane's mouth
 mouth left 215.2-217.3 to=30 r=.3 alley
 mouth left 243.6-246 to=30 r=.3 alley
 mouth right 104.9-110.3 to=60 r=1.5
