@@ -6,6 +6,8 @@
 
 # ── the ground ──
 lay road 10:-3:2.65 28:-2.75:2.65 60:-2.9:2.8 236.5:-2.9:2.9
+# (a scrap of the map's asphalt under the corner house and before it)
+area walk 2.6:5.9 3.4:4.8 4.6:3.9 6.6:4.3 9.1:4.9 10.3:5.1 10.3:5.9
 lay walk front 9 236
 way -6:-3.2:2.4 10:-3:2.65 236:-2.9:2.9
 move -5.3:1.9 -5.3:-1.8

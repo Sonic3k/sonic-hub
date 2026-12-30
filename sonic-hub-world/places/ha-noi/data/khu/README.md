@@ -21,6 +21,7 @@ what is guessed: `EVIDENCE.md` here. How a quarter works: the module's README, "
 python3 source.py && node squares.mjs && python3 source.py blocks      # once
 python3 thong_nhat.py                                                    # 55 s; after any change to tran_nhan_tong.py or trong_vuon.py too
 python3 ga.py
+python3 refresh.py                                                       # 20 s, needs no osm/: after the city's own squares changed (../city/make/kerbside.py): their ground is taken over anew into both files
 python3 pho.py                                                           # after a house is read anew
 python3 groundtex.py; python3 stuff.py; python3 signs.py                 # only when a picture changes
 ```
