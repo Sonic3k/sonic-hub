@@ -33,3 +33,14 @@ export const footing = W => {
   const planted = (x, z) => (net(x, z) < 2 ? null : ashore(x, z, v => v > 1));
   return { net, ashore, planted };
 };
+/** Where an alley's plate hangs, x, z, which looks along the heading h (radians, clockwise from the frame's north): on a house's wall. Where the house stands otherwise than when the plates were laid out (drawn back from a roadway, written down anew) it goes to the
+    wall that is there and looks the same way, up to three metres and a half before it or behind. null: there is none and one walks below, it would hang in the air (over ground nobody walks on it hangs on a gate or a garden's wall and stays; at the square's edge
+    the wall may be the next square's). at, nor: the corners of the square's fronts, four and four, as the Worker lays them (work.js: farOf); net: footing */
+export const hooks = (at, nor, net) => {
+  const W = []; for (let v = 0; v + 3 < at.length / 4; v += 4) { if (at[4 * v + 1] || at[4 * v + 5]) continue; const x = at[4 * v] / 50, z = at[4 * v + 2] / 50, dx = at[4 * v + 4] / 50 - x, dz = at[4 * v + 6] / 50 - z, w = Math.hypot(dx, dz); if (w > 0.4) W.push([x, z, dx / w, dz / w, w, nor[4 * v] / 127, nor[4 * v + 2] / 127]); }
+  return (x, z, h) => {
+    const nx = Math.sin(h), nz = -Math.cos(h); let on = null, most = 3.5; for (const [a, b, ux, uz, w, px, pz] of W) {
+      if (px * nx + pz * nz < 0.85) continue; const s = (x - a) * ux + (z - b) * uz, past = Math.max(0, -s, s - w), d = Math.abs((x - a) * px + (z - b) * pz) + past; if (past > 1.6 || d >= most) continue; const t = w > 0.7 ? Math.max(0.34, Math.min(w - 0.34, s)) : w / 2; most = d; on = [a + ux * t + px * 0.05, b + uz * t + pz * 0.05];
+    } return on || (net(x, z) === 0 || Math.min(x, z, TS - x, TS - z) < 4 ? [x, z] : null);
+  };
+};

@@ -20,7 +20,7 @@
    clockwise from the frame's north), or null; ahead() gives { state, d }: how far it still is to the stop line. */
 import * as THREE from 'three';
 import { take } from '../ahead.js';
-import { footing } from './foot.js';
+import { footing, hooks } from './foot.js';
 
 const TS = 200, GROUND = -13.4, LOT = 24, WIDE = 2048, REACH = 250, CROWD = 18, LAYERS = 32, PW = 300, PH = 160;
 const RISE = [-0.03, 0.02, 0.13, 0.12];                                                      // (how high the ground lies by the net's numbers: where there is none, roadway or alley, walk, grass)
@@ -270,7 +270,8 @@ export async function street(C, base) {
       const at_ = ashore(D.P[2 * i] * U5, D.P[2 * i + 1] * U5); if (!at_ || (T.posted && T.posted.some(p => Math.hypot(p[0] - at_[0], p[1] - at_[1]) < 42))) { q += D.Pn[i]; continue; } const [x, z] = at_; put('post', x, z, 0.13, 0); lie(3, x, z, 0.142, 0, 0.4, 0.4, 0.5); shut(x, z); const had = [];
       for (let k = 0; k < D.Pn[i]; k++, q++) { const h = D.ph[q] * TAU / 256, dx = Math.sin(h), dz = -Math.cos(h), low = had.filter(p => dx * p[0] + dz * p[1] > 0.6).length; had.push([dx, dz]); plate(0, x + dx * 0.42, z + dz * 0.42, 2.42 - 0.43 * low, h - Math.PI / 2, 0.75, 0.40, D.pn[q]); }
     }
-    for (let i = oA; i < oA + nA; i++) plate(0, D.A[2 * i] * U5, D.A[2 * i + 1] * U5, D.Ak[i] ? 2.46 : 1.84, D.Ah[i] * TAU / 256 + Math.PI, 0.60, 0.32, D.An[i]);
+    const hang = nA ? hooks(T.far.geometry.getAttribute('at').array, T.far.geometry.getAttribute('nor').array, net) : null;
+    for (let i = oA; i < oA + nA; i++) { const h = D.Ah[i] * TAU / 256, on = hang(D.A[2 * i] * U5, D.A[2 * i + 1] * U5, h); if (on) plate(0, ...on, D.Ak[i] ? 2.46 : 1.84, h + Math.PI, 0.60, 0.32, D.An[i]); }
     for (let i = oX; i < oX + nX; i++) { const h = D.Xh[i] * TAU / 256, x = D.X[2 * i] * U5, z = D.X[2 * i + 1] * U5; if (net(x, z) !== 1 || within(T.bare, x, z)) continue; const l = shore(x, z, -Math.cos(h), -Math.sin(h), D.Xl[i] / 10 + 5) - 0.3, r = shore(x, z, Math.cos(h), Math.sin(h), D.Xr[i] / 10 + 5) - 0.3, m = (r - l) / 2; if (l + r < 2) continue; lie(0, x + Math.cos(h) * m, z + Math.sin(h) * m, 0.018, h, l + r, 3.5, 0.35 + 0.6 * dice(x + ox, z + oz, 3)()); }
     for (let i = oL; i < oL + nL; i++) {
       if (within(T.still, D.L[2 * i] * U5, D.L[2 * i + 1] * U5)) continue;
