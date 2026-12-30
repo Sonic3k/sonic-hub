@@ -8,41 +8,41 @@
    in the shade], city: [how bright its lamps are, how bright its windows] after dark (none by day) } } }; how thick the air
    is comes from the hour's own fog (engine/light.js: [the colour of the sky's rim, −share a metre, 1]).
 
-   What it costs: nothing is built for good. The squares in range that are not held in full, and lie before the eye, are
-   copied into one list of boxes (walls and roofs), one of trees, one of palms whenever the eye has gone MOVE metres or
-   turned TURN: a draw call each. A square's things lie biggest first: far off only the first of them are taken.
+   What it costs: nothing is built for good. What stands in the squares in range that are not held in full, and lies
+   before the eye (as wide as its picture is), is copied into one list of walls, one of roofs, one of trees, one of palms
+   whenever the eye has gone MOVE metres or turned TURN: a draw call each. Of a box go in the two walls it turns to the eye,
+   and its roof where the eye is above it; of a crown the half that faces the eye: what lies behind was never seen from
+   there, and it was half of all this costs. A square's things lie biggest first: far off only the first of them are taken.
    stands? in `beyond`: [[x, z, length, width, its turn (degrees), height, wall, roof]] what a world built by hand where its tiles have nothing (its sites are not drawn from this far).
    A square the map was not fetched for wears homes and trees strewn by a rule (GUESSED: far.json `squares` says which
    are known). */
 import * as THREE from 'three';
 
-const T = 500, MOVE = 50, TURN = Math.cos(9 * Math.PI / 180), DOWN = -0.35;       // (DOWN: the far ground lies a hand under the squares' own)
+const T = 500, MOVE = 50, TURN = 9 * Math.PI / 180, RISE = 2.5, DOWN = -0.35;       // (RISE: how far the eye may climb before the roofs are looked over again; DOWN: the far ground lies a hand under the squares' own)
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const mod = (a, n) => ((a % n) + n) % n;                                          // (the squares north and west of the origin count below nought)
 /** how many of a square's things are taken at a distance (its nearest corner's) */
 const share = d => (d < 1500 ? 1 : d < 2300 ? 0.6 : d < 3200 ? 0.34 : 0.2);
 
-/* a box without its floor: its walls, its roof */
+/* a box without its floor: the two of its walls that face the eye (fill() turns the box so that they do), its roof */
 function boxes() {
-  const w = new THREE.BufferGeometry(), r = new THREE.BufferGeometry(), P = [], N = [], I = [], S = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const w = new THREE.BufferGeometry(), r = new THREE.BufferGeometry(), P = [], N = [], I = [], S = [[1, 0], [0, 1]];
   S.forEach(([nx, nz], k) => { const tx = -nz * 0.5, tz = nx * 0.5, x = nx * 0.5, z = nz * 0.5; P.push(x + tx, 0, z + tz, x - tx, 0, z - tz, x - tx, 1, z - tz, x + tx, 1, z + tz); for (let i = 0; i < 4; i++) N.push(nx, 0, nz); const a = k * 4; I.push(a, a + 1, a + 2, a, a + 2, a + 3); });
   w.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); w.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); w.setIndex(I);
   r.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 1, -0.5, -0.5, 1, 0.5, 0.5, 1, 0.5, 0.5, 1, -0.5], 3)); r.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); r.setIndex([0, 1, 2, 0, 2, 3]);
   return [w, r];
 }
-/* a crown, one unit being its radius (plants.js treeFarUnit from a kilometre off: a dome on nothing) */
-function crown() {
-  const g = new THREE.BufferGeometry(), P = [0, 2.1, 0], C = [1, 1, 1], I = [], n = 6; for (let k = 0; k < n; k++) { const a = k / n * 6.2832, r = k % 2 ? 0.94 : 1.02, y = k % 2 ? 1.5 : 1.28; P.push(Math.cos(a) * r, y, Math.sin(a) * r); C.push(0.8, 0.8, 0.8); } P.push(0, 0.62, 0); C.push(0.42, 0.42, 0.42);
-  for (let k = 0; k < n; k++) { const a = 1 + k, b = 1 + (k + 1) % n; I.push(0, b, a, n + 1, a, b); }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+/* half a round thing, the half on +z: a point on top, one below, a rim [radius, height] of n places from a little behind the one side to a little behind the other */
+function half(P, C, I, top, foot, rim, ctop, crim, cfoot) {
+  const a = P.length / 3, n = rim.length; P.push(0, top, 0); C.push(...ctop); rim.forEach(([r, y], k) => { const t = -1.68 + 3.36 * k / (n - 1); P.push(Math.sin(t) * r, y, Math.cos(t) * r); C.push(...crim); }); P.push(0, foot, 0); C.push(...cfoot);
+  for (let k = 0; k < n - 1; k++) { const b = a + 1 + k, c = b + 1; I.push(a, b, c, a + n + 1, c, b); }
 }
-/* a palm, its height one unit, its mop two metres round: a trunk of two crossed sheets a little wider than it is (a line thinner than a pixel flickers) */
+const made = (P, C, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
+/* a crown, one unit being its radius (plants.js treeFarUnit from a kilometre off: a dome on nothing) */
+function crown() { const P = [], C = [], I = [], k = v => [v, v, v]; half(P, C, I, 2.1, 0.62, [[0.95, 1.36], [1.02, 1.5], [0.96, 1.26], [1.0, 1.46]], k(1), k(0.8), k(0.42)); return made(P, C, I); }
+/* a palm, its height one unit, its mop two metres round: a trunk, one sheet a little wider than it is (a line thinner than a pixel flickers) */
 function palm() {
-  const g = new THREE.BufferGeometry(), P = [], C = [], I = [], bark = [0.21, 0.16, 0.11], leaf = [0.075, 0.125, 0.035];
-  for (const [x, z] of [[0.3, 0], [0, 0.3]]) { const a = P.length / 3; P.push(-x, 0, -z, x, 0, z, x, 0.97, z, -x, 0.97, -z); for (let k = 0; k < 4; k++) C.push(...bark); I.push(a, a + 1, a + 2, a, a + 2, a + 3, a, a + 2, a + 1, a, a + 3, a + 2); }
-  const a = P.length / 3; P.push(0, 1.05, 0); for (let k = 0; k < 5; k++) { const t = k / 5 * 6.2832; P.push(Math.cos(t) * 2, 0.985, Math.sin(t) * 2); } P.push(0, 0.93, 0); for (let k = 0; k < 7; k++) C.push(...leaf);
-  for (let k = 0; k < 5; k++) { const b = a + 1 + k, c = a + 1 + (k + 1) % 5; I.push(a, c, b, a + 6, b, c); }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
+  const P = [-0.3, 0, 0, 0.3, 0, 0, 0.3, 0.97, 0, -0.3, 0.97, 0], bark = [0.21, 0.16, 0.11], leaf = [0.075, 0.125, 0.035], C = [...bark, ...bark, ...bark, ...bark], I = [0, 1, 2, 0, 2, 3]; half(P, C, I, 1.05, 0.93, [[2, 0.985], [2, 0.985], [2, 0.985], [2, 0.985]], leaf, leaf, leaf); return made(P, C, I);
 }
 
 /* the hills: a colour by the sun and by how high a thing stands, then the air between: thick below, thin above — as much haze as the light meets on its slant way down through it */
@@ -70,7 +70,7 @@ export function setupFar(scene, { base, beyond, held, small }) {
   const U = { uSun: { value: new THREE.Vector3(0, 1, 0) }, uLit: { value: new THREE.Color() }, uShade: { value: new THREE.Color() }, uAir: { value: new THREE.Color() }, uThick: { value: 0.0003 }, uHigh: { value: 300 }, uEye: { value: 1.3 } };
   const nearU = { ...U, uThick: { value: 0.0003 } }, hillMat = new THREE.ShaderMaterial({ uniforms: nearU, vertexShader: HILL_VERT, fragmentShader: HILL_FRAG }), rimMat = new THREE.ShaderMaterial({ uniforms: { ...U, uThick: { value: 0.0003 } }, vertexShader: HILL_VERT, fragmentShader: HILL_FRAG });   // (rimMat: what lies beyond the basin, its air as clear as the hour says of its own: on a grey morning the mountains are not there)
   hillMat.userData.noCast = rimMat.userData.noCast = true;
-  const st = { squares: 0, boxes: 0, trees: 0, palms: 0, lights: 0, files: 0, ms: 0 }, SQ = new Map(), files = new Map(), by = new Map(); let J = null, ground = null, night = null, hour = null, dirty = true; const at = { x: 1e9, z: 1e9, dx: 0, dz: 1, held: '' };
+  const st = { squares: 0, boxes: 0, roofs: 0, trees: 0, palms: 0, lights: 0, files: 0, ms: 0 }, SQ = new Map(), files = new Map(), by = new Map(); let J = null, ground = null, night = null, hour = null, dirty = true; const at = { x: 1e9, y: 0, z: 1e9, dx: 0, dz: 1, wide: 0, held: '' };
 
   /* ── a square's things, ready to be copied: matrices and colours, the biggest first ── */
   const c = new THREE.Color(), lin = ([r, g, b]) => c.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace).toArray();
@@ -150,32 +150,40 @@ export function setupFar(scene, { base, beyond, held, small }) {
   }
 
   /* ── what of it is before the eye: copied into the lists ── */
-  function fill(x, z, dx, dz) {
-    const t0 = performance.now(), ci = Math.floor(x / T), cj = Math.floor(z / T), R = Math.ceil(reach / T), L = []; let nb = 0, nt = 0, np = 0, nl = 0, ns = 0;
+  function fill(x, y, z, dx, dz, wide) {
+    const t0 = performance.now(), ci = Math.floor(x / T), cj = Math.floor(z / T), R = Math.ceil(reach / T), L = []; let nb = 0, nr = 0, nt = 0, np = 0, nl = 0, ns = 0;
+    /* before the eye: between the two sides of what it sees, and of what it will see before this is done again; round it all when it looks steeply up or down */
+    const all = wide > 1.45, s = Math.sin(wide), e = Math.cos(wide), ax = dx * s + dz * e, az = dz * s - dx * e, bx = dx * s - dz * e, bz = dz * s + dx * e, seen = (px, pz, r) => all || (px * ax + pz * az > -r && px * bx + pz * bz > -r);
     for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) {
       if (held(i, j)) continue; const mx = (i + 0.5) * T - x, mz = (j + 0.5) * T - z, d = Math.hypot(mx, mz); if (d > reach) continue;
       const f = files.get(Math.floor(i / 4) + '_' + Math.floor(j / 4)); if (f === 'on its way') continue;
-      if (mx * dx + mz * dz < 0.5 * d - 420) continue;                             // (behind the eye, or more than sixty degrees aside, a square's half width allowed for)
+      if (!seen(mx, mz, 440)) continue;                                            // (none of a square whose middle lies so far outside is seen)
       if (!SQ.has(i + '_' + j) && !J.known.has(i + '_' + j) && landAt(i, j) && d < 3400) strewn(i, j); const q = SQ.get(i + '_' + j); if (q) L.push([d, q]); for (const s of by.get(i + '_' + j) || []) L.push([d, s]);
     }
-    L.sort((a, b) => a[0] - b[0]); const lit = hour && hour.city;
+    L.sort((a, b) => a[0] - b[0]); const lit = hour && hour.city, W = walls.instanceMatrix.array, F = roofs.instanceMatrix.array, WC = walls.instanceColor.array, FC = roofs.instanceColor.array, V = trees.instanceMatrix.array, VC = trees.instanceColor.array, M = palms.instanceMatrix.array;
+    /** a thing that turns its front to the eye: put at o of the list A, as wide as r, as high as h, turned a little aside (a, sine and cosine) */
+    const face = (A, o, px, pz, r, h, sa, ca) => { const d = Math.hypot(px, pz) || 1, u = -(px * ca - pz * sa) / d * r, v = -(pz * ca + px * sa) / d * r; A[o] = v; A[o + 2] = -u; A[o + 5] = h; A[o + 8] = u; A[o + 10] = v; A[o + 12] = x + px; A[o + 14] = z + pz; A[o + 15] = 1; };
     for (const [d, q] of L) {
-      const k = share(d - 350), b = Math.min(cap[0] - nb, Math.ceil(q.nb * k)), t = Math.min(cap[1] - nt, Math.ceil(q.nt * k * 0.8)), p = Math.min(cap[2] - np, d < 3000 ? q.np : 0); ns++;
-      if (b > 0) { walls.instanceMatrix.array.set(q.box.subarray(0, b * 16), nb * 16); roofs.instanceMatrix.array.set(q.box.subarray(0, b * 16), nb * 16); walls.instanceColor.array.set(q.wall.subarray(0, b * 3), nb * 3); roofs.instanceColor.array.set(q.roof.subarray(0, b * 3), nb * 3); }
-      if (t > 0) { trees.instanceMatrix.array.set(q.tree.subarray(0, t * 16), nt * 16); trees.instanceColor.array.set(q.leaf.subarray(0, t * 3), nt * 3); }
-      if (p > 0) palms.instanceMatrix.array.set(q.palm.subarray(0, p * 16), np * 16);
-      if (lit) { const A = spark.geometry.attributes.position.array, K = spark.geometry.attributes.color.array, put = (px, py, pz, v, r, g, bl) => { if (nl >= cap[3]) return; const e = v * Math.exp(-U.uThick.value * Math.hypot(px - x, pz - z)); A.set([px, py, pz], nl * 3); K.set([r * e, g * e, bl * e], nl * 3); nl++; };
+      const k = share(d - 350), b = Math.ceil(q.nb * k), t = Math.ceil(q.nt * k * 0.8), p = d < 3000 ? q.np : 0, B = q.box, D = q.tree, E = q.palm; ns++;
+      for (let a = 0; a < b && nb < cap[0]; a++) {
+        const o = a * 16, px = B[o + 12] - x, pz = B[o + 14] - z; if (!seen(px, pz, MOVE + 45)) continue;
+        const su = px * B[o] + pz * B[o + 2] > 0 ? -1 : 1, sv = px * B[o + 8] + pz * B[o + 10] > 0 ? -1 : 1, w = nb * 16, one = su * sv > 0, u = one ? o : o + 8, v = one ? o + 8 : o, ku = one ? su : sv, kv = one ? sv : su;
+        W[w] = ku * B[u]; W[w + 2] = ku * B[u + 2]; W[w + 5] = B[o + 5]; W[w + 8] = kv * B[v]; W[w + 10] = kv * B[v + 2]; W[w + 12] = B[o + 12]; W[w + 14] = B[o + 14]; W[w + 15] = 1; WC[nb * 3] = q.wall[a * 3]; WC[nb * 3 + 1] = q.wall[a * 3 + 1]; WC[nb * 3 + 2] = q.wall[a * 3 + 2]; nb++;
+        if (B[o + 5] < y + RISE) { for (let c = 0; c < 16; c++) F[nr * 16 + c] = B[o + c]; FC[nr * 3] = q.roof[a * 3]; FC[nr * 3 + 1] = q.roof[a * 3 + 1]; FC[nr * 3 + 2] = q.roof[a * 3 + 2]; nr++; }
+      }
+      for (let a = 0; a < t && nt < cap[1]; a++) { const o = a * 16, px = D[o + 12] - x, pz = D[o + 14] - z; if (!seen(px, pz, MOVE + 8)) continue; const g = ((a * 7) % 9 - 4) * 0.07; face(V, nt * 16, px, pz, D[o], D[o + 5], g, 1 - g * g / 2); VC[nt * 3] = q.leaf[a * 3]; VC[nt * 3 + 1] = q.leaf[a * 3 + 1]; VC[nt * 3 + 2] = q.leaf[a * 3 + 2]; nt++; }
+      for (let a = 0; a < p && np < cap[2]; a++) { const o = a * 16, px = E[o + 12] - x, pz = E[o + 14] - z; if (seen(px, pz, MOVE + 4)) { face(M, np * 16, px, pz, 1, E[o + 5], 0, 1); np++; } }
+      if (lit) { const A = spark.geometry.attributes.position.array, K = spark.geometry.attributes.color.array, put = (px, py, pz, v, r, g, bl) => { if (nl >= cap[3] || !seen(px - x, pz - z, MOVE)) return; const e = v * Math.exp(-U.uThick.value * Math.hypot(px - x, pz - z)); A.set([px, py, pz], nl * 3); K.set([r * e, g * e, bl * e], nl * 3); nl++; };
         for (let a = 0; a < q.nl; a++) put(q.lamp[2 * a], 8.5, q.lamp[2 * a + 1], lit[0], 1, a % 3 ? 0.62 : 0.86, a % 3 ? 0.28 : 0.7);
         for (let a = 0; a < Math.min(b, 6); a++) { const h = q.box[a * 16 + 5], l = Math.hypot(q.box[a * 16], q.box[a * 16 + 2]); if (h > 16) for (let e = 0; e < Math.min(10, h * l / 260); e++) put(q.box[a * 16 + 12] + ((e * 0.618) % 1 - 0.5) * l * 0.8, h * (0.15 + 0.75 * ((e * 0.37 + a * 0.2) % 1)), q.box[a * 16 + 14], lit[1] * 1.2, 1, 0.9, 0.72); }
         for (let a = 0; a < b; a += 3) put(q.box[a * 16 + 12], Math.min(q.box[a * 16 + 5] * 0.6, 14), q.box[a * 16 + 14], lit[1] * (0.4 + (a * 7 % 10) / 10), 1, 0.8, 0.52); }
-      nb += Math.max(0, b); nt += Math.max(0, t); np += Math.max(0, p);
     }
     if (lit) { const A = spark.geometry.attributes.position.array, K = spark.geometry.attributes.color.array, air = (px, py, pz) => { const d = Math.hypot(px - x, pz - z), y = Math.max(py / U.uHigh.value, 0.02); return Math.exp(-U.uThick.value * d * (1 - Math.exp(-y)) / y); };
       for (let k = 0; night && k < night.length && nl < cap[3]; k += 3) { const e = lit[1] * 1.3 * air(night[k], night[k + 1], night[k + 2]) * (0.5 + (k * 7 % 11) / 11); A.set([night[k], night[k + 1], night[k + 2]], nl * 3); K.set([e, e * 0.78, e * 0.5], nl * 3); nl++; }
       const tw = root.getObjectByName('beyond: towers'); if (tw) tw.userData.list.forEach(([tx, tz, l, w, , h], k) => { for (let a = 0; a < Math.min(14, h / 14) && nl < cap[3]; a++) { const py = h * (0.12 + 0.82 * ((a * 0.618 + k * 0.37) % 1)), e = lit[1] * 2.2 * air(tx, py, tz); A.set([tx + ((a * 0.37 + k * 0.11) % 1 - 0.5) * l, py, tz + ((a * 0.71) % 1 - 0.5) * w], nl * 3); K.set([e, e * 0.9, e * 0.72], nl * 3); nl++; } }); }
-    for (const [m, n] of [[walls, nb], [roofs, nb], [trees, nt], [palms, np]]) { m.count = n; m.visible = n > 0; for (const [a, s] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (a && n) { a.clearUpdateRanges(); a.addUpdateRange(0, n * s); a.needsUpdate = true; } }
+    for (const [m, n] of [[walls, nb], [roofs, nr], [trees, nt], [palms, np]]) { m.count = n; m.visible = n > 0; for (const [a, s] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (a && n) { a.clearUpdateRanges(); a.addUpdateRange(0, n * s); a.needsUpdate = true; } }
     spark.geometry.setDrawRange(0, nl); spark.visible = nl > 0; if (nl) for (const k of ['position', 'color']) { const a = spark.geometry.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, nl * 3); a.needsUpdate = true; }
-    Object.assign(st, { squares: ns, boxes: nb, trees: nt, palms: np, lights: nl, ms: +(performance.now() - t0).toFixed(1) });
+    Object.assign(st, { squares: ns, boxes: nb, roofs: nr, trees: nt, palms: np, lights: nl, ms: +(performance.now() - t0).toFixed(1) });
   }
 
   const ready = Promise.all([get('far.json'), get('hills.bin', true)]).then(([j, h]) => {
@@ -184,14 +192,14 @@ export function setupFar(scene, { base, beyond, held, small }) {
 
   const api = {
     root, ready, info: () => ({ ...st }),
-    /** each frame: where the eye is and which way it looks (level) */
-    update(x, z, dx, dz) {
+    /** each frame: where the eye is, which way it looks and through what (a camera: how wide its picture is; a picture held up or down is wider in bearings) */
+    update({ x, y, z }, look, cam) {
       if (!J || !ground) return;
-      const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let key = ''; const ci = Math.floor(x / T), cj = Math.floor(z / T); for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 3; j <= cj + 3; j++) key += held(i, j) ? 1 : 0;
-      key += ci + '_' + cj; const shut = key !== at.held; if (!dirty && !shut && Math.hypot(x - at.x, z - at.z) < MOVE && dx * at.dx + dz * at.dz > TURN) return;
+      let dx = look.x, dz = look.z; const l = Math.hypot(dx, dz), n = Math.hypot(l, look.y) || 1, up = Math.tan(cam.fov * Math.PI / 360), out = up * cam.aspect, wide = Math.max(Math.atan2(out, (l - up * look.y) / n), Math.atan2(out, (l + up * look.y) / n)); if (l < 1e-6) { dx = 0; dz = 1; } else { dx /= l; dz /= l; } let key = ''; const ci = Math.floor(x / T), cj = Math.floor(z / T); for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 3; j <= cj + 3; j++) key += held(i, j) ? 1 : 0;
+      key += ci + '_' + cj; const shut = key !== at.held; if (!dirty && !shut && Math.hypot(x - at.x, z - at.z) < MOVE && y < at.y + RISE && wide < at.wide + 0.02 && dx * at.dx + dz * at.dz > Math.cos(TURN)) return;
       const Fi = Math.floor((x - reach) / T / 4), Fj = Math.floor((x + reach) / T / 4), Gi = Math.floor((z - reach) / T / 4), Gj = Math.floor((z + reach) / T / 4); let asked = 0;
       for (let I = Fi; I <= Fj; I++) for (let K = Gi; K <= Gj; K++) if (files.get(I + '_' + K) === 'there' && asked < 6) { asked++; files.set(I + '_' + K, 'on its way'); get(I + '_' + K + '.bin', true).then(b => { files.set(I + '_' + K, 'read'); read(I, K, b); }).catch(e => { files.set(I + '_' + K, 'missing'); dirty = true; console.error('beyond', e); }); }
-      if (shut) openGround(); Object.assign(at, { x, z, dx, dz, held: key }); dirty = false; fill(x, z, dx, dz);
+      if (shut) openGround(); Object.assign(at, { x, y, z, dx, dz, wide, held: key }); dirty = false; fill(x, y, z, dx, dz, wide + TURN);
     },
     /** the hour's air: m its light (light.js), sun the way its light travels */
     setHour(id, m, sun) {

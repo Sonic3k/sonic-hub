@@ -568,7 +568,7 @@ async function start(world) {
     cabin.update(st, dt, sunCar, hr, held);
     if (walker.mode === 'foot') { walker.update(dt, clock); if (zones) zones.near(eyeWorld.x, eyeWorld.z, 300); }   // (a zone's ground is fetched when he is on foot by it: a drive past asks for none)
     pose(dt);
-    tiles.update(eyeWorld.x, eyeWorld.z, clock); if (far) { if (free) gaze.set(free.at[0] - free.eye[0], 0, free.at[2] - free.eye[2]); else (walker.mode === 'foot' ? walker.cam : camera).getWorldDirection(gaze); far.update(eyeWorld.x, eyeWorld.z, gaze.x, gaze.z); } if (traffic) others(dt); if (wet || world.sparks) gleam();
+    tiles.update(eyeWorld.x, eyeWorld.z, clock); if (far) { const by = !free && walker.mode === 'foot' ? walker.cam : camera; if (free) gaze.set(free.at[0] - free.eye[0], free.at[1] - free.eye[1], free.at[2] - free.eye[2]); else by.getWorldDirection(gaze); far.update(eyeWorld, gaze, by); } if (traffic) others(dt); if (wet || world.sparks) gleam();
     for (const sI of sites) {
       const d = Math.hypot(eyeWorld.x - sI.at[0], eyeWorld.z - sI.at[1]); sI.group.visible = d < sI.reach;
       if (sI.near) { const on = Math.hypot(eyeWorld.x - sI.near.at[0], eyeWorld.z - sI.near.at[1]) < sI.near.reach; if (on !== sI.fineOn) { sI.fineOn = on; for (const c of sI.fine) c.visible = on; renderer.shadowMap.needsUpdate = true; } }
