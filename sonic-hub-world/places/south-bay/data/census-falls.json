@@ -559,9 +559,9 @@
    "at": "2_-2",
    "kind": "green, m2",
    "was": 635,
-   "now": 141,
-   "cause": "the ground beside the streets is read again off the picture, and the freeways' sides with it: earth, lawn, concrete and asphalt where they lie; what the wider street takes is street",
-   "source": "read: the U.S. Geological Survey's aerial picture of 2022 (NAIP), by cover.py (data/cover_seen.json.gz)"
+   "now": 125,
+   "cause": "the ground before the two towers of 2230 and 2250 E Imperial Highway is built by hand now (att-walk.json, att-yard.json: the walk, its beds, the yard) and the freeway's sides are read again off the picture",
+   "source": "read: the U.S. Geological Survey's aerial picture of 2022 (NAIP), by cover.py (data/cover_seen.json.gz); his pictures of 29/4/2021 for the walk and the yard"
   },
   {
    "grain": "tile",
@@ -1018,7 +1018,7 @@
    "at": "-1_-2 · South Sepulveda Boulevard",
    "kind": "white lines, m",
    "was": 439,
-   "now": 347,
+   "now": 328,
    "cause": "Sepulveda Boulevard goes down there into the tunnel under the airport's runways: its lanes are the bed of an open cut now, counted as `decks, m`, and no longer a street on the ground with walks, lamps and trees beside it",
    "source": "read: OpenStreetMap (Sepulveda Boulevard's tunnel under the runways) and the ground's heights of the U.S. Geological Survey, laid for the drive from the airport on 30/3/2022"
   },
@@ -2521,7 +2521,7 @@
    "at": "7_8 · Hawthorne Boulevard",
    "kind": "signals",
    "was": 5,
-   "now": 4,
+   "now": 3,
    "cause": "the masts stand by the limit lines and corners as painted, a head for each lane that is there: of the 5 that stood here 5 have one within 16 m now; the whole world has 1256 masts, it had 1249",
    "source": "read: the U.S. Geological Survey's aerial picture of 2022 (NAIP): the crosswalks, limit lines and arrows as painted (data/cross_read.json, by eye data/cross_seen.json)"
   },
@@ -3478,6 +3478,42 @@
    "now": 0,
    "cause": "the ground beside the streets is read again off the picture, and the freeways' sides with it: earth, lawn, concrete and asphalt where they lie; what the wider street takes is street",
    "source": "read: the U.S. Geological Survey's aerial picture of 2022 (NAIP), by cover.py (data/cover_seen.json.gz)"
+  },
+  {
+   "grain": "tile",
+   "at": "15_17",
+   "kind": "white lines, m",
+   "was": 1666,
+   "now": 1416,
+   "cause": "the white lines are painted as they are seen, stretch by stretch, on lanes that lie where the picture has them. Of the 1664 m that lay here 83 % lie within a metre of a line now; for the rest the picture shows none, or the lane lies further aside",
+   "source": "read: the U.S. Geological Survey's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of the world before"
+  },
+  {
+   "grain": "tile",
+   "at": "2_-2",
+   "kind": "white lines, m",
+   "was": 4082,
+   "now": 3462,
+   "cause": "the white lines are painted as they are seen, stretch by stretch, on lanes that lie where the picture has them. Of the 4085 m that lay here 69 % lie within a metre of a line now; for the rest the picture shows none, or the lane lies further aside",
+   "source": "read: the U.S. Geological Survey's aerial picture of 2022 (NAIP), by strokes.py (data/strokes_seen.json.gz); compared with the tiles of the world before"
+  },
+  {
+   "grain": "tile",
+   "at": "4_-2",
+   "kind": "walls and fences, m",
+   "was": 307,
+   "now": 219,
+   "cause": "pieces of a wall and of a fence that hung over the open cuts where the freeway's streets go under the interchange, left out (20 of them, 88 m)",
+   "source": "rule: joints.py (a wall or a fence over an open cut is left out); its list of 30/12/2026: (2339, -524) to (2413, -495), (2252, -605)"
+  },
+  {
+   "grain": "cell",
+   "at": "77_182",
+   "kind": "names on buildings",
+   "was": 1,
+   "now": 0,
+   "cause": "the shop's middle lies 63 m from the line of the two drives that pass it on Hawthorne Boulevard, 59.6 m before (they keep one lane further over there now); fronts and names are drawn within 60 m of a drive (frontage.py, DETAIL_M)",
+   "source": "rule: frontage.py, DETAIL_M; the drives esplanade-gardena-2112 and redondo-pier-gardena-2112 of the two worlds measured"
   }
  ]
 }

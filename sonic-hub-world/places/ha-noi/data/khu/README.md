@@ -22,6 +22,7 @@ python3 source.py && node squares.mjs && python3 source.py blocks      # once
 python3 thong_nhat.py                                                    # 55 s; after any change to tran_nhan_tong.py or trong_vuon.py too
 python3 ga.py
 python3 refresh.py                                                       # 20 s, needs no osm/: after the city's own squares changed (../city/make/kerbside.py): their ground is taken over anew into both files, and what stands by the roadways goes with them: the gates, huts and lamps where the railway is crossed (lines.ngang), the low wall along Lê Duẩn, the walls toward the houses, the hoarding of 2006 to 2009 at Kim Liên, the park's own trees as thick as they are drawn
+node over.mjs                                                            # last of all, a minute, when the streets are written too (../city/make/drawn.py): where the railway runs over a roadway, by the page's own ground (lines.over). There the asphalt goes up to the rails and their heads lie level with it; everywhere else they lie on their bed of stones
 python3 pho.py                                                           # after a house is read anew
 python3 groundtex.py; python3 stuff.py; python3 signs.py                 # only when a picture changes
 ```
@@ -36,6 +37,6 @@ All in the region's metres (`lay.py: ll2f`): x east and z south turned by 27.3°
 - `trees`: seven numbers each: x, z, sort (`data/city/make/stands.py`: `KIND`), height, throw, from, to.
 - `rows`: `[thing, x, height, z, angle, size, tone, from, to]`: lamps, benches, bins, luggage, cyclos (`khu/vat.js`, `khu/ga/vat.js` build them).
 - `folk`: `[who or what, x, z, the way it looks, height, when (1 morning, 2 late afternoon, 4 evening), from, to]`; `walks`: lines people stroll along; `stalls`: `[car or not, x, z, angle, when, from, to]`.
-- `nha`, `lot`: outlines of the buildings one knows the place by, and the plots the city clears for them; `lines`: fences, tracks, parapets, gates, the street that came in 2018 (`truc` its middle, `dat` its ground: `noWay` until then), the slope round the lake (`ke`: pairs of corners, on the walk's edge and in the water), the joints of the concrete roads (`khe`), the green frames (`khung`), the low hedge (`hangrao`), the stage (`sankhau`); `coaches`, `at`: what stands on the station's tracks.
+- `nha`, `lot`: outlines of the buildings one knows the place by, and the plots the city clears for them; `lines`: fences, tracks, parapets, gates, the street that came in 2018 (`truc` its middle, `dat` its ground: `noWay` until then), the slope round the lake (`ke`: pairs of corners, on the walk's edge and in the water), the joints of the concrete roads (`khe`), the green frames (`khung`), the low hedge (`hangrao`), the stage (`sankhau`), where a line of rails lies level in a roadway (`over`: `[[from which day, [[which line, [[from …, to …], …]], …]], …]`, metres along it at the four edges of its bed and its rails; `von`: where the station's track ends, on the far side of Khâm Thiên); `coaches`, `at`: what stands on the station's tracks.
 
 A year is a decimal number: 2009.45 is the middle of June 2009.

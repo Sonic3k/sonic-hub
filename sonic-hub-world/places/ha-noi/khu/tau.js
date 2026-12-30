@@ -3,18 +3,30 @@
 const RAIL = 0.17, L = 10, W = 1.42;
 export const PAINT = { c98: ['coach98', '#75836f', '#2b523d', 'dsvny', 0.74], c03: ['coach03', '#b5b1a6', '#a82c26', 'dsvnw', 0.30], c09: ['coach09', '#c2c4c0', '#28517f', 'dsvnw', 0.26], c13: ['coach13', '#cdd2d4', '#b22a2c', 'dsvny', 0.28], c15: ['coach15', '#e2e5e6', '#1f3f7a', 'dsvnw', 0.30] };
 const P0 = S => S.pile().at(0, 0, 1, 0, 13.4);
-/** the tracks: a strip of stones and sleepers under each, two rails */
-export function rails(S, lines, name = 'the tracks') {
-  const p = S.pile(); for (const l of lines) {
-    let run = 0; const n = l.length / 2, N = []; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = l[2 * b] - l[2 * a], dz = l[2 * b + 1] - l[2 * a + 1], m = Math.hypot(dx, dz) || 1; N.push([-dz / m, dx / m]); }
-    for (let i = 0; i + 1 < n; i++) {
-      const x0 = l[2 * i], z0 = l[2 * i + 1], x1 = l[2 * i + 2], z1 = l[2 * i + 3], w = Math.hypot(x1 - x0, z1 - z0); if (w < 0.05) continue; const m = Math.max(1, Math.ceil(w / 24)); p.at(0, 0);
-      for (let k = 0; k < m; k++) { const t = k / m, u = (k + 1) / m, q = (s, o) => { const a = N[i], b = N[i + 1], nx = a[0] + (b[0] - a[0]) * s, nz = a[1] + (b[1] - a[1]) * s; return [x0 + (x1 - x0) * s + nx * o, z0 + (z1 - z0) * s + nz * o]; }, r0 = run + w * t, r1 = run + w * u;
-        const Q = (o0, o1, y0, y1, uv) => { const A = q(t, o0), B = q(u, o0), C = q(u, o1), D_ = q(t, o1); p.quad([A[0], y0, A[1]], [D_[0], y1, D_[1]], [C[0], y1, C[1]], [B[0], y0, B[1]], uv); };
-        p.wear('track', '#ffffff'); Q(-1.2, 1.2, 0.055, 0.055, [[r0, 0], [r0, 2.4], [r1, 2.4], [r1, 0]]); p.wear('steel', '#7d5f4a'); for (const g of [-0.53, 0.53]) { Q(g - 0.035, g - 0.03, 0.05, 0.165); Q(g + 0.03, g + 0.035, 0.165, 0.05); p.wear('steel', '#c9c6c2').shade(1.1); Q(g - 0.03, g + 0.03, 0.166, 0.166); p.wear('steel', '#7d5f4a'); } }
-      run += w;
-    }
-  }
+/* Where a line runs over a roadway the asphalt goes up to the rails and their heads lie level with it (data/khu/over.mjs: where, by the ground as it lies that year); a stride inside the kerbs they are down. */
+const DOWN = 0.028, STEP = 0.9, eased = t => t * t * (3 - 2 * t);
+/** what lies there in that year: of D.lines.over [[from which day, [[which line, [[[from at 1.2 m to the left, at the left rail, at the right one, 1.2 m to the right], [to …]], …]], …]], …] → by line */
+export const overs = (D, when) => { const day = q => +q[0].slice(0, 4) + (+q[0].slice(5, 7) - 1) / 12, E = D.lines.over || []; return new Map((E.filter((q, i) => !i || when >= day(q)).pop() || [0, []])[1]); };
+/** how much lower whoever runs on the rails goes, s metres along the line: eight metres before a roadway he begins to come down */
+export const lower = over => (over && over.length ? s => { let v = 0; for (const [a, b] of over) v = Math.max(v, 1 - Math.max(a[1] - s, s - b[1], 0) / 8); return (RAIL - DOWN - 0.004) * eased(Math.max(0, v)); } : () => 0);
+/** the tracks: a strip of stones and sleepers under each, two rails. over: a map, by a line's number, of where it runs over a roadway */
+export function rails(S, lines, name = 'the tracks', over = new Map()) {
+  const p = S.pile().at(0, 0), HEAD = 0.166;
+  lines.forEach((l, li) => {
+    const n = l.length / 2, N = [], at = [0]; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1), dx = l[2 * b] - l[2 * a], dz = l[2 * b + 1] - l[2 * a + 1], m = Math.hypot(dx, dz) || 1; N.push([-dz / m, dx / m]); if (i) at.push(at[i - 1] + Math.hypot(l[2 * i] - l[2 * i - 2], l[2 * i + 1] - l[2 * i - 1])); }
+    const L = at[n - 1], spot = (s, o) => { let i = 0; while (i < n - 2 && at[i + 1] < s) i++; const t = (s - at[i]) / ((at[i + 1] - at[i]) || 1), a = N[i], b = N[i + 1]; return [l[2 * i] + (l[2 * i + 2] - l[2 * i]) * t + (a[0] + (b[0] - a[0]) * t) * o, l[2 * i + 1] + (l[2 * i + 3] - l[2 * i + 1]) * t + (a[1] + (b[1] - a[1]) * t) * o]; };
+    const cuts = (a, b) => { const C = [a]; for (let i = 0; i + 1 < n; i++) { const m = Math.max(1, Math.ceil((at[i + 1] - at[i]) / 24)); for (let k = i ? 0 : 1; k < m; k++) { const s = at[i] + (at[i + 1] - at[i]) * k / m; if (s > a + 0.02 && s < b - 0.02) C.push(s); } } C.push(b); return C; };
+    /* a strip from o0 to o1 beside the line, from s0 to s1; y: its height at either edge; ends that run aslant: [at o0, at o1] */
+    const strip = (o0, o1, a, b, y0, y1, uv) => { const [a0, a1] = [].concat(a, a), [b0, b1] = [].concat(b, b), lo = Math.max(a0, a1), hi = Math.min(b0, b1); if (hi - lo < 0.02) return; const h = (y, s) => (typeof y === 'function' ? y(s) : y), Q = (A, B, C, D) => { const q = [[A, o0, y0], [D, o1, y1], [C, o1, y1], [B, o0, y0]].map(([s, o, y]) => { const [x, z] = spot(s, o); return [x, h(y, s), z]; }); p.quad(...q, uv ? [[A, 0], [D, 2.4], [C, 2.4], [B, 0]] : undefined); };
+      if (a0 !== a1) Q(a0, lo, lo, a1); const C = cuts(lo, hi); for (let k = 0; k + 1 < C.length; k++) Q(C[k], C[k + 1], C[k + 1], C[k]); if (b0 !== b1) Q(hi, b0, b1, hi); };
+    const X = (over.get(li) || []).slice().sort((p, q) => p[0][1] - q[0][1]), free = k => [k ? X[k - 1][1] : [0, 0, 0, 0], k < X.length ? X[k][0] : [L, L, L, L]];
+    for (let k = 0; k <= X.length; k++) { const [a, b] = free(k); p.wear('track', '#ffffff'); strip(-1.2, 1.2, [a[0], a[3]], [b[0], b[3]], 0.055, 0.055, true); }
+    [-0.53, 0.53].forEach((g, j) => {
+      const rail = (a, b, y) => { const foot = s => Math.min(0.05, y(s) - 0.02); p.wear('steel', '#7d5f4a'); strip(g - 0.035, g - 0.03, a, b, foot, y); strip(g + 0.03, g + 0.035, a, b, y, foot); p.wear('steel', '#c9c6c2').shade(1.1); strip(g - 0.03, g + 0.03, a, b, y, y); };
+      for (let k = 0; k <= X.length; k++) { const [a, b] = free(k); rail(a[1 + j], b[1 + j], () => HEAD); }
+      for (const [a, b] of X) { const s0 = a[1 + j], s1 = b[1 + j], d = Math.min(STEP, (s1 - s0) / 3), y = s => DOWN + (HEAD - DOWN) * Math.max(0, 1 - Math.min(s - s0, s1 - s) / d); if (s1 - s0 < 0.1) continue; rail(s0, s0 + d, y); rail(s0 + d, s1 - d, y); rail(s1 - d, s1, y); p.wear('steel', '#2f2c29'); const i = -Math.sign(g); strip(...(i < 0 ? [g - 0.1, g - 0.03] : [g + 0.03, g + 0.1]), s0 + d * 0.8, s1 - d * 0.8, DOWN - 0.006, DOWN - 0.006); }
+    });
+  });
   return S.mesh(p, name);
 }
 /** wheels and frames under a coach or an engine */
@@ -66,8 +78,8 @@ function move(T, dt, clock, len) {
 }
 /** what of the train is on a stretch: q: { id, line, to: metres along the track → metres along the line, mine(c): is that spot this quarter's } */
 export function running(S, C, when, q) {
-  const R = way(q.line), [eng, car, n] = ofYear(when), e = S.mover(ENGINES[eng](S), 1), c = S.mover(coach(S, car), n), g = S.group([e, c]), len = 8 + n * 20.7, G0 = -13.4, T = C.rail = C.rail || { c: 0, v: 0, dir: 1, wait: 0, off: 3, stood: false, on: false, first: true, at: -1, eyes: {} }; let stale = 0, look = 0;
-  const put = (m, i, mid, half) => { if (!q.mine(mid) || mid < 6 || mid > LINE.end - 6) return false; const a = R.at(q.to(mid + T.dir * half)), b = R.at(q.to(mid - T.dir * half)), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; m.userData.set(i, x, G0 + RAIL, z, Math.atan2(a[1] - b[1], a[0] - b[0])); if (stale <= 0) m.userData.light(i, S.lightAt(x, z)); return true; };
+  const R = way(q.line), low = q.low || (() => 0), [eng, car, n] = ofYear(when), e = S.mover(ENGINES[eng](S), 1), c = S.mover(coach(S, car), n), g = S.group([e, c]), len = 8 + n * 20.7, G0 = -13.4, T = C.rail = C.rail || { c: 0, v: 0, dir: 1, wait: 0, off: 3, stood: false, on: false, first: true, at: -1, eyes: {} }; let stale = 0, look = 0;
+  const put = (m, i, mid, half) => { if (!q.mine(mid) || mid < 6 || mid > LINE.end - 6) return false; const s = q.to(mid + T.dir * half), t = q.to(mid - T.dir * half), a = R.at(s), b = R.at(t), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2; m.userData.set(i, x, G0 + RAIL - (low(s) + low(t)) / 2, z, Math.atan2(a[1] - b[1], a[0] - b[0])); if (stale <= 0) m.userData.light(i, S.lightAt(x, z)); return true; };
   return { group: g, get head() { return T.on ? T.c : null; }, get dir() { return T.dir; }, len, setHour() { stale = 0; },
     tick(dt, clock, cam) {
       dt = Math.min(dt, 0.25); stale -= dt; if ((look -= dt) <= 0 && cam) { look = 1; let d = 1e9, at = 0; for (let s = 0; s <= R.L; s += 12) { const [x, z] = R.at(s), l = Math.hypot(x - cam.position.x, z - cam.position.z); if (l < d) { d = l; at = s; } } T.eyes[q.id] = { d, c: q.from(at), t: clock }; }

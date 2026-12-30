@@ -1,9 +1,10 @@
 /* The line to the south along Lê Duẩn: one track on its bed of stones beside the roadway, a low wall and a crash rail between them, houses close on the other side; at the crossings red and white gates on wheels that a keeper
    pushes across, leaf by leaf, his yellow hut, a pair of red lamps (street pictures of January and February 2017). A train goes by every few minutes; whoever drives waits before the gates. What is guessed: that wall and rail stood there before 2006. */
-import { rails, running, SEAM, way } from '../tau.js';
+import { lower, overs, rails, running, SEAM, way } from '../tau.js';
 import { WORKS } from './kim-lien.js';
 const along = (l, f) => { for (let i = 0; i + 3 < l.length; i += 2) { const dx = l[i + 2] - l[i], dz = l[i + 3] - l[i + 1], w = Math.hypot(dx, dz); if (w > 0.05) f(l[i], l[i + 1], dx, dz, w); } };
-export const track = (S, D) => rails(S, [D.lines.sat], 'the line to the south');
+/** (von: where the station's track ends, on the far side of the street at which this one begins) */
+export const track = (S, D, when) => rails(S, [[...(D.lines.von || []), ...D.lines.sat]], 'the line to the south', overs(D, when));
 export function wall(S, D, when) {
   const p = S.pile(); for (const l of D.lines.go) { let rest = 0; along(l, (x, z, dx, dz, w) => { p.at(x, z, dx, dz); p.wear('washed', '#bdb6a8').box(0, 0, -0.13, w, 0.46, 0.13, 'u'); if (when >= 2006) { p.wear('steel', '#b4babd').box(0, 0.66, -0.05, w, 0.78, 0.07, '').box(0, 0.80, -0.05, w, 0.93, 0.07, ''); for (let a = rest; a < w; a += 4) p.wear('steel', '#9aa1a4').box(a - 0.06, 0.4, -0.08, a + 0.06, 0.95, 0.04, 'u'); rest = (rest - w) % 4; if (rest < 0) rest += 4; } }); }
   return S.mesh(p, 'the wall by the line');
@@ -24,7 +25,7 @@ const LEAF = 3, ASIDE = 0.35;
 const shutBy = (q, when) => (q.wide && when < WORKS ? q.wide : q.gates), leaves = (q, when) => shutBy(q, when).flatMap(g => g.flatMap(([o, a, b]) => { const m = (a + b) / 2, h = (b - a) / 2 + ASIDE, n = Math.ceil(h / LEAF), L = []; for (const s of [-1, 1]) for (let k = 0; k < n; k++) L.push({ o: o + Math.sign(o) * 0.13 * k, shut: m + s * (k + 0.5) * h / n - LEAF / 2, open: s > 0 ? b + ASIDE : a - ASIDE - LEAF }); return L; }));
 /** gates and trains together: { group, tick, setHour }; o.C.bars: where, whether shut (engine/city/traffic.js looks there) */
 export function line(o) {
-  const { S, D, C, when } = o, K = keepers(D), W = way(D.lines.sat), T = running(S, C, when, { id: 'thong-nhat', line: D.lines.sat, to: c => W.L - c, from: s => W.L - s, mine: c => c < SEAM }), G0 = -13.4, sets = K.map(q => ({ q, L: leaves(q, when), k: 0, s: 0, stale: 0 })), N = sets.reduce((n, e) => n + e.L.length, 0), all = S.mover(leaf(S, LEAF), N), g = S.group([T.group, all]);
+  const { S, D, C, when } = o, K = keepers(D), W = way(D.lines.sat), V = D.lines.von, back = V ? Math.hypot(V[0] - D.lines.sat[0], V[1] - D.lines.sat[1]) : 0, deep = lower(overs(D, when).get(0)), T = running(S, C, when, { id: 'thong-nhat', line: D.lines.sat, to: c => W.L - c, from: s => W.L - s, mine: c => c < SEAM, low: s => deep(s + back) }), G0 = -13.4, sets = K.map(q => ({ q, L: leaves(q, when), k: 0, s: 0, stale: 0 })), N = sets.reduce((n, e) => n + e.L.length, 0), all = S.mover(leaf(S, LEAF), N), g = S.group([T.group, all]);
   for (const e of sets) { let b = 0, bd = 1e9; for (let s = 0; s < W.L; s += 3) { const [x, z] = W.at(s), d = Math.hypot(x - e.q.x, z - e.q.z); if (d < bd) { bd = d; b = s; } } e.s = W.L - b; } const red = S.mover(S.pile().at(0, 0, 1, 0, 13.4).wear('plain', '#ff3a22', { glow: 1 }).box(-0.12, 2.4, -0.09, 0.12, 2.6, 0.09, ''), K.length * 2); g.add(red);
   const bars = C.bars = K.flatMap((q, i) => shutBy(q, when).map(g => { const a = Math.min(...g.map(v => v[1])), b = Math.max(...g.map(v => v[2])), m = (a + b) / 2; return { i, x: q.x + q.dx * m, z: q.z + q.dz * m, dx: q.dx, dz: q.dz, r: (b - a) / 2 + 1, shut: false }; })); let clock = 0;
   return { group: g, train: T, setHour(h) { T.setHour(h); }, tick(dt, now, cam) {
