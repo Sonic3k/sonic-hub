@@ -25,6 +25,8 @@ mouth right 528-532.4 to=40 r=1.5
 mouth right 536-543 to=70 r=3
 mouth right 577.4-584.4 to=60 r=3
 mouth right 589-595 to=60 r=2.5
+# (both lead into the tower's ground: until it stood open, in 2014, that lay behind a wall, then behind blue sheets, and the walk went on)
+area -2013 walk 573.6:19.27 585:19.4 598.6:19.58 598.6:25.1 573.6:25.4
 mouth left 171.6-175.8 to=60 r=1 alley
 mouth left 196.6-200.8 to=50 r=.5 alley
 mouth left 214.7-218.9 to=60 r=.5 alley
@@ -317,6 +319,14 @@ tree 537.1 cau-vua 9.7 @4.6 2003-2012 lime
 tree 545.7 cau-vua 9.3 @4.6 2003-2012 lime
 tree 518.6 cau-vua 11 @30.2
 tree 525.6 cau-vua 11.4 @30.2
+# (the row before the ground where the tower was to stand, as the pictures from the air have it, 2000 to 2013: eight metres apart; they show the crowns, so how far from the kerb is taken from the trees of 10/2014 beside them)
+tree 566.1 xa-cu 10.4 @21.1 -2013
+tree 574.3 xa-cu 9.6 @21.1 -2013
+tree 582.5 xa-cu 11.2 @21.1 -2013
+tree 590.7 xa-cu 10 @21.2 -2013
+tree 598.9 xa-cu 10.8 @21.3 -2013
+tree 606.4 xa-cu 9.8 @21.4 -2013
+tree 618.9 xa-cu 10.6 @21.6 -2013
 tree 547.6 bang-lang 7 @21.1 2014-
 tree 554.8 bang-lang 8.2 @21.1 2014-
 tree 562 bang-lang 7.4 @21.1 2014-

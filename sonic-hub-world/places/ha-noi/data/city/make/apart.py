@@ -3,11 +3,12 @@ Of two trunks nearer than eighty centimetres (one tree told twice, by the map an
 crosses the walk to its roadway: to the nearest free spot on the same walk, four metres off at most. A steel lamp whose arm hangs over a walk though a roadway is near turns to it. (The same for what is written down: setdown.mjs; the measures are those of tools/city-ground.mjs: crowd, mouths, unlit.)"""
 import math, numpy as np, shapely; from shapely.geometry import Point, box; from shapely.strtree import STRtree; from scipy.spatial import cKDTree
 TS = 200.; TWIN, SAME, POLE = .85, 3., .13; RING_ = np.arange(.2, 4.01, .2); FAN = np.concatenate([np.stack([r * np.cos(a := np.arange(n := max(12, int(r * 14))) / n * 2 * np.pi), r * np.sin(a)], 1) for r in RING_])
+BREAST = np.array([.039, .05, .026, .03, .06, .028, .02, .088, .096, .023, .039, .066, .083, .052, .015, .055, .087, .175, .023, .02, .063])      # how far a trunk reaches from its middle at breast height, a share of the tree's height, by its sort (tools/city-ground.mjs: TRUNK)
 trunk = lambda tk: np.clip(np.asarray(tk)[:, 1] * .002, .08, .5)                                    # (how thick at its foot: a fiftieth of its height, half across; tk: sort, height in decimetres, throw)
 arm = lambda a, l: np.stack([np.sin(a) * l, -np.cos(a) * l], -1)                                    # (which way an arm of the length l points)
 
 def apart(those, around, road, lane, lake, built, walk):
-    M = {'told twice': 0, 'apart': 0, "out of an alley's way": 0, 'turned to the roadway': 0, 'no room': 0}; O = {k: np.array([k[0] * TS, k[1] * TS]) for k, _ in those}; at = dict(those); roads = {}
+    M = {'told twice': 0, 'apart': 0, "out of an alley's way": 0, 'turned to the roadway': 0, 'no room': 0, 'in from the kerb': 0, 'grown less': 0}; O = {k: np.array([k[0] * TS, k[1] * TS]) for k, _ in those}; at = dict(those); roads = {}
     def near(k):                                                                                    # the roadways of a square and ten metres about it
         if k not in roads: roads[k] = around(k, road, box(*O[k], *(O[k] + TS)).buffer(10, join_style=2)); shapely.prepare(roads[k])
         return roads[k]
@@ -50,6 +51,17 @@ def apart(those, around, road, lane, lake, built, walk):
                 for c in ok:
                     if free(N[c], q, tree): t[w][i] = np.round((N[c] - o) * 10).astype(int) * 10; went[tree].append(N[c]); M['apart' if ill[i] == 1 else "out of an alley's way"] += 1; break
                 else: M['no room'] += 1
+        # a big trunk set hard by the kerb would come out over the roadway: in from it, or, where the walk is as narrow as its foot, to the walk's middle and no higher than fits there
+        if len(t['tp']) and not near(k).is_empty:
+            C = t['tp'] / 100. + o; b = BREAST[np.minimum(t['tk'][:, 0] & 31, 20)] * t['tk'][:, 1] / 10.; d = shapely.distance(near(k), shapely.points(C))
+            for i in np.flatnonzero((d < b - .06) & (d > 0)):
+                N = C[i] + FAN[np.hypot(*FAN.T) < 1.7]; e = shapely.distance(near(k), shapely.points(N)); wall = shapely.distance(around(k, built, box(*(C[i] - 4), *(C[i] + 4))), shapely.points(N)); on = shapely.contains_xy(W, N) & ((N > o) & (N < o + TS)).all(1) & (wall > .3)
+                fit = np.flatnonzero(on & (e > b[i] + .06)); fit = [c for c in fit if free(N[c], C[i], True)][:1]
+                if fit: t['tp'][i] = np.round((N[fit[0]] - o) * 10).astype(int) * 10; went[True].append(N[fit[0]]); M['in from the kerb'] += 1; continue
+                c = max(np.flatnonzero(on), key=lambda c: min(e[c], .9) - .02 * math.dist(N[c], C[i]), default=None) if on.any() else None
+                if c is not None and e[c] > d[i] + .05 and free(N[c], C[i], True): t['tp'][i] = np.round((N[c] - o) * 10).astype(int) * 10; went[True].append(N[c]); room = e[c]
+                else: room = d[i]
+                t['tk'][i][1] = max(30, min(int(t['tk'][i][1]), int((room + .04) / BREAST[min(int(t['tk'][i][0]) & 31, 20)] * 10))); M['grown less'] += 1
         s = np.flatnonzero(t['sk'][:, 0] == 1) if len(t['sp']) else []
         if len(s) and not near(k).is_empty:
             C = t['sp'][s] / 100. + o

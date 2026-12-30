@@ -5,6 +5,16 @@ Three things go by a house's middle: fronts.json (houses known by the day) and t
 import sys, os, re, json, glob, math, time, numpy as np, shapely; from shapely.geometry import MultiPolygon, Polygon, box; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import unpack as U; from apart import apart; from taper import recede, shave, taper
 CITY = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'world', 'city'); BY = 1.2; TS = 200.; ASIDE = {(1524.8, 2899.3): (1523.8, 2898.6), (4262.2, -776.1): (4263.3, -776.2), (-2201.2, 388.8): (-2201.9, 388.9), (-2158.4, 312.9): (-2159.5, 312.9), (-1960.3, 304.4): (-1960.6, 303.9), (-1949.4, 310.4): (-1949.9, 309.7), (-131.2, 932.7): (-131, 932.2), (328.1, -28.3): (327.5, -28.6), (-2202, 3260.2): (-2200.1, 3260.6), (-2198.7, 3234.5): (-2200, 3234), (-806.8, 6803.5): (-807.5, 6802.4), (-796.1, 6805): (-796.8, 6804.6), (-414.1, 4203.3): (-415.6, 4202.7), (-596.3, 4756.5): (-598.1, 4756.9), (1246.3, -1202): (1246.9, -1201.2), (2353.6, 1965.1): (2353.1, 1965.4), (4285.4, -4197): (4286.1, -4198.6), (5109.4, 1189.3): (5110.2, 1190.5), (5075.6, 1203.1): (5074.9, 1201.4), (5090, 1200.8): (5088.9, 1200.1), (5211.5, 1199.9): (5210.6, 1199.9), (7471.7, 1179.4): (7472.2, 1179.7)}      # (trees and poles where these squares alone do not tell that they stand badly, in a house that was put there by hand (fill.js), in an alley's mouth beside a walk that is written down: where they stand instead. places/ha-noi/checks-ground.mjs finds them)
 HID, SIDE, STREET, LANE = 0, 1, 2, 3; ESTATE = box(-14, -62, 40, 46)      # (the estate's own ground, streets.js: his Vạn Bảo goes on where the city's ends)
+def railway():
+    """the track through the two quarters that have a ground of their own, 2.4 m to either side, and the asphalt they lay across it (world/khu/*.json)"""
+    W = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'world', 'khu'); line = lambda l: shapely.linestrings(np.array(l, float).reshape(-1, 2)); tracks, tar = [], []
+    for n in ('ga', 'thong-nhat'):
+        D = json.load(open(os.path.join(W, n + '.json'))); L = D['lines']; tracks += [line(L['sat'])] if 'sat' in L else []
+        for k, runs in D['squares'].items():
+            o = np.array([int(v) * TS for v in k.split('_')])
+            for l in {json.dumps(l) for _, _, r in runs for l in r[next((i for i, l in enumerate(r) if l[:3] == [8, 17, -4]), len(r)):] if l[0] == 0 and l[1] == 0}: tar.append(shapely.polygons(np.cumsum(np.array(json.loads(l)[5], float).reshape(-1, 2), 0) / 100. + o))
+    t = shapely.union_all(tracks); near = t.buffer(12); return shapely.union_all([t.buffer(2.4), *[shapely.make_valid(q).intersection(near) for q in tar]])
+
 def polys(g): return [p for p in ([g] if g.geom_type == 'Polygon' else getattr(g, 'geoms', [])) if p.geom_type == 'Polygon' and p.area > 0]
 flat = lambda g: MultiPolygon(polys(shapely.make_valid(g))); off = lambda a, b: shapely.difference(flat(a), flat(b), grid_size=.01); one = lambda l: shapely.union_all([flat(q) for q in l] or [Polygon()], grid_size=.01)
 def solid(R):
@@ -52,6 +62,19 @@ def main(see=False, near=False, single=False):
             H[k].append(r); ro.append(np.array(a, np.uint8)); yo.append(np.array(b, np.uint8))
             for w in ('hk', 'hw', 'hh'): t[w] = np.append(t[w], t[w][h]).astype(t[w].dtype)
         t['hp'] = [np.round((p - [k[0] * TS, k[1] * TS]) * 10).astype(int) * 10 for p in H[k]]; t['hn'] = np.array([len(p) for p in t['hp']], np.uint8); t['hr'] = np.concatenate(ro); t['hy'] = np.concatenate(yo)
+    # (a house that the squares have no height for, and only the list of the houses known by the day raises, gives way as the others do)
+    key = lambda m: f'{math.floor(m[0] * 2 + .5)},{math.floor(m[1] * 2 + .5)}'
+    for k, t in those:
+        z = [h for h in np.flatnonzero(t['hh'][:len(H[k])] == 0) if key(H[k][h].mean(0)) in plots]
+        if not z: continue
+        o = np.array([k[0] * TS, k[1] * TS]); R = around(k, road, box(*o, *(o + TS)).buffer(20, join_style=2)); c = np.split(np.arange(len(t['hr'])), np.cumsum(t['hn'].astype(int))[:-1]); ro, yo = [t['hr'][q] for q in c], [t['hy'][q] for q in c]; back = 0
+        for h in z:
+            p = H[k][h]; q = Polygon(p).buffer(0)
+            if q.intersection(R).area < .1: continue
+            got = cut(p, ro[h], yo[h], R.buffer(.12, quad_segs=3), 5.); was = plots.pop(key(p.mean(0))); back += 1; N['known'] += 1
+            if not got: continue
+            r, a, b = got[0]; r = np.round((r - o) * 10) / 10 + o; H[k][h] = r; ro[h] = np.array(a, np.uint8); yo[h] = np.array(b, np.uint8); plots[key(r.mean(0))] = was
+        if back: t['hp'] = [np.round((p - o) * 10).astype(int) * 10 for p in H[k]]; t['hn'] = np.array([len(p) for p in t['hp']], np.uint8); t['hr'] = np.concatenate(ro); t['hy'] = np.concatenate(yo)
     print('houses:', N, round(time.time() - t0), 's', flush=True)
     built = {k: shapely.union_all(shapely.make_valid(np.array([Polygon(p) for p, h in zip(H[k], t['hh']) if h > 0]))) if len(H[k]) else Polygon() for k, t in S.items()}
     more_ = {}
@@ -144,10 +167,10 @@ def main(see=False, near=False, single=False):
         t['tp'], t['tk'] = t['tp'][stay], t['tk'][stay]
     M.update(apart(those, around, road, lane, lake, built, walk))
     # a wall or a fence ends at the kerb of a roadway that it would cross (the rails of a flyover's ramps, drawn on the map's ground, lay across the street below)
-    M['walls'] = 0
-    for k, t in ground:
+    M['walls'] = 0; rail = railway()                                                                 # (nor does one run across the railway, or over the asphalt a street has where it crosses that)
+    for k, t in those:
         if not len(t['fn']): continue
-        o = np.array([k[0] * TS, k[1] * TS]); L_ = np.split(t['fp'] / 100. + o, np.cumsum(t['fn'].astype(int))[:-1]); R = flat(around(k, road, box(*o, *(o + TS)).buffer(2, join_style=2))); deep = R.buffer(-.55); new = []; hit = False
+        o = np.array([k[0] * TS, k[1] * TS]); L_ = np.split(t['fp'] / 100. + o, np.cumsum(t['fn'].astype(int))[:-1]); R = flat(around(k, road, box(*o, *(o + TS)).buffer(2, join_style=2)).union(rail.intersection(box(*o, *(o + TS))))); deep = R.buffer(-.55); new = []; hit = False
         if R.is_empty: continue
         shapely.prepare(R)
         for q, kd in zip(L_, t['fk']):
