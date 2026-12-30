@@ -3,7 +3,7 @@
 // and what the ground is (tools/city-ground.mjs). It exists because a check of the numbers said that nothing stood in a roadway while benches, stools, railings, trunks and a hoarding did: they were in none of the lists it read.
 import { launch, open } from './lib.mjs';
 import { cityOf, housesIn, cells, SORT as S } from './city-ground.mjs';
-const SPAN = 84, N = 1400, K = 0.4, TOP = 1.3, FAR = 6, TS = 200, M = 2000, px = SPAN / N;
+const SPAN = 84, N = 1400, K = 0.4, TOP = 1.3, FAR = 11, TS = 200, M = 2000, px = SPAN / N;
 export const WHAT = ['', 'stands on a roadway', 'raised ground on a roadway', 'asphalt level on a walk', 'no ground at all'];
 /** all that moves or is laid out for a moment, by the names its meshes have */
 const MOVES = '^(traffic|folk|people|street folk|street walkers|walkers|leaf shade|my car|foot dots|foot mark|part tau)';
