@@ -116,11 +116,13 @@ def cars(g):
     for x, z, a in spots:
         if r.random() < .16: continue
         k = J[int(r.integers(len(J)))]
+        c = COL[int(r.integers(len(COL)))]
         with g.at(x + r.normal(0, .12), Y(x, z) - .10, z + r.normal(0, .08), ry=a + r.normal(0, 1.2)):
-            for part in k: g.add(part['P'], part['N'], np.zeros((len(part['P']), 2)), part['T'], ('carpaint' if part['mat'] == 'body' else part['mat']) + ('' if part['mat'] != 'body' else COL[int(r.integers(len(COL)))] if 0 else ''), None) if part['mat'] != 'body' else None
-            c = COL[int(r.integers(len(COL)))]
             for part in k:
-                if part['mat'] == 'body': g.add(part['P'], part['N'], np.zeros((len(part['P']), 2)), part['T'], 'carpaint' + c)
+                A = (part['P'], part['N'], np.zeros((len(part['P']), 2)), part['T'], part['mat'])
+                if part['mat'] == 'carpaint':
+                    with g.tinted(c): g.add(*A, lm=0)
+                else: g.add(*A, lm=0)
 def build(g):
     monument(g); sundial(g); [lamp(g, *p) for p in LAMPS + [(-28.6, -80.) if 0 else (-22.0, -92.), (-22.3, -110.)]]; [cone(g, *p) for p in CONES]; [cone(g, *p, mat='yellow', H=.98, r=.16) for p in ((11.9, -43.1), (11.8, -61.6), (11.7, -30.5))]; canopy(g); bins(g); tower(g); cars(g)
     fence(g, [(-16.95, -76.5), (-16.95, -21.6)] + arc((-21.4, -21.6), 4.45, 90, 180, 8) + arc((-31.2, -22.2), 5.1, 180, 270, 8) + [(-36.5, -30.8), (-37.6, -33.4), (-37.6, -39.8), (-37.0, -41.8), (-18.8, -77.0)])

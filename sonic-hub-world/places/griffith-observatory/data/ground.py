@@ -39,11 +39,14 @@ def steps(g, x0, x1, z0, y0, z1, y1, n, mat='step'):
     dz, dy = (z1 - z0) / n, (y1 - y0) / n; s = np.sign(dz)
     for k in range(n):
         za, zb, ya, yb = z0 + k * dz, z0 + (k + 1) * dz, y0 + k * dy, y0 + (k + 1) * dy; a, b = (x1, x0) if s > 0 else (x0, x1); g.quad((a, ya, za), (b, ya, za), (b, yb, za), (a, yb, za), mat, lm=6); g.quad((a, yb, za), (b, yb, za), (b, yb, zb), (a, yb, zb), mat, lm=6)
+def edge():
+    """where the paving ends all round, from the look-out by the car park to the building's own foot"""
+    return WEST + [(-48.6, 20.0), (-37.2, 20.0), (-37.2, 13.0)] + arc(DOMES['w'], 8.6, 200, 330, 14) + [(-30.0, -1.2), (30.0, -1.2)] + arc(DOMES['e'], 8.6, 20, 160, 14) + [(33.4, 14.0), (36.6, 6.0), (38.0, -4.0), (35.6, -10.2), (28.8, -14.8), (22.6, -18.6), (17.8, -23.6), (15.3, -28.0), (15.0, -60.0), (15.0, -79.0), (17.6, -88.0), (19.6, -98.), (20.2, -112.), (16.4, -124.), (15.0, -138.), (17.4, -152.), (21.6, -172.6)]
 def flat(g):
     L = {k: Polygon(v).buffer(0) for k, v in lawns().items()}; rd = Polygon(road()).buffer(0).difference(Polygon(ISLAND).buffer(.35)); isl = Polygon(ISLAND).buffer(0); bed = C(RING, BED); beds = [R(*b) for b in BEDS]; circ = C(CIRC, CR)
     grass = unary_union(list(L.values()))
     # everything a foot may tread between the slopes: what is not lawn, bed or road is paved
-    W = Polygon(WEST + [(-48.6, 20.0), (-37.2, 20.0), (-37.2, 13.0)] + arc(DOMES['w'], 8.6, 200, 330, 14) + [(-30.0, -1.2), (30.0, -1.2)] + arc(DOMES['e'], 8.6, 20, 160, 14) + [(33.4, 14.0), (36.6, 6.0), (38.0, -4.0), (35.6, -10.2), (28.8, -14.8), (22.6, -18.6), (17.8, -23.6), (15.3, -28.0), (15.0, -60.0), (15.0, -79.0), (17.6, -88.0), (19.6, -98.), (20.2, -112.), (16.4, -124.), (15.0, -138.), (17.4, -152.), (21.6, -172.6)]).buffer(0)
+    W = Polygon(edge()).buffer(0)
     pave = W.difference(unary_union([grass, rd, isl.buffer(.35), bed] + beds + [R(-11.2, -8.6, 9.2, -.9), R(-7.0, -11.4, 4.6, -8.4)]))
     for k in L: drape(g, L[k], 'turf' if k == 'w' else 'grass', .015, lm=5)
     drape(g, pave, 'paving', 0., lm=6); drape(g, rd, 'asphalt', -.10, lm=4); drape(g, isl, 'soild', .06, lm=4); drape(g, bed, 'soil', .03, lm=5); [drape(g, b, 'soild', .02, lm=5) for b in beds]
@@ -66,6 +69,9 @@ def side(g, w=False):
     # the walk that climbs round the foot of the stairs from the plaza to the terrace, between two low walls
     b0, b1, n = 24., 178., 26; b = np.linspace(b0, b1, n + 1); y = np.interp(b, [24, 60, 105, 150, 178], [.42, .72, 1.02, 1.45, TERR]); ringtop(g, c, 5.15, 7.95, b0, b1, y, 'paving', n, uv=False)
     ringwall(g, c, 7.95, 8.30, 40., 160., np.interp(np.linspace(40, 160, 21), [40, 160], [-.6, -1.6]), np.interp(np.linspace(40, 160, 21), [24, 60, 105, 150, 178], [.42, .72, 1.02, 1.45, TERR]) + .92, 'wall', n=20)
+    # where the stairs round the dome begin: four steps and a landing beside the wing's end (GUESSED: no picture of his shows their foot; the survey has the first tread at 1.0 m)
+    drape(g, Polygon([(29.42, -1.18), (30.95, -1.18)] + arc(c, 8.62, 17.5, 26, 4) + arc(c, 7.1, 26, 14, 5) + [(30.55, -1.0), (30.55, -1.15)]).buffer(0), 'paving', 0., lm=6); g.panel((29.42, 1.0, .02), (1, 0, 0), (0, 0, -1), .82, 1.27, 'step', lm=6); steps(g, 29.42, 30.24, -2.65, .40, -1.25, 1.0, 4)
+    g.box(30.24, -.1, -2.75, 30.52, 1.36, -.86, 'wall', skip='y', r=.02, lm=8); g.box(30.20, 1.36, -2.79, 30.56, 1.44, -.84, 'white', lm=0)
     # the terrace, its walls
     z0, z1 = ZS, 26.2; g.panel((XM, TERR, z1), (1, 0, 0), (0, 0, -1), x1 - XM, z1 - z0, 'paving', lm=7, uv0=(XM, 0))
     for a in ((XM + (2.6 if not w else 0), z1 - .02, x1 + .3, z1 + .38), (x1 - .02, z0 + 1.6 if not w else z0 + 8.2, x1 + .36, z1 + .3)): g.box(a[0], -2.6 if not w else -1.8, a[1], a[2], 2.48, a[3], 'wall', skip='y', lm=8); g.box(a[0] - .05, 2.48, a[1] - .05, a[2] + .05, 2.62, a[3] + .05, 'white', r=.02, lm=8)

@@ -16,7 +16,7 @@ def tidy(im, top):
 t0 = time.time(); os.makedirs(out, exist_ok=True); only = opt('only', '')
 if only != 'dai':
     g, at = griffith.around(); m2 = g.done(); M2 = dict(mats.M)
-    for n in ('gan-1', 'gan-2', 'xa-1', 'xa-2', 'xa-3'): M2[n] = dict(M2[n], map=n)
+    for n in ('gan-1', 'gan-2', 'xa-1', 'xa-2', 'xa-3'): M2[n] = dict(M2[n], map=n + '-' + hs[0])            # (the page changes it with the hour: place.js)
     p2 = Place(m2, M2, out, 256, 256); p2.shapes(out + '/doi.glow', [dict(id='', eye=[0, 1.6, 0.], lo=[-1536., -300., -1536.], hi=[1536., 300., 1536.])], dict()); p2.tri = np.full((p2.H, p2.W), -1)
     for h in hs: p2.write(out + '/doi', h, np.zeros((p2.H, p2.W, 3), np.float32), light.around(h, m2, at) * light.EXPO[h], scale=40., ref=1., q=100)
 if only == 'doi': sys.exit()
