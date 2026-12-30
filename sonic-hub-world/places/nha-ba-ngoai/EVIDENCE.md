@@ -112,7 +112,7 @@ In `data/make/`:
 - `look_house.py`: quick pictures. `bake_house.py` (`python3 bake_house.py out phases hours`): shapes, light on a page and on corners, how far the eye opens in each room and what it takes for white. `calm_pages.py`: the
   saved pages of light once more, chart by chart (saving had left squares on bare walls). `solids_house.py`: what stops the walker.
 
-They need the kit of `places/van-bao-507/data/make` and its light tracer, and for the rockery of 2019 `scikit-image`, `scipy` and `fast_simplification`. The page reads them by `engine/rooms.js`.
+They need the kit of `places/van-bao-507/data/make` and its light tracer, and for the rockery of 2019 and the foil of 2017 `scikit-image`, `scipy` and `fast_simplification`. The page reads them by `engine/rooms.js`.
 The looking glass by the doors is a true one (`engine/lookingglass.js`): the room is drawn once more from the far side of the glass, only when the glass is in sight and near.
 Of three floors only what can be seen from the room one is in is drawn (`part` and `seen` in `plan.js`). `node places/nha-ba-ngoai/checks.mjs` walks from the street to the garden and the small bedroom and down
 again in every phase.

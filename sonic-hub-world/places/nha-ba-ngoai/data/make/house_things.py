@@ -226,8 +226,9 @@ def pearltable(k, w=1.22, d=.66, h=.46):
 def cupdown(k, x, y, z):
     with k.at(x, y, z): k.lathe([(.031, 0), (.030, .022), (.020, .046), (.018, .050), (.001, .050)], 'gl#f0f1ec', 12)
 def padded(k, poly, rows, c, mid=.004):
-    """a pad with its edge rolled smoothly: rows = [(inset, height), …] from the rim inwards, its middle swelling by mid; poly anticlockwise as seen from +z"""
-    import things; R_ = [np.c_[things.inset(poly, d) if d else np.asarray(poly, float), np.full(len(poly), z)] for d, z in rows]; o = R_[-1].mean(0); R_ += [o + (R_[-1] - o) * [q, q, 1] + [0, 0, mid * (1 - q * q)] for q in (.6, .0005)]; k.net(np.array([np.r_[r, r[:1]] for r in R_]), c, lm=0)
+    """a pad with its edge rolled smoothly: rows = [(inset, height), …] from the rim inwards, its middle swelling by mid (and shaded as if flat: an outline drawn in to a point would shine like a hipped roof); poly anticlockwise as seen from +z"""
+    import things; R_ = [np.c_[things.inset(poly, d) if d else np.asarray(poly, float), np.full(len(poly), z)] for d, z in rows]; k.net(np.array([np.r_[r, r[:1]] for r in R_]), c, lm=0); a = R_[-1]; o = a.mean(0) + [0, 0, mid]; b = o + (a - o) * [.6, .6, 0] - [0, 0, mid * .36]; n = len(a); i = np.arange(n); j = (i + 1) % n
+    k.add(np.r_[a, b, [o]], [(0, 0, 1)] * (2 * n + 1), np.r_[a, b, [o]][:, :2], np.r_[np.stack([i, j, j + n], 1), np.stack([i, j + n, i + n], 1), np.stack([i + n, j + n, np.full(n, 2 * n)], 1)], c, lm=0)
 ROLL = lambda h: [(0, 0), (0, h * .35), (.0015, h * .58), (.0055, h * .78), (.0125, h * .91), (.0230, h * .98), (.0380, h)]                    # the section of such an edge
 def dee(w, d, r=.022, rise=.055):
     """the outline of a seat: straight in front, its two front corners round, bowed behind"""
