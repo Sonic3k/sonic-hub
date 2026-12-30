@@ -61,7 +61,8 @@ def marble():
     N = 512; q = np.zeros((N, N, 3), np.float32); q[:] = A3('#a8452c'); q *= (.93 + .12 * noise(N, N, 170, 55, 4))[..., None]; q = np.ascontiguousarray(q.astype(np.float32)); C = [A3(x) for x in ('#b5563b', '#9a3b26', '#c07a5e', '#ad4d33', '#cfa88c', '#8f3522')]
     def put(x, y, i, r): cv2.fillPoly(q, [((np.array([x, y]) + (r.random((5, 2)) - .5) * (3.5 + 4 * r.random())) * 16).astype(np.int32)], (C[int(r.integers(len(C)) if r.random() < .7 else 0)]).tolist(), cv2.LINE_AA, 4)
     scatter(N, 2300, 56, put); rgb(cv2.GaussianBlur(q, (0, 0), .7), 'nen-do', 82); f = cv2.GaussianBlur(q, (0, 0), .7); m_ = f.mean((0, 1)); f = m_ + (f - m_) * .45; rgb((f * [1.10, 1.72, 2.45] + [16, 6, 6]).clip(0, 236), 'nen-hong', 82)                 # (the sunk walk's floor: the same stuff, paler and more to pink: 0632, 0641)
-    N = 512; g = noise(N, N, 200, 57, 5); b = soft(58, N, 13, 3.); h = np.clip((b - .60) * 7, 0, 1); q = A3('#cfc0a8') * (.80 + .30 * g)[..., None]; q = q * (1 - .55 * h)[..., None]; rgb(q, 'travertin', 82); nmap(-h * 3 + g * 2, .9, 'travertin-n', 82)
+    N = 512; g, e, w = noise(N, N, 200, 57, 5), noise(N, N, 6, 582, 2), noise(N, N, 60, 584, 4); y = soft(581, N, 60, 3.) * .5 + soft(585, N, 40, 8.) * .5; y = y[(np.arange(N)[:, None] + (noise(N, N, 130, 586, 4) * 60).astype(int)) % N, np.arange(N)[None]]; u = soft(58, N, 3.4, 1.5); h = np.clip((u - np.quantile(u, .93)) * 9, 0, 1); v = soft(583, N, 15, 5.); f = np.clip((v - np.quantile(v, .86)) * 7, 0, 1)      # (0608: a pale rough stone in layers, small pits along them, a few shallow hollows)
+    q = A3('#d2c5b3') * (.74 + .22 * g + .16 * w + .22 * (y - .5) + .12 * (e - .5))[..., None]; q = q + (A3('#b9b2aa') - q) * (np.clip((w - .5) * 3, 0, 1) * .5)[..., None]; q = q * (1 - .42 * h - .20 * f)[..., None]; rgb(q, 'travertin', 84); nmap(-h * 1.6 - f * 2.2 + y * 3 + w * 4 + g * 2 + e * .5, .9, 'travertin-n', 82)
     g, c = noise(N, N, 260, 59, 5), noise(N, N, 5, 60, 2); rgb(A3('#ffffff') * (.90 + .10 * g + .05 * (c - .5))[..., None], 'vua', 84); nmap(cv2.GaussianBlur(noise(N, N, 9, 61, 3), (0, 0), .8) * 1.6, .7, 'vua-n', 84)
 def keyband():
     """the running key of the floors' bands, four turns of it (1.135 m by .355): two dark lines that cross at the heart of every turn, white stones along them, a sandy row between; a dark line along each side"""
@@ -203,15 +204,15 @@ def vine():
     """grape leaves: four kinds, 512 × 512 each — green, dark, young, and one turning yellow between its veins; and a bunch of grapes"""
     p = Pen(2048, 512, 2); r = np.random.default_rng(95)
     def grape(cx, cy, R, c, v, turn=0, edge=None):
-        L = []; lobes = ((0, 1.0, .52), (.98, .90, .48), (-.98, .90, .48), (2.05, .70, .46), (-2.05, .70, .46)); a = np.linspace(-math.pi * .93, math.pi * .93, 150); rad = np.zeros_like(a)
+        L = []; lobes = ((0, 1.0, .70), (1.02, .95, .66), (-1.02, .95, .66), (2.12, .82, .60), (-2.12, .82, .60)); a = np.linspace(-math.pi * .93, math.pi * .93, 150); rad = np.zeros_like(a)
         for t, q, w in lobes: rad = np.maximum(rad, q * np.exp(-((a - t) / w) ** 2 * .62))
-        rad = np.maximum(rad, .60) * (1 + .070 * np.abs(((a * 12) % 2) - 1) - .035); P = [(cx + R * q * math.sin(t + turn), cy - R * q * math.cos(t + turn)) for t, q in zip(a, rad)]; p.poly([(cx, cy)] + P, c)
+        rad = np.maximum(rad, .74) * (1 + .070 * np.abs(((a * 12) % 2) - 1) - .035); P = [(cx + R * q * math.sin(t + turn), cy - R * q * math.cos(t + turn)) for t, q in zip(a, rad)]; p.poly([(cx, cy)] + P, c)
         if edge: p.poly([(cx, cy)] + [(cx + (x - cx) * .84, cy + (y - cy) * .84) for x, y in P], edge)
         for t, q, w in lobes:
             e = (cx + R * q * .92 * math.sin(t + turn), cy - R * q * .92 * math.cos(t + turn)); p.line([(cx, cy), e], v, 5)
             for f in (.3, .5, .7):
                 for z in (-1, 1): b = (cx + (e[0] - cx) * f, cy + (e[1] - cy) * f); p.line([b, (b[0] + R * .27 * (1 - f * .5) * math.sin(t + turn + z * .8), b[1] - R * .27 * (1 - f * .5) * math.cos(t + turn + z * .8))], v, 2.6)
-    grape(256, 290, 225, hexc('#4f7f2a'), hexc('#a9c47a')); grape(768, 290, 225, hexc('#2f5a24'), hexc('#6f9a50')); grape(1280, 290, 205, hexc('#8cb83a'), hexc('#cfe08a')); grape(1792, 290, 225, hexc('#c8a436'), hexc('#4a7a28'), edge=hexc('#9aa03a'))
+    grape(256, 290, 225, hexc('#5d9630'), hexc('#b3cd84')); grape(768, 290, 225, hexc('#41742c'), hexc('#83aa60')); grape(1280, 290, 205, hexc('#97c446'), hexc('#d6e796')); grape(1792, 290, 225, hexc('#c8a436'), hexc('#4a7a28'), edge=hexc('#9aa03a'))
     for i, c in enumerate(((256, '#4f7f2a'), (768, '#3a5a2a'), (1280, '#9ab84a'), (1792, '#8a7a3a'))): p.line([(c[0], 290), (c[0] + 6, 508)], hexc(c[1]), 7)
     save(bleed(p.done().resize((1024, 256), Image.LANCZOS)), 'la-nho')
 def spray(p, r, cx, cy, n, L, C, W, H, lw=3, stem='#5a4a34', fan=.42, along=11, tip=0., up=-math.pi / 2, veins=True):
@@ -296,17 +297,19 @@ def painted(kind, seed, W=384, H=512, k=3):
 def datepalm(seed, W=384, H=512, k=3):
     """a tall date palm against the sky: a head of arching fronds, the oldest hanging brown"""
     r = np.random.default_rng(seed); im = np.zeros((H * k, W * k, 4), np.uint8); cx, cy = W / 2, H * .36; F = []; B = A3('#7d6a54')
-    for i in range(96):
-        a = i * 2.39996; f = i / 96; e = math.radians(86 - 122 * f ** 1.15 + r.normal(0, 6)); L = H * (.31 + .05 * r.random()); s = np.linspace(0, 1, 15); X = np.cos(e) * s * L; Y = np.sin(e) * s * L - (.05 + .40 * max(0, math.cos(e))) * L * s ** 2.4; F.append((math.sin(a) * math.cos(e), f, cx + X * math.cos(a), cy - Y))
+    for i in range(60):
+        a = i * 2.39996; f = i / 60; e = math.radians(80 - 112 * f ** 1.1 + r.normal(0, 6)); L = H * (.33 + .05 * r.random()); s = np.linspace(0, 1, 15); X = np.cos(e) * s * L; Y = np.sin(e) * s * L - (.05 + .40 * max(0, math.cos(e))) * L * s ** 2.4; F.append((math.sin(a) * math.cos(e), f, cx + X * math.cos(a), cy - Y))
     F.sort(key=lambda q: q[0]); trunk = [(cx + 5 * math.sin(t * 2.2), cy + (H - 4 - cy) * t) for t in np.linspace(0, 1, 40)]
     def draw(q):
-        z, f, X, Y = q; old = f > .86; c0, c1 = (A3('#6d5836'), A3('#b19560')) if old else (A3('#22341e'), A3('#93a56a')); g = min(1, max(0, .62 - .55 * f + .22 * z + r.normal(0, .06)))
+        z, f, X, Y = q; old = f > .84; c0, c1 = (A3('#5a4a30'), A3('#a08656')) if old else (A3('#18260f'), A3('#73894c')); g = min(1, max(0, .62 - .55 * f + .22 * z + r.normal(0, .06)))
         for i in range(len(X) - 1): cv2.line(im, (int(X[i] * k), int(Y[i] * k)), (int(X[i + 1] * k), int(Y[i + 1] * k)), (*[int(v) for v in (A3('#a9a86c') if not old else c1) * (.6 + .4 * g)], 255), max(1, int(1.6 * k * (1 - i / 16))), cv2.LINE_AA)
         for i in np.linspace(1.5, len(X) - 1.02, 46):
-            j = int(i); t = i - j; x, y = X[j] + (X[j + 1] - X[j]) * t, Y[j] + (Y[j + 1] - Y[j]) * t; d = math.atan2(Y[j + 1] - Y[j], X[j + 1] - X[j]); M = 30 * math.sin(math.pi * min(.97, .16 + .80 * i / len(X))) ** .6
-            for s in (-1, 1): b = d + s * (.75 + .25 * r.random()); c = c0 + (c1 - c0) * min(1, max(0, g + r.normal(0, .10))); cv2.line(im, (int(x * k), int(y * k)), (int((x + M * math.cos(b)) * k), int((y + M * math.sin(b) + 5) * k)), (*[int(v) for v in c], 255), max(1, int(.9 * k)), cv2.LINE_AA)
+            j = int(i); t = i - j; x, y = X[j] + (X[j + 1] - X[j]) * t, Y[j] + (Y[j + 1] - Y[j]) * t; d = math.atan2(Y[j + 1] - Y[j], X[j + 1] - X[j]); M = 23 * math.sin(math.pi * min(.97, .16 + .80 * i / len(X))) ** .6
+            for s in (-1, 1): b = d + s * (.42 + .22 * r.random()); c = c0 + (c1 - c0) * min(1, max(0, g + r.normal(0, .10))); cv2.line(im, (int(x * k), int(y * k)), (int((x + M * math.cos(b)) * k), int((y + M * math.sin(b) + 5) * k)), (*[int(v) for v in c], 255), max(1, int(.9 * k)), cv2.LINE_AA)
     m = sum(q[0] < 0 for q in F); [draw(q) for q in F[:m]]
     for i, (x, y) in enumerate(trunk): w = 9.5 + 3.5 * (i < 5) + r.normal(0, .5); cv2.ellipse(im, (int(x * k), int(y * k)), (int(w * k), int(7 * k)), 0, 0, 360, (*[int(v) for v in B * (.62 + .5 * r.random())], 255), -1, cv2.LINE_AA)
+    for i in range(46):                                                             # the stalks its dates hung on, orange, close about the heart (0578)
+        a, L = r.random() * 6.283, H * (.07 + .07 * r.random()); x0, y0 = cx + r.normal(0, 4), cy - 6 + r.normal(0, 4); cv2.line(im, (int(x0 * k), int(y0 * k)), (int((x0 + L * math.cos(a)) * k), int((y0 + L * abs(math.sin(a)) * .8 - 8) * k)), (*[int(v) for v in A3('#c9742c') * (.7 + .4 * r.random())], 255), int(1.4 * k), cv2.LINE_AA)
     [draw(q) for q in F[m:]]; a = cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32); A = a[..., 3:]; a[..., :3] = np.where(A > 1, a[..., :3] * 255 / np.maximum(A, 1), 0); a[..., 3] = np.clip((a[..., 3] - 40) * 1.5, 0, 255); return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
 STAND = ('pine', 'euca', 'leaf', 'stone', 'syc', 'sparse', 'cypress', 'palm')
 def sycs():
@@ -320,7 +323,9 @@ def marbles():
         c = np.abs(noise(N, N, 210, sd + 4, 5) - .5); v = np.clip(1 - c / .007, 0, 1) * np.clip(noise(N, N, 120, sd + 5, 3) * 1.8 - .7, 0, 1); im = im * (1 - .7 * v[..., None]) + A3(W) * .7 * v[..., None]; q = np.clip(noise(N, N, 130, sd + 6, 5) * 2.4 - 1.55, 0, 1)[..., None]; im = im * (1 - .5 * q) + A3('#8d7350') * .5 * q; rgb(im, name, 80)
 def trees():
     """eight trees, each whole, side by side (384 × 512 each): what stands beyond the walls is looked at from forty metres and more"""
-    W, H = 384, 512; im = Image.new('RGBA', (W * 8, H)); [im.paste(datepalm(5) if q == 'palm' else painted(q, 300 + 7 * i), (W * i, 0)) for i, q in enumerate(STAND)]; save(bleed(im.resize((W * 8 * 3 // 4, H * 3 // 4), Image.LANCZOS)), 'cay-xa', 84)
+    W, H = 384, 512; im = Image.new('RGBA', (W * 8, H)); [im.paste(datepalm(5) if q == 'palm' else painted(q, 300 + 7 * i), (W * i, 0)) for i, q in enumerate(STAND)]
+    a = np.asarray(im).astype(np.float32).copy(); n = W * 3; a[:, :n, :3] = np.clip(a[:, :n, :3] * [1.24, 1.16, 1.12] + [14, 12, 10], 0, 255); im = Image.fromarray(a.astype(np.uint8), 'RGBA')          # (the wood on the hill in his pictures is a pale olive in the haze of the sea, no deep green: 0579, 0633, 0646)
+    save(bleed(im.resize((W * 8 * 3 // 4, H * 3 // 4), Image.LANCZOS)), 'cay-xa', 84)
 ALL = (box, path, pool, marble, marbles, keyband, squares, nets, fan, mosaic, wall, roof, ceiling, trunk, vine, shrubs, herbs, far, sycs, trees)
 if __name__ == '__main__':
     to(sys.argv[1]); only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; [f() for f in ALL if only is None or f.__name__ in only]; print(sum(os.path.getsize(f'{pen.OUT}/{f}') for f in os.listdir(pen.OUT)) // 1024, 'KB', len(os.listdir(pen.OUT)))

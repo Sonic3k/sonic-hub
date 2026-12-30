@@ -12,8 +12,9 @@ POOL = dict(x=4.02, z0=-31.75, z1=31.45, coping=.60, y=.42, deep=-.42, apse=2.62
 CROSS = (-26.95, -10.45, 10.2, 26.7); CW = .85        # the cross paths, half their width
 SIDE = 18.65                                          # where a path goes out to the pool's rim, in the south half
 LONG = (5.60, 7.22)                                   # the long paths beside the pool
-ARB = dict(x0=4.95, x1=8.65, z0=-20.75, z1=-16.75)
+ARB = dict(x0=4.95, x1=8.2, z0=-20.75, z1=-16.75)            # (its outer posts: 0584, 0610, 0620)
 EX = (6.60, -41.0, 2.46)                              # the round benches: middle, the paving's radius
-PALMS = ((-9.10, -6.45, 6.3, 4.5), (-8.85, .45, 5.3, 4.0), (9.15, -6.3, 3.9, 3.8), (9.05, .6, 6.3, 4.2))          # (how tall: 0594, 0646, 0578)
+PALMS = ((-9.20, -4.10, 6.3, 4.5), (-9.10, 4.10, 5.0, 4.0), (9.10, -4.20, 3.9, 3.8), (9.15, 4.20, 6.0, 4.2))          # (where: the laser survey of 2016, two and two about the garden's middle, and 0594, 0610, 0620, 0647, 0650; how tall: 0594, 0646, 0578)
+PIPES = (-18.75, -.15, 18.45); SLOT = 6.2               # the pool's three stubs, and its slots, one at its middle and one every so far (0605, 0608, 0610)
 LAURELS = [(s * (11.42 + .36 * (-1 if z == 2.6 else (-1) ** i)), z) for s in (-1, 1) for i, z in enumerate((-31.0, -22.9, -18.7, -14.4, -6.4, -2.1, 2.6, 6.5, 14.6, 18.8, 23.1, 31.0))]
 def wavy(s, z): return s * 11.40 + .36 * math.sin(2 * math.pi * (z - .2) / 4.25)

@@ -63,6 +63,10 @@ def laurel(g, r, x, z, h=3.15, R=(1.12, .86, 1.12), y=0., stem=1.62, n=250):
     t = .055; bend = r.normal(0, .03, 2); top = np.array([x + bend[0], y + stem, z + bend[1]]); g.tube([[x, y - .02, z], [x + bend[0] * .2, y + .08, z], [x + bend[0] * .6, y + stem * .6, z + bend[1] * .5], top], [t * 1.5, t * 1.08, t, t * .95], 'bark', n=9, caps=False); c = np.array([x, y + h - R[1], z])
     for i in range(7): a = i * .9 + r.random() * .5; o = np.array([math.cos(a), 0, math.sin(a)]); e = c + o * R[0] * (.55 + .2 * r.random()) + [0, R[1] * (.1 + .5 * r.random()), 0]; g.tube([top - [0, .05, 0], (top + e) / 2 + [0, .12, 0], e], [t * .55, t * .36, .010], 'bark', n=6, caps=False)
     crown(g, r, c, R, n, .50, TW['laurel'], low=-.50); g.solid([x - .09, y, z - .09], [x + .09, y + 2, z + .09])
+def dome(g, r, x, z, R=(1.45, 1.95, 1.66), low=1.15):
+    """a clipped tree like half a ball on a short crooked trunk, a bright green (0610, 0646)"""
+    for a, q in ((.5, .42), (2.7, .55), (4.4, .36)): o = np.array([math.cos(a), 0, math.sin(a)]); g.tube([[x + o[0] * .05, -.02, z + o[2] * .05], [x + o[0] * .10, .55, z + o[2] * .12], [x + o[0] * R[0] * q * .6, low + .15, z + o[2] * R[2] * q * .6], [x + o[0] * R[0] * q, low + R[1] * .55, z + o[2] * R[2] * q]], [.125, .095, .070, .020], 'barkd', n=8, caps=False)
+    crown(g, r, (x, low, z), R, 430, .40, TW['nerium'], low=.02, hollow=.72, up=.30); crown(g, r, (x, low, z), R, 150, .40, TW['laurel'], low=.02, hollow=.55, up=.30); g.solid([x - .15, 0, z - .15], [x + .15, 2, z + .15])
 def oleander(g, r, x, z, R=.75, h=1.25, y=0., n=150, uv='oleander', ring=True):
     """a bush of many stems out of one foot, its heads in flower; it stands in a ring of clay"""
     if ring:
@@ -115,9 +119,9 @@ def palm(g, r, x, z, h=4.6, thick=.36, n=88, L=3.1, y=0., old=None):
         T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; up = np.cross(q, T); up *= np.sign(up[:, 1:2] + 1e-6); g.tube(C[:4], [.050, .038, .026, .016], 'stalk', n=5, caps=False); k0 = 1
         for z_ in (-1, 1): A = C + q * z_ * W[:, None] + up * W[:, None] * .34; Z = np.array([C, A])[:, k0:] if z_ > 0 else np.array([A, C])[:, k0:]; vv = np.array([[[k, .5] for k in s], [[k, 1.] for k in s]]) if z_ > 0 else np.array([[[k, 0.] for k in s], [[k, .5] for k in s]]); g.net(Z, 'frond', uv=vv[:, k0:], lm=0)
     g.solid([x - thick, y, z - thick], [x + thick, y + 3, z + thick])
-def vines(g, r, lo, hi, n, out=None, hang=.0):
+def vines(g, r, lo, hi, n, size=.100, kinds=(.40, .27, .24, .09)):
     """grape leaves over a box of air (an arbour's top, a post's height): bigger outside, some young, some turning"""
     lo, hi = np.array(lo, float), np.array(hi, float); m = (lo + hi) / 2; h = np.maximum((hi - lo) / 2, .05)
     for i in range(n):
-        p = lo + (hi - lo) * r.random(3); d = (p - m) / h; k = int(np.argmax(np.abs(d))); f = np.zeros(3); f[k] = np.sign(d[k]); f = unit(f + r.normal(0, .5, 3) + [0, .35, 0]); q = .100 + .070 * r.random(); a = unit(np.cross(f, [0, 1, 0]) + r.normal(0, .3, 3)); a = unit(a - (a @ f) * f); b = np.cross(f, a); b = b if b[1] < 0 else -b; u = GR[int(r.choice(4, p=[.34, .44, .16, .06]))]
+        p = lo + (hi - lo) * r.random(3); d = (p - m) / h; k = int(np.argmax(np.abs(d))); f = np.zeros(3); f[k] = np.sign(d[k]); f = unit(f + r.normal(0, .5, 3) + [0, .35, 0]); q = size * (1 + .7 * r.random()); a = unit(np.cross(f, [0, 1, 0]) + r.normal(0, .3, 3)); a = unit(a - (a @ f) * f); b = np.cross(f, a); b = b if b[1] < 0 else -b; u = GR[int(r.choice(4, p=kinds))]
         card(g, p, a * q, -b * q, 'grape', u, bend=.16)

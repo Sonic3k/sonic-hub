@@ -35,9 +35,8 @@ TREES = [  # x, z, its top over the garden's paths, how wide, what kind (heights
  (-47, 11, 28, 3.8, 'pine'), (-51, -2, 17.5, 6.2, 'stone'), (-46, 20, 13, 5.5, 'leaf'), (-52, 28, 15, 5, 'leaf'), (-44, 30, 11.5, 5, 'leaf'), (-57, -44, 17, 7, 'leaf'), (-66, -28, 22, 7, 'pine'), (-62, 6, 20, 6, 'pine'), (-70, 14, 23, 7, 'leaf'), (-42, 42, 10, 5, 'leaf'), (-60, 36, 17, 6, 'pine'), (-47, -58, 17, 6, 'pine'), (-72, -52, 26, 8, 'leaf'),
  (-14, 76, 8, 7, 'syc'), (1.5, 78, 9, 7, 'syc'), (-11, 88, 10, 7, 'syc'), (5, 90, 12.5, 7.5, 'syc'), (11, 79, 12, 7.5, 'syc'), (18, 82, 11, 7, 'syc'), (25, 86, 14, 7, 'leaf'), (-1, 98, 12, 7, 'syc'), (-5.8, 80, 25, 13.8, 'sparse'), (34, 74, 15, 6, 'leaf'), (30, 100, 16, 7, 'leaf'), (18, 108, 15, 7, 'leaf'), (40, 88, 20, 6, 'pine'), (2, 118, 14, 7, 'pine'), (-24, 66, 3.5, 5, 'leaf'), (-36, 80, 8, 7, 'leaf'), (-40, 98, 9, 7, 'leaf'), (-32, 110, 7, 6, 'leaf'), (-52, 88, 13, 7, 'pine'), (-20, 122, 8, 6, 'leaf'), (50, 104, 19, 7, 'pine'), (-60, 70, 15, 6, 'pine'), (28, 122, 16, 8, 'pine')]
 def trees(g, r):
-    for n, (x, z, t, R, k) in enumerate(TREES): stand(g, r, x, z, t, R, 'euca' if k == 'pine' and n % 5 in (1, 3) or k == 'leaf' and x > 30 and n % 2 else k)
-    for x, z, h in ((-38, 7, 16.6), (-38.5, 20, 16.4), (-37, -14, 13.5), (-42, 33, 15.5)): stand(g, r, x, z, h, None, 'palm')
-    for x, z, h in ((-46, -6.5, 15), (-47.5, -11, 15), (-49, -19, 15.5), (-45, -24, 13), (-22, 78, 7), (-23.5, 84, 7), (-21.5, 90, 6), (-24, 96, 7), (-22.5, 102, 6), (-26, 72, 6)): stand(g, r, x, z, h, None, 'cypress')
+    """each where the laser survey of 2016 has its crown, as high and as wide (round.json, 31/12/2026: until then their places were the aerial picture's, their heights by three of his pictures); TREES says which kind stands there"""
+    for x, z, t, R, k in json.load(open(os.path.join(HERE, 'round.json')))['trees']: stand(g, r, x, z, t, None if k in ('palm', 'cypress') else R, k)
     for i in range(110):                                                                            # brush and young trees on the slopes, near enough to be seen from the south terrace and over the roofs
         a = r.random() * 6.283; q = 62 + 80 * r.random(); x, z = q * math.sin(a), 20 - q * math.cos(a)
         if (-45 < x < 40 and -100 < z < 66): continue
@@ -48,5 +47,10 @@ def herbs(g, r):
     """the herb garden a storey lower on the west side, as much of it as the lattices and the south terrace show: a pale walk, clipped rows, small trees"""
     y = -1.52; flat(g, -36, -45, -19.6, 50, y, 'soil', lm=2); flat(g, -28.5, -45, -26.3, 50, y + .02, 'paleslab', lm=2)
     for z in np.arange(-38, 46, 5.6): V.laurel(g, r, -22.4 + r.normal(0, .2), z, 3.0, y=y, n=90)
+def lodges(g):
+    """the two low houses at the ends of the south terrace, as the survey has them: plain walls, a hipped roof of tiles"""
+    for x0, x1 in ((-30.2, -22.8), (23.4, 31.0)):
+        z0, z1, e, t = 50.6, 62.0, 3.0, 4.45; g.box(x0 + .35, -8.2, z0 + .35, x1 - .35, e, z1 - .35, 'cream', lm=2); m = (x0 + x1) / 2; h = (x1 - x0) / 2; A, B, C, D, P, Q = [x0, e, z0], [x1, e, z0], [x1, e, z1], [x0, e, z1], [m, t, z0 + h], [m, t, z1 - h]
+        g.quad(D, C, Q, Q, 'roofm', lm=0, two=True); g.quad(B, A, P, P, 'roofm', lm=0, two=True); g.quad(A, D, Q, P, 'roofm', lm=0, two=True); g.quad(C, B, P, Q, 'roofm', lm=0, two=True)
 def build(g):
-    r = np.random.default_rng(23); land(g); trees(g, r); herbs(g, r)
+    r = np.random.default_rng(23); land(g); trees(g, r); lodges(g); herbs(g, r)

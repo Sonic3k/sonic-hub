@@ -38,8 +38,8 @@ def man(J, hair=True, beard=False):
 def dress(Q, step=.0105, keep=.17, hairy=None):
     b = None if hairy is None else (lambda p: np.where(np.linalg.norm(p - np.array(hairy[0]), axis=-1) < hairy[1], curls(p), 0.)); return skin([(f, '#ffffff', k) for f, k in Q], step, keep, b)
 def sleeper():
-    """the young satyr asleep on his rock at the north end of the pool: he leans back, one arm thrown over his head, the other hanging, one knee up. The seat's edge at the origin, his legs towards +z"""
-    J = dict(P=(0, .10, .10), C=(.0, .36, -.20), H=(.05, .585, -.345), S=[(.175, .47, -.235), (-.185, .455, -.245)], E=[(.30, .72, -.33), (-.34, .235, -.20)], W=[(.08, .775, -.33), (-.42, .015, -.10)], hand=[(-1, -.35, .15), (-.25, -.95, .30)], K=[(.13, .47, .36), (-.17, .17, .52)], A=[(.12, .045, .44), (-.20, -.18, .72)], T=[(.13, .000, .60), (-.23, -.23, .87)], look=(-.35, .10, .85)); return dress(man(J), hairy=((.05, .60, -.36), .135))
+    """the young satyr asleep on his rock at the north end of the pool, his feet to the water: he lies back in a hollow of the stone, his right arm thrown over his head, the left hanging, that side's knee up. Its foot (the plinth's top) is y = 0; 0578, 0595, 0608, 0610, 0617"""
+    J = dict(P=(.06, .47, .10), C=(-.02, .615, -.245), H=(-.09, .735, -.42), S=[(.155, .60, -.27), (-.19, .625, -.225)], E=[(.375, .475, -.13), (-.262, .845, -.385)], W=[(.405, .37, .09), (-.01, .855, -.49)], hand=[(.0, -.35, .94), (.88, -.35, .10)], K=[(.235, .665, .405), (-.135, .585, .425)], A=[(.215, .285, .545), (-.175, .385, .775)], T=[(.225, .235, .70), (-.19, .425, .93)], look=(.18, .42, .88)); return dress(man(J), hairy=((-.09, .75, -.435), .135))
 def reveller():
     """the old satyr at the south end: he lies back on his rock, his right arm up, snapping his fingers, the legs apart"""
     J = dict(P=(0, .10, .06), C=(-.02, .38, -.20), H=(-.03, .635, -.27), S=[(.165, .49, -.25), (-.200, .505, -.215)], E=[(.36, .29, -.36), (-.30, .74, -.10)], W=[(.38, .06, -.22), (-.22, .97, .00)], hand=[(.10, -.40, .90), (.15, .95, .20)], K=[(.24, .34, .47), (-.17, .14, .55)], A=[(.27, -.08, .52), (-.20, -.20, .78)], T=[(.31, -.12, .68), (-.24, -.21, .93)], look=(-.05, .25, .95)); return dress(man(J, beard=True), hairy=((-.03, .64, -.28), .14))
@@ -68,14 +68,15 @@ def head(kind=0):
     if kind == 2: Q += [(ell(f(0, -.100, .046), (.052, .062, .046)), .014), (path([f(-.085, .02, -.02), f(-.092, -.08, -.015), f(-.082, -.16, .01)], (.022, .026, .018)), .012), (path([f(.085, .02, -.02), f(.092, -.08, -.015), f(.082, -.16, .01)], (.022, .026, .018)), .012)]
     Q += [(half((0, 1, 0), .0), -.002)]
     S = dress(Q, .0085, .24, ((0, .33, -.02), .15) if kind else None); return S
-def rock(size, seed=1, step=.028, keep=.5):
-    """a block of travertine: a rounded box eaten into layers"""
+def rock(size, seed=1, step=.028, keep=.5, cut=()):
+    """a block of travertine: a rounded box eaten into layers; cut: what is taken off it, the hollow somebody lies in"""
     r = np.random.default_rng(seed); a = np.array(size, float) / 2; G = [r.normal(0, 1, (40, 40, 40)) for _ in range(1)]; f = box((0, a[1], 0), a * .95, .05)
     from scipy.ndimage import map_coordinates, gaussian_filter
     N = [gaussian_filter(r.normal(0, 1, (48, 48, 48)), (q, q * .45, q), mode='wrap') for q in (4.0, 1.7, .8)]; N = [n / n.std() for n in N]
     def at(n, p, s): return map_coordinates(n, [((p[..., i] * s + 7) % 48) for i in range(3)], order=1, mode='grid-wrap')
     def bump(p): h = .030 * at(N[0], p, 16) + .013 * at(N[1], p, 24) + .006 * at(N[2], p, 26); return h - .024 * np.clip(at(N[1], p * np.array([.55, 1.7, .55]), 24) - .9, 0, 1)
-    return skin([(f, '#ffffff', 0)], step, keep, bump)
+    return skin([(f, '#ffffff', 0)] + [(q, '#ffffff', -.09) for q in cut], step, keep, bump)
+HOLLOW = (ell((0, .86, .30), (.36, .43, .52)), ell((-.03, .86, -.10), (.29, .34, .34)), box((0, .74, .52), (.8, .20, .30), .06, rot('x', 14)))      # (where the sleeper lies: 0595)
 LEG = [(112, 215), (150, 250), (190, 262), (250, 272), (310, 278), (355, 298), (383, 340), (393, 385), (372, 378), (345, 360), (300, 350), (250, 348), (210, 340), (150, 330), (138, 350), (165, 390), (215, 415), (250, 445), (268, 480), (270, 520), (255, 560), (225, 585), (198, 605), (195, 640), (212, 680), (245, 715), (280, 765), (310, 820),
        (330, 870), (325, 915), (345, 945), (400, 942), (470, 942), (520, 934), (560, 918), (585, 890), (575, 850), (545, 815), (500, 800), (455, 800), (425, 775), (405, 730), (412, 695), (418, 668), (430, 645), (480, 615), (525, 580), (560, 535), (585, 480), (600, 425), (618, 380), (630, 330), (625, 285), (600, 235), (560, 190), (510, 162), (450, 145), (390, 143), (330, 155), (280, 180), (240, 205), (205, 232), (150, 225)]
 CUTS = [[(250, 226), (300, 205), (380, 190), (445, 200), (497, 238), (522, 292), (520, 330)], [(455, 262), (485, 300), (490, 345), (470, 380), (432, 392)], [(528, 378), (553, 365), (571, 388), (566, 420), (540, 440)], [(236, 694), (290, 655), (350, 664), (414, 660)], [(280, 600), (330, 560), (345, 505), (330, 450)], [(338, 690), (362, 770), (415, 845), (430, 905)], [(300, 690), (322, 770), (352, 850)], [(470, 850), (500, 882), (504, 926)], [(520, 832), (547, 862), (548, 912)], [(430, 590), (480, 560), (515, 505)]]

@@ -73,9 +73,9 @@ def pool(g):
     for i in range(10): a, b = z0 + c + (z1 - z0 - 2 * c) * i / 10, z0 + c + (z1 - z0 - 2 * c) * (i + 1) / 10; flat(g, -X + c + .05, a, X - c - .05, b, d, 'poolfloor', lm=9)
     for s, zz in ((-1, z0 + c), (1, z1 - c)):
         a = A - (c + .05) * .9; P = [(0, zz)] + [(a * math.cos(q), zz + s * tip * math.sin(q)) for q in np.linspace(0, math.pi, 15)]; V3 = np.array([[x, d, z] for x, z in P]); g.add(V3, [[0, 1, 0]] * len(P), [[x, -z] for x, z in P], [[0, i + 1, i] if s < 0 else [0, i, i + 1] for i in range(1, 15)][::1] if False else [[0, i, i + 1] if s < 0 else [0, i + 1, i] for i in range(1, 15)], 'poolfloor', [[x, z] for x, z in P], 9)
-    for z in (-19.6, -.85, 17.9):
+    for z in PIPES:
         with g.at(0, d, z): g.cyl([0, 0, 0], [0, .42, 0], .27, 'poolpipe', n=24); g.lathe([(.20, .421), (.20, .30)][::-1], 'slot', 20, 0) if False else g.disc(.19, .423, 'slot', 20)
-    for s in (-1, 1): [g.quad(*([[s * (X - c - .046), y - .16, z + .14 * s], [s * (X - c - .046), y - .16, z - .14 * s], [s * (X - c - .046), y - .115, z - .14 * s], [s * (X - c - .046), y - .115, z + .14 * s]]), 'slot', lm=0) for z in np.arange(-28.5, 31, 4.6)]
+    for s in (-1, 1): [g.quad(*([[s * (X - c - .046), y - .16, z + .14 * s], [s * (X - c - .046), y - .16, z - .14 * s], [s * (X - c - .046), y - .115, z - .14 * s], [s * (X - c - .046), y - .115, z + .14 * s]]), 'slot', lm=0) for z in [-.15 + SLOT * i for i in range(-4, 5)]]
     for a, b, e, f in ((-X, -X + c, z0, z1), (X - c, X, z0, z1)): g.solid([a, 0, e], [b, y, f])
     for z in (z0 - .7, z1 + .1): g.solid([-X, 0, z], [X, y, z + .6]); 
     g.solid([-A, 0, z0 - tip], [A, y, z0]); g.solid([-A, 0, z1], [A, y, z1 + tip])
@@ -86,10 +86,13 @@ def arbour(g, r, s):
         for z in zs: X = s * x; g.box(X - w - .015, 0, z - w - .015, X + w + .015, 1.02, z + w + .015, 'columnr', lm=8, solid=True); g.box(X - w, 1.02, z - w, X + w, h - .10, z + w, 'white', lm=8); g.box(X - w - .06, h - .10, z - w - .06, X + w + .06, h, z + w + .06, 'white', lm=0)
     for x in xs: g.box(s * x - .07, h, zs[0] - .55, s * x + .07, h + .24, zs[1] + .55, 'greywood', lm=5)
     for z in np.linspace(zs[0] - .4, zs[1] + .4, 9): g.box(s * xs[0] - .5 * s, h + .24, z - .04, s * xs[1] + .5 * s, h + .38, z + .04, 'greywood', lm=4)
-    x0, x1 = sorted((s * xs[0] - .7 * s, s * xs[1] + .7 * s)); V.vines(g, r, (x0, h + .26, zs[0] - .75), (x1, h + .74, zs[1] + .75), 3000); 
-    for (x, z), n, top in (((xs[0], zs[1]), 620, .4), ((xs[1], zs[0]), 700, .2), ((xs[1], zs[1]), 460, .8), ((xs[0], zs[0]), 160, 1.9)): X = s * x; V.vines(g, r, (X - .42, top, z - .42), (X + .42, h + .4, z + .42), n); g.tube([[X + .3, 0, z + .28], [X + .26, 1.0, z + .30], [X + .30, 2.0, z + .24], [X + .1, h + .3, z + .1]], [.045, .035, .03, .02], 'vinewood', n=6, caps=False)
+    x0, x1 = sorted((s * xs[0] - .7 * s, s * xs[1] + .7 * s)); V.vines(g, r, (x0, h + .26, zs[0] - .75), (x1, h + .74, zs[1] + .75), 4600); 
+    for (x, z), n, top in (((xs[0], zs[1]), 620, .4), ((xs[1], zs[0]), 700, .2), ((xs[1] - .1, zs[0] - .42), 1100, .15), ((xs[1], zs[1]), 460, .8), ((xs[0], zs[0]), 160, 1.9)): X = s * x; V.vines(g, r, (X - .42, top, z - .42), (X + .42, h + .4, z + .42), n); g.tube([[X + .3, 0, z + .28], [X + .26, 1.0, z + .30], [X + .30, 2.0, z + .24], [X + .1, h + .3, z + .1]], [.045, .035, .03, .02], 'vinewood', n=6, caps=False)
     for z, d in ((zs[0] - .72, -1), (zs[1] + .72, 1)): V.vines(g, r, (x0 + .2, h - .42, z - .16), (x1 - .2, h + .5, z + .16), 760)
     for x in (x0 + .05, x1 - .05): V.vines(g, r, (x - .16, h - .35, zs[0] - .6), (x + .16, h + .5, zs[1] + .6), 620)
+    for i in range(34):                                                                             # the shoots of that summer, standing up out of it all round (0584, 0585)
+        e = i % 4; x, z = (x0 + (x1 - x0) * r.random(), (zs[0] - .7, zs[1] + .7)[e % 2]) if e < 2 else ((x0, x1)[e % 2], zs[0] - .6 + (zs[1] - zs[0] + 1.2) * r.random()); L, y, d = .30 + .45 * r.random(), h + .55 + .15 * r.random(), r.normal(0, .35, 2); T = [np.array([x + d[0] * t * L, y + L * t, z + d[1] * t * L]) for t in np.linspace(0, 1, 5)]; g.tube(T, [.005, .004, .003, .002, .0015], 'stalk', n=3, caps=False)
+        for k, q in enumerate(T[1:]): V.vines(g, r, q - .035, q + .035, 2, size=.055 + .03 * (4 - k) / 4, kinds=(.35, 0, .65, 0))
     for i in range(7): x = x0 + .5 + (x1 - x0 - 1) * r.random(); z = zs[0] - .5 + (zs[1] - zs[0] + 1) * r.random(); y = h + .05 - .28 * r.random(); [g.ball(x + r.normal(0, .026), y - .02 * k - .03 * r.random(), z + r.normal(0, .026), .0125, 'grapes', 6, 4) for k in range(9) for _ in range(2)]
     g.box(s * xs[1] - .24, 0, zs[0] + .25, s * xs[1] + .24, .42, zs[1] - .25, 'columnr', lm=6, solid=True)
 def roundbench(g, s):
@@ -133,18 +136,18 @@ def bronzes(g, r):
         with g.at(s * 1.88, 0, -41.20, ry=0): g.cyl([0, 0, 0], [0, .33, 0], .016, 'signb', n=6); g.quad([-.13, .30, .09], [.13, .30, .09], [.13, .39, -.07], [-.13, .39, -.07], 'plaque', lm=0, two=True)
     p = POOL
     with g.at(0, p['deep'], p['z0'] + .55): g.box(-.50, 0, -.42, .50, .46, .42, 'poolpipe', lm=8, solid=True); g.X.append(g.X[-1] @ np.array([[1, 0, 0, 0], [0, 1, 0, .46], [0, 0, 1, 0], [0, 0, 0, 1.]])); put(g, ROCK[0], 'rock'); g.X.pop()
-    with g.at(.05, p['deep'] + 1.12, p['z0'] + .62, ry=8): put(g, bronze.sleeper(), 'bronze')
+    with g.at(0, p['deep'] + .46, p['z0'] + .55): put(g, bronze.sleeper(), 'bronze')
     with g.at(0, p['deep'], p['z1'] - .55): g.box(-.50, 0, -.42, .50, .46, .42, 'poolpipe', lm=8, solid=True); g.X.append(g.X[-1] @ np.array([[1, 0, 0, 0], [0, 1, 0, .46], [0, 0, 1, 0], [0, 0, 0, 1.]])); put(g, ROCK[1], 'rock'); g.X.pop()
     with g.at(0, p['deep'] + 1.16, p['z1'] - .60, ry=180): put(g, bronze.reveller(), 'bronze')
     with g.at(.16, .0, 41.15): put(g, ROCK[2], 'rock'); g.solid([-.5, 0, -.4], [.5, 1.4, .4])                # (its head and its foot: 0632, 0635, 0636)
     with g.at(.22, .54, 41.12, ry=176): put(g, bronze.seated(), 'bronze')
-    for x, z, ry in ((-9.5, -2.95, 90), (9.6, -2.7, -90), (9.55, 3.6, -90)):                       # (the first off 0646, between the two palms)
+    for x, z, ry in ((-9.73, -.91, 90),):                       # (between the two palms: 0594, 0647, 0650)
         cloth, S = bronze.draped(1 if x < 0 else -1)
         with g.at(x, 0, z, ry=ry): g.cyl([0, 0, 0], [0, .52, 0], .26, 'post', n=28); g.cyl([0, .52, 0], [0, .60, 0], .235, 'bronzebase', n=24); g.solid([-.25, 0, -.25], [.25, 2, .25]); g.X.append(g.X[-1] @ np.array([[1, 0, 0, 0], [0, 1, 0, .60], [0, 0, 1, 0], [0, 0, 0, 1.]])); g.net(cloth, 'bronze', lm=0); put(g, S, 'bronze'); g.X.pop()
     R = bronze.runner(1), bronze.runner(-1)
     for i, (x, z, ry) in enumerate(((-7.0, 36.0, 155), (7.0, 36.0, 155))):                         # (their backs to the south walk: 0617-0619, 0632)
         with g.at(x, 0, z, ry=ry): g.box(-.26, 0, -.40, .26, .30, .40, 'bronzebase', lm=0); g.solid([-.3, 0, -.45], [.3, 1.8, .45]); g.X.append(g.X[-1] @ np.array([[1, 0, 0, 0], [0, 1, 0, .30], [0, 0, 1, 0], [0, 0, 0, 1.]])); put(g, R[i], 'bronze'); g.X.pop()
-    for x, z, ry, k in ((-4.05, -34.6, 90, 1), (4.05, -34.6, -90, 0), (-9.3, -26.4 + 1.5, 90, 2), (9.3, -24.9, -90, 1), (-9.35, -16.2, 90, 0), (9.35, -16.2, -90, 2), (-9.3, 13.0, 90, 1), (9.3, 13.0, -90, 0), (-8.9, 32.2, 90, 2), (8.9, 32.2, -90, 1), (-8.5, 18.65, 90, 3), (8.5, 18.65, -90, 0), (-11.9, -43.6, 45, 3), (11.9, -43.6, -45, 1)): herm(g, x, z, ry, k)
+    for x, z, ry, k in ((-4.4, -35.4, 90, 1), (4.4, -35.4, -90, 0), (-9.3, -26.4 + 1.5, 90, 2), (9.3, -24.9, -90, 1), (-9.35, -16.2, 90, 0), (9.35, -16.2, -90, 2), (-9.3, 13.0, 90, 1), (9.3, 13.0, -90, 0), (-8.9, 32.2, 90, 2), (8.9, 32.2, -90, 1), (-8.5, 18.65, 90, 3), (8.5, 18.65, -90, 0), (-11.9, -43.6, 45, 3), (11.9, -43.6, -45, 1)): herm(g, x, z, ry, k)
 def plants(g, r):
     for s in (-1, 1):
         for x, z in ((3.25, -40.7), (2.72, -37.5), (6.70, -37.6), (9.0, -31.0)):                    # (0578, 0579, 0596)
@@ -169,15 +172,16 @@ def plants(g, r):
         for i in range(26): V.tuft(g, r, s * (7.9 + 5.2 * r.random()), -36.0 + 7.4 * r.random(), ('silver', 'cover', 'strap')[i % 3], .34, .34)
     for x, z in LAURELS: V.laurel(g, r, x, z, 3.42 + .12 * r.normal(), stem=1.86, n=240)
     for x, z, h, L in PALMS: V.palm(g, r, x, z, h, L=L)
+    V.dome(g, r, 9.35, .4)
 def small(g):
     """the paper notice on its stand, low lamps along the hedges, the plates before the statues"""
-    for x, z, ry in ((-3.45, -34.95, 180), (-.12, 34.95, 0)):                                      # (the second before the pool's south end: 0635, 0636)
+    for x, z, ry in ((-3.98, -33.1, 180), (-.12, 34.95, 0)):                                      # (the second before the pool's south end: 0635, 0636)
       with g.at(x, 0, z, ry=ry): g.lathe([(.15, 0), (.15, .02), (.03, .035)], 'signb', 20, 0); g.cyl([0, .02, 0], [0, 1.02, 0], .017, 'signb', n=8); g.box(-.115, 1.02, -.012, .115, 1.05, .012, 'signb', lm=0); g.box(-.108, 1.05, -.006, .108, 1.36, .006, 'paper', lm=0)
     for s in (-1, 1):
         for z in (-29.0, -23.5, -13.5, -4.35, -.5, 6.0, 13.0, 22.5, 30.0): g.box(s * 7.95 - .07, 0, z - .07, s * 7.95 + .07, .22, z + .07, 'columnr', lm=0); g.lathe
 def build(g, parts=None):
     global PAW, HEADS, ROCK
-    r = np.random.default_rng(7); PAW = {k: bronze.paw(k) for k in (-1, 1)}; HEADS = [bronze.head(k) for k in range(4)]; ROCK = [bronze.rock((1.16, .72, .92), 1), bronze.rock((1.2, .74, .95), 5), bronze.rock((1.0, .58, .9), 9)]; on = lambda n: parts is None or n in parts
+    r = np.random.default_rng(7); PAW = {k: bronze.paw(k) for k in (-1, 1)}; HEADS = [bronze.head(k) for k in range(4)]; ROCK = [bronze.rock((1.02, .68, 1.08), 1, cut=bronze.HOLLOW), bronze.rock((1.2, .74, .95), 5), bronze.rock((1.0, .58, .9), 9)]; on = lambda n: parts is None or n in parts
     if on('ground'): ground(g); beds(g, r)
     if on('pool'): pool(g)
     if on('hedges'): hedges(g, r)
