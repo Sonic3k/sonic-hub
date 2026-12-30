@@ -4,16 +4,25 @@ from house_things import *
 FO, PO, GA, MID, EG, EE = .1225, .042, .102, .043, .093, .056                                 # a back, from the middle of a bay outward: half the carved field, a post, a gap, the bar two bays share; at an end a gap and the end post
 BAY = 2 * (FO + PO + GA) + MID; SEAT, DEEP = .402, .70; half = lambda bays: (bays - 1) / 2 * BAY + FO + PO + EG + EE
 SETW = 'sofaw'
+SIDE = np.array([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0], [0, 0, 0, 1.]])                      # turns a thing drawn on (away from the wall, up) into place: what extrude() pulls upward then goes across
+def bow(k, P, w, z0, z1, mat):
+    """a bent bar cut from a board, along P (x, y), w wide at each of its points, from z0 to z1"""
+    P, w = np.asarray(P, float), np.asarray(w, float); t = np.gradient(P, axis=0); n = nrm(np.stack([-t[:, 1], t[:, 0]], 1)); q = np.r_[P + n * w[:, None] / 2, (P - n * w[:, None] / 2)[::-1]]
+    with k.at(rx=90): k.extrude(np.c_[q[:, 0], -q[:, 1]], z0, z1, mat, lm=0, bottom=True)
+ARM = [(.030, .662), (.300, .660), (.560, .656), (.600, .639), (.648, .611), (.660, .602), (.668, .590), (.672, .568), (.671, .550), (.666, .545), (.642, .545), (.637, .549), (.636, .560), (.628, .574), (.546, .621), (.300, .625), (.030, .626)]
 def _arm(k, x):
-    """an arm: a flat board that breaks down at its end into a low shoulder and the front post; under it an upright slat between two bows that turn their backs to it, held by two rods"""
-    m = SETW; P = np.array([(.034, .662), (.30, .659), (.575, .655), (.612, .648), (.640, .631), (.660, .617), (.674, .600), (.680, .575), (.681, .546)]); P[:, 0] *= -1
-    with k.at(x, 0, 0, ry=90):
-        ribbon(k, P[::-1], .036, -.032, .032, m); k.box(-.700, SEAT - .002, -.026, -.660, .550, .026, m, r=.005, grain='y'); c = -.35; k.box(c - .018, SEAT, -.007, c + .018, .645, .007, m, r=.003, grain='y', lm=0)
-        for q in (-1, 1): ribbon(k, [(c + q * x_, y) for x_, y in ((.114, .640), (.078, .606), (.050, .562), (.043, .522), (.050, .482), (.078, .438), (.112, .404))][::q], .025, -.009, .009, m)
-        for y in (.572, .468): k.cyl((c - .052, y, 0), (c + .052, y, 0), .0045, m, n=6)
-def seatmat(k, x, w, d, z, mat, t=.020):
-    """a plush mat, a little uneven, its edge shaggy"""
-    n = 22; u = np.linspace(-1, 1, n); X = np.meshgrid(u, np.linspace(-1, 1, 11)); g = 1 - np.maximum(np.abs(X[0]) ** 12, np.abs(X[1]) ** 12); k.net(np.stack([x + X[0] * w / 2 * (1 + .010 * np.sin(X[1] * 19)), SEAT + .002 + t * g, z - X[1] * d / 2 * (1 + .012 * np.sin(X[0] * 23))], 2), mat, uv=np.stack([(X[0] + 1) / 2, (X[1] + 1) / 2], 2), lm=36)
+    """an arm: a board that breaks down at its end over a shoulder on to the front post; under it an upright slat between two bows that turn their backs to it, thick in the middle, their ends drawn out thin, held by two rods"""
+    m = SETW; c = .35; u = np.linspace(-1, 1, 9)
+    with k.at(x, 0, 0, m=SIDE): k.extrude(ARM, -.032, .032, m, lm=0, bottom=True)
+    k.box(x - .027, SEAT - .002, .638, x + .027, .552, .670, m, r=.005, grain='y')
+    with k.at(x, 0, 0, ry=-90):
+        k.box(c - .0175, SEAT, -.007, c + .0175, .626, .007, m, r=.003, grain='y', lm=0)
+        for q in (-1, 1): bow(k, [(c + q * (.040 + .072 * abs(t) ** 1.9), .515 + .108 * t) for t in u], .005 + .023 * (1 - np.abs(u) ** 1.8), -.009, .009, m)
+        for y in (.572, .468): k.cyl((c - .050, y, 0), (c + .050, y, 0), .0045, m, n=6)
+def seatmat(k, x, w, d, z, mat, t=.027):
+    """a plush mat: thick, its field a little hollow, its shaggy rim falling over the edge of the seat, a tuft standing out here and there"""
+    n, m = 31, 15; U, V = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, m)); g = rng(int(x * 1000) % 97, 7); e = np.maximum(np.abs(U), np.abs(V)); f = np.clip((1 - e) / .10, 0, 1) ** .45; j = g.normal(0, 1, U.shape); rim = (e > .80) * f
+    X = x + U * w / 2 * (1 + .012 * np.sin(V * 17) + .008 * j * (e > .98)); Z = z - V * d / 2 * (1 + .012 * np.sin(U * 21) + .008 * j * (e > .98)); k.net(np.stack([X, SEAT + .002 + t * f * (.86 + .14 * np.clip((e - .55) / .25, 0, 1)) + .0022 * j * rim, Z], 2), mat, uv=np.stack([(U + 1) / 2, (V + 1) / 2], 2), lm=36)
 def bench(k, bays=3, mats_='matred', cush=(), seat=True):
     """the carved bench: three bays, each with the long-life sign between two bars, narrow gaps between the posts; an armchair is a bay of it"""
     m = SETW; h = half(bays); b = lambda *q, **o: k.box(*q, m, **{**dict(r=.004), **o}); C = [(i - (bays - 1) / 2) * BAY for i in range(bays)]
@@ -35,16 +44,35 @@ def bench(k, bays=3, mats_='matred', cush=(), seat=True):
         with k.at(x, SEAT + .045, .205, rx=68, rz=a): pillow(k, .40, .40, .12, c, uv=np.stack(np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 15)), 2) if c in ('patch', 'damask') else None)
     if seat: k.solid((-h, 0, 0), (h, .95, DEEP))
 def armchair(k, mats_='matred', cush=()): bench(k, 1, mats_, cush)
-def teatable(k, w=1.08, d=.55, h=.525, cloth=True):
-    """the low table of the set: thick glass over a lace cloth, a hollow under the edge, a deep apron, square legs, a shelf near the floor. It stands about its middle"""
+def teatable(k, w=1.08, d=.55, h=.525, cloth='lace'):
+    """the low table of the set: thick glass over a cloth, under its edge a moulding in steps, an apron no deeper than a hand is wide, square legs; low down two long rails and slats laid across them. It stands about its middle"""
     m = SETW; b = lambda *q, **o: k.box(*q, m, **{**dict(r=.004), **o}); X, Z = w / 2, d / 2
-    b(-X + .004, h - .044, -Z + .004, X - .004, h - .010, Z - .004, r=.006, grain='x'); b(-X + .020, h - .070, -Z + .020, X - .020, h - .044, Z - .020, lm=0, grain='x')
-    for s in (-1, 1): b(-X + .030, h - .172, s * (Z - .042) - .011, X - .030, h - .070, s * (Z - .042) + .011, grain='x'); b(s * (X - .042) - .011, h - .172, -Z + .030, s * (X - .042) + .011, h - .070, Z - .030, grain='z')
+    for e, y0, y1, r in ((.004, h - .036, h - .010, .009), (.013, h - .046, h - .034, .004)): b(-X + e, y0, -Z + e, X - e, y1, Z - e, r=r, grain='x', lm=(30 if e < .01 else 0))
+    for s in (-1, 1): b(-X + .034, h - .110, s * (Z - .044) - .010, X - .034, h - .046, s * (Z - .044) + .010, grain='x'); b(s * (X - .044) - .010, h - .110, -Z + .034, s * (X - .044) + .010, h - .046, Z - .034, grain='z')
     for x in (-X + .064, X - .064):
-        for z in (-Z + .064, Z - .064): b(x - .036, 0, z - .036, x + .036, h - .070, z + .036, r=.005, grain='y')
-    [b(sx * (X - .062) - .012, .128, -Z + .060, sx * (X - .062) + .012, .154, Z - .060, lm=0, grain='z') for sx in (-1, 1)]; [b(-X + .052, .154, z - .0125, X - .052, .172, z + .0125, lm=0, r=.003, grain='x') for z in np.linspace(-Z + .072, Z - .072, 6)]      # its shelf: six slats along it
-    if cloth: pq2(k, -X + .060, -Z + .058, X - .060, Z - .058, h - .0085, 'lace', 60)
+        for z in (-Z + .064, Z - .064):
+            b(x - .035, 0, z - .035, x + .035, h - .046, z + .035, r=.005, grain='y'); sx, sz = np.sign(x), np.sign(z)
+            k.box(x - sx * .0385 - .0012, h - .108, sz * (Z - .034), x - sx * .0385 + .0012, h - .048, sz * (Z - .034) + sz * .0009, 'mt#a59a8e', lm=0); k.box(sx * (X - .034), h - .108, z - sz * .0385 - .0012, sx * (X - .034) + sx * .0009, h - .048, z - sz * .0385 + .0012, 'mt#a59a8e', lm=0)      # the joint beside each leg, rubbed pale
+    for s in (-1, 1): b(-X + .060, .158, s * (Z - .064) - .013, X - .060, .200, s * (Z - .064) + .013, grain='x', lm=0)
+    for x in np.linspace(-X + .135, X - .135, 10): b(x - .017, .166, -Z + .074, x + .017, .183, Z - .074, r=.003, grain='z', lm=0)
+    if cloth: pq2(k, -X + .060, -Z + .058, X - .060, Z - .058, h - .0088, cloth, 64)
     k.box(-X, h - .0075, -Z, X, h, Z, 'glasstop', lm=0); e = 'gl#7fae9c'; [k.box(*q, e, lm=0) for q in ((-X, h - .0068, Z - .0005, X, h - .0008, Z + .0004), (-X, h - .0068, -Z - .0004, X, h - .0008, -Z + .0005), (-X - .0004, h - .0068, -Z, -X + .0005, h - .0008, Z), (X - .0005, h - .0068, -Z, X + .0004, h - .0008, Z))]; k.solid((-X, 0, -Z), (X, h, Z))
+def carvedstand(k, h=.512, r=.207, n=5):
+    """the round carved stand with crochet on it (2008 before the mirror, 2013 by the bench): a wide top with a round lip and a step under it, an apron hung with pierced coins and round bosses, legs that begin in a knob beyond the top, swell out, draw in and run into a disc near the floor, their feet curled"""
+    m = 'blackw'; lat = lambda P, q=36, lm=0: k.lathe([(a * r, h + b) for a, b in P], m, q, lm)
+    lat([(.005, -.030), (.86, -.030), (.90, -.0265), (.955, -.0245), (.985, -.018), (1., -.0105), (.987, -.0035), (.965, 0)]); k.disc(r * .965, h, m, 36, lm=34); k.lathe([(r * .9985, h - .0128), (r * 1.0012, h - .0105), (r * .998, h - .0075)], 'mt#6e5f56', 36)
+    lat([(.79, -.112), (.83, -.104), (.845, -.090), (.845, -.044), (.82, -.030)], 30); lat([(.80, -.030), (.80, -.112)], 30)
+    f = max(h - .36, .17); S = cr([(r * .82, h - .040), (r * .90, h - .070), (r * 1.10, h - .115), (r * 1.22, h - .165), (r * 1.18, h - .225), (r * 1.00, h - .290), (r * .87, f), (r * .84, (f + .06) / 2 + .02), (r * .90, .065), (r * 1.04, .030), (r * 1.18, .017), (r * 1.25, .034), (r * 1.20, .054)], 4); w = np.interp(np.linspace(0, 1, len(S)), [0, .10, .25, .42, .6, .85, 1], [.030, .034, .052, .046, .034, .030, .020])
+    for i in range(n):
+        with k.at(ry=i * 360 / n + 12):
+            bow(k, S, w, -.019, .019, m); k.ball(r * 1.005, h - .050, 0, .0155, m, 10, 7); k.tube([(r * .90, h - .068, 0), (r * .965, h - .060, 0), (r * 1.0, h - .050, 0)], [.014, .011, .012], m, n=7); k.ball(r * 1.19, .053, 0, .012, m, 8, 5)
+            bow(k, cr([(r * 1.02, h - .150), (r * 1.07, h - .185), (r * 1.00, h - .215), (r * .93, h - .195), (r * .97, h - .170)], 3), np.full(13, .011), -.021, .021, m)
+        for j, d in ((0, 0), (-1, .29), (1, .29)):
+            with k.at(ry=(i + .5) * 360 / n + 12 + j * 360 / n * d):
+                if j: k.ball(r * .845, h - .072, 0, .015, m, 9, 6)
+                else:
+                    with k.at(r * .845, h - .072, 0, rz=-90): k.lathe([(.0135, .001), (.0140, .009), (.0165, .0115), (.0195, .010), (.0205, .001)], m, 14); [k.box(-.0022, .001, -.013, .0022, .0085, .013, m, lm=0) if a else k.box(-.013, .001, -.0022, .013, .0085, .0022, m, lm=0) for a in (0, 1)]
+    k.lathe([(.001, .058), (r * .80, .058), (r * .85, .068), (r * .82, .080)], m, 26); k.disc(r * .82, .080, m, 26); k.solid((-r * 1.15, 0, -r * 1.15), (r * 1.15, h, r * 1.15))
 def moulded(k, x0, y0, x1, y1, prof, mat):
     """a moulding round a frame, mitred: prof (how far in from the outer edge, how far out from the wall)"""
     for (a, za), (b_, zb) in zip(prof[:-1], prof[1:]):
@@ -89,14 +117,29 @@ def tvboard(k):
     for sx in (-1, 1):
         for z in (-.14, .13):
             with k.at(sx * .308, 0, z): k.lathe([(.034, 0), (.036, .005), (.026, .014), (.021, .024), (.021, .070), (.027, .092), (.027, .099)], 'steelm', 16)
-def tubetv(k, on=True, w=.725, h=.525):
-    """the tube television of 2010: a flat silver face 72 cm wide between two black strips of speaker, a deep ribbed back. Its face at z 0"""
-    s, d = 'me#aeb4b8', 'pl#24272a'; X = w / 2; k.box(-X + .072, 0, -.090, X - .072, h, 0, s, r=.010); [k.box(q * X - (.076 if q > 0 else 0), .010, -.085, q * X + (.076 if q < 0 else 0), h - .010, -.006, d, r=.010) for q in (-1, 1)]; k.box(-X - .002, .0, -.085, X + .002, .010, -.004, s, lm=0); k.box(-X + .01, .012, -.150, X - .01, h - .012, -.082, d, r=.02); k.add(*frustum((-.33, .02, .33, h - .03), (-.20, .08, .20, h - .14), -.150, -.40), d, lm=0)
-    [k.box(sx * (X - .012) - .002, .06, -.145, sx * (X - .012) + .002, h - .06, -.140, 'pl#3a3e42', lm=0) for sx in (-1, 1)]
-    a, b, c, e = -.246, .246, .108, h - .050; k.box(a - .010, c - .010, -.002, b + .010, e + .010, .0022, 'gl#14171a', lm=0); k.quad((a, c, .0030), (b, c, .0030), (b, e, .0030), (a, e, .0030), 'tvglass', uv=[[0, 0], [1, 0], [1, 1], [0, 1]], lm=30); k.box(-.095, .022, -.001, .085, .050, .0035, 'pl#8d9398', r=.002, lm=0); k.box(.032, .033, .0035, .040, .039, .0050, 'gl#c8261e', lm=0); k.box(-.055, .072, -.001, .055, .086, .0014, 'pl#5a6066', lm=0)
+def tubetv(k, show='tvglass', w=.725, h=.525):
+    """the tube television of 2010: a flat silver face, its sides turned back at a slant with a black loudspeaker let into each, a deep ribbed back. Its face at z 0"""
+    s, d = 'me#a7adb2', 'pl#24272a'; X = w / 2; F_ = X - .068; Z = -.082; y0, y1 = 0., h
+    k.box(-F_, y0, Z, F_, y1, 0, s, r=.006); k.box(-X + .01, y0 + .012, -.150, X - .01, y1 - .012, Z + .002, d, r=.02); k.add(*frustum((-.33, .02, .33, h - .03), (-.20, .08, .20, h - .14), -.150, -.40), d, lm=0)
+    for q in (-1, 1):
+        L = math.hypot(X - F_, -Z); a = math.degrees(math.atan2(-Z, X - F_))
+        with k.at(q * F_, 0, 0, ry=a if q > 0 else 180 - a):                                 # along the slant: x from the face back to the side
+            u = 1 if q > 0 else -1; bx = lambda x0, y, z, x1, y_, z_, m: k.box(x0, y, min(z * u, z_ * u), x1, y_, max(z * u, z_ * u), m, lm=0); bx(0, y0, -.02, L, y1, .001, s); bx(.010, y0 + .020, 0, L - .012, y1 - .020, .0020, 'mt#2b3038')
+        k.add([(q * F_, y1, 0), (q * X, y1, Z), (q * F_, y1, Z)], [(0, 1, 0)] * 3, np.zeros((3, 2)), [[0, 1, 2]] if q > 0 else [[0, 2, 1]], s, lm=0)
+    [k.box(q * (X - .0095) - .0012, .05 + i * .020, -.146, q * (X - .0095) + .0012, .058 + i * .020, -.088, 'pl#3a3e42', lm=0) for q in (-1, 1) for i in range(20)]
+    a, b, c, e = -.246, .246, .108, h - .050; k.box(a - .010, c - .010, -.002, b + .010, e + .010, .0022, 'gl#14171a', lm=0); k.quad((a, c, .0030), (b, c, .0030), (b, e, .0030), (a, e, .0030), show, uv=[[0, 0], [1, 0], [1, 1], [0, 1]], lm=30); k.box(-.095, .022, -.001, .085, .050, .0035, 'pl#8d9398', r=.002, lm=0); k.box(.032, .033, .0035, .040, .039, .0050, 'gl#c8261e', lm=0); k.box(-.055, .072, -.001, .055, .086, .0014, 'pl#5a6066', lm=0)
+def monitor04(k):
+    """a tube screen of about 2000 in grey-white, seen from beside: a frame, a body that falls away behind in a curve, slots in its flank; a window open on it"""
+    m = 'pl#dcdbd0'; k.box(-.178, .02, -.030, .178, .345, .020, m, r=.010); k.box(-.152, .058, .018, .152, .322, .0225, 'pl#2a2c2e', lm=0); pq(k, -.142, .068, .142, .312, .0240, 'win98', 40)
+    Z = np.array([-.030, -.09, -.16, -.23, -.29, -.33]); f = np.array([1., .98, .90, .74, .55, .40]); A = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    for i in range(4): (ax, ay), (bx, by) = A[i], A[(i + 1) % 4]; k.net(np.array([[(p[0] * .166 * q, .180 + p[1] * .150 * (q if p[1] > 0 else .55 + .45 * q), z) for p in ((ax, ay), ((ax + bx) / 2, (ay + by) / 2), (bx, by))] for z, q in zip(Z, f)]), m, lm=12, two=True)
+    k.box(-.066, .110, -.331, .066, .240, -.328, m, lm=0); [k.box(s * .1635 - .0012, .10 + j * .012, -.150, s * .1635 + .0012, .105 + j * .012, -.085, 'pl#a9a89e', lm=0) for s in (-1, 1) for j in range(12)]
 def settop(k):
-    """the flat black box with a bowed lid on the television"""
-    k.net(np.array([[(x, .006 + .026 * (1 - (x / .20) ** 4), z) for x in np.linspace(-.20, .20, 15)] for z in (.10, -.14)]), 'pl#2c2f32', lm=0); k.box(-.20, 0, -.14, .20, .010, .10, 'pl#2c2f32', lm=0); k.net(np.array([[(x, .004, .1002) for x in np.linspace(-.20, .20, 15)], [(x, .006 + .026 * (1 - (x / .20) ** 4), .1002) for x in np.linspace(-.20, .20, 15)]]), 'pl#26292c', lm=0)
+    """the flat grey box on the television, its lid bowed a little"""
+    x = np.linspace(-.205, .205, 13); lid = lambda v: .022 + .012 * (1 - (v / .205) ** 4); c = 'pl#6d737b'; k.net(np.array([[(v, lid(v), z) for v in x] for z in (.105, -.15)]), c, lm=16); k.box(-.205, 0, -.15, .205, .006, .105, 'pl#33363a', lm=0)
+    for z, n in ((.105, 1), (-.15, -1)): k.net(np.array([[(v, .004, z) for v in x][::n], [(v, lid(v), z) for v in x][::n]]), c, lm=0)
+    for q in (-1, 1): k.box(q * .205 - .001, .004, -.15, q * .205 + .001, .023, .105, c, lm=0)
+    k.box(-.16, .010, .1052, -.05, .019, .1062, 'gl#1c1f24', lm=0)
 def flutedjug(k, h=.27):
     """the white jug with two scrolled handles and roses in relief"""
     k.lathe([(.046, 0), (.050, .006), (.042, .018), (.036, .034), (.058, .066), (.078, .110), (.078, .150), (.056, .190), (.048, .214), (.058, .244), (.072, h), (.066, h), (.052, .244), (.001, .240)], 'gl#eef0ee', 26); g = rng(3)
@@ -139,5 +182,7 @@ def intercom(k):
     """by the doors, on a grey plate: a bell's box with a dark round eye, under it a round switch and a square one; a wire up to the ceiling"""
     k.box(-.090, 0, 0, .090, .290, .012, 'pl#d5d6d0', r=.004, skip='z'); k.box(-.058, .105, .012, .052, .278, .058, 'pl#e9e6da', r=.008, skip='z'); k.cyl((-.003, .205, .058), (-.003, .205, .062), .026, 'pl#3a3c3e', n=18); k.cyl((-.045, .050, .012), (-.045, .050, .040), .026, 'pl#e2d6b0', n=16); k.box(.016, .022, .012, .070, .078, .030, 'pl#e6d9ae', r=.005, skip='z'); k.box(.030, .036, .030, .056, .064, .035, 'pl#efe6c6', r=.002, lm=0)
     k.box(-.007, .290, 0, .007, 1.74, .008, 'pl#e4e0d2', skip='z', lm=0)
-def redbox(k): k.box(-.115, 0, -.085, .115, .070, .085, 'gl#7a1a1c', r=.006); k.box(-.120, .070, -.090, .120, .086, .090, 'gl#8a2022', r=.005)
+def redbox(k):
+    """the little box on the stand: dark red sides, a slate-dark lid that stands over them, a small brass catch"""
+    k.box(-.115, 0, -.085, .115, .062, .085, 'gl#6e1418', r=.005); k.box(-.120, .062, -.090, .120, .086, .090, 'gl#2c2a30', r=.006); k.box(-.010, .050, .0852, .010, .070, .0915, 'mt#8f7a4a', r=.002, lm=0)
 def doilyon(k, r=.150, y=.0015): t = np.linspace(0, 2 * np.pi, 33); k.add([(0, y, 0)] + [(r * math.cos(a), y, -r * math.sin(a)) for a in t], [[0, 1, 0]] * 34, [(.5, .5)] + [(.5 + .49 * math.cos(a), .5 + .49 * math.sin(a)) for a in t], [[0, i + 1, i + 2] for i in range(32)], 'doily', lm=0)

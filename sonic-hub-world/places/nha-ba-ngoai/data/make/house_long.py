@@ -1,10 +1,10 @@
 """What stands in the long room, phase by phase, where the photographs have it. For every place a camera was found first (its lens, where it stood, which way it looked: from the walls, the doors, the joints of the floor), then the things were read off through it;
 a thing's place is good to about 10 cm, its size to 2 or 3. The frame is that of house_make.py. What no photograph shows is left out or said to be a guess."""
-from house_nineties import *; from house_tet import wildpeach; from house_dining import plasticbag
-M.update(matred=pic('matred', .97), matgreen=pic('matgreen', .97), damask=pic('damask', .8), cranes=pic('cranes', .3), stains=dict(map='stains', color='#ffffff', tile=[1, 1], clamp=True, rough=.95, alpha='blend'))
+from house_nineties import *; from house_flowers import *; from house_tables import *; from house_tet import wildpeach; from house_dining import plasticbag
+M.update(crochet=dict(map='crochet', color='#ffffff', tile=[.14, .14], rough=.95)); M.update({n: pic(n, .30) for n in ('tall14_0', 'tall14_1', 'board14')}); M.update(tvshow=dict(map='tvshow', color='#000000', emap='tvshow', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.12), matred=pic('matred', .97), matgreen=pic('matgreen', .97), damask=pic('damask', .8), cranes=pic('cranes', .3), stains=dict(map='stains', color='#ffffff', tile=[1, 1], clamp=True, rough=.95, alpha='blend'))
 def furnish(k, p, L, H, BE):
     at = k.at
-    mirrorat(k, XE)                                                                         # it hung there all the years
+    mirrorat(k, XE, *((1.815, .764) if p >= 'e' else (1.722, .779)))                          # it hung there all the years; a hand further to the south since the works of 2009
     for z, on in ((1.75, 'tube'), (6.15, 'tubeb')):
         with west(k, XW, z + 1.23, 2.755): tubelamp(k, 1.23, on=on)
     with west(k, XW, .285 if p < 'c' else .20, 1.31): intercom(k)
@@ -22,57 +22,72 @@ def wingset(k, z, along='W', mats_='matred', cush=(), side=0):
     with (west(k, XW + RAIL, z) if along == 'W' else east(k, XE - RAIL, z)): bench(k, 3, mats_, cush)
 def onechair(k, z, along='W', mats_='matred', cush=()):
     with (west(k, XW + RAIL, z) if along == 'W' else east(k, XE - RAIL, z)): armchair(k, mats_, cush)
+def turned_(k, f):
+    """told in the table's own directions, its length along x"""
+    with k.at(ry=90): f(k)
 def shelfpapers(k): papers(k, .30, .40, .02, 4, 8); k.box(.22, 0, -.09, .40, .08, .05, 'pa#d9dce0', r=.01)
-def lowtable(k, x, z, ry=90, on=None, papers_=True):
-    with k.at(x, 0, z, ry=ry): teatable(k)
-    if papers_:
-        with k.at(x, .1725, z, ry=ry): shelfpapers(k)
+def lowtable(k, x, z, ry=90, on=None, shelf=None, cloth='lace', turned=0):
+    """the low table along the room; on: what stands on its glass, shelf: what lies under it. Both are told in the room's own directions, or (turned) in the table's"""
+    with k.at(x, 0, z, ry=ry): teatable(k, cloth=cloth)
+    if shelf:
+        with k.at(x, .1835, z, ry=ry - 90 + turned): shelf(k)
     if on:
-        with k.at(x, .526, z, ry=ry): on(k)
+        with k.at(x, .526, z, ry=ry - 90 + turned): on(k)
 # ── 2004-2009: the carved set by the western wall ──
-def setofthewest(k, mats_, cush, chaircush=()):
+def setofthewest(k, mats_, cush, chaircush=(), on=()):
     wingset(k, 1.87, 'W', mats_, cush); onechair(k, .625, 'W', mats_)
     with k.at(-.41, 0, 3.12, ry=180): armchair(k, mats_, chaircush)
-    lowtable(k, -.13, 1.47, 90, lambda k: teaset(k, 'tet'))
+    lowtable(k, -.15, 1.49, 90, *on)
 def f2004(k, L):
     """19/10/2004: at the back a white table with odds and ends, a machine in a black steel case by the wall with the telephone on it, chairs of steel tube; a bank's calendar. The set by the doors: from a print of the next winter"""
-    at = k.at; setofthewest(k, 'matred', ())
+    at = k.at; T_ = lambda f: (lambda k: turned_(k, f)); setofthewest(k, 'matred', (), (), (T_(lambda k: teaset(k, 'tet')), T_(shelfpapers)))
     with at(1.12, 0, 1.70): roundstand(k, .70, .205)
     with at(1.12, .70, 1.70): k.lathe([(.15, 0), (.15, .003), (.001, .0032)], 'pa#e8e4d6', 24); bigvase(k, 'glad')
     with south(k, .466, L - .004, 1.275): hungsheet(k, .368, .49, 'bankcal', .46)
-    with at(-.45, 0, 4.54): whitetable(k, 1.235, .62)
-    with at(-.45, .735, 4.54): ontable04(k)
-    with at(-1.16, 0, 6.28): steelcase(k)
-    with at(-.72, 0, 6.42, ry=8): k.box(-.045, 0, -.20, .045, .44, .20, 'pl#d8d5c8', r=.006); keyb(k)
+    with at(-.535, 0, 4.54): whitetable(k, 1.40, .62)
+    with at(-.535, .735, 4.54): ontable04(k)
+    with at(-1.16, 0, 6.215): steelcase(k)
+    with at(-.70, 0, 6.30, ry=6): k.box(-.09, 0, -.20, .09, .47, .20, 'pl#e4e1d6', r=.008); keyb(k)
     for x, z, a in ((-.02, 6.88, 176), (.50, 6.90, 186), (1.06, 6.96, 200)):
         with at(x, 0, z, ry=a): foldchair(k, '4a1a20')
     with at(.90, 0, 6.02, ry=8): panelstool(k)
     with east(k, XE - .02, 3.86, .0): broom(k)
-def keyb(k): k.box(.055, 0, -.21, .085, .45, .21, 'pl#2c2d30', r=.004); [k.box(.085, .03 + i * .05, -.18 + j * .062, .088, .065 + i * .05, -.135 + j * .062, 'pl#46484c', lm=0) for i in range(8) for j in range(6)]
+def keyb(k): k.box(.095, 0, -.21, .120, .45, .21, 'pl#232427', r=.004); [k.box(.120, .03 + i * .05, -.18 + j * .062, .123, .065 + i * .05, -.135 + j * .062, 'pl#3c3e42', lm=0) for i in range(8) for j in range(6)]
 def ontable04(k):
-    """on the white table, at its western end: an orange box, a crocheted bag, tins of tea, a sheaf of papers"""
-    with k.at(-.36, 0, .02, ry=6): k.box(-.055, 0, -.05, .055, .15, .05, 'pa#dd6a1e', r=.003); k.box(-.050, .15, -.045, .050, .21, .045, 'pa#eceae2', r=.002)
-    with k.at(-.54, 0, .05): k.box(-.05, 0, -.10, .05, .055, .10, 'pl#2f7a3e', r=.012)
-    with k.at(-.17, 0, .06): u, v = np.meshgrid(np.linspace(0, 1, 19), np.linspace(0, 1, 8)); a = u * 6.2832; r = .075 * np.sqrt(np.clip(1 - (v - .35) ** 2 * 1.9, 0, 1)) * (1 + .05 * np.sin(a * 5 + v * 9)); k.net(np.stack([np.cos(a) * r * 1.2, .002 + v * .15, -np.sin(a) * r], 2), 'weave#d9c4a8', two=True)
-    with k.at(.12, 0, -.02, ry=-8): papers(k, .21, .29, .03, 6, 11)
-    with k.at(.40, 0, .06): k.lathe([(.001, 0), (.042, 0), (.042, .10), (.036, .11), (.001, .112)], 'gl#4a7a2e', 20)
+    """on the white table, along its far edge toward the western wall: a bag of cream crochet with a black cord, an orange box with a white one on it, a green parcel. The papers nearer to us are guessed"""
+    with k.at(-.350, 0, .195): u, v = np.meshgrid(np.linspace(0, 1, 25), np.linspace(0, 1, 10)); a = u * 6.2832; r = .078 * np.sqrt(np.clip(1 - (v - .38) ** 2 * 2.1, 0, 1)) * (1 + .07 * np.sin(a * 3 + 1) * v + .04 * np.sin(a * 7 + v * 9)); k.net(np.stack([np.cos(a) * r * 1.15, .002 + v * .150, -np.sin(a) * r * .8], 2), 'crochet', two=True); [k.tube([tuple(p) for p in cr([(-.05 + i * .05, .150, -.02), (-.065 + i * .045, .11, -.062), (-.02 + i * .02, .045, -.078), (-.07 + i * .07, .006, -.095)], 4)], .0032, 'mt#141416', n=4) for i in range(3)]; TO.ell(k, (.090, .036, -.045), (.042, .036, .034), 'crochet', 12, 7)
+    with k.at(-.478, 0, .205, ry=5): k.box(-.045, 0, -.045, .045, .112, .045, 'pa#dd6a1e', r=.003); k.box(-.036, .112, -.036, .040, .190, .036, 'pa#f0eee8', r=.002)
+    with k.at(-.600, 0, .205, ry=-4): k.box(-.066, 0, -.075, .066, .145, .075, 'pl#2f7a34', r=.022); k.box(-.040, .055, -.0762, .034, .118, -.0752, 'pa#8fb84a', lm=0); k.box(-.064, .150, -.075, .060, .166, -.045, 'mt#8a6a44', r=.004)
+    with k.at(.12, 0, .05, ry=-8): papers(k, .21, .29, .03, 6, 11)
+def goldbeast(k, turtle):
+    """gilt animals of the kind one is given: a duck sitting, two tortoises one on the other's back"""
+    g = 'me#dcae2c'
+    if turtle: [(TO.ell(k, (x, y, z), (.034 * q, .021 * q, .028 * q), g, 11, 7), k.tube([(x - .028 * q, y, z), (x - .046 * q, y + .012 * q, z), (x - .058 * q, y + .022 * q, z)], [.010 * q, .008 * q, .009 * q], g, n=7), [TO.ell(k, (x + sx * .022 * q, y - .016 * q, z + sz * .024 * q), (.010 * q, .008 * q, .008 * q), g, 6, 4) for sx in (-1, 1) for sz in (-1, 1)]) for x, y, z, q in ((.010, .024, 0, 1.), (-.026, .040, -.012, .72))]
+    else: TO.ell(k, (0, .024, 0), (.026, .023, .020), g, 11, 7); k.tube([(-.010, .036, 0), (-.006, .056, 0), (-.002, .068, 0)], [.012, .008, .008], g, n=8); k.ball(.001, .074, 0, .0115, g, 9, 6); k.tube([(.010, .073, 0), (.021, .070, 0)], [.005, .002], g, n=6); k.tube([(-.022, .028, 0), (-.036, .040, 0)], [.010, .002], g, n=6)
+def pad04(k):
+    """a flat white box with a ribbed lid on a green foot (a telephone's, or a modem's: it is seen from behind)"""
+    k.box(-.100, 0, -.083, .100, .014, .083, 'pl#3f8f8a', r=.004); k.box(-.104, .014, -.087, .104, .032, .087, 'pl#eeefec', r=.008); [k.box(-.098 + i * .0098, .016, .0868, -.093 + i * .0098, .030, .0880, 'pl#c4c8c6', lm=0) for i in range(20)]; k.box(.055, .0315, -.060, .090, .0330, -.015, 'pl#dadcd8', r=.001, lm=0)
 def steelcase(k):
-    """the machine in its black steel case, its bright front to the east: on it a screen turned away, two gilt animals, a white telephone"""
-    k.box(-.31, .02, -.23, .29, .705, .23, 'pl#17181b', r=.004); k.box(.29, .015, -.235, .325, .715, .235, 'me#c4c7c8', r=.010); k.box(-.315, .705, -.235, .300, .722, .235, 'pl#1f2024', r=.004); [k.box(-.17 + i * .010, .56, -.2312, -.166 + i * .010, .585, -.2302, 'pl#0b0c0e', lm=0) for i in range(34)]
-    with k.at(-.02, .722, .03, ry=104): monitor(k, 'dfe0da', 'screenoff')
-    with k.at(.20, .722, -.05): k.ball(0, .030, 0, .026, 'mt#c9a23a', 9, 6, 1.2); k.ball(0, .068, 0, .014, 'mt#c9a23a', 8, 6)
-    with k.at(.06, .722, -.13): [k.ball(x, .030, z, r, 'mt#c9a23a', 9, 6, .8) for x, z, r in ((0, 0, .035), (.040, .01, .018), (-.02, .03, .012), (-.02, -.03, .012))]; k.ball(.055, .052, .012, .014, 'mt#c9a23a', 8, 6)
-    with k.at(-.17, .722, -.12, ry=8): k.box(-.09, 0, -.085, .09, .045, .085, 'pl#e6e9ea', r=.012); k.box(-.08, .045, -.075, -.03, .075, .075, 'pl#eff0f0', r=.012); [k.box(.0 + i * .025, .045, -.04 + j * .026, .018 + i * .025, .049, -.022 + j * .026, 'pl#8a9298', lm=0) for i in range(3) for j in range(4)]
-    k.solid((-.32, 0, -.24), (.33, .9, .24))
+    """the machine in its case of black steel, its silver front to the east, two rows of slots down its side; on it the gilt animals and the flat white box; behind it on a low table the screen, leaning back, its light toward the room"""
+    d = .148; k.box(-.29, .02, -d, .27, .705, d, 'pl#141518', r=.004); k.box(.27, .012, -d - .004, .302, .718, d + .004, 'me#c9cdd0', r=.012); k.box(-.295, .705, -d - .003, .280, .722, d + .003, 'pl#1b1c1f', r=.004)
+    for y in (.565, .605): [k.box(-.20 + i * .0112, y, -d - .0012, -.1945 + i * .0112, y + .026, -d - .0002, 'pl#3c3f44', lm=0) for i in range(38)]
+    with k.at(.247, .722, -.095, ry=160): goldbeast(k, False)
+    with k.at(.085, .722, -.085, ry=-12): goldbeast(k, True)
+    with k.at(-.140, .722, .050, ry=184): pad04(k)
+    k.tube([tuple(p) for p in cr([(-.24, .735, .06), (-.30, .765, .03), (-.335, .80, -.02), (-.325, .72, -.06), (-.315, .60, -.05)], 4)], .0045, 'mt#1a1a1c', n=5)
+    k.box(-.32, .425, .20, .30, .445, .82, 'pl#cfcabb', r=.004); [k.box(x - .02, 0, z - .02, x + .02, .425, z + .02, 'mt#6a5a4a', lm=0) for x in (-.29, .27) for z in (.23, .79)]
+    with k.at(.045, .445, .505, ry=101): k.lathe([(.105, 0), (.108, .010), (.060, .022), (.050, .034)], 'pl#d9d8cd', 18)
+    with k.at(.045, .455, .505, ry=101, rx=-13): monitor04(k)
+    k.solid((-.32, 0, -.16), (.31, .9, .82))
 def f2008(k, L):
     """24/2/2008, 15/4/2008, 14/2/2009"""
-    at = k.at; setofthewest(k, 'matred', ((-.58, 'damask', 8), (.60, 'damask', -10)), ((.0, 'damask', 4),))
+    at = k.at; setofthewest(k, 'matred', ((-.58, 'damask', 8), (.60, 'damask', -10)), ((.0, 'damask', 4),), (table08, shelf08))
     with south(k, -.807, 3.36): counter08(k)
     with south(k, -.807, 3.36, .95): oncounter(k)
     with west(k, XW, 1.445, 1.615): stitches(k)
-    with at(1.10, 0, 1.74): roundstand(k, .70, .205)
-    with at(1.10, .70, 1.74): k.lathe([(.16, 0), (.16, .003), (.001, .0032)], 'pa#e9e7dc', 24); bigvase(k, 'tulips')
-    with at(1.00, .702, 1.60, ry=-62, rx=-10): k.box(-.105, 0, 0, .105, .15, .003, 'pa#e2606a', lm=0); pq(k, -.105, 0, .105, .15, .0035, 'tetcard', 40)
+    with at(1.27, 0, 1.79): carvedstand(k, .63, .176)
+    with at(1.27, .63, 1.79): doilyon(k, .135); tulips08(k)
+    with at(1.163, .631, 1.755, ry=-122, rx=-11): newyearcard(k)
     with at(1.28, 0, 2.38, ry=8): panelstool(k)                                                 # (before the table in 2009, where one could not have got past the leather stool of 2008)
     with at(.75, 0, 2.50): pouffe(k, .42, .40)
     with at(1.18, 0, .84, ry=-70): bistro(k)
@@ -83,16 +98,16 @@ def f2008(k, L):
     with east(k, XE - .02, 3.86, .0): broom(k)
     with at(1.32, 0, 4.60, ry=86): rolledmats(k)
 # ── since the works of 2009: the set moved to the eastern wall, the television stands under the steps of the cut-down wall ──
-def television(k, x, L, board=.025, yellow=None):
+def television(k, x, L, board=.025, show='tvglass'):
     with south(k, x, L - .002): tvcabinet(k)
     with south(k, x + board, L - .26, .672): tvboard(k)
-    with k.at(x + board - .005, .790, L - .42, ry=180): tubetv(k)
+    with k.at(x + board - .005, .790, L - .42, ry=180): tubetv(k, show)
     with k.at(x + board - .03, 1.315, L - .26, ry=180): settop(k)
 def f2010(k, L):
     """1/1/2010 and 11/4/2010, the old floor still in"""
     at = k.at; wingset(k, 6.31, 'E', 'matred', ((.52, 'damask', 8),)); onechair(k, 5.07, 'E')
     with at(.30, 0, 4.70): armchair(k)
-    lowtable(k, .305, 6.31, 90, sweets2010); television(k, .472, L)
+    lowtable(k, .305, 6.31, 90, lambda k: turned_(k, sweets2010)); television(k, .472, L)
     for x, z, c, e in ((1.10, .24, '15241a', 'e6e2cc'), (1.17, .15, '2a0f14', 'c9b48a'), (1.03, .14, '1a1a1c', 'd8d0b0')):
         with at(x, .672, L - z): winebottle(k, c, e)
     with at(.98, .672, L - .34): k.lathe([(.022, 0), (.026, .008), (.042, .045), (.045, .055), (.041, .055), (.02, .012)], 'bluewhite', 18)
@@ -113,17 +128,19 @@ def sweets2010(k):
 def setoftheeast(k, mats_, cush, chaircush, on):
     wingset(k, 5.736, 'E', mats_, cush); onechair(k, 4.50, 'E', mats_)
     with k.at(.03, 0, 4.36): armchair(k, mats_, chaircush)
-    lowtable(k, .022, 5.838, 91.2, on, False)
-    with k.at(.18, 0, 6.97): roundstand(k, .512, .207)
+    lowtable(k, .022, 5.838, 91.2, on, None, 'laceplain')
+    with k.at(.18, 0, 6.97): carvedstand(k, .512, .207)
     with k.at(.18, .512, 6.97): doilyon(k)
 def f2013(k, L):
     """the new floor: Tết 2012 by the doors (the wild peach before the mirror), 16 and 23/2/2013 at the back (the flowers), 14/11/2010 the two black stools"""
-    at = k.at; setoftheeast(k, 'matgreen', ((-.58, 'cl#c9ae6a', 7),), ((.0, 'cl#6a1c40', 5),), lambda k: teaset(k, 'tet')); television(k, .37, L, .125)
+    at = k.at; setoftheeast(k, 'matgreen', ((-.58, 'cl#c9ae6a', 7),), ((.0, 'cl#6a1c40', 5),), table13); television(k, .37, L, .28, 'tvshow')
     with at(1.28, 0, 7.66): tallstand(k)
-    with at(1.28, .76, 7.66): k.lathe([(.045, 0), (.050, .01), (.062, .10), (.055, .20), (.040, .25), (.048, .27), (.040, .26), (.001, .25)], 'gl#3a1020', 26)
-    with at(1.28, 1.0, 7.66, s=1.25): lilies(k, 15, .42, 0)
-    with at(.53, 1.345, L - .28): k.lathe([(.040, 0), (.048, .006), (.066, .035), (.070, .066), (.062, .098), (.040, .122), (.036, .128), (.001, .120)], 'gl#4a1a9a', 28); rosetuft(k)
-    with at(-.24, .672, L - .30): flutedjug(k); roses(k, 30, .60, .27, .25, ('b01424', '9a0f1c', 'c02030'), 8, '#7ba072', .034)
+    with at(1.28, .76, 7.66): doilyon(k, .110); lilies13(k)
+    with at(.53, 1.340, 7.795): globe13(k)
+    with at(1.055, .672, 7.65): foildish(k)
+    for x, z in ((-.145, 7.555), (-.200, 7.625)):
+        with at(x, .672, z): waterbottle(k, 'c4202a')
+    with at(-.24, .672, 7.77): flutedjug(k); roses13(k, (-.24, .672, 7.77))
     for z in (5.52, 6.04):
         with at(-.60, 0, z, ry=3): pouffe(k, .42, .42)
     wildpeach(k)
@@ -131,19 +148,14 @@ def f2013(k, L):
     with at(-1.08, 0, 1.90, ry=90): motorbike(k, '#1c5c8c', 'wave')
     with at(1.34, 0, 3.96): steelstool(k)
     with west(k, XW, L - .17, 1.62): tealbox(k)
-def rosetuft(k):
-    """the little bunch of February 2013 in the violet globe: some sixty small roses, cream, peach and rust, close together in a dome, white specks between them, leaves only at its rim"""
-    g = rng(213); P, N = plants.blob(g, 60, (0, .165, 0), (.125, .09, .125), .5); plants.cards(k, P, N, .07, 'fine', g, '#7ba072')
-    for i in range(62): t = (i + .5) / 62; y = 1 - t * 1.15; q = math.sqrt(max(0, 1 - y * y)); a = i * 2.4; d = np.array([math.cos(a) * q, y, math.sin(a) * q]); rosehead(k, d * [.150, .170, .150] + [0, .172, 0], d, .022, ('ecc8b0', 'e6b49a', 'c8522e', 'f0dcc4', 'd98a6a')[i % 5])
-    for i in range(70): d = nrm(g.normal(0, 1, 3) + [0, .5, 0]); k.ball(*(d * [.163, .183, .163] + [0, .172, 0]), .0050, 'mt#f0eee6', 4, 3)
 def steelstool(k):
     """a little folding stool of steel tube"""
     k.lathe([(.001, .455), (.135, .455), (.140, .462), (.135, .474), (.001, .478)], 'gl#6a1a20', 22)
     for s in (-1, 1): k.tube([(s * .10, .455, -.10), (s * .115, .02, .15)], .008, 'steelm', n=7); k.tube([(s * .088, .455, .10), (s * .100, .02, -.15)], .008, 'steelm', n=7); [k.ball(s * x, .012, z, .013, 'black', 7, 5) for x, z in ((.115, .152), (.100, -.152))]
     k.tube([(-.112, .10, .108), (.112, .10, .108)], .006, 'steelm', n=6); k.solid((-.14, 0, -.16), (.14, .48, .16))
 def f2018(k, L):
-    """the last photographs of the room: 11/8/2013 and 28/9/2013; nothing later is known, so the last years look so too"""
-    at = k.at; setoftheeast(k, 'matred', (), (), lambda k: teaset(k, '')); television(k, .37, L, .125)
+    """the last photographs of the room: 11/8/2013 and 28/9/2013 (the set, the stools), 2/2/2014 (the kumquat, the pictures by the doors), 21/2/2015 (the table)"""
+    at = k.at; setoftheeast(k, 'matred', (), ((.0, 'damask', 5),), table15); television(k, .37, L, .28)
     with at(.24, .515, 6.93, ry=20): redbox(k)
     with at(1.22, 0, 6.90): panelstool(k)
     with at(-.22, .672, L - .32): bigvase(k)
@@ -151,5 +163,10 @@ def f2018(k, L):
     with at(-.62, 0, 3.38, ry=4): pouffe(k, .42, .40)
     for x, z, a in ((1.02, 1.21, 12), (.86, 1.73, -20), (-.48, 2.42, 28)):
         with at(x, 0, z, ry=a): plasticstool(k, '2f62c4', top='e4e0d0')
+    with at(1.17, 0, 3.17, ry=3): panelstool(k)
+    with at(1.17, .44, 3.17): kumquat14(k)
+    for i, z in enumerate((.545, 1.005)):
+        with west(k, XW, z, 1.75): k.box(-.200, 0, 0, .200, .770, .022, 'gl#1d1413', r=.004, skip='z'); pq(k, -.170, .030, .170, .740, .0225, 'tall14_%d' % i, 40)
+    with at(.048, 2.43, .14, rx=6): k.box(-.405, 0, -.012, .405, .405, .010, 'gl#23282a', r=.004); pq(k, -.385, .020, .385, .385, .0105, 'board14', 40); [wire(k, [(x, .40, 0), (x * .9, .50, -.04)], '6a6a6a', .0014) for x in (-.30, .30)]
     with at(-1.08, 0, 1.70, ry=90): motorbike(k, '#1c5c8c', 'wave')
     with west(k, XW, L - .17, 1.62): tealbox(k)

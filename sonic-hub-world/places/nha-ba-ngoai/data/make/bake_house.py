@@ -66,7 +66,7 @@ def evenly(f):
     for m in h['mats']:
         if m['id'].split('#')[0] in ('cast', 'lime', 'cream40', 'yardtile', 'yardcement'): m['even'] = True
     j = json.dumps(h, ensure_ascii=False, separators=(',', ':')).encode(); j += b' ' * (-(8 + len(j)) % 8); open(f, 'wb').write(gzip.compress(b'GLOW' + struct.pack('<I', len(j)) + j + b[8 + n:], 9, mtime=0))
-EXPO = dict(sang=22., chieu=34., toi=60.); GLOW = dict(sang=dict(tube=4, tubeb=5, tubek=5, tubev=5, bulb=4, day=6, screen=.9), chieu=dict(tube=5, tubeb=5, tubek=5, tubeu=5, tubev=5, bulb=4, screen=1.1, day=3), toi=dict(tube=6, tubeb=6, tubek=6, tubeu=6, tubev=5, bulb=5, screen=1.2, day=.05))
+EXPO = dict(sang=22., chieu=34., toi=60.); GLOW = dict(sang=dict(tube=4, tubeb=5, tubek=5, tubev=5, bulb=4, day=6, screen=.9, flame=5), chieu=dict(tube=5, tubeb=5, tubek=5, tubeu=5, tubev=5, bulb=4, screen=1.1, day=3, flame=6), toi=dict(tube=6, tubeb=6, tubek=6, tubeu=6, tubev=5, bulb=5, screen=1.2, day=.05, flame=6))
 if __name__ == '__main__':
     out, ps, hs = sys.argv[1], sys.argv[2].split(','), sys.argv[3].split(','); spp = int(sys.argv[4]) if len(sys.argv) > 4 else 64; os.makedirs(out, exist_ok=True); t = time.time()
     for p in ps:
