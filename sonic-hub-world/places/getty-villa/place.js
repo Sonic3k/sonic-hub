@@ -15,7 +15,7 @@ const LIGHT = {
   sun: from(SUN.sang), outdoor: true, shadow: { center: [0, 1, 0], left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 4 }, lamps: {},
   hours: {
     sang: { ...none, dir: from(SUN.sang), sky: { top: '#b9c4d8', mid: '#d0d8e4', horizon: '#d9e0ea', ground: '#8f8a78', sun: '#000000', glow: '#eef0f2', stars: 0, bands: 0, clouds: [0.90, '#eef1f6', '#c3ccdb', 0.86, 1.6, 1.0, 30] } },
-    trua: { ...none, dir: from(SUN.trua), sky: { top: '#5f92d2', mid: '#93b8e2', horizon: '#e2e7ea', ground: '#8f8a78', sun: '#fff4d6', glow: '#fff0cf', stars: 0, bands: 0, clouds: [0.56, '#f4f5f7', '#c2cad6', 0.80, 1.8, 1.0, 40] } },
+    trua: { ...none, dir: from(SUN.trua), sky: { top: '#8fa9c9', mid: '#b4c6da', horizon: '#e4e8ea', ground: '#8f8a78', sun: '#fff4d6', glow: '#fff0cf', stars: 0, bands: 0, clouds: [0.80, '#f2f4f7', '#b6c1cf', 0.86, 1.8, 1.0, 40] } },
   },
 };
 export default {
@@ -27,7 +27,7 @@ export default {
     /* the eye opens a little under a roof, less when it looks out into the day */
     const d = new THREE.Vector3(), was = new THREE.Vector3(1e9, 0, 0), ease = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }; let eye = 1;
     function open(dt, cam) {
-      const { x, z } = cam.position; cam.getWorldDirection(d); const side = ease(13.9, 15.4, Math.abs(x)), porch = ease(45.0, 46.6, -z), out = side > porch ? -Math.sign(x) * d.x : d.z, k = 1 + 0.38 * Math.max(side, porch) * (1 - 0.6 * Math.max(0, out));
+      const { x, z } = cam.position; cam.getWorldDirection(d); const side = ease(13.9, 15.4, Math.abs(x)), porch = ease(45.0, 46.6, -z), out = side > porch ? -Math.sign(x) * d.x : d.z, k = 1 + (hour === 'trua' ? 0.85 : 0.55) * Math.max(side, porch) * (1 - 0.6 * Math.max(0, out));
       eye = was.distanceTo(cam.position) > 0.8 ? k : eye * Math.pow(k / eye, 1 - Math.exp(-dt * 2.2)); was.copy(cam.position); renderer.toneMappingExposure = eye;
     }
     const seen = g.built.then(() => g.settled()).then(() => { if (gone) return; g.group.visible = stands = stale = true; }); seen.catch(e => { if (!gone) console.warn('the garden did not come:', e && e.message || e); });
