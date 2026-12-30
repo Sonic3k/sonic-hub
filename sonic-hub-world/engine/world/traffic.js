@@ -265,7 +265,7 @@ export function makeTraffic(o = {}) {
   }
   /** may c be at s going at v? */
   function clear(c, s, v, born) {                                                    // (born: it is not there yet — nor may who comes behind it be too near and too fast to stop for it)
-    const run = v * v / (2 * STOP); c.by = null;
+    const run = v * v / (2 * STOP); c.by = null; if (c.through > time) return true;
     return reaches(c, s, v, (w, pos, front) => {
       for (const e of w.claims || []) { const h = e.c; if (h === c) continue; if (born && e.pos <= pos && e.front > pos + run - c.half - ROOM) { c.by = h; return false; } if (e.pos <= pos || h.way[h.k] !== w && !(e.pos > w.len)) continue; if (front > e.pos + h.run - h.half) { c.by = h; return false; } }          // (one before it on its own way)
       const tail = pos - c.half - ROOM;
@@ -284,6 +284,7 @@ export function makeTraffic(o = {}) {
   }
 
   /* ── he ── */
+  const KNOT = 35, knot = { at: null, since: 0, n: 0 }; let knots = 0;
   let hims = [];                                                                     // his car, he on foot: each { x, z, y, a, v, half, wide, foot, ahead: [[x, z, seconds], …] }
   const circles = h => (h.foot ? [[h.x, h.z, 0.3]] : [-1.5, 0, 1.5].map(d => [h.x + Math.cos(h.a) * d, h.z + Math.sin(h.a) * d, h.wide / 2]));
   /** a box round points [[x, z, …], …]; how far a point is from it */
@@ -453,6 +454,14 @@ export function makeTraffic(o = {}) {
     for (const c of cars) c.blocks = c.freed > time;                                    // (for two seconds once it is said: said anew at each step it was so at every other one, for it had no reason left to stand at its line at the ones between — and never moved)
     for (const c of cars) { c.root = null; if (c.stood < 2) continue; let h = c, by = false; for (let n = 0; n < 12; n++) { const b = h.body && h.body.g < GAP + 1 && h.body.h.v < 0.3 ? h.body.h : h.why === 'claim' && h.by && h.by.v < 0.3 && gives(h, h.by) ? h.by : null, o = b || (h.ahead && h.ahead.v < 0.3 && h.why === 'next' ? h.ahead : null); if (!o || o === c || (h.gate && h.why === 'line')) break; by = !!b; h = o; }   /* (… whose body is in its way, or whose road it lets go first) */ if (h !== c) { c.root = h; if (by && h.stood > 2 && h.gate && h.why === 'line') { h.blocks = true; h.freed = time + 2; } } }
     for (const c of cars) if (c.stood > 3 && (c.id + tick) % 10 === 0 && !clear(c, c.s + 0.25, 0.5) && c.by.stood > 3 && !gives(c.by, c)) c.give = [c.by.id, time + 10];   // (it stands, and could not go if it would: whoever's road it is goes past it)
+    /* (w46) a knot that does not come undone: one of some fifty whole drives ended with him behind others that stood for good, each in the way of the next one's road. Out of his sight such a one is taken away (below); in his sight nobody was. Two that have
+       stood KNOT seconds across one another in a crossing: the one goes on at a walk through the other, and keeps to the rules again once it is in nobody. And where HE has stood so long with no light or sign holding whoever stands at the head of his row, that one does */
+    const atRed = h => { const l = h.way[h.k]; return h.why === 'line' && h.v < 0.3 && l.lane && (l.kind === 1 ? signalState(l.sig, l.group, time) !== 2 : l.kind === 2 && /^sign/.test(h.no || '')); };      // (it goes when its light lets it: no knot)
+    for (const c of cars) { const b = c.by; if (!c.stood) { c.across = 0; continue; } if (c.why !== 'claim' || !b || b === c || b.stood < 1 || atRed(b) || (b.root && atRed(b.root))) continue; c.across = (c.across || 0) + dt;      // (across: how long they have held one another with no light that holds either)
+      if (c.across > 15 && c.stood > KNOT && b.stood > KNOT && !c.way[c.k].lane && !c.way.includes(b.way[b.k]) && !(b.through > time) && !(c.through > time)) { c.through = time + 6; knots++; } }
+    { const H = hims[0], q = H && H.drives && cars.find(h => h.id === H.behind), r = q && (q.root || q), line = r && r.v < 0.3 && r.why === 'line' ? r.no || '' : '', long = /^(full|filling|short)/.test(line) ? 100 : KNOT;
+      if (!H || !H.drives) knot.at = null; else if (!knot.at || Math.hypot(H.x - knot.at[0], H.z - knot.at[1]) > 2 || /^(red|yellow|far|sign)/.test(line) || (r && atRed(r))) { knot.at = [H.x, H.z]; knot.since = time; knot.n = 0; }
+      else if (time - knot.since > long && q && q.stood > 20 && r.stood > 20) { knot.since = time - long + 12; (knot.n++ % 2 ? q : r).through = time + 6; knots++; } }   // (they too must have stood: he may wait a minute in one place while a queue moves past before him, and whoever has just come to rest there is no knot — on Hawthorne Blvd at Torrance's south such a one walked through three before it, over the line at red. And a road that is full beyond the line empties at its own light)
     for (const c of cars) {
       const q = c.way[c.k], look = c.look, lim = Math.max(0.5, mostAt(q, c.s) * (q.lane ? c.style : 1)); let a = PULL * (1 - (c.v / lim) ** 4), d = -c.s, lead = null;
       if (c.v > lim * 1.02) a = Math.max(-BRAKE, a); c.why = '';
@@ -484,16 +493,17 @@ export function makeTraffic(o = {}) {
         if (ok && to - LINE < c.v * c.v / (2 * 2.6) + c.v * 0.2 + 0.6) { c.go = nx; hold(nx, c); }
         if (!ok) { const g = to - LINE + GAP; { const e = g < GAP && c.v < 0.3 ? -1 : PULL * (1 - (c.v / Math.max(0.5, w.v)) ** 4) + idm(c.v, Math.max(0.1, g), 0); if (e < a) { a = e; c.why = 'line'; } } }
       }
-      { const l = c.way[c.k], D = l.lane && l.kind === 1 && c.go ? l.len - c.s - c.half : -1; if (D > 0.3 && l.hold > 2 && (signalState(l.sig, l.group, time) === 0 || (signalState(l.sig, l.group, time) === 1 && (c.v > 1 ? 2 * D / (c.v + Math.min(c.v, c.go.v)) : takes(D, c.v, c.go.v + 1)) > untilStop(l.sig, l.group, time) - 0.3)) && c.v * c.v / (2 * Math.max(0.1, D - 0.3)) < 2.6) { const e = c.v < 0.3 && D < LINE + 0.6 ? -1 : PULL + idm(c.v, Math.max(0.1, D - LINE + GAP), 0); if (e < a) { a = e; c.why = 'line'; } } }   // (past a line it kept well back, and red before it is over the painted one: it stops at that)
+      { const l = c.way[c.k], on = c.go || (c.gate && c.gate.k === c.k ? null : c.way[c.k + 1]), D = l.lane && l.kind === 1 && on ? l.len - c.s - c.half : -1; if (D > 0.3 && l.hold > 2 && (signalState(l.sig, l.group, time) === 0 || (signalState(l.sig, l.group, time) === 1 && (c.v > 1 ? 2 * D / (c.v + Math.min(c.v, on.v)) : takes(D, c.v, on.v + 1)) > untilStop(l.sig, l.group, time) - 0.3)) && c.v * c.v / (2 * Math.max(0.1, D - 0.3)) < 2.6) { const e = c.v < 0.3 && D < LINE + 0.6 ? -1 : PULL + idm(c.v, Math.max(0.1, D - LINE + GAP), 0); if (e < a) { a = e; c.why = 'line'; } } }   // (past a line it kept well back, and red before it is over the painted one: it stops at that; so does one that was put on the lane beyond that line and never came to it: where a ramp comes in beside Sepulveda Blvd the line is kept 30 m back, and four of a queue put there went over at red)
       { const z = c.way[c.way.length - 1]; if (z.lane && !joins(z).length && d < look && seen(z.P[2 * z.n - 2], z.P[2 * z.n - 1])) { const e = PULL + idm(c.v, Math.max(0.1, d - c.half), 0); if (e < a) { a = e; c.why = 'end'; } } }   // (it stops where the ground ends only if he sees that end; else it drives on and is gone: every freeway lane's cars braked to a stand at the last square loaded, a kilometre off, and stood back from there)
       if (lead) { const e = PULL * (1 - (c.v / lim) ** 4) + idm(c.v, lead[0], lead[1]); if (e < a) { a = e; c.why = 'next'; } }
       if ((c.id + tick) % 4 === 0) c.body = bodily(c); else if (c.body) c.body.g -= (c.v - c.body.u) * dt; if (c.body && !gives(c.body.h, c)) { const e = PULL + idm(c.v, Math.max(0.1, c.body.g), c.body.u); if (e < a) { a = e; c.why = 'body'; } }
       const h = meetsHim(c); if (h) { const e = h.acc ?? Math.max(h.soft ? -h.soft : -99, PULL + idm(c.v, Math.max(0.1, h.g), h.u)); if (e < a) { a = e; c.why = 'he'; } } c.forHim = !!h;
       if (c.walk > time && c.v > 1.3) a = Math.min(a, 0);
+      if (c.through > time) { a = c.v < 2 ? 0.8 : -0.4; c.why = 'through'; if (c.gate && c.gate.k === c.k && c.gate.to < 1.5) { c.go = c.gate.nx; hold(c.go, c); } if (c.through < time + 0.3 && (cars.some(h => h !== c && touch(c, h, 0)) || hims.some(h => !h.foot && touch(c, h, 0)))) c.through = time + 0.6; }
       a = Math.max(-HARD, Math.min(PULL, a)); const most = (a < c.acc ? 9 : 3) * dt; c.acc += Math.max(-most, Math.min(most, a - c.acc)); if (a < -3.4 && c.acc > a) c.acc = a;
     }
     for (const c of cars) {
-      { const v = Math.max(0, c.v + c.acc * dt); if (v > 0 && c.hush > time && c.v < 0.05) { c.v = 0; c.acc = 0; c.why = 'claim'; } else if (v > 0 && !clear(c, c.s + v * dt, v)) { c.acc = c.v > 0.05 ? -STOP : 0; if (c.v <= 0.05) c.v = 0; c.why = 'claim'; if (c.stood > 2 && c.by.stood > 2 && !gives(c.by, c)) c.give = [c.by.id, time + 10]; } }
+      { const v = Math.max(0, c.v + c.acc * dt); if (v > 0 && c.hush > time && c.v < 0.05 && !(c.through > time)) { c.v = 0; c.acc = 0; c.why = 'claim'; } else if (v > 0 && !clear(c, c.s + v * dt, v)) { c.acc = c.v > 0.05 ? -STOP : 0; if (c.v <= 0.05) c.v = 0; c.why = 'claim'; if (c.stood > 2 && c.by.stood > 2 && !gives(c.by, c)) c.give = [c.by.id, time + 10]; } }
       const v = Math.max(0, c.v + c.acc * dt); if (v < (c.acc < -4 ? 0.003 : 0.02) && c.acc < 0) { c.v = 0; c.acc = Math.max(c.acc, -0.5); } else c.v = v; c.s += c.v * dt; c.brake = c.acc < -0.5 || (c.v < 0.1 && c.acc <= 0.05); c.stood = c.v < 0.1 ? c.stood + dt : 0; c.slow = c.v < 1.5 ? c.slow + dt : c.v > 4 ? 0 : c.slow;
       while (c.s > c.way[c.k].len && c.k + 1 < c.way.length) { c.s -= c.way[c.k].len; c.k++; if (c.go === c.way[c.k]) c.go = null; if (c.way[c.k].lane) c.lets.clear(); c.since = 0; c.came = 0; c.halted = false; c.yellow = undefined; if (c.k > 2) { c.way.splice(0, c.k - 1); c.k = 1; } }
       const nx = c.way[c.k].lane ? c.way[c.k + 1] : c.way[c.k], left = c.way[c.k].lane ? c.way[c.k].len - c.s : 0; c.turn = nx && !nx.lane && nx.turn && left < 45 ? nx.turn : 0; lean(c, dt); pose(c); claim(c);
@@ -501,5 +511,5 @@ export function makeTraffic(o = {}) {
     for (let k = cars.length - 1; k >= 0; k--) { const c = cars[k], d = Math.hypot(c.x - eye.x, c.z - eye.z), end = c.way[c.way.length - 1], out = end.lane && !joins(end).length && c.way[c.k] === end && end.len - c.s < 8; if ((d > OUT + 60 || out || c.stood > 130 || (c.stood > 40 && c.why === 'claim')) && !seen(c.x, c.z)) { unclaim(c); cars.splice(k, 1); } }   // (out of his sight, too: one that stands in another, or will not get away)
     if (who.came && who.came.size) come(who.came.size * 160, true, who.came); come(8, false);
   }
-  return { addTile, addLaps, laps, lay, clear, dropTile, step, empty, cars, lanes, part, aheadOf, joins, meets, at, has: key => tiles.has(key), keys: () => [...tiles.keys()], stats: () => ({ cars: cars.length, wanted: Math.round(wanted * hour), lanes: lanes.size }) };
+  return { addTile, addLaps, laps, lay, clear, dropTile, step, empty, cars, lanes, part, aheadOf, joins, meets, at, has: key => tiles.has(key), keys: () => [...tiles.keys()], stats: () => ({ knots, cars: cars.length, wanted: Math.round(wanted * hour), lanes: lanes.size }) };
 }
