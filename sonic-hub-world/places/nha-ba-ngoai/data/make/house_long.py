@@ -44,7 +44,7 @@ def f2004(k, L):
     with at(-.45, .735, 4.54): ontable04(k)
     with at(-1.16, 0, 6.28): steelcase(k)
     with at(-.72, 0, 6.42, ry=8): k.box(-.045, 0, -.20, .045, .44, .20, 'pl#d8d5c8', r=.006); keyb(k)
-    for x, z, a in ((-.10, 6.86, 176), (.46, 6.90, 186), (1.05, 6.96, 200)):
+    for x, z, a in ((-.02, 6.88, 176), (.50, 6.90, 186), (1.06, 6.96, 200)):
         with at(x, 0, z, ry=a): foldchair(k, '4a1a20')
     with at(.90, 0, 6.02, ry=8): panelstool(k)
     with east(k, XE - .02, 3.86, .0): broom(k)
@@ -73,8 +73,8 @@ def f2008(k, L):
     with at(1.10, 0, 1.74): roundstand(k, .70, .205)
     with at(1.10, .70, 1.74): k.lathe([(.16, 0), (.16, .003), (.001, .0032)], 'pa#e9e7dc', 24); bigvase(k, 'tulips')
     with at(1.00, .702, 1.60, ry=-62, rx=-10): k.box(-.105, 0, 0, .105, .15, .003, 'pa#e2606a', lm=0); pq(k, -.105, 0, .105, .15, .0035, 'tetcard', 40)
-    with at(.52, 0, 1.34, ry=8): panelstool(k)
-    with at(.60, 0, 2.30): pouffe(k, .42, .40)
+    with at(1.28, 0, 2.38, ry=8): panelstool(k)                                                 # (before the table in 2009, where one could not have got past the leather stool of 2008)
+    with at(.75, 0, 2.50): pouffe(k, .42, .40)
     with at(1.18, 0, .84, ry=-70): bistro(k)
     with at(-1.26, 0, .17): bambooshelf(k)
     with south(k, .466, L - .004, 1.42): hungsheet(k, .36, .50, 'bankcal', .16)
