@@ -45,7 +45,8 @@ pack.py ../cityall ../cityfull                # the same, written small (10 cm; 
 far.py         # the city beyond the squares: a roofscape of 50 m, towers, tower cranes → kit/far.bin
 names.py       # every street and alley by its name and where one is put down in it → kit/names.json
 st_all.py      # what stands on the pavements for these very squares: signs.py, st_*.py → street.*   (again whenever the squares change)
-heights.py     # how high the ground lies → world/ha-noi/city/relief.bin: streets as they were levelled (heights/streets.json), dykes, lakes, plots (plots.mjs), lanes, and between them as smooth a ground as goes through; a minute   (needs the squares, drawn/middles.json, the ground of drawn/giang-vo.txt; again when a building's ring changes)
+heights.py     # how high the ground lies → world/ha-noi/city/relief.bin: streets as they were levelled (heights/streets.json), dykes, lakes, plots (plots.mjs), lanes, and between them as smooth a ground as goes through; a minute and a half   (needs the squares, world/city/drawn.json, drawn/middles.json, the ground of drawn/giang-vo.txt; again when a building's ring changes or the written streets are laid anew)
+asphalt.mjs    # what lies where on the finished page: roadway, lane, walk, water   (heights.py runs it)
 relief.py      # part of it: how deep the lower road of Kim Mã lies under the upper one, the wall between them, the court before the old flats   (heights.py runs it)
 kerbside.py    # in the squares themselves (sq/*.bin): beside every roadway a walk of 1.2 m at least, and no house, pole, tree or fence on it   (again whenever the squares change, some six minutes; `--near`, one minute: after a roadway in drawn/ changed; `--single`, one minute and a half: what taper.py and apart.py do only: kerbs without teeth, trunks and posts clear of each other and of the alleys, a big trunk as far in from its kerb as its foot is wide, fences that end at a roadway and before the railway). After it `../khu/refresh.py`: the quarters carry a copy of the ground of every square they touch
 taper.py       # part of it: the roadway gives way to a house that is known by itself; slivers of kerb left lying in a roadway go, thin cuts of asphalt in a walk are filled; where the map goes from a broad piece of street to a narrow one, the kerb runs over in a slant instead of a step
@@ -103,13 +104,15 @@ Old papers say the same of what is high: the US Army's map of 1968 (L909, 1:12,5
 
 | what | metres over his home's street |
 |---|---|
-| La Thành | +1.8 at Voi Phục, +5.7 before Ngọc Khánh lake, +0.4 at Nguyễn Chí Thanh, +3.2, +1.4 at Giảng Võ, +4.5, down to 0 at Ô Chợ Dừa; the ground beside it 2 to 6 lower |
-| Giảng Võ | -0.9 at Cát Linh, up to +2.7 in the middle; the eastern roadway 0.3 to 1.0 over the western one |
-| Hoàng Hoa Thám | +1.5 to +3.9; Thụy Khuê beside it -0.9 to -3 |
-| Yên Phụ, Nghi Tàm | +2.8 to +4.4; Thanh Niên -2.9, climbing to +3.3 at its northern end |
-| Ngọc Hà, Bưởi's lower road, Liễu Giai | down to -4.8, -3.6, -2.5 |
+| La Thành | +1.8 at Voi Phục, +5.2 before Ngọc Khánh lake, 0 to +0.2 at Nguyễn Chí Thanh, +3.2, +1.3 at Giảng Võ, +4.5, down to 0 at Ô Chợ Dừa; the ground fifty metres off 1 to 5 lower |
+| Giảng Võ | -0.9 at Cát Linh, up to +2.7 in the middle; the eastern roadway 0.5 to 1.2 over the western one (0.5 to 1.1 where both were noted) |
+| Hoàng Hoa Thám | +1.5 to +4.2 on its dyke; Thụy Khuê beside it -0.3 to -3.5 |
+| Yên Phụ, Nghi Tàm | +2.4 to +4.5; Thanh Niên -3.1, climbing to +3.3 at its northern end |
+| Ngọc Hà, Bưởi's lower road, Liễu Giai | down to -5.0, -3.6, -2.6 |
 
-**How sure.** Beside a noted spot 10 to 20 cm; from one end of the district to the other up to a metre. `checks-heights.mjs` holds the page to 99 spots where three drives and more agree (`heights/noted.json`): half of them lie within 5 cm. It also looks at every roadway across its whole width, not along its line alone: there a step of a metre on Kim Mã by Núi Trúc had been missed (31/12/2026), which only the look from above found.
+**How sure.** Beside a noted spot 10 to 20 cm; from one end of the district to the other up to a metre. `checks-heights.mjs` holds the page to 99 spots where three drives and more agree (`heights/noted.json`): half of them lie within 5 cm. It also looks at every square metre of roadway that the page lays, not along the streets' lines alone: following only those, a step of a metre on Kim Mã by Núi Trúc had been missed (31/12/2026), and Kim Mã's whole northern half beside Thủ Lệ, which the map has no line for and which ran down to the lake.
+
+**How it is laid.** A roadway is as high all across as its line was noted, however wide the page lays it; its walks and dividers lie level with it, and what falls to a lake, a lane or a lower street falls behind them. A lake begins at its shore. Open asphalt where two streets meet is no steeper than one in eight.
 
 **Guessed.** The ground away from the streets: as smooth as goes through what is known; lanes, and small streets that nobody levelled, one in eight at the most (in lanes between tall houses the noted heights are off by metres, up to seven round Đào Tấn, so of them only three wide ones were taken: ngõ 279 and 260 Đội Cấn, ngõ Hàng Cháo). The flanks of the dykes: one in five, down to the ground beside them (houses hide them). La Thành between s 220 and 500, where no car drove. Lakes: the level of the lowest street round them, West Lake and Trúc Bạch half a metre to a metre under their walks.
 
