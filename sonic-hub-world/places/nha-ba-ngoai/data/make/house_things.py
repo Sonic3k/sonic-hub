@@ -556,7 +556,7 @@ def mound(k, r, h, c, seed, y=.012, n=(29, 9), bump=.20, fine=1.):
 M.update(cabinet02=dict(map='cabinet02', color='#ffffff', tile=[1, 1], clamp=True, rough=.22, shine=.9))
 M.update(feast=dict(map='feast', color='#ffffff', tile=[1, 1], clamp=True, rough=.44), lettuce=dict(map='feast', color='#ffffff', tile=[1, 1], clamp=True, rough=.55, two=True, shade=True, thin=.35))
 def food(i, j, u=0., v=0.): return (i + .012 + .976 * u) / 4, 1 - (j + 1 - .012 - .976 * v) / 3                   # a place on the sheet of twelve foods (pics_feast.py)
-def heaped(k, r, h, cell_, seed, y=.012, n=(31, 10), bump=.20, fine=1.):
+def heaped(k, r, h, cell_, seed, y=.012, n=(26, 9), bump=.20, fine=1.):
     """a heap in a dish as one skin, bumpy, wearing the picture of what it is made of: laid on from the top outward, as far as the skin is long, so that it is not drawn out on the slopes"""
     g = rng(seed); u, v = np.meshgrid(np.linspace(0, 1, n[0]), np.linspace(0, 1, n[1])); t = u * 2 * np.pi; ph = g.uniform(0, 6.28, 20); q = (1 - v ** 1.15) * r * (1 + (.10 * np.sin(t * 2 + ph[0]) + .07 * np.sin(t * 3 + ph[1])) * np.minimum(v * 3, 1)); X, Z = q * np.cos(t), -q * np.sin(t); b = 0
     for i in range(7): a = g.uniform(0, 3.14); w = fine * (70 + 32 * i); b = b + np.sin((X * math.cos(a) + Z * math.sin(a)) * w + ph[2 + i]) * np.sin((Z * math.cos(a) - X * math.sin(a)) * w * .8 + ph[10 + i]) * .8 ** i

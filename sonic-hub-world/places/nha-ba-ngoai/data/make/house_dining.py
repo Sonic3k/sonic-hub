@@ -148,7 +148,7 @@ def pan(k, a=0):
 def oven(k):
     """the microwave with its door to the room, a newspaper over it, what one puts by in bags on that"""
     k.box(-.225, .012, 0, .225, .232, .310, 'me#a4a6a8', r=.008); k.box(-.222, .030, .306, .222, .222, .322, 'pl#8d9092', r=.006); k.box(-.205, .048, .322, .095, .206, .324, 'gl#15171a', lm=0); k.box(.115, .040, .322, .212, .214, .324, 'gl#2a2c30', lm=0); [k.cyl((.164, y, .324), (.164, y, .336), .018, 'pl#8f9498', n=12) for y in (.150, .090)]
-    a, b = np.meshgrid(np.linspace(-.272, .272, 45), np.linspace(-.004, .392, 35)); dx, dz = np.clip(np.abs(a) - .230, 0, 1), np.clip(b - .327, 0, 1); d = np.hypot(dx, dz); wave = .0022 * np.sin(a * 31 + b * 17) + .0014 * np.sin(b * 53 - a * 11)      # (one sheet: flat on top, creased over its edges, what hangs down stands off a little)
+    q_ = np.array([.231, .235, .250, .272]); a, b = np.meshgrid(np.r_[-q_[::-1], np.linspace(-.20, .20, 6), q_], np.r_[np.linspace(-.004, .30, 5), .327, .331, .338, .352, .372, .392]); dx, dz = np.clip(np.abs(a) - .230, 0, 1), np.clip(b - .327, 0, 1); d = np.hypot(dx, dz); wave = .0022 * np.sin(a * 31 + b * 17) + .0014 * np.sin(b * 53 - a * 11)      # (one sheet: flat on top, creased over its edges, what hangs down stands off a little)
     k.net(np.stack([np.sign(a) * (np.minimum(np.abs(a), .230) + .006 * np.tanh(dx / .008) + dx * .16 + dx * dz * 9), .2355 + np.abs(wave) * (d == 0) - d * .97, np.minimum(b, .327) + .006 * np.tanh(dz / .008) + dz * .14 + dx * dz * 9 + wave * np.clip(dz * 40, 0, 2)], 2)[::-1], 'pa#cfcabc', lm=0, two=True)
 def fridge(k):
     """a refrigerator of dark silver with two doors, a pale strip down the side they open; an enamelled badge, the sheet it came with; on its head a black tray and a steel colander with a yellow cloth"""
@@ -165,7 +165,7 @@ def condiment(k, q):
     else: k.lathe([(.001, 0), (.038, 0), (.038, .09), (.001, .092)], 'gl#c9a83a', 16)
 def plasticbag(k, x, z, r, h, c, mat='silk'):
     """a carrier bag of thin plastic with something in it, stood up: creased, pulled in at the neck, its two handles knotted like ears"""
-    g = rng(int(r * 1000), int(h * 999)); n = 27; A = np.linspace(0, 2 * np.pi, n); ph = g.uniform(0, 6.28, 8); lean = g.uniform(-.10, .10, 2); G = []
+    g = rng(int(r * 1000), int(h * 999)); n = 22; A = np.linspace(0, 2 * np.pi, n); ph = g.uniform(0, 6.28, 8); lean = g.uniform(-.10, .10, 2); G = []
     for t, q in ((0, .78), (.05, .95), (.16, 1.03), (.30, 1.0), (.44, .93), (.57, .76), (.67, .50), (.745, .24), (.78, .15), (.82, .19), (.90, .34), (1.0, .26)):
         cx, cz = np.abs(np.cos(A)) ** .72 * np.sign(np.cos(A)), np.abs(np.sin(A)) ** .72 * np.sign(np.sin(A)); u = (1 - min(t / .74, 1)); fold = .030 * np.sin(A * 5 + ph[0] + t * 7) + .045 * np.abs(np.sin(A * 3.5 + ph[1] - t * 5)) * min(t * 3, 1) + (.10 + .16 * (t > .6)) * (1 - u) * np.abs(np.sin(A * 5.5 + ph[2])); ear = (1 + 1.5 * np.abs(np.cos(A)) ** 2) if t > .78 else 1
         G.append(np.stack([x + r * (q * cx * (1 + fold) * ear + lean[0] * t), h * (t + (.10 * np.cos(2 * A) if t > .8 else .014 * np.sin(A * 4 + ph[3]) * (t > .03))), z + r * (q * cz * (1 + fold) * .80 * (1 if t <= .78 else .45) + lean[1] * t)], 1))
@@ -207,7 +207,7 @@ def table(k, z0, L=1.62, w=.83, lace=True, x=-.469, turn=0.):
 def bycorner(k):
     """between the refrigerator and the back door: a white machine as high as one's hip (a washing machine by its look: the picture shows its upper edge only), and beside it a clear sack stuffed with carrier bags, sea-green, white, pale red"""
     with alongeast(k, 14.53): w, h, d = .52, .945, .50; k.box(0, .02, .01, w, h - .035, d, 'gl#e9ebea', r=.018); k.box(-.004, h - .040, .006, w + .004, h, d + .008, 'gl#eef0ef', r=.014); k.box(.05, h, .06, w - .05, h + .006, d - .13, 'gl#dfe3e4', r=.004); k.box(.03, h - .005, d - .10, w - .03, h + .010, d - .01, 'pl#cfd4d8', r=.004); [k.cyl((x, h + .006, d - .055), (x, h + .022, d - .055), .020, 'pl#aeb6bc', n=14) for x in (.14, .26, .38)]; k.solid((0, 0, 0), (w, h, d))
-    def stuffed(x, y, z, a, h, d, c, seed, mat='silk', n=(29, 14), e=2.4, rough=1.):
+    def stuffed(x, y, z, a, h, d, c, seed, mat='silk', n=(22, 11), e=2.4, rough=1.):
         g = rng(seed); ph = g.uniform(0, 6.28, 12); u, v = np.meshgrid(np.linspace(0, 1, n[0]), np.linspace(0, 1, n[1])); t = u * 2 * np.pi; f = (v - .5) * np.pi; ct, st = np.cos(t), np.sin(t); r = (np.abs(ct) ** e + np.abs(st) ** e) ** (-1 / e) * np.cos(f) ** .60; w = rough
         r = r * (1 + w * (.08 * np.sin(t * 2 + ph[0] + v * 5) + .07 * np.sin(t * 5 + ph[1] - v * 8) - .10 * np.abs(np.sin(t * 4 + ph[2] + v * 11)) ** 6 - .08 * np.abs(np.sin(t * 7 + ph[3] - v * 15)) ** 8 + .03 * np.sin(t * 13 + ph[4] + v * 21))); yy = np.sign(np.sin(f)) * np.abs(np.sin(f)) ** .8 * (1 + w * (.08 * np.sin(t * 2 + ph[5]) + .06 * np.sin(t * 5 + ph[6])))
         P = np.stack([x + a * r * ct, y + h * yy, z - d * r * st], 2); P[-1] = P[-1].mean(0); P[0] = P[0].mean(0); k.net(P, mat + '#' + c, lm=0, two=mat == 'sack')
