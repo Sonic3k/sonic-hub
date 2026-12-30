@@ -16,14 +16,14 @@ For each picture the place its camera stood in was found first, with the lens th
 side, which was found with the rest); pictures that share walls, doors or joints of the floor were solved together. Then walls, doors and furniture were read off through those cameras, and the model was drawn from the
 same places and laid over the pictures: edges of the room fall within a few centimetres, furniture within about ten.
 
-- **The long room** is no rectangle. It was first taken for one, 3.01 m wide, from the pictures of two years; those of other years would not agree. So thirty-five pictures of 1995 to 2014 were solved at one go with
+- **The long room** is no rectangle. (Until the end of December 2026 the page had it one, 3.36 m wide and 8.2 m deep, by two pictures taken down its length.) Thirty-five pictures of 1995 to 2014 were solved at one go with
   nothing taken to be square but the eastern wall, which is straight: the western one runs askew in two pieces, and the room is 2.90 m wide at the doors, 2.79 m at the pilaster and about 3.0 m at the back; even the
   floor tiles of 2010 lie a degree askew to the doors. (Seen by itself in the corner by the doors in 1995, 2002 and 2014, at the pilaster in 2012, and along the joints of the floor in 2010.) 8.07 m deep, 3.05 m to the foot
-  of its cornice (the measure is a floor tile of 40 cm). What stood against that wall moved with it: the seats of 2008 are 35 cm further from the doors than they had been put, the four stitched pictures 36. Its doors are 2.44 m wide with their frame, the leaves
+  of its cornice (the measure is a floor tile of 40 cm). Its doors are 2.44 m wide with their frame, the leaves
   2.36 m high under a row of lights; the opening at its back is 0.84 m wide and goes up to the cornice; the garden on the wall is 3.19 m long and 2.37 m high, its foot 0.49 m from the floor and its near edge 0.89 m
   past the pilaster. Pilasters stand out of both side walls, 22 cm wide, their near edge 3.67 m from the doors. The wall cut down in 2009 has its steps at 1.34, 1.74 and 2.14 m.
 - **The dining room**: twelve pictures of dinners (9 and 16/2/2013, 16/2/2014) solved together against its wall tiles of 25 × 40 cm: 4.92 m long, 3.15 m wide at the tiled wall and 3.56 m at the window, for its east
-  wall stands askew. Each wall was then laid flat with a grid of metres on it and drawn from that. How wide each dish on its table is was read off circles laid through the rims (they had been drawn a quarter too big): an eating bowl
+  wall stands askew. Each wall was then laid flat with a grid of metres on it and drawn from that. How wide each dish on its table is was read off circles laid through the rims: an eating bowl
   12 cm, the bowls of bamboo shoots 17, the plates 17 to 21, the bowl of lettuce 20.
 - **The same table on 1/1/2017**: two pictures from its southern end, four seconds apart. The telephone wrote into each which way was down and what lens it has, so only its place had to be found (the table's edges and the pier in the
   west wall give it to a centimetre or two). The table stood 30 cm nearer the window than in 2013 and a degree and a half askew; some thirty dishes, bowls and cups are where one or both pictures have them, agreeing to a centimetre.
@@ -32,7 +32,7 @@ same places and laid over the pictures: edges of the room fall within a few cent
 - **The yard**: three pictures of 5/2/2019 solved by the joints of its floor (tiles of 20 cm, checked by the height of the man who stands there): its north wall is 2.07 m from the passage to the corner; every pot
   stands where two of the pictures have it. That it is 2.6 m deep follows from where the pictures were taken from.
 - **The prints of the nineties**: four of 3/3/1996 solved together (the flowers, the box between them and the tea things on the low table are in two or three of them), one of 23/4/1995, one of 16/2/1999, two of 2002.
-  The back of the big sofa and the corners of the low table were found once more from them at the end (it had stood 15 cm too near, the table 40): what they show agrees to about 15 cm. The tables of the feast of 2002 are 70 cm wide and begin 4.75 m from the doors; that they are two, 2.5 m together, follows from
+  The back of the big sofa and the corners of the low table were found from them as well: what they show agrees to about 15 cm. The tables of the feast of 2002 are 70 cm wide and begin 4.75 m from the doors; that they are two, 2.5 m together, follows from
   how far back the bowls on them stand, and is less sure.
 
 Upstairs the same was done with four pictures of the grandmother's room toward its wardrobe (15/2/2018), two of its wall with the door and two through that door (about 2003), two down the long bedroom toward its
@@ -82,8 +82,8 @@ New Year 2012 and the flowers of February 2013. What stood in the very way of wh
   bowl. The upper parts of the two great frames of 2018 are not in the pictures.
 - The small bedroom: all of it. No picture of it has been found; its size follows from the stair, its window looks over the roof of the long bedroom.
 - The garden: everything behind the camera of its one picture (the door, the pots and the boxes of herbs along both parapets); that it looked the same in every phase.
-- The first computer: he writes that the house got one in 1999 or 2000; no picture has it. It stands on the end of the white desk that the picture of 2002 does not reach. (Until the end of December 2026 this file said that its
-  back and two loudspeakers were in that picture: they are the bowl, the box and the jacket.) On the western side of the feast two chairs instead of the five or six people who sat there, and in 2004 one chair fewer, so that one can
+- The first computer: he writes that the house got one in 1999 or 2000; no picture has it. It stands on the end of the white desk that the picture of 2002 does not reach. (What may be taken there for its
+  back and two loudspeakers is the bowl, the box and the jacket.) On the western side of the feast two chairs instead of the five or six people who sat there, and in 2004 one chair fewer, so that one can
   walk past; in 2008 a stool and a leather seat that belong to two
   different days stand side by side, moved for the same reason.
 - Of the bicycle of New Year 2012 the pictures have the front wheel, its mudguard and the basket: the rest is any town bicycle. The left side of the steel stand is behind a man's legs. How deep the pine stand of 2017 is, and what it was for.
