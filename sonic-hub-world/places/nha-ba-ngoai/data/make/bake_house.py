@@ -34,16 +34,22 @@ def whites(pl, im, amount=.55):
 def enclosed(pl):
     """what lies inside a closed thing or right behind one (the wall in the back of a stair, the floor under a chest) meets no light at all. Where it looks from within at the underside of a tread or a board, too few of its rays end on
     the backs of faces for Place.light to know it for hidden: it stayed on the page as a black spot, and that ran out from under every edge. The first look of the first hour tells which it is, by day no spot in the open is without any
-    light; from then on they are hidden and take the light from beside them (a second look would find light there: what the first had filled in)"""
+    light; from then on they are hidden and take the light from beside them (a second look would find light there: what the first had filled in). What the few rays of that look found nothing for may still be a dark corner in the open (the
+    landing of the stair of 1995 was sown with such spots, and light from under it ran up its wall): it is asked again, with many"""
     sc = pl.sc; mp, pt, lum = sc.map, sc.points, lambda a: a @ np.array([.3, .59, .11], np.float32); pl.hid = getattr(pl, 'hid', {})
-    def known(what, l, b, on):
-        if what not in pl.hid: pl.hid[what] = on & ((l <= 0) | (b > .04) & (l < .01 * np.median(l[on & (b < .35)]))); print(f'  {(pl.hid[what] & (b < .35)).sum()} of {on.sum()} lie inside something', flush=True)
+    def known(what, l, b, on, ask):
+        if what not in pl.hid:
+            mid = np.median(l[on & (b < .35)]); dark = lambda l, b: (l <= 0) | (b > .04) & (l < .01 * mid); k = on & dark(l, b); q = np.flatnonzero(k & (b < .35)); o, e = ask(q); k.ravel()[q] = dark(lum(o), e) | (e >= .35); pl.hid[what] = k
+            print(f'  {(k & (b < .35)).sum()} of {on.sum()} lie inside something, {len(q)} looked so at first', flush=True)
         b = b.copy(); b[pl.hid[what]] = 1.; return b
-    def map_(*a, **q): o, b, t = mp(*a, **q); return o, known('page', lum(o), b, t >= 0), t
+    def map_(*a, **q):
+        o, b, t = mp(*a, **q); pl.tri = t
+        def ask(i): (r, c), X, N, _, _ = pl.where(); j = np.searchsorted(r * t.shape[1] + c, i); return pt((X[j] + N[j] * 6e-4).astype(np.float32), N[j].astype(np.float32), 256, 6, seed=21)
+        return o, known('page', lum(o), b, t >= 0, ask), t
     def points_(X, N, *a, **q):
         if len(X) != (~pl.on).sum(): return pt(X, N, *a, **q)
         if 'at' not in pl.hid: pl.hid['at'] = further_in(pl, pt, X, N, lum)
-        o, b = pt(pl.hid['at'], N, *a, **q); return o, known('corners', lum(o), b, np.ones(len(b), bool))
+        o, b = pt(pl.hid['at'], N, *a, **q); return o, known('corners', lum(o), b, np.ones(len(b), bool), lambda i: pt(pl.hid['at'][i], N[i], 256, 6, seed=21))
     sc.map, sc.points = map_, points_
 def further_in(pl, pt, X, N, lum):
     """from where the corners of what has no place on the page are lit. A long face has corners at its two ends only: where both stand in something (a bar between two posts, the edge of a stone behind an oven) or in the dark beside it, the
