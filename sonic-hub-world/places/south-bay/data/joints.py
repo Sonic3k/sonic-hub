@@ -1,4 +1,4 @@
-"""joints.py <world dir>: what ought to touch, touches: laid right after a bake, before anything reads the ground.
+"""joints.py <world dir> [step …]: what ought to touch, touches: laid right after a bake, before anything reads the ground.
 
 1. A raised middle is one thing where two ways of the map follow one another. streets.py lays the middle of a divided
    road way by way; where the next way's begins a little to one side, or its end is taken for the middle's own, both are
@@ -11,7 +11,9 @@
 3. A tunnel's cover reaches to the far edge of what passes over its mouth. The map ends each bore's `tunnel` where its
    drawer did; a road of the airport that lies partly beyond the southbound one's end was a road over an open cut. And two
    bores side by side end together (within TWIN of one another).
-Run again it finds nothing.
+4. A wall, a fence or a hedge of the map that runs along an open cut stood on its edge there; the edge drawn here lies a
+   little elsewhere (its bank 1 : 2), and a piece of it hung over the bank. Such a piece is left out.
+Run again it finds next to nothing. (steps by name: middles, slits, mouths, hung.)
 """
 import sys, os, json, math, collections
 import shapely
@@ -146,4 +148,33 @@ def mouths():
     print("tunnels' covers led on under what passes over their mouths:", dict(n), seen[:12], flush=True)
 
 
-middles(); slits(); mouths()
+def hung():
+    """4: pieces of a wall, a fence or a hedge (`bl`) over an open cut or its banks, left out"""
+    n = 0; seen = []; Q = []
+    for i, j in sorted(tiles()):
+        for e in json.load(open(f'{W}{i}_{j}.json')).get('f', []):
+            P = [(i * T + e[6 + 4 * k] / 10, j * T + e[7 + 4 * k] / 10, e[8 + 4 * k] / 100, e[9 + 4 * k]) for k in range((len(e) - 6) // 4)]
+            for a, b in zip(P, P[1:]):
+                if min(a[2], b[2]) > -0.3 or a[3] & b[3] & COVER: continue
+                l = math.dist(a[:2], b[:2]) or 1.0; rx, rz = -(b[1] - a[1]) / l, (b[0] - a[0]) / l; bank = a[3] >> 48 & 3
+                def edge(p, s, bit):
+                    o = e[2 if s < 0 else 3] / 10 - (p[3] >> (8 if s < 0 else 16) & 255) / 10 + (2 * max(0.0, -p[2]) if bank & bit else 0.0); return p[0] + rx * s * o, p[1] + rz * s * o
+                Q.append(Polygon([edge(a, -1, 1), edge(b, -1, 1), edge(b, 1, 2), edge(a, 1, 2)]).buffer(0).buffer(-0.35))
+    tree = STRtree(Q)
+    for i, j in sorted(tiles()):
+        f = f'{W}{i}_{j}.json'; t = json.load(open(f)); out = []; hit = False
+        for b in t.get('bl', []):
+            P = [(b[k], b[k + 1]) for k in range(2, len(b) - 1, 2)]; run = [P[0]]
+            for p, q in zip(P, P[1:]):
+                s = shapely.LineString([(i * T + p[0] / 10, j * T + p[1] / 10), (i * T + q[0] / 10, j * T + q[1] / 10)])
+                if any(Q[k].intersection(s).length > 0.3 for k in tree.query(s)):
+                    n += 1; hit = True; seen.append((round(s.centroid.x), round(s.centroid.y)))
+                    if len(run) > 1: out.append(b[:2] + [v for c in run for v in c])
+                    run = [q]
+                else: run.append(q)
+            if len(run) > 1: out.append(b[:2] + [v for c in run for v in c])
+        if hit: t['bl'] = out; json.dump(t, open(f, 'w'), separators=(',', ':'))
+    print('pieces of a wall or a fence that hung over an open cut, left out:', n, seen[:20], flush=True)
+
+
+for step in ([globals()[k] for k in sys.argv[2:]] or (middles, slits, mouths, hung)): step()
