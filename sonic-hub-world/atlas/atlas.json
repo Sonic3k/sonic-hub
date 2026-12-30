@@ -44,7 +44,9 @@
       "kind": "chỗ làm", "level": 2, "site": "garage-940-nash",
       "times": [
         { "from": "2015-08", "to": "2015-09", "what": "chỗ làm, năm 2015 còn là DirecTV — đi bộ từ khách sạn" },
-        { "from": "2019-03", "to": "2022-12", "what": "chỗ làm, đỗ xe ở tầng 3 nhà để xe" }
+        { "from": "2019-03", "to": "2021-04-28", "what": "chỗ làm, đỗ xe ở tầng 3 nhà để xe" },
+        { "from": "2021-04-29", "to": "2021-04-29", "what": "chỗ làm; hôm chụp văn phòng và sân", "seen": "ảnh của anh 29/4/2021, 14:12–15:41" },
+        { "from": "2021-04-30", "to": "2022-12", "what": "chỗ làm, đỗ xe ở tầng 3 nhà để xe" }
       ],
       "inside": [
         { "scene": "att-office", "name": "Văn phòng, tầng 4", "from": "2019-03", "to": "2022-12", "door": [849.0, 1.45, -810.2], "out": [849.0, -808.7, 180],
