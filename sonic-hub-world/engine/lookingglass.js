@@ -13,7 +13,9 @@ const VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projection
 export function lookingGlass({ renderer, scene, set, zone, material = 'mirror', keep = 0.66, reach, height }) {
   const phone = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches, far = reach || (phone ? 5.5 : 9), tall = height || (phone ? 896 : 1216), eye = new THREE.PerspectiveCamera(), E = new THREE.Vector3(), was = new THREE.Vector3(1e9, 0, 0), mid = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Vector3();
   const right = new THREE.Vector3(), up = new THREE.Vector3(), out = new THREE.Vector3(), M = new THREE.Matrix4(), sees = new THREE.Frustum(), ball = new THREE.Sphere(); eye.matrixAutoUpdate = eye.matrixWorldAutoUpdate = false;
-  let mesh = null, own = null, mine = null, target = null, open = 0, hour = null, skip = false, gone = false; const cost = { calls: 0, tris: 0 };
+  let mesh = null, pane = null, target = null, open = 0, hour = null, skip = false, gone = false; const cost = { calls: 0, tris: 0 };
+  /* the picture hangs in the old glass as a pane of its own, and one of the two is drawn: so no mesh ever wears another's material, and what hides the glass hides both */
+  const hang = on => { if (pane.visible === on) return; pane.visible = on; if (on) mesh.layers.disable(0); else mesh.layers.enable(0); };
 
   set.built.then(() => {
     if (gone) return; mesh = set.meshes.find(m => m.userData.q.zone === zone && m.material.userData.glow && m.material.userData.glow.id === material && m.geometry.attributes.position.count === 4); if (!mesh) return;
@@ -22,9 +24,9 @@ export function lookingGlass({ renderer, scene, set, zone, material = 'mirror', 
     const low = V.slice(0, 2), high = V.slice(2); up.copy(high[0]).add(high[1]).sub(low[0]).sub(low[1]).normalize(); right.crossVectors(up, out).normalize(); low.sort((s, t) => s.dot(right) - t.dot(right)); high.sort((s, t) => s.dot(right) - t.dot(right)); a.copy(low[0]); b.copy(low[1]); c.copy(high[0]);
     out.crossVectors(right, up); mid.copy(b).add(c).multiplyScalar(0.5); ball.set(mid, b.distanceTo(c) / 2);
     const uv = new Float32Array(8), w = b.distanceTo(a), h = c.distanceTo(a); for (let i = 0; i < 4; i++) { q.fromBufferAttribute(P, i).sub(a); uv[2 * i] = q.dot(right) / w; uv[2 * i + 1] = q.dot(up) / h; }
-    const g = mesh.geometry.clone(); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); mesh.geometry = g;
+    const g = mesh.geometry.clone(); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     target = new THREE.WebGLRenderTarget(Math.round(tall * w / h / 8) * 8, tall, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }); target.texture.colorSpace = THREE.SRGBColorSpace; target.texture.internalFormat = 'RGBA8'; target.isXRRenderTarget = true;      // (so three writes into it what it would write on the screen)
-    own = mesh.material; mine = new THREE.ShaderMaterial({ uniforms: { tRoom: { value: target.texture } }, vertexShader: VERT, fragmentShader: FRAG, toneMapped: false });
+    pane = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { tRoom: { value: target.texture } }, vertexShader: VERT, fragmentShader: FRAG, toneMapped: false })); pane.renderOrder = mesh.renderOrder; pane.visible = false; mesh.add(pane);
   }).catch(() => {});
 
   function draw() {
@@ -40,12 +42,12 @@ export function lookingGlass({ renderer, scene, set, zone, material = 'mirror', 
   return {
     /** what the last picture in the glass cost */ cost,
     tick(cam) {
-      if (!mesh || !cam || !set.group.visible) return; if (scene.userData.look) { mesh.material = own; was.x = 1e9; return; }      // (another way of drawing the place has its own way with glass)
-      E.copy(cam.position); if (q.copy(E).sub(a).dot(out) > -0.03 || E.distanceTo(mid) > far || !mesh.visible) { mesh.material = own; was.x = 1e9; return; }
+      if (!pane || !cam || !set.group.visible) return; if (scene.userData.look) { hang(false); was.x = 1e9; return; }      // (another way of drawing the place has its own way with glass)
+      E.copy(cam.position); if (q.copy(E).sub(a).dot(out) > -0.03 || E.distanceTo(mid) > far || !mesh.visible) { hang(false); was.x = 1e9; return; }
       cam.updateMatrixWorld(); sees.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); if (!sees.intersectsSphere(ball)) return;
       const x = renderer.toneMappingExposure, first = was.x > 1e8, moved = first || was.distanceToSquared(E) > 1e-6 || Math.abs(x / open - 1) > 0.004 || hour !== set.hour; if (!moved) return; if (phone && !first && (skip = !skip)) return;
-      draw(); was.copy(E); open = x; hour = set.hour; mesh.material = mine;
+      draw(); was.copy(E); open = x; hour = set.hour; hang(true);
     },
-    dispose() { gone = true; if (target) target.dispose(); if (mine) mine.dispose(); if (mesh) mesh.geometry.dispose(); },
+    dispose() { gone = true; if (target) target.dispose(); if (pane) { pane.material.dispose(); pane.geometry.dispose(); } },
   };
 }

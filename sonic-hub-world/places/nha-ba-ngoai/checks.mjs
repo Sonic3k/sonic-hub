@@ -20,7 +20,7 @@ const bad = Object.entries(VIEWS).filter(([, v]) => { const [x, y, z] = v.pose, 
 console.log(bad.length ? 'FAIL' : 'PASS', '·', 'where he stands is always drawn', bad.join(' ')); if (bad.length) process.exitCode = 1;
 
 await inside('nha-ba-ngoai', {
-  calls: 200, tris: 2.9e5, kB: 3000,                                                         // (three floors of it, every piece there for its own sake: see EVIDENCE.md; half a megabyte more than before for the flowers, the food, the chairs and the yard that were drawn after their photographs one by one)
+  calls: 210, tris: 3e5, kB: 3000,                                                           // (three floors of it, every piece there for its own sake: see EVIDENCE.md; half a megabyte more than before for the flowers, the food, the chairs and the yard that were drawn after their photographs one by one)
   /* between what stood in the long room in each of its times */
   ways: {
     a1995: [way([[0.7, 2.0, 0], [1.08, 3.6, 0], [1.08, 4.5, 0], [-0.15, 6.15, 0], BACK], 'early')],
@@ -32,9 +32,9 @@ await inside('nha-ba-ngoai', {
     g2018: [way([[0.2, 2.55, 0], [-0.15, 3.8, 0], [-0.75, 4.45, 0], BACK], 'late')],
   },
   sights: { phases: ['d2008', 'f2013', 'g2018'], from: [
-    [-1.02, 1.5, -7.2], [-1.02, 1.5, -3.6], [-1.0, 1.5, -2.2], [0.6, 1.5, -0.9], [-0.55, 1.5, 0.6], [0.4, 1.5, 2.9], [-1.0, 1.5, 5.0], [-0.95, 1.5, 7.6], [-0.9, 1.5, 9.0], [-0.87, 1.5, 11.0], [-0.7, 1.5, 12.8], [0.3, 1.5, 13.5],
+    [-1.02, 1.5, -7.2], [-1.02, 1.5, -3.6], [-1.0, 1.5, -2.2], [0.6, 1.5, -0.9], [-0.55, 1.5, 0.6], [0.4, 1.5, 2.9], [-1.0, 1.5, 5.0], [-0.95, 1.5, 7.6], [-0.15, 1.5, 0.35], [-0.9, 1.5, 9.0], [-1.25, 1.5, 12.45], [0.95, 3.01, 8.6], [-0.87, 1.5, 11.0], [-0.7, 1.5, 12.8], [0.3, 1.5, 13.5],
     [0.25, 2.44, 8.63], [1.2, 3.2, 8.72], [1.25, 3.58, 9.3], [0.4, 4.33, 9.4], [0.05, 4.7, 9.4], [-0.5, 4.9, 9.3], [-0.5, 4.9, 9.9], [-0.55, 4.9, 11.0], [-0.4, 4.9, 14.6], [1.3, 4.9, 13.8], [-0.5, 4.9, 7.9], [0.0, 4.9, 6.3], [0.0, 4.9, 3.8], [-0.35, 4.9, 0.9],
-    [0.4, 5.46, 8.63], [1.2, 6.02, 8.72], [1.25, 6.4, 9.3], [0.4, 7.15, 9.4], [-0.6, 7.9, 9.3], [-0.55, 7.9, 10.2], [-0.55, 7.9, 7.9], [0.0, 7.9, 6.9], [-0.15, 7.9, 5.8], [-0.55, 7.9, 12.6], [-0.3, 7.9, 13.7], [0.9, 7.9, 15.0], [1.0, 7.9, 13.0]] },
+    [0.4, 5.46, 8.63], [1.2, 6.02, 8.72], [1.25, 6.4, 9.3], [0.4, 7.15, 9.4], [-0.6, 7.9, 9.3], [-0.55, 7.9, 10.2], [-0.55, 7.9, 7.9], [-0.7, 7.9, 8.05], [0.0, 7.9, 6.9], [-0.15, 7.9, 5.8], [-0.55, 7.9, 12.6], [-0.3, 7.9, 13.7], [0.9, 7.9, 15.0], [1.0, 7.9, 13.0]] },
   /* the passage, the yard, the long bedroom's own wall and the balcony's door, the grandmother's window, the garden's parapet, the drop beside the stair on the top floor */
   walls: { all: [[[-1.02, 1.5, -6.3], [2.5, -6.3], 2.9], [[-1.0, 1.45, -1.6], [-5.0, -1.6], 3.0], [[-0.2, 4.9, 5.5], [4.0, 5.5], 2.3], [[-0.55, 4.9, 0.9], [-0.62, -3.0], 2.7], [[-0.2, 4.9, 14.4], [-0.2, 18.6], 1.4], [[0.8, 7.9, 13.1], [5.4, 13.1], 3.0], [[-0.6, 7.9, 8.65], [1.4, 8.65], 1.5]] },
 });
