@@ -31,7 +31,7 @@ const browser = await launch();
 const stand = (page, x, z, a, y = null, r = 300) => page.evaluate(async ([x, z, a, y, r]) => {
   const W = window.__world, S = W.site('pho'), t = performance.now(); W.footTo(x, z, a, 2, y ?? undefined); let n = 0;
   for (; n < 3000; n++) { W.step(0.03); const C = S.city; if (C && n > 8 && C.settled(x, z, r) && C.things.length > 1 && !W.sites().some(q => q.live && q.live.state === 'coming') && ![...C.tiles.values()].some(T => [...T.cells.values()].some(c => !c.mesh && !c.none))) break; await new Promise(q => setTimeout(q, 10)); }
-  for (let i = 0; i < 12; i++) { W.step(0.1); if (i % 4 === 3) await new Promise(q => setTimeout(q, 40)); } W.renderOnce(); const f = W.foot(); return { ms: Math.round(performance.now() - t), n, f, feet: W.walker().feet, info: W.info(), free: W.zoneFree ? W.zoneFree(f.x, f.z) : null, name: document.getElementById('street').textContent };
+  for (let i = 0; i < 12; i++) { W.step(0.1); if (i % 4 === 3) await new Promise(q => setTimeout(q, 40)); } W.renderOnce(); const f = W.foot(); return { ms: Math.round(performance.now() - t), n, f, feet: f.level, info: W.info(), free: W.zoneFree ? W.zoneFree(f.x, f.z) : null, name: document.getElementById('street').textContent };
 }, [x, z, a, y, r]);
 
 /* ── a wide screen ── */
@@ -60,7 +60,7 @@ const stand = (page, x, z, a, y = null, r = 300) => page.evaluate(async ([x, z, 
     for (const [x, z] of way) { let d = 1e9; for (let n = 0; n < 900; n++) { const q = k.at(); d = Math.hypot(x - q[0], z - q[2]); if (d < 0.5) break; if (n % 8 === 0) { key('keyup'); k.setPose(q[0], q[1], q[2], Math.atan2(x - q[0], -(z - q[2])) * 180 / Math.PI, -4); key('keydown'); } W.step(0.03); feet.push(k.feet); if (n % 40 === 0) { names.add(document.getElementById('street').textContent); await new Promise(r => setTimeout(r, 0)); } } key('keyup'); last = [+k.at()[0].toFixed(1), +k.at()[2].toFixed(1), +d.toFixed(2)]; if (d > 1) break; }
     let step = 0; for (let i = 1; i < feet.length; i++) step = Math.max(step, Math.abs(feet[i] - feet[i - 1])); return { to: way.length && way[way.length - 1].map(v => +v.toFixed(1)), last, low: Math.min(...feet), high: Math.max(...feet), step, names: [...names] };
   });
-  ok('he walks out of the estate and on down Phố Vạn Bảo, which falls more than half a metre toward Vạn Phúc: no step in the ground, nothing in the way', walk.last && walk.last[2] < 1 && walk.last[1] > 150 && walk.low >= GROUND - 0.8 && walk.high <= GROUND + 0.2 && walk.step < 0.17 && walk.names.some(n => /Vạn Bảo/.test(n)), JSON.stringify(walk));
+  ok('he walks out of the estate and on down Phố Vạn Bảo, which falls a metre and more toward Vạn Phúc: no step in the ground, nothing in the way', walk.last && walk.last[2] < 1 && walk.last[1] > 150 && walk.low >= GROUND - 2 && walk.low <= GROUND - 0.8 && walk.high <= GROUND + 0.2 && walk.step < 0.17 && walk.names.some(n => /Vạn Bảo/.test(n)), JSON.stringify(walk));
 
   /* fast */
   const ride = await page.evaluate(async () => {

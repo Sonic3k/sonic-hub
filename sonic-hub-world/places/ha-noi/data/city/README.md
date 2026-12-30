@@ -45,7 +45,8 @@ pack.py ../cityall ../cityfull                # the same, written small (10 cm; 
 far.py         # the city beyond the squares: a roofscape of 50 m, towers, tower cranes → kit/far.bin
 names.py       # every street and alley by its name and where one is put down in it → kit/names.json
 st_all.py      # what stands on the pavements for these very squares: signs.py, st_*.py → street.*   (again whenever the squares change)
-relief.py      # how deep the lower road of Kim Mã lies and how Vạn Bảo climbs from it → world/ha-noi/city/relief.bin; everywhere else the ground is flat   (needs nothing but drawn/middles.json)
+heights.py     # how high the ground lies → world/ha-noi/city/relief.bin: streets as they were levelled (heights/streets.json), dykes, lakes, plots (plots.mjs), lanes, and between them as smooth a ground as goes through; a minute   (needs the squares, drawn/middles.json, the ground of drawn/giang-vo.txt; again when a building's ring changes)
+relief.py      # part of it: how deep the lower road of Kim Mã lies under the upper one, the wall between them, the court before the old flats   (heights.py runs it)
 kerbside.py    # in the squares themselves (sq/*.bin): beside every roadway a walk of 1.2 m at least, and no house, pole, tree or fence on it   (again whenever the squares change, some six minutes; `--near`, one minute: after a roadway in drawn/ changed; `--single`, one minute and a half: what taper.py and apart.py do only: kerbs without teeth, trunks and posts clear of each other and of the alleys, a big trunk as far in from its kerb as its foot is wide, fences that end at a roadway and before the railway). After it `../khu/refresh.py`: the quarters carry a copy of the ground of every square they touch
 taper.py       # part of it: the roadway gives way to a house that is known by itself; slivers of kerb left lying in a roadway go, thin cuts of asphalt in a walk are filled; where the map goes from a broad piece of street to a narrow one, the kerb runs over in a slant instead of a step
 apart.py       # part of it: no trunk or pole in another (one tree told twice: the lower one goes), none in the way of an alley where it crosses the walk, each steel lamp's arm out over the roadway
@@ -91,3 +92,27 @@ estate's own quarter; nothing of it is written into the squares but which alleys
 - **Boards** say what is sold and nothing else: no shop's name, no telephone.
 - **The years before 2008.** The numbers are those of 2013. When an earlier day is asked for, a share of the boards in every street is of the hand-painted kind (`boards.py`: `OLD`, `PUPIL`: photocopies, books to rent, games by the hour, internet, a tailor's, bread), and in the same share of bays what is a printed sheet over a floor, or has the grey box of
   an air conditioner beside its window, is an older window with shutters or a small barred one: 85 % to 2003, 60 % to 2005, 30 % to 2007, then none. Which ones is each bay's own throw, the same every time; the shares are guessed. A house known by its day (`fronts.json`) keeps the board that is written for it; the streets of `drawn/` are aged like the rest, for what was read off them is of 2014 to 2018 (`engine/city/work.js`: `byHand`, `before`).
+
+## How high the ground lies
+
+On 30/12/2026 he asked how the slopes had been looked at, and said that all but Kim Mã were wrong. They had not been looked at: only Kim Mã between Núi Trúc and Liễu Giai had been measured, all the rest lay flat. Ba Đình and what borders on it is measured now; the box reaches from the Tô Lịch to the citadel and from Yên Phụ to La Thành (x -1800 to 2800, z -3200 to 2200), and at its rim the ground comes down to the flat again.
+
+**What it was read from.** Every all-round picture that a car took says, beside its place, how high the camera stood, which way it looked and how it leaned. For some 36,500 of them, from thirteen drives between 2017 and 2026, only these numbers were looked at (none of the pictures, none of the lists is kept here). Each drive's heights differ from the others' by one constant, which their many crossings give; then two drives over one spot agree to 5 or 10 cm. How a car leaned tells the slope once more, by itself: over 790 stretches of 45 m the two say the same (ratio 1.03, 0.2° apart).
+From them a height for every eight metres of street was solved for: as noted; as leaned; streets that cross lie as high as each other; a street does not bend sharply unless the pictures say so; the two roadways of one street are level with each other but where they are known not to be (Kim Mã, Giảng Võ, Bưởi, La Thành, Yên Phụ); the roads round one lake lie alike; in narrow streets between houses the noted heights may be off by a metre and more (they are, round Trúc Bạch: the lake shows it), slowly changing along the street. `heights/streets.json` is what came out, metres over Kim Mã's upper road at Vạn Bảo; his home's street is 1.2 over that and is the page's zero.
+Old papers say the same of what is high: the US Army's map of 1968 (L909, 1:12,500) draws Kim Mã west of Núi Trúc, La Thành, Hoàng Hoa Thám, Bưởi and Yên Phụ on embankments; Nhân Dân (special.nhandan.vn, on the city's gates) calls La Thành, Giảng Võ, Ngọc Hà and Hoàng Hoa Thám dykes that stood over the streets round them and were levelled much since.
+
+| what | metres over his home's street |
+|---|---|
+| La Thành | +1.8 at Voi Phục, +5.7 before Ngọc Khánh lake, +0.4 at Nguyễn Chí Thanh, +3.2, +1.4 at Giảng Võ, +4.5, down to 0 at Ô Chợ Dừa; the ground beside it 2 to 6 lower |
+| Giảng Võ | -0.9 at Cát Linh, up to +2.7 in the middle; the eastern roadway 0.3 to 1.0 over the western one |
+| Hoàng Hoa Thám | +1.5 to +3.9; Thụy Khuê beside it -0.9 to -3 |
+| Yên Phụ, Nghi Tàm | +2.8 to +4.4; Thanh Niên -2.9, climbing to +3.3 at its northern end |
+| Ngọc Hà, Bưởi's lower road, Liễu Giai | down to -4.8, -3.6, -2.5 |
+
+**How sure.** Beside a noted spot 10 to 20 cm; from one end of the district to the other up to a metre. `checks-heights.mjs` holds the page to 95 spots where three drives and more agree (`heights/noted.json`): half of them lie within 5 cm.
+
+**Guessed.** The ground away from the streets: as smooth as goes through what is known, lanes one in eight at the most. The flanks of the dykes: one in five, down to the ground beside them (houses hide them). La Thành between s 220 and 500, where no car drove. Lakes: the level of the lowest street round them, West Lake and Trúc Bạch half a metre to a metre under their walks.
+
+**Earlier years.** The heights are those of 2017 to 2026. Two places are put back to what they were: at Văn Cao the dyke of Hoàng Hoa Thám runs whole and the street climbs up to it (the bridge and the cutting came in 2012 and 2013; the page shows the dyke in every year); La Thành and its crossing with Nguyễn Chí Thanh are as before the works of 2024 and after. That the dykes were higher still before the nineties is said, by how much is not.
+
+**Not done.** Bưởi's upper and lower road have a slope between them where a wall stands; the city east of the citadel and south of La Thành is flat as before.

@@ -20,7 +20,7 @@ import { FILL } from './fill.js';
 import { placesOf } from '../../engine/atlas.js';
 import { HOURS } from './hours.js';
 import { pending } from '../../engine/city/building.js';
-import { GROUND } from './walk.js';
+import { GROUND } from './walk.js'; import { land } from '../../engine/city/relief.js';
 import { onFoot, weather, tet, thousand, garden } from './bo-ho/days.js';
 import { GLOBES } from './bo-ho/lamps.js';
 import { PLOT, TALL, LAMPS as ALLEYS } from './buildings/ngo-34/ground.js';
@@ -100,6 +100,8 @@ export const zones = {
     zone.loaded = zone.loaded || { counts: {}, tiles: [] }; return zone;
   },
   near() {},
+  /** how much higher the ground lies there than the flat that every building's floors are counted from */
+  rise: (x, z) => land.rise(x, z),
   ready: (x, z) => failed || held(x, z) || (!!C && C.walk.ready(x, z) && !pending(x, z)),               // (pending: a building that lays its own ground there has not come yet)
   has: (x, z) => !!C && C.walk.has(x, z),
   free: (x, z, y) => !!C && C.walk.free(x, z, y),

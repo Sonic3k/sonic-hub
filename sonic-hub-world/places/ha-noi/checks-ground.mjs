@@ -9,6 +9,8 @@ import { setterOut, stands } from '../../tools/city-set-out.mjs'; import { gunzi
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const part = process.argv[2] || 'both', C = await cityOf(), WRITTEN = Object.keys(C.drawn.sq).map(k => k.split('_').map(Number)), signs = signsOf(C.base), t0 = Date.now(), MOST = +process.env.MOST || 12, spots = l => l.slice(0, MOST).map(o => `${o.what} at ${o.x}, ${o.z}${o.y ? ' in ' + (o.y.length > 5 ? `${o.y[0]}–${o.y.at(-1)}` : o.y.join(' ')) : ''}`).join('; ') + (l.length > MOST ? ` … and ${l.length - MOST} more` : '');
 /* what hangs over a roadway, or closes it on purpose */
+/* where one drives in under a house: the glass doors at the head of the drive on Nguyễn Chí Thanh, a shop in the mouth of a lane of Đội Cấn, a house on ngõ 210 */
+const WAYS_IN = [[109, 372, 5], [48, -135.6, 3.2], [378.8, -229.9, 1.5]];
 const SPANS = new Set(['bangron', 'archway', 'brickgate', 'stonegate', 'barriers']), MEANT = new Set(['w_sheet', 'w_hoard', 'w_board', 'w_panel', 'w_gate', 'w_gate2', 'w_slide', 'w_door', 'w_pylon']), HARD = new Set(['road', 'lane']), RING = Array.from({ length: 12 }, (_, k) => [Math.cos(k / 6 * Math.PI), Math.sin(k / 6 * Math.PI)]);
 /** what the quarters (the station, the park) set out that day, square by square: lamps, posts, benches, stalls, whoever stands or sits there, what is parked. Their yards are of asphalt too: only the breadth of a way that is driven on is barred to it */
 const setOut = () => { const m = new Map(); for (const [n, x, z] of C.setOut()) { const i = Math.floor(x / 200), j = Math.floor(z / 200), k = i + '_' + j; if (!m.has(k)) m.set(k, []); m.get(k).push([n, x - i * 200, z - j * 200, 0, true]); } return m; };
@@ -114,7 +116,7 @@ if (part !== 'second') {                                                        
   ok(`the streets that are written down, the station and the park, ${C.drawn.years.join(' to ')}: whatever stands in them stands on a walk, a divider or a lawn, in every year`, !W.size, W.size ? `${W.size} do not: ${spots([...W.values()])}` : `${n} looked at`);
   ok('… nor does anything that the page sets out by its own rules (stools, benches, bins, railings, hedges)', !O.size, O.size ? `${O.size} do: ${spots([...O.values()])}` : `${m_} looked at`);
   ok('… and no trunk, as thick as it is drawn, comes out over a kerb', !T.size, T.size ? `${T.size} do: ${spots([...T.values()])}` : '');
-  ok('… nor do the houses, as they are built near by, but for gates and drives (2011)', B.reduce((a, o) => a + o.n, 0) < 200, `${B.length} places: ${spots(B.sort((a, b) => b.n - a.n))}`);
+  ok('… nor do the houses, as they are built near by, but for gates and drives (2011)', B.filter(o => !WAYS_IN.some(([x, z, r]) => Math.hypot(o.x - x, o.z - z) < r)).reduce((a, o) => a + o.n, 0) < 4, `${B.length} places: ${spots(B.sort((a, b) => b.n - a.n))}`);
   ok('what is painted on the roadway lies clear of what else is painted there, and a crossing goes from kerb to kerb (2003, 2008, 2011, 2014, 2017)', !M.length, M.length ? `${M.length} do not: ${spots(M)}` : `${e_} looked at`);
   ok('… and no way that is driven on runs over a walk or a divider', !A.size, A.size ? `${A.size} do: ${spots([...A.values()])}` : '');
   ok('… nor has whoever rides hard by the kerb a wheel on one', !Q.size, Q.size ? `${Q.size} places: ${spots([...Q.values()])}` : '');
