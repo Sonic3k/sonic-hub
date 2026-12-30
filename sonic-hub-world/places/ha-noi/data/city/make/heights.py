@@ -106,10 +106,10 @@ for k, lev in (('Hồ Tây', -2.0 - HOME_AT), ('Trúc Bạch', -1.5 - HOME_AT), 
 v, fixed = road.copy(), fix.copy()
 for i, a in LEV.items(): m = lab == i; m = ((grown(m, 3) & ~fix & ~kerb) | m) & ~drive; v[m] = a; fixed |= m
 
-# ── plots: level, as high as the streets before them ──
+# ── plots: level, as high as the streets before them, and level a step beyond their walls (or a wall's foot would hang over what falls away behind it; THCS Thống Nhất's stands on the very bank of its canal) ──
 v[HOME] = 0; fixed[HOME] = True; road[HOME] = np.where(np.isnan(road[HOME]), road[HOME], 0.); PLOTS = []
 for i in ('lotte-dat', 'truong-phan-dinh-phung', 'cua-bac', 'nha-tho-cua-bac', 'thap-nuoc-hang-dau', 'den-quan-thanh', 'dai-liet-si-bac-son', 'nha-quoc-hoi', 'anh-ngu-kim-ma', 'su-quan-bo-hoang', 'van-mieu', 'ho-van', 'daeha', 'truong-nguyen-ba-ngoc', 'truong-thong-nhat', 'truong-10-10', 'ngo-34'):
-    q = poly(RING[i]); c = road[grown(q, 13) & ~q]; c = c[~np.isnan(c)]; PLOTS.append((q, 0. if i == 'ngo-34' else float(np.median(c)) if len(c) > 12 else float(np.median(low0[q]))))
+    q = poly(RING[i]); q |= grown(q, 3) & ((lab == 0) | (i == 'truong-thong-nhat')); c = road[grown(q, 13) & ~q]; c = c[~np.isnan(c)]; PLOTS.append((q, 0. if i == 'ngo-34' else float(np.median(c)) if len(c) > 12 else float(np.median(low0[q]))))
 PLOTS.append((poly([-62, -58, 17, -58, 17, 62, -62, 62]), 0.)); low, lf = v.copy(), fixed.copy()
 for q, a in PLOTS: f = q & np.isnan(road); low[f] = a; lf |= f
 low = solve(low, lf, 240)
