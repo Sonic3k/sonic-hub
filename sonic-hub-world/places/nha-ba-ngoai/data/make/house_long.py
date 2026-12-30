@@ -48,8 +48,8 @@ def f2004(k, L):
     with at(-.505, .757, 4.435, s=1.03): ontable04(k)
     with at(-1.100, 0, 6.22, s=1.03): steelcase(k)
     with at(.050, 0, -.180, s=1.03): besidecase(k)
-    for x, z, a in ((.02, 6.90, 176), (.55, 6.93, 186), (1.11, 6.98, 200)):
-        with at(x, 0, z, ry=a): foldchair(k, '4a1a20')
+    for x, z, a in ((-.056, 6.735, 177), (.345, 6.76, 183), (.760, 6.79, 178), (1.185, 6.80, 190)):                       # the first where three pictures have it (one more stood beside it to the west, where one now walks); the others are hidden by those who sat on them
+        with at(x, 0, z, ry=a): bowchair(k)
     with at(.95, 0, 6.03, ry=8): panelstool(k)
     with east(k, XE - .02, 3.97, .0): broom(k)
 def besidecase(k):

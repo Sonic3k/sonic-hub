@@ -162,5 +162,9 @@ def carving():
     """the carving on the great mirror's head, from its heights (crest.py): dark lacquered wood, light where it swells, dark in its grooves"""
     import crest; h, on = crest.heights(1260); H, W = h.shape; q = cv2.GaussianBlur((h * 2000).astype(np.float32), (0, 0), 1.2); gy, gx = np.gradient(q); deep = np.clip((cv2.GaussianBlur(q, (0, 0), 9.) - q) / 14., -.25, .6); l = np.clip(.74 + gx * .22 + gy * .42 - deep, .16, 1.75); w = np.tile(cv2.resize(cv2.imread(f'{OUT}/sofa.webp'), (W, W // 2)), (1, 1, 1))[:H].astype(np.float32); g = np.clip((gy * .75 + gx * .4 - .62) * 2.2, 0, 1)[..., None] * 90; al = cv2.GaussianBlur(on, (0, 0), .8)
     save('crest12', np.dstack([(w * l[..., None] + g).clip(0, 255), al * 255]).astype(np.uint8), 82)
-ALL = dict(feast=feast, flame13=flame, doily=lace, tinsel12=tinsel, tetcard12=card, yardlime=limewash, damp09=bench09, apron13=apron, crest12=carving)
+def cabinet_():
+    """the carved front of the great black cabinet, from its heights (cabinet.py): black lacquer with brown under it, its ridges shining grey in the flash"""
+    import cabinet; h = cabinet.heights(); H, W = h.shape; q = cv2.GaussianBlur((h * 1000).astype(np.float32), (0, 0), .9); gy, gx = np.gradient(q); deep = np.clip((cv2.GaussianBlur(q, (0, 0), 6.) - q) / 3.2, -.3, .8); l = np.clip(.95 + gx * .50 + gy * .95 - deep * .75, .10, 2.4); nz = 1 / np.sqrt(1 + gx * gx * 2 + (gy - .35) ** 2 * 2); g = np.clip(nz - .80, 0, 1)[..., None] * np.clip(q, 0, 4)[..., None] * 60
+    w = np.tile(cv2.resize(cv2.imread(f'{OUT}/sofa.webp'), (512, 512)), (H // 512 + 1, W // 512 + 1, 1))[:H, :W].astype(np.float32); w = w / w.mean((0, 1)) * np.array([25, 26, 34.]); a = w * l[..., None] + g * np.array([1.04, 1., .98]); save('cabinet02', a.clip(0, 255).astype(np.uint8), 80)
+ALL = dict(cabinet02=cabinet_, feast=feast, flame13=flame, doily=lace, tinsel12=tinsel, tetcard12=card, yardlime=limewash, damp09=bench09, apron13=apron, crest12=carving)
 if __name__ == '__main__': [ALL[n]() for n in (sys.argv[1:] or ALL)]
