@@ -20,10 +20,10 @@ def suv(k, col='#6d1022'):
             lo = max(.29, arch(z, RA)); g = max(mid(z), arch(z, RA + LIP)); t = top(z)
             G.append([(s * p[0], y, p[1]) for y, o in ((lo, .004), (lo + (g - lo) * .4, .016), (g - .006, .016), (g, .004)) for p in (at(i, y, o),)]); R.append([(s * p[0], y, p[1]) for y in np.linspace(g, t, 5) for p in (at(i, y),)])
         for q, m in ((G, grey), (R, red)): out(k, q, m, (s, .1, 0))
-        # its side above that: painted, with the panes and their black rims a hair before it
+        # its side above that: painted, with the panes and their black rims a finger's breadth before it
         side = lambda z0, z1, t, o=0.: (s * (.800 - .165 * t - .05 * min(1, max(0, -(z0 + (z1 - z0) * t) - (1.90 - .07 * t)) / .13) + o), 1.050 + .575 * t, z0 + (z1 - z0) * t); out(k, [[side(a, b, t) for a, b in ((1.00, .24), (.40, .0), (-.26, -.26), (-1.18, -1.12), (-1.90, -1.83), (-2.06, -1.95))] for t in (0, .5, 1)], red, (s, .3, 0))
         for a0, a1, b0, b1 in ((.84, .22, -.20, -.20), (-.32, -.32, -1.12, -1.06), (-1.24, -1.18, -1.87, -1.80)):
-            for m, e, o in ((blk, .0, .004), (gl, .028, .008)): p = [side(a0 - e * 1.4, a1 - e * 1.4, .07 + e, o), side(b0 + e, b1 + e, .07 + e, o), side(b0 + e, b1 + e, .92 - e, o), side(a0 - e * 1.4, a1 - e * 1.4, .92 - e, o)]; p = np.array(p); k.quad(*(p if np.cross(p[1] - p[0], p[3] - p[0])[0] * s > 0 else p[::-1]), m, lm=0)
+            for m, e, o in ((blk, .0, .007), (gl, .028, .015)): p = [side(a0 - e * 1.4, a1 - e * 1.4, .07 + e, o), side(b0 + e, b1 + e, .07 + e, o), side(b0 + e, b1 + e, .92 - e, o), side(a0 - e * 1.4, a1 - e * 1.4, .92 - e, o)]; p = np.array(p); k.quad(*(p if np.cross(p[1] - p[0], p[3] - p[0])[0] * s > 0 else p[::-1]), m, lm=0)
         # the doors' edges, their handles, the mirror, the lamps at both ends
         for zz in (.70, -.26, -1.10):
             Y = np.linspace(max(.62, arch(zz, RA + LIP) + .01), 1.045, 4); w = lambda y, q, o: (s * (.885 - inn(y) + o), y, zz + q); out(k, [[w(y, q, .0025) for q in (-.004, .004)] for y in Y], blk, (s, 0, 0))

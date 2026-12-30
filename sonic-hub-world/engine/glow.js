@@ -259,7 +259,7 @@ export function glow(base, name, o = {}) {
   }
   const sheet = f => { const get = () => picture(base + f + '.webp', { srgb: false, repeat: false, aniso: 1, flip: false }); if (!o.pages) return get(); if (!o.pages.has(f)) o.pages.set(f, get()); return o.pages.get(f); };
   function lightOf(id) {
-    if (!lights.has(id)) lights.set(id, Promise.all([opened.then(({ head: h }) => sheet((h.page || name) + '-' + id)), open(base + name + '-' + id + '.glow').then(read), built]).then(async ([page, v]) => { const sun = sol && v.head.sol ? await solOf(id).catch(e => { console.warn('glow', e.message); return null; }) : null; page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; if (head.fine) { page.format = THREE.RedFormat; page.unpackAlignment = 1; } return { page, v, sun, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
+    if (!lights.has(id)) lights.set(id, Promise.all([opened.then(({ head: h }) => sheet((h.page || name) + '-' + id)), open(base + name + '-' + id + '.glow').then(read), built]).then(async ([page, v]) => { const sun = sol && v.head.sol ? await solOf(id).catch(e => { console.warn('glow', e.message); return null; }) : null; page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; if (head && head.fine) { page.format = THREE.RedFormat; page.unpackAlignment = 1; } return { page, v, sun, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
     return lights.get(id);
   }
   let wait = Promise.resolve(), scale = 1, share = 1;

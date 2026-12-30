@@ -317,7 +317,7 @@ def xuathings(k, late=False):
 def noticeboard(k, x, z, L=3.0, ry=-90):
     """a long glazed case for notices on iron legs, a little roof of sheet over it"""
     with k.at(x, 0, z, ry=ry):
-        g = 'mt#2f5f4a'; h = L / 2; [k.box(q - .025, 0, zz - .025, q + .025, 2.06, zz + .025, g, lm=0) for q in (-h + .04, 0, h - .04) for zz in (-.12,)]; k.box(-h, .82, -.10, h, 2.0, -.02, g, r=.01, lm=8); pic(k, -h + .06, .88, h - .06, 1.94, 'noticeg', -.018, 24); [k.box(a, .82, -.02, b, 2.0, .05, g, lm=0) for a, b in ((-h, -h + .05), (-.03, .03), (h - .05, h))]; [k.box(-h, a, -.02, h, b, .05, g, lm=0) for a, b in ((.82, .87), (1.95, 2.0))]; k.quad((-h, .86, .035), (h, .86, .035), (h, 1.96, .035), (-h, 1.96, .035), 'glass', [(0, 0), (1, 0), (1, 1), (0, 1)], 0)
+        g = 'mt#2f5f4a'; h = L / 2; [k.box(q - .025, 0, zz - .025, q + .025, 2.06, zz + .025, g, lm=0) for q in (-h + .04, 0, h - .04) for zz in (-.12,)]; k.box(-h, .82, -.10, h, 2.0, -.02, g, r=.01, lm=8); pic(k, -h + .06, .88, h - .06, 1.94, 'noticeg', -.010, 24); [k.box(a, .82, -.02, b, 2.0, .05, g, lm=0) for a, b in ((-h, -h + .05), (-.03, .03), (h - .05, h))]; [k.box(-h, a, -.02, h, b, .05, g, lm=0) for a, b in ((.82, .87), (1.95, 2.0))]; k.quad((-h, .86, .035), (h, .86, .035), (h, 1.96, .035), (-h, 1.96, .035), 'glass', [(0, 0), (1, 0), (1, 1), (0, 1)], 0)
         k.quad((-h - .12, 2.03, .34), (h + .12, 2.03, .34), (h + .12, 2.24, -.36), (-h - .12, 2.24, -.36), 'tin#8fa39a', lm=6, two=True); [k.tube([(q, 2.0, -.10), (q, 2.06, .26)], .012, g, n=5) for q in (-h + .04, 0, h - .04)]; k.solid((-h, 0, -.2), (h, 2.0, .1))
 def wallthings(k):
     """along the yellow wall in 2006 and 2007: a few bicycles, motorbikes before the first shutter, a parasol, a tall board leaning (10/9/2006)"""
