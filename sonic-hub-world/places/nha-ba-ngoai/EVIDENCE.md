@@ -29,7 +29,7 @@ same places and laid over the pictures: edges of the room fall within a few cent
 - **The yard**: three pictures of 5/2/2019 solved by the joints of its floor (tiles of 20 cm, checked by the height of the man who stands there): its north wall is 2.07 m from the passage to the corner; every pot
   stands where two of the pictures have it. That it is 2.6 m deep follows from where the pictures were taken from.
 - **The prints of the nineties**: four of 3/3/1996 solved together (the flowers, the box between them and the tea things on the low table are in two or three of them), one of 23/4/1995, one of 16/2/1999, two of 2002.
-  They fix the big sofa to about 10 cm; on the low table of 1996 they agree to no better than 30. The tables of the feast of 2002 are 70 cm wide and begin 4.75 m from the doors; that they are two, 2.5 m together, follows from
+  The back of the big sofa and the corners of the low table were found once more from them at the end (it had stood 15 cm too near, the table 40): what they show agrees to about 15 cm. The tables of the feast of 2002 are 70 cm wide and begin 4.75 m from the doors; that they are two, 2.5 m together, follows from
   how far back the bowls on them stand, and is less sure.
 
 Upstairs the same was done with four pictures of the grandmother's room toward its wardrobe (15/2/2018), two of its wall with the door and two through that door (about 2003), two down the long bedroom toward its

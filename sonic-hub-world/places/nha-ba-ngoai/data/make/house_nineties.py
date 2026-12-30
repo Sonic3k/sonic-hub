@@ -3,10 +3,10 @@ from house_set import *; import house_flowers96 as F96; from house_flowers impor
 XE = 1.505; RAIL = .045                                                                     # the eastern wall; how far from its wall a back of the carved set stands
 M.update(calpark=pic('calpark', .7))
 def bigsofa(k, zc, n, m):
-    """the cloth sofa in its corner: n seats along the western wall, m along its back; zc: the middle of the corner's depth. Seats 48 cm, an arm at each open end"""
-    with k.at(wx(zc) + .47, 0, zc, ry=90): sofacorner(k, ez=.0)
-    with onwest(k, zc - .44 - n * .24, 0, .47): clothsofa(k, n, (0, 1), W_=.48)
-    with south(k, wx(zc) + .475 + m * .25, zc): clothsofa(k, m, (1, 0), W_=.50)
+    """the cloth sofa in its corner: n seats along the western wall, m along its back; zc: the middle of the corner's depth. Seats 48 cm along the wall, 53 across the room, the back 83 cm high, an arm at each open end"""
+    with k.at(wx(zc) + .460, 0, zc, ry=90): sofacorner(k, ez=.0)
+    with onwest(k, zc - .44 - n * .24, 0, .460): clothsofa(k, n, (0, 1), W_=.48)
+    with south(k, wx(zc) + .465 + m * .265, zc): clothsofa(k, m, (1, 0), W_=.53)
 def vase96(k):
     """the white china vase with a waved lip, two scrolled handles and a pink flower on its belly"""
     A = np.linspace(0, 2 * np.pi, 41); W_ = [(.050, 0), (.058, .010), (.050, .024), (.078, .070), (.094, .120), (.088, .165), (.064, .205), (.058, .225), (.076, .262), (.070, .258), (.050, .215)]
@@ -51,18 +51,18 @@ def tea96(k):
     [k.box(x - .013, 0, z - .0075, x + .013, .011, z + .0075, 'pa#' + c, r=.004) for x, z, c in ((.055, .400, 'c22a2a'), (.105, .372, 'e2b48a'), (.020, .455, 'd8d2c4'))]
 # ── 3/3/1996: the sofa in the south-western corner of its half; behind its back the white table, pushed to the wall and drawn short, with everything on it that had been given; a chair or two, the old cupboard far back ──
 def f1995(k, L):
-    at = k.at; bigsofa(k, 2.815, 3, 2)
+    at = k.at; bigsofa(k, 2.96, 3, 2)
     with at(-.162, 0, 1.90, ry=91.4): blacktable(k, .98, .47, .445)                          # its corners in two prints solved together; it had been put 40 cm too near the doors
     with at(-.162, .445, 1.90, ry=1.4): tea96(k)
-    with at(-.45, 0, 3.65, ry=-3): foldtable(k, 1.38)
+    with at(-.45, 0, 3.785, ry=-1.5): foldtable(k, 1.38)
     with at(-.225, .745, 3.62): vase96(k); F96.bunch96(k, (-.225, .745, 3.62))
-    with at(-.545, .745, 3.49): F96.carnations96(k)
+    with at(-.545, .745, 3.52, s=.88): F96.carnations96(k)
     with at(.08, .745, 3.72): F96.tulips96(k, (.08, .745, 3.72))
     with at(-.375, .745, 3.571, ry=186):
         k.box(-.045, 0, -.045, .045, .285, .045, 'gl#121215', r=.002); k.add([(-.045, .088, .0454), (.045, .148, .0454), (.045, .198, .0454), (-.045, .138, .0454)], [(0, 0, 1)] * 4, np.zeros((4, 2)), [[0, 1, 2], [0, 2, 3]], 'pa#c9a24a', lm=0); k.add([(-.045, .094, .0456), (.045, .154, .0456), (.045, .192, .0456), (-.045, .132, .0456)], [(0, 0, 1)] * 4, np.zeros((4, 2)), [[0, 1, 2], [0, 2, 3]], 'pa#17171b', lm=0); [k.box(-.034, y0, .0452, .034, y1, .0458, 'pa#c9a24a', lm=0) for y0, y1 in ((.262, .264), (.060, .062), (.046, .048))]
     with at(.15, .745, 3.90): mumpot(k, '8a1420', 3, .34)
-    with at(-.085, .745, 3.470): k.lathe([(.055, 0), (.050, .008), (.030, .030), (.034, .048)], 'gl#e4e2da', 20)
-    with at(-.085, .790, 3.470): bowl(k, .098, .055, 'e4e2da'); [mandarin(k, x, y, z, i, r) for x, y, z, i, r in ((.045, .078, .0, 1, .043), (-.040, .080, -.020, 2, .042), (.0, .076, .046, 4, .040), (.030, .138, -.004, 0, .042))]; k.ball(-.052, .080, .040, .036, 'gl#d9a24a', 14, 9, .92)
+    with at(-.085, .745, 3.545): k.lathe([(.055, 0), (.050, .008), (.030, .030), (.034, .048)], 'gl#e4e2da', 20)
+    with at(-.085, .790, 3.545): bowl(k, .098, .055, 'e4e2da'); [mandarin(k, x, y, z, i, r) for x, y, z, i, r in ((.045, .078, .0, 1, .043), (-.040, .080, -.020, 2, .042), (.0, .076, .046, 4, .040), (.030, .138, -.004, 0, .042))]; k.ball(-.052, .080, .040, .036, 'gl#d9a24a', 14, 9, .92)
     for x, z, r in ((-.06, 3.90, .042), (-.17, 3.93, .034)):
         with at(x, .745, z): k.lathe([(r * .7, 0), (r, r * .8), (r, r * 2.1), (r * .72, r * 2.7), (r * .86, r * 3.1), (r * .72, r * 3.1), (.001, r * 2.5)], 'gl#cfcdc4', 20)
     with onwest(k, 1.61, 1.50): hungsheet(k, .53, .715, 'calpark')
@@ -70,7 +70,7 @@ def f1995(k, L):
     with at(-1.190, 1.0, .215): earedvase(k); mums95(k)
     with at(1.18, 0, 1.18): roundstand(k, .72, .205)
     with at(1.18, .72, 1.18): narcissus(k)
-    for x, z, r in ((-1.04, 4.30, 178), (.54, 4.10, 192), (.62, 6.30, 230)):
+    for x, z, r in ((-1.04, 4.40, 178), (.54, 4.18, 192), (.62, 6.30, 230)):
         with at(x, 0, z, ry=r): foldchair(k, '5a1a22')
     with south(k, 1.12, L - .01): oldcabinet(k)
 def leafy_(k, n, c, sp, L, seed, cs=('2f5a38', '3d6b42', '26492e')):
@@ -180,7 +180,7 @@ def hungclothes(k):
     k.net(np.array([[(x, 1.066 + .006 * math.sin(t), -.245 - .073 * math.cos(t)) for x in X] for t in np.linspace(0, math.pi, 7)]), 'cl#2b3566', lm=0, two=True)
 # ── the birthday feast of 2002: the sofa had been pushed toward the doors to make room for the long table; behind it the great black cabinet and the presents on it; the white desk by the wall, and the chair with a jacket on it that had been pushed out from behind it. The dry apricot tree is of Tết 1999 ──
 def f1999(k, L):
-    at = k.at; bigsofa(k, 2.47, 2, 2)
+    at = k.at; bigsofa(k, 2.57, 2, 2)
     with at(.044, 0, 1.55, ry=92.7): pearltable(k, 1.0, .54)
     with at(.044, .46, 1.55, ry=-7.3): tea2000(k)
     with onwest(k, 1.826, 1.74): framed(k, .777, .50, 'cranes', 'gl#5a625c', .045)
@@ -201,7 +201,7 @@ def f1999(k, L):
     feast02(k)
     for x, z, r in ((.705, 4.43, 2), (1.06, 5.96, -88), (1.05, 6.53, -93), (1.06, 7.10, -86), (-.31, 6.02, 92), (-.30, 6.66, 87)):
         with at(x, 0, z, ry=r): (redchair(k) if 5.9 < z < 6.1 else foldchair(k, '4a1a20'))                              # (the one nearest us is the picture's; that others were like the red one of 1999 is a guess)
-    with at(1.02, 0, 5.17, ry=-90): clothsofa(k, 1, (1, 1), W_=.50)                                                      # one seat of the cloth sofa stood at the corner of the table, its back to the wall
+    with at(1.02, 0, 5.17, ry=-90): clothsofa(k, 1, (1, 1), W_=.50, top=.90)                                                      # one seat of the cloth sofa stood at the corner of the table, its back to the wall
     with at(-.645, 0, 4.10, ry=90): pcdesk(k)
     with at(-.875, 0, 5.12, ry=2): officechair(k, top=1.05, X=.235); hungclothes(k)
 def larkspurs(k):

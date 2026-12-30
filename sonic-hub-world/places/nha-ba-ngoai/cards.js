@@ -52,7 +52,7 @@ export function card(id, { phase } = {}) { const c = C[id]; if (!c) return null;
 export const notes = {
   title: 'Chỗ nào là thật, chỗ nào là đoán',
   body: [
-    p('Nhà dựng theo ảnh gia đình. Với mỗi tấm, tìm chỗ đứng của máy ảnh trước, rồi đo tường, cửa và đồ đạc qua tấm ảnh đó. Phòng khách sâu 8,07 m, tới chân gờ trần 3,05 m, và không vuông: rộng 2,90 m ở cửa, 2,79 m ở cột tường, khoảng 3 m ở cuối phòng. Phòng ăn dài 4,9 m. Chỗ của đồ đạc sai chừng 10 cm, riêng bàn nước năm 1996 có thể tới 30 cm.'),
+    p('Nhà dựng theo ảnh gia đình. Với mỗi tấm, tìm chỗ đứng của máy ảnh trước, rồi đo tường, cửa và đồ đạc qua tấm ảnh đó. Phòng khách sâu 8,07 m, tới chân gờ trần 3,05 m, và không vuông: rộng 2,90 m ở cửa, 2,79 m ở cột tường, khoảng 3 m ở cuối phòng. Phòng ăn dài 4,9 m. Chỗ của đồ đạc sai chừng 10 cm, theo ảnh in những năm 90 thì chừng 15 cm.'),
     p('Đồ đạc, nền nhà, màu tường bày theo từng thời:'),
     ['ul', [
       '1993–1997: theo bốn tấm ảnh chiều 3/3/1996.',

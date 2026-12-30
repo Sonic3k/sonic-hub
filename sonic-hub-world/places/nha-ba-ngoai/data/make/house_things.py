@@ -166,11 +166,12 @@ def roses(k, n, h, sp, y, cs, seed=8, leaf='#5f8a52', r=.034):
         petals(k, e - d * .004, d, r * .5, r * .5, 5, 'leafy#4f7a3a', .5, .3)
     P, N = plants.blob(g, 60, (0, y + h * .38, 0), (sp * .8, h * .40, sp * .8), .5); plants.cards(k, P, N, .17, 'broad', g, leaf)
 # ── the carved set of dark wood ──
-def clothsofa(k, seats, arm=(1, 1), W_=.60, D=.88):
+def lowered(prof, top): return np.array([(z, y if y <= .36 else .36 + (y - .36) * (top - .36) / .505) for z, y in prof])                 # a back drawn 86.5 cm high, brought to another height
+def clothsofa(k, seats, arm=(1, 1), W_=.60, D=.88, top=.838):
     """the big sofa of dark blue-green cloth: high backs with a double seam run down them, fat cushions, arms rolled over"""
     w = seats * W_; c = 'navy'
     k.box(-w / 2, .05, -D / 2 + .06, w / 2, .24, D / 2 - .05, c, r=.03, lm=26); [k.box(x - .03, 0, z - .03, x + .03, .06, z + .03, 'black', lm=0) for x in (-w / 2 + .08, w / 2 - .08) for z in (-D / 2 + .12, D / 2 - .12)]
-    prof = cr([(-.44, .22), (-.455, .50), (-.445, .72), (-.400, .835), (-.325, .865), (-.250, .835), (-.205, .74), (-.180, .60), (-.165, .45), (-.160, .36)], 3); v = np.r_[0, np.cumsum(np.linalg.norm(np.diff(prof, axis=0), axis=1))]
+    prof = cr([(-.44, .22), (-.455, .50), (-.445, .72), (-.400, .835), (-.325, .865), (-.250, .835), (-.205, .74), (-.180, .60), (-.165, .45), (-.160, .36)], 3); prof = lowered(prof, top); v = np.r_[0, np.cumsum(np.linalg.norm(np.diff(prof, axis=0), axis=1))]
     for i in range(seats):
         x0 = -w / 2 + i * W_; U = np.linspace(0, 1, 9); e = 1 - .45 * np.abs(2 * U - 1) ** 7; rows = []; uv = []
         for u, q in zip(U, e): rows.append([(x0 + W_ * u, y * (1 - .018 * (1 - q)), z - .020 * (1 - q) * (1 if z > -.32 else -1)) for z, y in prof]); fr = np.clip((v - v[12]) / (v[-1] - v[12]), 0, 1); uv.append([(u, 1 - f_ if j >= 12 else .985) for j, f_ in enumerate(fr)])
@@ -185,10 +186,10 @@ def clothsofa(k, seats, arm=(1, 1), W_=.60, D=.88):
         else: Q_ = np.r_[P * [.98, .97], [(-.17, .235)]]; k.add([(x, y, z) for z, y in Q_], [[s, 0, 0]] * len(Q_), [(z, y) for z, y in Q_], [[0, i, i + 1] for i in range(1, len(Q_) - 1)], c, lm=0)
         E_ = [(z - .009 * (1 if z > -.32 else -1), y * (1 - .018 * .45)) for z, y in prof]; k.add([(x, y, z) for z, y in E_], [[s, 0, 0]] * len(E_), E_, [[0, i, i + 1] for i in range(1, len(E_) - 1)], c, lm=0)
     k.solid((-w / 2 - (.23 if arm[0] else 0), 0, -D / 2), (w / 2 + (.23 if arm[1] else 0), .8, D / 2))
-def sofacorner(k, D=.88, ez=.44):
+def sofacorner(k, D=.88, ez=.44, top=.838):
     """the corner piece between two stretches: its back runs round behind; ez: how far its second side reaches"""
     c = 'navy'; k.box(-D / 2 + .02, .05, -D / 2 + .02, D / 2, .24, ez, c, r=.03); k.box(-D / 2 + .24, .24, -D / 2 + .24, D / 2, .428, ez, c, r=.05, lm=30)
-    prof = cr([(-.44, .22), (-.455, .50), (-.445, .72), (-.400, .835), (-.325, .865), (-.250, .835), (-.205, .74), (-.180, .60), (-.165, .36)], 3); R_ = []; e = lambda q: [(z - .020 * (1 - q) * (1 if z > -.32 else -1), y * (1 - .018 * (1 - q))) for z, y in prof]
+    prof = cr([(-.44, .22), (-.455, .50), (-.445, .72), (-.400, .835), (-.325, .865), (-.250, .835), (-.205, .74), (-.180, .60), (-.165, .36)], 3); prof = lowered(prof, top); R_ = []; e = lambda q: [(z - .020 * (1 - q) * (1 if z > -.32 else -1), y * (1 - .018 * (1 - q))) for z, y in prof]
     R_ = [[(x, y, z) for z, y in e(q)] for x, q in ((D / 2 + .004, .55), (D / 2 - .03, .82), (D / 2 - .075, .94), (D / 2 - .15, .995))]      # its ends are drawn in as those of the stretches are
     short = ez < .16      # (where the second stretch begins at once, the round itself is drawn in at its end)
     for a, q in ((0, 1), (15, 1), (30, 1), (45, 1), (60, 1), (75, .97 if short else 1), *(((83, .84),) if short else ()), (90, .55 if short else 1)): t = math.radians(a); f = 1.0 + .16 * math.sin(2 * t); R_.append([(math.sin(t) * z * f, y, math.cos(t) * z * f) for z, y in e(q)])
