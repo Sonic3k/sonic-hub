@@ -494,7 +494,7 @@ const UNIT = {
     same leaves as from near, so that a tree does not turn from a ball into a tree as one drives up to it. Stretched
     (TREE_BLOB) and tinted (TREE_FAR) it stands for the other kinds. `cards`: 26 for the nearer far, 14 beyond. */
 export function treeFarUnit(cards = 26, seed = 5) {
-  const A = Acc(), R = rng(seed), C = [0, 1.42, 0], rv = 0.72, half = cards > 20 ? 0.5 : 0.64, shade = p => 0.5 + 0.5 * clamp(0.3 + 0.7 * (p[1] - 0.8) / 1.3);
+  const A = Acc(), R = rng(seed), C = [0, 1.42, 0], rv = 0.72, half = cards > 20 ? 0.5 : cards > 10 ? 0.64 : 0.86, shade = p => 0.5 + 0.5 * clamp(0.3 + 0.7 * (p[1] - 0.8) / 1.3);
   const normal = p => unit([p[0], (p[1] - C[1]) / rv + 0.45, p[2]]);
   A.tube([0, 0, 0], [0, 1.05, 0], 0.105, 0.075, 4, 'bark', mul(BARK.fig, 0.7), mul(BARK.fig, 0.7), -1, -1);
   for (let i = 0; i < cards; i++) {

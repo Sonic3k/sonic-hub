@@ -40,6 +40,7 @@ export function makeBuilder() {
   /* a face that is given no place on the concrete's picture wears a piece of it between two joints (until 29/12/2026 it was one point of it, the joint's own dark: every parapet, bridge's edge and underside was half as light as the concrete it is of) */
   const CLEAN = [0.06, 0.06, 0.94, 0.06, 0.94, 0.94, 0.06, 0.94];
   const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.6, 0.6, 0.59], pier: [0.55, 0.55, 0.56], fwy: [0.63, 0.63, 0.62], asph: [0.36, 0.36, 0.37], median: [0.62, 0.62, 0.61], earth: [0.42, 0.5, 0.3], metal: [0.42, 0.43, 0.44], rail: [0.62, 0.62, 0.61], girder: [0.72, 0.72, 0.71], under: [0.44, 0.45, 0.47], groove: [0.3, 0.3, 0.3], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.22, 0.66 * 0.22, 0.65 * 0.22] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
+  const BEDC = CONC.fwy.map(v => v * 0.86);
   const FWYLANE = Object.assign([0.9, 0.9, 0.9], { road: true }), GORE = [[1.18, 1.18, 1.17], [1.6, 1.59, 1.56]];   // (w41: a lane of asphalt beside the freeway's concrete, 0.45 as light as it in the aerial picture; a gore's paving, 0.60 where it is painted and 0.82 beyond)
   /* (w41) how light a deck is, off the aerial picture (data/tones.py `tn.f`: hundredths of clean concrete): what is of asphalt as the streets' is (1.96 times its share), what is of concrete 0.58 of a walk's
      (his own picture of 25/4/2021 on the 110, IMG_7081, has a freeway's concrete 0.42 as light as its white lines; here 0.5: as a walk's, which is what the aerial picture says, the lines hardly showed on it) */
@@ -69,9 +70,16 @@ export function makeBuilder() {
     T: [[0, 2.05, 0.5, 2.4], [0.185, 0, 0.315, 2.05]],
     O: [[0, 0, 0.13, 2.4], [0.37, 0, 0.5, 2.4], [0.13, 2.05, 0.37, 2.4], [0.13, 0, 0.37, 0.35]],
     P: [[0, 0, 0.13, 2.4], [0.13, 2.05, 0.5, 2.4], [0.13, 1.05, 0.5, 1.4], [0.37, 1.4, 0.5, 2.05]],
+    // (w43: KEEP CLEAR. A slanting stroke is four corners, y before x: start left, end left, end right, start right)
+    K: [[0, 0, 0.13, 2.4], [1.05, 0.13, 2.4, 0.35, 2.4, 0.5, 1.2, 0.24], [0, 0.36, 1.2, 0.13, 1.45, 0.2, 0, 0.5]],
+    E: [[0, 0, 0.13, 2.4], [0.13, 2.05, 0.5, 2.4], [0.13, 1.03, 0.42, 1.37], [0.13, 0, 0.5, 0.35]],
+    C: [[0, 2.05, 0.5, 2.4], [0, 0.35, 0.13, 2.05], [0, 0, 0.5, 0.35]],
+    L: [[0, 0, 0.13, 2.4], [0.13, 0, 0.5, 0.35]],
+    A: [[0, 0, 2.4, 0.17, 2.4, 0.3, 0, 0.13], [0, 0.37, 2.4, 0.2, 2.4, 0.33, 0, 0.5], [0.12, 0.55, 0.38, 0.85]],
+    R: [[0, 0, 0.13, 2.4], [0.13, 2.05, 0.5, 2.4], [0.13, 1.05, 0.5, 1.4], [0.37, 1.4, 0.5, 2.05], [0, 0.36, 1.05, 0.16, 1.05, 0.3, 0, 0.5]],
   };
-  const word = w => { const out = [], wide = w.length * 0.5 + (w.length - 1) * 0.26; [...w].forEach((ch, i) => { const x = -wide / 2 + i * 0.76; for (const [x0, y0, x1, y1] of LETTER[ch]) out.push(bar(x + x0, y0 - 1.2, x + x1, y1 - 1.2)); }); return out; };
-  const FIG = [bent(-1), thru, bent(1), [...thru, ...bent(-1).slice(1)], [...thru, ...bent(1).slice(1)], word('STOP'), [...bent(-1), ...bent(1).slice(1)], [], [[-0.45, -0.6, 0.45, -0.6, 0.45, 0.6, -0.45, 0.6]]];
+  const word = (w, k = 1) => { const out = [], wide = (w.length * 0.5 + (w.length - 1) * 0.26) * k; [...w].forEach((ch, i) => { const x = -wide / 2 + i * 0.76 * k; for (const q of LETTER[ch]) out.push(q.length === 4 ? bar(x + q[0] * k, q[1] - 1.2, x + q[2] * k, q[3] - 1.2) : q.map((v, j) => j % 2 ? x + v * k : v - 1.2)); }); return out; };   // (k: narrower letters, for a word as wide as its lane)
+  const FIG = [bent(-1), thru, bent(1), [...thru, ...bent(-1).slice(1)], [...thru, ...bent(1).slice(1)], word('STOP'), [...bent(-1), ...bent(1).slice(1)], [], [[-0.45, -0.6, 0.45, -0.6, 0.45, 0.6, -0.45, 0.6]], word('KEEP', 0.86), word('CLEAR', 0.78)];
   const METAL = { pole: hex('#8c8f90'), head: hex('#22281f'), plate: hex('#15171a'), light: hex('#9a9c9c'), post: hex('#7d8082'), globe: hex('#7f8f8a'), glass: hex('#f1f0ea') };
   const CLOTH = [hex('#3aa7b4'), hex('#e08a3c')];                                       // (a lamp's banner)
   /* buildings: [rows of the façade sheet (ground, upper), ground floor height, floor height, bay width, roof colour, tints] */
@@ -267,7 +275,7 @@ export function makeBuilder() {
     else if (!t.n) (t.g ? flat : road).up(Y.base, BASE[t.g ? 1 : 0], [0, 0, T, 0, T, T, 0, T], ox, oz, t.g ? 1 : 4);          // (n: nothing under — a place that lays its own ground and takes only the streets)
     for (const u of t.u || []) poly(u[0] ? flat : road, Y.use - (u[0] ? 0 : STEP), USE[u[0]], u, 1, ox, oz, u[0] ? 1 : 4);
     /* how light a piece of paving is, where the aerial picture told (data/tones.py: `tn`, by the lists' own order, hundredths of the asphalt's tone) */
-    const lower = (k, i) => { const v = t.tn && t.tn['l' + k]; return v ? +v[i] * STEP : 0; };
+    const lower = (k, i) => { const v = t.tn && t.tn['l' + k]; return v ? (+v[i] || 0) * STEP : 0; };   // (a piece the years' layers put at a list's end has no level)
     const toned = (k, i, c) => { const v = t.tn && t.tn[k] && t.tn[k][i]; return v ? [v / 100, v / 100, v / 100] : c; };
     (t.a || []).forEach((a, i) => poly(a[0] & 15 ? flat : road, (a[0] & 16 ? -0.012 : a[0] & 32 ? Y.area + 0.022 : Y.area + (a[0] === 1 ? 0.01 : 0)) - lower('a', i), a[0] & 15 ? AREA[a[0] & 15] : toned('a', i, AREA[0]), a, 1, ox, oz, a[0] & 15 ? 1 : 4));   // (+ 32: a car park's ground laid over the yards and the greens round it, world.py lot_ground) (B2: + 16, a lot's front on the ground the hotel place lays under itself: over that place's asphalt, −0.018, under its drives)
 
@@ -462,12 +470,12 @@ export function makeBuilder() {
       for (const P of [[p(-L / 200, -w / 200), p(L / 200, w / 200), p(L / 200, -w / 200)], [p(-L / 200, -w / 200), p(-L / 200, w / 200), p(L / 200, w / 200)]]) { const n = (P[1][2] - P[0][2]) * (P[2][0] - P[0][0]) - (P[1][0] - P[0][0]) * (P[2][2] - P[0][2]); for (const q of n > 0 ? P : [P[0], P[2], P[1]]) marks.v(q[0], q[1], q[2], 0, 1, 0, PAINT.white, 0, 0); }
     }
     for (const q of t.fp || []) {
-      const c = q[0] === 1 ? PAINT.yellow : PAINT.white, bed = q[0] === 2;              // (w28, 2: no paint, the bed between two decks of a cut where they part: asphalt, level with them)
+      const c = q[0] === 1 ? PAINT.yellow : PAINT.white, bed = q[0] === 2 ? CONC.asph : q[0] === 3 ? BEDC : null;   // (w28, 2: no paint, the bed between two decks of a cut where they part: asphalt, level with them; w45, 3: of concrete, duller than theirs)
       for (let k = 1; k + 8 < q.length; k += 9) {
         // (paint lies flat on its deck: a triangle that would stand steeper than 25° spans two decks at two heights — left out)
         const ux = q[k + 3] - q[k], uy = q[k + 5] - q[k + 2], uz = q[k + 4] - q[k + 1], vx = q[k + 6] - q[k], vy = q[k + 8] - q[k + 2], vz = q[k + 7] - q[k + 1];
         const ny = uz * vx - ux * vz, nn = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); if (nn < 1e-9 || Math.abs(ny) / nn < 0.9) continue;
-        for (const m of [0, 2, 1]) if (bed) conc.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street - 0.01, q[k + 3 * m + 1] / 100, 0, 1, 0, CONC.asph, 0, 0); else marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
+        for (const m of [0, 2, 1]) if (bed) conc.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street - 0.01, q[k + 3 * m + 1] / 100, 0, 1, 0, bed, 0, 0); else marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
       }
     }
     /* painted figures: arrows, the word STOP; the yellow pads at the corners (on the walk) */
@@ -495,11 +503,12 @@ export function makeBuilder() {
     const noLanes = new Set(); { const q = t.fn || []; for (let k = 0; k + 1 < q.length; k += 2) noLanes.add(q[k] * 100000 + q[k + 1]); }   // (paint: segments whose lane lines lie on another road's lanes — a ramp's)
     const opening = new Set(); { const q = t.fo || []; for (let k = 0; k + 2 < q.length; k += 3) for (let i = q[k + 1]; i < q[k + 2]; i++) opening.add(q[k] * 100000 + i); }   // (where one goes in and out of a carpool lane: data/freeway.json `openings`)
     const beside = new Map(); { const q = t.fd || []; for (let k = 0; k + 4 < q.length; k += 5) for (let i = q[k + 1]; i < q[k + 2]; i++) beside.set(q[k] * 100000 + i, [q[k + 3], q[k + 4]]); }   // (w41: the line beside a lane that joins, dotted, or that leaves, none: world.py `fd`)
+    const goesOn = new Map(); for (let q = 0; q + 1 < (t.fk || []).length; q += 2) goesOn.set(t.fk[q], t.fk[q + 1]);   // (w45, world.py slopes_go_on: a cut's planted slope that runs on into the next deck, before its first point or past its last)
     let fIndex = 0; const carpool = new Set(t.fh || []), noise = new Map(), steel = new Map();
     { const q = t.sw || []; for (let k = 0; k + 5 < q.length; k += 6) for (let i = q[k + 1]; i < q[k + 2]; i++) noise.set(q[k] * 100000 + i * 4 + q[k + 3], [q[k + 4] / 10, q[k + 5]]); }   // (data/roadside.py: a wall against the noise on a deck's barrier, by its deck, segment and side: how high over the road, which blocks; kind 3: no wall, the tube of an old bridge's rail)
     { const q = t.gr || []; for (let k = 0; k + 3 < q.length; k += 4) for (let i = q[k + 1]; i < q[k + 2]; i++) steel.set(q[k] * 100000 + i * 4 + (q[k + 3] & 3), q[k + 3] >> 2); }                                  // (… and where a bank has a guardrail of steel along its shoulder, not a barrier of concrete; its side + 4: nothing but a dike of asphalt)
     for (const f of t.f || []) {
-      const kind = f[0], bridge = (f[1] & 1) === 1, asphalt = (f[1] & 2) === 2, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2, fi_ = fIndex++;
+      const kind = f[0], bridge = (f[1] & 1) === 1, asphalt = (f[1] & 2) === 2, wl = f[2] / 10, wr = f[3] / 10, lanes = f[4], n = (f.length - 6) >> 2, fi_ = fIndex++, on_ = goesOn.get(fi_) || 0;
       if (n < 2) continue;
       const D = new Float32Array(n), C = new Uint8Array(n);                         // (below the ground: its height there, and whether it is covered — bit 24 —: a tunnel)
       for (let i = 0; i < n; i++) { D[i] = f[8 + 4 * i] / 100; C[i] = (f[9 + 4 * i] >> 24) & 3; }       // (bit 25: a portal at this point)
@@ -742,9 +751,9 @@ export function makeBuilder() {
                   { const ox_ = ex - cx, oz_ = ez - cz, ol = Math.hypot(ox_, oz_) || 1, hx = ox_ / ol, hz = oz_ / ol, fx = ex + hx * 0.8, fz = ez + hz * 0.8, k1 = -0.03 * sg, Lh = Math.hypot(fx - cx, fz - cz), dv = GROUND - cy + 0.4, nl = Math.hypot(dv, Lh) || 1;
                     const at0 = (x, y, z) => [x + ux * LIP * sg, y, z + uz * LIP * sg], at1 = (x, y, z) => [x + ux * k1, y, z + uz * k1], A_ = [cx, cy - 0.4, cz], B_ = [fx, GROUND, fz], C_ = [cx, GROUND, cz];
                     for (const [P, Q, nx_, ny_, nz_] of [[A_, B_, hx * dv / nl, -Lh / nl, hz * dv / nl], [B_, C_, 0, 1, 0], [C_, A_, -hx, 0, -hz]]) quad(conc, at0(...P), at0(...Q), at1(...Q), at1(...P), nx_, ny_, nz_, CONC.wall); } };   // (ONE triangle — no diagonal for a ray to slip through — reaching under the slope's line: a ray grazing the slope's end meets it)   // (a face each way, 3 cm apart — the page's positions are kept to the centimetre —: whichever side an eye looks from, it meets the one facing it first)
-                if (!slopeAt(i - 1) && ei > 0.05) cap(ax, H[i], az, px, pz, 1);
-                if (!slopeAt(j) && ej > 0.05) cap(bx, H[j], bz, qx, qz, -1); }
-              guard(i, j, o, oj, s, !slopeSide(i - 1, bit), !slopeSide(j, bit));
+                if (!slopeAt(i - 1) && ei > 0.05 && !(i === 0 && on_ & bit)) cap(ax, H[i], az, px, pz, 1);
+                if (!slopeAt(j) && ej > 0.05 && !(j === n - 1 && on_ & bit << 2)) cap(bx, H[j], bz, qx, qz, -1); }
+              guard(i, j, o, oj, s, !slopeSide(i - 1, bit) && !(i === 0 && on_ & bit), !slopeSide(j, bit) && !(j === n - 1 && on_ & bit << 2));
               continue;
             }
             // (B1) a wall that takes over from a planted slope, or gives way to one, reaches 0.3 m along it: right at the change the side of the cut was the slope's, half a metre further off than a wall may be
@@ -809,9 +818,16 @@ export function makeBuilder() {
       let u = 0;
       for (let k = 0; k + 1 < n; k++) {                                              // (its joints go on from the main road's: across every 15 ft, along from its lane's edge — a point of the texture alone was the joint's own dark)
         const Q = [P(k, 0), P(k + 1, 0), P(k + 1, 1), P(k, 1)], w = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), u1 = u + w(Q[0], Q[1]) / 4.57;
-        if (surf === CONC.asph && !(flag & 4 && k + 1 < painted)) quadX(road, ...Q, 0, 1, 0, flag & 2 ? GORE[k + 1 < painted ? 0 : 1] : FWYASPH[1], Q.flatMap(q => [(q[0] + ox) / 4, (q[2] + oz) / 4])); else quadX(conc, ...Q, 0, 1, 0, CONC.fwy, [u, 0, u1, 0, u1, w(Q[1], Q[2]) / 3.66, u, w(Q[0], Q[3]) / 3.66]);
+        const up = [[0, 1, 2], [0, 2, 3]].map(q => { const [a, b, c] = q.map(i => Q[i]), e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]]; return [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; }).find(n => Math.hypot(...n) > 0.1 && Math.abs(n[1]) < 0.4 * Math.hypot(...n));
+        if (up) { const l = Math.hypot(up[0], up[2]) || 1; for (const g of [1, -1]) quadX(conc, ...Q, g * up[0] / l, 0, g * up[2] / l, CONC.wall); u = u1; continue; }   // (w46: where one of its sides steps up to another height the face between is a wall, seen from either side)
+        if (surf === CONC.asph && !(flag & 4 && k + 1 < painted)) quadX(road, ...Q, 0, 1, 0, flag & 2 ? GORE[k + 1 < painted || flag & 8 ? 0 : 1] : FWYASPH[1], Q.flatMap(q => [(q[0] + ox) / 4, (q[2] + oz) / 4])); else quadX(conc, ...Q, 0, 1, 0, CONC.fwy, [u, 0, u1, 0, u1, w(Q[1], Q[2]) / 3.66, u, w(Q[0], Q[3]) / 3.66]);
         u = u1;
       }
+    }
+    /* (w45) where the paving between two decks of a cut ends against the ground: a face from it up to the ground, its top over the ground's own edge (world.py heads_in_cuts); its foot lies under the bed, whose edge need not be straight */
+    for (let q = 0; q + 5 < (t.fw || []).length; q += 6) {
+      const [x0, z0, h0, x1, z1, h1] = t.fw.slice(q, q + 6).map(v => v / 100), l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / l, nz = (x1 - x0) / l;
+      quadX(conc, [x0, h0 - 1.6, z0], [x1, h1 - 1.6, z1], [x1, 0, z1], [x0, 0, z0], nx, 0, nz, CONC.wall, [0, h0 / 3, l / 3, h1 / 3, l / 3, 0, 0, 0]); { const bx = nx * 0.18, bz = nz * 0.18; quadX(conc, [x1 - bx, h1 - 1.6, z1 - bz], [x0 - bx, h0 - 1.6, z0 - bz], [x0 - bx, 0, z0 - bz], [x1 - bx, 0, z1 - bz], -nx, 0, -nz, CONC.wall, [l / 3, h1 / 3, 0, h0 / 3, 0, 0, l / 3, 0]); }   /* (w46: and its back: from the other carriageway one looks past the end of that one's wall at it) */ quadX(conc, [x0, 0, z0], [x1, 0, z1], [x1 - nx * 0.18, 0, z1 - nz * 0.18], [x0 - nx * 0.18, 0, z0 - nz * 0.18], 0, 1, 0, CONC.wall);
     }
     /* a crash cushion in front of a rail that begins at height facing its traffic (world.py rails_on_outer_edges, the
        nose of a gore): sand barrels about 3 ft across and as high, yellow (Caltrans A81A's plain shape, GUESSED — the

@@ -160,7 +160,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       }
       out.feel = feel; out.events = R.ctl.length + R.turns.length; out.ahead = ahead.n;
       if (G) { gar.arrives = arrives; for (let k = 0; k < 200; k++) W.step(0.05); gar.armEnd = Math.max(...G.arms()); gar.gates = st.gates; gar.yEnd = st.y; gar.head = st.heading; gar.gate = !!gate; out.gar = gar; }
-      out.tiles = W.tiles(); out.end = [st.x, st.z]; return out;
+      out.tiles = W.tiles(); out.end = [st.x, st.z]; if (!out.arrived) { const n = v => +(+v).toFixed(1), L = W.lead(), T = W.traffic(), c = L && T.cars.find(q => q.id === L.id); out.stuck = `at ${n(st.s)} m (${n(st.x)}, ${n(st.z)}), ${st.waiting || 'nothing said'}, room ${n(st.room)}; before it ${c ? `#${c.id} ${n(L.g)} m, stood ${n(c.stood)} s, ${c.why} ${c.no || ''}, head ${c.root ? `#${c.root.id} ${c.root.why} ${c.root.no || ''}` : 'itself'}` : 'nobody'}`; } return out;
     }, [r.id, FEEL.sideJerkAbove, FEEL.red.line, str.on]);
     // the same drive on an empty road (its cars taken off, and put on again after): the old sum, as it always was
     const alone = await page.evaluate(async id => {
@@ -169,7 +169,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
       for (let k = 0; k < 60000 && !out.arrived; k++) { W.step(0.05); const s = st.acc > 0.3 ? 1 : st.acc < -0.3 ? -1 : 0; if (s && s !== side) { if (side) out.pedal++; side = s; } out.jerk = Math.max(out.jerk, Math.abs(st.acc - a) / 0.05); a = st.acc; out.cars = Math.max(out.cars, T.cars.length); out.arrived = st.phase === 'arrived'; if (k % 2000 === 1999) await new Promise(f => setTimeout(f, 0)); }
       T.step = step; return out; }, r.id);
     const stops = Object.entries(run.stopsMin);
-    ok(`${r.id}: the car arrives by itself`, run.arrived, `${Math.round(run.t)} s for ${Math.round(r.length)} m, at most ${(run.top * 2.237).toFixed(0)} mph; waited at ${run.waitsRed} red light(s)`);
+    ok(`${r.id}: the car arrives by itself`, run.arrived, `${Math.round(run.t)} s for ${Math.round(r.length)} m, at most ${(run.top * 2.237).toFixed(0)} mph; waited at ${run.waitsRed} red light(s)${run.stuck ? ' — it stands ' + run.stuck : ''}`);
     ok(`${r.id}: never faster than the street allows`, run.over < FEEL.over, `over by at most ${run.over.toFixed(2)} m/s`);
     ok(`${r.id}: no leaning in the bends`, run.lean < FEEL.lean, `${run.lean.toFixed(2)} m/s² sideways at most`);
     const f = run.feel;
@@ -804,7 +804,7 @@ const footHelpers = STANDS => {
     const ROUND = {
       'tree trunk': [[4175.8, 9027, 90], [4224.3, 8924.8, 180], [4269, 9026.4, 180]], palm: [[3892.92, 8804.79, 180], [3932.52, 8804.79, 180], [4005.2, 8804.8, 180]],
       'power pole': [[4225.86, 9001.85, 254], [4212.55, 8895.8, 270], [3922.66, 9029, 90]], 'street light': [[3849.72, 8982, 90], [3827.7, 8912.7, 0], [3793.96, 8891.52, 180]],
-      'signal pole': [[3827.4, 9003.3, 90], [3794.04, 9030.38, 272], [3602.7, 9419.2, 90]], 'stop sign post': [[4226.53, 8826.56, 269], [4207.47, 8805.6, 90], [4289.18, 8806.04, 65]],
+      'signal pole': [[3827.4, 9003.3, 90], [3794.04, 9030.38, 272], [3600.7, 9420.3, 90]], 'stop sign post': [[4226.6, 9027.5, 270], [4207.47, 8805.6, 90], [4288.98, 8807.64, 65]],   // (w46: the third mast and the third post where the streets' measured kerbs put them; the first post stands by itself: the one it was has the street's name on a post of its own beside it now)
       'cabinet|pedestal': [[4212.25, 8779, 270], [4158.5, 9011.45, 0], [3850, 9009.4, 0]], hydrant: [[4212.03, 9031.7, 270], [3669.83, 9009.4, 270], [4065, 9011.4, 0]] };
     await page.evaluate(SWEEP);
     const met = await page.evaluate(async ([stand, round]) => {
@@ -1055,9 +1055,11 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   const fs = await import('fs'), dir = new URL('./world/', import.meta.url);
   const index = JSON.parse(fs.readFileSync(new URL('index.json', dir))), A = index.streets || {};
   const routes = JSON.parse(fs.readFileSync(new URL('routes.json', dir))).map(r => JSON.parse(fs.readFileSync(new URL(`routes/${r.id}.json`, dir))));
-  ok('the streets keep their own rules: no limit line inside a crosswalk, no crosswalk where nobody stops, every signal with crosswalks, STOP on the road at every stop sign, no corner that crosses itself',
-    A['limit lines inside a crosswalk'] === 0 && A['crosswalks at a crossing nobody stops at'] === 0 && A['signals without a crosswalk'] === 0 && A['STOP on the road'] >= A.stops && A.stops > 100 && A['corners whose outline crosses itself'] === 0,
-    `${A.crossings} crossings (${A.signals} with signals), ${A['crosswalks the map has']} crosswalks from the map and ${A['crosswalks by the rule']} by the rule, ${A['limit lines']} limit lines, ${A.corners} round corners, ${Math.round(A['kerb m'] / 1000)} km of kerb`);
+  // (a signal has crosswalks but where the aerial picture shows none: the rows `none` of data/cross_seen.json and cross_read.json, each with its place)
+  const noneThere = [...JSON.parse(fs.readFileSync(new URL('data/cross_seen.json', import.meta.url))).rows, ...JSON.parse(fs.readFileSync(new URL('data/cross_read.json', import.meta.url))).cross].filter(q => q.way === 'none'), bare = A['signals without a crosswalk, at'] || [];
+  ok('the streets keep their own rules: no limit line inside a crosswalk, no crosswalk where nobody stops, every signal with crosswalks but where the aerial picture shows none, STOP on the road at every stop sign, no corner that crosses itself',
+    A['limit lines inside a crosswalk'] === 0 && A['crosswalks at a crossing nobody stops at'] === 0 && bare.every(([x, z]) => noneThere.some(q => Math.hypot(q.at[0] - x, q.at[1] - z) < 30)) && bare.length === A['signals without a crosswalk'] && A['STOP on the road'] >= A.stops && A.stops > 100 && A['corners whose outline crosses itself'] === 0,
+    `${A.crossings} crossings (${A.signals} with signals), ${A['crosswalks the map has']} crosswalks from the map and ${A['crosswalks by the rule']} by the rule, ${bare.length} signals with none, as the picture shows them, ${A['limit lines']} limit lines, ${A.corners} round corners, ${Math.round(A['kerb m'] / 1000)} km of kerb`);
   // the roadway comes first (streets.py, roadway_first): nothing that is not roadway lies on a roadway of its own layer — no
   // walk, kerb, apron, median or island (what lay there was cut from it), no parked car on a crossing or on another street's
   // roadway; a crossing is paved as what is road there, never as the hull of its points
@@ -1144,10 +1146,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   // (where a walk's width is known: Continental's flag of 5 ft in his photographs of 2015, Sepulveda's 3 m and Mariposa's 6 ft in Street View, Nash's west walk under the Green Line in IMG_1787)
   const WALKS = [{ name: 'Continental', at: [331, 89], r: 40, want: 1.5 }, { name: 'Sepulveda by the shops', at: [-100, 20], r: 40, want: 3.0 }, { name: 'Mariposa by the hotel', at: [40, -79], r: 40, want: 1.8 },
     { name: "Nash's west walk under the Green Line", at: [700, 200], r: 60, want: 2.5, side: x => x < 700 }, { name: "Nash's east walk there", at: [700, 200], r: 60, want: 1.8, side: x => x > 700 }].map(q => ({ ...q, w: [] }));
-  // (round home, kerb to kerb as the satellite picture has it, 28/11/2026: data/world.py WIDTHS) — ew: the street runs east–west
+  // (round home, kerb to kerb as the satellite picture has it, 28/11/2026: data/world.py WIDTHS; Anza read again 30/12/2026 on the aerial picture straightened along it: its kerbs 11.8 m to the left of the map's line and 12.1 to the right) — ew: the street runs east–west
   const WIDE = [{ name: 'Emerald by the church\'s lawn', at: [3288, 9017], ew: true, want: 15.1 }, { name: 'Emerald from the lawn to Earl', at: [3365, 9017], ew: true, want: 16.5 },
     { name: 'Spencer by the business park at Earl', at: [3380, 8615.7], ew: true, want: 15.1 }, { name: 'Spencer by the alley', at: [3140, 8616], ew: true, want: 16.2 },
-    { name: 'Anza by number 20606', at: [3013, 8839], ew: false, want: 24.4 }].map(q => ({ ...q, k: [] }));
+    { name: 'Anza by number 20606', at: [3013, 8839], ew: false, want: 23.9 }].map(q => ({ ...q, k: [] }));
   const mulch = [], beds = [], figs = [], aslant = { n: 0, across: 0 }, decks = [], growing = [], walls = [];
   const KIT = { grass: [], walk: [], apron: [], ribbons: [], things: [], pads: [] };   // (round 9, sides)
   const SEEN4 = { p: [], pw: [], sk: [], bl: [], l: [], b: [] };                                    // (run 4, sides) what the SEEN rows stand: trees and palms (p 0 1), poles (pw), small things (sk), closings (bl)
@@ -1713,8 +1715,11 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
   // rule on (world.py flush: each end reaches 0.3 m past the joint, so the two never share a point) — an end and a start
   // within 0.8 m of each other with no third end within 1.5 m; their edges are then compared across the end's own line
   // (conductor, 10/12 06:53: on main's tiles this pairs the same 79 joints, 0 steps; a decimetre is what the tiles are written in: 3.1 − 3.0 is no step, though in binary it is a hair over 0.1)
-  { const ends = new Map(), key = (x, z) => `${Math.round(x * 10)}:${Math.round(z * 10)}`, joints = [], steps = [], all = [];
+  // (30/12: a paved shoulder that begins all at once behind a bridge's end is a step on the ground too — I-405 north past Manhattan Beach Boulevard, eight metres of it to the wall. Such a one is no fault where
+  // the aerial picture has it — a row of freeway.json `edges` that begins or ends within 8 m of the wider's corner, of that side — and a rail stands across the open part, from the one's corner to the other's)
+  { const ends = new Map(), key = (x, z) => `${Math.round(x * 10)}:${Math.round(z * 10)}`, joints = [], steps = [], all = [], seen = [], rails = [], EDGE = (JSON.parse(fs.readFileSync(new URL('data/freeway.json', import.meta.url))).edges || {}).rows || [];
     for (const f of fs.readdirSync(new URL('tiles/', dir))) { const [ti, tj] = f.replace('.json', '').split('_').map(Number), t = JSON.parse(fs.readFileSync(new URL('tiles/' + f, dir)));
+      for (const e of t.x || []) if (e[4] > 25) rails.push([[e[0] / 10 + ti * 500, e[1] / 10 + tj * 500], [e[2] / 10 + ti * 500, e[3] / 10 + tj * 500]]);
       for (const e of t.f || []) { const n = (e.length - 6) >> 2; if (n < 2) continue;
         const pt = i => ({ x: e[6 + 4 * i] / 10 + ti * 500, z: e[7 + 4 * i] / 10 + tj * 500, y: e[8 + 4 * i] / 100, l: e[2] / 10 - ((e[9 + 4 * i] >> 8) & 255) / 10, r: e[3] / 10 - ((e[9 + 4 * i] >> 16) & 255) / 10, w: e[2] + ':' + e[3] });
         for (const [i, end, j] of [[0, 'start', 1], [n - 1, 'end', n - 2]]) { const p = pt(i), q = pt(j), L = Math.hypot(p.x - q.x, p.z - q.z) || 1, s = end === 'end' ? 1 : -1, k = key(p.x, p.z);
@@ -1723,7 +1728,10 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       let d = Math.max(Math.abs(a.l - (b.l - o)), Math.abs(a.r - (b.r + o)));
       { const at = c => (c.x - b.x) * -b.uz + (c.z - b.z) * b.ux, more = all.filter(c => c !== a && c !== b && c.end === 'end' && Math.abs(c.y - b.y) < 0.15 && Math.hypot(c.x - b.x, c.z - b.z) < b.l + b.r && c.ux * b.ux + c.uz * b.uz > 0.9 && Math.abs((c.x - b.x) * b.ux + (c.z - b.z) * b.uz) < 1.5 && !all.some(q => q !== b && q.end === 'start' && Math.hypot(q.x - c.x, q.z - c.z) < 0.8));
         if (more.length) d = Math.max(Math.abs(Math.min(...[a, ...more].map(c => at(c) - c.l)) + b.l), Math.abs(Math.max(...[a, ...more].map(c => at(c) + c.r)) - b.r)); }   // (w28: where another way comes in beside it — a ramp of one lane at one of three, (2521, -1290) — the deck they run on into goes on from the outer edges of the two)
-      if (d > 0.1001) steps.push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); };
+      if (d > 0.1001) { const at = (p, w) => [p.x - p.uz * w, p.z + p.ux * w], near = (p, q, m) => Math.hypot(p[0] - q[0], p[1] - q[1]) < m;
+        const open = [['L', at(a, -a.l), at(b, -b.l), a.l > b.l], ['R', at(a, a.r), at(b, b.r), a.r > b.r]].filter(([, p, q]) => !near(p, q, 0.35));
+        const known = open.length && open.every(([side, p, q, first]) => rails.some(([u, v]) => (near(u, p, 0.7) && near(v, q, 0.7)) || (near(u, q, 0.7) && near(v, p, 0.7))) && EDGE.some(r => r.side === side && [r.line[0], r.line[r.line.length - 1]].some(c => near(c, first ? p : q, 8))));
+        (known ? seen : steps).push(`(${a.x.toFixed(0)}, ${a.z.toFixed(0)}) ${d.toFixed(2)} m`); } };
     const cell = new Map(), ck = (x, z) => `${Math.floor(x / 5)}:${Math.floor(z / 5)}`; for (const p of all) (cell.get(ck(p.x, p.z)) || cell.set(ck(p.x, p.z), []).get(ck(p.x, p.z))).push(p);
     const around = p => { const out = []; for (let gx = -1; gx <= 1; gx++) for (let gz = -1; gz <= 1; gz++) for (const q of cell.get(`${Math.floor(p.x / 5) + gx}:${Math.floor(p.z / 5) + gz}`) || []) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 1.5) out.push(q); return out; };
     for (const list of ends.values()) { if (list.length === 1) { const a = list[0]; if (a.end !== 'end') continue; const nb = around(a); if (nb.length !== 1) continue; const b = nb[0];
@@ -1731,7 +1739,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       if (list.length !== 2) continue; const a = list.find(p => p.end === 'end'), b = list.find(p => p.end === 'start');
       if (!a || !b) continue; join(a, b, 0); }
     ok('bridges: where a deck runs on into one of another width (the lanes change) its edges and parapets go on without a step: the wider is drawn in to the other\'s edges there and widens out along it', joints.length > 50 && steps.length === 0,
-      `${joints.length} such joints in the tiles (two ends at one point, or an end and a start within 0.8 m with no third end within 1.5 m)${steps.length ? '; ' + steps.length + ' with a step: ' + steps.slice(0, 6).join(' · ') : ''}; the bake narrowed ${C['bridges: decks narrowed where they run on into a narrower one'] || 0} ends`); }
+      `${joints.length} such joints in the tiles (two ends at one point, or an end and a start within 0.8 m with no third end within 1.5 m)${steps.length ? '; ' + steps.length + ' with a step: ' + steps.slice(0, 6).join(' · ') : ''}; ${seen.length} where the paving begins all at once as seen, a rail across it${seen.length ? ': ' + seen.slice(0, 4).join(' · ') : ''}; the bake narrowed ${C['bridges: decks narrowed where they run on into a narrower one'] || 0} ends`); }
   const L = index.long_spans || [], spanKey = Object.keys(C).find(k => /^piers: spans longer than/.test(k));
   ok('bridges: no pier stands on a street, a walk, an apron, where streets meet, or through a deck below it — each column with its footing on free ground', cols.length > 800 && on.length === 0,
     `${cols.length} columns of ${C.piers} piers (${C['piers: bents with their columns moved across to free ground'] || 0} bents moved across or straddling); ${ofSeen} of the light rail's as he photographed them, clear of the roadway${on.length ? '; ' + on.length + ': ' + on.slice(0, 6).join(' · ') : ''}`);
@@ -1849,7 +1857,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       const G = 4, cells = new Map(), tris = [];                                       // (the faces of the tiles round the cuts, in 4 m squares)
       for (const name of want) { if (!fs.existsSync(new URL('tiles/' + name + '.json', dir))) continue; const t = JSON.parse(fs.readFileSync(new URL('tiles/' + name + '.json', dir))), [ti, tj] = name.split('_').map(Number), out = B.build(t).tile;
         for (const e of t.f || []) { const n = (e.length - 6) >> 2; for (let i = 0; i + 1 < n; i++) { if (e[8 + 4 * i] > -5 && e[12 + 4 * i] > -5) continue; const x0 = e[6 + 4 * i] / 10 + ti * 500, z0 = e[7 + 4 * i] / 10 + tj * 500, x1 = e[10 + 4 * i] / 10 + ti * 500, z1 = e[11 + 4 * i] / 10 + tj * 500;
-          const sg = { x0, z0, x1, z1, wl: e[2] / 10 - ((e[9 + 4 * i] >> 8) & 255) / 10, wr: e[3] / 10 - ((e[9 + 4 * i] >> 16) & 255) / 10, cov: ((e[9 + 4 * i] >> 24) & 1) && ((e[13 + 4 * i] >> 24) & 1), sides: e[9 + 4 * i] & e[13 + 4 * i] & 3, slope: deckBits(e[9 + 4 * i]).slope };   // (slope: bits 48/49 — world.py slopes_in_cuts, round 7 freeway: that side a planted slope with a guardrail)
+          const wl = e[2] / 10 - ((e[9 + 4 * i] >> 8) & 255) / 10, wr = e[3] / 10 - ((e[9 + 4 * i] >> 16) & 255) / 10, wl2 = e[2] / 10 - ((e[13 + 4 * i] >> 8) & 255) / 10, wr2 = e[3] / 10 - ((e[13 + 4 * i] >> 16) & 255) / 10;   // (w46: its width at either end: where the paving opens fast the one end's alone was up to half a metre out)
+          const sg = { x0, z0, x1, z1, wl, wr, wl2, wr2, cov: ((e[9 + 4 * i] >> 24) & 1) && ((e[13 + 4 * i] >> 24) & 1), sides: e[9 + 4 * i] & e[13 + 4 * i] & 3, slope: deckBits(e[9 + 4 * i]).slope };   // (slope: bits 48/49 — world.py slopes_in_cuts, round 7 freeway: that side a planted slope with a guardrail)
           for (let gx = Math.floor(Math.min(x0, x1) / 20) - 1; gx <= Math.floor(Math.max(x0, x1) / 20) + 1; gx++) for (let gz = Math.floor(Math.min(z0, z1) / 20) - 1; gz <= Math.floor(Math.max(z0, z1) / 20) + 1; gz++) put2(gx + ':' + gz, sg); } }
         for (const k of ['plain', 'road', 'marks', 'conc', 'walls']) { const g = out[k];
           for (let v = 0; v + 2 < g.n; v += 3) { const P = [0, 1, 2].map(q => [g.pos[3 * (v + q)] + ti * 500, g.pos[3 * (v + q) + 1], g.pos[3 * (v + q) + 2] + tj * 500]);
@@ -1864,8 +1873,8 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
           for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const id of cells.get((Math.floor(x / G) + a) * 100003 + Math.floor(z / G) + b) || []) { if (seen.has(id)) continue; seen.add(id); const t = hitTri(o, d, tris[id]); if (t !== null && t <= far && (!best || t < best.t)) best = { t, T: tris[id] }; }
           if (hx < 1e-6 && s > 0) { if (s > far) break; } }
         return best; };
-      const segAt = (x, z) => { let best = null; for (const sg of segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []) { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L, along = Math.max(0, -t, t - 1) * L;   // (w28: how far past the piece's ends; it was how far from its middle line, which held on a ramp of one lane alone — in the outer lane of I-405, below the ground since its heights are measured, he was "on no deck")
-        if (o >= -sg.wl - 0.05 && o <= sg.wr + 0.05 && along < 0.5 && (!best || along < best.along - 1e-6 || along < best.along + 1e-6 && Math.abs(o) < Math.abs(best.o))) best = { ...sg, o, along, ux: dx / L, uz: dz / L }; } return best; };
+      const segAt = (x, z) => { let best = null; for (const sg of segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []) { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L, along = Math.max(0, -t, t - 1) * L, tc = Math.max(0, Math.min(1, t)), wl = sg.wl + (sg.wl2 - sg.wl) * tc, wr = sg.wr + (sg.wr2 - sg.wr) * tc;   // (w28: how far past the piece's ends; it was how far from its middle line, which held on a ramp of one lane alone — in the outer lane of I-405, below the ground since its heights are measured, he was "on no deck")
+        if (o >= -wl - 0.05 && o <= wr + 0.05 && along < 0.5 && (!best || along < best.along - 1e-6 || along < best.along + 1e-6 && Math.abs(o) < Math.abs(best.o))) best = { ...sg, wl, wr, o, along, ux: dx / L, uz: dz / L }; } return best; };
       const segsAt = (x, z, r) => (segs.get(Math.floor(x / 20) + ':' + Math.floor(z / 20)) || []).filter(sg => { const dx = sg.x1 - sg.x0, dz = sg.z1 - sg.z0, L = Math.hypot(dx, dz) || 1, t = Math.max(0, Math.min(1, ((x - sg.x0) * dx + (z - sg.z0) * dz) / (L * L))), o = ((x - sg.x0) * -dz + (z - sg.z0) * dx) / L;
         return o >= -sg.wl - r && o <= sg.wr + r && Math.hypot(sg.x0 + dx * t - x, sg.z0 + dz * t - z) < Math.max(sg.wl, sg.wr) + r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L > -r && ((x - sg.x0) * dx + (z - sg.z0) * dz) / L < L + r; });   // (every deck of a cut within r of the point: one that is over a covered stretch only where all are)
       const A = [], Bw = [], Cc = [], Dd = []; let n = 0, nCov = 0, rays = 0;
@@ -1877,7 +1886,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
         if (!sg) { A.push(`${at}: on no deck of a cut`); continue; }
         for (const [s, lim] of [[-1, sg.wl + sg.o + 1.5], [1, sg.wr - sg.o + 1.5]]) { const open = !(sg.sides & (s < 0 ? 1 : 2)), h = cast([x, y + Math.min(1.0, -y / 2), z], /* (half way up the wall where the cut is shallower than 2 m) */ [-uz * s, 0, ux * s], open ? 40 : lim + 0.5 + ((sg.slope & (s < 0 ? 1 : 2)) ? 2.0 * Math.min(1.0, -y / 2) + 0.5 : 0));
           const bank = !open && (sg.slope & (s < 0 ? 1 : 2)), lim2 = bank ? lim + 2.0 * Math.min(1.0, -y / 2) + 0.5 : lim;   // (a side that is a planted slope with its guardrail closes the cut as a wall does: the ray meets the guardrail or the slope within its run)
-          if (!h || !(h.T.wall || ((bank || open) && h.T.bank)) || (!open && h.t > lim2)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall || h.T.bank ? `a ${h.T.wall ? 'wall' : 'slope'} ${h.t.toFixed(1)} m off (most ${lim2.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
+          if (!h || !(h.T.wall || ((bank || open) && h.T.bank) || (open && h.T.deck && h.T.n[0] * -uz * s + h.T.n[2] * ux * s <= 0)) /* (w46: where the side is open to another deck that lies a little higher — a fork's beginning — the ray meets that one's own paving, from its front) */ || (!open && h.t > lim2)) Bw.push(`${at}: ${s < 0 ? 'left' : 'right'} ${h ? (h.T.wall || h.T.bank ? `a ${h.T.wall ? 'wall' : 'slope'} ${h.t.toFixed(1)} m off (most ${lim2.toFixed(1)})` : 'not a wall') : 'no wall'}${open ? ' (side open to another deck)' : ''}`); }
         { const h = cast([x, y + 0.1, z], [0, 1, 0], 120);
           if (sg.cov ? !(h && h.T.dark && h.T.n[1] < -0.9 && h.t + 0.1 >= 4.5 && h.t + 0.1 <= 7.5) : h) Cc.push(`${at}: ${sg.cov ? 'covered' : 'open'}, over the car ${h ? `${(h.t + 0.1).toFixed(2)} m up (${h.T.dark ? 'ceiling' : 'another face'})` : 'nothing'}`); }
         for (let hd = 0; hd < 360; hd += 15) for (const el of [0, 20, 45, 80]) { if (el === 0 && y + 1.2 > -0.15) continue; /* (w28: an eye over the ground, on a road a metre under it, looks along the streets as from any street; the surface itself is drawn between -0.14 and 0) */ rays++; const a = hd * Math.PI / 180, e = el * Math.PI / 180, d = [Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)], o = [x, y + 1.2, z]; let h = cast(o, d, 300), gone = 0;

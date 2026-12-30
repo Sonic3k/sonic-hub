@@ -12,7 +12,7 @@ import { signalState, untilRed } from './signals.js';   // (not tiles.js: that b
 
 const WHEELBASE = 2.775, RATIO = 14.6;            // a 2014 Camry: metres between the axles; turns of the wheel per turn of the road wheels
 const AXLE = WHEELBASE / 2;                       // the car's middle is this far ahead of the axle the path belongs to
-const A_GO = 1.45, A_EASE = 1.7, A_HARD = 3.6, A_SIDE = 1.9;   // m/s²: pulling away, braking gently, braking hard, sideways in a bend
+const A_GO = 1.45, A_EASE = 1.7, A_HARD = 3.6, A_SIDE = 1.9, A_RISE = 1.4;   // m/s²: pulling away, braking gently, braking hard, sideways in a bend, up or down where the slope changes (the mouth of a tunnel, a crest)
 const A_YELLOW = 3.0;                             // m/s²: the ordinary braking a yellow is timed for — 10 ft/s², ITE's rate behind Table 4D-102(CA)'s minimum yellows (from memory, not read); a 3.5 s yellow is over the line at this rate's go-on distance up to 21 m/s
 const J_BRAKE = 3.4, J_GO = 1.6;                  // m/s³: how fast the foot's push grows, on the brake and on the throttle
 const NOSE = 0.6;                                 // m: the nose is this far ahead of the line's point when the car stands at it — past it by more, it is over the line (the checks' measure, tools/route-feel.json red.line)
@@ -52,13 +52,17 @@ export function readRoute(r) {
   const hd = new Float64Array(n), k = new Float64Array(n);
   for (let i = 0; i < n; i++) { hd[i] = r.hd[i] / 1e5; k[i] = r.k[i] / 1e6; }        // the heading (it runs on past ±180°); + bends to the right
   const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-  // the most each metre allows: the street's own limit, and what the bend takes without leaning
+  // how high the path is, where it climbs (the floors of a parking structure), and how steeply: metres up for a metre on
+  const y = new Float32Array(n), grade = new Float32Array(n);
+  if (r.y) { for (let i = 0; i < n; i++) y[i] = r.y[i] / 1000; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 3), b = Math.min(n - 1, i + 3); grade[i] = (y[b] - y[a]) / Math.max(1e-6, s[b] - s[a]); } }
+  const turnUp = i => (i < 4 || i > n - 5 ? 0 : Math.abs(Math.atan(grade[i + 1]) - Math.atan(grade[i - 1])) / Math.max(1e-6, s[i + 1] - s[i - 1]));   // (how fast the slope changes there, a metre; not at the ends, whose slope is read from one side only)
+  // the most each metre allows: the street's own limit, what the bend takes without leaning, and what a change of slope takes without lifting him
   const cap = new Float32Array(n); let li = 0, bi = 0;
   const lo = new Float32Array(n), hi = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     while (li + 1 < r.lim.length && r.lim[li + 1][0] <= s[i]) li++;
     while (bi + 1 < r.band.length && r.band[bi + 1][0] <= s[i]) bi++;
-    cap[i] = Math.min(r.lim[li][1], Math.sqrt(A_SIDE / Math.max(1e-4, Math.abs(k[i])))); lo[i] = r.band[bi][1]; hi[i] = r.band[bi][2];
+    cap[i] = Math.min(r.lim[li][1], Math.sqrt(A_SIDE / Math.max(1e-4, Math.abs(k[i]))), Math.sqrt(A_RISE / Math.max(1e-4, turnUp(i)))); lo[i] = r.band[bi][1]; hi[i] = r.band[bi][2];
   }
   for (let i = n - 2; i >= 0; i--) cap[i] = Math.min(cap[i], Math.sqrt(cap[i + 1] * cap[i + 1] + 2 * A_EASE * (s[i + 1] - s[i])));   // slow in good time for what comes
   // … and no rise in it narrower than 120 m, in the speed the foot can reach (A_GO): between two bends close together a
@@ -78,9 +82,6 @@ export function readRoute(r) {
     const opened = run(run(reach, -1), 1); for (let i = 0; i < n; i++) cap[i] = Math.min(cap[i], opened[i]); }
   // (that opening is worked out from the route's start, the car at the profile's speed; where the car is let go below it —
   // after a stop, or held down by a light — the same rule is applied again from where it is: setupDrive's holdFrom)
-  // how high the path is, where it climbs (the floors of a parking structure), and how steeply: metres up for a metre on
-  const y = new Float32Array(n), grade = new Float32Array(n);
-  if (r.y) { for (let i = 0; i < n; i++) y[i] = r.y[i] / 1000; for (let i = 0; i < n; i++) { const a = Math.max(0, i - 3), b = Math.min(n - 1, i + 3); grade[i] = (y[b] - y[a]) / Math.max(1e-6, s[b] - s[a]); } }
   return { id: r.id, name: r.name, from: r.frm, to: r.to, home: r.home, park: r.park, by: r.by, note: r.note, open: r.edge === 'out', rolling: r.edge === 'in', n, x, z, s, hd, k, cap, lo, hi, y, grade, length: s[n - 1], ctl: r.ctl.map(([at, kind, junction, group]) => ({ at, kind, junction, group })), turns: r.turns, names: r.names, straight: r.straight || [], wrap };
 }
 

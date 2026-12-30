@@ -3,7 +3,7 @@
 // page: that they are drawn, under the ceiling, day and night, in both looks, that one stops for him and he cannot walk into one, and that
 // the page fetches nothing it did not fetch before.
 //   node places/south-bay/traffic-checks.mjs [off|page]        by itself; checks.mjs runs it whole
-import { world, run, lines, against } from '../../tools/traffic-bench.mjs';
+import { world, run, knot, lines, against } from '../../tools/traffic-bench.mjs';
 import { measure } from '../../tools/traffic-measure.mjs';
 import { signalState } from '../../engine/world/signals.js';
 
@@ -42,6 +42,8 @@ export function offPage(ok) {
   { const spots = new Map(), late = [], BESIDE = 200; let far = 0; for (const r of W.routes) if (r.park && r.toPlace) spots.set(r.park.x + ',' + r.park.z, [r.toPlace, r.park]); let n = 0;
     for (const [place, p] of spots.values()) { let worst = 0, at = null; const r = run(W, { at: p.eye, car: p, minutes: 3, seed: SEED, each(T) { for (const c of T.cars) if (c.why === 'he' && c.stood > worst && Math.hypot(c.x - p.x, c.z - p.z) < 60) { worst = c.stood; at = [Math.round(c.x), Math.round(c.z)]; } } }); n++; const by = r.starvedAll.filter(q => Math.hypot(q[1] - p.x, q[2] - p.z) < BESIDE).length; far += r.starved - by; if (worst > 20 || r.him || r.pairs || by) late.push([place, Math.round(worst), at, r.him, r.pairs, by]); }
     ok('other cars · his car at the kerb of each place he drives to, three minutes: none stands behind it, none touches it, and the crossing beside it is not stopped', n > 20 && late.length === 0, (late.length ? JSON.stringify(late.slice(0, 5)) : `${n} places`) + (far ? `; further off than ${BESIDE} m ${far} waited longer at a line than the drives above allow` : '')); }
+  /* (w46) two that hold one another for good in his way, both in his sight: out of it they are taken away, in it nobody was, and one of some fifty drives stood to its end */
+  { const K = [['gardena-2112-emerald-park', 300], ['att-anza-1a', 9000], ['anza-att-hawthorne', 1500]].map(([id, from]) => [id, knot(W, id, { seed: SEED, from })]); ok('other cars · two of them stuck across one another in his way: he gets by within two and a half minutes (a red light may be among them)', K.every(([, k]) => k.by !== null && k.by < 150), K.map(([id, k]) => `${id} at ${k.at} m: stood ${k.longest} s, past it after ${k.by} s`).join(' · ')); }
   ok('other cars · a step of them costs little', all.every(r => r.stepMs < 8), all.map(r => r.stepMs + ' ms').join(', ') + ' on average here');
 }
 

@@ -77,7 +77,7 @@ async function buildPlace(id, tpls) {
     years: meta.phases ? phasesSlip(meta.phases) : yearsSlip(Y),
     // (a seat, `still`: nothing is said of walking, and the button that closes the slip says that it closes it)
     keys: meta.still ? 'Kéo để nhìn quanh, hoặc dùng phím mũi tên.' : 'Kéo để nhìn quanh, chạm sàn để đi tới, hoặc dùng phím mũi tên.',
-    hint: meta.still ? 'Kéo để nhìn quanh · chạm chấm sáng để xem' : 'Kéo để nhìn quanh · chạm sàn để đi tới · ngón trái đẩy để đi · chạm chấm sáng để xem',
+    hint: meta.still && meta.dots === false ? 'Kéo để nhìn quanh' : meta.still ? 'Kéo để nhìn quanh · chạm chấm sáng để xem' : 'Kéo để nhìn quanh · chạm sàn để đi tới · ngón trái đẩy để đi · chạm chấm sáng để xem',
     walk: meta.still ? 'Đóng' : 'Tự đi',
     // (a world with no route is walked only: how one walks is said there, not how a phone is held at the wheel)
     how_on: onFoot ? ' class="on"' : '', how: onFoot ? 'Kéo để nhìn quanh · chạm chỗ muốn tới để đi · ngón trái đẩy để đi · chạm chấm sáng để xem' : 'Xoay ngang điện thoại thì nhìn đường rộng hơn; để dọc thì thấy cả vô-lăng lẫn màn hình.',
