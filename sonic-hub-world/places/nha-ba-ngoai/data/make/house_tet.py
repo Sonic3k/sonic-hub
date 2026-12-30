@@ -15,7 +15,7 @@ LIMBS = dict(                                                                   
 TIN = ('6aa0e4', '8a5ad0', 'dfe4ee', 'e2b43c', '3aa2c4', 'd8506a', '4aa864', 'b8c4e4')
 def twig(k, p, d, L, w, n, g, out, mat):
     """as house_things.grown, but three-sided: there are more than a thousand of them"""
-    p, d = np.asarray(p, float), nrm(np.asarray(d, float)); m = p + d * L * .5 + g.normal(0, L * .05, 3); e = p + d * L + [0, L * .05, 0]; k.tube([tuple(p), tuple(m), tuple(e)], [w, w * .8, w * .55], mat, n=3, caps=False); out += [(m, d, w), (e, d, w)]
+    p, d = np.asarray(p, float), nrm(np.asarray(d, float)); m = p + d * L * .5 + g.normal(0, L * .05, 3); e = p + d * L + [0, L * .05, 0]; k.tube([tuple(p), tuple(m), tuple(e)] if n else [tuple(p), tuple(e)], [w, w * .8, w * .55] if n else [w, w * .55], mat, n=3, caps=False); out += [(m, d, w), (e, d, w)]
     if n: [twig(k, p + (e - p) * g.uniform(.45, 1.), d + g.normal(0, .6, 3) + [0, .22, 0], L * g.uniform(.52, .80), w * .58, n - 1, g, out, mat) for _ in range(2 + (g.random() < .55))]
 def wildpeach(k):
     """a great wild peach, grey with lichen and still bare but for a few buds, tinsel wound on it, bows, a tag, small lanterns; its bowl of blue and white under a red cloth, on a stool under golden satin"""

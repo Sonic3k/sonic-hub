@@ -1,6 +1,6 @@
 """What stands in the long room, phase by phase, where the photographs have it. For every place a camera was found first (its lens, where it stood, which way it looked: from the walls, the doors, the joints of the floor), then the things were read off through it;
 a thing's place is good to about 10 cm, its size to 2 or 3. The frame is that of house_make.py. What no photograph shows is left out or said to be a guess."""
-from house_nineties import *; from house_flowers import *; from house_tables import *; from house_tet import wildpeach; from house_dining import plasticbag; import house_gran18 as E18
+from house_nineties import *; from house_flowers import *; from house_tables import *; from house_tet import wildpeach; import house_gran18 as E18
 M.update(crochet=dict(map='crochet', color='#ffffff', tile=[.14, .14], rough=.95), giltlit=dict(color='#e6b830', rough=.20, metal=.25)); M.update({n: pic(n, .30) for n in ('tall14_0', 'tall14_1', 'board14')}); M.update(tvshow=dict(map='tvshow', color='#000000', emap='tvshow', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.12), matred=pic('matred', .97), matgreen=pic('matgreen', .97), damask=pic('damask', .8), cranes=pic('cranes', .3), stains=dict(map='stains', color='#ffffff', tile=[1, 1], clamp=True, rough=.95, alpha='blend'))
 def furnish(k, p, L, H, BE):
     at = k.at
@@ -96,7 +96,7 @@ def f2008(k, L):
     with at(.75, 0, 2.50): pouffe(k, .42, .40)
     with at(1.18, 0, .84, ry=-70): bistro(k)
     with at(-1.26, 0, .17): bambooshelf(k)
-    with south(k, .466, L - .004, 1.42): hungsheet(k, .36, .50, 'bankcal', .16)
+    with south(k, .466, L - .004, 1.42): hungsheet(k, .345, .50, 'bankcal08', .16)
     with at(1.10, 0, 5.98, ry=-90): motorbike(k, '#1c5c8c', 'wave')
     with at(-1.38, 2.78, 3.98): balloons(k, [(-.02, 0, 0, 'c4202a'), (.14, .05, .06, 'e88ab0'), (.05, -.16, .08, 'd9621c')])
     with east(k, XE - .02, 3.86, .0): broom(k)
@@ -121,8 +121,14 @@ def f2010(k, L):
     with at(-1.26, 0, .17): bambooshelf(k)
     with at(-1.02, 0, 1.92, ry=90): motorbike(k, '#c9ccc6', 'wave')
     with at(1.14, 0, .78, ry=-60): bistro(k)
-    plasticbag(k, 1.28, .26, .21, .52, 'c9ccc6', 'bag')
+    clearbag(k, 1.24, .27)
     with west(k, XW, L - .17, 1.62): tealbox(k)
+def clearbag(k, x, z):
+    """in the corner by the doors on 11/4/2010: a great bag of clear plastic stuffed with other bags, a yellow one among them, glinting in its folds"""
+    E18.puffed(k, (x - .02, .10, z + .02), (.16, .23, .15), 'cl#565c58', 51); E18.puffed(k, (x - .07, .10, z + .085), (.12, .10, .08), 'thickbag#c2b545', 52); E18.puffed(k, (x + .02, .24, z + .05), (.13, .13, .12), 'thickbag#8f9692', 53); E18.puffed(k, (x, .135, z), (.225, .300, .205), 'clearbag', 54); g = rng(55)
+    for i in range(46):                                                                        # where a fold catches the light
+        a, b = g.uniform(1.6, 5.6), g.uniform(.05, 1.25); n = np.array([math.cos(b) * math.sin(a), math.sin(b), -math.cos(b) * math.cos(a)]); p = np.array([x, .135, z]) + n * [.226, .298, .206] * g.uniform(.95, 1.01); t = nrm(np.cross(n, g.normal(0, 1, 3))); s = np.cross(n, t); L, w = g.uniform(.008, .024), g.uniform(.0012, .0030)
+        k.add([p - t * L, p + s * w, p + t * L, p - s * w], [n] * 4, np.zeros((4, 2)), [[0, 3, 2], [0, 2, 1]], 'gl#f2f6f4', lm=0)
 def yellowspray(k):
     g = rng(77); out = []; grown(k, (0, .27, 0), (.02, 1, .02), .20, .008, 3, g, out, 'mt#7a8a3a', .7, .1); P = [q for q in out if q[2] < .006]
     for i in range(170): p, d, _ = P[int(g.integers(len(P)))]; k.ball(*(p - d * g.uniform(0, .07) + g.normal(0, .010, 3)), .0085, 'leafy#' + ('d9c83a', 'c9b82e', 'e6d85a')[i % 3], 5, 4)
@@ -166,7 +172,7 @@ def f2018(k, L):
     with at(1.28, 0, 7.66): tallstand(k)
     with at(-.62, 0, 3.38, ry=4): pouffe(k, .42, .40)
     for x, z, a in ((1.02, 1.21, 12), (.86, 1.73, -20), (-.48, 2.42, 28)):
-        with at(x, 0, z, ry=a): plasticstool(k, '2f62c4', top='e4e0d0')
+        with at(x, 0, z, ry=a): plasticstool(k, '3a6ed0', top='e4e0d0')
     with at(1.17, 0, 3.17, ry=3): panelstool(k)
     with at(1.17, .44, 3.17): kumquat14(k)
     for i, z in enumerate((.545, 1.005)):

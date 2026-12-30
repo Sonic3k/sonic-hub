@@ -2,6 +2,7 @@
    the family's photographs (data/make: house_make.py has the shapes, bake_house.py the light at each hour) and are read by
    engine/rooms.js; here is what is the place's own: where one stands, the tour, the dots, what turns. EVIDENCE.md says what rests on what. */
 import { rooms, daylight } from '../../engine/rooms.js';
+import { lookingGlass } from '../../engine/lookingglass.js';
 import { SKY, SUN_AT } from '../ha-noi/sky.js';
 import meta from './meta.js';
 import { SOLIDS } from './solids.js';
@@ -35,10 +36,10 @@ let now = meta.start;                                                           
 
 const R = rooms({
   id: meta.id, first: meta.start, room, between, solids: SOLIDS, dots: ph => DOTS[ph], parts: part, seen, sight, whole: 9000,
-  more({ set, phase }) {
-    now = phase;
+  more({ renderer, scene, set, phase }) {
+    now = phase; const glass = set.glass = lookingGlass({ renderer, scene, set, zone: 'truoc' });                    // the great mirror by the doors
     const TURNS = { quat1: 3.4, quat2: 2.6 };                                         // the ceiling fans, turns a second
-    return { tick(dt) { for (const n of set.nodes) if (n.userData.node.kind === 'spin') n.rotation.y -= dt * (TURNS[n.userData.node.name] || 3) * Math.PI * 2; } };
+    return { glass, tick(dt, clock, cam) { for (const n of set.nodes) if (n.userData.node.kind === 'spin') n.rotation.y -= dt * (TURNS[n.userData.node.name] || 3) * Math.PI * 2; glass.tick(cam); }, dispose() { glass.dispose(); } };
   },
 });
 

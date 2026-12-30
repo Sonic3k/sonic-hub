@@ -36,11 +36,11 @@ wood = lambda m, c, r=.24: dict(map=m, color=c, tile=[1.2, .6], rough=r)
 M.update(plants.MATS)
 M.update({'pt': dict(color='#ffffff', nmap='paint_n', tile=[.6, .6], rough=.84, nk=.35), 'lime': dict(map='limewash', nmap='paint_n', color='#ffffff', tile=[2.6, 2.6], rough=.9, nk=.3), 'cast': dict(map='roughcast', nmap='roughcast_n', color='#ffffff', tile=[1.7, 1.7], rough=.95, nk=1.), 'stonefl': dict(map='stonefloor', color='#ffffff', tile=[1.2, 1.2], rough=.30), 'cream40': dict(map='creamtile40', color='#ffffff', tile=[1.2, 1.2], rough=.15),
  'figg': dict(map='fig_green', color='#ffffff', tile=[.4, .4], rough=.30), 'figb': dict(map='fig_brown', color='#ffffff', tile=[.4, .4], rough=.30), 'garden': pic('garden', .34), 'mould': pic('mould', .95), 'lace': pic('lace', .7), 'laceplain': pic('laceplain', .7), 'doily': cut('doily', r=.9), 'bedcloth': dict(map='bedcloth', color='#ffffff', tile=[1.3, 1.3], rough=.95), 'greenfl': dict(M['greenfl'], tile=[.9, .9]) if 'greenfl' in M else dict(color='#8fa08a', rough=.95), 'pearl': dict(map='pearl', color='#ffffff', tile=[.50, .50], rough=.07),
- 'doorscroll': cut('doorscroll'), 'transom': cut('transom'), 'baluster_a': cut('baluster_a'), 'baluster_b': cut('baluster_b'), 'grille': cut('grille'), 'grilledark': cut('grille', '#2f2a28'), 'ventiron': cut('ventiron', '#4a4440'), 'fret': cut('fret', '#6a4a42', .3), 'altarfret': cut('altarfret', '#4a322e', .26), 'keyfrieze': cut('keyfrieze', '#4a322e', .26), 'bracket': cut('bracket', '#4a322e', .26), 'flaking': dict(cut('flaking', r=.95), two=False), 'collage': pic('collage', .2), 'pairframe': pic('pairframe', .2), 'rockart': pic('rockart', .3), 'sketch': pic('sketch', .3), 'yardcement': dict(map='yardcement', color='#ffffff', nmap='concrete_n', tile=[2., 2.], rough=.88, nk=.4), 'yardtile': dict(map='yardtile', color='#ffffff', tile=[1., 1.], rough=.42), 
- **{n: pic(n, .4) for n in ('lotus', 'bonsai', 'bankcal', 'officecal', 'tetcard')}, **{f'stitch_{i}': pic(f'stitch_{i}', .35) for i in range(4)},
+ 'doorscroll': cut('doorscroll'), 'transom': cut('transom'), 'baluster_a': cut('baluster_a'), 'baluster_b': cut('baluster_b'), 'grille': cut('grille'), 'grilledark': cut('grille', '#2f2a28'), 'ventiron': cut('ventiron', '#4a4440'), 'fret': cut('fret', '#6a4a42', .3), 'altarfret': cut('altarfret', '#4a322e', .26), 'keyfrieze': cut('keyfrieze', '#4a322e', .26), 'bracket': cut('bracket', '#4a322e', .26), 'flaking': dict(cut('flaking', r=.95), two=False), 'flaked13': dict(cut('flaked13', r=.95), two=False), 'collage': pic('collage', .2), 'pairframe': pic('pairframe', .2), 'rockart': pic('rockart', .3), 'sketch': pic('sketch', .3), 'yardcement': dict(map='yardcement', color='#ffffff', nmap='concrete_n', tile=[2., 2.], rough=.88, nk=.4), 'yardtile': dict(map='yardtile', color='#ffffff', tile=[1., 1.], rough=.42), 
+ **{n: pic(n, .4) for n in ('lotus', 'bonsai', 'bankcal', 'bankcal08', 'officecal', 'tetcard')}, 'stoolweave': dict(map='stoolweave', color='#ffffff', tile=[1, 1], clamp=True, rough=.42), 'vinylred': dict(map='vinylred', color='#ffffff', tile=[.11, .11], rough=.30), 'oldchrome': dict(color='#8f8468', rough=.30, metal=.75), **{f'stitch_{i}': pic(f'stitch_{i}', .35) for i in range(4)},
  'win98': dict(map='win98', color='#000000', emap='win98', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.15), 'dvd': dict(map='dvd', color='#000000', emap='dvd', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.12),
  'doorw': wood('redwood', '#719ec8', .30), 'sofaw': wood('sofa', '#66a0ff', .22), 'blackw': wood('sofa', '#4f93f4', .20), 'darkw': wood('sofa', '#507cd2', .28), 'brownw': wood('mahogany', '#ffffff', .30), 'redbox': wood('redwood', '#d8b0a0', .28), 'pinew': wood('pine', '#ffc886', .34), 
- 'navy': dict(map='sofacloth', color='#ffffff', nmap='weave_n', tile=[.6, .6], rough=.95, nk=.5), 'sofaback': dict(map='sofaback', color='#ffffff', nmap='weave_n', tile=[1, 1], clamp=True, rough=.95), 'terry': dict(map='terry', color='#ffffff', tile=[.12, .12], rough=1.), 'silk': dict(color='#ffffff', rough=.42, two=True), 'tinsel': dict(color='#ffffff', rough=.16, metal=.8, two=True), 'foil': dict(color='#ffffff', rough=.20, metal=.30, two=True), 'cello': dict(color='#f2f4f6', rough=.06, opacity=.16, two=True, gflag=2, shine=1), 'cellolit': dict(color='#f8fafc', rough=.10, opacity=.55, two=True, shade=True, thin=.5), 'bag': dict(color='#e6e9ea', rough=.35, opacity=.62, two=True, shade=True, thin=.6),
+ 'navy': dict(map='sofacloth', color='#ffffff', nmap='weave_n', tile=[.6, .6], rough=.95, nk=.5), 'sofaback': dict(map='sofaback', color='#ffffff', nmap='weave_n', tile=[1, 1], clamp=True, rough=.95), 'terry': dict(map='terry', color='#ffffff', tile=[.12, .12], rough=1.), 'silk': dict(color='#ffffff', rough=.42, two=True), 'tinsel': dict(color='#ffffff', rough=.16, metal=.8, two=True), 'foil': dict(color='#ffffff', rough=.20, metal=.30, two=True), 'cello': dict(color='#f2f4f6', rough=.06, opacity=.16, two=True, gflag=2, shine=1), 'cellolit': dict(color='#f8fafc', rough=.10, opacity=.55, two=True, shade=True, thin=.5), 'bag': dict(color='#e6e9ea', rough=.35, opacity=.62, two=True, shade=True, thin=.6), 'clearbag': dict(color='#cfd8d4', rough=.14, opacity=.34, two=True, shade=True, thin=.8, shine=1),
  'lichen': dict(map='lichen', color='#ffffff', tile=[.24, .24], rough=.95), 'crackle': dict(map='crackle', color='#ffffff', tile=[.46, .23], rough=.18), 'bluewhite': dict(map='bluewhite', color='#ffffff', tile=[.62, .31], rough=.12), 'speckled': dict(map='speckled', color='#ffffff', tile=[.5, .5], rough=.16), 'pumice': dict(map='pumice', color='#ffffff', tile=[.30, .30], rough=.98), 'pond': dict(color='#20281f', rough=.05),
  'frost': dict(color='#dfe8e6', rough=.35, opacity=.72, two=True, shade=True, thin=.62), 'dull': dict(map='concrete', nmap='concrete_n', color='#c9c4ba', tile=[1.6, 1.6], rough=.95, nk=.7), 'weave': dict(map='cloth', color='#ffffff', tile=[.12, .12], rough=.95), 'glassjar': dict(color='#dfe8ea', rough=.05, opacity=.22, two=True, gflag=2, shine=1)})
 ROOFLIGHT = (.20, 8.62, 1.30, 9.58)                                                          # the light over the stair
@@ -65,8 +65,7 @@ def the_shell(k, p):
         for q in ((-W, 0, DR[0] - .04, .010), (DR[1] + .04, 0, W, .010)): k.box(q[0], 0, q[1], q[2], h, q[3], g, skip='yz', lm=30)
         for s in (-1, 1): x = s * W; [k.box(x, 0, a, x - s * .010, h, b, g, skip='y', lm=30) for a, b in ((0, z0), (z1, L))]; k.box(x - s * d, 0, z0 - .010, x - s * (d + .010), h, z1 + .010, g, skip='y', lm=30); k.box(x, 0, z0 - .010, x - s * d, h, z0, g, skip='y', lm=0); k.box(x, 0, z1, x - s * d, h, z1 + .010, g, skip='y', lm=0)
         k.box(-.47, 0, L - .010, W, h, L, g, skip='y', lm=30)
-        k.quad((W - .004, .115, 1.95), (W - .004, .115, 3.35), (W - .004, .72, 3.35), (W - .004, .72, 1.95), 'flaking', [[0, .06], [.62, .06], [.62, .85], [0, .85]], 30)      # where the damp lifted the paint again, under the mirror
-        k.quad((DR[1] + .04, .115, .004), (W, .115, .004), (W, .62, .004), (DR[1] + .04, .62, .004), 'flaking', [[.2, .06], [.32, .06], [.32, .9], [.2, .9]], 30)
+        x = W - .0010; k.quad((x, .12, .25), (x, .12, 2.85), (x, .72, 2.85), (x, .72, .25), 'flaked13', [[0, 0], [1, 0], [1, 1], [0, 1]], 30)      # where the damp lifted the paint again, under the mirror and beside it (28/9/2013)
     if 'b' <= p < 'e':                                                                    # the garden, from the pilaster to the corner, until the works of 2009
         a, b, y0, y1 = GARDEN; x = W - .012; k.quad((x, y0, a), (x, y0, b), (x, y1, b), (x, y1, a), 'garden', [[0, 0], [1, 0], [1, 1], [0, 1]], 40); fr = 'mt#6a6458' if gone else 'mt#7f8588'
         for q in ((y0 - .016, y0 + .002, a - .012, b + .012), (y1 - .002, y1 + .016, a - .012, b + .012), (y0, y1, a - .014, a + .002), (y0, y1, b - .002, b + .014)): k.box(W - .020, q[0], q[2], W, q[1], q[3], fr, lm=0)
@@ -105,6 +104,7 @@ def the_stairs(k, p):
     iron vent behind them too; that the steps wind at the turn follows from the head of the stair, where a wardrobe stood beside the way from door to door (2003); what lies behind the vent is guessed: a washing room"""
     wall = PAINT[p] if stair(p) else 'pt#d9d6c6'; above = 'pt#ede6d2'; x0, z0, x1, z1 = HALL; fl = 'cream40' if new(p) else 'figb'; m = 'speckled#ece6d8'; under = 'pt#dfe0d6' if not new(p) else 'pt#e9ebe6'; bx, bz = BATH[:2]; cl = UP - .13
     floor(k, (x0, L, x1, bz), fl); floor(k, (x0, bz, bx, z1), fl); dz = KD; vt = VENT2
+    k.quad((-1.7, -.012, 17.1), (2.2, -.012, 17.1), (2.2, -.012, .02), (-1.7, -.012, .02), 'mt#86837a', None, 0)                    # (under all the floors: what shows in the hair's breadth between a floor and the foot of a wall)
     face(k, 'E', x0, L, z1, wall, y0=0, y1=UP); face(k, 'E', x0, z0, z1, above, y0=UP, y1=TH); face(k, 'W', x1, L, bz, wall, y0=0, y1=UP); face(k, 'W', x1, z0, bz, above, y0=UP, y1=TH)
     face(k, 'N', bz, bx, x1, wall, [vt] if stair(p) else [], y0=0, y1=UP); face(k, 'N', bz, UPX, x1, above, y0=UP, y1=TH); face(k, 'W', bx, bz, z1, wall, [(10.42, 11.12, 0, 1.98)], y0=0, y1=UP); face(k, 'W', UPX, bz, z1, above, y0=UP, y1=TH)
     floor(k, (dz[0], z1, dz[1], GRAN[1]), 'cream40' if new(p) else 'figb', .001, lm=40); k.box(x0 - .1, -.06, z1 - .02, x1, -.01, GRAN[1] + .02, 'dull', lm=0)
@@ -124,7 +124,7 @@ def the_stairs(k, p):
         for i in range(n): P += [(xa + d * i * RUN, ya + (i + 1) * r), (xa + d * (i + 1) * RUN, ya + (i + 1) * r)]
         P += [(xa + d * n * RUN, ya + n * r - .20)] + ([(xa + d * RUN * .9, 0)] if ya == 0 else [(xa, ya - .20)])
         with k.at(0, 0, z1_, rx=-90): k.extrude(P, 0, z1_ - z0_, under, lm=30, bottom=True)
-        for i in range(n): x_ = xa + d * i * RUN; k.box(x_ - d * .022, ya + (i + 1) * r - .032, z0_ - .001, x_ + d * RUN, ya + (i + 1) * r + .002, z1_ + .012, m, r=.010, lm=30); k.box(min(x_, x_ + d * .004), ya + i * r + .002, z0_, max(x_, x_ + d * .004), ya + (i + 1) * r - .032, z1_, 'speckled#d8d0be', skip='yYzZ', lm=30)
+        for i in range(n): x_ = xa + d * i * RUN; k.box(x_ - d * .022, ya + (i + 1) * r - .032, z0_ - .001, x_ + d * RUN, ya + (i + 1) * r + .002, z1_ + .012, m, r=.010, lm=30); k.box(min(x_, x_ - d * .004), ya + i * r + .002, z0_, max(x_, x_ - d * .004), ya + (i + 1) * r - .032, z1_, 'speckled#d8d0be', skip='yYzZ', lm=30)
     def winding(ya, r):
         """four steps round the post, from the one flight into the other"""
         w = x1 - LX; Q_ = [[(LX, ZM), (LX, zf0), (x1, zf0), (x1, ZM - w)], [(LX, ZM), (x1, ZM - w), (x1, ZM)], [(LX, ZM), (x1, ZM), (x1, ZM + w)], [(LX, ZM), (x1, ZM + w), (x1, zb1), (LX, zb1)]]
@@ -298,8 +298,20 @@ for _n in ('tubeu', 'tubev'): M[_n] = dict(color='#ffffff', rough=.5, emi=(1, 1,
 M['daylight'] = dict(color='#ffffff', rough=1., emi=(1., .97, .9), lamp='day'); M['portrait'] = pic('portrait', .3)
 def furnish(k, p): the_furniture(k, p, L, H, BE)
 class Once(Kit):
-    """small things of a stuff that is drawn from both sides (leaves, ribbons, foil) need no second copy, back to back with the first"""
-    def net(k, P, mat, lm=None, two=False, uv=None, thick=0): super().net(P, mat, lm, two and not (not lm and M.get(mat.split('#')[0], {}).get('two')), uv, thick)
+    """what lets light through (leaves, petals, thin plastic) and is drawn from both sides needs no second copy, back to back with the first; cloth does, for its two sides are lit each by its own; where a net is drawn together to a point the light falls as on the ring next to it (its own
+    slope there is nothing, and it would be black); triangles that have shrunk to a line are left out"""
+    def add(k, P, N, U, T, mat, *a, **o):
+        P, T = np.asarray(P, float).reshape(-1, 3), np.asarray(T, int).reshape(-1, 3); q = P[T]; T = T[np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) > 1e-11]; return super().add(P, N, U, T, mat, *a, **o) if len(T) else None
+    def net(k, P, mat, lm=None, two=False, uv=None, thick=0):
+        P = np.asarray(P, float); shut = lambda q: np.ptp(q, axis=0).max() < 1e-9; ends = [e for e in (0, -1) if shut(P[e])], [e for e in (0, -1) if shut(P[:, e])]; d = M.get(mat.split('#')[0], {}); two = two and not (not lm and d.get('two') and (d.get('thin') or mat[:4] in ('tins', 'foil'))); n0 = len(k.N)
+        super().net(P, mat, lm, two, uv, thick)
+        if ends[0] or ends[1]:
+            R, C = P.shape[:2]
+            for i in range(n0, len(k.N)):
+                N = np.array(k.N[i], float).reshape(R, C, 3)
+                for e in ends[0]: N[e] = nrm(N[1 if e == 0 else -2].mean(0))
+                for e in ends[1]: N[:, e] = nrm(N[:, 1 if e == 0 else -2].mean(0))
+                k.N[i] = N.reshape(k.N[i].shape).astype(k.N[i].dtype)
 def house(p, parts=None):
     k = Once(lm=46)
     def dining(k, p):

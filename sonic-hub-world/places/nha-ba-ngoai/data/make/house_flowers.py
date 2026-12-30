@@ -43,15 +43,15 @@ def rosebloom(k, o, d, r, c, open_=.5, seed=0):
     A = np.linspace(0, 2 * np.pi, 9); dark = '%02x%02x%02x' % tuple(int(int(c[j:j + 2], 16) * .78) for j in (0, 2, 4))
     k.net(np.array([[P0 + d * r * (y + .05 * math.sin(a * 2 + y)) + (u * math.cos(a) + v * math.sin(a)) * r * w for a in A] for y, w in ((.9, .70), (1.72, .66), (1.98, .50), (1.90, .36))]), 'leafy#' + c, two=True); k.net(np.array([[P0 + d * r * y + (u * math.cos(a) + v * math.sin(a)) * r * w for a in A] for y, w in ((1.55, .40), (1.96, .30), (2.02, .14), (1.86, .02))]), 'leafy#' + dark, two=True)
     [k.net(np.array([[P0 + (u * math.cos(a + z * .28) + v * math.sin(a + z * .28)) * r * (.30 + .62 * t) - d * r * .55 * t * t * f + d * r * .08 for z in (-1 + t, 1 - t)] for t in (0, .5, .96)]), 'leafy#4a7038', two=True) for a, f in ((.4, 1.), (1.9, .5), (3.3, 1.2), (4.9, .8))]
-def leaflet(k, p, d, L, w, c, up=(0, 1., .1)):
-    """one broad pointed leaf, folded a little along its middle and drooping to its tip"""
-    p, d = np.asarray(p, float), nrm(np.asarray(d, float)); s = nrm(np.cross(d, np.asarray(up, float))); n = np.cross(s, d); k.net(np.array([[p + d * L * t + s * z * w * q + n * (.18 * abs(z) * w * q - .16 * L * t * t) for z in (-1, 0, 1)] for t, q in ((0, .10), (.28, .92), (.60, .86), (1., .03))]), 'leafy#' + c, two=True)
+def leaflet(k, p, d, L, w, c, up=(0, 1., .1), plain=False):
+    """one broad pointed leaf, folded a little along its middle and drooping to its tip (plain: one of hundreds, with a corner less on either side)"""
+    p, d = np.asarray(p, float), nrm(np.asarray(d, float)); s = nrm(np.cross(d, np.asarray(up, float))); n = np.cross(s, d); k.net(np.array([[p + d * L * t + s * z * w * q + n * (.18 * abs(z) * w * q - .16 * L * t * t) for z in (-1, 0, 1)] for t, q in (((0, .10), (.42, 1.), (1., .03)) if plain else ((0, .10), (.28, .92), (.60, .86), (1., .03)))]), 'leafy#' + c, two=True)
 def sprigs(k, n, c, sp, L, cs, seed, down=.2):
     """rose leaves by threes about the middle c, within sp of it, looking outward"""
     g = rng(seed); c, sp = np.asarray(c, float), np.asarray(sp, float)
     for i in range(n):
         q = nrm(g.normal(0, 1, 3)); p = c + q * sp * g.uniform(.45, 1.) ** .7; d = nrm(q * [1, .4, 1] + [0, -down, 0] + g.normal(0, .35, 3)); s = nrm(np.cross(d, [0, 1, .05])); l = L * g.uniform(.8, 1.15); m = cs[i % len(cs)]; up = nrm(np.array([0, 1., 0]) + q * .8)
-        leaflet(k, p + d * l * .5, d, l, l * .33, m, up); [leaflet(k, p + d * l * .28, nrm(d * .55 + s * z), l * .82, l * .28, m, up) for z in (-1, 1)]
+        leaflet(k, p + d * l * .5, d, l, l * .33, m, up, True); [leaflet(k, p + d * l * .28, nrm(d * .55 + s * z), l * .82, l * .28, m, up, True) for z in (-1, 1)]
 ROSES13 = [(.023, 1.441, 7.647, .026), (-.100, 1.443, 7.639, .031), (-.031, 1.427, 7.775, .026), (-.105, 1.490, 7.719, .030), (-.168, 1.453, 7.726, .031), (-.101, 1.467, 7.870, .026), (-.241, 1.487, 7.790, .032), (-.264, 1.441, 7.779, .034), (-.257, 1.427, 7.896, .029), (-.235, 1.409, 8.000, .027), (-.317, 1.368, 7.863, .032), (-.243, 1.388, 7.678, .037), (.026, 1.367, 7.565, .028), (-.049, 1.375, 7.595, .030), (-.135, 1.372, 7.572, .035), (-.164, 1.361, 7.606, .035), (-.007, 1.311, 7.530, .030), (-.118, 1.283, 7.566, .034), (-.322, 1.324, 7.763, .036), (-.376, 1.324, 7.895, .034), (-.344, 1.380, 8.000, .028), (-.431, 1.336, 7.934, .035),
           (-.170, 1.500, 7.930, .030), (-.050, 1.390, 7.930, .030), (-.330, 1.300, 7.640, .032)]      # the last three stand behind the others and are guessed
 def roses13(k, o):

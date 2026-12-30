@@ -46,7 +46,7 @@ def dracaena(k, h=3.2, n=13, seed=65):
     g = rng(seed); G = ('3a6a36', '4a7c40', '5a8e4a', '335f30', '6a9c54')
     def whorl(p, axis, m, L):
         axis = nrm(np.asarray(axis, float)); u = nrm(np.cross(axis, [.3, .1, 1.])); v = np.cross(axis, u); a0 = g.uniform(0, 6.28)
-        for j in range(m): a = a0 + j / m * 6.283 + g.normal(0, .25); d = nrm(u * math.cos(a) + v * math.sin(a) + axis * g.uniform(.05, .45) + [0, -.42, 0]); l = L * g.uniform(.8, 1.18); leaflet(k, p, d, l, l * .150, G[int(g.integers(5))], axis)
+        for j in range(m): a = a0 + j / m * 6.283 + g.normal(0, .25); d = nrm(u * math.cos(a) + v * math.sin(a) + axis * g.uniform(.05, .45) + [0, -.42, 0]); l = L * g.uniform(.8, 1.18); leaflet(k, p, d, l, l * .150, G[int(g.integers(5))], axis, True)
     for i in range(n):
         a = i * 2.4; q = (.026 + .050 * math.sqrt(i / n)) * g.uniform(.7, 1.15); b = np.array([math.cos(a) * q, .34, math.sin(a) * q]); H_ = h * (.42 + .58 * ((i * .618) % 1.)); lean = g.uniform(.10, .34); e = np.array([math.cos(a) * lean, H_, math.sin(a) * lean]); S = np.array(cr([b, b * [1.1, 0, 1.1] + [0, min(1.0, H_ * .5), 0], (b + e) / 2 * [.9, 0, .9] + [0, H_ * .74, 0], e], 5)); k.tube([tuple(p) for p in S], np.linspace(.0070, .0032, len(S)), 'mt#2e2620', n=5)
         L_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))]; at = lambda s_: np.array([np.interp(s_, L_, S[:, c]) for c in range(3)]); s_ = .28 + .40 * g.random()
@@ -85,6 +85,11 @@ def bleeding19(k, h):
             if i % 4 == 1: q = nrm(np.array([g.normal(0, .5), -.4, .9])); u = nrm(np.cross(q, [0, 1., .2])); v = np.cross(q, u); [leaflet(k, e, u * math.cos(b) + v * math.sin(b) + q * .5, .019, .0052, 'f4f2ea', q) for b in np.arange(5) * 1.2566]; [k.tube([tuple(e), tuple(e + q * .024 + u * .006 * z)], .0004, 'mt#e8e4d8', n=3, caps=False) for z in (-1, 1)]
             else: TO.ell(k, tuple(e + [0, -.0095, 0]), (.0052, .0078, .0052), 'gl#f3f1e8', 7, 6)
     for p, d, n in (((.03, h + .42, .03), (.1, .2, .5), 7), ((-.02, h + .36, .05), (-.3, -.1, .6), 7), ((-.12, h + .24, .08), (-.6, -.2, .4), 9), ((-.16, h + .18, .08), (-.4, -.6, .3), 6), ((.15, h + .14, .10), (.4, -.5, .4), 10), ((.20, h + .06, .08), (.5, -.6, .3), 9), ((.13, h + .02, .12), (.2, -.9, .3), 8), ((.10, h - .02, .13), (.1, -1.1, .1), 6)): cluster(p, d, n)
+def thinned(V, F, N, share=.45):
+    """a mesh with fewer triangles, taken away where it is flattest (pip install fast-simplification; without it the mesh stays as it is)"""
+    try: import fast_simplification
+    except ImportError: return V, F, N
+    from scipy.spatial import cKDTree; v, f = fast_simplification.simplify(V.astype(np.float32), F.astype(np.int32), 1 - share); return v.astype(float), f.astype(np.int64), N[cKDTree(V).query(v)[1]]
 def rock19(k, blobs, seed, mat='craggy', cell=.0112, pits=230, pr=(.005, .017)):
     """a rock out of the water: lumps grown together, pitted all over. blobs: (x, y, z, rx, ry, rz)"""
     from skimage.measure import marching_cubes; from scipy.spatial import cKDTree
@@ -94,7 +99,7 @@ def rock19(k, blobs, seed, mat='craggy', cell=.0112, pits=230, pr=(.005, .017)):
     for wl, am in ((.095, .010), (.052, .0065), (.030, .004)):
         for _ in range(4): q = nrm(g.normal(0, 1, 3)) * 6.283 / wl; d = d + am * .5 * np.sin(X @ q + g.uniform(0, 6.28))
     V, F, N, _ = marching_cubes(d, 0., spacing=(cell,) * 3); C = V[g.integers(0, len(V), pits)] + lo; R_ = g.uniform(*pr, pits) * g.uniform(.5, 1., pits); t = cKDTree(C); D, I = t.query(X.reshape(-1, 3), k=4); pit = (R_[I] - D).max(1).reshape(d.shape); d = np.maximum(d, pit * .9)
-    V, F, N, _ = marching_cubes(d, 0., spacing=(cell,) * 3); V = V + lo; keep = V[F].mean(1)[:, 1] > .285; F = F[keep][:, ::-1]; fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); out = (fn * N[F].mean(1)).sum(1) < 0; F[out] = F[out][:, ::-1]; fn[out] *= -1; A_ = np.abs(fn).argmax(1)
+    V, F, N, _ = marching_cubes(d, 0., spacing=(cell,) * 3); V = V + lo; keep = V[F].mean(1)[:, 1] > .285; F = F[keep][:, ::-1]; V, F, N = thinned(V, F, N); N = -N; fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); out = (fn * N[F].mean(1)).sum(1) < 0; F[out] = F[out][:, ::-1]; fn[out] *= -1; A_ = np.abs(fn).argmax(1)
     for a_, (i, j) in enumerate(((2, 1), (0, 2), (0, 1))):                                                                                # its skin laid on from the side each face looks to
         T = F[A_ == a_]
         if len(T): u, inv = np.unique(T, return_inverse=True); k.add(V[u], N[u] if (N[F].mean(1) * fn).sum() > 0 else -N[u], V[u][:, [i, j]], inv.reshape(-1, 3), mat, lm=0)

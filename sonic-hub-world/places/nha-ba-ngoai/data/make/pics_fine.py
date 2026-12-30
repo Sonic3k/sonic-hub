@@ -364,5 +364,47 @@ def bowl12():
             k.set_source_rgb(*hx('#e6eaee')); k.arc(x0 + px, py, r * .22, 0, 6.3); k.fill(); k.set_source_rgba(*hx(D), .9); k.set_line_width(3); k.move_to(x0 + px, py + r * .8); k.curve_to(x0 + px - 8, py + r + 16, x0 + px + 14, 200, x0 + px + 6, 212); k.stroke()
         for i in range(26): x, y, a = x0 + g.uniform(6, 312), g.uniform(92, 206), g.uniform(0, 6.28); k.save(); k.translate(x, y); k.rotate(a); k.set_source_rgba(*hx(D), .75); k.scale(9, 3.4); k.arc(0, 0, 1, 0, 6.3); k.restore(); k.fill()
     save('bowl12', cv2.GaussianBlur(arr(s), (0, 0), .8), 86)
-ALL = dict(yard19=yard19, bowl12=bowl12, petals96=petals96, rings=rings, redsheet=redsheet, door03=door03, birch=birch, bedcloth18=bedcloth18, finetweed=finetweed, veneers18=veneers18, cobalt=cobalt, damp=damp, crochet=crochet, frames14=frames14, tvshow=tvshow, tablethings=tablethings, leafvase=leafvase, redleafvase=redleafvase, petals=petals_, matred=RED, matgreen=GREEN, lace=lambda: undercloth('lace', True), laceplain=lambda: undercloth('laceplain', False), doily=paperlace, fig_green=ringtile, sofa96=sofacloths)
+def bankcal08():
+    """the calendar on the back wall as on 15 April 2008: yellow over orange, a white gourd of a purse between two red cushions in a glow of gold, a heap of gold and white blossom running along a torn edge; under it red, and in the
+    middle of that the little green pad, a day behind: 14. Where its bank had its name and mark there are plain bars"""
+    W, H = 288, 416; s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(s); g = rs(408); X = lambda x: x * W; Y = lambda y: y * H; box = lambda x0, y0, x1, y1, q, a=1.: (c.set_source_rgba(*hx(q), a), c.rectangle(X(x0), Y(y0), X(x1 - x0), Y(y1 - y0)), c.fill())
+    q = cairo.LinearGradient(0, 0, 0, Y(.66)); [q.add_color_stop_rgb(t, *hx(v)) for t, v in ((0, '#f2cf12'), (.20, '#f0c21c'), (.34, '#e8782a'), (.46, '#e2502a'), (.62, '#ea8a24'), (1, '#f0b42a'))]; c.set_source(q); c.paint()
+    box(.22, .075, .80, .108, '#6a5a3a', .75); box(.24, .135, .80, .150, '#a8803a', .8);
+    q = cairo.RadialGradient(X(.5), Y(.38), 0, X(.5), Y(.38), X(.42)); q.add_color_stop_rgba(0, *hx('#fbe58a'), .95); q.add_color_stop_rgba(1, *hx('#fbe58a'), 0); c.set_source(q); c.rectangle(0, Y(.2), W, Y(.45)); c.fill()
+    for x0, x1 in ((.29, .47), (.55, .71)): box(x0, .325, x1, .465, '#b8302a', .92); box(x0, .325, x1, .345, '#d8584a', .8)
+    c.set_source_rgb(*hx('#f3efe4')); c.move_to(X(.50), Y(.315)); c.curve_to(X(.42), Y(.33), X(.43), Y(.43), X(.485), Y(.475)); c.line_to(X(.54), Y(.475)); c.curve_to(X(.60), Y(.43), X(.60), Y(.33), X(.52), Y(.315)); c.fill(); c.set_source_rgb(*hx('#e9c23a')); c.save(); c.translate(X(.51), Y(.285)); c.scale(X(.13), Y(.024)); c.arc(0, 0, 1, 0, 6.3); c.restore(); c.fill()
+    for i in range(170):                                                              # gold and blossom, thicker toward the sides
+        t = g.uniform(-1, 1); x, y = .5 + .5 * t, .615 - abs(t) ** 1.5 * g.uniform(0, .17) - g.uniform(0, .035); w = g.uniform(.012, .030); c.set_source_rgba(*hx(['#f3efe0', '#e9e2cc', '#e0b43a', '#c98a26', '#dfe0c8', '#f6e7a8', '#8fa06a'][int(g.integers(7))]), .9); c.save(); c.translate(X(x), Y(y)); c.rotate(g.uniform(0, 3.1)); c.scale(X(w), X(w) * .62); c.arc(0, 0, 1, 0, 6.3); c.restore(); c.fill()
+    c.set_source_rgb(*hx('#c8302c')); c.move_to(0, H); c.line_to(0, Y(.632)); [c.line_to(X(i / 24), Y(.632 + .012 * math.sin(i * 1.9) + .008 * math.sin(i * 4.3))) for i in range(25)]; c.line_to(W, H); c.fill(); q = cairo.LinearGradient(0, Y(.63), 0, H); q.add_color_stop_rgba(0, 0, 0, 0, .10); q.add_color_stop_rgba(1, *hx('#e0603a'), .35); c.set_source(q); c.rectangle(0, Y(.64), W, H); c.fill()
+    [box(.085, .690 + .034 * i, .115, .708 + .034 * i, '#f2cf6a', .9) for i in range(4)]; [box(.70, .70 + .030 * i, .92 - .06 * (i % 3), .706 + .030 * i, '#8f2a22', .7) for i in range(8)]; box(.86, .968, .95, .978, '#f0ddb0', .8)
+    box(.262, .650, .634, .992, '#2a2018', .35); box(.255, .645, .625, .985, '#5f9a54'); box(.255, .682, .625, .862, '#c9cdd0'); box(.255, .872, .625, .955, '#bcd07a'); c.set_source_rgb(*hx('#3c8a5a')); c.select_font_face('DejaVu Sans', 0, 1); c.set_font_size(H * .150); e = c.text_extents('14'); c.move_to(X(.44) - e[2] / 2 - e[0], Y(.832)); c.show_text('14')
+    c.set_font_size(H * .055); c.move_to(X(.415), Y(.932)); c.show_text('9'); [box(x, .895, x + .07, .903, '#6a8a5a', .8) for x in (.28, .53)]
+    save('bankcal08', arr(s), 86)
+def vinylred():
+    """the leatherette of the red chairs: nearly black, veined with red as fine as hair"""
+    S = 128; g = rs(19); n = np.zeros((S, S), np.float32)
+    for th in np.linspace(0, np.pi, 9)[:-1]:
+        q = np.tile(g.normal(0, 1, (S, S)).astype(np.float32), (3, 3)); K = np.zeros((9, 9), np.float32); d = np.array([math.cos(th), math.sin(th)]); cv2.line(K, tuple(int(round(v)) for v in 4 - d * 4), tuple(int(round(v)) for v in 4 + d * 4), 1., 1); f = cv2.filter2D(q, -1, K / K.sum())[S:2 * S, S:2 * S]; n = np.maximum(n, f / f.std())
+    n = np.clip((n - 1.1) / 1.5, 0, 1)[..., None]; a = np.array(hx('#33101a'))[::-1] * (1 - n) + np.array(hx('#7a1c24'))[::-1] * n; save('vinylred', (a * 255).clip(0, 255).astype(np.uint8), 84)
+def flaked13():
+    """the wall under and beside the great mirror as on 28/9/2013, 2.60 m by 0.60 (z .25 to 2.85, y .12 to .72): one patch gone to the grey plaster, half a metre long, falling toward the right; round it and to both sides chips that curl off, each with its shadow. Where they are was read off the two photographs on the wall's own plane"""
+    W, H = 1024, 240; X, Y = np.meshgrid((np.arange(W) + .5) / W * 2.60 + .25, .72 - (np.arange(H) + .5) / H * .60); n = cloud(1024, 9, 91)[:H]; f = cloud(1024, 3.2, 92)[:H]; n, f = n / n.std(), f / f.std()
+    def spot(z, y, a, b, t=0.): u, v = (X - z) * math.cos(t) + (Y - y) * math.sin(t), -(X - z) * math.sin(t) + (Y - y) * math.cos(t); return np.exp(-(np.abs(u / a) ** 3 + np.abs(v / b) ** 3))
+    core = spot(2.00, .335, .28, .078, -.41) * 5.2 + n * .62 + f * .40 > 2.6
+    thin = np.max([spot(.57, .39, .27, .09) * .95, spot(1.20, .52, .11, .10) * .9, spot(1.62, .46, .14, .07), spot(2.41, .41, .28, .08) * 1.05, spot(2.14, .215, .16, .05) * .9], axis=0); chips = (thin * 1.9 + n * .55 + f * .85 > 2.55) & ~core
+    m = (core | chips).astype(np.float32); edge = cv2.GaussianBlur(np.roll(m, (-2, -1), (0, 1)), (0, 0), 1.1) - cv2.GaussianBlur(m, (0, 0), 1.1)      # (a lifted rim: lit from above, dark under it)
+    g = cloud(1024, 4, 93)[:H]; g = g / g.std(); a = np.zeros((H, W, 3), np.float32); a[:] = (188, 190, 189); a[core] = (118, 124, 127); a += (g * 9)[..., None] + (core * f * 10)[..., None]; a -= (np.clip(cv2.GaussianBlur(np.roll(m, (3, 1), (0, 1)), (0, 0), 1.4) - m * .2, 0, 1) * (~core) * 46)[..., None]; a += (np.clip(-edge, 0, 1) * 60)[..., None]
+    rim = cv2.dilate(m, np.ones((3, 3), np.uint8)); al = cv2.GaussianBlur(rim, (0, 0), .8); save('flaked13', np.dstack([a.clip(0, 255).astype(np.uint8), (np.clip(al * 1.25 - .1, 0, 1) * 255).astype(np.uint8)]), 86)
+def stoolweave():
+    """the seat of the blue stools of September 2013: a cream plate cast as if it were plaited, ribbed bands crossing on the slant, a dark hole wherever four of them meet, an oval ring in the middle"""
+    W, H = 320, 272; s = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(s); c.set_source_rgb(*hx('#cfcfbd')); c.paint(); p = 36.; q = math.radians(38); k = 1 / math.sin(2 * q)
+    def band(x0, x1, y, lit):
+        g = cairo.LinearGradient(0, y - p * .38, 0, y + p * .38); g.add_color_stop_rgb(0, *hx('#bdbdab')); g.add_color_stop_rgb(.4, *hx(lit)); g.add_color_stop_rgb(1, *hx('#b8b8a5')); c.set_source(g); c.rectangle(x0, y - p * .40, x1 - x0, p * .80); c.fill(); c.set_source_rgba(*hx('#959583'), .55); c.set_line_width(1.2); [(c.move_to(x0, y + d * p), c.line_to(x1, y + d * p), c.stroke()) for d in (-.24, -.12, 0, .12, .24)]
+    c.translate(W / 2, H / 2); c.save(); c.rotate(q); [band(-W, W, i * p, '#eeeede') for i in range(-9, 10)]; c.restore(); c.save(); c.rotate(-q)
+    [band(x - p * .60 * k, x + p * .60 * k, i * p, '#e6e6d5') for i in range(-9, 10) for j in range(-9, 10) if (i + j) % 2 == 0 for x in ((j * p + i * p * math.cos(2 * q)) * k,)]; c.restore()      # the other way, over one and under the next
+    for i in range(-9, 9):
+        for j in range(-9, 9): a, b = (i + .5) * p, (j + .5) * p; x, y = (b - a) * .5 / math.sin(q), (a + b) * .5 / math.cos(q); c.set_source_rgb(*hx('#2c3550')); c.move_to(x - 6.4, y); c.line_to(x, y - 5.0); c.line_to(x + 6.4, y); c.line_to(x, y + 5.0); c.close_path(); c.fill()
+    e = lambda r, col: (c.save(), c.scale(r, r * .66), c.arc(0, 0, 1, 0, 6.3), c.restore(), c.set_source_rgb(*hx(col)), c.fill()); e(25, '#b5b5a2'); e(23, '#e9e9d9'); e(15.5, '#8f8f7e'); e(14, '#2f3a5c')
+    c.set_source_rgb(*hx('#dedecd')); c.set_line_width(16); c.rectangle(-W / 2, -H / 2, W, H); c.stroke(); save('stoolweave', arr(s), 86)
+ALL = dict(stoolweave=stoolweave, flaked13=flaked13, bankcal08=bankcal08, vinylred=vinylred, yard19=yard19, bowl12=bowl12, petals96=petals96, rings=rings, redsheet=redsheet, door03=door03, birch=birch, bedcloth18=bedcloth18, finetweed=finetweed, veneers18=veneers18, cobalt=cobalt, damp=damp, crochet=crochet, frames14=frames14, tvshow=tvshow, tablethings=tablethings, leafvase=leafvase, redleafvase=redleafvase, petals=petals_, matred=RED, matgreen=GREEN, lace=lambda: undercloth('lace', True), laceplain=lambda: undercloth('laceplain', False), doily=paperlace, fig_green=ringtile, sofa96=sofacloths)
 if __name__ == '__main__': [ALL[n]() for n in (sys.argv[1:] or ALL)]

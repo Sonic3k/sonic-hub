@@ -15,7 +15,7 @@ const ABOVE = [[-0.6, 10.7, T], [-0.5, 12.7, T], [0.9, 15.0, T], [-0.5, 12.7, T]
 const way = (through, when) => [[-1.02, 1.5, -7.9], [...IN[when], ...through, ...DINE, ...FLIGHT, ...LEFT[when], ...RIGHT[when], ...NEXT, ...ABOVE, ...down(NEXT), [-0.5, 9.3, U], ...down(FLIGHT), BACK]];
 
 /* what is left undrawn is told by the plan alone: from every view the part one stands in is there, and every number is one of the parts */
-const bad = Object.entries(VIEWS).filter(([, v]) => { const [x, y, z] = v.pose, s = seen(sight(x, y, z)); return !s.includes(part(x, z, y)) || s.some(n => !(n >= 0 && n < 13)); }).map(v => v[0]);
+const bad = Object.entries(VIEWS).filter(([, v]) => { const [x, y, z] = v.pose, s = seen(sight(x, y, z)); return !s.includes(part(x, z, y)) || s.some(n => !(n >= 0 && n < 17)); }).map(v => v[0]);
 console.log(bad.length ? 'FAIL' : 'PASS', '·', 'where he stands is always drawn', bad.join(' ')); if (bad.length) process.exitCode = 1;
 
 await inside('nha-ba-ngoai', {

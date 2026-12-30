@@ -131,7 +131,7 @@ def room18(k, y, B, wallfan, hungsheet, bistro, pothos, the_bed):
         with at_(k, -.63, 0, 16.08, ry=180): armchair18(k)
         with at_(k, -.64, 0, 15.70): k.lathe([(.001, 0), (.135, 0), (.140, .006), (.125, .016), (.045, .026), (.036, .040), (.036, .20), (.001, .20)], 'pl#17181a', 26)      # something on a round black foot, the rest of it hidden by the chair
         with at_(k, 1.00, 0, 15.27, ry=180): the_bed(k, 'bedcloth', 1.60, 2.06)
-        with at_(k, -.653, 0, 13.80, ry=86): bistro(k)
+        with at_(k, -.653, 0, 13.80, ry=86): bistro(k, 'mt#5f3a28')
         folded18(k)
         with at_(k, -.58, .105, 14.27, ry=66), k.at(rz=90): k.lathe([(.001, -.17), (.080, -.168), (.100, -.152), (.106, -.09), (.106, .09), (.100, .152), (.080, .168), (.001, .17)], 'cl#4b5562', 26)
         with at_(k, -.72, 0, 13.98, ry=-24): k.box(-.16, 0, -.11, .16, .055, .11, 'cl#8a7454', r=.02)

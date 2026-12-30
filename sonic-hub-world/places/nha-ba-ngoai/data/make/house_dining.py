@@ -273,7 +273,7 @@ def pram(k):
         x = s * .186; w = .178; T = np.linspace(0, math.pi, 15); bow = [(x - w * math.cos(t), .60 + .335 * math.sin(t) ** .72, -.02 - .05 * math.sin(t)) for t in T]
         k.tube([(x - w, .52, .0)] + bow + [(x + w, .52, .0)], .0065, 'cl#d3d6d8', n=5, caps=False)
         # the hood hangs folded within its bow, creased; behind it one sees through to the room
-        def cloth(u, v): t = np.pi * u; r = 1 - v * (.40 + .30 * np.sin(t)); return x - w * np.cos(t) * r, .60 + .335 * np.sin(t) ** .72 * (1 - v * .60) - .030 * v, -.022 - .05 * np.sin(t) - .13 * v * np.sin(t) + .020 * np.sin(u * 21 + s) * v
+        def cloth(u, v): t = np.pi * u; r = 1 - v * (.40 + .30 * np.sin(t)); return x - w * np.cos(t) * r, .60 + .335 * np.sin(t) ** .72 * (1 - v * .60) - .030 * v, -.022 - .05 * np.sin(t) - .13 * v * np.sin(t) + .007 * np.sin(u * 21 + s) * v
         u, v = np.meshgrid(np.linspace(0, 1, 19), np.linspace(0, 1, 6)); P = np.stack(cloth(u, v), 2); k.net(P, b, lm=0, two=True); k.net(np.array([P[0] * [1, 1, 1] + [0, .002, .004], P[1] + [0, .002, .004]]), d, lm=0, two=True)
         # back and seat of one grey cloth, sagging; a green flower printed on it
         S = [(.755, -.085, .150), (.66, -.050, .172), (.56, -.015, .176), (.46, .02, .176), (.40, .06, .174), (.385, .15, .174), (.41, .25, .172), (.33, .275, .170)]; k.net(np.array([[(x + e * w_, y - .022 * (1 - e * e), z) for e in np.linspace(-1, 1, 9)] for y, z, w_ in S]), g, lm=0, two=True)

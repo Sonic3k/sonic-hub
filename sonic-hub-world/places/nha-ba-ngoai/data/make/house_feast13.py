@@ -1,12 +1,12 @@
 """The table of the last evening of the year, 9 February 2013. Two photographs from either end of it were solved with the room; every dish, bowl and glass was then read off on the table's own plane in both and set at the middle of the two (they agree to 6 cm). x along the table toward the street, z across it toward the counter, metres."""
 from house_things import *
-def plate13(k, r, c='f2f2ee', rim='c98a8a'): k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .016), (r, .021), (r * .985, .023), (r * .62, .007), (.001, .006)], 'gl#' + c, 28); k.lathe([(r * .90, .0162), (r * .965, .0206)], 'gl#' + rim, 28)
-def bowl13(k, r=.107, h=.068, rim='c98a96'): k.lathe([(r * .37, 0), (r * .42, .010), (r * .75, h * .44), (r * .98, h * .88), (r, h), (r * .963, h), (r * .65, h * .44), (.001, h * .30)], 'gl#eef0ec', 28); [TO.ell(k, (math.cos(a) * r * .935, h * .70, math.sin(a) * r * .935), (.007, .005, .007), 'gl#' + rim, 6, 4) for a in np.arange(9) * .698]
+def plate13(k, r, c='f2f2ee', rim='c98a8a'): k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .016), (r, .021), (r * .985, .023), (r * .62, .007), (.001, .006)], 'gl#' + c, 22); k.lathe([(r * .90, .0162), (r * .965, .0206)], 'gl#' + rim, 22)
+def bowl13(k, r=.107, h=.068, rim='c98a96'): k.lathe([(r * .37, 0), (r * .42, .010), (r * .75, h * .44), (r * .98, h * .88), (r, h), (r * .963, h), (r * .65, h * .44), (.001, h * .30)], 'gl#eef0ec', 22); [TO.ell(k, (math.cos(a) * r * .935, h * .70, math.sin(a) * r * .935), (.007, .005, .007), 'gl#' + rim, 5, 3) for a in np.arange(9) * .698]
 def scattered(g, r, q): a, b = g.uniform(0, 6.283), r * q * math.sqrt(g.random()); return math.cos(a) * b, math.sin(a) * b
 def pickles(k, r=.088, seed=1):
     """shallots and radish out of their brine"""
     plate13(k, r); g = rng(131, seed)
-    for i in range(30): u, w = scattered(g, r, .74); lump(k, u, .012 + .022 * (1 - (u * u + w * w) / (r * r * .6)), w, g.uniform(.009, .016), .0048, .0062, 'mt#' + ('e9dfc2', 'dccda4', 'f1ebd8', 'd3c08e')[i % 4], seed + i, (8, 5), .16, g.uniform(0, 180))
+    for i in range(30): u, w = scattered(g, r, .74); lump(k, u, .012 + .022 * (1 - (u * u + w * w) / (r * r * .6)), w, g.uniform(.009, .016), .0048, .0062, 'mt#' + ('e9dfc2', 'dccda4', 'f1ebd8', 'd3c08e')[i % 4], seed + i, (7, 4), .16, g.uniform(0, 180))
 def stalks(k, r=.092, seed=2, shell=True):
     """spring onions cut to a finger's length, white at one end; a few slices of cucumber"""
     if shell: plate13(k, r)
@@ -16,7 +16,7 @@ def stalks(k, r=.092, seed=2, shell=True):
         with k.at(-.034 + .012 * i, .022 + .002 * i, -.052 + .004 * (i % 2), ry=30, rx=24): k.extrude([(-.022, 0), (.022, 0), (.014, .015), (0, .019), (-.014, .015)], 0, .0035, 'mt#' + ('b4d27c', 'a3c866')[i % 2], lm=0, bottom=True)
 def platter(k, r=.138):
     """the big dish with a painted border, blue-black and brick red; green slices and onion stalks on it"""
-    k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .017), (r, .022), (r * .985, .024)], 'gl#8a4438', 34); k.lathe([(.001, .006), (r * .60, .0075), (r * .74, .0125)][::-1][::-1], 'gl#e6ddd0', 34); k.lathe([(r * .74, .0125), (r * .90, .0185)], 'gl#2c3450', 34); k.lathe([(r * .90, .0185), (r * .985, .0242)], 'gl#a8503e', 34)
+    k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .017), (r, .022), (r * .985, .024)], 'gl#8a4438', 26); k.lathe([(.001, .006), (r * .60, .0075), (r * .74, .0125)][::-1][::-1], 'gl#e6ddd0', 26); k.lathe([(r * .74, .0125), (r * .90, .0185)], 'gl#2c3450', 26); k.lathe([(r * .90, .0185), (r * .985, .0242)], 'gl#a8503e', 26)
     for i in range(9): a = i * .698; TO.ell(k, (math.cos(a) * r * .82, .0165, math.sin(a) * r * .82), (.011, .0016, .011), 'gl#' + ('d8743c', 'e6dccb', 'c8483a')[i % 3], 8, 4)
     with k.at(-.01, .004, .01): stalks(k, .1, 5, False)
     g = rng(133)
@@ -33,12 +33,12 @@ def sausages(k, r=.105, wedges=0, seed=3):
     plate13(k, r); g = rng(135, seed)
     for i in range(17):
         a = i * 2.4; q = r * .72 * math.sqrt((i + .5) / 17)
-        with k.at(math.cos(a) * q, .013 + .012 * (1 - i / 17), math.sin(a) * q, ry=math.degrees(-a), rz=g.uniform(-22, -8)): TO.ell(k, (0, 0, 0), (.026, .0028, .018), 'mt#' + ('dc8f8a', 'd48480', 'e39b94')[i % 3], 12, 4)
+        with k.at(math.cos(a) * q, .013 + .012 * (1 - i / 17), math.sin(a) * q, ry=math.degrees(-a), rz=g.uniform(-22, -8)): TO.ell(k, (0, 0, 0), (.026, .0028, .018), 'mt#' + ('dc8f8a', 'd48480', 'e39b94')[i % 3], 10, 3)
     for i in range(wedges):
         a = i * 2.2 + .4; q = r * (.18 + .34 * ((i * .618) % 1))
         with k.at(math.cos(a) * q, .028 + .010 * (i % 2), math.sin(a) * q, ry=g.uniform(0, 360), rx=g.uniform(-10, 10)): k.extrude([(0, 0), (.044, 0), (.034, .028), (.014, .040)], 0, .024, 'mt#' + ('d9b7ac', 'cfa79b', 'e2c6ba')[i % 3], lm=0, bottom=True)
 def ricebig(k):
-    bowl13(k, .100, .066); mound(k, .090, .056, 'mt#f4f3ec', 77, .050, (45, 13), .045, 2.8); g = rng(137)
+    bowl13(k, .100, .066); mound(k, .090, .056, 'mt#f4f3ec', 77, .050, (33, 10), .045, 2.8); g = rng(137)
     for _ in range(60): u, w = scattered(g, .080, 1.); d = nrm(g.normal(0, 1, 3)) * .0036; o = np.array([u, .055 + .054 * math.sqrt(max(0, 1 - (u * u + w * w) / .0081)), w]); k.tube([tuple(o - d), tuple(o + d)], .0011, 'mt#f8f7f0', n=3, caps=False)
 def greens13(k, seed):
     """a bowl heaped with torn lettuce and herbs, the leaves small and curled, a dome of them"""
@@ -52,8 +52,8 @@ def soda13(k):
     """a small bottle of red drink, a red label round its waist, its cap red"""
     k.lathe([(.001, .002), (.026, .002), (.030, .012), (.030, .060)], 'gl#3a1410', 18); k.lathe([(.0302, .050), (.0318, .056), (.0318, .112), (.0302, .118)], 'pl#d42a2c', 20); k.lathe([(.0302, .118), (.030, .135), (.020, .162), (.0135, .172), (.0135, .180)], 'gl#c9a4a2', 18); k.lathe([(.0155, .176), (.0155, .196), (.013, .199), (.001, .199)], 'pl#d42a2c', 16); [k.box(-.012, y, .0316, .012, y + .006, .0322, 'pl#f0e6e2', lm=0) for y in (.074, .088)]
 def tumbler(k, c=None, h=.092, r=.036):
-    k.lathe([(r * .78, 0), (r * .84, .004), (r, h), (r * .955, h), (r * .84, .012), (.001, .011)], 'glassjar', 20)
-    if c: k.lathe([(.001, .0125), (r * .82, .0125), (r * .895, h * .56)], 'tea#' + c, 18); k.disc(r * .895, h * .56, 'tea#' + c, 18)
+    k.lathe([(r * .78, 0), (r * .84, .004), (r, h), (r * .955, h), (r * .84, .012), (.001, .011)], 'glassjar', 16)
+    if c: k.lathe([(.001, .0125), (r * .82, .0125), (r * .895, h * .56)], 'tea#' + c, 14); k.disc(r * .895, h * .56, 'tea#' + c, 14)
 def evening13(k):
     P = lambda x, z, y=0., **o: k.at(x, y, z, **o)
     for x, z, kind, r, y in ((-.316, .030, 'curry', .107, 0), (.150, -.220, 'curry', .107, 0), (-.454, .200, 'bun', .118, 0), (.172, .172, 'bun', .125, .0), (-.114, -.300, 'chicken', .115, 0), (.546, .150, 'chicken', .125, 0), (-.050, -.040, 'mix', .130, .024), (.480, -.020, 'mix', .122, .020)):

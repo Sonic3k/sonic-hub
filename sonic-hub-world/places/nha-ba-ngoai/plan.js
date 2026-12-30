@@ -50,16 +50,20 @@ export function room(x, y, z) {
 export const between = (x, y, z) => (z > 8.2 && z < 12.05 && y > UP + 1.75 && y < TOP + 1.2 ? ['dau-thang', 'dau-thang-3', Math.min(1, (y - UP - 1.75) / 1.9)] : null);
 /* the parts of the house, by number, and which of them can be seen from each room: what cannot is not drawn.
    0 the passage · 1 the yard, the balcony · 2 the long room · 3 the stair · 4 the dining room · 5 the first landing · 6 the long bedroom · 7 the grandmother's room · 8 the top landing · 9 the small bedroom
-   10 the garden and the roofs round it · 11 the well behind the dining room · 12 the half of the long room toward the doors, which from the head of the stair is out of sight */
+   10 the garden and the roofs round it · 11 the well behind the dining room · 12 the half of the long room toward the doors, which from the head of the stair is out of sight
+   13 what stands in the long bedroom below the sill of its window, out of sight from the yard · 14 what stands on the dining table, a hand high and fifteen metres off when one is in the yard
+   15 · 16 of 12 and 2 what lies too far east to be seen from the dining room: through the two doorways between them one looks along the western wall only */
 export function part(x, z, y) {
   if (z < -2.82) return y < 3 ? 0 : 1; if (z < -0.1) return 1; if (z > 17.32 && y < 6.38) return 11;
   if (x < -1.75 || x > (z > 12 ? 2.15 : 1.75) || z > 17.5) return 10; const level = y < 3.33 ? 0 : y < 6.30 ? 1 : 2;
-  return z < 8.2 ? [z < 5.2 ? 12 : 2, 6, z < 5.05 ? 10 : 9][level] : z < 12.05 ? [3, 5, 8][level] : [4, 7, 10][level];
+  if (level === 0 && y > 0.752 && y < 1.1 && x > -0.72 && x < 0.15 && z > 14.4 && z < 16.2) return 14;
+  const east = x > -0.42 + 0.23 * (8.07 - z);
+  return z < 8.2 ? [z < 5.2 ? (east ? 15 : 12) : east ? 16 : 2, y < UP + 1.25 ? 13 : 6, z < 5.05 ? 10 : 9][level] : z < 12.05 ? [3, 5, 8][level] : [4, 7, 10][level];
 }
 const SEES = {
-  'loi-vao': [0, 1, 2, 3, 4, 6, 12], 'san': [0, 1, 2, 3, 4, 6, 12], 'truoc': [0, 1, 2, 3, 4, 5, 11, 12], 'sau': [0, 1, 2, 3, 4, 5, 11, 12], 'thang': [0, 1, 2, 3, 4, 5, 8, 11, 12], 'thang, trên': [1, 2, 3, 5, 6, 7, 8, 11, 12], 'phong-an': [0, 1, 2, 3, 4, 5, 11, 12],
-  'dau-thang': [1, 2, 3, 5, 6, 7, 8, 10, 11], 'dau-thang, trên': [3, 5, 6, 7, 8, 9, 10, 11], 'phong-dai': [1, 3, 5, 6, 7, 8, 10, 11], 'phong-ba': [1, 3, 5, 6, 7, 8, 10, 11],
-  'dau-thang-3': [1, 3, 5, 6, 7, 8, 9, 10, 11], 'phong-nho': [1, 5, 8, 9, 10, 11], 'san-vuon': [1, 5, 8, 9, 10, 11],
+  'loi-vao': [0, 1, 2, 3, 4, 6, 12, 15, 16], 'san': [0, 1, 2, 3, 4, 6, 12, 15, 16], 'truoc': [0, 1, 2, 3, 4, 11, 12, 14, 15, 16], 'sau': [0, 1, 2, 3, 4, 5, 11, 12, 14, 15, 16], 'thang': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16], 'thang, trên': [1, 2, 3, 5, 6, 7, 8, 11, 12, 13, 15, 16], 'phong-an': [0, 1, 2, 3, 4, 5, 11, 12, 14],
+  'dau-thang': [1, 2, 3, 5, 6, 7, 8, 10, 11, 13, 16], 'dau-thang, trên': [3, 5, 6, 7, 8, 9, 10, 11, 13], 'phong-dai': [1, 3, 5, 6, 7, 8, 10, 11, 13], 'phong-ba': [1, 3, 5, 6, 7, 8, 10, 11, 13],
+  'dau-thang-3': [1, 3, 5, 6, 7, 8, 9, 10, 11, 13], 'phong-nho': [1, 5, 8, 9, 10, 11], 'san-vuon': [1, 5, 8, 9, 10, 11],
 };
 /** where on the stair one's head is already over the next floor, and its doors come in sight */
 export const sight = (x, y, z) => { const r = room(x, y, z); return (r === 'thang' && y > 2.75) || (r === 'dau-thang' && y > 5.65) ? r + ', trên' : r; };
@@ -78,7 +82,7 @@ export const VIEWS = {
   'phong-nho': { name: 'Tầng 3, phòng ngủ nhỏ', pose: [-0.49, TOP + 1.5, 7.6, 26, -12] },
 };
 /** what answers a touch, in each phase: x, y, z, how near a tap has to come */
-const ALL = { 'cua': [-1.02, 1.15, -8.45, 0.45], 'guong': [1.36, 1.5, 1.76, 0.45], 'thang': [-0.3, 0.75, 8.64, 0.4], 'ban-cong': [-0.8, UP + 1.0, -0.12, 0.45], 'ke-sach': [-1.1, UP + 1.25, 13.37, 0.45], 'ke-cham': [0.40, UP + 1.86, 12.30, 0.3], 'tu-den': [-1.1, UP + 1.3, 11.2, 0.45], 'san-vuon': [-0.5, TOP + 0.95, 16.37, 0.6], 'phong-nho': [0.98, TOP + 0.6, 6.55, 0.6] };
+const ALL = { 'cua': [-1.02, 1.15, -8.45, 0.45], 'guong': [1.31, 1.45, 1.78, 0.45], 'thang': [-0.3, 0.75, 8.64, 0.4], 'ban-cong': [-0.8, UP + 1.0, -0.12, 0.45], 'ke-sach': [-1.1, UP + 1.25, 13.37, 0.45], 'ke-cham': [0.40, UP + 1.86, 12.30, 0.3], 'tu-den': [-1.1, UP + 1.3, 11.2, 0.45], 'san-vuon': [-0.5, TOP + 0.95, 16.37, 0.6], 'phong-nho': [0.98, TOP + 0.6, 6.55, 0.6] };
 const EARLY = { 'san': [1.25, 0.8, -2.3, 0.5], 'phong-an': [-0.26, 0.85, 15.2, 0.5], 'phong-dai': [0.63, UP + 0.65, 1.05, 0.6], 'chieu': [0.0, UP + 0.1, 4.64, 0.6], 'phong-ba': [1.0, UP + 0.65, 15.57, 0.6] }, DESK = { 'ban-ong': [1.6, UP + 0.95, 13.97, 0.45] };
 const SET = { 'ghe': [-1.2, 0.75, 1.87, 0.5], 'tranh': [1.45, 1.8, 5.9, 0.7], 'lich': [0.47, 1.6, 8.0, 0.35] };
 const LATE = { 'ghe': [1.15, 0.75, 5.75, 0.5], 'tivi': [0.48, 1.05, 7.6, 0.4], 'san': [-0.3, 1.5, -2.4, 0.5], 'bep': [1.3, 1.05, 13.6, 0.5], 'phong-an': [-0.26, 0.85, 15.2, 0.5], 'phong-dai': [0.63, UP + 0.65, 1.05, 0.6], 'tivi-tren': [-0.7, UP + 0.92, 3.63, 0.45], 'tu-kinh': [-1.15, UP + 0.72, 14.87, 0.45], 'phong-ba': [0.4, UP + 0.65, 15.57, 0.6] };
