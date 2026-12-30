@@ -1,6 +1,6 @@
 # The streets that are written down, front by front, from 2000 to 2017
 
-Sixteen streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; Phố Nhà Thờ with the square before the cathedral, and Lý Quốc Sư, which leaves it to the north; the lanes behind his second school with the canal they cross, from Đội Cấn through to Kim Mã; and round the school 10-10, where he learned chess, Núi Trúc, Nam Cao, Trần Huy Liệu along hồ Giảng Võ and the lane before its gate. They are not guessed by kind as the rest of the city is: every house and wall along
+Eighteen streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; Phố Nhà Thờ with the square before the cathedral, and Lý Quốc Sư, which leaves it to the north; the lanes behind his second school with the canal they cross, from Đội Cấn through to Kim Mã; and round the school 10-10, where he learned chess, Núi Trúc, Nam Cao, Trần Huy Liệu along hồ Giảng Võ and the lane before its gate; and the two that climb: Đê La Thành on its dyke, and Giảng Võ with its two roadways at two heights. They are not guessed by kind as the rest of the city is: every house and wall along
 them that a picture shows is written down here, one file a street, with the years it stood. `make/drawn.py` lays them into the city's
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
@@ -324,6 +324,27 @@ What these four brought with them:
 - **`w_pylon`**: Nam Cao's gate, two slabs of unequal height with a beam run through them, a rusty leaf, bougainvillea over it.
 - What the city had guessed as a wall and what now stands a metre or more inside a written walk or roadway goes; of a guessed wall that a written house cuts, no piece under five metres is left standing.
 
+## Đê La Thành and Giảng Võ
+
+He remembers La Thành as very high, closed in by houses and by tall trees, and a slope between Giảng Võ's two directions. Both are measured, as far as pictures go; the heights are in `../README.md`, *How high the ground lies*.
+
+**La Thành** (`la-thanh.txt`, 2.8 km from Voi Phục to Ô Chợ Dừa, with `nga-tu-la-thanh.txt`, its crossing with Nguyễn Chí Thanh) as it was until the works on ring road 1. The map of 2026 has lost the piece from s 530 to 790 to them, moved the next one up to 27 m to the north, leads Nguyễn Chí Thanh round the building site, and lets one drive west of Giảng Võ one way only: here one drives both ways, as the cars did that took pictures in 2017, 2018 and 2021.
+
+| what | how sure |
+|---|---|
+| the line | the tracks of the cars of 2017 to 2021, middle between those going one way and the other: ± 0.7 m; between s 100 and 810, where hardly one drove, the band of crowns and the roofs from the air of 13/6/2013: ± 1.5 m, in the bend just past Nguyễn Chí Thanh, where the road came out of the crossing's south-east corner beside Phố Nguyên Hồng, ± 2 m |
+| 8.6 m of roadway, a broken line in its middle, walks of grey cement | seen in eighteen all-round pictures somebody took from the saddle on 14/10/2014, all along the street |
+| one old tree after the other on the north side from Voi Phục to a hundred metres past Giảng Võ, fewer on the south side, crowns closed over the roadway; past s 1970 few | seen from the air of 13/6/2013 and in those pictures; where each trunk stands and most kinds are **guessed** at their rhythm; no whitewash |
+| bundles of cables along the south side | seen; the poles' places guessed |
+| the houses: closed rows of two and three floors, workshops and shops for furniture | 236 are the map's, those that stand in the row; the 698 written here, three in four, fill what it has not (many went for the works), and take the place of those that stand out over the walk: **guessed**, of the street's usual kinds, where the picture of 2013 has roofs without a gap. So are the 29 along Nguyễn Chí Thanh south of the crossing: the map has houses there from before the works, turned to what is a detour today |
+| the lanes that go down from the dyke | north of it nine are the map's; the rest, and all south of it, are **guessed**, in gaps between the map's houses |
+| the yard full of cars behind trees, south of s 1113 to 1265 | seen from the air and in one picture |
+| that it was so in 2000 to 2012 | the dyke, the trees and the furniture surely, the rest guessed |
+
+**Giảng Võ** (`giang-vo.txt`, from Cát Linh to La Thành): the eastern roadway, towards Cát Linh, runs 0.5 to 1.2 m higher than the western one; the lawn between them, 10 to 12 m wide from s 184 on, slopes from the one down to the other under a single row of great xà cừ. Kerbs and lawn off the picture from the air of 13/6/2013 and the cars' tracks (± 1 m; s 200 to 430, under the crowns, ± 1.5), posts with globes, low lamps, walks of grey slabs and the small trees on them off three pictures of 1/10/2014 (s 559 to 627) and ten of 25/12/2021; beyond them guessed at the same rhythm. The two stations of the fast bus on the lawn (2016) are left out in every year. The first 170 m have a narrow strip with low shrubs instead. Where it meets Ngọc Khánh, La Thành and Láng Hạ all is one asphalt with a low double line of concrete, as in 2013. **Not there**: the footbridge that crosses it just north of Ngọc Khánh in the picture of 2013 (in 2019 a newspaper calls it many years old; since when it stands is not known).
+
+Both files are laid out by rule from those measurements, not by hand; whoever finds a picture mends the lines themselves.
+
 ## What the five have besides houses and walls
 
 `s:v` is a place: metres along the street's line, metres to its right (left with a minus). A run of places is a line, or a strip where each has two distances (`40:-2.7:5.8`: from 2.7 left to 5.8 right).
@@ -360,7 +381,7 @@ For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline 
 What is written down ends somewhere, and the map's ground, guessed from another year's lines, goes on. `drawn.py` brings the two together (its part *the joins*), and says how often it had to:
 
 - a mouth's corners are rounded against its own street alone; a side street of the map's comes through the walk that was laid across it (not where `shut` stands), and its kerbs meet those of the mouth in a slant;
-- what is left of the map's roadway behind a measured walk is walk, behind the fronts nothing; a roadway goes on over a gap of up to eight metres to where the map has it;
+- what is left of the map's roadway behind a measured walk is walk, behind the fronts nothing; a roadway goes on over a gap of up to eight metres to where the map has it; past the ends of what was measured a street is one like any other, and its roadway stays where another street's fronts are; nothing makes room for a way that is taken out (`without`);
 - hairs of walk less than sixty centimetres wide between two roadways, cracks up to ninety, nooks up to two metres, holes up to thirty square metres in the paving are filled with what lies round them; an outline that crosses itself is laid anew;
 - a roadway in bare earth has a walk of 1.2 m on either side;
 - crosses of tiles lie in the middle of their walk or not at all; the map's trees and posts that would stand in a measured roadway are none; a wall or a fence ends at the kerb (a hoarding or a gate stays);

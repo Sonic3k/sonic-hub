@@ -338,10 +338,10 @@ async function start(world) {
       if (!walker.mode) {
         if (quiet) myCar.visible = false;
         else { const p = placeOf(here) || nearestPlace(); fadeThen(() => standAt(p, null, 'foot')); }
-      } else if (hadCar) { const f = walker.state(); myCar.visible = false; walker.standAt(f.x, f.z, f.heading, -6, f.feet); }
+      } else if (hadCar) { const f = walker.state(); myCar.visible = false; walker.standAt(f.x, f.z, f.heading, -6, f.level); }
     } else if (walker.mode === 'foot' && !myCar.visible) {                        // a car his then: it stands at the spot of the place he is at
       const p = placeOf(here), sp = p && p.spots.find(s => s.car);
-      if (sp) { const P = parkOf(p, sp), f = walker.state(); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); walker.standAt(f.x, f.z, f.heading, -6, f.feet); }
+      if (sp) { const P = parkOf(p, sp), f = walker.state(); carAt(P.x, P.z, P.a, P.y); drive.park(P.x, P.z, P.a, P.y); walker.standAt(f.x, f.z, f.heading, -6, f.level); }
     }
     renderer.shadowMap.needsUpdate = true; hud(true); panel.refresh(); years.refresh(); writeAt();
   }
@@ -370,7 +370,7 @@ async function start(world) {
       const u = new URL(location.href); u.searchParams.set('at', moment());
       if (here && walker.mode === 'foot') u.searchParams.set('to', here); else u.searchParams.delete('to');
       if (walker.mode || !(drive.route && drive.route.rolling)) u.searchParams.delete('from');   // (while he is still on his way in, the address keeps it)
-      u.searchParams.delete('spot'); u.searchParams.delete('by'); history.replaceState(null, '', u);
+      u.searchParams.delete('spot'); u.searchParams.delete('by'); u.searchParams.delete('cho'); history.replaceState(null, '', u);
     } catch { /* the address stays as it was */ }
   }
 
@@ -553,6 +553,7 @@ async function start(world) {
     else if (!(carNow() && startFrom && openAt(startFrom, when))) {             // no car his then, or the start's place is not of then: on foot at the first place of then
       const p = placesOf(REG.id).find(x => standable(x) && openAt(x, when)) || placesOf(REG.id).find(standable); if (p) standAt(p, null, null);
     }
+    const cho = (Q.get('cho') || '').split(',').map(Number); if (!wayIn && cho.length > 1 && cho.every(Number.isFinite) && zones && zones.at(cho[0], cho[1])) { const z = zones.at(cho[0], cho[1]); if (!zones.own) await zones.load(z.id); walker.standAt(cho[0], cho[1], cho[2] || 0, 0); document.documentElement.classList.add('deep'); }      // (?cho=x,z,heading: a spot of the ground that is no place's own, metres of the region)
     document.documentElement.classList.remove('bound'); if (askedAt) writeAt();      // (bound: page.html's own guess, by the address, that he goes somewhere)
   }
   let last = performance.now(), slow = 0, frames = 0, readyAt = 0, stoodAt = 0, come = 0;          // (stoodAt: since when he could stand there; come: how far the page had come when that was last said)
