@@ -20,7 +20,8 @@ const bad = Object.entries(VIEWS).filter(([, v]) => { const [x, y, z] = v.pose, 
 console.log(bad.length ? 'FAIL' : 'PASS', '·', 'where he stands is always drawn', bad.join(' ')); if (bad.length) process.exitCode = 1;
 
 await inside('nha-ba-ngoai', {
-  calls: 210, tris: 3e5, kB: 3000,                                                           // (three floors of it, every piece there for its own sake: see EVIDENCE.md; half a megabyte more than before for the flowers, the food, the chairs and the yard that were drawn after their photographs one by one)
+  calls: 210, tris: 3e5, kB: 3500,                                                           // (three floors of it, every piece there for its own sake: see EVIDENCE.md; half a megabyte more than before for the flowers, the food, the chairs and the yard that were drawn after their photographs one by one,
+                                                                                             // and half a one for pages of light saved without loss: a lossy one leaves squares on bare walls, worst under the tube lights)
   /* between what stood in the long room in each of its times */
   ways: {
     a1995: [way([[0.7, 2.0, 0], [1.08, 3.6, 0], [1.08, 4.5, 0], [-0.15, 6.15, 0], BACK], 'early')],

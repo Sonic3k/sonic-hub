@@ -110,7 +110,7 @@ In `data/make/`:
 - `pics.py`, `pics_more.py`, `pics_fine.py`, `pics_up.py`, `pics_dining.py`, `pics_set.py`, `pics_feast.py`, `pics_ny17.py`, `garden_wall.py`: the pictures they wear, every one drawn. `crest.py`, `cabinet.py`: the carving of the great mirror's head
   and of the black cabinet, as heights, from which their pictures (and the shape of the first) are made.
 - `look_house.py`: quick pictures. `bake_house.py` (`python3 bake_house.py out phases hours`): shapes, light on a page and on corners, how far the eye opens in each room and what it takes for white. `calm_pages.py`: the
-  saved pages of light once more, chart by chart (saving had left squares on bare walls). `solids_house.py`: what stops the walker.
+  saved pages of light once more, chart by chart, and saved without loss this time (saving had left squares on bare walls, worst under the tube lights). `solids_house.py`: what stops the walker.
 
 They need the kit of `places/van-bao-507/data/make` and its light tracer, and for the rockery of 2019 and the foil of 2017 `scikit-image`, `scipy` and `fast_simplification`. The page reads them by `engine/rooms.js`.
 The looking glass by the doors is a true one (`engine/lookingglass.js`): the room is drawn once more from the far side of the glass, only when the glass is in sight and near.
