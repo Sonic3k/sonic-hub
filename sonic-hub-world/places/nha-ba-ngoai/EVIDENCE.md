@@ -1,8 +1,8 @@
 # The grandmother's house on Cầu Gỗ — what it rests on
 
 Built in December 2026 from family pictures of 1993–2019 in the hub, gone over a second time picture by picture later that month, its upper floors built anew after he told how they lie, and in the last days of the
-month **measured again**, room by room and thing by thing, because he found places and proportions wrong and the kitchen made up. **This page and this repository are public**: the number of the house, names of
-the family and the pictures' own numbers stay out of both.
+month **measured again**, room by room, and then every piece laid beside its photograph, because he found places, proportions and details wrong and the kitchen made up. **This page and this repository are
+public**: the number of the house, names of the family and the pictures' own numbers stay out of both.
 
 Metres: x east, z away from the street, y up; the origin in the middle of the long room's front wall, inside, on the floor. The plan is drawn at the head of `plan.js`.
 
@@ -17,8 +17,8 @@ side, which was found with the rest); pictures that share walls, doors or joints
 same places and laid over the pictures: edges of the room fall within a few centimetres, furniture within about ten.
 
 - **The long room**: 3.01 m wide, 8.07 m deep, 3.05 m to the foot of its cornice (the measure is a floor tile of 40 cm, from the pictures of 2012 and 2013). Its doors are 2.44 m wide with their frame, the leaves
-  2.36 m high under a row of lights; the opening at its back is 0.84 m wide and goes up to the cornice; the garden on the wall is 4.02 m long. Pilasters stand out of both side walls 3.55 m from the doors. The wall
-  cut down in 2009 has its steps at 1.34, 1.74 and 2.14 m.
+  2.36 m high under a row of lights; the opening at its back is 0.84 m wide and goes up to the cornice; the garden on the wall is 3.19 m long and 2.37 m high, its foot 0.49 m from the floor and its near edge 0.89 m
+  past the pilaster. Pilasters stand out of both side walls 3.55 m from the doors. The wall cut down in 2009 has its steps at 1.34, 1.74 and 2.14 m.
 - **The dining room**: twelve pictures of dinners (9 and 16/2/2013, 16/2/2014) solved together against its wall tiles of 25 × 40 cm: 4.92 m long, 3.15 m wide at the tiled wall and 3.56 m at the window, for its east
   wall stands askew. Each wall was then laid flat with a grid of metres on it and drawn from that.
 - **The stair**: eight steps, four that wind, five back: the slope of its rail and the underside of the next flight (1/1/2010, 16/2/2013) are in the pictures, the turn is not. The hall between the long room and
@@ -28,28 +28,32 @@ same places and laid over the pictures: edges of the room fall within a few cent
 - **The prints of the nineties**: four of 3/3/1996 solved together (the flowers, the box between them and the tea things on the low table are in two or three of them), one of 23/4/1995, one of 16/2/1999, two of 2002.
   They fix the big sofa to about 10 cm, but how far the low table stood from it only to about 25.
 
-Upstairs four pictures were solved the same way: the long bedroom toward its balcony (3/1/2016, and one of about 2003), the grandmother's room toward its wardrobe (15/2/2018) and toward its door (about 2003).
-The long bedroom is as wide as the room below it (it had been solved against 3.36 m, and is drawn that much smaller now that the floor below says 3.01), and its far wall holds a door with bars, an old fuse board and a window of figured glass, in that order from the west. The grandmother's room is
-about 5 m long, with a pillar standing out of its west wall; the television, the glass cabinet and the wardrobe in 2018 and the shelves by the door in 2003 are along that same wall. One picture of 2003 looks out
-of her door, past a black wardrobe, through a second door and down the whole of the long bedroom to the light of its balcony: so the two doors stand opposite each other across the head of the stair, the wardrobe
-stands on the west side of it, and the stair ends short of the wardrobe.
+Upstairs the same was done with four pictures of the grandmother's room toward its wardrobe (15/2/2018), two of its wall with the door and two through that door (about 2003), two down the long bedroom toward its
+balcony (3/1/2016) and one from the floor of it (about 2003).
+
+- **The long bedroom** is as wide as the room below it, and its far wall holds a door with bars, an old fuse board and a window of figured glass, in that order from the west.
+- **The grandmother's room** lies over the dining room and is askew like it: 3.15 m wide at its door, 3.56 m at its window, 5.0 m long, with a pillar 34 cm deep in its west wall. Along that wall stand, in 2018, the
+  television, the low cabinet and the wardrobe, about 2003 the shelves and the same cabinet. Measured on their own planes: the wardrobe 1.76 m high and of two doors, the cabinet 1.58 m long and 0.90 m high, the
+  shelves 1.62 m long, 1.79 m high and in two depths, the armchair 0.84 m high with arms at 0.51 m.
+- One picture of 2003 looks out of her door, past a black wardrobe, through a second door and down the whole of the long bedroom to the light of its balcony: so the two doors stand opposite each other across the head
+  of the stair, the wardrobe stands on the west side of it, and the stair ends short of the wardrobe.
 
 ## What the pictures show
 
 | Phase | From pictures of | What stands there |
 |---|---|---|
-| 1993–1997 | 3/3/1996 (four, one afternoon), 23/4/1995 | the big sofa of blue-black cloth in its corner, a double seam on every back; a black lacquered table with tea things and daisies; behind the sofa the white table on bent steel legs, drawn short and covered with flowers (larkspur, callas, roses, tulips, carnations); steel chairs, a dark cupboard in the far corner; a calendar; a floor of grey stone slabs. In 1995 the same white table, drawn long, stood in the back half for dinner |
+| 1993–1997 | 3/3/1996 (four, one afternoon), 23/4/1995 | the big sofa of blue-black cloth in its corner, a double seam on every back; a black lacquered table with tea things and daisies; behind the sofa the white table on bent steel legs, drawn short and covered with flowers (larkspur, callas, roses, tulips, carnations); steel chairs, a dark cupboard in the far corner; a calendar; a floor of grey stone slabs. The blooms in front stand where two prints or more have them. In 1995 the same white table, drawn long, stood in the back half for dinner |
 | 1998–2003 | summer and 10/10/1998, 16/2/1999, two of the birthday feast of 2002 | the wall papered with a photograph of a tulip garden under trees; the sofa pushed toward the doors, a table inlaid with mother-of-pearl; the long white table laid before a black carved cabinet with a basket, five fruits, larkspur and two bottles on it; a closed white desk with a screen's back and dark loudspeakers; a gilt picture of cranes; a little dry tree (New Year 1999) |
 | 2004–2007 | 19/10/2004 (three), a print of 2005 | at the back a white table with odds and ends, a black steel case with a screen, a telephone and gilt animals, steel chairs under a bank's calendar; by the doors the carved seats |
-| 2008–2009 | 24/2 and 15/4/2008, 14/2/2009 | the carved seats with round *thọ* medallions along the western wall, red mats, a glass table over lace, a light counter with helmets and bottles behind them, four small stitched pictures in red mounts, a blue motorbike before the garden, damp under it |
-| January–October 2010 | 1/1 and 11/4/2010 | walls of pale yellow-green, the garden gone, the wall under the stair cut down in three steps, a silver television below it, the seats along the other wall, a pale scooter |
-| November 2010–2014 | 14/11/2010, 23/1/2012, 9/2 and 16/2/2013, 16/2/2014 | white floor tiles; the wild peach of 2012 before the mirror, its great limbs traced from two sides; lilies, a tuft of small roses and red roses about the television; two leather stools; the dining room with its long table and its kitchen wall |
-| 2015–2018 | 11/8 and 28/9/2013 (the long room), 3/1/2016 (the long bedroom, twice), 15/2/2018 (the grandmother's room, four times), 5/2/2019 (the yard) | blue stools and flaking plaster by the doors, a low round stand with crochet and a red box; the long bedroom: mats of foam printed like wood, a bed under red cloth in the corner, a low one before it with a yellow blanket, a mattress on its edge along the wall, an old television on a dark table with two china cats on it; the grandmother's room: three-door wardrobe, chair of bent birch, glass cabinet, a television waiting for a disc, frames; the yard with its rockery, tall palm and hanging pots |
+| 2008–2009 | 24/2 and 15/4/2008, 14/2/2009 | the carved seats with round *thọ* medallions along the western wall, red mats, a glass table over lace (on it the open tin of biscuits and the two dishes of sweets of 24/2/2008, under it the tin of tea and the enamel basin of 14/2/2009), a light counter with helmets and bottles behind them, four small stitched pictures in red mounts, nine pink tulips and a card before the mirror, a blue motorbike before the garden, damp under it |
+| January–October 2010 | 1/1 and 11/4/2010 | walls of pale yellow with a breath of green (measured against a white socket), the garden gone, the wall under the stair cut down in three steps, a silver television below it, the seats along the other wall, a pale scooter |
+| November 2010–2014 | 14/11/2010, 23/1/2012, 9/2, 16/2 and 23/2/2013, 16/2/2014 | white floor tiles; the wild peach of 2012 before the mirror, its great limbs traced from two sides; lilies, a tuft of small roses and red roses about the television; two leather stools; on the low table the birthday of 23/2/2013 (three pictures solved together); the dining room with its kitchen wall, and on its table the dinner of 9/2/2013, dish by dish from two pictures taken from either end (they agree to 6 cm) |
+| 2015–2018 | 11/8 and 28/9/2013, 2/2/2014, 21/2/2015 (the long room), 1/1/2017 (the dining table), 3/1/2016 (the long bedroom, twice), 15/2/2018 (the grandmother's room, four times), 5/2/2019 (the yard, three times) | the last pictures of the long room, one with another: blue stools and flaking plaster by the doors, a low round stand with crochet and a red box, the kumquat against the pilaster and the frames by the doors of New Year 2014, on the table a birthday cake with an orange glaze and a pile of mandarins of 2015; the long bedroom: mats of foam printed like wood, a bed under red cloth in the corner, a low one before it with a yellow blanket, a mattress on its edge along the wall, an old television on a dark table with two china cats on it; the grandmother's room: a wardrobe of two doors with bags and rolls of paper on it, a small armchair of bent birch, the low cabinet with a vase, a cup, a mask and dry roses behind its glass, a television waiting for a disc, frames; the yard pot by pot: the azalea, the rockery in its trough, a small kumquat, the tall clump tied with red string in a blue pot, a glory-bower on a wooden stand, creepers in hanging pots |
 
-Also, of about 2003 and without a date: four pictures in the grandmother's room (white shelves, an arched glass door with two calendars on it, a glass cabinet with boxes on top, a low bed with a reed mat, red
-stools, a cuckoo clock, the patterned floor; through the door the black wardrobe), one in the long bedroom (rugs and a reed mat with toys on them, a red mattress on its edge, a bed in the corner, black cabinets, blue
-water in a great bottle), and one in the garden (worn red tiles, black parapet, a pillar with a pot, a crowd of plants among bamboo canes, a steel tank, a long cream building with brown shutters). A picture of 2000 at
-a desk with tea things on it does not say which room it is; the desk stands in the grandmother's room in the first two phases.
+Also, of about 2003 and without a date: four pictures in the grandmother's room (grey shelves with a radio, a camera, silver tea things and postcards, a door with three calendars on it, the low cabinet with boxes on
+top, a low bed with a reed mat, red stools, a black carved bracket with a bowl of red lacquer, the patterned floor; through the door the black wardrobe), one in the long bedroom (rugs and a reed mat with toys on
+them, a red mattress on its edge, a bed in the corner, black cabinets, blue water in a great bottle), and one in the garden (worn red tiles, black parapet, a pillar with a pot, a crowd of plants among bamboo canes,
+a steel tank, a long cream building with brown shutters). A picture of 2000 at a desk with tea things on it does not say which room it is; the desk stands in the grandmother's room in the first two phases.
 
 Upstairs there are pictures of three moments only. The phases to 2009 are furnished as about 2003, those from 2010 as in 2016 and 2018; the notes on the page say so in each.
 
@@ -63,17 +67,18 @@ New Year 2012 and the flowers of February 2013.
   a washing room.
 - The dining room before 2010 but for three glimpses through two doorways (19/10/2004: the window, yellow-green walls, a pale blue refrigerator, a low cupboard with green jars). Its table and chairs are those of 2013;
   the wall where the kitchen came to stand is left bare. (Until the end of December 2026 a kitchen stood here that nothing showed.)
-- The long room after 2013: no picture; it is left as in August and September of that year. In the pictures of 2012 and 2013 all four leaves of its doors are shut; here one pair stands open to walk through, the western
-  one since 2010 (14/11/2010), the eastern one before.
+- The long room after February 2015: no picture. What the frames of 2014 show, and the pot and the stand of that year's kumquat, are not to be made out. Of the four leaves of its doors some pictures have all shut,
+  some two folded back; here one pair stands open to walk through, the western one since 2010, the eastern one before. The casement in the easternmost leaf stands ajar as at New Year 2012.
 - The long bedroom: its half toward the stair (wardrobe, low cupboard, boxes, fan). When its door got the upright bars: about 2003 it has a frame with one rail, in 2016 bars.
 - The balcony: that it is one is seen through that door (a kerb, cream iron, a rail); how deep it is, is not.
-- The grandmother's room: where the big bed and the wardrobe with a looking glass stood about 2003, the east wall in every phase, the fan and the calendar on it.
+- The grandmother's room: where the wardrobe with a looking glass stood about 2003, the east wall in every phase, the fan and the calendar on it. The bracket by its door is cut off by the edge of the picture above its
+  bowl. The upper parts of the two great frames of 2018 are not in the pictures.
 - The small bedroom: all of it. No picture of it has been found; its size follows from the stair, its window looks over the roof of the long bedroom.
 - The garden: everything behind the camera of its one picture (the door, the pots and the boxes of herbs along both parapets); that it looked the same in every phase.
 - In 2002 the face of the computer (only its back is seen) and two of the chairs, which stand a little further from it than in the picture so that one can walk past; in 2008 a stool and a leather seat that belong to two
   different days stand side by side, moved for the same reason.
 - How the twigs of the two New Year trees lean toward or away from the camera; the small twigs of the great one are grown, not traced.
-- Food follows the pictures of meals in kind, not in number.
+- Food at the feast of 2002 and on 1/1/2017 follows the pictures in kind, not in number or place; the tray and the fruit on the dining table of 2010 are guessed.
 - The hours: no picture says how the light of an ordinary morning or late afternoon lay in the house. The sky is that of Vạn Bảo with less blue in it (`look_house.py`), as over the middle of the town; the tubes burn by day too,
   as in nearly every picture, but for the two bedrooms of the second floor in the morning: at noon on 3/1/2016 the long one had only the light of its balcony.
 
@@ -85,9 +90,17 @@ the children's television are drawn by the files `pics*.py`.
 
 ## Shapes and light
 
-In `data/make/`: `house_make.py` (walls, the stair, the yard, what goes where), `house_long.py` (what stands in the long room from 2004 on), `house_nineties.py` (the same for 1996 and 2002), `house_tet.py` (the
-wild peach of 2012), `house_dining.py` (the dining room), `house_set.py` (the carved seats, the mirror, the television and what goes with them), `house_upstairs.py` (the rooms of the two floors above and the balcony),
-`house_terrace.py` (the garden and the roofs round it), `house_things.py` (each other thing by itself), `pics.py`, `pics_more.py`, `pics_up.py`, `pics_dining.py`, `pics_set.py`, `garden_wall.py` (what they wear), `look_house.py` (quick pictures), `bake_house.py` (`python3 bake_house.py out phases hours`: shapes, light on a page and on corners, how far the eye opens in each room and what it
-takes for white), `calm_pages.py` (the saved pages of light once more, chart by chart: saving had left squares on bare walls), `solids_house.py` (what stops the walker). They need the kit of `places/van-bao-507/data/make` and its light tracer. The page reads them by `engine/rooms.js`.
+In `data/make/`:
+
+- `house_make.py`: walls, the stair, the yard, what goes where. `house_long.py`, `house_nineties.py`: what stands in the long room from 2004 on, and in 1996 and 2002. `house_dining.py`: the dining room.
+  `house_upstairs.py`: the rooms of the two floors above and the balcony. `house_terrace.py`: the garden and the roofs round it.
+- Things that were measured one by one: `house_set.py` (the carved seats, the mirror, the television and what goes with them), `house_tables.py` (the low table on three days), `house_feast13.py` (the dinner of 9/2/2013),
+  `house_flowers96.py`, `house_flowers.py` (the flowers of 1996, 2008, 2013 and 2014), `house_tet.py` (the wild peach of 2012), `house_yard19.py` (the pots of 2019), `house_gran03.py`, `house_gran18.py` (the grandmother's
+  room about 2003 and in 2018). `house_things.py`: each other thing by itself.
+- `pics.py`, `pics_more.py`, `pics_fine.py`, `pics_up.py`, `pics_dining.py`, `pics_set.py`, `garden_wall.py`: the pictures they wear, every one drawn.
+- `look_house.py`: quick pictures. `bake_house.py` (`python3 bake_house.py out phases hours`): shapes, light on a page and on corners, how far the eye opens in each room and what it takes for white. `calm_pages.py`: the
+  saved pages of light once more, chart by chart (saving had left squares on bare walls). `solids_house.py`: what stops the walker.
+
+They need the kit of `places/van-bao-507/data/make` and its light tracer. The page reads them by `engine/rooms.js`.
 Of three floors only what can be seen from the room one is in is drawn (`part` and `seen` in `plan.js`). `node places/nha-ba-ngoai/checks.mjs` walks from the street to the garden and the small bedroom and down
 again in every phase.

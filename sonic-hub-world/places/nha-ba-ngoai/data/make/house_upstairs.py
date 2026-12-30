@@ -1,7 +1,7 @@
 """The two floors above. Up the stair, on the first of them: to the left the grandmother's room, over the dining room; to the right the long bedroom, over the long room, down to a barred door and a balcony over the yard.
 On the top floor: to the left the garden (house_terrace.py), to the right one small bedroom. That is how he tells it; the pictures fit it:
   the grandmother's room   two of the wall with the door, two through that door across the head of the stair to the door opposite (2003), four of its west wall (15/2/2018). Solved against its tiles (40 cm a ring) and the
-                           television: 3.36 m wide and about 5 m long; from its door to the one opposite 3.4 m, a palm more or less
+                           television, then the furniture's own planes: 3.15 m wide at the door, 3.56 at the window, for its east wall runs aslant; 5.0 m long; from its door to the one opposite 3.4 m, a palm more or less
   the long bedroom         one from the floor of it (2003), two down its length (3/1/2016), solved against the room's width and the mats; it is drawn in the numbers of a room 3.36 m wide and made smaller as a whole (house_make.py: in_long),
                            since the joints of the floor below say 3.01
   the small bedroom        none: what is in it is guessed
@@ -247,7 +247,7 @@ def grandmothers(k, p, B):
     for h, t in ((WG[2], .05), (y + 1.95, .07), (WG[3] - .05, .05)): q(WG[0], h, z - .025, WG[1], h + t, z + .025, grain='x')
     [k.quad((u, y + 2.02, z), (v, y + 2.02, z), (v, WG[3] - .05, z), (u, WG[3] - .05, z), 'kinhhoa', lm=24) for u, v in ((WG[0] + .05, -.28), (-.22, WG[1] - .05))]; [k.box(x - .006, y + 1.95, z1 + .045, x + .006, WG[3], z1 + .055, 'mt#2f2a28', lm=0) for x in np.linspace(WG[0], WG[1], 9)[1:-1]]
     with onwall(12.2, y + 2.45): tubelamp(k, 1.23, on='tubeu')
-    # by the door since long: shelves toward the room, the little board, the clock
+    # by the door since long: shelves toward the room, the little board, the carved bracket
     with at(0, y, 0), E18.back(k, 13.10): E03.shelves03(k)
     with north(k, -.177, z0, y + 1.21): wallpanel(k)
     with north(k, .200, z0, y + 1.72): E03.bracket03(k)
@@ -269,7 +269,7 @@ def pothos(k):
         for q in Q[2::2]: a = g.uniform(0, 6.28); Lf.append((q, nrm(np.array([math.cos(a), -.35, .5 * math.sin(a)])), nrm(np.array([.2 * math.cos(a), .4, -.8])), g.uniform(.055, .085), .026, int(g.integers(3))))
     HT.leaves_(k, Lf, ('7fb04a', '6f9f42', 'a9c46a'))
 def room2003(k, p, y, B, onwall):
-    """before: the grandfather's desk and chair (2000), the low cabinet with boxes on it, a plank bed with a reed mat by the door wall where guests sat (2003), a wardrobe with a looking glass (about 2005)"""
+    """before: the grandfather's desk and chair (2000), the low cabinet with boxes on it, a plank bed with a reed mat by the door wall where guests sat and a small bed in the corner beyond it (2003), a wardrobe with a looking glass (about 2005; where it stood is guessed)"""
     x0, z0, x1, z1 = B.GRAN; at = k.at
     with west(k, x0 + .01, 14.80, y): mirrorwardrobe(k)
     with at(0, y, 0), E18.back(k, 14.96): E18.cabinet18(k, False)

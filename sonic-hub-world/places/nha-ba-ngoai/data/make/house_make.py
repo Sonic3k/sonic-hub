@@ -3,8 +3,9 @@ Metres; x east, y up, z away from the street; 0, 0, 0: the middle of the long ro
 What the photographs give (the places the cameras stood in, the lenses and the rooms solved together from the edges they show; the measure is that of a floor tile, 40 cm, and of a wall tile, 25 x 40 cm):
 the long room is 3.01 m wide and 8.07 m deep, 3.05 m to the foot of its cornice, the opening at its back 0.84 m, the front doors 2.44 m wide with their frame, their leaves 2.36 m high under a row of lights; the stair
 climbs eight steps to a post, winds and comes back; the dining room (house_dining.py) is 3.14 m wide at its tiled wall, 3.53 m at its window, 4.9 m deep. How long the corridor between them is, is known to half a metre.
-The passage and the yard are drawn from pictures that show pieces of them, their sizes guessed.
-A phase: a1995 b1999 c2004 d2008 e2010 f2013 g2018. What stands in the long room, phase by phase: house_long.py; the pieces themselves: house_set.py, house_things.py; the pictures they wear: pics.py, pics_more.py, pics_set.py, garden_wall.py."""
+The yard is measured from three pictures of February 2019 by the joints of its floor. The passage is drawn from pictures that show pieces of it, its length guessed.
+A phase: a1995 b1999 c2004 d2008 e2010 f2013 g2018. What stands in the long room, phase by phase: house_long.py, house_nineties.py; the pieces themselves: house_set.py, house_tables.py, house_flowers.py, house_flowers96.py, house_tet.py, house_things.py;
+the pots of the yard: house_yard19.py; the pictures they wear: pics*.py, garden_wall.py."""
 import sys, os; sys.path.insert(0, os.environ.get('VBMAKE', '/home/claude/vb/make'))
 from types import SimpleNamespace as NS
 from house_things import *; from house_terrace import terrace, roofs; from house_upstairs import upstairs, balcony; from house_dining import the_dining; from house_long import furnish as the_furniture; from house_yard19 import *

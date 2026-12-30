@@ -68,7 +68,7 @@ export const seen = r => SEES[r] || SEES['san'];
 export const VIEWS = {
   'cua': { name: 'Lối vào', pose: [-1.02, 1.5, -7.95, 180, -3] },
   'san': { name: 'Sân trời', pose: [-0.95, 1.46, -2.5, 146, -4] },
-  'phong-khach': { name: 'Phòng khách', pose: [1.02, 1.5, 0.62, 208, -11] },
+  'phong-khach': { name: 'Phòng khách', pose: [0.66, 1.5, 0.6, 212, -11] },
   'cuoi-phong': { name: 'Cuối phòng nhìn ra', pose: [-1.0, 1.5, 7.7, 18, -6] },
   'cau-thang': { name: 'Cầu thang', pose: [-1.12, 1.5, 9.3, 74, 2] },
   'phong-an': { name: 'Phòng ăn', pose: [-0.78, 1.5, 12.62, 158, -10] },
@@ -78,7 +78,7 @@ export const VIEWS = {
   'phong-nho': { name: 'Tầng 3, phòng ngủ nhỏ', pose: [-0.49, TOP + 1.5, 7.6, 26, -12] },
 };
 /** what answers a touch, in each phase: x, y, z, how near a tap has to come */
-const ALL = { 'cua': [-1.02, 1.15, -8.45, 0.45], 'guong': [1.36, 1.5, 1.76, 0.45], 'thang': [-0.3, 0.75, 8.64, 0.4], 'ban-cong': [-0.8, UP + 1.0, -0.12, 0.45], 'ke-sach': [-1.1, UP + 1.25, 13.37, 0.45], 'dong-ho': [0.47, UP + 1.96, 12.29, 0.3], 'tu-den': [-1.1, UP + 1.3, 11.2, 0.45], 'san-vuon': [-0.5, TOP + 0.95, 16.37, 0.6], 'phong-nho': [0.98, TOP + 0.6, 6.55, 0.6] };
+const ALL = { 'cua': [-1.02, 1.15, -8.45, 0.45], 'guong': [1.36, 1.5, 1.76, 0.45], 'thang': [-0.3, 0.75, 8.64, 0.4], 'ban-cong': [-0.8, UP + 1.0, -0.12, 0.45], 'ke-sach': [-1.1, UP + 1.25, 13.37, 0.45], 'ke-cham': [0.40, UP + 1.86, 12.30, 0.3], 'tu-den': [-1.1, UP + 1.3, 11.2, 0.45], 'san-vuon': [-0.5, TOP + 0.95, 16.37, 0.6], 'phong-nho': [0.98, TOP + 0.6, 6.55, 0.6] };
 const EARLY = { 'san': [1.25, 0.8, -2.3, 0.5], 'phong-an': [-0.26, 0.85, 15.2, 0.5], 'phong-dai': [0.63, UP + 0.65, 1.05, 0.6], 'chieu': [0.0, UP + 0.1, 4.64, 0.6], 'phong-ba': [1.0, UP + 0.65, 15.57, 0.6] }, DESK = { 'ban-ong': [1.6, UP + 0.95, 13.97, 0.45] };
 const SET = { 'ghe': [-1.2, 0.75, 1.87, 0.5], 'tranh': [1.45, 1.8, 5.9, 0.7], 'lich': [0.47, 1.6, 8.0, 0.35] };
 const LATE = { 'ghe': [1.15, 0.75, 5.75, 0.5], 'tivi': [0.48, 1.05, 7.6, 0.4], 'san': [-0.3, 1.5, -2.4, 0.5], 'bep': [1.3, 1.05, 13.6, 0.5], 'phong-an': [-0.26, 0.85, 15.2, 0.5], 'phong-dai': [0.63, UP + 0.65, 1.05, 0.6], 'tivi-tren': [-0.7, UP + 0.92, 3.63, 0.45], 'tu-kinh': [-1.15, UP + 0.72, 14.87, 0.45], 'phong-ba': [0.4, UP + 0.65, 15.57, 0.6] };
