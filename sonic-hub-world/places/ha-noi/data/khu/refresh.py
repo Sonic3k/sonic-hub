@@ -108,12 +108,19 @@ def main():
                     c = corners(q, o); kerbed = ty == 5 and q.boundary.intersection(road).length > .3
                     if c: rest.append([ty, lay, LAWN if kerbed else RISE[ty], int(ty == 4 or kerbed or abs(RISE[ty]) > 6), NET.get(ty, 0), *c])
             slim = [(i, Polygon(ring(l[5]) + o, [ring(r) + o for r in l[6:] if len(r) > 4]).buffer(0)) for i, l in enumerate(rest) if l[0] in (1, 4, 5) and l[2] > LOW]; slim = [(i, p) for i, p in slim if thin(p)]
+            tarred = unary_union([Polygon(ring(l[5]) + o, [ring(r) + o for r in l[6:] if len(r) > 4]).buffer(0) for l in runs[-1][2][at[-1]:] if l[0] == 0]).buffer(.12)      # (the quarter's own roadways as they lie now)
             for run, u in zip(runs, at):
                 m += u; mine = run[2][u:]; R = list(rest); mines = [(l, Polygon(ring(l[5]) + o, [ring(r) + o for r in l[6:] if len(r) > 4]).buffer(0)) for l in mine if l[0] not in (8, 9)] if slim else []
                 for i, p in slim:
                     b = levelled(mines, p)
-                    if b: R[i] = [*b[:5], *rest[i][5:]]; flat += 1
-                run[2] = R + mine; n += len(R)
+                    if b: R[i] = [*b[:5], *rest[i][5:]]; flat += 1; continue
+                    # (a long strip that only for a part of its length had the quarter's roadway on its one side in those years and the city's on the other, where something else lies now: that part of it was roadway)
+                    for l, q in mines if run is not runs[-1] else ():
+                        if l[0] or p.distance(q) > .1: continue
+                        part = [g for g in parts(p.intersection(q.buffer(THIN + .15, cap_style=2, join_style=2)), 1.) if g.boundary.intersection(road).length > 2 and g.boundary.intersection(q.buffer(.12)).length > 2 and g.boundary.intersection(tarred).length < 1]
+                        if not part: continue
+                        left = [c for g in parts(p.difference(unary_union(part).buffer(.02))) for c in [corners(g, o)] if c]; R[i] = [*rest[i][:5], *left[0]] if left else None; R += [[*rest[i][:5], *c] for c in left[1:]] + [[*l[:5], *c] for g in part for c in [corners(g, o)] if c]; flat += 1; break
+                R = [r for r in R if r]; run[2] = R + mine; n += len(R)
         if name == 'thong-nhat': beside(D, S)
         for r in D['rows']:
             to = ASIDE.get((r[0], r[1], r[3]))
