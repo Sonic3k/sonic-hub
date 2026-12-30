@@ -183,12 +183,12 @@ export function setupLook(renderer, scene, camera) {
   function program(sh, s, half = 0) {
     if (half) {                                                                       // a wire: laid flat to the screen along its own way, as thick as it is or `thin` pixels, whichever is more
       sh.uniforms.uThin = thin;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wire; uniform vec3 uThin;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (sh.vertexShader.includes('attribute vec4 wire;') ? '' : 'attribute vec4 wire; ') + 'uniform vec3 uThin;')
         .replace('#include <project_vertex>', `#include <project_vertex>
   {
     mat4 pm = projectionMatrix * modelViewMatrix; vec4 wc = pm * vec4(transformed - vec3(0.0, wire.w * ${half.toFixed(4)}, 0.0), 1.0), wd = pm * vec4(wire.xyz, 0.0);
     vec2 on = (wd.xy * wc.w - wc.xy * wd.w) * uThin.xy; on /= max(length(on), 1e-6);
-    float px = max(uThin.z, ${half.toFixed(4)} * projectionMatrix[1][1] * uThin.y / max(wc.w, 0.05));   // (its thickness on the screen: half × the lens × the height)
+    float px = max(uThin.z, ${half.toFixed(4)} * projectionMatrix[1][1] * uThin.y / max(wc.w, 0.05)) * (1.0 - smoothstep(180.0, 340.0, wc.w));   // (its thickness on the screen: half × the lens × the height; nothing of it from some hundred metres off, where the eye has long lost it)
     gl_Position = wc; gl_Position.xy += vec2(-on.y, on.x) * wire.w * px / uThin.xy * wc.w;
   }`);
     }

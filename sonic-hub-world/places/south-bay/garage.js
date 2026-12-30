@@ -122,7 +122,7 @@ const hash = (a, b, c) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b |
 
 export function buildGarage({ scene, shared }) {
   const tex = concTex('#c6c2b8', 4, true);
-  const shellMat = new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.9 });                      // what the weather sees
+  const shellMat = new THREE.MeshStandardMaterial({ map: concTex('#dcdad3', 6, false), vertexColors: true, roughness: 0.9 });      // what the weather sees: painted white (Street View 12/2023; and as his window showed it, 29/4/2021: IMG_6727, 6742)
   const TUBES = '#fff1dc', insideMat = lit(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.92, emissive: TUBES }));   // what its own tubes light
   const flatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const lineMat = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, emissive: TUBES, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));

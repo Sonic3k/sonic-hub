@@ -1,0 +1,13 @@
+{"note": "what of the far city his pictures show in its own colours, and what the map's outlines give the wrong shape: read by far.py when it lays the boxes. box: [x0, z0, x1, z1], world metres: every box of the ring whose middle lies in it; wall: its walls' colour as the picture has it (by eye, the haze taken off); put: boxes that stand there instead, [x, z, length, width, turn, height, wall, roof]",
+ "src": "IMG_6737 (29/4/2021, from the fourth floor of 2230 E Imperial Hwy, over the airport) and IMG_1987 (15/3/2019): the row of towers on Century Boulevard; each told by its place among the others (their outlines on the map, seen from where the camera stood, fall within a degree of the picture's)",
+ "rows": [
+  {"box": [-100, -2610, 70, -2535], "wall": "#dcddd8", "what": "a long white one, ribbed"},
+  {"box": [180, -2600, 230, -2520], "wall": "#4a5a5c", "what": "dark green glass"},
+  {"box": [325, -2690, 445, -2550], "wall": "#cdbfa3", "what": "cream, many small windows"},
+  {"box": [460, -2580, 520, -2520], "wall": "#4b545b", "what": "dark glass"},
+  {"box": [590, -2610, 740, -2540], "wall": "#8f8070", "what": "two brown ones"},
+  {"box": [750, -2595, 815, -2535], "wall": "#d9dad5", "what": "white with ribs"},
+  {"box": [860, -2690, 1015, -2560], "put": [[925, -2640, 120, 60, 0, 14, "#d8d0c0", "#b9b7b2"], [981, -2563, 35, 21, 0, 52.7, "#dfddd6", "#c9c8c3"]], "what": "a narrow white tower over low wings"},
+  {"box": [1075, -2700, 1200, -2520], "wall": "#dadad4", "what": "white, a grid of windows"},
+  {"box": [1180, -2630, 1290, -2520], "wall": "#36424f", "what": "dark glass, a pale edge at its top"}
+ ]}

@@ -18,6 +18,8 @@ import { API } from '../../engine/hub.js';
 import { asphalt } from '../../engine/world/asphalt.js';
 import music from './music.js';
 import { buildGarage, walkFloor } from './garage.js';
+import { buildOffice, officeWalk, officeAt } from './att-office.js';
+import { buildAirfield } from './airfield.js';
 import { buildAnza } from './anza.js';
 import { buildGardenaStreets } from './gardena-streets.js';
 import { buildAtt } from './att.js';
@@ -81,18 +83,29 @@ const garageWalk = { area: [[G.x0, G.z0, G.x1, G.zc - 0.5], [G.x0, G.zc - 0.5, G
 const walkOnly = (id, name, area) => ({ id, name, at: [(area[0][0] + area[0][2]) / 2, (area[0][1] + area[0][3]) / 2], reach: 0, build: () => ({}), walk: { area, floor: () => 0.12 } });
 
 /* the days whose weather his pictures show to have been another than the hours' own (weather.json): the hour's light, with what was other that day laid over it */
-const DAYS = WEATHER.days.map(w => ({ ...w, sky: { ...esa.light.hours[w.hour], ...w.light } }));
+/* the air of a wide country: a haze that thickens evenly from the eye on, the colour of the sky's rim — a third of a thing's colour is lost at a kilometre in the morning, a quarter in the
+   evening light, and what is farther off shows through it (engine/world/far.js). The hotel's own page keeps its short white air: nothing of it lies farther than its fence. And few stars show over the lights of the basin */
+const AIR = { sang: -0.00036, chieu: -0.00026, toi: -0.0002 };
+const HOURS = Object.fromEntries(Object.entries(esa.light.hours).map(([k, h]) => [k, { ...h, sky: { ...h.sky, stars: h.sky.stars * 0.3 }, fog: [h.sky.horizon, AIR[k], 1] }]));
+const DAYS = WEATHER.days.map(w => ({ ...w, sky: { ...HOURS[w.hour], ...w.light } }));
 
 export default {
   sparks: true,                                                                   // after dark the signals' lamps and the other cars' are bright points from however far (engine/world/tiles.js)
   traffic: true,                                                                  // (A3) other cars on its streets: its tiles hold their lanes (data/traffic.py)
   zones: true,                                                                    // (run 10) this world has a walk zone: world/zones.json, a list (data/walkzone.py); engine/world/app.js fetches it only when a place says so
   meta,
-  far: 1500,
+  far: 70000, walkFar: 70000,                                                     // (the mountains north of the basin are the farthest thing seen: some 60 km)
   /* the sky and sun of the hotel place: the same mornings and evenings over the same streets */
-  light: esa.light,
+  light: { ...esa.light, hours: HOURS },
   weather: (when, hour) => DAYS.find(w => w.when === when && w.hour === hour) || null,   // (a day whose weather was another: engine/world/app.js)
   data: '../world/south-bay/',
+  /* what stands beyond the squares held (engine/world/far.js; data/far.py wrote it): the city, the Palos Verdes hills at the end of his road home, the mountains north of the basin, the skylines. high: how thick the haze lies (GUESSED, by the look of the
+     hills in his pictures: their tops clearer than their feet), near, rim: how much of the streets' haze lies before those hills and out to the mountains; hill: their colour in the sun and in the shade, by eye; city: how bright its lamps and its windows are after dark */
+  beyond: { dir: 'far/', reach: 4200, air: {
+    sang: { high: 130, near: 0.6, rim: 1.1, hill: ['#fff1dc', '#a9b8c8'], sun: 0.55, sky: 0.36 },
+    chieu: { high: 150, near: 0.55, rim: 0.55, hill: ['#ffb27a', '#7f8ab0'], sun: 0.6, sky: 0.3 },
+    toi: { high: 160, near: 0.8, rim: 0.9, hill: ['#9fb4ff', '#2a3146'], sun: 0.03, sky: 0.16, city: [1, 0.55] },
+  }, stands: [[(G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2, G.x1 - G.x0, G.z1 - G.z0, 0, G.floor * 4, '#b7b3a8', '#a9a69d'], ...Object.values(HP.WINGS).map(w => [(w.x0 + w.x1) / 2, (w.z0 + w.z1) / 2, w.x1 - w.x0, w.z1 - w.z0, 0, 8, '#cdbb98', '#8c8579'])] },
   layers: LAYERS,                                                                 // (what of the ground stood there on some dates only: 2015's, along his walk)
   sites: [
     /* the hotel place whole: its streets and the buildings along them show from a kilometre off; the hotel itself, its
@@ -108,6 +121,10 @@ export default {
     { id: 'att-imperial', at: [790, -840], reach: 1400, stands: true, build: o => buildAtt(o), near: { at: [790, -850], reach: 420, far: /^att towers/ } },
     /* the same campus and its neighbours as the freeway sees them: the floors' pale lines, the names on the roofs' edges, the windows lit after dark, the red lamps (29/12/2022, from the I-105) */
     { id: 'imperial-row', at: [880, -840], reach: 1700, build: o => buildImperial(o) },
+    /* the airport's south side, as his window showed it: aircraft on their stands, the white hall of 1929 */
+    { id: 'airfield', at: [870, -1130], reach: 2300, build: o => buildAirfield(o) },
+    /* the floor he worked on, up in the east tower: only drawn while he is in it */
+    { id: 'att-office', name: 'Văn phòng · tầng 4', at: officeAt, reach: 75, build: o => buildOffice(o), walk: officeWalk },
     /* the row of places to eat on N Douglas St where he ate in the court behind its hedges (27 and 29/4/2021): its ground, walls and
        trees from afar, the tables, the umbrellas, the lamps' glass and the stalls' paint only from within 260 m; he can walk there */
     { id: 'douglas-831', name: '831 N Douglas', at: [1035, -515], reach: 1100, build: o => buildEdge(o), walk: { area: EDGE.walk.area, floor: () => EDGE.paving.y },
@@ -140,8 +157,8 @@ export default {
   /* doors that lead into a place of its own (engine/world/foot.js): the bright dot on the door outside, where he stands
      when he comes back out, its name and the years it is there — all from the atlas (atlas/atlas.json: a place's `inside`).
      Here only which module builds each scene. */
-  interiors: placesOf('south-bay').flatMap(p => (p.inside || []).filter(i => i.door && SCENES[i.scene]).map(i => ({
-    id: i.scene, place: SCENES[i.scene], door: i.door, out: i.out, name: i.name, from: i.from, to: i.to, of: p.id }))),
+  interiors: placesOf('south-bay').flatMap(p => (p.inside || []).filter(i => i.door && (SCENES[i.scene] || i.stand)).map(i => ({
+    id: i.scene, place: SCENES[i.scene], stand: i.stand, door: i.door, out: i.out, name: i.name, from: i.from, to: i.to, of: p.id }))),
   /* what the tiles' streets wear: the asphalt of engine/world/asphalt.js and the hotel place's own sidewalk, so that a walk runs on without a seam */
   paving: () => ({ road: asphalt(), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }), grain: true }),
   /* his lists for the road, the one he kept longest first */

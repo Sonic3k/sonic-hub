@@ -231,6 +231,7 @@ export function setupTiles(scene, o) {
   const LEAF = o.sparks ? Object.assign(plantMaterial().clone(), { onBeforeCompile: plantMaterial().onBeforeCompile, customProgramCacheKey: plantMaterial().customProgramCacheKey, userData: plantMaterial().userData }) : plantMaterial();
   if (o.sparks) { for (const k of ['flat', 'conc', 'walls', 'tree', 'palm']) lamplit(M[k]); lamplit(LEAF, true); }                // (what stands by a street after dark takes its lamps' light)
   if (o.wet) { wetten(M.road); wetten(M.conc, 0.6); wetten(M.marks, 0.4); }              // (a world some of whose days are wet: setWet)
+  M.wire.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 wire;').replace('#include <project_vertex>', 'transformed.y -= wire.w * 0.025 * smoothstep(180.0, 340.0, -(modelViewMatrix * vec4(transformed, 1.0)).z);\n#include <project_vertex>'); };   // (a wire is a hand's breadth of nothing from some hundred metres off: it thins away instead of breaking into dots)
   M.wire.userData.thin = 0.025;                                                        // (half a wire's thickness, as tilework.js draws it)
   const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), palm: palmGeo(), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), pool: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8', '#8d9a88', '#7f8a78'].map(c => new THREE.Color(c));   // (run 4: 6, 7 a row's dark glossy / dark crown — SEEN-9 B2's big street trees)
@@ -450,7 +451,7 @@ export function setupTiles(scene, o) {
     t.conc = add('conc', M.conc, true, true, true); if (o.wet) { pave(t.road, 0); pave(t.conc, 1); } add('walls', M.walls, true, true, true);
     t.shops = add('shops', M.shops, false, false); if (t.shops) t.shops.visible = night;
     if (d.green) { const g = add('green', LEAF, true, true, true); if (g) { const n = g.geometry.attributes.position.count; g.geometry.setAttribute('sway', new THREE.BufferAttribute(new Uint8Array(n), 1)); t.bytes += n; } }   // (w28: hedges and ivy walls, on the plants' material; they stand still in the wind)
-    { const w = add('wires', M.wire, true, true); if (w) { w.geometry.setAttribute('wire', new THREE.BufferAttribute(d.wires.way, 4)); t.bytes += d.wires.way.byteLength; } }
+    { const w = add('wires', M.wire, true, true); if (w) { w.geometry.setAttribute('wire', new THREE.BufferAttribute(d.wires.way, 4)); t.bytes += d.wires.way.byteLength; t.wires = w; } }
     const inst = (geo, mat, n, each, cast) => { if (!n) return null; const m = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) { each(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); } m.castShadow = cast; m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = true; m.computeBoundingSphere(); grp.add(m); return m; };
     const tr = d.trees, nt = tr.length / 6;                                        // each: x, z, its crown's radius, its turn, how squat it is, its tint (0…15) + 16 × its kind
     t.treeAt = k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 15]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
@@ -598,7 +599,7 @@ export function setupTiles(scene, o) {
       for (const t of tiles.values()) {
         if (t.state !== 'live') continue;
         const dx = Math.max(t.i * T - x, 0, x - (t.i + 1) * T), dz = Math.max(t.j * T - z, 0, z - (t.j + 1) * T), d = Math.hypot(dx, dz);
-        if (t.marks) t.marks.visible = d < Math.min(330, FLAT);
+        if (t.marks) t.marks.visible = d < Math.min(330, FLAT); if (t.wires) t.wires.visible = d < 340;   // (from there on a wire has thinned away)
         if (FLAT < Infinity) { if (t.road) t.road.visible = d < FLAT; if (t.conc) t.conc.visible = d < FLAT; }
         if (t.glow) t.glow.visible = night && d < Math.min(300, 1.6 * FLAT); if (t.worn) t.worn.visible = d < Math.min(150, FLAT);
         if (t.trees) { const g = d < 140 ? G.treeHi : G.treeLo; if (t.trees.geometry !== g) t.trees.geometry = g; }
@@ -637,6 +638,8 @@ export function setupTiles(scene, o) {
     /** each frame, once the cars are where they are: what burns after dark, and stands in a wet road; low: the ground under the eye */
     gleam(x, z, low, cars) { if (night) lightsOn(x, z, low, cars); else { if (spark) spark.visible = false; if (shine) shine.mesh.visible = false; } },
     setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const f of FACES.values()) f.mat.emissiveIntensity = v ? LIT : 0; for (const t of tiles.values()) { if (t.glow) t.glow.visible = v; if (t.shops) t.shops.visible = v; } },
+    /** is that square there in full (far.js draws it otherwise) */
+    whole: key => { const t = tiles.get(key); return !!t && t.state === 'live'; },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
     materials: M, root, solids, treeShape: unitOf, fleet,

@@ -19,6 +19,7 @@ import { canvasTex, rng } from '../../engine/tex.js';
 import { Acc } from '../../engine/world/sitekit.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, palmAt, mergePlants } from '../../engine/plants.js';
 import A from './att.json';
+import { buildAttWalk } from './att-walk.js';
 
 const C = c => new THREE.Color(c), WHITE = C('#f3f2ee');
 
@@ -63,6 +64,9 @@ export function buildAtt({ scene }) {
   }
   put(glass.mesh(glassM, 'att towers glass', false), 'att towers glass', false); put(cap.mesh(plainM, 'x'), 'att towers cap', false); put(foot.mesh(footM, 'x'), 'att towers feet', false); put(bays.mesh(darkM, 'x', false), 'att towers bays', false);
   const sheet = (tex, w, h, x, y, z, ry, name, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, transparent: !!o.clear, alphaTest: o.clear ? 0.4 : 0, side: THREE.FrontSide })); m.position.set(x, y, z); m.rotation.y = ry; m.updateMatrix(); return put(m, name, false, o.at || scene); };
+
+  /* ── the walk between them and the parking structure: on every date ── */
+  const walk = buildAttWalk({ put }); scene.add(walk.night);
 
   /* ── what stands there on some dates: a group for each stage ── */
   const P = A.stages, plants = plantMaterial();
@@ -118,7 +122,7 @@ export function buildAtt({ scene }) {
       for (const { id, g } of Object.values(parts)) g.visible = !!on[id];
       footM.color.set(on.done ? P.done.foot : P.site.foot);
     },
-    setHour(id) { const n = id === 'toi'; named.emissiveIntensity = n ? 2.2 : 0; lampM.emissiveIntensity = n ? 1.8 : 0; },
+    setHour(id) { const n = id === 'toi'; named.emissiveIntensity = n ? 2.2 : 0; lampM.emissiveIntensity = n ? 1.8 : 0; walk.setHour(id); },
     /** for the checks: what of the ground before the towers is shown */
     shown: () => [...new Set(Object.values(parts).filter(p => p.g.visible).map(p => p.id))].join(' '), towers: A.towers,
   };

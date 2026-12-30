@@ -213,6 +213,33 @@ function drawOlives() {
 export const oliveSheet = () => olives || (olives = sheetOf(mipChain(drawOlives(), [0, 1, 2, 3], 4, 256)));
 export const oliveMaterial = () => olivesMat || (olivesMat = leavesOf(oliveSheet(), { through: '#e4e8cc', glow: 0.1, back: [0.5, 0.56, 0.4] }));
 
+/* ── a date palm's: one feather leaf whole, its foot below (a pale rib, narrow stiff leaflets to both sides of it, turned towards the tip); and the skin of its trunk, the feet of old leaves one diamond over the next ── */
+let dates = null, datesMat = null;
+function drawDates() {
+  const S = CELL, W = S * 2, H = S, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d', { willReadFrequently: true }); }, gc = mk(), gm = mk(), R = rng(61);
+  gm.fillStyle = '#000'; gm.fillRect(0, 0, W, H); gc.fillStyle = 'rgb(176,184,160)'; gc.fillRect(0, 0, W, H);
+  const both = draw => { draw(gc, false); draw(gm, true); }, N = 66, X = S / 2;
+  for (const back of [1, 0]) for (const side of [-1, 1]) for (let i = 0; i < N; i++) {
+    const t = (i + 0.5 * back + R() * 0.3) / N, y = S - 8 - t * (S - 40), len = S * 0.485 * Math.min(1, (t + 0.05) / 0.24) * (1 - 0.66 * Math.max(0, (t - 0.5) / 0.5) ** 1.5) * (0.9 + R() * 0.14), a = (74 - 50 * t + (R() - 0.5) * 9) * Math.PI / 180, dx = side * Math.sin(a), dy = -Math.cos(a), w = (back ? 5.4 : 6.2) * (0.8 + R() * 0.3);
+    const l = (back ? 0.6 : 0.86) * (0.86 + R() * 0.22), ex = X + dx * len, ey = Math.max(3, y + dy * len), nx = -dy * w / 2, ny = dx * w / 2, mx = X + dx * len * 0.42, my = y + dy * len * 0.42;
+    both((g, mask) => { g.fillStyle = mask ? '#fff' : `rgb(${246 * l | 0},${252 * l | 0},${228 * l | 0})`; g.beginPath(); g.moveTo(X - nx * 0.5, y - ny * 0.5); g.lineTo(mx - nx, my - ny); g.lineTo(ex, ey); g.lineTo(mx + nx, my + ny); g.lineTo(X + nx * 0.5, y + ny * 0.5); g.fill(); });
+  }
+  both((g, mask) => { g.fillStyle = mask ? '#fff' : 'rgb(236,226,176)'; g.beginPath(); g.moveTo(X - 6, S - 2); g.lineTo(X - 1.2, 20); g.lineTo(X + 1.2, 20); g.lineTo(X + 6, S - 2); g.fill(); });
+  gm.fillStyle = '#fff'; gm.fillRect(S, 0, S, S); gc.fillStyle = 'rgb(132,120,104)'; gc.fillRect(S, 0, S, S);
+  const C = 8, Q = 11, dw = S / C, dh = S / Q; gc.save(); gc.beginPath(); gc.rect(S, 0, S, S); gc.clip();
+  for (let r = Q + 1; r >= -1; r--) for (let c = -1; c <= C; c++) {
+    const x = S + (c + (((r % 2) + 2) % 2) / 2 + 0.5) * dw, y = r * dh, l = 0.7 + (((c + C) % C) * 7 + r * 5) % 9 / 9 * 0.26;                          // (each a cut foot: pale at its rim, its lower half in the shade of the next)
+    gc.fillStyle = `rgb(${226 * l | 0},${212 * l | 0},${194 * l | 0})`; gc.beginPath(); gc.moveTo(x - dw * 0.47, y); gc.quadraticCurveTo(x - dw * 0.2, y - dh * 0.72, x, y - dh * 0.86); gc.quadraticCurveTo(x + dw * 0.2, y - dh * 0.72, x + dw * 0.47, y); gc.quadraticCurveTo(x + dw * 0.18, y + dh * 0.5, x, y + dh * 0.72); gc.quadraticCurveTo(x - dw * 0.18, y + dh * 0.5, x - dw * 0.47, y); gc.fill();
+    gc.fillStyle = 'rgba(52,42,32,0.34)'; gc.beginPath(); gc.moveTo(x - dw * 0.4, y + dh * 0.04); gc.quadraticCurveTo(x, y + dh * 0.34, x + dw * 0.4, y + dh * 0.04); gc.quadraticCurveTo(x + dw * 0.16, y + dh * 0.5, x, y + dh * 0.7); gc.quadraticCurveTo(x - dw * 0.16, y + dh * 0.5, x - dw * 0.4, y + dh * 0.04); gc.fill();
+  }
+  gc.restore();
+  const c = gc.getImageData(0, 0, W, H).data, m = gm.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4);
+  for (let i = 0; i < W * H * 4; i += 4) { out[i] = c[i]; out[i + 1] = c[i + 1]; out[i + 2] = c[i + 2]; out[i + 3] = m[i]; }
+  return { data: out, width: W, height: H };
+}
+export const dateSheet = () => dates || (dates = sheetOf(mipChain(drawDates(), [0], 2)));
+export const dateMaterial = () => datesMat || (datesMat = leavesOf(dateSheet(), { through: '#e6ecc4', glow: 0.1, back: [0.5, 0.57, 0.36] }));
+
 /* ── building: vertices with a colour and a sway each ── */
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -596,6 +623,28 @@ export function palmAt(o) {
   const g = placed(A, {}), hg = head.geometry().translate(top[0], top[1], top[2]), out = mergePlants([g, hg]);
   return placed({ geometry: () => out }, { ry: o.ry ?? (seed * 1.7) % 6.2832, at: o.at });
 }
+/** a date palm at o.at, for `dateMaterial`: h the height of its trunk, r how far its leaves reach (4.4), seed. The trunk thick, in the diamonds of its old leaves' feet, swelling under the crown; the
+    leaves whole feathers, each folded a little along its rib and bent by its own weight: the young ones up, the old ones hanging under them */
+export function datePalmAt(o) {
+  const A = Acc(), seed = o.seed ?? 1, R = rng(seed * 7 + 3), h = o.h, r = o.r ?? 4.4, seg = 10, uvD = (c, u, v) => [(c + 0.006 + u * 0.988) / 2, 1 - (0.006 + v * 0.988)], wood = lin('#8f8375'), n = o.n ?? 58;
+  const stations = [[0, 0.40], [0.35, 0.33], ...Array.from({ length: Math.max(1, Math.round((h - 1.6) / 1.5)) }, (_, k, q = Math.max(1, Math.round((h - 1.6) / 1.5))) => [0.35 + (h - 1.75) * (k + 1) / q, 0.29]), [h - 0.75, 0.36], [h + 0.05, 0.42], [h + 0.35, 0.22]]; let was = null;
+  stations.forEach(([y, w], k) => {
+    const put_ = vv => { const q = []; for (let i = 0; i <= seg; i++) { const a = i / seg * 6.2832; q.push(A.v([Math.cos(a) * w, y, Math.sin(a) * w], [Math.cos(a), 0.1, Math.sin(a)], uvD(1, i / seg, vv), mul(wood, k > stations.length - 4 ? 0.86 : 0.96 + (R() - 0.5) * 0.05), 0)); } return q; };
+    const top = put_(k ? Math.min(1, (y - stations[k - 1][0]) / 1.5) : 0), foot = put_(0); if (was) for (let i = 0; i < seg; i++) A.quad(was[i + 1], was[i], top[i], top[i + 1]); was = foot;                 // (each length wears the picture from its foot)
+  });
+  const leaf = lin(o.tint || '#aab48c'), old = lin('#a89a68'), K = 6;
+  A.blob([0, h + 0.3, 0], [0.5, 0.55, 0.5], 0, () => mul(lin('#6d7350'), 0.5), 0.1, seed);
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), el0 = 1.40 - 1.98 * t ** 0.92, az = i * 2.39996 + (R() - 0.5) * 0.35, L = r * (t < 0.12 ? 0.74 + t * 2 : 1.02 + (R() - 0.5) * 0.14) * (t > 0.86 ? 0.9 : 1), bend = 0.62 + 0.45 * (1 - Math.abs(t - 0.45) * 1.4) + R() * 0.2, roll = (R() - 0.5) * 0.7, side = [-Math.sin(az), 0, Math.cos(az)], out = [Math.cos(az), 0, Math.sin(az)];
+    const tint = mul(mix(leaf, old, clamp((t - 0.84) * 3.2, 0, 0.75)), 0.84 + 0.26 * (1 - t) + R() * 0.1), wide = 0.46 * (r / 4.4) * (0.92 + R() * 0.16); let p = [out[0] * 0.18, h + 0.28 - t * 0.55, out[2] * 0.18], rows = [];
+    for (let k = 0; k <= K; k++) {
+      const f = k / K, el = el0 - bend * f ** 1.35 * 1.5, d = add(mul(out, Math.cos(el)), [0, Math.sin(el), 0]), up = unit(add(mul(out, -Math.sin(el)), [0, Math.cos(el), 0])), a = roll * f, s = unit(add(mul(side, Math.cos(a)), mul(up, Math.sin(a)))), m = unit(cross(d, s)), lift = (m[1] < 0 ? mul(m, -1) : m), nn = unit(add(mul(out, 0.45 + 0.4 * t), [0, 0.95 - 0.35 * t, 0]));
+      const sw = r * (0.05 + 0.62 * f * f); rows.push([-1, 0, 1].map(u => A.v(add(add(p, mul(s, u * wide)), mul(lift, Math.abs(u) * wide * 0.34)), nn, uvD(0, (u + 1) / 2, f), mul(tint, 0.6 + 0.4 * Math.min(1, f * 2.2)), sw))); p = add(p, mul(d, L / K));
+    }
+    for (let k = 0; k < K; k++) for (let u = 0; u < 2; u++) A.quad(rows[k][u], rows[k][u + 1], rows[k + 1][u + 1], rows[k + 1][u]);
+  }
+  return placed(A, { ry: o.ry ?? (seed * 1.3) % 6.2832, at: o.at });
+}
 /** a shrub at o.at, r its radius (leaf: its sprays that much smaller, for one of small leaves: give it the more of them): a mound of leaves — sprays all over it, close together, lying on it and standing out of
     it. (Inside, a small body keeps the light from shining through; it wears the leaves' own picture and colour and is
     half the mound's size: glimpses of it between the sprays are more leaves, not a ball.) */
@@ -611,6 +660,16 @@ export function shrubAt(o) {
     else { ey = unit(add([dir[0], Math.max(0.2, dir[1]), dir[2]], mul(rnd, 0.35))); ex = unit(cross(ey, rnd)); }
     const size = r * (o.leaf ?? 1) * (0.46 + R() * 0.2), light = 0.84 + R() * 0.26;
     A.card(c, ex, ey, size, size, 'round', R() < 0.5, p => mul(tint, light * shade(p)), normal, sway);
+  }
+  return placed(A, { ry: R() * 6.2832, at: o.at });
+}
+/** a tuft of long grass at o.at: r how far it leans out, h how high; thin blades that rise from one place and bend outwards, pale at their tips */
+export function tuftAt(o) {
+  const A = Acc(), R = rng(o.seed ?? 5), r = o.r, h = o.h, tint = tintOf(o, TINT.shrub), n = o.cards ?? 9;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.2832 + R() * 0.7, out = [Math.cos(a), 0, Math.sin(a)], side = [-out[2], 0, out[0]], lean = (i % 3 ? 0.42 : 0.12) + R() * 0.3, hw = r * (0.62 + R() * 0.3), H = h * (0.82 + R() * 0.3), up = unit(add([0, 1, 0], mul(out, lean))), l = 0.82 + R() * 0.3, foot = mul(out, r * 0.08), ids = [];
+    for (const [v, bend] of [[0, 0], [0.55, 0.06], [1, 0.3]]) for (const u of [-1, 1]) { const p = add(add(foot, mul(up, H * v)), add(mul(side, u * hw * (0.55 + 0.45 * v)), mul(out, r * bend))); p[1] -= h * bend * 0.35; ids.push(A.v(p, unit(add(mul(out, 0.5), [0, 0.8, 0])), uvOf('gum', (u + 1) / 2, 1 - v * 0.96, 4), mul(tint, l * (0.42 + 0.62 * v)), h * 0.6 * v * v)); }
+    for (const k of [0, 2]) A.quad(ids[k], ids[k + 1], ids[k + 3], ids[k + 2]);
   }
   return placed(A, { ry: R() * 6.2832, at: o.at });
 }
