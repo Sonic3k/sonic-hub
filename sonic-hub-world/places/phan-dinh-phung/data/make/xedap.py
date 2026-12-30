@@ -21,7 +21,7 @@ def bicycle(k, col='gl#1f6f7c', basket=True, g=None, child=False):
         for (xa, za), (xb, zb) in zip([(.47, -.11), (.72, -.11), (.72, .11), (.47, .11)], [(.72, -.11), (.72, .11), (.47, .11), (.47, -.11)]): p, q = C(xa, za, 0), C(xb, zb, 0); u, v = C(xb, zb, 1), C(xa, za, 1); w = math.hypot(xb - xa, zb - za); k.quad(p, q, u, v, 'wire', [(0, 0), (w, 0), (w * 1.2, H), (-w * .1, H)], 0); k.tube([v, u], .005, b, n=3, caps=False)
         k.quad((.47, .742, -.11), (.47, .742, .11), (.72, .742, .11), (.72, .742, -.11), 'wire', [(0, 0), (.22, 0), (.22, .25), (0, .25)], 0)
     T([(-.10, .27, -.03), (-.20, .015, -.20)], .009, s, 4)
-COLS = ('gl#1f6f7c', 'gl#17181b', 'gl#23788a', 'gl#2b4a78', 'gl#1b1c1f', 'gl#7a1f24', 'me#a4a8ac', 'gl#2f6b4a', 'gl#1f6f7c', 'gl#24262a')
+COLS = ('gl#2b6470', 'gl#17181b', 'gl#1c1d20', 'gl#28406a', 'gl#1b1c1f', 'gl#5e1f22', 'me#9a9ea2', 'gl#27493a', 'gl#37707c', 'gl#24262a', 'gl#2a2c33', 'gl#3a2a24')
 def rank(k, x0, z0, dx, dz, n, ry, seed, y=0., gap=1.):
     """n of them side by side, no two quite alike in how they lean"""
     g = np.random.default_rng(seed)

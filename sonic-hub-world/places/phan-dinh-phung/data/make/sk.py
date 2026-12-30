@@ -82,3 +82,14 @@ def rail(k, x0, x1, y0, y1, mat, n=9, z=0., t=.014, top=.04, scroll=False):
         for a, b in zip(q[:-1], q[1:]):
             for s, x in ((1, a + (b - a) * .28), (-1, b - (b - a) * .28)): th = np.linspace(-math.pi * .5, math.pi * 1.05, 8); k.tube([(x + s * math.cos(v) * (b - a) * .20 * (1 - .25 * i / 8), yy - .01 + math.sin(v) * .062, z) for i, v in enumerate(th)], t * .36, mat, n=3, caps=False)
 def far(k): return k.X[-1]
+def round_(k, P, N, m, **o):
+    """a ring whose faces look the way its normals do, whichever way its rows were laid"""
+    P, N = np.asarray(P, float), np.asarray(N, float); a, b, c = P[:-1], np.roll(P[:-1], -1, 1), np.roll(P[1:], -1, 1); k.ring(P, N, m, lm=0, flip=bool((np.cross(b - a, c - a) * (N[:-1] + N[1:])).sum() < 0), **o)
+def bag(k, c, pocket, w=.225, d=.155, h=.125, sag=.22):
+    """a school bag lying on its back: soft cloth, round-cornered seen from above, flat below, higher at the end where the books are, a pocket on it with its zip, two straps and a loop to hang it by; w, d: half its length and width"""
+    t = np.linspace(0, 2 * np.pi, 22, endpoint=False); sq = lambda v, p: np.sign(v) * np.abs(v) ** p; m = 'cl#' + c; s_ = 'cl#131417'; a, b = w / .225, d / .155
+    def pad(w, d, h, y0, m, e=.55, sag=.0, cx=0., cz=0.):
+        R = [(.90, 0), (1., .22), (1., .52), (.93, .80), (.74, .95), (.40, 1.), (.06, 1.)]; P = np.array([[(cx + w * r * float(sq(np.cos(q), e)), y0 + h * f * (1 + sag * float(np.cos(q)) * r) + .008 * math.sin(q * 3 + r * 5) * (f > .3) * r * (r > .5), cz + d * r * float(sq(np.sin(q), e))) for q in t] for r, f in R]); N = nrm(np.cross(np.roll(P, -1, 1) - np.roll(P, 1, 1), np.gradient(P, axis=0))); N = N * np.sign(((P[1:4] - P[1:4].mean(1, keepdims=True)) * N[1:4]).sum(-1).mean()); N[-2:] = [0, 1, 0]; round_(k, P, N, m); q = P[-1].mean(0); j = len(t); k.add(np.r_[P[-1], [q]], np.tile([0, 1., 0], (j + 1, 1)), np.zeros((j + 1, 2)), [[i, j, (i + 1) % j] for i in range(j)], m)
+    pad(w, d, h, 0, m, .6, sag); pad(.120 * a, .115 * b, .040, h - .013, 'cl#' + pocket, .5, .1, -.05 * a, .0); k.tube([(-.13 * a, h + .010, .1135 * b), (-.05 * a, h + .012, .1155 * b), (.03 * a, h + .014, .1135 * b)], .0035, 'mt#8d8f92', n=4)
+    for s in (-1, 1): k.tube([(.17 * a, h * .92, s * .06 * b), (.235 * a, h * .86, s * .075 * b), (.275 * a, h * .58, s * .095 * b), (.285 * a, h * .26, s * .115 * b), (.255 * a, .012, s * .145 * b), (.16 * a, .010, s * .18 * b), (.02 * a, .010, s * .185 * b), (-.12 * a, .03, s * .165 * b)], .011, s_, n=5)
+    k.tube([(.215 * a, h, -.03), (.25 * a, h + .04, 0), (.215 * a, h, .03)], .007, s_, n=4)

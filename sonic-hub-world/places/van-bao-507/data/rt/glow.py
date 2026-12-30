@@ -2,7 +2,7 @@
 import ctypes as C, os, numpy as np, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 F, I32, U32, U8 = C.POINTER(C.c_float), C.POINTER(C.c_int32), C.POINTER(C.c_uint32), C.POINTER(C.c_uint8)
-TWO, SKIP, CUT, THIN, MIRROR, BLIND = 1, 2, 4, 8, 16, 32
+TWO, SKIP, CUT, THIN, MIRROR, BLIND, LONE = 1, 2, 4, 8, 16, 32, 64
 class S(C.Structure):
     _fields_ = [('nv', C.c_int), ('nt', C.c_int), ('P', F), ('N', F), ('UV', F), ('T', U32), ('M', I32), ('LM', F),
                 ('nm', C.c_int), ('alb', F), ('emi', F), ('par', F), ('mtex', I32), ('mflag', I32),
@@ -66,9 +66,12 @@ class Scene:
         c['heaps'] = _f(np.concatenate([mid3, nn, P_[:, None], np.where(tw, -R, R)[:, None]], 1)); c['start'] = np.ascontiguousarray(start, np.int32); c['face'] = np.ascontiguousarray(face, np.int32); c['tex'] = np.ascontiguousarray(tex, np.int32); c['heap'] = np.ascontiguousarray(inv, np.int32); c['give'] = _f(np.concatenate([give, lm[:, None]], 1)); c['area'] = _f(area); c['cdf'] = _f(cdf)
         op = np.full(W * H, -1, np.int32); j = tex >= 0; op[tex[j]] = np.flatnonzero(j); of = np.full(nt, -1, np.int32); of[face[~j]] = np.flatnonzero(~j); c['op'], c['of'] = op, of
         lib.glow_second(nv, nt, W, H, _p(c['page'], F), _p(c['pts'], F), n, _p(c['heaps'], F), _p(c['start'], I32), _p(c['face'], I32), _p(c['tex'], I32), _p(c['heap'], I32), _p(c['give'], F), _p(c['area'], F), _p(c['cdf'], F), _p(op, I32), _p(of, I32)); return len(face), n
-    def points(s, X, N, spp=64, depth=6, threads=2, seed=1):
-        X, N = _f(X), _f(N); o = np.zeros((len(X), 3), np.float32); b = np.zeros(len(X), np.float32)
-        lib.glow_points(len(X), _p(X, F), _p(N, F), spp, depth, threads, C.c_uint32(seed), _p(o, F), _p(b, F)); return o, b
+    def sun(s, X, wide=.04, spp=16, threads=2, seed=1):
+        """how much of the sun each of these level spots sees, 0 to 1"""
+        X = _f(X); o = np.zeros(len(X), np.float32); lib.glow_sun(len(X), _p(X, F), C.c_float(wide), spp, threads, C.c_uint32(seed), _p(o, F)); return o
+    def points(s, X, N, spp=64, depth=6, threads=2, seed=1, lone=None):
+        X, N = _f(X), _f(N); lone = None if lone is None else np.ascontiguousarray(lone, np.uint8); o = np.zeros((len(X), 3), np.float32); b = np.zeros(len(X), np.float32)
+        lib.glow_points(len(X), _p(X, F), _p(N, F), None if lone is None else lone.ctypes.data_as(C.c_void_p), spp, depth, threads, C.c_uint32(seed), _p(o, F), _p(b, F)); return o, b
     def sh(s, X, spp=256, depth=6, threads=2, seed=1):
         X = _f(X); o = np.zeros((len(X), 4, 3), np.float32); b = np.zeros(len(X), np.float32)
         lib.glow_sh(len(X), _p(X, F), spp, depth, threads, C.c_uint32(seed), _p(o, F), _p(b, F)); return o, b

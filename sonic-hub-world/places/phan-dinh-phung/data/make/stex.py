@@ -15,7 +15,7 @@ def slabs(S=1024, n=4):
     """the yard: cement slabs of .9 m, joints dark with dirt, stains"""
     k, e, r, u, v = tiles(S, S, n, n, 5, 3); f = fbm(S, S, 5, 5, 5, 6, .6); g = noise(S, S, 330, 330, 9); st = np.clip((fbm(S, S, 3, 3, 12, 4) - .55) * 3.2, 0, 1); c = mix(hexc('#7d776c'), hexc('#aaa498'), np.clip(f * .95 + (r[..., 0] - .5) * .24 + (g - .5) * .22, 0, 1)); c = c * (1 - .22 * st[..., None]); ed = np.clip(e / 9, 0, 1); c = c * (.86 + .14 * ed[..., None]); j = np.clip(e / 1.8, 0, 1); c = mix(hexc('#4e4a41'), c, j); save('slabs', c, 86); save('slabs_n', normal(np.clip(e, 0, 5) * .8 + f * 5 + g * 1.2, .5), 84)
 def whitefl(S=1024, n=5):
-    k, e, r, u, v = tiles(S, S, n, n, 3, 8); f = fbm(S, S, 14, 14, 15, 4, .6); g = noise(S, S, 420, 420, 6); c = mix(hexc('#d9d4c6'), hexc('#ece8dc'), np.clip(f * .7 + (r[..., 0] - .5) * .3 + (g - .5) * .35 + .15, 0, 1)); c = mix(hexc('#8f897b'), c, np.clip(e / 1.4, 0, 1)); save('whitefl', c, 88)
+    k, e, r, u, v = tiles(S, S, n, n, 3, 8); f = fbm(S, S, 14, 14, 15, 4, .6); g = noise(S, S, 420, 420, 6); c = mix(hexc('#dfdbcf'), hexc('#f1eee5'), np.clip(f * .7 + (r[..., 0] - .5) * .3 + (g - .5) * .35 + .15, 0, 1)); c = mix(hexc('#a9a395'), c, np.clip(e / 1.1, 0, 1)); save('whitefl', c, 88)
 def patfl(S=1024):
     """the arcade's floor: cement tiles of 20 cm, four to a flower, ochre on brown"""
     y, x = np.mgrid[0:S, 0:S].astype(np.float32); n = 4; t = S / n; u = (x % t) / t * 2 - 1; v = (y % t) / t * 2 - 1; q = fbm(S, S, 20, 20, 4, 5, .6); r = np.hypot(u, v); a = np.arctan2(v, u); d = np.abs(u) + np.abs(v); st = lambda e, w=.02: np.clip(.5 - e / w, 0, 1)

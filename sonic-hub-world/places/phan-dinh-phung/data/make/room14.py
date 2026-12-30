@@ -58,7 +58,8 @@ def furnish(k, full=True):
             if x > RX0 + .72: seat(k, x, z, r, (i * 5 + int(z * 7)) % 4 == 0)
     # what they left on them the last morning
     if full:
-        for x, z, c in ((px - 1.05, RZ0 + .7, '2f3a4a'), (px - 3.05, RZ0 + 2.5, '3a3c34'), (px - 2.0, RZ0 + 4.4, '1f2024')): ell_bag(k, x, Y + .755, z, c)
+        for x, z, c, p, t in ((px - 1.05, RZ0 + .7, '27303e', '333e50', 100), (px - 3.05, RZ0 + 2.5, '2e302a', '3b3e36', 118), (px - 2.0, RZ0 + 4.4, '1b1c20', '2a2c31', 74)):
+            with k.at(x, Y + .755, z, ry=t): bag(k, c, p, .205, .150, .165, .16)
         for i in range(16): x = px - .98 - int(r.integers(6)) * 1.02 + r.uniform(-.1, .1); z = (RZ0 + .82, RZ0 + 2.56, RZ0 + 4.30, RZ0 + 6.06)[int(r.integers(4))] + r.uniform(-.45, .45); 
         for i in range(13):
             x = px - .98 - int(r.integers(5)) * 1.02 + r.uniform(-.06, .06); z = (RZ0 + .82, RZ0 + 2.56, RZ0 + 4.30, RZ0 + 6.06)[int(r.integers(4))] + r.uniform(-.42, .42); t = .010 + .02 * r.random(); c = ('e9e6da', '6f9ac0', 'd98a8a', 'e6d28a', '9ac09a')[int(r.integers(5))]
@@ -87,10 +88,6 @@ def furnish(k, full=True):
         k.lathe([(1e-3, .705), (.125, .712), (.133, .75), (.133, .99), (.122, 1.035), (.05, 1.095), (.028, 1.12), (.028, 1.17), (1e-3, 1.172)], 'bottle', 18)
     with k.at(RX1 - .50, Y, RZ1 - .97):
         k.lathe([(1e-3, 0), (.10, 0), (.135, .27), (.142, .275), (.142, .285), (.128, .28), (.095, .02), (1e-3, .02)], 'pl#c42f2a', 16); k.tube([(-.136 * math.cos(a), .27 + .13 * math.sin(a), .03 * math.sin(a)) for a in np.linspace(0, np.pi, 11)], .005, 'pl#d9b23a', n=5)
-def ell_bag(k, x, y, z, c):
-    """a school bag thrown on a table"""
-    m = 'cl#' + c; d = 'cl#' + ''.join('%02x' % int(int(c[q:q + 2], 16) * .62) for q in (0, 2, 4))
-    with k.at(x, y, z, ry=24): k.box(-.15, 0, -.20, .13, .20, .20, m, r=.05, lm=0); k.box(-.19, .02, -.15, -.13, .13, .15, d, r=.025, lm=0); k.box(-.16, .185, -.02, .06, .205, .02, d, r=.006, lm=0); k.tube([(.10, .19, -.09), (.20, .16, -.10), (.24, .05, -.12), (.17, .01, -.10)], .013, d, n=5); k.tube([(.10, .19, .09), (.20, .15, .10), (.25, .04, .11), (.18, .01, .13)], .013, d, n=5)
 def fans(k):
     for i, (x, z) in enumerate(((RX0 + 2.1, RZ0 + 3.5), (RX1 - 2.1, RZ0 + 3.5))):
         g = 'mt#7fb0a6'; y = RC - .24; k.cyl((x, y, z), (x, y - .34, z), .012, g, n=6, caps=False); k.lathe_ = None

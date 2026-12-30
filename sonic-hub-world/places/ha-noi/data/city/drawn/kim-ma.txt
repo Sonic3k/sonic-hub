@@ -39,7 +39,7 @@ lay road 0:2.3:13.9 9.2:2.3:14 11:3.6:13.8 16:3.4:13.7 30:3.3:13.7 60:3.5:13.8 9
 lay road 480:5.1:15.4 500:4.7:15.2 560:4.3:14.6 598:3.7:14 614:2.5:13.9 624:1.9:13.8 630:1.6:14.5 636:.6:16.8 639.9:-.3:18.2   # guess
 lay road 640:-.4:8 645:-1.4:8 650:-2.8:8 652:-3.1:9.8 654:-3.4:7.9 657:-3.7:7.3 660:-3.9:7.1 670:-4.1:6.9 680:-4.1:6.8 690:-4.5:6.6 700:-5.5:6.4 712:-6.1:6.3 719.5:-6.3:6.4 721:-6.5:7.5 757.5:-6.3:7.5 759:-6.1:6.4 761:-6:4.6 764:-5.9:3.6 768:-6.2:3.3 776:-6.4:3.4 800:-6.4:3.5 850:-6.4:3.6
 # the second street north of it, a little lower (from 760 on about 1.1 m)
-lay road 640:8:18.2 645:8:19 646.3:8:19.4 652:9.9:23.6 656:9.8:23.9 660:9:24.1 670:8.5:24.4 690:8.2:25 712:7.9:25.3 720:7.9:25.6 721:7.5:25.7 737:7.5:26.2 744:7.5:26 756:7.5:24.6 757.8:8:24.3 759:10:24.2 760.5:12.5:24.2 763:15:24.2 767:16.3:24.2 772:16.3:24.2 850:16.1:24.1
+lay road 640:8:18.2 645:8:19 646.3:8:19.4 650:8:22.2 652:9.8:23.6 656:9.8:23.9 660:9:24.1 670:8.5:24.4 690:8.2:25 712:7.9:25.3 720:7.9:25.6 721:7.5:25.7 737:7.5:26.2 744:7.5:26 756:7.5:24.6 757.8:8:24.3 759:10:24.2 760.5:12.5:24.2 763:15:24.2 767:16.3:24.2 772:16.3:24.2 850:16.1:24.1
 # belts: bare earth under clipped hedges and young trees; west of the crossing worn grey cement tiles
 lay belt 16:1.1:3.4 30:1.1:3.3 60:1.3:3.5 90:1.2:3.5 120:1.2:3.5 145:1.3:3.6 157:1.4:3.6
 lay belt 198.2:1.7:3.3 205:1.6:3.2 230:1.6:3.3 260:1.3:3.2 280:1.3:3.2 298.2:1.4:3
@@ -132,7 +132,7 @@ rail 178.5:3.7 190.5:3.2
 poles 10.1:15.6 54:15.5 75.4:15.6 97.8:15.4
 poles 195:15 196.5:-10.8
 poles 346:-10.8 368:3.5
-poles 781.1:-24 781.3:-7.5
+poles 779:-24.6 781.3:-7.5
 poles 779.2:13 809.9:12.8
 # street lamps: a green steel post 8-10 m high, one long slanting arm over the roadway, a small white globe at 4 m over the pavement
 lamps arm 31:15.4 57.8:15.3 88.3:15.5 133.4:15.9 194.4:15.2 216.3:14.7 250.8:15.4 282.9:15.2 324.8:14.7 351.7:15.4 383.3:15.7 412.4:16.1 450.6:16.4 478.2:16.6
@@ -141,7 +141,7 @@ lamps arm 645:20 698.9:7.7
 lamps old 680:31 716.6:31 759.4:26 798.8:25.6 831:25.6
 lamps arm 774:4.6 805.5:4.6 837.1:4.6 772.3:-24.2 836.4:-23.7
 lamps globe 805.8:-23.9
-lamps two 160.2:16.2 718.6:7.9 765.5:4.7   # in truth masts 15 m high with a ring of six floodlights
+lamps two 160.2:16.2 718.2:7.1 765.5:4.7   # in truth masts 15 m high with a ring of six floodlights
 # (traffic lights and lane signs on steel masts with a long arm over the road: 12 right 2.6, 107 right 16, 161 right 1.9, 162.5 right 18.3, 186 left 10, 190.3 left 12, 699 left 5.8, 721 left 7, 765 right 5.4, 773 left 8.5, 783 left 8.5, 765.3 left 24.2)
 # cars that stand
 cars 134-147 12.4 0 step=6.2 p=1
@@ -407,7 +407,7 @@ tree 131.9 bang-non 7.8 @2.5 2016-
 tree 138.7 bang-non 8.4 @2.5 2016-
 tree 145.8 bang-non 8.4 @2.5 2016-
 tree 152.4 bang-non 8.6 @2.5 2016-
-tree 197.8 bang-non 7.4 @2.6 2016-
+tree 198.39 bang-non 7.4 @2.54 2016-
 tree 205 bang-non 8.4 @2.6 2016-
 tree 211.5 bang-non 8.2 @2.6 2016-
 tree 218.9 bang-non 8.6 @2.6 2016-
@@ -713,7 +713,7 @@ tree 704 sau 12 @19.2
 tree 711.8 sau 8.5 @21.5
 tree 716.6 phuong 8.5 @23.5
 # west of the crossing the belt is a pavement of grey cement tiles 4.3 m wide with old trees near its south kerb
-tree 773.5 xa-cu 23 @9.8
+tree 773.61 xa-cu 23 @9.52
 tree 786.3 xa-cu 23 @9.3
 tree 800.2 xa-cu 22 @9.6
 tree 807.2 xa-cu 22 @9.6
@@ -738,6 +738,8 @@ tree 846 sau 9 @23.9
 
 # the ground (as it was in 1-7/2017; no hoarding stands in the road on this stretch, only on the north pavement from 1410 on)
 # (AT THE BEND the line's left-hand normals cross, s 1309-1330, and the lower street's kerbs fold a little at 1346-1352: drawn by s, the southern kerb runs back on itself there; join 1307 and 1331 straight)
+# where the line moves over from the northern roadway to the middle of both, no kerb goes along with it
+straight 1302-1358
 lay walk 850:-31.2:30.2 941:-31.2:30.2 958:-33:30.2 1000:-33:30.2 1035:-33:29.7 1078:-33:29.6 1080:-24.2:29.5 1103.7:-24.2:29.4 1103.8:-31:29.4 1119:-31:29.3 1119.2:-24.8:29.3 1168:-25.2:29.3 1180:-26.6:29.3 1190:-28:29.3 1197:-29.8:30 1209.4:-29.8:30.2 1216:-28.4:30.2 1227:-24.6:30 1245:-24.2:29.6 1264:-24.2:29.4 1289:-24.6:29.4 1302:-25.9:31 1312:-25.7:32.3 1320.5:-24:32.4 1322.4:-23.5:34.9 1323.2:-23.5:39.3 1326.7:-23.7:47.1 1329.5:-24:48 1337:-19:49.5 1344:-14:49.5 1351:-10:47 1362:-9.1:45 1373:-9.2:44.5 1381:-10.6:31.5 1400:-10.6:31.5 1400.1:-21.5:31.5 1413:-21.5:27 1428.4:-21.5:27 1428.5:-5.2:27 1443:-4.8:27.1 1466:-4.6:27.2 1486:-4.4:28.1 1507:-4.3:28 1518:-4.4:27.6 1531:-5:27.3 1546:-4.9:26 1557:-5:25 1570:-5:24.3 1583.4:-5.3:23.5 1590:-5.4:23.2 1602:-5.5:23.3
 # the main road's southern roadway (towards the east), its northern one (towards the west), and the lower street
 lay road 850:-20.4:-10 905:-20.5:-10 941:-20.5:-10 958:-20.2:-10 975:-20.1:-9.85 1030:-20:-9.8 1083:-20:-9.8 1092:-19.9:-9.7 1111:-19.7:-9.6 1120:-19.9:-9.7 1126:-20:-10.1 1135:-20.2:-10.1 1160:-20.1:-9.9 1182:-20.3:-10.1 1186:-20.3:-9.2 1205:-20.1:-9.2 1222:-19.7:-9 1227:-19.3:-8.9 1265:-19.2:-8.9 1290:-19.2:-8.9 1300:-20:-8.8 1305.6:-20.4:-8.4 1309:-20.3:-8.4 1314.8:-20.2:-8.7 1321.7:-19.5:-7.7 1328.9:-17.5:-3.6 1333.3:-15:-.8 1336.4:-12.7:.5 1339.6:-10.5:2.3 1343.9:-8:4.6 1350:-5.9:6.7 1354.5:-5.1:7.1 1362.6:-4.6:7.15 1370.8:-4.25:7.3 1377.5:-3.9:7.9 1388:-3.3:8.2 1399:-2.5:8.3 1402:-2.3:8.5 1410:-1.5:9 1423:-.4:9.95 1431:.2:10.7 1440:.8:11.2 1450:1.4:11.85 1466:1.5:11.9 1490:1.4:11.85 1505:1.1:11.55 1518:.7:11.1 1530:.4:10.7 1540:-.2:10.4 1558:-.25:9.9 1577:-.3:9.6 1585:-.35:9.4 1602:-.3:9 1616.4:-.3:8.6
@@ -757,7 +759,7 @@ step 1042-1002.9 @-24.86 h=.1 w=.22
 step 997.7-958.3 @-24.86 h=.1 w=.22
 step 958.3-958.31 @-24.9--33 h=0 w=.02
 # slip lane before the glass office block; the belt's two gaps for turning
-lay road 856:-25.6:-22.1 942:-25.6:-22.1
+lay road 856:-25.6:-22.1 945:-25.6:-22.1
 lay road 1092:-9.8:-5.9 1111.3:-9.8:-5.9
 lay road 1083:-9.95:-9.8 1084.5:-9.95:-9.5 1088:-9.95:-8.63 1090.3:-9.95:-8.13 1091.9:-9.95:-7.4
 lay road 1090.3:-6:-5.8 1091.75:-6.65:-5.8 1091.9:-7.4:-5.8
@@ -765,6 +767,13 @@ lay road 1091.88:-9.95:-5.8 1092.05:-9.95:-5.8
 lay road 1111.25:-7.7:-5.8 1111.6:-6.85:-5.8 1113.3:-6.15:-5.8 1115.5:-5.95:-5.8
 lay road 1111.25:-9.95:-7.7 1111.6:-9.95:-8.6 1113.3:-9.95:-9.4 1115.5:-9.95:-9.65
 lay road 1378.2:7.8:10 1399.2:8.2:10.5
+# (the lower street goes on west of the second gateway: the map has it from there on, eight metres wide)
+area road 1369:31.2 1382:31.1 1393:32.3 1406:36.6 1425:41.4 1425:49.8 1403:44.2 1386.5:38.7 1378.8:40.6 1369:47
+# (between the walk and the garden south of it the bare earth showed)
+area green 1439.7:27.05 1465.6:26.95 1465.6:29 1463:29 1463:28.9 1439.8:28.3
+area green 1481.2:27.45 1505:27.85 1529.9:27.15 1557.2:24.75 1584.7:23.15 1599.8:22.95 1599.8:24.8 1579.7:28 1557.2:30.7 1539.9:31.7 1519.9:31.2 1501:30.6 1481.2:30
+area alley 1465.4:28.4 1474.4:28.4 1472.6:33.9 1465.2:33.9
+area walk 1474.4:28.4 1481.4:28.4 1481.4:30 1473.9:30.4
 lay tanset 850:-10:-6.4 970:-10:-6.4 985:-9.85:-6.05 1083:-9.8:-6 1084.5:-9.5:-6 1088:-8.63:-6 1090.3:-8.13:-6 1091.75:-7.46:-6.65 1091.9:-7.4:-7.3
 lay tanset 1111.27:-7.75:-7.65 1111.6:-8.6:-6.85 1113.3:-9.4:-6.15 1115.5:-9.65:-5.95 1120:-9.7:-6 1126:-10.1:-5.9 1160:-9.9:-5.9 1165:-9.95:-5.9
 lay green 1165:-9.95:-5.9 1180:-10.08:-5.99
@@ -802,6 +811,7 @@ lay -2014 lawn 1225.6:12.83:13.53 1265:12.8:13.5 1285:12.78:13.48
 lay 2015- zigzag 1225.6:12.83:13.53 1265:12.8:13.5 1285:12.78:13.48
 lay green 1312.3:8.6:11 1316.5:8.6:13
 lay green 1322:9.5:16 1324:9.5:21 1330:12.5:22 1335:14.8:20
+area green 1302.6:-8.1 1311.1:-8.2 1319.4:-7.8 1329:-3.6 1336.2:0.8 1344.2:4.8 1344.1:7.1 1335.8:3.1 1328.4:-1.5 1320:-5.7 1311.8:-6.2 1303.2:-6     # (the divider round the bend, by its corners: two metres wide all the way; by s alone it shrank to a kerb there)
 # beds between the pavement and the north fence, from drive to drive: earth with dry leaves (belt) or climbers and grass (green), a low cement edge; the one at 1104-1115 and that at 1127-1134 have an edge of red brick
 lay green 850:27.5:30.1 858.8:27.5:30.1
 lay green 871.5:27.7:30.1 886.5:27.7:30.1
@@ -868,22 +878,27 @@ without 1207-1246 -11:-6
 # (the map's way runs through the belt here, as it does again today; until 2008 it did: -2008. Vạn Bảo itself always went on over the lawn's gap to the roadway that runs west)
 without 1195-1205 -6:3.2 any
 move 1200.3:-5.4 1201:-14.55
+halt 2000-2018 882.6:8     # (a link across the trees that the map of 2026 has; in these years the strip had no gap here)
 go two 4 1199.5:2.8 1199.7:-1.2
 go -2008 two 4.3 1199.7:-1.2 1201:-14.55
 without 1340-1424 19:47
 # (the alleys of the south side end at the roadway before them; the map has them run on across the belt)
 without 1445-1452 4:18 any
 without 1461-1476 -.5:62 any
+# where the two roadways come together at the crossing: each keeps to its own side of the divider as far as this goes (the map has them join before its end); the lane beside 479 comes out into the near one; and at 2401 the divider has no gap to turn round in
+path 4.7 1435.9:21.9 1443:18.1 1459:18.5 1483:18.4 1507:18.2 1523:17.8 1539:17.1 1555:16.5 1570:16 1590:15.1 1605:14.8 1616:14 1621:11.5 1624.2:7.6
+move 1609.4:11.4 1607.6:4.4
+without 2400-2403 -9:8 any
 move 1294.2:2.6 1296:-14.4
 move 1370.1:17.4 1372:1.7
 move 1446:4.6 1446:6.1
 move 1473.8:19.1 1474.6:6.5
 go one 4.6 850:-1.35 970:-1.35 985:-.95 1092:-.9 1126:-.6 1160:-.85 1183:-.9 1200:-1.2 1216:-1.2 1262:-1.5 1284:-1 1303:-.9 1318:-1.2 1322:-.5 1327.5:3.3 1334.5:7.5 1342:11.9 1350:14 1368:14.6 1390:15 1407:16 1423:17.1 1438.5:17.7
 go one 4.8 1445.1:6.1 1431:5.5 1410:3.8 1399:2.9 1388:2.5 1377:2 1362:1.3 1350:.4 1343.9:-1.7 1336.4:-6.1 1328.9:-10.5 1321.7:-13.6 1314.8:-14.4 1300:-14.4 1265:-14 1222:-14.3 1211.7:-14.6
-go two 3.7 small 850:20.1 900:19.8 950:19.7 1030:19.75 1090:19.75 1132:19.6 1160:19.15 1178:18.7 1212:18.5 1265:18.55 1290:18.3 1303:16.6 1313:18.4 1319.3:21.8 1325.1:26 1328.6:32.2 1339.9:36.5 1369.8:38.4 1404:40.6 1422.9:46.2
+go two 3.7 small 850:20.1 900:19.8 950:19.7 1030:19.75 1090:19.75 1132:19.6 1160:19.15 1178:18.7 1212:18.5 1265:18.55 1290:18.3 1303:16.6 1313:18.4 1319.3:21.8 1325.1:26 1328.6:32.2 1339.9:36.5 1358:38.6 1370:41.4 1378.3:39.8 1384.6:36.4 1396:37.5 1409.8:41.4 1422.9:46.2
 go two 3.5 1303:-.9 1303:16.6
 mouth left 855-859.4 deep=8 r=1.5 alley
-mouth left 944-956 deep=60 r=3
+mouth left 944.2-951 deep=8 r=3   # (between the two trees at its corners, 942.7 and 952.3, both stood there in 2014)
 mouth left 1198.3-1208.5 deep=60 r=8
 mouth left 998-1002.6 deep=4.4 r=.8 alley
 mouth left 1295.2-1302.7 deep=30 r=1 alley
@@ -906,7 +921,7 @@ mouth right 1067.2-1071.9 deep=5.5 r=2.2
 mouth right 1095-1100.4 deep=5.4 r=2.2
 mouth right 1118.4-1124 deep=60 r=2.2
 mouth right 1136.2-1139 deep=5.3 r=.8
-mouth right 1143-1149.4 1149.2-1154.6 deep=7.2 r=1.2
+mouth right 1142.4-1149 1149.2-1154.6 deep=7.2 r=.8
 mouth right 1178.6-1186.2 1173.8-1179 deep=7.6 r=.8
 mouth right 1226-1230.8 deep=7 r=1.5
 mouth right 1245.5-1249 deep=6.6 r=1
@@ -1008,8 +1023,8 @@ bare 880:-34 1330:-34 1330:62 880:62
 still 880:-40 1330:-40 1330:60 880:60
 # its lights: on 30/5/2009 there are some (one shows red on a post by Vạn Bảo's west kerb); since when, no picture says: from 2006 on here, a guess. After it was shut one stood dark on the corner before the embassy (1/12/2010). In 4/2017 and 3/2018 there are lights again, with a clock, for the
 # lower road and for whoever comes out of Vạn Bảo; when they came: from 2016 on, a guess
-light 2006-2008 1182.6:5 0 arm=-4.8 back=1 mast=1220.5:-7.7 green=0,36,80
-light 2006-2008 1217:-21.2 180 arm=-4.8 back=1 mast=1186.5:-7.7 green=0,36,80
+light 2006-2008 1182.6:5 0 arm=-4.8 back=1 mast=1212.7:-7.8 green=0,36,80
+light 2006-2008 1217:-21.2 180 arm=-4.8 back=1 mast=1181.5:-8.1 green=0,36,80
 light 2006-2008 1196.6:-23.8 90 back=1 green=42,30,80
 light 2006-2008 1208.6:38.5 -90 back=1 green=42,30,80
 light 2006-2008 1185.4:24.3 0 back=1 green=0,36,80
@@ -1070,10 +1085,10 @@ lamps arm 871:-21.8 903.5:-21.8 935.7:-21.8 966.6:-21.8 997.6:-21.8 1028.2:-21.6
 lamps arm 1226.9:-20.5 1257.6:-20.5 1291:-20.5
 lamps arm 1397.1:-3.1 1448.7:-.1 1513.4:-1 1542.5:-1 1573:-1.1
 lamps arm 869.8:5.1 904:4.9 934.7:4.7 967.7:4.9 996.2:5 1028.5:5.2 1060.7:5.4 1092:5.8 1128.5:6.6 1158.9:5.2 1187.9:5.1
-lamps arm 1227.6:4.6 1256.7:4.5 1290.3:6.8 1320.4:5
+lamps arm 1227.6:4.6 1256.7:4.5 1290.46:7.22 1320.4:5
 lamps arm 1358.2:19.9 1395.3:20.8 1429.6:22.9 1458:24.3 1515.2:22.8 1543:21.7 1573.8:20.5
 # grey concrete lamp posts, 9 m, tapering, a short bent arm and one thin cable from post to post: the lower street's north pavement
-lamps old 870.5:24.9 908.9:25 947.2:24.7 977.9:24.9 1012.9:24.9 1047.7:24.3 1081:24.4 1114.5:24.4 1150:23.8 1177:24.2 1221.4:24.4 1258.5:23.9 1294:23.8
+lamps old 870.5:24.9 908.9:25 947.2:24.7 977.9:24.9 1012.9:24.9 1047.7:24.3 1081:24.4 1114.5:24.4 1150.4:24.4 1177:24.2 1221.4:24.4 1258.5:23.9 1294:23.8
 # cable poles only before the old flats, at the edge of their shops, with thin cables 5 to 7 m up; elsewhere no bundles of black cable hang over this stretch
 poles 998.3:-31.4 1022.2:-31.4 1039.2:-31.4
 cars 864-940 -24.6 0 step=7.5 p=.5
@@ -1098,7 +1113,7 @@ kerb 1606:10.6 1615:10.4 1617.8:10 1618.2:9.4 1617.8:8.9 1615:8.8 1606:8.8
 mouth left 1604.4-1607.4 deep=60 r=.6 alley
 trans 1608.4:-6 1611:-6.2
 thing noentry 1617:9.6:0
-thing bin 1605.6:-2.4:180
+thing bin 1604.37:-1.86:180
 thing cab1 1612.6:-7.6:180
 thing cab2 1598.2:-2:180
 # booth 878.6 right 29 ; booth 857.9 left 31 ; booth 1311.4 right 29.6 ; booth 1419.8 left 8.5 (all four are written as houses below)
@@ -1361,9 +1376,9 @@ tree 955 xa-cu 18 @9.5 lime
 tree 962.3 xa-cu 20 @9.3 lime
 tree 975.6 xa-cu 24 @9.5 lime
 tree 982.1 xa-cu 24 @9.5 lime
-tree 989.5 xa-cu 20 @9.5 lime
+tree 989.74 xa-cu 20 @9.32 lime
 tree 996.5 xa-cu 20 @9.1 lime
-tree 1002.5 xa-cu 20 @9.5 lime
+tree 1002.74 xa-cu 20 @9.32 lime
 tree 1009.2 xa-cu 20 @9.3 lime
 tree 1016.2 xa-cu 20 @9.4 lime
 tree 1023 xa-cu 22 @9.3 lime
@@ -1375,7 +1390,7 @@ tree 1056.4 xa-cu 18 @9.3 lime
 tree 1063.6 xa-cu 16 @9.2 lime
 tree 1070.1 xa-cu 20 @9 lime
 tree 1078.1 xa-cu 22 @9.1 lime
-tree 1113 xa-cu 20 @9.2 lime
+tree 1113.24 xa-cu 20 @8.81 lime
 tree 1119.8 xa-cu 22 @9.2 lime
 tree 1133.6 xa-cu 22 @8.9 lime
 tree 1140.6 xa-cu 20 @8.9 lime
@@ -1400,11 +1415,11 @@ tree 1289.3 sao-den 7.5 @7.9 2016-
 tree 1297.5 sao-den 7 @7.9 2016-
 tree 1305.8 sao-den 7.5 @7.7 2016-
 tree 1310.2 sao-den 7 @7.6 2016-
-tree 1324.9 sao-den 7 @7 2016-
+tree 1324.91 sao-den 7 @6.19 2016-
 # the south pavement: small trees, a few with wooden stakes, square pits
 tree 850 phuong 7 @27
 tree 937.2 sau 6 @29.3
-tree 942.7 sau 6 @25
+tree 942.07 sau 6 @26.02
 tree 952.3 sau 6.2 @24 lime=-2015 nopit=-2014
 tree 958.4 muong 5.7 @22.3 lime=-2015 nopit=-2014
 tree 963.7 sau 8.4 @22.4 lime=-2015 nopit=-2014
@@ -1518,8 +1533,8 @@ tree 1281 sau 8.5 @21
 tree 1288.8 bang-lang 8 @21
 tree 1309.6 sau 8 @21.6
 tree 1345.4 bang-lang 5.5 @8.5
-tree 1352.5 muong 8.5 @4.5
-tree 1366 muong 4 @4.5
+tree 1352.32 muong 8.5 @5.63
+tree 1365.8 muong 4 @4.73
 tree 1378.6 sau 12.5 @5.6
 tree 1388 bang-lang 7 @4.5
 tree 1395.6 sau 7 @4.4
@@ -1842,7 +1857,7 @@ tree 1090.4 phuong 18 @28.3
 tree 1105.3 phuong 18 @28
 tree 1110 phuong 18 @28
 tree 1111.8 cau-vua 11 @31
-tree 1115 sau 17 @31
+tree 1114.16 sau 17 @31.32
 tree 1132.3 phuong 19 @27.8
 # (in the yards behind the fence, dark and thick down to its top: 23/11/2010, 1/5/2011)
 tree 953 xoai 8.5 @33
@@ -1868,7 +1883,7 @@ tree 1091.4 xoai 9.2 @33.8
 tree 1105.4 xoai 8.8 @33.4
 tree 1112.4 nhan 8 @34
 tree 1161.5 sau 7 @33
-tree 1179 bang 4.5 @30.5 # banana
+tree 1178.99 bang 4.5 @30.95 # banana
 # (behind the wall of the forsaken embassy and over the corner: dark and thick in every picture, 2009 to 2018)
 tree 1174.5 sau 11 @33.5
 tree 1168 phuong 9 @34
@@ -1888,7 +1903,7 @@ tree 1211.8 phuong 17 @49
 tree 1220.4 phuong 14 @45.5
 tree 1213.2 sau 13 @55.5
 tree 1219.4 sau 12 @53
-tree 1229.6 muong 5.5 @27.2
+tree 1232.6 muong 5.5 @27.3
 tree 1236.4 muong 6 @27.2
 tree 1254.4 muong 7 @27.3
 tree 1262 muong 7.5 @27.2
@@ -1949,7 +1964,7 @@ tree 1580.3 bang-lang 8 @20.9
 tree 1447 sau 9 @31
 tree 1455 sau 9 @32
 tree 1462 lieu 10 @31
-tree 1469 sau 8 @32
+tree 1465.24 sau 8 @32.07
 tree 1484 sau 8 @32
 tree 1492 sau 8 @31
 tree 1501 sau 9 @32
@@ -2060,10 +2075,10 @@ lamps arm 1724.5:-17 1752.3:-16.9 1774.7:-17 1800.8:-17 1833.6:-16.6 1859.9:-16.
 lamps arm 1750.1:10.3 1775.9:10.3 1801.6:10.6 1832.2:11 1860.2:10.9
 lamps two 1726.5:10.6
 lamps arm 1916.6:11.5 1954.8:11.5 1990.4:11.5 2025:11.5 2060:11.5 2095:11.5 2130:11.5 2165:11.5 2200:11.5 2235:11.6 2270:12.2 2305:13.3 2340:14.1     # guess
-lamps globe 2383.2:-22.9 2409.6:-13.3
+lamps globe 2383.2:-22.9 2409.29:-13.64
 poles 1799.4:-16.9 1847.3:-18
 poles 1865.6:12.8
-poles 2101.6:-20.5
+poles 2099.96:-20.23
 # other posts: floodlight mast 13 m high with four lamps at 1704.8 right 11.5; on the belt two thick tapered steel posts with long arms for traffic lights and signs at 1714.4 and 1727 left 1.7; a hoarding on one post, 5 m wide, 3.2 to 5.6 m up, at 1772.3 left 1.6; a steel gantry with a road sign at 1720-1726 left 17.5
 # grey steel cabinets 1.5 m high on brick feet stand at 1900.8, 1930.2, 1959, 2004.3, 2027, 2044.5, 2100, 2112.7, 2151, 2166.5 left 16.5; bundles of cable hang from lamp to lamp on the left side, thickest at 1990-1995
 bikes 1734-1757 -18 80 p=.25
@@ -2098,7 +2113,7 @@ wall 1742.8-1801.6 w_hedge #4a6a3c h=1.6             # a thin iron fence stands 
 1750-1785.3  17/62   #ecebe6 h_win+h_win+h_win+h_win+h_win+h_win+h_win+h_win i_win t_flat @38.7-62 around r=flat   # the hotel, a bow bent away towards the crossing; arcade and a skirt of red tiles along its foot
 1802.2-1808.6 0/4.3  #8f9496 g_glass+g_glass        -           t_flat   b=cafe @17.3-23.5 around
 gate 1809.7-1818.2 w_gate2 #b5544a                   # two lanes under one red tile roof on white pillars
-1814.9-1816.6 0/2.9  #dfe1de g_booth                -           t_flat   @15.6-18 around
+1817.1-1818.6 0/2.9  #dfe1de g_booth                -           t_flat   @15.6-18 around
 wall 1818.3-1883.4 w_hedge #456538 h=1.6             # two posters 2.5 m wide, 4 m high behind it at 1823.5 and 1827.5
 1827.5-1854.4 0/6.6  #e9e7e0 h_win+h_win+h_win+h_win+h_win+h_win - t_hip r=clay @36-56 around   # the hotel's hall, white, blind arches
 1866.8-1869.4 0/2.9  #dfe0dc g_booth                -           t_flat   @18-20.5 around
@@ -2126,7 +2141,7 @@ tree 1728.5 cau-vua 13 @23
 tree 1731.5 cau-vua 13 @21
 tree 1733.5 cau-vua 12 @26
 tree 1743.5 phuong 7 @16
-tree 1746.8 phuong 7 @17
+tree 1746.52 phuong 7 @16.14
 tree 1753.5 phuong 11 @13.6
 tree 1766.8 phuong 6.5 @16.4
 tree 1772.9 phuong 6.5 @16.6
@@ -2414,7 +2429,7 @@ tree 2022.8 hoa-sua 11 @17
 tree 2028.3 hoa-sua 13 @16.8
 tree 2038.6 hoa-sua 9 @17.3
 tree 2048.9 cau-vua 9 @21
-tree 2054.1 sau 8 @19
+tree 2053.2 sau 8 @19.04
 tree 2060.5 sau 8.5 @19.1
 tree 2065.4 sau 8.5 @19.5
 tree 2076.3 xa-cu 14 @17.5
@@ -2434,7 +2449,7 @@ tree 2152 sau 9 @26
 tree 2157 bang-lang 8 @26
 tree 2163 sau 9 @27
 tree 2166.5 sau 10 @28
-tree 2175.9 sau 9.5 @21.5
+tree 2176.35 sau 9.5 @21.58
 tree 2177.3 bang-lang 4.5 @20.3
 tree 2184.2 da 11 @16.6
 tree 2189.5 sau 8.5 @16.6
@@ -2443,7 +2458,7 @@ tree 2242 bang 5 @17.9
 tree 2248.2 sau 12 @17
 tree 2281.5 sau 7.5 @18.5
 tree 2309.6 sau 11 @12.3
-tree 2320.4 sau 13 @11.7
+tree 2320.24 sau 13 @12.12
 tree 2333 hoa-sua 9 @12
 tree 2355.3 hoa-sua 13 @11.3
 tree 2361.7 hoa-sua 12 @11

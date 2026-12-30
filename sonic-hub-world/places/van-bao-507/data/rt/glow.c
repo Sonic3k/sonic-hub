@@ -33,7 +33,7 @@ static inline uint32_t pcg(Rng *r) { uint64_t o = r->s; r->s = o * 6364136223846
 static inline float rnd(Rng *r) { return (pcg(r) >> 8) * (1.0f / 16777216.0f); }
 static inline Rng seed(uint64_t a, uint64_t b) { Rng r; r.s = a * 0x9E3779B97F4A7C15ULL ^ (b + 0xD1B54A32D192ED03ULL); pcg(&r); pcg(&r); return r; }
 
-enum { TWO = 1, SKIP = 2, CUT = 4, THIN = 8, MIRROR = 16, BLIND = 32 };   /* two-sided; not there for light (clear glass); cut out by its picture's alpha; lets light through (cloth, leaves: par[0]); glossy in pictures (par[1]); throws no shadow but is lit */
+enum { TWO = 1, SKIP = 2, CUT = 4, THIN = 8, MIRROR = 16, BLIND = 32, LONE = 64 };   /* two-sided; not there for light (clear glass); cut out by its picture's alpha; lets light through (cloth, leaves: par[0]); glossy in pictures (par[1]); throws no shadow but is lit; its level faces have the sun in a picture of its own (glow_sun), not on the page */
 typedef struct {
   int nv, nt; const float *P, *N, *UV; const uint32_t *T; const int32_t *M; const float *LM;
   int nm; const float *alb, *emi, *par; const int32_t *mtex, *mflag;
@@ -100,11 +100,12 @@ static float portalPdf(V x, V d) {
 /* 1: sun and sky come in by the portals only. For a house drawn as single walls with nothing behind them: else every face laid against the back of a wall would look out into the open day, and shine beside the dark ones on the page */
 static int Through = 0;
 void glow_through(int on) { Through = on; }
+static __thread int Lone = 0;                    /* (set before the first spot of a path that is to go without the sun) */
 /** light straight from the sun and from one lamp on a surface at x facing n, over pi */
 static V straight(V x, V n, Rng *r) {
-  V o = { 0, 0, 0 };
+  V o = { 0, 0, 0 }; int lone = Lone; Lone = 0;
   V sd = v3(S.sdir[0], S.sdir[1], S.sdir[2]); float c = dot(n, sd);
-  if (S.srad[0] + S.srad[1] + S.srad[2] > 0 && c > -.01f) {
+  if (!lone && S.srad[0] + S.srad[1] + S.srad[2] > 0 && c > -.01f) {
     V a, b; frame(sd, &a, &b); float q = sqrtf(rnd(r)) * S.srad_ang, p = 2 * PI * rnd(r); V d = norm(add(sd, add(mul(a, q * cosf(p)), mul(b, q * sinf(p))))); c = dot(n, d);
     if (c > 0 && (!Through || portalPdf(x, d) > 0)) { float k = open_(add(x, mul(n, S.near_)), d, 1e6f); if (k > 0) o = add(o, mul(v3(S.srad[0], S.srad[1], S.srad[2]), c * k / PI)); }
   }
@@ -223,7 +224,7 @@ void glow_map(int W, int H, const int32_t *tri, const uint8_t *many, int spp0, i
     for (int s = 0; s < spp; s++) {
       float p[2] = { x + rnd(&r), y + rnd(&r) }, u = cr2(b, c, p) / A, v = cr2(c, a, p) / A, w; u = fmaxf(0, u); v = fmaxf(0, v); w = fmaxf(0, 1 - u - v); float q = u + v + w; u /= q; v /= q; w /= q;
       const float e = .002f; u = e + (1 - 3 * e) * u; v = e + (1 - 3 * e) * v; w = 1 - u - v;
-      V X = add(add(mul(P0, u), mul(P1, v)), mul(P2, w)); int ins; V l = around(X, n, ((s % g) + rnd(&r)) / g, ((s / g) + rnd(&r)) / g, depth, &r, &ins, NULL);
+      V X = add(add(mul(P0, u), mul(P1, v)), mul(P2, w)); int ins; Lone = (S.mflag[S.M[f]] & LONE) && n.y > .7f; V l = around(X, n, ((s % g) + rnd(&r)) / g, ((s / g) + rnd(&r)) / g, depth, &r, &ins, NULL);
       if (ins) { bad++; continue; } float mx = maxc(l); if (!(mx < 1e4f)) continue; if (mx > CLAMP) l = mul(l, CLAMP / mx); sum = add(sum, l); k++;
     }
     if (k) sum = mul(sum, 1.f / k); out[3 * i] = sum.x; out[3 * i + 1] = sum.y; out[3 * i + 2] = sum.z; in_[i] = (float)bad / spp;
@@ -239,12 +240,22 @@ void glow_colour(int W, int H, const int32_t *tri, float *page, int nt, float *f
   }
   for (int f = 0; f < nt; f++) { int m = S.M[f]; float q[4] = { 1, 1, 1, 1 }, uv[2]; if (S.mtex[m] >= 0) { uvAt(f, 1 / 3.f, 1 / 3.f, uv); texel(m, uv[0], uv[1], q); } for (int k = 0; k < 3; k++) faces[3 * f + k] = S.alb[3 * m + k] * q[k]; }
 }
-void glow_points(int n, const float *X, const float *Nn, int spp, int depth, int threads, uint32_t sd, float *out, float *in_) {
+/** how much of the sun's disc is seen from spots that lie level, each looked at all over a square `wide` metres across */
+void glow_sun(int n, const float *X, float wide, int spp, int threads, uint32_t sd, float *out) {
+  V d0 = v3(S.sdir[0], S.sdir[1], S.sdir[2]), a, b; frame(d0, &a, &b); int g = (int)ceilf(sqrtf((float)spp));
+  #pragma omp parallel for schedule(dynamic, 2048) num_threads(threads)
+  for (int i = 0; i < n; i++) {
+    Rng r = seed(i, sd + 313); float t = 0;
+    for (int s = 0; s < spp; s++) { V x = v3(X[3 * i] + wide * (((s % g) + rnd(&r)) / g - .5f), X[3 * i + 1] + S.near_, X[3 * i + 2] + wide * (((s / g) + rnd(&r)) / g - .5f)); float q = sqrtf(rnd(&r)) * S.srad_ang, p = 2 * PI * rnd(&r); t += open_(x, norm(add(d0, add(mul(a, q * cosf(p)), mul(b, q * sinf(p))))), 1e6f); }
+    out[i] = t / spp;
+  }
+}
+void glow_points(int n, const float *X, const float *Nn, const uint8_t *lone, int spp, int depth, int threads, uint32_t sd, float *out, float *in_) {
   int g = (int)ceilf(sqrtf((float)spp));
   #pragma omp parallel for schedule(dynamic, 256) num_threads(threads)
   for (int i = 0; i < n; i++) {
     V x = v3(X[3 * i], X[3 * i + 1], X[3 * i + 2]), m = v3(Nn[3 * i], Nn[3 * i + 1], Nn[3 * i + 2]), sum = { 0, 0, 0 }; int bad = 0, k = 0; Rng r = seed(i, sd + 77);
-    for (int s = 0; s < spp; s++) { int ins; V l = around(x, m, ((s % g) + rnd(&r)) / g, ((s / g) + rnd(&r)) / g, depth, &r, &ins, NULL); if (ins) { bad++; continue; } float mx = maxc(l); if (!(mx < 1e4f)) continue; if (mx > CLAMP) l = mul(l, CLAMP / mx); sum = add(sum, l); k++; }
+    for (int s = 0; s < spp; s++) { int ins; Lone = lone ? lone[i] : 0; V l = around(x, m, ((s % g) + rnd(&r)) / g, ((s / g) + rnd(&r)) / g, depth, &r, &ins, NULL); if (ins) { bad++; continue; } float mx = maxc(l); if (!(mx < 1e4f)) continue; if (mx > CLAMP) l = mul(l, CLAMP / mx); sum = add(sum, l); k++; }
     if (k) sum = mul(sum, 1.f / k); out[3 * i] = sum.x; out[3 * i + 1] = sum.y; out[3 * i + 2] = sum.z; in_[i] = (float)bad / spp;
   }
 }

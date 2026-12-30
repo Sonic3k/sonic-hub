@@ -34,6 +34,9 @@ The plan's axes run along the main building, whose front looks 12.2° west of so
 | the way to the bicycles, a little over a metre wide between the classrooms' west gable and the shed's | the photographs of 19/3/2005, 08:20 (students walk out of it), 5/9/2006, 08:45, and 10/9/2006 | ± 30 cm |
 | the stairs at the west end: thirty-three steps of 14.3 by 31 cm, seventeen to the landing and sixteen more; floor tiles of 40 cm; a doorway 1.4 m wide to the yard, two leaves of iron rings folded back; a gate of the same rings to the west; a folding gate and wire mesh under the second flight | three photographs of 19/5/2008, 08:43 to 08:49 | ± 3 cm |
 | under those stairs: a folding gate 2.3 m high from a post beside the steps to the wall, 1.9 m behind the first step, squares of wire above it; the rail, a moulding of reddish ground stone 12 cm broad over a flat bar; the window beside the first flight, shut; the one high in the north wall, whose west edge stands where the bay has its middle | the photograph of 19/5/2008, 08:49, its camera solved from eight steps, and that of 08:43, in which the gate would show if it stood any nearer | gate ± 25 cm, window ± 20 cm |
+| over the way on Cửa Bắc, as much as shows: an old yellow house of two storeys under tiles, eaves at 9.4 m, green shutters, a rail of ochre balusters, red boards (z −12.5 to −4.5); two narrow ones, white and beige, about 14 to 15 m high; a cream one of four storeys under two red tiled gables, 15.3 m, with round windows in green rings down its north corner (z 7.8 to 18.3); a white round tower with a rail at every floor and a green cap (z 21.5); a house with a room under brown-red tiles on its roof behind a white rail (z 44 to 50), beige ones with balconies south of it | two photographs of 5/9/2007, 09:40 and 09:43, over the row's roof, and that of 19/5/2008, 08:42, out of the window at the corridor's west end | ± 1.5 m |
+| behind the east house's south end: a white house of four storeys with a slab for a cornice and a strip of pierced blocks, 1.1 m wide, down the wall of its stairs | the photographs of 5/9/2006, 09:00, and 12/5/2008, 08:01 | ± 1 m |
+| the bust: head and shoulders half as large again as life, pale cast stone, a wound head-dress, a tunic closed at the side; its shaft of dark speckled granite 68 cm broad, a copper plate, a bowl for incense | the photographs of 12/5/2008, 08:02 to 08:07 | ± 5 cm |
 | the hoardings of 2008: grey sheets 2.1 m high right across the yard from the east house to the old tree nine metres before where the classrooms had stood, dark green ones of 2.55 m from there to a corner at x 25, where they turn toward the yellow wall; the traffic rules on a trunk, 2.1 × 3.0 m | the photograph of 12/5/2008, 08:01 | ± 50 cm |
 | the paints: the front's ochre is as bright as its white mouldings in the red, seven tenths of them in the green, three tenths in the blue; the corridor's a little deeper | photographs of 12/5/2008 (07:54, 11:54) and 19/5/2008, paint against moulding side by side | ± 8 % |
 | the ground in the trees' shade as the cameras drew it: a grey with red and green alike and the blue some 5 % under them, never the blue of the sky that lights it | the photographs of 5/9 and 10/9/2006, 12/5/2008 and one of May 2008, sampled beside white shirts | ± 5 % |
@@ -92,9 +95,20 @@ college's plate; the board with this school's name hangs there from the last str
   sports hall, on 5/12/2009 both under their roofs.
 - **The east building** had three storeys on 14/5/2008 and red sheets on its roof on 13/10/2008; in 2021 its south wing has four.
 - **The row along Cửa Bắc** still stands on 13/10/2008 and is gone by 5/12/2009; a green sheet roof lies along the wall there on 30/9/2012.
-- **The yard's paving** is grey cement slabs half a metre square, pebbles in their joints, in every photograph until 2008; the ball court is one plain skin of cement. The trunks have
-  no lime on them in any, and a ring of earth and stones round their feet.
-- **The row along Cửa Bắc** is one long roof, red to the north and mossy to the south, in the photographs of 5/9/2007, which also give the order of its doors; the stall is the one of 12/5/2008, 07:55.
+- **The yard's paving** is grey cement slabs half a metre square, pebbles in their joints, before the main building and on the east side, in every photograph until 2008; the ball court is one
+  plain skin of cement with hair cracks in it. So is the ground west of the court as far as the row (wet on 5/9/2007, 09:40; before the stall on 12/5/2008) and outside the door of the stairs
+  (19/5/2008): no joint shows in any of these. The court's white lines are whole on 10/9/2006 and 5/9/2007 and worn faint on 12/5/2008. The trunks have no lime on them in any, and a ring of earth
+  and stones round their feet.
+- **The trees**: khayas nearly all of them, feathered leaves in whorls, crowns so thick that they stand as one mass over the yard. By the front, from the west: a small araucaria (5/9/2007), a rubber
+  tree, wider than high (the class of 2005–2006; from above on 12/5/2008, 09:10), a tall smooth grey stem with rings where its whorls of limbs left it and fans of five to seven leaves, before the
+  corridor's window by room 14 (2/5, 9/5 and 19/5/2008), an airy one with small oval leaves in the bed, a young flame tree in a ring of brick and, in a wide bowl, a small feather palm with its
+  oldest fronds dry (12/5/2008, 11:54).
+- **Before the east house's south wing** a small dark red car stood on 19/3/2005 (09:22 and 09:23), an off-roader grey below its doors, its front to the north, and south of it the teachers' motorbikes in a
+  row, their tails to the yard. The camera of the first, solved from seven pillars and two trunks, stood at x 48.4, z 42.5 and looked 66.6° from the plan's north; so the car's front is at z 33.9, its middle a metre and
+  three quarters out from the wing. The same two show that wing's ground floor: a window behind the second arch only, doors behind the others as far as the seventh; the third, fourth and fifth open
+  to the yard, balustrades before the rest. Its bricks are pale: 0.4 to 0.8 of the plaster's red, 0.2 to 0.4 of its green.
+- **Rain has left black mould** on the lower edge of the old classrooms' roof beam (19/3/2005) and, by the flagstaffs, under a sill of the front and down the course below it (12/5/2008, 08:02).
+- **The row along Cửa Bắc** is one long roof, red to the north and mossy to the south, in the photographs of 5/9/2007, which also give the order of its doors; the stall is the one of 12/5/2008, 07:55: an awning of white cloth with narrow peach and grey stripes let down on a pipe, small red and white flags on a string under it, a white panel behind with a round clock, bunches of packets, an oven on a shelf, the case of glass and steel in three shelves, a red trolley with a cold box, bottles in a crate, blue crates before the white door.
 - **The classroom's tubes** burn in the morning in the photographs of 19/5/2008, so they do here by day.
 
 ## What is guessed
@@ -110,9 +124,10 @@ college's plate; the board with this school's name hangs there from the last str
 - Since when the traffic rules hung: they are in the photograph of 12/5/2008 and not in that of 10/9/2006, so they hang in the third stretch only.
 - How the walls round the bicycles ran, the iron door in the south one, the grey houses to its east; the walls and windows of the college's houses, whose roofs are in the pictures from the air.
 - That the walls on the streets stood in all those years as they did in January 2017. The gate on Phan Đình Phùng is drawn shut; how it looked in the college's time no picture shows, nor in which month it became the school's.
-- What stood about the yard after 2009: the benches, pots and motorbikes of 2008 stay, the boards, the flags and the pick-up go.
-- The gate before 2009 seen from the street, the main building's back on the first and third floors, the houses across Cửa Bắc.
+- What stood about the yard after 2009: the benches, pots and motorbikes of the years before stay, the boards, the flags and the car go. The car's back: in both photographs a trunk hides it.
+- The gate before 2009 seen from the street, the main building's back on the first and third floors; the houses across Cửa Bắc between and beyond those named above, and every word on their boards (they say what is sold, not by whom).
+- Which makes the motorbikes were: all are drawn as one plain underbone, in the colours of those years.
 - Which bays room 14 has (the sixth and seventh from the west end): from the view down on the court out of the corridor's window before its door.
 - What was chalked on the blackboard on 19/5/2008 is drawn again after four photographs of it, without the names of who signed. The sign of the class in blue ink on the back wall is of 13/5/2008; where on that wall it stood is a guess, and so is the height of the loudspeaker on the corridor side.
 - The words on the notice boards are drawn, not copied; the stall's goods and the bicycles carry no maker's name. The badge over the entrance is a plain blue book with the
-  school's name, not the school's emblem. No person is drawn, and no portrait: the bust is a plain one.
+  school's name, not the school's emblem. No person is drawn, and no portrait: the bust has the head-dress and the tunic of the real one and anybody's face. The machine for paper handkerchiefs on the lavatory's wall (12/5/2008, 08:05) has another picture on its door.
