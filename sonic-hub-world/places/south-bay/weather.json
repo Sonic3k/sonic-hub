@@ -1,6 +1,14 @@
 {
   "about": "The days whose weather his pictures show to have been another than the hours' own (place.js light). when: the day; hour: which of the page's hours; wet: how wet the roads are, 0 dry to 1 just rained on (engine/world/wet.js); by: how much of that, from west to east, where the rain did not fall alike: [x in metres, share], in between by the distance; sheen: the sky's light low over the road, which a wet road gives back; light: what of the hour's light was other that day (engine/light.js, hours). src: his pictures.",
   "days": [
+    { "when": "2021-04-29", "hour": "sang", "wet": 0,
+      "light": {
+        "sky": { "top": "#2a62bd", "mid": "#6ea6e6", "horizon": "#d6e2ea", "ground": "#7d7a72", "sun": "#fff6e0", "glow": "#ffeccb", "stars": 0, "clouds": [0.5, "#f6f9fb", "#e3ebf2", 0.55, 3.2, 0.9, 25], "bands": 0 },
+        "sun": ["#ffeed6", 3.9], "hemi": ["#a9c6ee", "#8f8676", 0.92], "mirrors": true,
+        "fog": ["#d6e2ea", -0.0001, 1],
+        "air": { "high": 900, "near": 0.5, "rim": 0.27, "hill": ["#fff0d8", "#7f9ad0"], "sun": 0.45, "sky": 0.42 }
+      },
+      "src": "about 14:00 to 16:36 that day: IMG_6737 from his floor over the airport, thin white streaks on a blue sky, the mountains north of the basin grey-blue and clear to their feet; IMG_6752 to 6755 on the walk south of the towers and in the yard, a deep blue sky without a cloud, sharp shadows. GUESSED: that its morning was as its afternoon" },
     { "when": "2022-12-29", "hour": "toi", "wet": 1, "by": [[3000, 1], [6500, 0.25]], "sheen": "#33363a",
       "light": {
         "sky": { "top": "#2a2e34", "mid": "#3d4147", "horizon": "#57524b", "ground": "#0c0b0d", "sun": "#000000", "glow": "#000000", "stars": 0, "clouds": [0.8, "#4b4e54", "#2b2e34"], "bands": 0 },

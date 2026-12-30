@@ -8,7 +8,7 @@ import { launch, open as openPage } from '../../tools/lib.mjs';
 const results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const O = JSON.parse(fs.readFileSync(new URL('./att-office.json', import.meta.url))), [X, Y, Z] = O.at, [L, W_] = O.size, DAY = '2021-04-29';
 /* the ways he goes, in the floor's own metres (x east from the west glass, z south from the north one) */
-const WAYS = { 'his desk': [[24, 11.4], [24, 8.6], [20.6, 7.4], [14.6, 8.9], [13.3, 10.3], [13.25, 16.6], [13.2, 23.8], [21.3, 23.9], [21.3, 27.9], [22.6, 29.6]], 'the bars': [[21.3, 28.4], [21.3, 23.9], [12.6, 23.7], [6.6, 19.6], [5.3, 17.2]], 'the corner room': [[5.0, 14.6], [4.9, 11.5], [2.6, 9.6], [2.6, 6.6], [4.7, 3.0]], 'the tables in the east': [[2.6, 6.8], [2.7, 9.6], [5.0, 10.2], [10.4, 9.6], [16.4, 9.2], [20.6, 7.4], [30, 7.4], [43.5, 7.4], [45.2, 10.4], [45.6, 16.9]] };
+const WAYS = { 'the bars': [[24, 11.4], [23.5, 7.5], [21.8, 7.4], [5.7, 10.5], [5.0, 12.3], [5.3, 17.2]], 'his desk': [[16.0, 24.1], [21.2, 24.2], [21.6, 29.2], [22.6, 29.6]], 'the corner room': [[21.4, 29.0], [21.2, 24.2], [14.8, 23.4], [9.0, 16.9], [5.0, 13.7], [3.8, 8.4], [4.7, 3.0]], 'the tables in the east': [[3.8, 8.6], [4.0, 8.9], [20.5, 8.7], [21.9, 7.4], [26.9, 7.2], [41.0, 8.6], [44.4, 11.7], [45.6, 16.9]] };
 
 const browser = await launch(), { page, logs } = await openPage(browser, { width: 1280, height: 720, mobile: false, place: 'south-bay', query: '' }); page.setDefaultTimeout(0);
 const go = f => page.evaluate(f);
@@ -34,7 +34,7 @@ const walks = await page.evaluate(async ([WAYS, O]) => {
       key('KeyW', false); if (stuck) break; }
     W.step(1 / 60); out.push({ name, m: Math.round(m), s: Math.round(t / 60), stuck, hit }); if (stuck) break;
   } return out; }, [WAYS, O]);
-ok('from the lifts he walks to his desk, to the bars, into the corner room and to the tables in the east, held by nothing on the way', walks.length === Object.keys(WAYS).length && walks.every(w => !w.stuck), walks.map(w => `${w.name}: ${w.stuck ? 'STOPPED before ' + JSON.stringify(w.stuck) : w.m + ' m in ' + w.s + ' s'}`).join(' · '));
+ok('from the lifts he walks to the bars, to his desk, into the corner room and to the tables in the east, held by nothing on the way', walks.length === Object.keys(WAYS).length && walks.every(w => !w.stuck), walks.map(w => `${w.name}: ${w.stuck ? 'STOPPED before ' + JSON.stringify(w.stuck) : w.m + ' m in ' + w.s + ' s'}`).join(' · '));
 ok('and through nothing that stands there', walks.every(w => !w.hit), walks.map(w => w.hit).join(' '));
 const held = await page.evaluate(async O => { const W = window.__world, [X, Y, Z] = O.at, [L, B] = O.size, out = {}, key = (code, d) => document.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code, key: 'w', bubbles: true }));
   for (const [n, x, z, h] of [['west', 3.0, 11.2, 270], ['north', 24.9, 7.2, 0], ['south', 21.3, 26.0, 180], ['east', 50.8, 18.4, 90]]) { W.footTo(X + x, Z + z, h, -3, Y); W.step(1 / 60); key('KeyW', true); for (let k = 0; k < 60 * 9; k++) W.step(1 / 60); key('KeyW', false); W.step(1 / 60); const p = W.walker().at(), f = W.foot(); out[n] = { x: +(p[0] - X).toFixed(2), z: +(p[2] - Z).toFixed(2), feet: f.feet, in: p[0] > X + 0.1 && p[0] < X + L - 0.1 && p[2] > Z + 0.1 && p[2] < Z + B - 0.1 }; } return out; }, O);

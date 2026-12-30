@@ -18,6 +18,7 @@ import * as THREE from 'three';
 
 const T = 500, MOVE = 50, TURN = Math.cos(9 * Math.PI / 180), DOWN = -0.35;       // (DOWN: the far ground lies a hand under the squares' own)
 const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const mod = (a, n) => ((a % n) + n) % n;                                          // (the squares north and west of the origin count below nought)
 /** how many of a square's things are taken at a distance (its nearest corner's) */
 const share = d => (d < 1500 ? 1 : d < 2300 ? 0.6 : d < 3200 ? 0.34 : 0.2);
 
@@ -86,8 +87,8 @@ export function setupFar(scene, { base, beyond, held, small }) {
     const D = new DataView(buf); let o = 0; const u16 = () => { const v = D.getUint16(o, true); o += 2; return v; }, u8 = () => D.getUint8(o++);
     for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) {
       const i = I * 4 + a, j = K * 4 + b, n = [u16(), u16(), u16(), u16()]; if (!(n[0] + n[1] + n[2] + n[3])) continue; const q = square(i, j, n), ox = i * T, oz = j * T;
-      for (let k = 0; k < n[0]; k++) { const x = ox + u16() / 10, z = oz + u16() / 10, l = u8(), w = u8(), r = u8() / 256 * Math.PI, h = u8() / 2, wl = WL[u8()], rf = RF[u8()] || RF[0]; putBox(q, k, x, z, l, w, r, h, wl || PLAIN[(k * 7 + i + j * 3) % PLAIN.length], rf); }
-      for (let k = 0; k < n[1]; k++) { const x = ox + u16() / 10, z = oz + u16() / 10, r = u8() / 10, kd = u8(); putTree(q, k, x, z, r * (kd === 2 || kd === 3 ? 0.72 : 1), TALL[kd] / (kd === 2 || kd === 3 ? 0.72 : 1) || 1, LEAF[(k * 5 + i) % LEAF.length]); }
+      for (let k = 0; k < n[0]; k++) { const x = ox + u16() / 10, z = oz + u16() / 10, l = u8(), w = u8(), r = u8() / 256 * Math.PI, h = u8() / 2, wl = WL[u8()], rf = RF[u8()] || RF[0]; putBox(q, k, x, z, l, w, r, h, wl || PLAIN[mod(k * 7 + i + j * 3, PLAIN.length)], rf); }
+      for (let k = 0; k < n[1]; k++) { const x = ox + u16() / 10, z = oz + u16() / 10, r = u8() / 10, kd = u8(); putTree(q, k, x, z, r * (kd === 2 || kd === 3 ? 0.72 : 1), TALL[kd] / (kd === 2 || kd === 3 ? 0.72 : 1) || 1, LEAF[mod(k * 5 + i, LEAF.length)]); }
       for (let k = 0; k < n[2]; k++) { const x = ox + u16() / 10, z = oz + u16() / 10, h = u8() / 10; u8(); putPalm(q, k, x, z, h); }
       for (let k = 0; k < n[3]; k++) { q.lamp[2 * k] = ox + u16() / 10; q.lamp[2 * k + 1] = oz + u16() / 10; }
     }
@@ -189,12 +190,12 @@ export function setupFar(scene, { base, beyond, held, small }) {
       const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let key = ''; const ci = Math.floor(x / T), cj = Math.floor(z / T); for (let i = ci - 3; i <= ci + 3; i++) for (let j = cj - 3; j <= cj + 3; j++) key += held(i, j) ? 1 : 0;
       key += ci + '_' + cj; const shut = key !== at.held; if (!dirty && !shut && Math.hypot(x - at.x, z - at.z) < MOVE && dx * at.dx + dz * at.dz > TURN) return;
       const Fi = Math.floor((x - reach) / T / 4), Fj = Math.floor((x + reach) / T / 4), Gi = Math.floor((z - reach) / T / 4), Gj = Math.floor((z + reach) / T / 4); let asked = 0;
-      for (let I = Fi; I <= Fj; I++) for (let K = Gi; K <= Gj; K++) if (files.get(I + '_' + K) === 'there' && asked < 6) { asked++; files.set(I + '_' + K, 'on its way'); get(I + '_' + K + '.bin', true).then(b => { files.set(I + '_' + K, 'read'); read(I, K, b); }).catch(e => { files.set(I + '_' + K, 'missing'); dirty = true; console.warn('beyond', e); }); }
+      for (let I = Fi; I <= Fj; I++) for (let K = Gi; K <= Gj; K++) if (files.get(I + '_' + K) === 'there' && asked < 6) { asked++; files.set(I + '_' + K, 'on its way'); get(I + '_' + K + '.bin', true).then(b => { files.set(I + '_' + K, 'read'); read(I, K, b); }).catch(e => { files.set(I + '_' + K, 'missing'); dirty = true; console.error('beyond', e); }); }
       if (shut) openGround(); Object.assign(at, { x, z, dx, dz, held: key }); dirty = false; fill(x, z, dx, dz);
     },
     /** the hour's air: m its light (light.js), sun the way its light travels */
     setHour(id, m, sun) {
-      hour = { id, m, sun, ...(beyond.air[id] || {}) }; const f = m.fog || ['#ffffff', -0.0003, 1], A = beyond.air[id] || {};
+      const A = { ...(beyond.air[id] || {}), ...(m.air || {}) }, f = m.fog || ['#ffffff', -0.0003, 1]; hour = { id, m, sun, ...A };   // (m.air: a day whose air was another)
       U.uAir.value.set(f[0]).multiplyScalar(m.sky.gain ?? 1); U.uThick.value = f[1] < 0 ? -f[1] : 0.0009; nearU.uThick.value = U.uThick.value * (A.near ?? 1); rimMat.uniforms.uThick.value = U.uThick.value * (A.rim ?? 1); U.uHigh.value = A.high || 280; U.uLit.value.set((A.hill || ['#fff4e0'])[0]).multiplyScalar(A.sun ?? 2); U.uShade.value.set((A.hill || [0, '#8fa0b8'])[1]).multiplyScalar(A.sky ?? 0.7); U.uSun.value.set(-sun[0], -sun[1], -sun[2]).normalize(); dirty = true;
     },
     setYear(y) { beyond.year = y; if (J) { layTowers(y); dirty = true; } },
