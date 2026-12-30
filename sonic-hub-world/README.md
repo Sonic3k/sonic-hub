@@ -41,6 +41,7 @@ sonic-hub-world/
     hawthorne-344/       Hawthorne Boulevard at Carson Street, Torrance, on 30/8/2015: the stop where he waited for bus 344 at 18:32, and the next crossing at sundown, 19:13: out of doors, a page of its own
     manhattan-beach-15th/ 15th Street, Manhattan Beach, on the afternoon of 6/10/2019: the street closed for the town's fair, six wooden-bodied cars of the nineteen-forties with their backs to the kerb: out of doors, a page of its own
     emerald-park/        Emerald Street by the park, Torrance, on 14/12/2022, 22:38: he sits at the wheel of his parked car, the dials lit: a seat out of doors by night, a page of its own
+    chua-phat-to/        the forecourt of the temple on Orange Avenue, Long Beach, on the first day of Tết, 1/2/2022, at 16:35 and at 17:43: the tables of candles, the bodhi tree with its lanterns, the side yard's stalls: out of doors, a page of its own; shapes and light made beforehand
     lax-terminal-6/      Los Angeles airport, the lower level before Terminal 6, on 30/3/2022, 22:31: he sits at the wheel in the queue of cars, under the edge of the upper roadway: a seat out of doors by night, a page of its own
     torrance-july4/      the car park by the Torrance Civic Center on 4/7/2021: blankets at its edge at 20:29, the lamps at 20:41, the fireworks behind the palm at 21:18, a page of its own
     columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
@@ -1564,6 +1565,18 @@ Twenty-one pictures he took on 6/10/2019 between 14:20 and 14:22, walking along 
 - **Where he stood** is solved from four of the pictures against the cars' wheels, lamps and doors; the views into the cars are set by eye.
 - **The sun** is the almanac's for 14:21.
 - `node places/manhattan-beach-15th/checks.mjs` holds this.
+
+## chua-phat-to: what it rests on
+
+Sixty pictures he took on 1/2/2022 between 16:34 and 17:49, looked at from a scratch folder and never copied here. `places/chua-phat-to/EVIDENCE.md` says what each part rests on and what is guessed.
+
+- **Shapes and light are made beforehand** (`places/chua-phat-to/data/`): `temple.py` (the front house and what lies behind it), `altar.py`, `court.py`, `round_.py` (car park, side yard, avenue), `figures.py` + `sdf.py` (seated figures, the
+  lion: soft bodies skinned), `sedan.py` (the two cars close by), `tex.py` (every picture it wears, drawn there), `light.py` (sky and lamps of the two hours), `bake.py` (all of it → `world/san.glow`, `san-<hour>.glow/.webp`, `lua.json`: the
+  wicks, `solids.json`). The kit and the packer are the office's (`places/south-bay/data/att/`), the tracer `places/van-bao-507/data/rt`. To make it again: `python3 tex.py ../world`, then
+  `python3 bake.py toi,chieu 28 56 ../world --scale=2`, then `solids.json` into `solids.js`.
+- **The page adds** the sky, the flames (`flames.js`: one card a wick, in one draw) and where he may walk (`plan.js`, `solids.js`).
+- **Which way a face looks** matters: a one-sided face seen from behind is not drawn. `temple.py`'s `faced()` turns a net to the side it is seen from; `checks.mjs` counts the backs in the picture from every spot.
+- `node places/chua-phat-to/checks.mjs` holds this: the candles on their three heights, the sun, every standpoint on free ground, the walk, the backs, both looks at both hours, the flames that stir.
 
 ## torrance-july4: what it rests on
 

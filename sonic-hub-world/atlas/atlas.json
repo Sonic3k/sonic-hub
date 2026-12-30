@@ -196,7 +196,7 @@
         { "from": "2022-02-01", "to": "2022-02-01", "what": "đi chùa mùng 1 Tết" }
       ],
       "src": "times: the clock of his pictures IMG_9029-9095 (1/2/2022 16:34-17:49). name: the board over the doors (IMG_9085). place: the house on OpenStreetMap and the aerial picture; what stands in the court is solved from the pictures (places/chua-phat-to/EVIDENCE.md)",
-      "far": { "point": [33.77828, -118.17656], "from": ["anza-20606"], "note": "outside the baked South Bay, some 27 km south-east of its origin: a drive there ends in a cut to this scene. In February 2022 he lived at Anza. `point`: the court before the altar; it is not `at`, so that no kerb is looked for" },
+      "far": { "point": [33.77828, -118.17656], "from": ["anza-20606"], "note": "outside the baked South Bay, some 26 km south-east of its origin: a drive there ends in a cut to this scene. In February 2022 he lived at Anza. `point`: the court before the altar; it is not `at`, so that no kerb is looked for" },
       "spots": [],
       "inside": [
         { "scene": "chua-phat-to", "name": "Sân chùa", "from": "2022-02-01", "to": "2022-02-01", "door": null, "out": null }
