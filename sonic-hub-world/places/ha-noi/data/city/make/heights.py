@@ -52,6 +52,17 @@ def gentle(u, on, hold, dyke, most, n):
                     c = (abs(d) - most) * (1 if d > 0 else -1); p, q = (0. if hold[j, i] else 1.), (0. if hold[a, b] else 1.)
                     if p + q: u[j, i] += c * p / (p + q); u[a, b] -= c * q / (p + q)
 @njit
+def soft(u, hold, most, n):
+    """the small bends taken out of it, those of less than `most`: no eye sees them, and each costs the page triangles"""
+    h, w = u.shape
+    for it in range(n):
+        v = u.copy()
+        for j in range(1, h - 1):
+            for i in range(1, w - 1):
+                if hold[j, i]: continue
+                d = (v[j - 1, i] + v[j + 1, i] + v[j, i - 1] + v[j, i + 1]) * .25 - v[j, i]
+                if abs(d) < most: u[j, i] += .6 * d
+@njit
 def even(u, on, hold, n):
     """what a street's height is carried over to (the rest of its asphalt, its walks, a divider) lies as smooth as goes from kerb to kerb and level out from one kerb alone; over a step of more than sixty centimetres nothing is carried"""
     h, w = u.shape; J, I = np.nonzero(on & ~hold)
@@ -181,6 +192,8 @@ off, (r, c) = distance_transform_edt(~m, return_indices=True); k = (laid == 1) &
 # and no asphalt that is left, on an open crossing or where two lanes run together, is steeper than a lane
 tar = ((laid == 1) | (laid == 2)) & (lab == 0) & ~plots; tar[sl] &= ~A; gentle(ground, tar, HOME, ~np.isnan(own), .25, 80); f2 |= tar
 off, (r, c) = distance_transform_edt(~(tar & (laid == 1)), return_indices=True); m = (off < 1.5) & ~tar & ~walks & np.isnan(lane) & (lab == 0) & ~plots & ~HOME; m[sl] &= ~A; ground[m] = ground[r, c][m]; f2 |= m; ground = solve(ground, f2, 200)      # (and its edge lies as it does: the bank beside it begins beyond the kerb)
+
+k = HOME | plots | (lab > 0); k[sl] |= A; soft(ground, grown(k, 3), .02, 6)
 
 # ── on either side of Kim Mã's wall its own ground ──
 U, L, D = ground.copy(), ground.copy(), np.full((H, W), 40.); U[sl][A], L[sl][A], D[sl][A] = OU[A], OL[A], oD[A]
