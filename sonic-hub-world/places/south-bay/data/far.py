@@ -14,7 +14,7 @@ across the middle, each palm, each street lamp (a point of light after dark). Fo
   for each of the 16 squares (j first): u16 boxes, trees, palms, lamps; then
   a box   u16 x, z (decimetres in the square) · u8 half length, half width (half metres) · u8 its turn (180° in 256) ·
           u8 height (half metres) · u8 wall, roof (numbers in far.json `walls`, `roofs`); the biggest first
-  a tree  u16 x, z · u8 the crown's radius (dm) · u8 its kind
+  a tree  u16 x, z · u8 the crown's radius (dm) · u8 its kind, or where its height was measured (laser.py) 32 and that in quarters of a metre
   a palm  u16 x, z · u8 height (dm) · u8 0
   a lamp  u16 x, z
 THE RING. Round the squares of the tiles, out to SEE from any road he can drive: the same of OpenStreetMap's buildings, without
@@ -216,7 +216,7 @@ def lay(world):
                 if l * w < LEAST and h < 6.0 or not (-20 <= cx <= 520 and -20 <= cz <= 520): continue
                 W[wl] += 1; R[rf] += 1; bx.append(row(cx, cz, l, w, r, h, wl, rf))
         bx.sort(key=lambda q: -q[0])
-        tr = [(q[1], q[2], min(255, q[4]), min(255, max(0, q[3]))) for q in t.get('p', []) if q[0] == 0 and q[4] >= CROWN]; tr.sort(key=lambda q: -q[2])
+        tr = [(q[1], q[2], min(255, q[4]), min(255, 32 + round(q[6] / 2.5)) if len(q) > 6 else min(31, max(0, q[3]))) for q in t.get('p', []) if q[0] == 0 and q[4] >= CROWN]; tr.sort(key=lambda q: -q[2])
         pa = [(q[1], q[2], min(255, q[4])) for q in t.get('p', []) if q[0] == 1]; la = [(q[1], q[2]) for q in t.get('p', []) if q[0] == 2]
         ch[(t['i'] // 4, t['j'] // 4)][(t['i'] % 4, t['j'] % 4)] = (bx, tr, pa, la); n['boxes'] += len(bx); n['trees'] += len(tr); n['palms'] += len(pa); n['lamps'] += len(la)
     seen = json.load(open(os.path.join(HERE, 'far_seen.json')))['rows']; hexa = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)); at = lambda q, x, z: q['box'][0] <= x < q['box'][2] and q['box'][1] <= z < q['box'][3]

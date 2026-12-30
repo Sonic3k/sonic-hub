@@ -571,7 +571,9 @@ const footHelpers = STANDS => {
     await W.loadAll(); await W.loadZones();
     const own = T.own || (T.own = await fetch(new URL('../world/' + W.place + '/routes.json', location.href)).then(r => r.json()).then(l => new Map(l.map(r => [r.id, `walk-${r.toPlace}-${r.toSpot}`]))));
     const all = W.routes().filter(r => r.park), r = all.find(r => own.get(r.id) === w.id) || all.find(r => T.inArea(w.area, r.park.eye[0], r.park.eye[1], 4));
+    const wheel = async () => { if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); } };
     if (r) { W.route(r.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); }
+    else if (w.apart != null && w.stand) { await wheel(); W.footTo(...w.stand); }                 // (a floor high up in a tower: where its door puts him, at that floor's height)
     else if (T.stands && T.stands[w.id]) { if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); } W.footTo(...T.stands[w.id], -4); }
     else { const a = [...w.area].sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]))[0]; if (!W.mode()) { const any = W.routes().find(r => r.park); W.route(any.id); W.go(); document.getElementById('b-skip').click(); await new Promise(f => setTimeout(f, 1300)); } W.footTo((a[0] + a[2]) / 2, (a[1] + a[3]) / 2, 0, -4); }
     await T.settle(); return r ? r.id : null;
@@ -607,7 +609,7 @@ const footHelpers = STANDS => {
       }
       // hurrying every way from the middle of each rectangle: held in the area, and off every solid by the walker's radius
       let worstOut = 0, worstIn = 9, steps = 0; const zoned = W.zones().some(z => W.zone(z.id).sites.includes(w.id));
-      for (const r of w.area.slice(0, 6)) {
+      for (const r of [...w.area.slice(0, 6), ...(w.stand ? [[w.stand[0], w.stand[1], w.stand[0], w.stand[1]]] : [])]) {   // (a floor whose middle is its core: from where its door puts him, too)
         const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2; if (hard.some(s => T.gap(cx, cz, s) < R + 0.05)) continue;
         for (let h = 0; h < 360; h += 45) {
           W.footTo(cx, cz, h, -4, window.__t.feet); const its = (W.walks().find(q => q.id === (W.foot() || {}).site) || w).area;   // (two kerbs' pieces of walk may lie over one another: he is held in the one the page has him in there)
@@ -626,12 +628,12 @@ const footHelpers = STANDS => {
         if (best) { W.footTo(best[0], best[1], best[2], -4, window.__t.feet); const tr = T.run(['KeyW'], 300); out.car = { min: Math.min(...tr.map(q => Math.min(...boxes.map(s => T.gap(q[0], q[2], s))))), moved: Math.hypot(tr[299][0] - best[0], tr[299][2] - best[1]) }; }
       }
       return out;
-    }, [w, FOOT]);
+    }, [w, { ...FOOT, pace: w.speed || FOOT.pace }]), pace = w.speed || FOOT.pace;                  // (a site may have a pace of its own: indoors one walks slower)
     ok(`on foot · ${w.id}: he stands there and may walk; the slip and the line under the name say so`, a.view === 'foot' && a.site === w.id && a.walk && Math.abs(a.eye0 - FOOT.eye) < 1e-6 && (!a.by || /đi bộ được/.test(a.said)) && /Đi bộ/.test(a.line[1]),
       `${a.by ? 'at the end of ' + a.by : 'put there (no drive ends in this area)'}; "${a.line[0]}" · "${a.line[1]}"${a.by ? ' · "' + a.said + '"' : ''}`);
     ok(`on foot · ${w.id}: its area is one piece: his feet can take him from where he stands into every part of it, and to every door that lets him out into it`, a.piece.cut.length === 0 && a.piece.doors.every(([, got]) => got),
       a.piece.cut.length ? `NOT reached: ${a.piece.cut.map(([i, sh]) => `rectangle ${i} [${w.area[i].join(', ')}] (${Math.round(sh * 100)}% of it)`).join('; ')}` : `${w.area.length} rectangle(s) reached; doors: ${a.piece.doors.map(([id, got]) => id + (got ? ' reached' : ' NOT reached')).join(', ') || 'none lets out here'}`);
-    ok(`on foot · ${w.id}: a place's pace, the eye ${FOOT.eye} m over the ground and still`, a.pace > FOOT.pace * 0.97 && a.pace < FOOT.pace * 1.03 && a.hurry > FOOT.pace * FOOT.hurry * 0.95 && a.hurry < FOOT.pace * FOOT.hurry * 1.03 && a.eye && a.eye[1] - a.eye[0] < 0.01 && a.bob < 0.01,
+    ok(`on foot · ${w.id}: a place's pace, the eye ${FOOT.eye} m over the ground and still`, a.pace > pace * 0.97 && a.pace < pace * 1.03 && a.hurry > pace * FOOT.hurry * 0.95 && a.hurry < pace * FOOT.hurry * 1.03 && a.eye && a.eye[1] - a.eye[0] < 0.01 && a.bob < 0.01,
       a.pace ? `${a.pace.toFixed(2)} m/s walking, ${a.hurry.toFixed(2)} m/s hurrying; the eye between ${a.eye[0].toFixed(3)} and ${a.eye[1].toFixed(3)} m, ${(a.bob * 1000).toFixed(1)} mm from one frame to the next at most` : 'no free stretch of 4 m found in its area');
     if (a.run) {                                                                   // a tap on the ground some metres ahead: walked to
       const at = await page.evaluate(([run, to]) => { const W = window.__world; document.getElementById('arrive').classList.remove('on'); W.footTo(run.p0[0], run.p0[1], run.heading, -4, window.__t.feet); W.step(1 / 60); W.draw(); return W.walker().project(to[0], W.foot().feet, to[1]); }, [a.run, a.tapTo]);

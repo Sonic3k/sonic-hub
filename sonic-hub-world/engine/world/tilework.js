@@ -10,6 +10,8 @@
    line lies on another road's lanes, or a terminal's channelizing line takes its place (data/paint.py; what is left of
    it the bake paints in `fp`) */
 export const deckBits = v => ({ med: Math.floor(v / 2147483648) % 2, ll: (Math.floor(v / 4294967296) % 256) / 10, lr: (Math.floor(v / 1099511627776) % 256) / 10, slope: Math.floor(v / 281474976710656) % 4, nol: Math.floor(v / 2251799813685248) % 2, nor: Math.floor(v / 4503599627370496) % 2 });
+/* how high each form of tree reaches, its row's radius being one (measured on engine/plants.js treeUnit, its topmost leaves left out; in the order of TREE_KINDS) */
+const TREE_TALL = [2.3, 3.05, 5.45, 3.4, 4.3, 2.1, 5.0, 2.05, 3.34, 2.6, 3.2, 2.0, 2.0, 2.5, 2.5, 2.5];
 export function makeBuilder() {
   // (paint, round 7) the page turns this function's TEXT into a Worker: an outer name is not there — deckBits is defined
   // again inside (3fe60ea read it from the module: every tile with a deck failed in the page, "deckBits is not defined")
@@ -1138,10 +1140,11 @@ export function makeBuilder() {
       let rc;
       if (X && X[2] >= 0) { const k0 = 0.92 + ((hh >>> 4) % 12) / 100; rc = rgbLin(X[2]).map(v => v * k0); }
       else rc = kind === 0 ? [S.roof[0] * (0.8 + (hh % 5) * 0.1), S.roof[1] * (0.8 + (hh % 5) * 0.09), S.roof[2] * (0.8 + (hh % 5) * 0.08)] : S.roof;
-      const shape = X ? X[0] : (kind === 0 && n === 4 ? 1 : 0), pitch = X ? X[1] / 100 : 0.44;
+      const shape = X ? X[0] : (kind === 0 && n === 4 ? 1 : 0), pitch = X ? X[1] % 1000 / 100 : 0.44;
       const MK = X && X.length > 17 ? X[17] : 0;                                    // (run 4, sides) the front's make (frontage.py MAKE_BIT): bx[17], its numbers bx[18–23]
       let across = null;
       if ((MK & 512) && X[5] >= 0 && X[5] < n) { const e0 = X[5], e1 = (e0 + 1) % n; across = Math.atan2(P[2 * e1 + 1] - P[2 * e0 + 1], P[2 * e1] - P[2 * e0]) + Math.PI / 2; }   // (a ridge across the front: its gable end to the street)
+      else if (X && X[1] >= 1000) { let L = 0, a = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = P[2 * j] - P[2 * i], dz = P[2 * j + 1] - P[2 * i + 1], l = Math.hypot(dx, dz); if (l > L) { L = l; a = Math.atan2(dz, dx); } } across = a + Math.PI / 2; }   // (a ridge that runs across the longer side, as the laser survey saw it: data/laser.py)
       ROOF_SOLAR.on = !!(MK & 2097152); ROOF_SKIRT.v = X && X.length > 24 ? X[24] | 0 : 0;
       roofOn(P, n, h, shape, pitch, rc, c, X ? X[6] : hh, across, (MK & 16384) && X[22] > 0 ? X[22] / 10 : 0, (MK & 256) && shape && shape !== 5 && X[22] > 0 ? X[22] / 10 : 0, (MK & 262144) && shape === 5 && X[22] > 0 ? X[22] / 10 : 0, X && X[19] >= 0 ? rgbLin(X[19]) : null);
       ROOF_SOLAR.on = false;   // (run 5: a pitched roof's eave, X[22] dm out)
@@ -1819,8 +1822,8 @@ export function makeBuilder() {
     /* things along the streets */
     for (const p of t.p || []) {
       const x = p[1] / 10, z = p[2] / 10, l0 = lamps.length / 3, q0 = pools.length / 5;
-      if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (p.length > 5 ? p[5] : (hh >>> 16) % 6) + 16 * Math.min(15, Math.max(0, p[3] | 0))); }   // (run 4: p[5] a row's own tint — 6 a dark glossy crown, 7 a dark one)   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum … 8: engine/plants.js TREE_KINDS)
-      else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5, Math.max(0, p[3] | 0)); }   // (run 4: p[3] the palm's kind — 0 a fan palm, 1 a queen palm)
+      if (p[0] === 0) { const hh = hash(p[1], p[2], 3), kd = Math.min(15, Math.max(0, p[3] | 0)); trees.push(x, z, p[4] / 10, (hh % 628) / 100, p[6] ? Math.min(2.4, Math.max(0.4, p[6] / p[4] / TREE_TALL[kd])) : 0.85 + (hh >>> 9) % 30 / 100, (p.length > 5 && p[5] >= 0 ? p[5] : (hh >>> 16) % 6) + 16 * kd); }   // (run 4: p[5] a row's own tint — 6 a dark glossy crown, 7 a dark one; -1 none · p[6] its height, dm, measured (data/laser.py): the form is drawn as much taller or squatter than it is wide)   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum … 8: engine/plants.js TREE_KINDS)
+      else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5, Math.max(0, p[3] | 0) + (p[5] ? Math.min(0.95, p[5] / 40) : 0)); }   // (run 4: p[3] the palm's kind — 0 a fan palm, 1 a queen palm · p[5] how wide its head is, dm to a side, measured (data/laser.py): a fraction of four metres, kept behind the kind's point)
       else if (p[0] === 2) {                                                          // a street light: a pole, an arm over the road, the lamp's box
         const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a), kd = (p[4] | 0) % 4, cloth = (p[4] | 0) >> 2;   // (w28: which lamp it is, data/lamps.json: 0 one arm, 1 two arms in a median, 2 a post with two globes on a walk, 3 (w31) two arms, a long one and lower down a short one; + 4 a banner on it, teal, + 8 orange)
         const banner = (o, w, y0, y1) => { if (cloth) for (const e of [0.012, -0.012]) { const bx = x - uz * e, bz = z + ux * e, q = e > 0 ? [o, o + w] : [o + w, o]; flatW(bx + ux * q[0], bz + uz * q[0], bx + ux * q[1], bz + uz * q[1], y0, y1, CLOTH[cloth - 1]); } };

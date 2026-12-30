@@ -5,6 +5,8 @@ had planted there (one every so many metres behind the walk, some on every lawn:
    · read <world>       in the same folder: canopy_seen.json.gz. What is green in the near infrared ((N - R) / (N + R) over 0.05: neither asphalt, nor a roof, nor a shade is) and dark in the red (a lawn is lighter), smoothed over a metre;
                         into it the largest circle that fits, then the next largest beside it … A crown throws its shade to the west (the pictures were taken in the morning): what is as wide as a tree and throws none is a lawn; what is small
                         and throws none a shrub. The things up in the air lean west in the picture, 0.24 m a metre: the stem stands so much east of its crown's middle
+   · since 31/12/2026 what the county's laser survey of 2016 saw goes first (laser.py, laser_seen.json.gz): where each tree and palm stands, how high it is, how wide; the aerial picture says which of them were still there in 2022 and adds what
+                        has been planted since. A tree's row then ends with its height in decimetres
    · <world>            into the tiles, after roadside.py and before walkzone.py, any number of times (needs shapely): within REACH of a route's line; not on the freeways' banks (roadside.py), nor in a place built by hand (zones), nor in the
                         1965 streets of El Segundo; a tree frontage_seen.json names stays as it says, with none of these beside it. No stem on a roadway, a drive or in a building, nor where it leaves a walk less than 1.2 m (frontage.py Ground): it
                         stands at the nearest place it may within three metres, or not at all"""
@@ -12,6 +14,11 @@ import collections, glob, gzip, json, math, os, sys
 T, HERE = 500, os.path.dirname(os.path.abspath(__file__))
 REACH, SHRUBS = 60.0, 24.0                                                       # m from a route's line: the trees · the shrubs
 LEAN, PX = 0.24, 2.0
+def leans(x):
+    """how far what stands up lies beside its foot in that picture, metres east a metre of height: it was put together from strips flown north and south, one over x 3000 and one over x 7000, and leans away from the middle of its own (measured on 5400
+    tall crowns the laser survey places, 31/12/2026; until then it was held to lean 0.24 m to the west everywhere, and the trees of Anza Avenue stood a metre and a half, those of Amie Avenue up to four beside where they are)"""
+    a, b = (x - 3000.0) / 9000.0, (x - 7000.0) / 6200.0
+    return (a,) if x < 4150 else (b,) if x > 4850 else (a, b)
 RMAX, RMIN = 5.6, 1.0                                                            # m: the widest crown, the least
 KINDS = [((3112.0, 3134.0, 4340.0, 5440.0), 80, 'round'), ((2960.0, 3110.0, 6330.0, 7110.0), 80, 'glossy'), ((3134.0, 3300.0, 6330.0, 7110.0), 80, 'glossy'), ((2700.0, 3096.0, 7112.0, 7134.0), 90, 'glossy'),   # (Street View 2021–2022: the jacarandas on Inglewood Avenue's east side, the magnolias of 182nd … 186th Street and of 190th Street's north side)
          ((3084.0, 3116.0, 6130.0, 6320.0), 100, 'gum'), ((3086.0, 3100.0, 5120.0, 5460.0), 90, 'glossy'), ((3100.0, 3112.0, 5560.0, 5830.0), 80, 'round')]   # (the row of gums before the school's field; the small dark street trees of Inglewood Avenue's west side; the median's)
@@ -97,27 +104,82 @@ def kind_of(x, z, r, k):
         if x0 <= x <= x1 and z0 <= z <= z1 and h < share: return kd
     if r > 4.0: return 'fig' if h < 60 else 'round' if h < 85 else 'gum'
     return 'round' if h < 62 else 'fig' if h < 76 else 'glossy' if h < 90 else 'gum' if r > 2.6 else 'round'
-def height(kd, r): return {'fig': 2.14, 'round': 2.9, 'gum': 5.1, 'upright': 3.4, 'cypress': 4.4, 'flowering': 1.9, 'pine': 5.0, 'glossy': 2.4, 'shrub': 2.0}[kd] * r
+UNIT = {'fig': 2.14, 'round': 2.9, 'gum': 5.1, 'upright': 3.4, 'cypress': 4.4, 'flowering': 1.9, 'pine': 5.0, 'glossy': 2.4, 'shrub': 2.0}
+def height(kd, r): return UNIT[kd] * r
+def by_shape(x, z, r, h):
+    """which of the forms a crown so wide and so high is most like (measured: the laser survey); what was seen from the street goes before it"""
+    if h < 2.4: return 'shrub'
+    near_ = min(((math.hypot(a - x, b - z), kd) for a, b, kd in HINTS if abs(a - x) < 6 and abs(b - z) < 6 and kd != 'shrub'), default=None)
+    if near_ and near_[0] < 6.0: return near_[1]
+    q, n = h / max(0.8, r), (int(x * 7) * 73856093 ^ int(z * 7) * 19349663) % 100
+    for (x0, x1, z0, z1), share, kd in KINDS:
+        if x0 <= x <= x1 and z0 <= z <= z1 and n < share and 0.6 < q * WIDE[kd] / UNIT[kd] < 1.7: return kd
+    if q > 9.0: return 'cypress' if r < 1.7 else 'gum'
+    if q > 5.4: return 'upright' if h < 8.5 else 'gum' if n < 75 else 'pine'
+    if q > 4.3: return 'round' if h < 7.0 else 'pine' if n < 45 else 'gum' if n < 75 else 'round'
+    if q > 2.8: return 'round' if n < 70 else 'glossy'
+    return 'fig' if n < 58 else 'glossy' if n < 82 else 'round'
+WIDE = {'fig': 1.1, 'round': 0.95, 'gum': 0.9, 'upright': 0.65, 'cypress': 0.45, 'flowering': 1.05, 'pine': 1.05, 'glossy': 1.1, 'shrub': 1.0}   # (how wide each form's crown is drawn, its row's radius being one, against the radius laser.py gives: measured on engine/plants.js treeUnit)
+HEAD = (2.2, 1.3)                                                                 # m a palm's fronds reach over its trunk's end, the row's height: a fan palm's, a feather palm's (plants.js palmHead)
+YOUNG = 7.0                                                                       # m: a tree not so high in 2016 was still growing (he drove there from 2019 to 2022)
+TALL = (2.3, 3.05, 5.45, 3.4, 4.3, 2.1, 5.0, 2.05, 3.34, 2.6, 3.2, 2.0, 2.0)      # how high each kind is drawn, its row's radius being one (tilework.js TREE_TALL)
+STRIP = 84.0                                                                      # m from a route's line: as far as the laser survey was read (to 90)
+def merged(J, world, A):
+    """what the laser survey of 2016 saw, and what the aerial picture of 2022 shows where it saw nothing → [x, z, the crown's radius, 0 a tree | 1 in flower | 2 a shrub | 3 a fan palm | 4 a feather palm, its height or None]"""
+    import laser as LZ
+    S = LZ.Seen().J; out = []; strip = near(world, STRIP) if S['crowns'] else set(); inside = lambda x, z: (int(x // 5), int(z // 5)) in strip
+    cell = lambda x, z: (int(x // 10), int(z // 10)); round_ = lambda by, x, z: [q for i in (-1, 0, 1) for j in (-1, 0, 1) for q in by.get((cell(x, z)[0] + i, cell(x, z)[1] + j), ())]; now, then = collections.defaultdict(list), collections.defaultdict(list)
+    for a, b, c, k in J['crowns']:
+        if k != 2: now[cell(a / 10, b / 10)].append((a / 10, b / 10, c / 10))
+    for q in S['crowns']: then[cell(q[0] / 10, q[1] / 10)].append((q[0] / 10, q[1] / 10, q[3] / 10))
+    for x, z, h, r, f, kd in S['crowns']:
+        x, z, h, r = x / 10, z / 10, h / 10, r / 10
+        if not inside(x, z): continue
+        A['seen by the laser'] += 1
+        if not kd and 2.4 <= h < YOUNG and all(math.hypot(q[0] - x, q[1] - z) < 0.01 or math.hypot(q[0] - x, q[1] - z) > r + q[2] + 1.0 for q in round_(then, x, z)):   # a young tree that stands alone: how much wider its crown is in the picture of 2022, so much it has grown
+            x2 = x + leans(x)[0] * 0.6 * h; c = min((math.hypot(q[0] - x2, q[1] - z), q[2]) for q in round_(now, x2, z)) if round_(now, x2, z) else None
+            if c and c[0] < 1.2 + 0.3 * r and c[1] > 1.25 * r: g = min(1.6, c[1] / r); h, r = h * g ** 0.75, r * g; A['young in 2016, wider in 2022: grown by as much'] += 1
+        if not kd and h >= 2.4 and r <= 4.5 and h < 1.3 * r:                       # a crown low and wide is several small trees side by side (one alone would be a disc on a stick)
+            t = ((int(x * 7) * 73856093 ^ int(z * 7) * 19349663) % 628) / 100; A['low and wide: three side by side'] += 1
+            out += [(x + 0.5 * r * math.cos(t + k * 2.094), z + 0.5 * r * math.sin(t + k * 2.094), 0.58 * r, 0, h * (1.0, 0.92, 0.86)[k]) for k in range(3)]; continue
+        out.append((x, z, max(0.7, min(r, 7.5)), kd + 2 if kd else 0, h))
+    for x, z, r, k, h in S.get('since', []):
+        x, z, r, h = x / 10, z / 10, r / 10, h / 10
+        if not inside(x, z): continue
+        if h >= 0.5: out.append((x, z, r, 2, h)); A['low in 2016: a shrub so high'] += 1
+        elif k != 2: out.append((x, z, r, k, min(6.0, 2.0 * r))); A['planted since: a young tree (GUESSED how high)'] += 1
+        elif r >= 1.0: out.append((x, z, r, 2, 0.6)); A['green, and no higher than a hand in 2016: low cover'] += 1
+    for a, b, c, k in J['crowns']:
+        x, z, r = a / 10, b / 10, c / 10
+        if not inside(x, z): out.append((x - leans(x)[0] * 0.75 * min(12.0, height(kind_of(x, z, r, k), r)), z, r, k, None))
+    return out
 def lay(world):
     sys.path.insert(0, HERE); import frontage as FR
     from shapely.geometry import LineString, Point, Polygon
     from shapely.strtree import STRtree
     from shapely.prepared import prep
-    HINTS[:] = json.load(open(os.path.join(HERE, 'canopy_kinds.json')))['rows']; J = json.loads(gzip.open(os.path.join(HERE, 'canopy_seen.json.gz')).read()); sq = {tuple(q) for q in J['squares']}; far = near(world, REACH); tiles = {}
+    HINTS[:] = json.load(open(os.path.join(HERE, 'canopy_kinds.json')))['rows']; J = json.loads(gzip.open(os.path.join(HERE, 'canopy_seen.json.gz')).read()); sq = {tuple(q) for q in J['squares']}; laser = os.path.exists(os.path.join(HERE, 'laser_seen.json.gz')); far = near(world, STRIP if laser else REACH); tiles = {}
     for i, j in {(i + a, j + b) for i, j in sq for a in (-1, 0, 1) for b in (-1, 0, 1)}:
         f = os.path.join(world, 'tiles', '%d_%d.json' % (i, j))
         if os.path.exists(f): tiles[(i, j)] = json.load(open(f))
     was = {k: json.dumps(t, separators=(',', ':')) for k, t in tiles.items()}; G = FR.Ground(tiles); A = collections.Counter()
     zones = [prep(Polygon([(z['ring'][q], z['ring'][q + 1]) for q in range(0, len(z['ring']) - 1, 2)]).buffer(1.0)) for z in json.load(open(os.path.join(world, 'zones.json')))]
+    sites = []
+    if laser:
+        import world as WD
+        sites = [tuple(q) for q in WD.SITE_GROUND] + [(WD.ESA_BOX[0], WD.ESA_BOX[2], WD.ESA_BOX[1], WD.ESA_BOX[3])]
     rs = os.path.join(HERE, 'roadside_seen.json'); banks = {tuple(c) for c in json.load(open(rs))['cells']} if os.path.exists(rs) else set(); S = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
     boxes = [q['box'] for q in S.get('street_trees', []) if q.get('box') and (q.get('rows') or q.get('none') or q.get('at'))]                  # (a street whose trees were seen one by one, or that has none: as its rows say)
     named = collections.defaultdict(list)
     for at in [q['at'] for q in S.get('trees', [])] + [e['at'] for q in S.get('street_trees', []) for e in q.get('at') or [] if e.get('at')]: named[(int(at[0] // 10), int(at[1] // 10))].append(at)
+    for r_ in json.load(open(os.path.join(HERE, 'planted.json')))['rows']:
+        for at in [q[:2] for q in r_.get('palms', [])] + [q[:2] for q in r_.get('trees', [])]: named[(int(at[0] // 10), int(at[1] // 10))].append(at)
     def told(x, z, m): return any(math.hypot(a[0] - x, a[1] - z) < m for i in range(-1, 2) for j in range(-1, 2) for a in named.get((int(x // 10) + i, int(z // 10) + j), ()))
     def ours(x, z):
         """whether the trees there are this file's to say"""
         if (int(x // 5), int(z // 5)) not in far or (int(x // T), int(z // T)) not in sq or (int(x // 10), int(z // 10)) in banks: return False
         if any(b[0] <= x <= b[1] and b[2] <= z <= b[3] for b in boxes): return False
+        if laser: return not any(a <= x <= c and b <= z <= d for a, b, c, d in sites)      # (31/12/2026: round his home too the trees stand where the laser saw them; the places built by hand keep their own)
         p = Point(x, z); return not any(q.contains(p) for q in zones)
     B, H, W = [], [], []                                                           # (buildings, hedges, walls and fences)
     for (i, j), t in tiles.items():
@@ -138,8 +200,11 @@ def lay(world):
         d = Point(x, z).buffer(max(0.2, r - 0.2))
         return free(x, z) and not any(G.roads[q].intersects(d) for q in (G.rt.query(d) if G.rt else ())) and not any(G.walks[q][0].intersects(d) for q in (G.wt.query(d) if G.wt else ())) and not any(W[q].distance(Point(x, z)) < 0.88 * r for q in (wt.query(d) if wt is not None else ()))
     new = collections.defaultdict(list); put = collections.defaultdict(list)
-    for a, b, c, k in sorted(J['crowns'], key=lambda q: -q[2]):
-        x, z, r = a / 10, b / 10, c / 10; kd = kind_of(x, z, r, k); x += LEAN * 0.65 * min(12.0, height(kd, r))
+    M = merged(J, world, A); by = collections.defaultdict(list)
+    for q in M:
+        if q[4]: by[(int(q[0] // 10), int(q[1] // 10))].append(q)
+    for x, z, r, k, hh in sorted(M, key=lambda q: -q[2]):
+        kd = 'palm' if k > 2 else 'shrub' if k == 2 else by_shape(x, z, r, hh) if hh else kind_of(x, z, r, k)
         if not ours(x, z): continue
         if told(x, z, max(2.2, 0.75 * r)): A['beside a tree the rows name: left to it'] += 1; continue
         if r < 2.2 and ht is not None and any(H[q].distance(Point(x, z)) < 1.3 for q in ht.query(Point(x, z).buffer(1.3))): A['a hedge, there already'] += 1; continue
@@ -160,11 +225,27 @@ def lay(world):
         if not at: A['no room for the stem, left out (%s)' % ('a shrub' if k == 2 else 'a tree')] += 1; continue
         if any(math.hypot(at[0] - u, at[1] - v) < 0.55 * min(r, w) for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v, w in put.get((int(at[0] // 12) + i, int(at[1] // 12) + j), ())): A['two stems at one place: one'] += 1; continue
         put[(int(at[0] // 12), int(at[1] // 12))].append((at[0], at[1], r)); i, j = int(at[0] // T), int(at[1] // T)
-        if (i, j) in tiles: new[(i, j)].append([0, int(round((at[0] - i * T) * 10)), int(round((at[1] - j * T) * 10)), CODE[kd], max(8, int(round(r * 10)))]); A['planted, ' + kd] += 1
+        if (i, j) not in tiles: continue
+        u, v = int(round((at[0] - i * T) * 10)), int(round((at[1] - j * T) * 10)); A['planted, ' + kd] += 1
+        new[(i, j)].append([1, u, v, k - 3, int(round(max(1.5, hh - HEAD[k - 3] * min(1.0, r / 2.4)) * 10)), int(round(max(1.2, min(3.6, r / 0.94)) * 10))] if k > 2 else [0, u, v, CODE[kd], max(8, int(round((r / WIDE[kd] if hh else r) * 10)))] + ([-1, int(round(hh * 10))] if hh else []))
+    def measured(q, ox, oz):
+        """a tree or a palm a row names: where, and of what kind, the row says; how high and how wide it is, the laser, if it saw one there"""
+        x, z = ox + q[1] / 10, oz + q[2] / 10; c = min(((math.hypot(m[0] - x, m[1] - z), m) for i in (-1, 0, 1) for j in (-1, 0, 1) for m in by.get((int(x // 10) + i, int(z // 10) + j), ())), key=lambda m: m[0], default=None)
+        if c is None or c[0] > 2.5 or c[1][4] < 2.0: return q
+        r, h = c[1][2], c[1][4]
+        if q[0] == 1:
+            h -= HEAD[1 if q[3] == 1 else 0]
+            if not 0.4 < h / (q[4] / 10) < 2.2: return q
+            A['palms a row names: their height from the laser'] += 1; return q[:4] + [int(round(h * 10)), int(round(max(1.2, min(3.6, r / 0.94)) * 10))]
+        if q[3] == 12 or len(q) > 6: return q
+        r = min(r, h / 1.3)                                                       # (wider than that it is its neighbours' leaves too)
+        if h < YOUNG and q[3] < len(TALL): g = max(1.0, min(1.6, 0.95 * TALL[q[3]] * q[4] / 10 / h)); h, r = h * g, r * g; A['young in 2016, taller as the row saw it: grown'] += g > 1.02
+        A['trees a row names: their height from the laser'] += 1; w = max(0.7 * q[4], min(1.5 * q[4], r * 10 / WIDE.get(next((n for n, c_ in CODE.items() if c_ == q[3]), ''), 1.0))); return q[:4] + [int(round(w)), q[5] if len(q) > 5 else -1, int(round(h * 10))]
     n = 0
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; P = t.get('p', []); own = t.pop('pn', 0); mine = t.pop('pc', 0); tail = P[len(P) - own:] if own else []; P = P[:len(P) - own] if own else P; P = P[:len(P) - mine] if mine else P   # (`pc`: how many of them are this file's, before roadside.py's `pn` at the end)
-        keep = [q for q in P if q[0] != 0 or not ours(ox + q[1] / 10, oz + q[2] / 10) or told(ox + q[1] / 10, oz + q[2] / 10, 2.6)]; A['trees of a rule taken away'] += len(P) - len(keep); add = new.get((i, j), [])
+        keep = [q for q in P if q[0] not in ((0, 1) if laser else (0,)) or not ours(ox + q[1] / 10, oz + q[2] / 10) or told(ox + q[1] / 10, oz + q[2] / 10, 2.6)]; A['trees of a rule taken away'] += len(P) - len(keep); add = new.get((i, j), [])
+        if laser: keep = [measured(q, ox, oz) if q[0] in (0, 1) else q for q in keep]
         t['p'] = keep + add + tail
         if add: t['pc'] = len(add)
         if own: t['pn'] = own

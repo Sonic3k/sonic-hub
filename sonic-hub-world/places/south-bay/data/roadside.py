@@ -261,22 +261,31 @@ def by_decks(tiles, m=2.0, up=0.5):
             if d < (r if (z - a[1]) * dx - (x - a[0]) * dz > 0 else l): return True
         return False
     return near_
-def plant(tiles, seen, keep_out):
+def plant(tiles, seen, keep_out, world=None):
     """the crowns read, a tree each; the trees a rule had stood there are taken away (they were guesses: what stands there is seen)"""
     from shapely.geometry import Polygon, Point
     from shapely.prepared import prep
     KO = [prep(Polygon(q)) for q in keep_out]; A = collections.Counter(); by = collections.defaultdict(list); cells = {tuple(c) for c in seen['cells']}
     deck = by_decks(tiles, 2.1)                                                    # (the tiles keep decimetres)
-    for x, z, r, v in seen['trees']:
-        if not any(k.contains(Point(x, z)) for k in KO) and not shade(x, z):
+    rows = [(x, z, r, KINDS[kind_of(x, z, r, v)], None) for x, z, r, v in seen['trees']]
+    if world and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'laser_seen.json.gz')):   # (31/12/2026: what the laser survey saw goes first — laser.py, canopy.py `merged`)
+        import canopy as CN
+        rows = []
+        for x, z, r, k, h in CN.merged({'crowns': [[x * 10, z * 10, r * 10, 2 if v > 86 and r < 4.2 or r < 1.9 else 0] for x, z, r, v in seen['trees']]}, world, A):
+            if (int(x // 10), int(z // 10)) not in cells: continue
+            if k > 2: rows.append((x, z, -r, k - 3, max(1.5, h - CN.HEAD[k - 3] * min(1.0, r / 2.4)))); continue
+            spot = next((kd for (x0, x1, z0, z1), share, kd in SPOTS if x0 <= x <= x1 and z0 <= z <= z1 and (int(x * 7) * 73856093 ^ int(z * 7) * 19349663) % 100 < share), None)
+            kd = 'shrub' if k == 2 or h and h < 2.4 else spot or (CN.by_shape(x, z, r, h) if h else kind_of(x, z, r, 0)); rows.append((x, z, r / CN.WIDE[kd] if h else r, CN.CODE[kd], h))
+    for x, z, r, k, h in rows:
+        if not any(q.contains(Point(x, z)) for q in KO) and not shade(x, z):
             if deck(x, z): A['too near a raised deck, or in a cut: left out'] += 1; continue
-            by[(int(x // T), int(z // T))].append((x, z, r, v))
+            by[(int(x // T), int(z // T))].append((x, z, r, k, h))
     for (i, j), t in tiles.items():
         ox, oz = i * T, j * T; P = t.get('p', []); P = P[:len(P) - t.pop('pn', 0)]
         bare = lambda q: any(w['box'][0] <= ox + q[1] / 10 <= w['box'][1] and w['box'][2] <= oz + q[2] / 10 <= w['box'][3] for w in BARE)
         gone = [q for q in P if q[0] in (0, 1) and bare(q) or q[0] in (0, 1) and (int((ox + q[1] / 10) // 10), int((oz + q[2] / 10) // 10)) in cells and not any(k.contains(Point(ox + q[1] / 10, oz + q[2] / 10)) for k in KO)]; A['trees of a rule taken away'] += len(gone); ids = {id(q) for q in gone}; P = [q for q in P if id(q) not in ids]
-        new = [[0, int(round((x - ox) * 10)), int(round((z - oz) * 10)), KINDS[kind_of(x, z, r, v)], int(round(r * 10))] for x, z, r, v in by.get((i, j), [])]
-        for q in new: A['planted, ' + next(k for k, c in KINDS.items() if c == q[3])] += 1
+        new = [[1, int(round((x - ox) * 10)), int(round((z - oz) * 10)), k, int(round(h * 10)), int(round(max(1.2, min(3.6, -r / 0.94)) * 10))] if r < 0 else [0, int(round((x - ox) * 10)), int(round((z - oz) * 10)), k, max(8, int(round(r * 10)))] + ([-1, int(round(h * 10))] if h else []) for x, z, r, k, h in by.get((i, j), [])]
+        A['planted, trees'] += sum(1 for q in new if q[0] == 0 and q[3] != 12); A['planted, shrubs'] += sum(1 for q in new if q[0] == 0 and q[3] == 12); A['planted, palms'] += sum(1 for q in new if q[0] == 1)
         if new or gone: t['p'] = P + new
         if new: t['pn'] = len(new)
     return A
@@ -297,7 +306,7 @@ if __name__ == '__main__':
         if f.endswith('.json'): t = json.load(open(os.path.join(W, 'tiles', f))); tiles[(t['i'], t['j'])] = t
     was = {k: json.dumps(t, separators=(',', ':')) for k, t in tiles.items()}; seen = json.load(open(os.path.join(H, 'roadside_seen.json')))
     zones = [[(z['ring'][q], z['ring'][q + 1]) for q in range(0, len(z['ring']) - 1, 2)] for z in json.load(open(os.path.join(W, 'zones.json')))]
-    A = banks(tiles, zones); A.update(sides(tiles)); A.update(plant(tiles, seen, zones)); n = 0
+    A = banks(tiles, zones); A.update(sides(tiles)); A.update(plant(tiles, seen, zones, W)); n = 0
     for k, t in tiles.items():
         s = json.dumps(t, separators=(',', ':'))
         if s != was[k]: open(os.path.join(W, 'tiles', '%d_%d.json' % k), 'w').write(s); n += 1

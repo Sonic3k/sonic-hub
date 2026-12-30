@@ -307,7 +307,7 @@ export function setupTiles(scene, o) {
         for (let k = 0; k < npa; k++) {
           const wx = ox + pa[6 * k], wz = oz + pa[6 * k + 1], pk = Math.min(PALM_KINDS.length - 1, pa[6 * k + 5] | 0); if ((wx - x) ** 2 + (wz - z) ** 2 >= NEAR * NEAR || np[pk] >= POOL) continue;
           t.palmAt(k); dummy.updateMatrix(); top.set(0, 1, 0).applyMatrix4(dummy.matrix);                                // where its trunk ends
-          const s = 0.9 + ((k * 37) % 26) / 100; dummy.position.set(ox + top.x, top.y, oz + top.z); dummy.scale.set(s, s, s); dummy.rotation.set(0, pa[6 * k + 3] * 2.3, 0); dummy.updateMatrix();
+          const wide = pa[6 * k + 5] % 1, s = wide ? wide * 4 / (pk ? 3.2 : 2.5) : 0.9 + ((k * 37) % 26) / 100; dummy.position.set(ox + top.x, top.y, oz + top.z);   /* (wide: how far its fronds reach, measured) */ dummy.scale.set(s, s, s); dummy.rotation.set(0, pa[6 * k + 3] * 2.3, 0); dummy.updateMatrix();
           palmPool(pk).setMatrixAt(np[pk]++, dummy.matrix);
         }
       }

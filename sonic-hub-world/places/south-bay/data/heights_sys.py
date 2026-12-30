@@ -51,7 +51,8 @@ SEEN, LOOK = {}, set()                                                          
 def _measured():
     f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'deck_heights.json')
     if not os.path.exists(f): return {}
-    J = json.load(open(f)); return {w: ([tuple(q) for q in J['model'].get(w, [])], [tuple(q) for q in J['seen'].get(w, [])]) for w in set(J['model']) | set(J['seen'])}
+    J = json.load(open(f)); L = J.get('laser', {}) if os.environ.get('LASER') != '0' else {}
+    return {w: ([tuple(q) for q in (L.get(w) or J['model'].get(w, []))], [] if w in L else [tuple(q) for q in J['seen'].get(w, [])]) for w in set(J['model']) | set(J['seen']) | set(L)}   # (31/12/2026: the laser survey's decks go before a look at Street View's camera)
 NOSE = 7.0                                                                          # m (xsec): the travelled ways' edges this far apart at a terminal's physical nose (world.NOSE_GAP; HDM 504.2, "the 23-foot point")
 TIE_IN = set()                                                                     # samples tied before the gore: where the two travelled ways still overlap
 W_LINK = 0.01                                                                      # a ramp's height counts for little: between its foot and its freeway it climbs at one grade (the fewest changes of grade), not hugging the ground and then climbing at its gentle grade

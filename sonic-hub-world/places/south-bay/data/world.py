@@ -2519,6 +2519,7 @@ def build(W, bounds):
     for rid, (tg, mem) in W.rels.items():
         if len(mem) == 1 and mem[0] in W.ways: add_building('r' + rid, tg, W.ways[mem[0]][1])
     FRT.settle()                                                                   # (B: the kinds, once every building is read — a kind may come from its neighbours)
+    FRT.split()                                                                    # (31/12/2026: a building of several heights becomes several bodies, as the laser survey has it)
     for r in FRT.rows:
         eave, bx = FRT.tile_row(r); q = r['q']
         area('b', [int(round(eave * 10)), r['kind']], q); counts['buildings'] += 1
