@@ -182,10 +182,18 @@ def oncounter(k):
     with k.at(.545, 0, -.05): winebottle(k, '2a0f14', 'e4d9b8', 'c9a23a')
     for x, c, d in ((.590, '7a1c20', 'c9a24a'), (.655, 'dcc9a2', 'c0506a')):
         with k.at(x, 0, .06): k.box(-.030, 0, -.045, .030, .355, .045, 'pa#' + c, r=.003); [k.ball(-.016 + .032 * (i % 2), .06 + i * .055, .0452, .009, 'pa#' + d, 6, 4) for i in range(5)]
-def intercom(k):
-    """by the doors, on a grey plate: a bell's box with a dark round eye, under it a round switch and a square one; a wire up to the ceiling"""
-    k.box(-.090, 0, 0, .090, .290, .012, 'pl#d5d6d0', r=.004, skip='z'); k.box(-.058, .105, .012, .052, .278, .058, 'pl#e9e6da', r=.008, skip='z'); k.cyl((-.003, .205, .058), (-.003, .205, .062), .026, 'pl#3a3c3e', n=18); k.cyl((-.045, .050, .012), (-.045, .050, .040), .026, 'pl#e2d6b0', n=16); k.box(.016, .022, .012, .070, .078, .030, 'pl#e6d9ae', r=.005, skip='z'); k.box(.030, .036, .030, .056, .064, .035, 'pl#efe6c6', r=.002, lm=0)
-    k.box(-.007, .290, 0, .007, 1.74, .008, 'pl#e4e0d2', skip='z', lm=0)
+def intercom(k, aged=True):
+    """by the doors, a board of switches 15 by 29 cm, 2 cm deep: a white frame round a speckled grey face; at its head a black block with red leads and a small box, in the middle the bell, its upper half standing out under a bronze grille, a round eye between two screws; below a round switch and a square one, white in 1995 and gone yellow by 2009; a wire up to the ceiling (a print of 1995, a photograph of 2009)"""
+    c, o, e = ('d9d3b4', 'b9924a', '3b2d26') if aged else ('efe9dc', 'eae3d2', 'c98a4e'); fr = 'pl#dad8cc' if aged else 'pl#efebe0'
+    [k.box(x0, y0, 0, x1, y1, .024, fr, r=.002, skip='z', lm=0) for x0, y0, x1, y1 in ((-.075, 0, -.070, .295), (.070, 0, .075, .295), (-.070, 0, .070, .005), (-.070, .290, .070, .295))]; k.box(-.070, .005, .0, .070, .290, .021, 'mt#a9aaa6', skip='z', lm=0)
+    g = rng(29); P = np.stack([g.uniform(-.068, .068, 300), g.uniform(.007, .288, 300)], 1); k.add([(x + dx, y + dy, .0213) for x, y in P for dx, dy in ((-.0022, 0), (0, -.0018), (.0022, 0), (0, .0018))], [(0, 0, 1)] * 1200, np.zeros((1200, 2)), [[i * 4 + a, i * 4 + b, i * 4 + d] for i in range(300) for a, b, d in ((0, 1, 2), (0, 2, 3))], 'mt#c4c5c0' if aged else 'mt#d2d1cb', lm=0)
+    [k.ball(x, y, .0220, .0032, 'mt#6a5a4a', 6, 4, .5) for x in (-.062, .062) for y in (.014, .281)]
+    k.box(-.040, .243, .021, .012, .272, .040, 'pl#1b1c1f', r=.002, lm=0); [k.tube([tuple(p) for p in cr([(s_, .258, .034), (s_ * 1.25 - .004, .262 + .006 * i, .030), (s_ * 1.4 - .006, .252, .023)], 3)], .0016, 'pl#a8402c', n=4) for i, s_ in enumerate((-.041, -.040))]; k.box(.022, .246, .021, .058, .272, .038, 'pl#' + c, r=.003, lm=0)
+    k.box(-.034, .097, .021, .056, .232, .027, 'pl#27304e', r=.004, lm=0); k.box(-.031, .100, .026, .053, .230, .060, 'pl#eeede4', r=.010, lm=0); k.box(-.027, .172, .050, .049, .226, .076, 'pl#eeede4', r=.007, lm=0); [k.box(-.024, .186 + i * .0085, .0745, .046, .191 + i * .0085, .0772, 'mt#8a7350', lm=0) for i in range(4)]; k.box(-.024, .177, .0745, .046, .182, .0770, 'mt#3a332c', lm=0)
+    k.cyl((.011, .136, .058), (.011, .136, .0625), .023, 'gl#' + e, n=20); [k.ball(.011 + s * .032, .136, .0605, .0030, 'steelm', 6, 4, .5) for s in (-1, 1)]
+    with k.at(-.032, .050, .021, rx=90): k.lathe([(.033, 0), (.033, .012), (.029, .040), (.024, .046), (.001, .047)], 'pl#' + (o if aged else c), 22); k.lathe([(.0165, .0465), (.0165, .0485), (.001, .049)], 'pl#dcd3b8', 16, lm=0)
+    k.box(.010, .024, .021, .066, .080, .046, 'pl#' + (o if aged else c), r=.005, lm=0); k.box(.022, .034, .045, .054, .070, .0485, 'pl#' + ('c9a55e' if aged else 'f4efe2'), r=.002, lm=0)
+    k.box(-.007, .295, 0, .007, 1.74, .008, 'pl#e4e0d2', skip='z', lm=0)
 def redbox(k):
     """the box that stood half on the lace: sides of dark red lacquer 5 cm high, a lid of grey-green cloth, a little domed"""
     k.box(-.105, 0, -.078, .105, .050, .078, 'gl#7a1a18', r=.004); u = np.linspace(-1, 1, 7); k.net(np.array([[(x * .106, .050 + .015 * (1 - x ** 4) * (1 - z ** 4) + (.0005 if abs(x) < 1 and abs(z) < 1 else 0), z * .079) for x in u] for z in u[::-1]]), 'cl#5c6a66', lm=0)

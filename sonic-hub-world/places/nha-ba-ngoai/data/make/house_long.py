@@ -7,7 +7,7 @@ def furnish(k, p, L, H, BE):
     mirrorat(k, XE, *((1.815, .764) if p >= 'e' else (1.738, .779)))                          # it hung there all the years; a hand further to the south since the works of 2009
     for z, on in ((1.75, 'tube'), (6.15, 'tubeb')):
         with onwest(k, z + 1.23, 2.755): tubelamp(k, 1.23, on=on)
-    with onwest(k, .565, 1.31): intercom(k)
+    with onwest(k, .565, 1.31): intercom(k, p >= 'c')
     if p >= 'c':
         for x, z, n in ((.02, 1.85, 'quat1'), (.12, 6.25, 'quat2')):
             with at(x, H, z): fan(k, n)
@@ -43,7 +43,7 @@ def f2004(k, L):
     at = k.at; T_ = lambda f: (lambda k: turned_(k, f)); setofthewest(k, 'matred', (), (), (T_(lambda k: teaset(k, 'tet')), T_(shelfpapers)))
     with at(1.12, 0, 1.70): roundstand(k, .70, .205)
     with at(1.12, .70, 1.70): k.lathe([(.15, 0), (.15, .003), (.001, .0032)], 'pa#e8e4d6', 24); bigvase(k, 'glad')
-    with south(k, .466, L - .004, 1.275): hungsheet(k, .368, .49, 'bankcal', .085); k.tube([(-.016, .575, .006), (-.016, 1.295, .012)], .0012, 'mt#a83a3a', n=3, caps=False)
+    with south(k, .518, L - .004, 1.285): hungsheet(k, .386, .537, 'bankcal', .078, .18, 'a83a3a'); k.tube([(-.010, .615, .006), (-.013, 1.30, .012)], .0010, 'mt#8a4a44', n=3, caps=False)
     with at(-.505, 0, 4.435, s=1.03): whitetable(k, 1.42, .62)
     with at(-.505, .757, 4.435, s=1.03): ontable04(k)
     with at(-1.100, 0, 6.22, s=1.03): steelcase(k)
@@ -110,9 +110,9 @@ def television(k, x, L, board=.025, show='tvglass'):
     with k.at(x + board - .03, 1.315, L - .26, ry=180): settop(k)
 def f2010(k, L):
     """1/1/2010 and 11/4/2010, the old floor still in"""
-    at = k.at; wingset(k, 6.25, 'E', 'matred', ((.52, 'damask', 8),)); onechair(k, 5.02, 'E')
-    with at(.30, 0, 4.66): armchair(k)
-    lowtable(k, .305, 6.25, 90, lambda k: turned_(k, sweets2010)); television(k, .472, L)
+    at = k.at; wingset(k, 6.10, 'E', 'matred', ((.52, 'damask', 8),)); onechair(k, 4.89, 'E')
+    with at(.24, 0, 4.60): armchair(k)
+    lowtable(k, .218, 6.10, 93.5, sweets2010, under2010, turned=90); television(k, .472, L)
     for x, z, c, e in ((1.10, .24, '15241a', 'e6e2cc'), (1.17, .15, '2a0f14', 'c9b48a'), (1.03, .14, '1a1a1c', 'd8d0b0')):
         with at(x, .672, L - z): winebottle(k, c, e)
     with at(.98, .672, L - .34): k.lathe([(.022, 0), (.026, .008), (.042, .045), (.045, .055), (.041, .055), (.02, .012)], 'bluewhite', 18)
@@ -134,8 +134,19 @@ def yellowspray(k):
     g = rng(77); out = []; grown(k, (0, .27, 0), (.02, 1, .02), .20, .008, 3, g, out, 'mt#7a8a3a', .7, .1); P = [q for q in out if q[2] < .006]
     for i in range(170): p, d, _ = P[int(g.integers(len(P)))]; k.ball(*(p - d * g.uniform(0, .07) + g.normal(0, .010, 3)), .0085, 'leafy#' + ('d9c83a', 'c9b82e', 'e6d85a')[i % 3], 5, 4)
 def sweets2010(k):
-    """1/1/2010: a red poster rolled out over the glass, a tumbler, a bag of sweets"""
-    k.box(-.50, .001, -.16, .02, .003, .26, 'pa#c22420', lm=0); k.box(-.52, .0008, -.18, .04, .0022, .27, 'pa#eceae4', lm=0); k.box(-.42, .003, -.10, -.18, .0036, .10, 'pa#7ab0c8', lm=0); glasscup(k, .22, .02, 'c9d8dc'); glasscup(k, .40, -.16, 'c98a2a'); g = rng(3); [k.ball(.12 + g.normal(0, .05), .010, -.04 + g.normal(0, .05), .011, ['gl#d9a83a', 'gl#4a8a3a', 'gl#c8262e'][i % 3], 6, 4, .7) for i in range(16)]
+    """the morning of 1/1/2010, where the photograph has it: over the far half of the glass a red poster of the new year with a white edge, its picture blue; a white bag of sweets half open, a tumbler, a wafer, a yellow wrapper pulled open, a clear packet"""
+    k.box(-.541, .0010, -.262, -.048, .0024, .222, 'pa#eceae4', lm=0); k.box(-.512, .0024, -.262, -.050, .0031, .178, 'pa#b8242c', lm=0); k.box(-.392, .0031, -.262, -.172, .0037, .046, 'pa#8fbccc', lm=0); [k.box(-.392 + a, .0037, -.262 + c, -.392 + a + .010, .0040, .046 - d_, 'pa#' + q, lm=0) for a, c, d_, q in ((.060, 0, .02, 'a9cfdb'), (.100, .05, .05, 'dfe9ea'), (.150, 0, .01, '6f9fb4'), (.182, .03, .09, 'b9d8e0'))]; k.box(-.470, .0031, -.200, -.466, .0036, .160, 'pa#e6cfca', lm=0)
+    with k.at(-.005, .003, .046, ry=24): lump(k, 0, .024, 0, .098, .026, .070, 'pa#f1f0ee', 21, (17, 9), .20); lump(k, .012, .045, .016, .050, .012, .034, 'gl#e58a96', 22, (13, 6), .18); lump(k, -.070, .030, -.050, .055, .022, .040, 'pa#f4f3f1', 23, (13, 7), .26)
+    glasscup(k, .188, .028, 'd8c4c4', .098, .034); [k.ball(.188 + math.cos(a) * .0335, .045 + .016 * (i % 2), .028 + math.sin(a) * .0335, .0085, 'gl#c8323a', 7, 5, .8) for i, a in enumerate(np.arange(7) * .8976)]
+    with k.at(.035, .001, .156, ry=-32): k.box(-.035, 0, -.0095, .035, .008, .0095, 'mt#c79a55', r=.002, lm=0)
+    with k.at(.170, .002, .180, ry=28): lump(k, 0, .010, 0, .078, .012, .046, 'gl#e6cf3c', 24, (15, 7), .24); lump(k, .012, .019, .004, .024, .008, .012, 'mt#3a2a22', 25, (9, 5), .2)
+    with k.at(.338, .001, .140, ry=2): k.box(-.030, 0, -.074, .030, .022, .074, 'gl#c9cfce', r=.006, lm=0); k.box(-.029, .0205, -.068, .029, .0228, .070, 'gl#aab4b4', r=.002, lm=0)
+def under2010(k):
+    """on the slats under it, 11/4/2010: a packet of paper napkins in clear film, two white plates"""
+    with k.at(.330, 0, -.105, ry=8):
+        for i in range(2): k.box(-.066, .004 + i * .062, -.100, .066, .064 + i * .062, .100, 'pa#f1f2f0', r=.012, lm=0); k.box(-.0665, .022 + i * .062, -.060, .0668, .046 + i * .062, .020, 'pa#c9d3dc', r=.004, lm=0)
+    with k.at(.130, 0, .040):
+        for i in range(2): k.lathe([(.060, .004 + i * .010), (.066, .006 + i * .010), (.104, .020 + i * .010), (.112, .026 + i * .010), (.110, .028 + i * .010), (.066, .010 + i * .010), (.001, .009 + i * .010)], 'gl#eef0ec', 28)
 def setoftheeast(k, mats_, cush, chaircush, on):
     wingset(k, 5.755, 'E', mats_, cush); onechair(k, 4.555, 'E', mats_)
     with k.at(.114, 0, 4.41): armchair(k, mats_, chaircush)

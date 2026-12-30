@@ -19,6 +19,7 @@
      │  dining room     │          │ grandmother's    │            │ the garden       │
      │                  │          │ room             │            │                  │
      └────[window]──────┘ z 17.1   └──────[window]────┘ z 17.2     └──────────────────┘ z 17.2
+        (the long room's western wall is not straight: x −1.40 at the doors, −1.28 at its pilaster, −1.50 at the back)
                                     … and to the left               … and to the left                                       */
 export const UP = 3.40, TOP = 6.40;                                              // the two floors above
 /* the stair: eight steps east, four that wind round the post, five back west; the next storey five, four, six (data/make/house_make.py: the_stairs) */
@@ -84,13 +85,13 @@ export const VIEWS = {
 /** what answers a touch, in each phase: x, y, z, how near a tap has to come */
 const ALL = { 'cua': [-1.02, 1.15, -8.45, 0.45], 'guong': [1.31, 1.45, 1.78, 0.45], 'thang': [-0.3, 0.75, 8.64, 0.4], 'ban-cong': [-0.8, UP + 1.0, -0.12, 0.45], 'ke-sach': [-1.1, UP + 1.25, 13.37, 0.45], 'ke-cham': [0.40, UP + 1.86, 12.30, 0.3], 'tu-den': [-1.1, UP + 1.3, 11.2, 0.45], 'san-vuon': [-0.5, TOP + 0.95, 16.37, 0.6], 'phong-nho': [0.98, TOP + 0.6, 6.55, 0.6] };
 const EARLY = { 'san': [1.25, 0.8, -2.3, 0.5], 'phong-an': [-0.26, 0.85, 15.2, 0.5], 'phong-dai': [0.63, UP + 0.65, 1.05, 0.6], 'chieu': [0.0, UP + 0.1, 4.64, 0.6], 'phong-ba': [1.0, UP + 0.65, 15.57, 0.6] }, DESK = { 'ban-ong': [1.6, UP + 0.95, 13.97, 0.45] };
-const SET = { 'ghe': [-1.2, 0.75, 1.87, 0.5], 'tranh': [1.45, 1.8, 5.9, 0.7], 'lich': [0.47, 1.6, 8.0, 0.35] };
+const SET = { 'ghe': [-1.12, 0.75, 2.15, 0.5], 'tranh': [1.45, 1.8, 5.9, 0.7], 'lich': [0.47, 1.6, 8.0, 0.35] };
 const LATE = { 'ghe': [1.15, 0.75, 5.75, 0.5], 'tivi': [0.48, 1.05, 7.6, 0.4], 'san': [-0.3, 1.5, -2.4, 0.5], 'bep': [1.3, 1.05, 13.6, 0.5], 'phong-an': [-0.26, 0.85, 15.2, 0.5], 'phong-dai': [0.63, UP + 0.65, 1.05, 0.6], 'tivi-tren': [-0.7, UP + 0.92, 3.63, 0.45], 'tu-kinh': [-1.15, UP + 0.72, 14.87, 0.45], 'phong-ba': [0.4, UP + 0.65, 15.57, 0.6] };
 export const DOTS = {
   a1995: { ...ALL, ...EARLY, ...DESK, 'sofa': [-1.1, 0.75, 1.75, 0.5], 'hoa': [-0.4, 1.2, 3.6, 0.45], 'ban-tho': [1.12, 1.35, 7.65, 0.45] },
-  b1999: { ...ALL, ...EARLY, ...DESK, 'sofa': [-1.1, 0.75, 1.2, 0.5], 'ban-tho': [0.5, 1.25, 7.55, 0.45], 'ban-an': [0.34, 0.85, 5.4, 0.45], 'tranh': [1.45, 1.8, 5.9, 0.6], 'may-tinh': [-0.77, 1.0, 4.3, 0.4], 'cay-tet': [-1.34, 1.25, 3.22, 0.35] },
+  b1999: { ...ALL, ...EARLY, ...DESK, 'sofa': [-1.1, 0.75, 1.2, 0.5], 'ban-tho': [0.5, 1.25, 7.55, 0.45], 'ban-an': [0.39, 0.85, 5.6, 0.45], 'tranh': [1.45, 1.8, 5.9, 0.6], 'may-tinh': [-0.62, 1.02, 3.66, 0.4], 'cay-tet': [-1.12, 1.2, 3.42, 0.35] },
   c2004: { ...ALL, ...EARLY, ...SET, 'van-phong': [-0.75, 0.95, 4.7, 0.5] },
-  d2008: { ...ALL, ...EARLY, ...SET, 'xe': [1.1, 0.85, 5.98, 0.45], 'quay': [-0.8, 1.1, 3.36, 0.4] },
+  d2008: { ...ALL, ...EARLY, ...SET, 'xe': [1.1, 0.85, 5.98, 0.45], 'quay': [-0.45, 1.08, 3.6, 0.4] },
   e2010: { ...ALL, ...LATE, 'ghe': [1.15, 0.75, 6.2, 0.5], 'xe': [-1.08, 0.85, 1.8, 0.45] },
   f2013: { ...ALL, ...LATE, 'xe': [-1.08, 0.85, 1.8, 0.45], 'cay-tet': [0.75, 1.6, 1.58, 0.4] },
   g2018: { ...ALL, ...LATE, 'xe': [-1.08, 0.85, 1.6, 0.45], 'san': [0.13, 0.55, -2.55, 0.5] },

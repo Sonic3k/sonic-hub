@@ -31,22 +31,29 @@ def mumpot(k, c, seed=3, h=.30):
     """a pot of small flowers among dark leaves"""
     k.lathe([(.050, 0), (.066, .085), (.072, .090), (.066, .092), (.001, .080)], 'mt#8a4a34', 20); g = rng(seed); P, N = plants.blob(g, 34, (0, h * .62, 0), (.12, h * .34, .12), .5); plants.cards(k, P, N, .10, 'fine', g, '#86a672')
     for i in range(9): a = i * 2.4; q = .125 * math.sqrt((i + .5) / 9); pompon(k, (math.cos(a) * q, h * .72 + .30 * h * (1 - (q / .125) ** 2) + g.uniform(-.01, .02), math.sin(a) * q), (math.cos(a) * q * 3, .6, math.sin(a) * q * 3), .017, c, i + seed)
+def cup96(k, x, z, a, saucer=True):
+    """a small tall cup, pink sprigs on it, on a saucer no wider than a hand: 5 and 10 cm across (two prints)"""
+    with k.at(x, 0, z, ry=a):
+        if saucer: plate(k, .049); k.lathe([(.016, .006), (.0195, .012), (.0225, .034), (.0240, .062), (.0222, .062), (.0200, .030), (.001, .012)], 'gl#f3f1ea', 18); china(k, [(.0218, .026), (.0238, .054)], 18, 2); k.tube([tuple(p) for p in cr([(.0225, .054, 0), (.0370, .050, 0), (.0350, .030, 0), (.0205, .024, 0)], 3)], .0024, 'gl#f3f1ea', n=6); k.disc(.0212, .046, 'gl#8a4a22', 16)
+        else: k.lathe([(.016, 0), (.018, .005), (.027, .030), (.0315, .054), (.0290, .054), (.024, .028), (.001, .010)], 'gl#f5f2ea', 20); china(k, [(.0232, .020), (.0302, .046)], 20, 2)
 def tea96(k):
-    """what stands on the low table that afternoon: (x, z) from its middle"""
-    with k.at(.112, 0, .297): plate(k, .070, 'ece6da'); k.lathe([(.050, .006), (.056, .015), (.056, .075), (.053, .079)], 'gl#e9dfca', 24); k.lathe([(.057, .076), (.057, .088), (.032, .102), (.010, .106), (.013, .124), (.001, .128)], 'gl#c99a72', 24); k.lathe([(.0565, .048), (.0572, .051), (.0572, .059), (.0565, .061)], 'gl#c98a72', 24)
-    with k.at(.030, 0, .196): k.lathe([(.030, 0), (.046, .026), (.050, .056), (.040, .084), (.030, .096), (.036, .108), (.031, .106)], 'gl#8e2430', 24); A_ = np.linspace(0, 2 * np.pi, 37); Y_ = np.array([.1085, .096, .084, .070, .058]); lo = .040 + .011 * np.sin(A_ * 5) + .008 * np.sin(A_ * 11 + 1); k.net(np.array([[((R1 := float(np.interp(y_ := y0 if j < 4 else l, [0, .026, .056, .084, .096, .108], [.030, .046, .050, .040, .030, .036])) + .0007) * math.cos(a), y_, -R1 * math.sin(a)) for a, l in zip(A_, lo)] for j, y0 in enumerate(Y_)])[::-1], 'gl#b9d3d6', two=True); F96.marguerites96(k, .100)
-    with k.at(-.13, 0, .40):                                                                # the round box of sweets, open: bright pink, six wells round a seventh
+    """what stands on the low table that afternoon, where two prints have each thing, laid through the table's own height (they agree to about 8 cm); (x, z) from its middle"""
+    with k.at(.080, 0, .185, s=.80): plate(k, .066, 'ece6da'); k.lathe([(.050, .006), (.056, .015), (.056, .075), (.053, .079)], 'gl#e9dfca', 24); k.lathe([(.057, .076), (.057, .088), (.032, .102), (.010, .106), (.013, .124), (.001, .128)], 'gl#c99a72', 24); k.lathe([(.0565, .048), (.0572, .051), (.0572, .059), (.0565, .061)], 'gl#c98a72', 24)
+    with k.at(-.022, 0, .080, s=.92): k.lathe([(.030, 0), (.046, .026), (.050, .056), (.040, .084), (.030, .096), (.036, .108), (.031, .106)], 'gl#8e2430', 24); A_ = np.linspace(0, 2 * np.pi, 37); Y_ = np.array([.1085, .096, .084, .070, .058]); lo = .040 + .011 * np.sin(A_ * 5) + .008 * np.sin(A_ * 11 + 1); k.net(np.array([[((R1 := float(np.interp(y_ := y0 if j < 4 else l, [0, .026, .056, .084, .096, .108], [.030, .046, .050, .040, .030, .036])) + .0007) * math.cos(a), y_, -R1 * math.sin(a)) for a, l in zip(A_, lo)] for j, y0 in enumerate(Y_)])[::-1], 'gl#b9d3d6', two=True); F96.marguerites96(k, .100)
+    with k.at(-.080, 0, .372, s=.80):                                                        # the round box of sweets, open: bright pink, six wells round a seventh
         k.lathe([(.001, .003), (.112, .003), (.124, .010), (.130, .044), (.127, .046), (.120, .014)], 'gl#d02560', 30); k.lathe([(.040, .004), (.041, .034), (.038, .034), (.037, .006)], 'gl#dc4a7c', 20); g_ = rng(964); C_ = ('e85a9a', 'f0c83a', 'f2e8dc', 'd8323e', 'e8902e', 'c9d86a')
         for i in range(6): a = i * 1.0472; k.box(.040, .004, -.0012, .120, .034, .0012, 'gl#dc4a7c', lm=0) if not i else [k.tube([(math.cos(a) * .040, .032, math.sin(a) * .040), (math.cos(a) * .122, .036, math.sin(a) * .122)], .0018, 'gl#dc4a7c', n=4)]; [k.ball(math.cos(a + .52 + u) * r_, .018 + .010 * (j % 2), math.sin(a + .52 + u) * r_, .0125, 'gl#' + C_[i], 7, 5, .7) for j, (u, r_) in enumerate(((-.25, .065), (.22, .068), (-.22, .096), (.05, .102), (.30, .095), (0, .080)))]
         [k.ball(math.cos(j * 1.26) * .020, .020, math.sin(j * 1.26) * .020, .012, 'gl#f2ead8', 7, 5, .7) for j in range(5)]
-    with k.at(-.12, 0, -.09): bowl(k, .072, .045, 'eceee8'); k.disc(.060, .036, 'gl#8a2420', 20)
-    for x, z in ((-.03, -.19), (.10, -.15), (-.10, -.36)): saucercup(k, x, z, False, x * 900)
-    [k.box(x - .014, 0, z - .008, x + .014, .012, z + .008, 'pa#' + c, r=.004) for x, z, c in ((.17, .33, 'c22a2a'), (.12, .37, 'd9a23a'))]
+    with k.at(-.032, 0, .222): bowl(k, .050, .034, 'eceee8'); k.disc(.043, .027, 'gl#3a1814', 20); g_ = rng(965); [k.ball(g_.uniform(-.028, .028), .029, g_.uniform(-.028, .028), .0075, 'gl#4a1d16', 6, 4, .7) for _ in range(16)]
+    with k.at(-.157, 0, -.062): bowl(k, .061, .036, 'eceee8'); k.disc(.053, .028, 'gl#8a2420', 22); g_ = rng(966); [k.ball(math.cos(a) * r_, .030, math.sin(a) * r_, .0052, 'gl#' + ('a8302a', 'efe2cf', '7a1c18', 'c05a3a')[i % 4], 5, 4, .6) for i, (a, r_) in enumerate(zip(g_.uniform(0, 6.28, 46), .048 * np.sqrt(g_.random(46))))]
+    for x, z, a in ((.045, -.055, 200), (.093, -.158, 250), (-.015, -.200, 160)): cup96(k, x, z, a)
+    cup96(k, -.100, -.345, 40, False)
+    [k.box(x - .013, 0, z - .0075, x + .013, .011, z + .0075, 'pa#' + c, r=.004) for x, z, c in ((.055, .400, 'c22a2a'), (.105, .372, 'e2b48a'), (.020, .455, 'd8d2c4'))]
 # ── 3/3/1996: the sofa in the south-western corner of its half; behind its back the white table, pushed to the wall and drawn short, with everything on it that had been given; a chair or two, the old cupboard far back ──
 def f1995(k, L):
     at = k.at; bigsofa(k, 2.815, 3, 2)
-    with at(.0, 0, 1.52, ry=94): blacktable(k, 1.03, .57, .45)
-    with at(.0, .45, 1.52): tea96(k)
+    with at(-.162, 0, 1.90, ry=91.4): blacktable(k, .98, .47, .445)                          # its corners in two prints solved together; it had been put 40 cm too near the doors
+    with at(-.162, .445, 1.90, ry=1.4): tea96(k)
     with at(-.45, 0, 3.65, ry=-3): foldtable(k, 1.38)
     with at(-.225, .745, 3.62): vase96(k); F96.bunch96(k, (-.225, .745, 3.62))
     with at(-.545, .745, 3.49): F96.carnations96(k)
@@ -91,6 +98,19 @@ def roses02(k):
     """five roses the colour of apricots in the same vase at the feast of 2002 (from its foot)"""
     for i, (x, y, z) in enumerate(((-.166, .421, .045), (-.048, .388, .015), (-.006, .397, -.035), (.061, .440, -.005), (.132, .331, .025))): d = nrm(np.array([x * 1.6, 1., z * 1.6 + .25])); rosebloom(k, (x, y - .012, z), d, .030, ('ee9a34', 'e8762e', 'f0862c', 'f2b23e', 'ea7a34')[i], .55, 60 + i); petals(k, (x, y - .014, z), d, .014, .014, 5, 'leafy#4f7a3a', .5, .3); k.tube([(x * .12, .16, z * .12), (x * .6, .31, z * .6), (x, y - .01, z)], .0026, 'mt#4a703c', n=5)
     leafy_(k, 34, (.0, .315, .01), (.125, .070, .100), .062, 102, ('3f6b3e', '55834c', '34583a'))
+def redchair(k, c='4c191d'):
+    """a chair of straight steel tube, seat and tall back thickly padded in dark red: a child sat on it at Tết 1999 (measured there: 36 cm wide, its back 48 to 86 cm from the floor, two bars between the front legs)"""
+    q = 'chrome'; X = .180
+    for s in (-1, 1):
+        k.tube([(s * X, .0, .172), (s * X, .455, .168)], .0105, q, n=8); k.tube([(s * X, .0, -.205), (s * X, .400, -.165)], .0105, q, n=8); k.tube([tuple(p) for p in cr([(s * X, .400, -.165), (s * (X - .004), .560, -.186), (s * (X - .010), .780, -.232)], 3)], .0105, q, n=8)
+        k.tube([(s * X, .398, .168), (s * X, .398, -.165)], .0095, q, n=7); k.tube([(s * X, .275, .170), (s * X, .275, -.177)], .0080, q, n=6); [k.cyl((s * X, 0, z), (s * X, .024, z), .0145, 'black', n=8) for z in (.172, -.205)]
+    for y in (.398, .312, .252): k.tube([(-X, y, .170), (X, y, .170)], .0090, q, n=7)
+    k.tube([(-X, .398, -.165), (X, .398, -.165)], .0090, q, n=7)
+    with k.at(0, .404, .004, rx=-90): field(k, board_(.352, .366, .045), [(0, 0), (.003, .026), (.012, .044), (.034, .054)], 'gl#' + c)
+    P = board_(.366, .378, .070, 6)
+    with k.at(0, .668, -.196, rx=-9): field(k, P, [(0, 0), (.003, .020), (.012, .036), (.036, .046)], 'gl#' + c)
+    with k.at(0, .668, -.196, rx=9, ry=180): field(k, P, [(0, 0), (.003, .010), (.012, .014)], 'gl#' + c)
+    k.solid((-.19, 0, -.23), (.19, .86, .18))
 def patbowl(k, r=.057, h=.055):
     """a bowl of the time: a broad band of brick red between dark blue lines, pale medallions in it"""
     k.lathe([(r * .45, 0), (r * .48, .008), (r * .70, h * .28), (r * .93, h * .72), (r, h), (r * .965, h), (r * .86, h * .72), (r * .55, .016), (.001, .014)], 'gl#f2efe6', 20); R = lambda y0, y1, c: k.lathe([(r * (.70 + .30 * ((y - .28) / .72) ** .8) + .0012, h * y) for y in np.linspace(y0, y1, 4)], 'gl#' + c, 20); R(.40, .86, 'a8472c'); R(.35, .40, '2c3560'); R(.86, .91, '2c3560')
@@ -147,11 +167,17 @@ def pcdesk(k, w=1.40, d=.50):
     with k.at(.19, .747, -.170, ry=180): mouse(k)
     k.solid((-w / 2, 0, -d / 2), (w / 2, .9, d / 2))
 def hungclothes(k):
-    """over the back of the chair by the white desk: a black jacket, its hem gathered, and beside it an end of cloth striped in blue, grey and white"""
-    U = np.linspace(0, 1, 25); w = .215; prof = [(-.275, .60), (-.283, .80), (-.285, .98), (-.275, 1.045), (-.245, 1.070), (-.205, 1.045), (-.185, .98), (-.180, .82), (-.183, .66)]
-    k.net(np.array([[(-w + 2 * w * u, y + (.010 * abs(math.sin(u * 22)) if y > 1.0 else .018 * math.sin(u * 9 + 1) if y < .7 else 0) - (.055 * max(0, abs(2 * u - 1) - .62) / .38 if y > .9 else 0), z + (.006 * math.sin(u * 26 + y * 5) if y < 1. else 0)) for u in U] for z, y in prof]), 'cl#1b1c20', lm=20, two=True)
-    y = 1.052
-    for h, c in ((.110, '2b3566'), (.010, '8f98a0'), (.012, '2b3566'), (.026, 'b9c0cf'), (.028, '7c8788'), (.024, 'c4cad6'), (.020, '8f98a0'), (.026, 'b9c0cf'), (.120, '252b4c')): k.box(.196, y - h, -.292, .252, y, -.172, 'cl#' + c, lm=0); y -= h
+    """over the back of the chair by the white desk: a black jacket, its collar gathered, its sleeves hanging, and beside it an end of cloth striped in blue, grey and white"""
+    U = np.linspace(-1, 1, 29); c = 'cl#26272d'; prof = [(-.272, .57), (-.284, .72), (-.290, .88), (-.284, .99), (-.268, 1.045), (-.240, 1.074), (-.206, 1.048), (-.186, .98), (-.178, .84), (-.174, .68), (-.180, .60)]
+    fold = lambda u, y: .009 * math.sin(u * 13 + y * 5) + .006 * math.sin(u * 23 - y * 9)
+    k.net(np.array([[(u * (.170 + .045 * min(1, (1.07 - y) / .11) + .012 * math.sin(y * 9)), y + (.009 * abs(math.sin(u * 11)) if y > 1.03 else .016 * math.sin(u * 5 + 1) if y < .65 else 0) - .040 * max(0, abs(u) - .55) * (y > .9), z + (fold(u, y) if y < 1.03 else .003 * math.sin(u * 19)) * (-1 if z < -.24 else 1)) for u in U] for z, y in prof]), c, lm=20, two=True)
+    for s_, z in ((-1, -.262), (1, -.258)): k.tube([tuple(p) for p in cr([(s_ * .176, 1.000, z), (s_ * .222, .900, z - .010), (s_ * .240, .760, z - .004), (s_ * .232, .620, z + .012), (s_ * .238, .520, z + .010)], 4)], [.052, .050, .047, .046, .046, .045, .044, .044, .043, .043, .042, .042, .041, .040, .039, .038, .038], c, n=11, lm=20)
+    k.tube([(-.090, 1.060, -.236), (0, 1.082, -.232), (.090, 1.060, -.236)], [.020, .024, .020], c, n=9)                         # the collar
+    y = 1.066; X = (.196, .254); R_ = ((.120, '2b3566'), (.008, '8f98a0'), (.012, '2b3566'), (.026, 'b9c0cf'), (.028, '7c8788'), (.024, 'c4cad6'), (.020, '8f98a0'), (.026, 'b9c0cf'), (.110, '252b4c'))
+    for h, q in R_:
+        for z0, w in ((-.318, .004), (-.172, .004)): k.net(np.array([[(x, y - h * v, z0 + .006 * math.sin((y - h * v) * 21 + x * 30)) for x in (X[0], sum(X) / 2, X[1])] for v in (0, .5, 1)]), 'cl#' + q, lm=0, two=True)
+        y -= h
+    k.net(np.array([[(x, 1.066 + .006 * math.sin(t), -.245 - .073 * math.cos(t)) for x in X] for t in np.linspace(0, math.pi, 7)]), 'cl#2b3566', lm=0, two=True)
 # ── the birthday feast of 2002: the sofa had been pushed toward the doors to make room for the long table; behind it the great black cabinet and the presents on it; the white desk by the wall, and the chair with a jacket on it that had been pushed out from behind it. The dry apricot tree is of Tết 1999 ──
 def f1999(k, L):
     at = k.at; bigsofa(k, 2.47, 2, 2)
@@ -174,10 +200,10 @@ def f1999(k, L):
         with at(.388, 0, z, ry=90): foldtable(k, 1.248)
     feast02(k)
     for x, z, r in ((.705, 4.43, 2), (1.06, 5.96, -88), (1.05, 6.53, -93), (1.06, 7.10, -86), (-.31, 6.02, 92), (-.30, 6.66, 87)):
-        with at(x, 0, z, ry=r): foldchair(k, '4a1a20')
+        with at(x, 0, z, ry=r): (redchair(k) if 5.9 < z < 6.1 else foldchair(k, '4a1a20'))                              # (the one nearest us is the picture's; that others were like the red one of 1999 is a guess)
     with at(1.02, 0, 5.17, ry=-90): clothsofa(k, 1, (1, 1), W_=.50)                                                      # one seat of the cloth sofa stood at the corner of the table, its back to the wall
     with at(-.645, 0, 4.10, ry=90): pcdesk(k)
-    with at(-.875, 0, 5.12, ry=2): officechair(k); hungclothes(k)
+    with at(-.875, 0, 5.12, ry=2): officechair(k, top=1.05, X=.235); hungclothes(k)
 def larkspurs(k):
     """the bunch on the black cabinet in 2002: eleven spikes, two of them leaning far out, small leaves at their feet"""
     g = rng(15)
