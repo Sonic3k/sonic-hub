@@ -62,12 +62,12 @@ export function part(x, z, y) {
   return z < 8.2 ? [z < 5.2 ? (east ? 15 : 12) : east ? 16 : 2, y < UP + 1.25 ? 13 : 6, z < 5.05 ? 10 : 9][level] : z < 12.05 ? [3, 5, 8][level] : [4, 7, 10][level];
 }
 const SEES = {
-  'loi-vao': [0, 1, 2, 3, 4, 6, 12, 15, 16], 'san': [0, 1, 2, 3, 4, 6, 12, 15, 16], 'truoc': [0, 1, 2, 3, 4, 11, 12, 14, 15, 16], 'sau': [0, 1, 2, 3, 4, 5, 11, 12, 14, 15, 16], 'thang': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16], 'thang, trên': [1, 2, 3, 5, 6, 7, 8, 11, 12, 13, 15, 16], 'phong-an': [0, 1, 2, 3, 4, 5, 11, 12, 14],
+  'loi-vao, ngoài': [0, 1, 2, 3, 4, 12, 15, 16], 'loi-vao': [0, 1, 2, 3, 4, 6, 12, 15, 16], 'san': [0, 1, 2, 3, 4, 6, 12, 15, 16], 'truoc': [0, 1, 2, 3, 4, 11, 12, 14, 15, 16], 'sau': [0, 1, 2, 3, 4, 5, 11, 12, 14, 15, 16], 'thang': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16], 'thang, trên': [1, 2, 3, 5, 6, 7, 8, 11, 12, 13, 15, 16], 'phong-an': [0, 1, 2, 3, 4, 5, 11, 12, 14],
   'dau-thang': [1, 2, 3, 5, 6, 7, 8, 10, 11, 13, 16], 'dau-thang, trên': [3, 5, 6, 7, 8, 9, 10, 11, 13], 'phong-dai': [1, 3, 5, 6, 7, 8, 10, 11, 13], 'phong-ba': [1, 3, 5, 6, 7, 8, 10, 11, 13],
   'dau-thang-3': [1, 3, 5, 6, 7, 8, 9, 10, 11, 13], 'phong-nho': [1, 5, 8, 9, 10, 11], 'san-vuon': [1, 5, 8, 9, 10, 11],
 };
-/** where on the stair one's head is already over the next floor, and its doors come in sight */
-export const sight = (x, y, z) => { const r = room(x, y, z); return (r === 'thang' && y > 2.75) || (r === 'dau-thang' && y > 5.65) ? r + ', trên' : r; };
+/** where on the stair one's head is already over the next floor, and its doors come in sight; and the outer end of the passage, from under whose roof the kerb of the balcony hides all behind it */
+export const sight = (x, y, z) => { const r = room(x, y, z); return (r === 'thang' && y > 2.75) || (r === 'dau-thang' && y > 5.65) ? r + ', trên' : r === 'loi-vao' && z < -4.5 ? 'loi-vao, ngoài' : r; };
 export const seen = r => SEES[r] || SEES['san'];
 /** where each room is entered when picked from the list: x, y, z, heading (0 = towards the street, 90 = east), pitch */
 export const VIEWS = {
