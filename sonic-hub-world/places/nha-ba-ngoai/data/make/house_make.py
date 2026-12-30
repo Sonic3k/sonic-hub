@@ -123,8 +123,12 @@ def rail(k, a, b, at_, posts=2):
     for i, t in enumerate(at_):
         with k.at(*(a + d * t / h), ry=math.degrees(math.atan2(-d[2], d[0]))):
             pq(k, -.11, -.016, .11, .530, 0, 'baluster', lm=0)
-            if i % 3 == posts: k.box(-.008, .527, -.007, .008, .690, .007, IRON, lm=0)
+            if i % 3 == posts: k.tube([(0, y, 0) for y in (.530, .545, .575, .605, .635, .655, .690)], .0095, IRON, n=4)      # (its corners in the open, not in the wood and the bar: they carry its light)
 def newel(k, x, z, y0, y1): k.cyl((x, y0, z), (x, y1, z), .0305, 'doorw', n=18); k.ball(x, y1 + .018, z, .040, 'doorw', 16, 10, .8)      # (a round pole six centimetres thick: 2010, 2013)
+def cap(k, C, up, mat, lm):
+    """one flat side of what extrude() would pull out of the outline C, the upper or the lower: where bodies meet, only what shows of it"""
+    import mapbox_earcut as E
+    p = np.asarray(C, float); n = len(p); T = E.triangulate_float64(p, np.array([n], np.uint32)).reshape(-1, 3).astype(int); P = np.stack([p[:, 0], np.zeros(n), p[:, 1]], 1); s = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])[:, 1]; T[(s > 0) != up] = T[(s > 0) != up][:, ::-1]; k.add(P, np.tile([0, 1 if up else -1, 0], (n, 1)), p, T, mat, p, lm)
 def storey(k, y, h, n, ra, under, stone):
     """from one floor up to the next: n steps east, each as deep as ra, three south, seven west, a step of each flight as high as h says; bodies as thick as the pictures show them, treads of pale stone with round noses over them.
     The first flight is open to the well behind a rail of iron. From the post on both pictures have a plain plastered face there, up as far as they reach, 25 cm and more over the treads: a low wall with the wood on it (how high it is, is guessed)"""
@@ -136,17 +140,20 @@ def storey(k, y, h, n, ra, under, stone):
     f = ya - .58; xk = XM - (f - low) * ra / r; P += [(XM, f), (xk, low)] + ([(s, low)] if y else [])
     with k.at(0, 0, ZA[1], rx=-90): k.extrude(P, 0, ZA[1] - ZA[0], under, lm=30, top=False, bottom=True)
     # the steps along the wall: what is under them, and their side toward the well with the low wall on it, one face from its lower edge to the wood (that edge is in both pictures)
-    g = yb - .137; zk, zg = (ZR[0] + (v - ya - rm + .682) * RM / rm for v in (f, g)); under_ = [(ZB[1], g), (zg, g), (zk, f), (ZA[0], f)]
-    P = [(ZA[0], ya), (ZR[0], ya)]
+    g = yb - .137; e = yb + rb - .389; zl = lambda v: ZR[0] + (v - ya - rm + .682) * RM / rm; T0, T1, T2 = lm_(z0) + UPST, yb + UPST, lb(XM) + UPST; P = [(ZA[0], ya), (ZR[0], ya)]; at_x, at_z = (lambda x: k.at(x, 0, 0, ry=-90, rx=-90)), (lambda z: k.at(0, 0, z, rx=-90))
     for i in range(3): P += [(ZR[i], ya + (i + 1) * rm)] + ([(ZR[i + 1], ya + (i + 1) * rm)] if i < 2 else [])
-    with k.at(XM + THK, 0, 0, ry=-90, rx=-90): k.extrude(P + [(ZB[1], yb)] + under_, 0, x1 - XM - THK, under, lm=30, top=False)
-    with k.at(XM, 0, 0, ry=-90, rx=-90): k.extrude([(ZA[0], ya), (ZR[0], ya), (ZR[0], ya + rm), (z0, ya + rm), (z0, lm_(z0) + UPST), (ZR[2], yb + UPST), (zp, yb + UPST), (zp, yb), (ZB[1], yb)] + under_, 0, THK, under, lm=30, top=True, bottom=True)
-    k.quad((XM, g - .001, zg), (x1, g - .17, zg), (x1, g - .17, ZB[1]), (XM, g - .001, ZB[1]), under, lm=30); k.quad((x1, g - .17, zg), (XM, g - .001, zg), (XM + .01, g, zg), (x1, g, zg), under, lm=0)      # (under the second landing it falls to the east: 2010, 2013)
+    with at_x(XM): k.extrude(P + [(ZB[1], yb), (ZB[1], g), (zl(g), g), (zl(f), f), (ZA[0], f)], 0, x1 - XM, under, lm=30, top=False); cap(k, [(ZR[0], ya - r), (ZR[0], ya + rm), (z0, ya + rm), (z0, T0), (ZR[2], T1), (zp, T1), (zp, e), (zl(e), e), (ZA[1], ya + rm - .682 + (ZA[1] - ZR[0]) * rm / RM), (ZA[1], ya - r)], False, under, 40)
+    with at_x(XM + THK): cap(k, [(z0, ya + rm - .03), (z0, T0), (ZR[2], T1), (zp, T1), (zp, yb - .03), (ZR[2], yb - .03), (ZR[2], yb - rm - .03), (ZR[1], yb - rm - .03), (ZR[1], ya + rm - .03)], True, under, 30)
+    face(k, 'N', z0, XM, XM + THK, under, y0=ya + rm, y1=T0, lm=30); zg = zl(g)
+    for (za, a), (zc, c) in (((z0, T0), (ZR[2], T1)), ((ZR[2], T1), (zp, T1))): k.quad((XM, a, za), (XM, c, zc), (XM + THK, c, zc), (XM + THK, a, za), under, lm=0)
+    k.quad((XM, g - .001, zg), (x1, g - .17, zg), (x1, g - .17, ZB[1]), (XM, g - .001, ZB[1]), under, lm=30); k.quad((x1, g - .17, zg), (XM, g - .001, zg), (XM + .01, g, zg), (x1, g, zg), under, lm=30)      # (under the second landing it falls to the east: 2010, 2013)
     # the last flight, its side toward the well from the north
-    e = yb + rb - .389; xe_ = XM - (yc - SLAB - e) * RB / rb; P = [(XM, yb), (XM, yb + rb)]
-    for i in range(1, 7): P += [(XM - i * RB, yb + i * rb), (XM - i * RB, yb + (i + 1) * rb if i < 6 else yc - SLAB)]
-    with k.at(0, 0, ZB[1], rx=-90): k.extrude(P + [(xe_, yc - SLAB), (XM, e)], 0, ZB[1] - zp - THK, under, lm=30, top=False, bottom=y > 0)
-    with k.at(0, 0, zp + THK, rx=-90): k.extrude([(XM + THK, yb - .05), (XM + THK, lb(XM) + UPST), (XM, lb(XM) + UPST), (TOP, yc + UPST), (TOP, yc - SLAB), (xe_, yc - SLAB), (XM, e), (XM, yb - .05)], 0, THK, under, lm=30, top=True, bottom=True)
+    xe_ = XM - (yc - SLAB - e) * RB / rb; P = [(XM, yb), (XM, yb + rb)]; Q = [(XM + THK, yb - .03), (XM, yb - .03)]
+    for i in range(1, 7): P += [(XM - i * RB, yb + i * rb), (XM - i * RB, yb + (i + 1) * rb if i < 6 else yc - SLAB)]; Q += [(XM - (i - 1) * RB, yb + i * rb - .03), (XM - i * RB, yb + i * rb - .03)]
+    with at_z(ZB[1]): k.extrude(P + [(xe_, yc - SLAB), (XM, e)], 0, ZB[1] - zp, under, lm=30, top=False, bottom=y > 0)
+    with at_z(zp): cap(k, [(XM, e), (XM, T2), (TOP, yc + UPST), (TOP, yc - SLAB), (xe_, yc - SLAB)], True, under, 40)
+    with at_z(zp + THK): cap(k, Q + [(TOP, yc + UPST), (XM, T2), (XM + THK, T2)], False, under, 30)
+    face(k, 'W', TOP, zp, zp + THK, under, y0=yc, y1=yc + UPST, lm=30); face(k, 'E', XM + THK, zp, zp + THK, under, y0=yb, y1=T2, lm=30); k.quad((TOP, yc + UPST, zp + THK), (XM, T2, zp + THK), (XM, T2, zp), (TOP, yc + UPST, zp), under, lm=0)
     # treads and risers of ground stone
     t = lambda x0, z0_, x1_, z1, h_: k.box(x0, h_ - .040, z0_, x1_, h_ + .002, z1, stone, r=.010, lm=30); b = lambda x0, y0, z0_, x1_, y1, z1, sk: k.box(x0, y0 + .002, z0_, x1_, y1 - .040, z1, stone, skip=sk, lm=30)
     for i in range(n - 1): x = s + i * ra; t(x - .024, ZA[0] - .012, x + ra + .012, ZA[1] + .016, y + (i + 1) * r); b(x - .004, y + i * r, ZA[0], x, y + (i + 1) * r, ZA[1], 'XyYz')

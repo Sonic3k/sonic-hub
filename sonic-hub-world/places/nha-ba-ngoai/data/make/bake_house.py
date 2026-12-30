@@ -31,6 +31,14 @@ def whites(pl, im, amount=.55):
         k = w & (X[:, 0] >= x0) & (X[:, 0] < x1) & (X[:, 1] >= y0) & (X[:, 1] < y1) & (X[:, 2] >= z0) & (X[:, 2] < z1)
         if k.sum() > 50: g = np.exp(np.log(np.maximum(G[k], 1e-7)).mean(0)); g = g / g[1]; o[n] = [round(float(np.clip(v, .6, 1.7)), 3) for v in (1 / g) ** amount]
     return o
+def enclosed(sc):
+    """what lies inside a closed thing (the wall behind a stair, the floor under a chest) meets no light at all. Where it looks from within at the underside of a tread or a board, too few of its rays end on the backs of faces for
+    Place.light to know it for hidden: it stayed on the page as a black spot, and that ran out from under every edge. No light, and a back here and there: that is inside, and takes the light from beside it"""
+    mp, pt, lum = sc.map, sc.points, lambda a: a @ np.array([.3, .59, .11], np.float32)
+    def known(l, b, on): b = b.copy(); b[on & (b > .04) & (l < .01 * np.median(l[on & (b < .35)]))] = 1.; return b
+    def map_(*a, **q): o, b, t = mp(*a, **q); return o, known(lum(o), b, t >= 0), t
+    def points_(*a, **q): o, b = pt(*a, **q); return o, known(lum(o), b, np.ones(len(b), bool))
+    sc.map, sc.points = map_, points_
 def unspecked(pl, im):
     """a grain of light that stands alone on a plain wall, half as bright again as what lies round it, takes the middle of its neighbours"""
     tri = pl.tri; t = np.maximum(tri, 0); m = pl.m; ci = np.where(tri >= 0, m['C'][m['T'][t, 0]], -1).astype(np.float32); K = np.ones((5, 5), np.uint8); one = (cv2.dilate(ci, K) == cv2.erode(ci, K)) & (tri >= 0) & np.isin(np.array([n.split('#')[0] for n in m['mats']]), PLAIN + TILED)[m['M'][t]]
@@ -72,4 +80,4 @@ if __name__ == '__main__':
     for p in ps:
         m = made(p); pl = Place(m, M, os.environ.get('TEX', '/home/claude/vb/make/tex'), 2048, 2048, 1, Zoner()); pl.shapes(f'{out}/{p}.glow', heads(), dict()); evenly(f'{out}/{p}.glow'); json.dump([[round(float(v), 3) for v in b] for b in m['solids']], open(f'{out}/solids-{p}.json', 'w'))
         for h in hs:
-            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); g = EXPO[h]; im = through_glass(pl, undimmed(pl, evened(pl, unspecked(pl, im)), g)); ap = apertures(pl.sc, g, h, p < 'e'); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)
+            q = the_hour(h); pl.scene(q['sun'], q['sky'], lampsof(m, LAMPS[h]), portals(), .6); pl.sc.through(); enclosed(pl.sc); im, V = pl.light(22, 24, 7); im, V = pl.again(im, V, spp, max(40, spp // 2)); del pl.sc.map, pl.sc.points; g = EXPO[h]; im = through_glass(pl, undimmed(pl, evened(pl, unspecked(pl, im)), g)); ap = apertures(pl.sc, g, h, p < 'e'); wh = whites(pl, im); top = min(float(np.percentile((im * g)[pl.tri >= 0].max(1), 99.8)) * 1.3, 40.); pl.write(f'{out}/{p}', h, im * g, V * g, scale=top, lamps=GLOW[h], extra=dict(eye=ap, white=wh)); print(p, h, round(time.time() - t), 's', ap['truoc'], wh, flush=True)
