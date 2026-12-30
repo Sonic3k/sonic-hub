@@ -23,7 +23,7 @@ def napkin(k, seed, r=.055, h=.030):
 # ── 24/2/2008, the day of the tulips ──
 def table08(k):
     at = k.at
-    with at(-.060, 0, .030, ry=-7):                                                         # the tin of biscuits, 18 x 33 cm: grey-green metal without, a gilt tray of twelve wells within
+    with at(-.025, 0, -.072, ry=-8, m=np.diag([.97, 1, .90, 1])):                           # the tin of biscuits, 17 x 30 cm: grey-green metal without, a gilt tray of twelve wells within
         X, Z, H = .090, .165, .056; t = .0015; m = 'me#a9b2a8'; [k.box(*q, m, lm=0) for q in ((-X, 0, -Z, -X + t, H, Z), (X - t, 0, -Z, X, H, Z), (-X, 0, -Z, X, H, -Z + t), (-X, 0, Z - t, X, H, Z))]; k.box(-X - .003, .004, -Z - .003, X + .003, .011, Z + .003, m, lm=0)
         gd = 'me#c2a552'; k.box(-X + t, .018, -Z + t, X - t, .020, Z - t, gd, lm=0); [k.box(x - .003, .020, -Z + t, x + .003, H - .012, Z - t, gd, lm=0) for x in (-X + .005, -.030, .030, X - .005)]; [k.box(-X + t, .020, z - .003, X - t, H - .012, z + .003, gd, lm=0) for z in np.linspace(-Z + .005, Z - .005, 5)]
         B = 'b57a42 b57a42 - 3c2216 d2a468 - c98f55 3c2216 5a3020 - d2a468 b06a38'.split()
@@ -34,9 +34,9 @@ def table08(k):
                 with at(x, .032, z, ry=30 * i): k.box(-.026, 0, -.011, .026, .016, .011, 'mt#' + c, r=.005)
             else:
                 with at(x, .022, z): k.lathe([(.001, 0), (.024, 0), (.026, .006), (.024, .013), (.018, .0155), (.001, .0165)], 'mt#' + c, 14); (k.lathe([(.008, .0158), (.015, .0195), (.020, .0145)], 'mt#6a3a20', 12) if i % 3 == 0 else None)
-    with at(.055, 0, .415): ovalplate(k, .121, .118); g = rng(82); [k.ball(x, y + .012, z, .0135, 'me#' + ('c9a23a', 'd9b44a', 'b08a2a', '4a2a1c')[i % 4], 6, 4, .8) for i, (x, y, z, a) in enumerate(heap_(34, .121, .118, .030, 81))]
-    with at(-.003, 0, -.218, ry=5): ovalplate(k, .133, .100); [wrapped(k, x, y, z, a, ('dcc21e', 'e6cf34', 'd2b216')[i % 3], 1.25) for i, (x, y, z, a) in enumerate(heap_(27, .133, .100, .026, 83))]
-    for x, z, a, i, j in ((.140, .270, 10, 0, 0), (.100, -.070, 18, 1, 0), (-.222, -.060, 14, 2, 0), (-.215, -.240, 6, 0, 1)):
+    with at(.0605, 0, .269, s=.885): ovalplate(k, .121, .118); g = rng(82); [k.ball(x, y + .012, z, .0135, 'me#' + ('c9a23a', 'd9b44a', 'b08a2a', '4a2a1c')[i % 4], 6, 4, .8) for i, (x, y, z, a) in enumerate(heap_(34, .121, .118, .030, 81))]
+    with at(.070, 0, -.361, ry=9, s=.89): ovalplate(k, .133, .100); [wrapped(k, x, y, z, a, ('dcc21e', 'e6cf34', 'd2b216')[i % 3], 1.25) for i, (x, y, z, a) in enumerate(heap_(27, .133, .100, .026, 83))]
+    for x, z, a, i, j in ((.148, .142, 10, 0, 0), (.143, -.186, 18, 1, 0), (-.178, -.213, 14, 2, 0), (-.132, -.387, 6, 0, 1)):
         with at(x, 0, z, ry=a): foilbag(k, i, j)
     with at(.185, 0, .455): napkin(k, 5)
     with at(-.150, 0, .440): napkin(k, 6, .062, .036)

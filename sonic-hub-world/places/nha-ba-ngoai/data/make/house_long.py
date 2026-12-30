@@ -85,7 +85,7 @@ def steelcase(k):
     k.solid((-.32, 0, -.16), (.31, .9, .82))
 def f2008(k, L):
     """24/2/2008, 15/4/2008, 14/2/2009"""
-    at = k.at; setofthewest(k, 'matred', ((-.58, 'damask', 8), (.60, 'damask', -10)), ((.0, 'damask', 4),), (table08, shelf08), (-.185, 1.965, 92.8))                                # (the table as on 24 February 2008; a year later it stood 12 cm nearer to the middle)
+    at = k.at; setofthewest(k, 'matred', ((-.58, 'damask', 8), (.60, 'damask', -10)), ((.0, 'damask', 4),), (table08, shelf08), (-.107, 1.857, 92.6))                                # (the table as on 24 February 2008, by its two far corners; a year later it stood 8 cm farther from the doors)
     with onwest(k, 2.12, .36): k.quad((-1.02, 0, .0006), (1.02, 0, .0006), (1.02, .54, .0006), (-1.02, .54, .0006), 'damp09', [[0, 0], [1, 0], [1, 1], [0, 1]], 0)      # the damp behind the bench, 14/2/2009
     with south(k, -.430, 3.63): counter08(k)
     with south(k, -.425, 3.62, .95): oncounter(k)
@@ -168,13 +168,15 @@ def f2013(k, L):
     with at(.052, 0, -.010): wildpeach(k)                                                       # (traced before the western wall was found to stand askew: its four cameras stand 5 cm further east since)
     with at(1.34, 2.38, 3.54): balloons(k, [(-.05, 0, 0, 'd9782a'), (.02, .08, .16, 'c4c8d0'), (-.14, .04, .05, 'd48ab8'), (.02, -.17, .06, 'd9782a'), (-.06, .20, -.04, 'c4c8d0'), (-.12, .19, .13, 'd98ac0')])
     with at(-.965, 0, 2.08, ry=90): motorbike(k, '#1c5c8c', 'wave')
-    with at(1.34, 0, 4.06): steelstool(k)
+    with at(1.327, 0, 4.080): wirestand(k)
+    with at(.998, 0, 2.948, ry=90), at(rx=4): bicycle(k, turn=10)                                       # its front wheel, mudguard and basket are in two pictures of 23/1/2012, the rest is any bicycle
+    for a, b in (((1.290, .985, 1.712), (1.474, .806, 2.040)), ((1.286, .946, 1.712), (1.474, .802, 2.046))): wire(k, [a, tuple((np.array(a) + b) / 2 - [0, .004, 0]), b], '3f8a4c', .0014)
     with onwest(k, L - .17, 1.62): tealbox(k)
-def steelstool(k):
-    """a little folding stool of steel tube"""
-    k.lathe([(.001, .455), (.135, .455), (.140, .462), (.135, .474), (.001, .478)], 'gl#6a1a20', 22)
-    for s in (-1, 1): k.tube([(s * .10, .455, -.10), (s * .115, .02, .15)], .008, 'steelm', n=7); k.tube([(s * .088, .455, .10), (s * .100, .02, -.15)], .008, 'steelm', n=7); [k.ball(s * x, .012, z, .013, 'black', 7, 5) for x, z in ((.115, .152), (.100, -.152))]
-    k.tube([(-.112, .10, .108), (.112, .10, .108)], .006, 'steelm', n=6); k.solid((-.14, 0, -.16), (.14, .48, .16))
+def wirestand(k):
+    """a low stand of steel wire on four balls, as umbrellas are put in: a ring where its legs bend outward, a wider one over it, a grate near the floor (23/1/2012; its left side is behind a man's legs)"""
+    q = lambda a, y: [(-a, y, -a), (a, y, -a), (a, y, a), (-a, y, a)]
+    for (x, y, z), (u, v, w), (e, f, g_) in zip(q(.118, .012), q(.104, .490), q(.128, .545)): k.tube([(x, y + .010, z), (u, v, w), (e, f, g_)], .0062, 'steelm', n=6); k.ball(x, y, z, .0125, 'black', 8, 6)
+    [k.tube(q(a, y), r, 'steelm', n=5, closed=True) for a, y, r in ((.104, .488, .0030), (.128, .545, .0036), (.115, .175, .0030), (.116, .150, .0030))]; [k.tube([(-.115, .150, z), (.115, .150, z)], .0020, 'steelm', n=4) for z in np.linspace(-.092, .092, 7)]; k.solid((-.13, 0, -.13), (.13, .55, .13))
 def f2018(k, L):
     """the last photographs of the room: 11/8/2013 and 28/9/2013 (the set, the stools), 2/2/2014 (the kumquat, the pictures by the doors), 21/2/2015 (the table)"""
     at = k.at; setoftheeast(k, 'matred', (), ((.0, 'damask', 5),), table15); television(k, .37, L, .28)

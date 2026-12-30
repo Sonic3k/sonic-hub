@@ -351,18 +351,22 @@ def petals96():
     a = mix(mix(one * col('#a01a1c'), col('#7a1014'), 1 - v * 1.4), col('#c8382c'), e * .6); save('tulipred', (a * (1 + .05 * st)).clip(0, 255).astype(np.uint8), 86)
     a = mix(mix(one * col('#f3e6dc'), col('#e8a9b4'), (v - .35) * 1.3), col('#dfe0b0'), 1 - v / .22); save('tulipblush', (a * (1 + .025 * st)).clip(0, 255).astype(np.uint8), 86)
 def bowl12():
-    """the bowl of the wild peach of 2012: white, a broad cobalt band of leaves and small flowers under its lip and at its foot, between them panels with a spray in each"""
-    W, H = 640, 256; s, k = surf(W, H, '#e6eaee'); g = rs(212); B, D = '#22397e', '#3f5da6'; k.set_line_cap(cairo.LINE_CAP_ROUND)
-    for y0, y1 in ((0, 66), (214, 256)):
-        k.set_source_rgb(*hx(B)); k.rectangle(0, y0, W, y1 - y0); k.fill()
-        for i in range(150 if y0 == 0 else 80): x, y, r = g.uniform(0, W), g.uniform(y0 + 5, y1 - 5), g.uniform(3, 7); k.save(); k.translate(x, y); k.rotate(g.uniform(0, 6.28)); k.set_source_rgba(*hx(('#dfe6f0', '#aebede', '#7f97cc')[i % 3]), .92); k.scale(r, r * .5); k.arc(0, 0, 1, 0, 6.3); k.restore(); k.fill()
-        k.set_source_rgb(*hx('#e6eaee')); [(k.rectangle(0, y, W, 2.4), k.fill()) for y in (y0 + 3, y1 - 5)]
+    """the bowl of the wild peach of 2012, as far as its cloth lets one see it: washes of blue water and hills, a row of dark rocks, a few trees in thin strokes, clumps of leaves left white in cobalt; at its foot upright petals between two lines"""
+    W, H = 640, 256; s, k = surf(W, H, '#dfe5ec'); g = rs(212); D, B, L_, P = '#22366e', '#2f4d92', '#7f9ac4', '#b4c5de'; k.set_line_cap(cairo.LINE_CAP_ROUND)
+    def blob(x, y, a, b, h, al, t=0.):
+        for q in (x - W, x, x + W): k.save(); k.translate(q, y); k.rotate(t); k.scale(a, b); k.new_path(); k.arc(0, 0, 1, 0, 6.2832); k.restore(); k.set_source_rgba(*hx(h), al); k.fill()
     for x0 in (0, 320):
-        k.set_source_rgb(*hx(B)); k.set_line_width(30); k.move_to(x0 + 160, 60); k.curve_to(x0 + 138, 100, x0 + 182, 170, x0 + 160, 216); k.stroke(); k.set_source_rgb(*hx('#cfd9ea')); k.set_line_width(2.5); [(k.move_to(x0 + 160 + q, 62), k.curve_to(x0 + 138 + q, 100, x0 + 182 + q, 170, x0 + 160 + q, 214), k.stroke()) for q in (-11, 11)]
-        for px, py, r in ((60, 128, 21), (104, 152, 16), (232, 124, 22), (276, 156, 15), (24, 162, 12)):
-            for i in range(7): a = i * .8976; k.set_source_rgba(*hx(D if i % 2 else B), .95); k.arc(x0 + px + math.cos(a) * r * .62, py + math.sin(a) * r * .55, r * .42, 0, 6.3); k.fill()
-            k.set_source_rgb(*hx('#e6eaee')); k.arc(x0 + px, py, r * .22, 0, 6.3); k.fill(); k.set_source_rgba(*hx(D), .9); k.set_line_width(3); k.move_to(x0 + px, py + r * .8); k.curve_to(x0 + px - 8, py + r + 16, x0 + px + 14, 200, x0 + px + 6, 212); k.stroke()
-        for i in range(26): x, y, a = x0 + g.uniform(6, 312), g.uniform(92, 206), g.uniform(0, 6.28); k.save(); k.translate(x, y); k.rotate(a); k.set_source_rgba(*hx(D), .75); k.scale(9, 3.4); k.arc(0, 0, 1, 0, 6.3); k.restore(); k.fill()
+        for i in range(16): blob(x0 + g.uniform(60, 300), 118 + g.normal(0, 16), g.uniform(24, 60), g.uniform(4, 11), (P, L_)[i % 2], .42, g.normal(0, .08))
+        for i in range(9): x = x0 + 70 + i * 26; blob(x, 168 + g.normal(0, 4), g.uniform(22, 34), g.uniform(7, 12), L_, .55); blob(x + g.normal(0, 5), 160 + g.normal(0, 5), g.uniform(9, 19), g.uniform(7, 14), D, .86); blob(x + 6, 154, 6, 5, B, .8)
+        for i in range(26): blob(x0 + g.normal(0, 26), g.uniform(8, 132), g.uniform(12, 26), g.uniform(10, 20), (D, B)[i % 2], .80)
+        for i in range(44): blob(x0 + g.normal(0, 26), g.uniform(6, 136), g.uniform(6, 11), g.uniform(2, 3.6), '#e6ebf2', .92, g.uniform(0, 6.28))
+        k.set_source_rgba(*hx(B), .9); k.set_line_width(2.4)
+        for i in range(7): x = x0 + 176 + i * 9 + g.normal(0, 3); k.move_to(x, 138); k.curve_to(x + g.normal(0, 6), 122, x + g.normal(0, 8), 110, x + g.normal(0, 12), 96 + g.normal(0, 7)); k.stroke()
+        for i in range(12): blob(x0 + 180 + g.uniform(0, 60), g.uniform(92, 112), g.uniform(5, 11), g.uniform(2, 4), B, .75, g.normal(0, .5))
+        for i in range(8): blob(x0 + g.uniform(90, 300), g.uniform(28, 74), g.uniform(20, 46), g.uniform(2, 5), P, .5)
+    for y, w in ((4, 5), (186, 3.4), (193, 2.), (247, 5)): k.set_source_rgb(*hx(B)); k.set_line_width(w); k.move_to(0, y); k.line_to(W, y); k.stroke()
+    n = 40
+    for i in range(n): x = (i + .5) * W / n; k.new_path(); k.move_to(x - 6.6, 244); k.curve_to(x - 7.6, 214, x - 3, 204, x, 199); k.curve_to(x + 3, 204, x + 7.6, 214, x + 6.6, 244); k.set_source_rgba(*hx(P), .8); k.fill_preserve(); k.set_source_rgb(*hx(D)); k.set_line_width(2.6); k.stroke(); k.move_to(x, 243); k.line_to(x, 211); k.set_line_width(2.2); k.stroke()
     save('bowl12', cv2.GaussianBlur(arr(s), (0, 0), .8), 86)
 def bankcal08():
     """the calendar on the back wall as on 15 April 2008: yellow over orange, a white gourd of a purse between two red cushions in a glow of gold, a heap of gold and white blossom running along a torn edge; under it red, and in the

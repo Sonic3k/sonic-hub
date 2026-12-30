@@ -42,16 +42,16 @@ def feast():
     # by rows
     g = cell(0, 0, '#5c4418', 201); T = (('#7a5a1c', '#b48c34', '#dcbc62'), ('#66501c', '#a08430', '#ccb258'), ('#7c4c1e', '#b47c34', '#dcae60'), ('#4e3816', '#86642a', '#b8923e'), ('#84743a', '#bca850', '#e2d284'))
     [at(x, y, a, lambda i=i: strip(g, g.uniform(44, 92), g.uniform(15, 25), *T[i % 5])) for i, (x, y, a) in enumerate(spots(g, 190))]; c.restore()
-    g = cell(1, 0, '#aeb0a8', 202); c.set_line_cap(cairo.LINE_CAP_ROUND)
-    for i in range(420):
+    g = cell(1, 0, '#d6d8d1', 202); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for i in range(620):
         x, y, a = g.uniform(-40, C + 40), g.uniform(-40, C + 40), g.uniform(0, 6.283); L = g.uniform(50, 130); b = g.normal(0, .9, 2); P = [(x, y), (x + math.cos(a) * L * .33, y + math.sin(a) * L * .33), (x + math.cos(a + b[0]) * L * .66, y + math.sin(a + b[0]) * L * .66), (x + math.cos(a + b[0] + b[1] * .6) * L, y + math.sin(a + b[0] + b[1] * .6) * L)]
-        for dx, dy, w, h, al in ((2.6, 3.4, 8.6, '#83867e', .38), (0, 0, 7.2, '#cfd1ca', 1.), (-.9, -1.1, 4.4, '#fcfcf8', 1.)): c.set_source_rgba(*hx(h), al); c.set_line_width(w); c.new_path(); c.move_to(P[0][0] + dx, P[0][1] + dy); c.curve_to(*[v + (dx, dy)[j % 2] for q in P[1:] for j, v in enumerate(q)]); c.stroke()
+        for dx, dy, w, h, al in ((2.4, 3.0, 7.0, '#a3a69e', .30), (0, 0, 5.6, '#e4e5e0', 1.), (-.7, -.9, 3.6, '#ffffff', 1.)): c.set_source_rgba(*hx(h), al); c.set_line_width(w); c.new_path(); c.move_to(P[0][0] + dx, P[0][1] + dy); c.curve_to(*[v + (dx, dy)[j % 2] for q in P[1:] for j, v in enumerate(q)]); c.stroke()
     c.restore(); g = cell(2, 0, '#6a5a2c', 203)
     for i, (x, y, a) in enumerate(spots(g, 120)): k = i % 12; at(x, y, a, lambda: floret(g, g.uniform(23, 36)) if k in (1, 4, 6, 9, 11) else carrot(g, g.uniform(15, 21)) if k in (2, 7) else fungus(g, g.uniform(17, 27)) if k in (0, 5, 8) else green(g, g.uniform(40, 62), g.uniform(10, 16)))
-    c.restore(); g = cell(3, 0, '#dcdcd4', 204)
-    for x, y, a in spots(g, 3000, 4):
+    c.restore(); g = cell(3, 0, '#efefea', 204)
+    for x, y, a in spots(g, 4600, 4):
         c.save(); c.translate(x, y); c.rotate(a)
-        for dx, dy, L, W, h in ((1.4, 1.8, 6.4, 2.9, '#c2c2b8'), (0, 0, 6.2, 2.7, '#ebebe4'), (-.4, -.6, 5.0, 1.8, '#fefefa')): c.save(); c.translate(dx, dy); c.scale(L, W); c.new_path(); c.arc(0, 0, 1, 0, 6.3); c.restore(); c.set_source_rgb(*hx(h)); c.fill()
+        for dx, dy, L, W, h in ((1.0, 1.3, 4.8, 2.2, '#d9d9d1'), (0, 0, 4.6, 2.0, '#f3f3ee'), (-.3, -.4, 3.7, 1.4, '#ffffff')): c.save(); c.translate(dx, dy); c.scale(L, W); c.new_path(); c.arc(0, 0, 1, 0, 6.3); c.restore(); c.set_source_rgb(*hx(h)); c.fill()
         c.restore()
     c.restore(); g = cell(0, 1, '#a88a48', 205); [at(x, y, a, lambda i=i: chop(g, g.uniform(30, 46), (('#fbf2dc', '#eddcb4', '#c9a868'), ('#f6e8c4', '#e4c98c', '#b98f48'), ('#f2dcb0', '#dcb878', '#a87c40'))[i % 3], '#b08a4c', ('#e2b23c', '#d8a22e', None)[i % 3])) for i, (x, y, a) in enumerate(spots(g, 74))]; c.restore()
     g = cell(1, 1, '#4a260e', 206)
@@ -65,8 +65,8 @@ def feast():
         R = g.uniform(17, 27); P = around([(-R * 1.3, 0), (-R * .5, -R * .62), (R * .5, -R * .70), (R * .95, 0), (R * .5, R * .70), (-R * .5, R * .62)]); f = lambda: P(c); shade(c, f, 5, .11); f(); z = cairo.RadialGradient(R * .05, -R * .28, R * .1, R * .1, 0, R * 1.2); z.add_color_stop_rgb(0, *hx('#fffaf0')); z.add_color_stop_rgb(.6, *hx('#efe3c4')); z.add_color_stop_rgb(1, *hx('#bfa56c')); c.set_source(z); c.fill()
         for q in (-.35, -.12, .12, .35): c.set_source_rgba(*hx('#b99c66'), .45); c.set_line_width(1.5); c.move_to(-R * 1.1, 0); c.curve_to(-R * .3, q * R * 1.5, R * .4, q * R * 1.5, R * .85, 0); c.stroke()
     [at(x, y, a, bulb) for x, y, a in spots(g, 120)]; c.restore()
-    g = cell(0, 2, '#9ccc4c', 209); tone(c, 0, C, 0, 0, (0, '#eef2cc'), (.22, '#c4de84'), (.55, '#92c442'), (1, '#74b02c')); c.paint(); c.set_line_cap(cairo.LINE_CAP_ROUND)
-    for i in range(90): x, y, r = g.uniform(0, C), g.uniform(0, C * .82), g.uniform(12, 40); c.save(); c.translate(x, y); c.scale(r, r * .7); c.new_path(); c.arc(0, 0, 1, 0, 6.3); c.restore(); c.set_source_rgba(*hx('#d2ea8c' if i % 2 else '#5a9422'), .16); c.fill()
+    g = cell(0, 2, '#c4e67c', 209); tone(c, 0, C, 0, 0, (0, '#f6fade'), (.22, '#e2f3a8'), (.55, '#c6e878'), (1, '#aeda58')); c.paint(); c.set_line_cap(cairo.LINE_CAP_ROUND)
+    for i in range(90): x, y, r = g.uniform(0, C), g.uniform(0, C * .82), g.uniform(12, 40); c.save(); c.translate(x, y); c.scale(r, r * .7); c.new_path(); c.arc(0, 0, 1, 0, 6.3); c.restore(); c.set_source_rgba(*hx('#ecf8bc' if i % 2 else '#86bc3c'), .16); c.fill()
     for z in (-1, 1):
         for i in range(8): y = C * (1 - .08 - i * .115); c.set_source_rgba(*hx('#e6f0b8'), .85); c.set_line_width(5.6 - i * .5); c.move_to(C / 2, y); c.curve_to(C / 2 + z * 40, y - 26, C / 2 + z * 90, y - 36, C / 2 + z * 158, y - 74 + g.normal(0, 8)); c.stroke(); [(c.set_source_rgba(*hx('#dcecA4'.lower()), .55), c.set_line_width(2), c.move_to(C / 2 + z * q, y - 22 - q * .24), c.line_to(C / 2 + z * (q + 26), y - 60 - q * .3), c.stroke()) for q in (36, 72, 108)]
     c.set_source_rgb(*hx('#f2f5dc')); c.move_to(C / 2 - 13, C); c.line_to(C / 2 - 1.5, 14); c.line_to(C / 2 + 1.5, 14); c.line_to(C / 2 + 13, C); c.fill(); c.restore()

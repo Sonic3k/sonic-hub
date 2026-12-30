@@ -3,7 +3,7 @@
 Its own axes: x east, z away from the street; the tiled wall z 10.5, the window's wall z 15.417, the west wall x -1.68 (in the house it lies DX east and DZ further back: house_make.py). The east wall does not stand square: 3.15 m from
 the west one at the tiles, 3.56 at the window; the counter and the cupboards run along it askew, as the pictures have it.
 Before 2010 there are only three glimpses, through two doorways, of 19/10/2004: the same window, yellow-green walls, a pale blue refrigerator in the corner by it, a low cupboard with jars of green glass and a thermos. Nothing is put where they show nothing but the table with its chairs, which are those of 2013."""
-from house_things import *; from house_feast13 import evening13
+from house_things import *; from house_feast13 import evening13; from house_ny17 import newyear; from house_flowers import leaflet
 ZN, ZS, XW, XE0, XE1, CEIL, TH_ = 10.5, 15.417, -1.68, 1.466, 1.88, 3.22, .24
 WIN, BACK, DOOR = (-1.219, .38, .92, 2.30), (.672, 1.737, 0, 2.40), (-1.61, -.58, 0, 2.37)
 SLANT = math.degrees(math.atan2(XE1 - XE0, ZS - ZN)); xe = lambda z: XE0 + (XE1 - XE0) * (z - ZN) / (ZS - ZN)
@@ -14,7 +14,7 @@ def alongeast(k, z, y=0., out=0.): return k.at(xe(z) - out, y, z, ry=-90 + SLANT
 def the_dining(k, p, D, wall):
     """k stands in the room's own axes already"""
     shell(k, p, D, wall); window(k); backdoor(k); outside(k, p, D)
-    with k.at(XW + .042, .010, 11.205, ry=90): barredleaf(k, p)
+    with k.at(XW + .042, .010, 10.270, ry=97 if p == 'c2004' else 90), k.at(-.935, 0, 0): barredleaf(k, p)          # (on 19/10/2004 its free edge stood a hand's breadth off the wall)
     (laid2013 if new(p) else seen2004)(k, p)
 def shell(k, p, D, wall):
     floor(k, (XW, ZN, XE1, ZS), 'cream40' if p >= 'f' else 'figb', lm=64); ceil(k, (XW, ZN, XE1, ZS), 'pt#efece2', CEIL); face(k, 'S', ZN, XW, XE1, wall, [DOOR], y1=CEIL); face(k, 'N', ZS, XW, XE1, wall, [BACK, WIN], y1=CEIL); face(k, 'E', XW, ZN, ZS, wall, y1=CEIL)
@@ -26,10 +26,13 @@ def shell(k, p, D, wall):
     m = 'doorw'; z0, z1 = ZN - .115, ZN + .006; q = lambda *v, **o: k.box(*v, m, r=.004, **o); q(DOOR[0], 0, z0, DOOR[0] + .062, DOOR[3], z1, grain='y'); q(DOOR[1] - .072, 0, z0, DOOR[1], DOOR[3], z1, grain='y'); q(DOOR[0], DOOR[3] - .055, z0, DOOR[1], DOOR[3], z1, grain='x'); q(DOOR[0], 2.07, z0, DOOR[1], 2.115, z1, grain='x'); k.quad((DOOR[0] + .06, 2.115, ZN - .06), (DOOR[1] - .07, 2.115, ZN - .06), (DOOR[1] - .07, DOOR[3] - .05, ZN - .06), (DOOR[0] + .06, DOOR[3] - .05, ZN - .06), 'glass', lm=0)
     for v in ((XW, 0, ZN - .25), (DOOR[0] + .05, CEIL, ZN)), ((DOOR[1] - .05, 0, ZN - .25), (XE1, CEIL, ZN)), ((XW, 0, ZS), (XE1, CEIL, ZS + .1)): k.solid(*v)
     for i in range(5): z = ZN + i * .983; k.solid((xe(z), 0, z), (XE1 + .1, CEIL, z + .983))
-    with west(k, XW, 14.98, 2.055): walltube(k)
-def walltube(k):
+    if p == 'c2004':
+        with k.at(XW + d, 2.340, 12.04, ry=90), k.at(rz=90): walltube(k, 'e4e2da')                        # (in 2004 it hung upright on the pier; from 2013 on lengthwise farther in)
+    else:
+        with west(k, XW, 14.98, 2.055): walltube(k)
+def walltube(k, c='5a3a2a'):
     """the short tube over the table, on a brown strip"""
-    k.box(-.315, -.030, 0, .315, .030, .034, 'mt#5a3a2a', r=.004); [k.box(s * .300 - .014, -.024, .030, s * .300 + .014, .024, .088, 'pl#e6e4dc', r=.004, lm=0) for s in (-1, 1)]; k.cyl((-.288, 0, .070), (.288, 0, .070), .0135, 'tubek', n=12, caps=False); k.lamp('tubek', 2, (-.288, 0, .070), (.576, 0, 0), r=.0135)
+    k.box(-.315, -.030, 0, .315, .030, .034, 'mt#' + c, r=.004); [k.box(s * .300 - .014, -.024, .030, s * .300 + .014, .024, .088, 'pl#e6e4dc', r=.004, lm=0) for s in (-1, 1)]; k.cyl((-.288, 0, .070), (.288, 0, .070), .0135, 'tubek', n=12, caps=False); k.lamp('tubek', 2, (-.288, 0, .070), (.576, 0, 0), r=.0135)
 # ── the window ──
 def windowiron(k, z):
     """its iron as it was read off the straightened pictures: four uprights and four levels in a frame, and laced through them eight fields with round corners; where two of them cross, a ring held from the sides"""
@@ -194,9 +197,9 @@ def chair(k, back=.955):
     R = [(-half(y), y) for y in Y] + [(half(y), y) for y in Y[::-1]]; k.net(np.array([[(x, y, zb(y) - .013 - bow(x)) for x, y in R], [(x, y, zb(y) + .011 - bow(x)) for x, y in R]]), m, lm=0, two=True); k.net(np.array([[(half(foot) * u, foot, zb(foot) + d - bow(half(foot) * u)) for u in np.linspace(-1, 1, 5)] for d in (-.013, .011)]), m, lm=0, two=True)
     for x in np.linspace(-.139, .139, 5): k.net(np.array([[(x + a, y, zb(y) - .001 - bow(x)) for a in (-.023, .023)] for y in np.linspace(.455, foot + .01, 4)]), m, lm=0, two=True)
     q(-w + .02, .20, .180, w - .02, .222, .198, lm=0, grain='x'); k.solid((-w, 0, -.24), (w, .9, .21))
-def table(k, z0, L=1.62, w=.83, lace=True):
+def table(k, z0, L=1.62, w=.83, lace=True, x=-.469, turn=0.):
     """the long dark table under its sheet of glass: here with its near end at z0"""
-    with k.at(-.469, 0, z0 + L / 2, ry=90):
+    with k.at(x, 0, z0 + L / 2, ry=90 + turn):
         m = 'tablew'; h = .738; k.box(-L / 2, h - .038, -w / 2, L / 2, h, w / 2, m, r=.010, grain='x', lm=70); k.box(-L / 2 + .05, h - .110, -w / 2 + .05, L / 2 - .05, h - .038, w / 2 - .05, m, r=.004, grain='x'); [k.box(a * (L / 2 - .075) - .034, 0, b * (w / 2 - .075) - .034, a * (L / 2 - .075) + .034, h - .038, b * (w / 2 - .075) + .034, m, r=.008, grain='y') for a in (-1, 1) for b in (-1, 1)]
         if lace: pq2(k, -L / 2 + .14, -.225, L / 2 - .14, .225, h + .0014, 'lace#c6ccd0', 50)
         k.box(-L / 2 + .006, h + .002, -w / 2 + .006, L / 2 - .006, h + .012, w / 2 - .006, 'glasstop', lm=0); k.solid((-L / 2, 0, -w / 2), (L / 2, h, w / 2))
@@ -232,26 +235,25 @@ def laid2013(k, p):
     bycorner(k)
     # on the wall between the leaf and the pier: a socket with a flex left hanging in it, a little box with keys on hooks under it
     with west(k, XW, 11.70, 0): k.box(-.045, 1.50, 0, .045, 1.555, .030, 'pl#7a7a6a', r=.004, lm=0); [k.tube([(x, 1.50, .012), (x + .004, 1.47, .012), (x - .002, 1.43, .012)], .003, 'steelm', n=5) for x in (-.022, .004, .026)]; k.box(-.035, 1.25, 0, .055, 1.315, .020, 'pl#ece8d4', r=.004, lm=0); k.box(.0, 1.262, .020, .036, 1.292, .050, 'pl#d9cfae', r=.004, lm=0); k.tube([tuple(v) for v in cr([(.018, 1.276, .050), (-.030, 1.29, .052), (-.085, 1.20, .040), (-.095, 1.02, .022), (-.080, .86, .016), (-.105, .80, .014)], 4)], .0035, 'pl#d8c9a0', n=5)
-    z0 = 12.74 if p != 'g2018' else 12.90
-    table(k, z0)
+    ny = p == 'g2018'; tx, z0, turn = (-.523, 13.039, 1.61) if ny else (-.469, 12.74, 0.)                   # (on 1/1/2017 the table stood 30 cm nearer the window and a little askew: two pictures)
+    table(k, z0, lace=not ny, x=tx, turn=turn)
     for z in (13.36, 13.83, 14.31):
         with west(k, XW + .335, z): chair(k)
-    for x, z, a in ((.315, 12.84, -93), (.300, 13.33, -89), (.320, 13.82, -91), (-.70, 14.91, 178), (-.20, 14.92, 183)):
+    for x, z, a in ((.300, 13.46, -89), (.310, 13.95, -91), (-.76, 15.04, 178), (-.27, 15.05, 183)) if ny else ((.315, 12.84, -93), (.300, 13.33, -89), (.320, 13.82, -91), (-.70, 14.91, 178), (-.20, 14.92, 183)):
         with k.at(x, 0, z, ry=a): chair(k)
-    with k.at(-.469, .7505, z0 + .81, ry=90): (tea if p == 'e2010' else newyear if p == 'g2018' else evening13)(k)
+    with k.at(tx, .7505, z0 + .81, ry=90 + turn): (tea if p == 'e2010' else newyear if ny else evening13)(k)
     if p == 'f2013':
         with k.at(-1.035, 0, 12.20): pram(k)
-    if p == 'g2018':
-        with k.at(-1.36, 0, 12.46): lowstool(k)
-        with k.at(-1.36, .40, 12.46, ry=62): ricecooker(k)
-        with k.at(-1.655, 0, 12.70, ry=90, rx=-7): [k.box(*q, 'pinew', r=.003, grain=g) for q, g in (((-.30, 0, 0, -.235, .92, .045), 'y'), ((.0, 0, 0, .065, .92, .045), 'y'), ((-.30, .85, -.002, .065, .92, .047), 'x'), ((-.235, .42, .004, .0, .48, .04), 'x'))]
-        with k.at(.62, 0, 12.52, ry=20): plasticstool(k, 'e9ebee', .44, '3a5fb0')
-def newyear(k):
-    """New Year's Day 2017: a fish in its foil, chicken wings, potatoes, beans, a big bowl of soup, a green bottle with a white cap"""
-    feast(k, [(-.40, .0, 'chicken', .12), (-.42, .24, 'meat', .11), (-.16, .22, 'nem', .11), (.16, -.12, 'greens', .12), (.40, .10, 'soup'), (.02, .26, 'cha', .10), (.62, -.10, 'mix', .12)], [(-.68, -.32, 180), (-.20, -.34, 180), (.30, -.34, 180), (-.66, .34, 0), (.24, .35, 0), (.70, .26, 90)], [(-.02, -.30), (.52, -.34)])
-    g = rng(6); A = np.linspace(0, 6.283, 25); k.net(np.array([[((.06 + r) * math.cos(a) * 1.9 - .02, .010 + h + .010 * math.sin(a * 9 + r * 60) * (r > .02), (.03 + r) * math.sin(a) * 1.35) for a in A] for r, h in ((-.03, .012), (.0, .006), (.045, .012), (.075, .038), (.082, .052))]), 'tinsel#d9dcde', lm=0, two=True)
-    [k.ball(x, .030, z, .030, c, 9, 6, .55) for x, z, c in ((-.12, .0, 'mt#b8a06a'), (-.05, .01, 'mt#a88c54'), (.03, -.01, 'mt#c4ac74'), (.10, .0, 'mt#8f7a48'))]
-    with k.at(.30, 0, -.30): k.lathe([(.001, 0), (.040, 0), (.043, .010), (.043, .165), (.034, .190), (.034, .200)], 'gl#1f7a34', 20); k.lathe([(.037, .195), (.037, .255), (.030, .262), (.001, .263)], 'pl#ecebe6', 20); k.lathe([(.0434, .05), (.0438, .052), (.0438, .14), (.0434, .142)], 'pa#e6e8de', 20)
+    if ny:
+        with k.at(-1.45, 0, 11.78, ry=8): lowstool(k)
+        with k.at(-1.43, .40, 11.79, ry=75, s=1.12): ricecooker(k)
+        pineframe(k)
+        with k.at(.21, 0, 12.63, ry=92): plasticstool(k, '3a5fb0', .44, 'e9ebee')
+def pineframe(k):
+    """rough pine against the wall south of the pier: a flat board 70 cm above the floor on square posts, the wall seen between them; how far it goes on toward the window the two pictures do not show"""
+    m = 'pine2#dacdb0'; x = -1.530; k.box(x, .667, 12.490, x + .112, .695, 13.030, m, r=.003, grain='z', lm=0); k.box(x + .012, .085, 12.560, x + .034, .175, 12.960, m, r=.003, grain='z', lm=0); k.box(-1.672, .600, 12.495, x + .004, .668, 12.517, m, r=.003, grain='x', lm=0); k.box(-1.672, .600, 13.000, x + .004, .668, 13.022, m, r=.003, grain='x', lm=0)
+    for z in (12.500, 12.905): k.box(x + .004, 0, z, x + .108, .667, z + .108, m, r=.003, grain='y', lm=0)
+    k.solid((-1.68, 0, 12.48), (-1.41, .70, 13.04))
 def tea(k):
     """an ordinary day: a tray with the pot and its cups, a dish of fruit"""
     with k.at(-.30, 0, 0): k.box(-.17, 0, -.12, .17, .012, .12, 'gl#8a2a22', r=.006)
@@ -260,8 +262,16 @@ def tea(k):
     with k.at(.30, 0, .02): fruitbowl(k)
 def lowstool(k): m = 'chairw'; k.box(-.16, .37, -.16, .16, .40, .16, m, r=.006); [k.box(a * .135 - .016, 0, b * .135 - .016, a * .135 + .016, .37, b * .135 + .016, m, r=.003, lm=0) for a in (-1, 1) for b in (-1, 1)]; k.solid((-.17, 0, -.17), (.17, .75, .17))
 def ricecooker(k):
-    """a tall white cooker with a grey belt, a steam cap, a handle at its side"""
-    k.lathe([(.001, 0), (.110, 0), (.128, .012), (.132, .05), (.134, .19), (.130, .205)], 'gl#e4e4e0', 28); k.lathe([(.1335, .055), (.1346, .060), (.1352, .170), (.1342, .175)], 'gl#8d8f94', 28); k.lathe([(.133, .204), (.130, .230), (.105, .262), (.050, .275), (.001, .277)], 'gl#ecece8', 28); k.box(-.028, .070, .128, .028, .125, .142, 'pl#dedfe0', r=.006, lm=0); k.box(-.040, .268, -.010, .010, .284, .040, 'pl#cfd0cc', r=.006, lm=0); k.tube([(-.136, .19, -.02), (-.150, .165, 0), (-.150, .115, 0), (-.136, .095, -.02)], .009, 'pl#d9dad8', n=7)
+    """a tall cooker, white above and below, a grey belt round nearly all of it with a spray of grass drawn on; its keys in a white oval on one side (+z), the catch of the lid beside them, a green label on the lid"""
+    R = .134; k.lathe([(.001, 0), (.112, 0), (.127, .006), (.134, .020), (.1345, .030)], 'gl#e6e6e2', 30); k.lathe([(.1348, .030), (.1350, .034)], 'gl#6a4a36', 30); k.lathe([(.1346, .034), (.1352, .060), (.1346, .196)], 'pl#85868a', 30)
+    k.lathe([(.1360, .194), (.1375, .200), (.1360, .222), (.118, .246), (.080, .262), (.030, .270), (.001, .271)], 'gl#eeeeea', 30); k.lathe([(.024, .268), (.022, .277), (.001, .279)], 'gl#e2e2de', 16)
+    ov = lambda r, a, b, y: [(math.sin(p) * r, h, math.cos(p) * r) for p, h in ((a * math.cos(t) / r, y + b * max(-1, min(1, 1.25 * math.sin(t)))) for t in np.linspace(0, 6.2832, 25)[:-1])]
+    k.tube(ov(.1362, .026, .056, .106), .0026, 'gl#f0f0ec', n=5, closed=True); [k.box(-.011, y, .1345, .011, y + .017, .1385, 'pl#' + c, r=.004, lm=0) for y, c in ((.066, 'f0f0ec'), (.104, 'f0f0ec'), (.130, 'c04a30'))]
+    with k.at(ry=-88): k.box(-.030, .164, .128, .030, .200, .1435, 'gl#f0f0ec', r=.006, lm=0)
+    with k.at(ry=-52):
+        for x0, y0, x1, y1, x2, y2 in ((-.008, .044, .006, .086, .046, .100), (-.008, .044, -.016, .074, -.018, .086), (-.004, .044, .018, .072, .044, .062), (0, .046, .012, .064, .024, .056), (.004, .100, .020, .108, .040, .112)): P = cr([(x0 * 1.5, .044 + (y0 - .044) * 1.5, 0), (x1 * 1.5, .044 + (y1 - .044) * 1.5, 0), (x2 * 1.5, .044 + (y2 - .044) * 1.5, 0)], 4); k.tube([(math.sin(p[0] / R) * .1357, p[1], math.cos(p[0] / R) * .1357) for p in P], [.0010 + .0010 * math.sin(3.14 * q) for q in np.linspace(.1, 1, len(P))], 'mt#4a3a34', n=4)
+        petals(k, (math.sin(.17) * .136, .138, math.cos(.17) * .136), (.17, 0, 1.), .017, .018, 5, 'mt#b87858', .2, .6)
+    with k.at(ry=20), k.at(.0, .2555, .100, rx=24): k.box(-.026, 0, -.014, .026, .0014, .014, 'pa#7db24a', lm=0)
 def pram(k):
     """the pushchair for two that stood at the corner of the table on 9/2/2013, facing it: two grey seats side by side, over each a hood of blue cloth folded back on its bow, black hooked handles on tubes of aluminium"""
     a = 'me#c4c8cc'; g = 'cl#c3c7cb'; b = 'cl#3f7fb0'; d = 'cl#2a4f7c'
@@ -281,18 +291,40 @@ def pram(k):
         k.tube([(x - .176, .53, .22), (x, .535, .30), (x + .176, .53, .22)], .014, d, n=6); k.tube([(x - .17, .33, .275), (x - .12, .16, .33), (x + .12, .16, .33), (x + .17, .33, .275)], .008, a, n=5)
     k.solid((-.42, 0, -.28), (.42, .95, .42))
 # ── 2004: what one sees of it from the long room ──
+def recorder(k):
+    """a radio with a cassette deck, 34 cm wide, its front to +z: a pale top, a dark face, two round speakers, one of them with a red ring, a pale scale between them"""
+    k.box(-.170, 0, -.055, .170, .125, .055, 'pl#23262b', r=.008); k.box(-.172, .118, -.058, .172, .156, .060, 'pl#dfe2df', r=.010)
+    for x, c in ((-.112, 'b8453a'), (.112, '8d949b')): k.cyl((x, .060, .052), (x, .060, .0585), .046, 'pl#' + c, n=22); k.cyl((x, .060, .055), (x, .060, .0600), .035, 'mt#17181a', n=22)
+    k.box(-.052, .070, .054, .052, .104, .0578, 'pl#b9c2c8', r=.002, lm=0); k.box(-.046, .018, .054, .046, .060, .0572, 'gl#3c4350', r=.002, lm=0); [k.box(-.050 + i * .018, .1555, .010, -.036 + i * .018, .162, .030, 'pl#aab0b3', r=.001, lm=0) for i in range(6)]
+def sillplant(k):
+    """a small pot with broad pale-green leaves between the window's iron and its casements"""
+    k.lathe([(.001, 0), (.040, 0), (.054, .080), (.050, .080), (.040, .020)], 'mt#a8583a', 16); k.disc(.050, .070, 'mt#4a3a2c', 14); g = rng(148)
+    for i in range(13): a = i * 2.39996; e = g.uniform(.25, 1.1); d = nrm(np.array([math.cos(a) * math.cos(e), math.sin(e), -math.sin(a) * math.cos(e) * .55])); L = g.uniform(.09, .16); k.tube([(0, .075, 0), tuple(np.array([0, .085, 0]) + d * L * .6)], .0022, 'mt#6f9a48', n=4); leaflet(k, np.array([0, .085, 0]) + d * L * .55, d + [0, .15, 0], L * .72, L * .26, ('9cc46a', '86b456', 'b0d27e')[i % 3])
 def seen2004(k, p):
-    """the refrigerator in the corner by the window, its door to the way in, a carton on it; a low cupboard beside it along the west wall with what stood on that; the table with its chairs"""
+    """the refrigerator in the corner by the window, its door to the way in, a carton on it (in 2004 a radio); a cupboard beside it along the west wall with what stood on that; the table with its chairs"""
     c, e = ('a9c4d2', 'b8d0dc'); x0, x1, z1 = -1.62, -1.02, 15.20
     k.box(x0, .04, 14.68, x1, 1.55, z1, 'gl#' + c, r=.016)
     for a, b in ((.06, 1.02), (1.04, 1.545)): k.box(x0 + .003, a, 14.62, x1 - .003, b, 14.68, 'gl#' + e, r=.016); k.box(x1 - .055, (a + b) / 2 - .10 if a < 1 else a + .04, 14.598, x1 - .035, (a + b) / 2 + .12 if a < 1 else a + .24, 14.622, 'chrome', r=.004, lm=0)
-    k.box(x0 + .06, 1.55, 14.72, x1 - .12, 1.80, z1 - .06, 'pa#b08a5a', r=.004); k.box(x0 + .06, 1.798, 14.93, x1 - .12, 1.803, 14.97, 'pa#c9b48a', lm=0); k.solid((x0, 0, 14.6), (x1, 1.8, z1))
-    with west(k, XW + .005, 13.98): m = 'brownw'; k.box(-.56, .05, .01, .56, .78, .40, m, r=.004, grain='x'); k.box(-.58, .78, 0, .58, .81, .43, m, r=.006, grain='x'); k.box(-.55, 0, .03, .55, .05, .38, m, lm=0); [(k.box(x - .175, .09, .40, x + .175, .74, .414, m, r=.004, grain='y'), k.ball(x + (.14 if i % 2 == 0 else -.14), .45, .424, .010, 'mt#a08a4a', 8, 6)) for i, x in enumerate((-.37, 0, .37))]; k.solid((-.58, 0, 0), (.58, .82, .43))
-    with west(k, XW + .005, 13.98, .81):
-        for x, r, h, c in ((-.42, .060, .20, '3f7a4a'), (-.27, .055, .17, '4f8a5a'), (-.14, .062, .22, '3a7046')):
-            with k.at(x, 0, .20): k.lathe([(.001, 0), (r * .92, 0), (r, .010), (r, h * .74), (r * .62, h * .90), (r * .62, h)], 'gl#' + c, 20); k.lathe([(r * .68, h * .97), (r * .68, h * 1.10), (.001, h * 1.11)], 'pl#b8342a', 16)
-        with k.at(.10, 0, .22): k.lathe([(.001, 0), (.060, 0), (.062, .008), (.062, .24), (.050, .275), (.036, .29)], 'gl#b8303a', 20); k.lathe([(.038, .285), (.040, .33), (.034, .345), (.001, .347)], 'gl#e6e4da', 16); k.tube([(.062, .24, 0), (.105, .22, 0), (.108, .12, 0), (.062, .10, 0)], .007, 'steelm', n=6)
-        with k.at(.36, 0, .20): plasticbag(k, 0, 0, .12, .25, '3f6fb8')
+    k.solid((x0, 0, 14.6), (x1, 1.8, z1)); late = p == 'c2004'
+    if late:                                                                                    # 19/10/2004, seen through two doorways: a radio with a pale top on it, the cupboard as high as one's hip and grey, a plant in the window
+        with k.at(-1.235, 1.55, 14.74, ry=180): recorder(k)
+        with k.at(-.80, .955, 15.46): sillplant(k)
+    else: k.box(x0 + .06, 1.55, 14.72, x1 - .12, 1.80, z1 - .06, 'pa#b08a5a', r=.004); k.box(x0 + .06, 1.798, 14.93, x1 - .12, 1.803, 14.97, 'pa#c9b48a', lm=0)
+    h, m = (.95, 'pl#a9adab') if late else (.78, 'brownw')
+    with west(k, XW + .005, 13.98): k.box(-.56, .05, .01, .56, h, .40, m, r=.004, grain='x'); k.box(-.58, h, 0, .58, h + .03, .43, m, r=.006, grain='x'); k.box(-.55, 0, .03, .55, .05, .38, m, lm=0); [(k.box(x - .175, .09, .40, x + .175, h - .04, .414, m, r=.004, grain='y'), k.ball(x + (.14 if i % 2 == 0 else -.14), .45, .424, .010, 'mt#a08a4a', 8, 6)) for i, x in enumerate((-.37, 0, .37))]; k.solid((-.58, 0, 0), (.58, h + .04, .43))
+    if late:                                                                                    # what stood on it that day, as far as one sees it over people's heads: green glass, one jar under a red lid, a flask with a bright cap, a blue bag
+        with west(k, XW + .005, 13.98, h + .03):
+            for x, z, r, h_, c, lid in ((.40, .24, .068, .24, '4f8a5e', 'b03228'), (.24, .16, .060, .20, '3f7a4c', '9aa09a'), (-.36, .20, .062, .22, '3a7046', 'b03228')):
+                with k.at(x, 0, z): k.lathe([(.001, 0), (r * .92, 0), (r, .010), (r, h_ * .74), (r * .66, h_ * .90), (r * .66, h_)], 'gl#' + c, 20); k.lathe([(r * .72, h_ * .97), (r * .72, h_ * 1.10), (.001, h_ * 1.11)], 'pl#' + lid, 16)
+            with k.at(.05, 0, .17): k.lathe([(.001, 0), (.056, 0), (.058, .008), (.058, .26), (.046, .295), (.032, .31)], 'gl#6f7d58', 20); k.lathe([(.034, .305), (.036, .36), (.030, .375), (.001, .377)], 'steelm', 16)
+            with k.at(-.12, .045, .30): plasticbag(k, 0, 0, .12, .24, '2f5fb4')
+            k.box(-.22, 0, .20, -.02, .045, .38, 'gl#c9ccc6', r=.006, lm=0)
+    else:
+        with west(k, XW + .005, 13.98, h + .03):
+            for x, r, h_, c in ((-.42, .060, .20, '3f7a4a'), (-.27, .055, .17, '4f8a5a'), (-.14, .062, .22, '3a7046')):
+                with k.at(x, 0, .20): k.lathe([(.001, 0), (r * .92, 0), (r, .010), (r, h_ * .74), (r * .62, h_ * .90), (r * .62, h_)], 'gl#' + c, 20); k.lathe([(r * .68, h_ * .97), (r * .68, h_ * 1.10), (.001, h_ * 1.11)], 'pl#b8342a', 16)
+            with k.at(.10, 0, .22): k.lathe([(.001, 0), (.060, 0), (.062, .008), (.062, .24), (.050, .275), (.036, .29)], 'gl#b8303a', 20); k.lathe([(.038, .285), (.040, .33), (.034, .345), (.001, .347)], 'gl#e6e4da', 16); k.tube([(.062, .24, 0), (.105, .22, 0), (.108, .12, 0), (.062, .10, 0)], .007, 'steelm', n=6)
+            with k.at(.36, 0, .20): plasticbag(k, 0, 0, .12, .25, '3f6fb8')
     table(k, 12.74)
     for x, z, a in ((-1.20, 13.12, 90), (.235, 13.12, -92), (.225, 13.62, -88), (.24, 14.11, -91), (-.48, 14.80, 180)):
         with k.at(x, 0, z, ry=a): chair(k)
