@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import meta from './meta.js';
 import esa from '../esa-el-segundo-2015/place.js';
-import { concTex } from '../esa-el-segundo-2015/mat.js';
+import { slabTex } from './concrete.js';
 import * as HP from '../esa-el-segundo-2015/plan.js';
 import { API } from '../../engine/hub.js';
 import { asphalt } from '../../engine/world/asphalt.js';
@@ -160,7 +160,7 @@ export default {
   interiors: placesOf('south-bay').flatMap(p => (p.inside || []).filter(i => i.door && (SCENES[i.scene] || i.stand)).map(i => ({
     id: i.scene, place: SCENES[i.scene], stand: i.stand, door: i.door, out: i.out, name: i.name, from: i.from, to: i.to, of: p.id }))),
   /* what the tiles' streets wear: the asphalt of engine/world/asphalt.js and the hotel place's own sidewalk, so that a walk runs on without a seam */
-  paving: () => ({ road: asphalt(), walk: new THREE.MeshStandardMaterial({ map: concTex('#c6c2b8', 4, true), roughness: 0.9 }), grain: true }),
+  paving: () => ({ road: asphalt(), walk: new THREE.MeshStandardMaterial({ map: slabTex('#c6c2b8', 4, true), roughness: 0.9 }), grain: true }),
   /* his lists for the road, the one he kept longest first */
   music: { api: API, prefer: ['spotify-sonic3k-driving-1', 'spotify-sonic3k-driving-2', 'spotify-sonic3k-driving-vpop'], fallback: music },
   start: { route: 'esa-att', hour: 'sang' },

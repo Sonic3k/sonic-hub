@@ -17,7 +17,7 @@ const results = [], ok = (name, cond, extra = '') => { results.push(!!cond); con
 const browser = await launch(), wait = ms => new Promise(f => setTimeout(f, ms));
 const SPOTS = [['on I-105 before his tower', 860, 13, -905, 3000, 13, -905], ['his road home, Hawthorne Blvd', 3800, 1.3, 7258, 3800, 41, 8258], ['Anza Ave', 3031, 1.3, 8087, 2909, 41, 9080], ['his window at AT&T', 850, 15.2, -842.6, 1100, 13, -2400], ['Redondo Beach Blvd', 5000, 1.5, 3933.7, 6500, 1.5, 3933]];
 for (const mobile of [false, true]) {
-  const { page, logs } = await openPage(browser, { width: mobile ? 390 : 1280, height: mobile ? 844 : 720, mobile, dpr: 1, place: 'south-bay', query: '?at=2021-04-29T10:00' }); page.setDefaultTimeout(0);
+  const { page, logs } = await openPage(browser, { width: mobile ? 390 : 1280, height: mobile ? 844 : 720, mobile, dpr: 1, place: 'south-bay', query: '?at=2021-04-30T03:00' }); page.setDefaultTimeout(0);
   await page.evaluate(() => { const W = window.__world; W.go(); W.pause(true); if (W.setView) W.setView('road'); });
   const got = await page.evaluate(async ([SPOTS, mobile]) => {
     const W = window.__world, out = [], rest = ms => new Promise(f => setTimeout(f, ms));

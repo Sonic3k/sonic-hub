@@ -13,7 +13,7 @@
    what the portal's signs suggest. Signs are plain lettering: no logo is drawn. */
 import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
-import { concTex } from '../esa-el-segundo-2015/mat.js';
+import { slabTex } from './concrete.js';
 import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { plantMaterial, treeAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import G from './garage.json';
@@ -131,7 +131,7 @@ const paintTex = () => canvasTex(256, 256, (g, w, h) => {
 });
 
 export function buildGarage({ scene, shared }) {
-  const tex = concTex('#c6c2b8', 4, true);
+  const tex = slabTex('#c6c2b8', 4, true);
   const shellMat = new THREE.MeshStandardMaterial({ map: paintTex(), vertexColors: true, roughness: 0.9 });      // what the weather sees: painted white (Street View 12/2023; and as his window showed it, 29/4/2021: IMG_6727, 6742)
   const TUBES = '#fff1dc', insideMat = lit(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.92, emissive: TUBES }));   // what its own tubes light
   const flatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
