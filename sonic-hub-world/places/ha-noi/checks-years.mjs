@@ -25,7 +25,7 @@ for (const [y, d] of YEARS) for (const [n, x, z, a] of AT) {
 }
 for (const [y] of YEARS) console.log('   ', y, JSON.stringify(seen[y]));
 const told = y => JSON.stringify(seen[y]); ok('every period has its own shapes', new Set(YEARS.map(([y]) => told(y))).size >= 3 && told(1998) !== told(2010) && told(2010) !== told(2014) && told(2013) === told(2014), 'the end of 2013 is as 2014');
-ok('the ground of the Lotte tower is what it was that day', lots.length === 4 && lots.every(([d, s]) => s === lot.stage(d)) && new Set(lots.map(q => q[1])).size === 3, lots.map(q => q.join(' ')).join(', '));
+ok('the ground of the Lotte tower is what it was that day', lots.length === 4 && lots.every(([d, s]) => s === lot.stage(d)) && new Set(lots.map(q => q[1])).size === 4, lots.map(q => q.join(' ')).join(', '));
 ok('a frame there costs what it may', worst.calls <= CEIL.calls && worst.tris <= CEIL.tris, `${worst.calls} calls (${worst.at}), ${Math.round(worst.tris / 1000)}k triangles (${worst.on})`);
 
 /** on foot, by the keys, the shortest way from where he was put ([x, z], and the floor's height where it is not the street's) to a goal ([x, z, more than so high over the street, less than so high]) over ground within a box ([x0, z0, x1, z1] and, if he is to stay on one side of a line, a, b, c: a x + b z < c); `rooms`: what else has to be open to him from there ([x, z, from how high over the street, to how high]); `own`: the building on whose own net of floors part of the way lies */
