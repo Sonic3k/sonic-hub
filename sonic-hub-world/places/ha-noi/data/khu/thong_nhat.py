@@ -151,6 +151,9 @@ def along_(off, step, s0=4., s1=6.):
 kerb = lambda side: next(o for o in np.arange(2.5, 9, .1) if np.mean([NRD.buffer(.02).contains(Point(x, z)) for x, z, _ in along_(o * side, 9)]) < .5)
 KW, KE = kerb(1), -kerb(-1); STREET_TREES = [(x, z) for x, z, d in along_(KE - 1.3, 8.4, 9) if NRW.buffer(-.55).contains(Point(x, z))]
 # ── what grows there ──
+ASHORE = {(3306.0, 190.0): (3308.2, 193.3), (3489.0, 1096.0): (3491.1, 1093.9), (3619.2, 1577.1): (3622.0, 1574.3), (3630.1, 1597.3): (3627.5, 1598.8), (3649.7, 1638.9): (3653.6, 1636.7), (3660.1, 1659.4): (3663.6, 1655.9), (3670.4, 1680.0): (3674.0, 1675.8), (3700.7, 1742.0): (3703.7, 1742.0), (3710.7, 1762.7): None, (3720.9, 1783.3): (3726.9, 1783.3),
+          (3360.8, 347.6): (3362.0, 348.1), (3353.2, 348.8): (3352.4, 350.6), (3284.0, 215.0): (3285.5, 213.5), (3287.0, 233.0): (3288.8, 233.8), (3303.2, 588.8): (3302.7, 589.3), (3328.6, 597.2): (3327.3, 597.7), (3293.6, 573.6): (3294.1, 574.1), (3283.3, 555.1): (3281.6, 555.1), (3293.3, 593.6): (3293.1, 594.2), (3486.8, 422.4): (3486.0, 423.2), (3526.0, 413.6): (3525.4, 413.8),
+          (3624.2, 689.6): (3622.1, 691.0), (3187.4, 713.0): (3186.7, 711.2), (3430.0, 802.0): (3430, 801.3), (3427.6, 834.8): (3429.5, 835.6), (3425.6, 1083.6): (3426, 1083.2), (3455.1, 1247.8): (3456.5, 1247.2), (3465.2, 1268.5): (3466.5, 1268.5), (3476.2, 1288.7): (3476, 1288.1), (3507.8, 1349.9): (3508.4, 1349.9), (3527.4, 1391.5): (3529.3, 1391.1), (3671.2, 408.8): (3671.7, 407.7), (3632.0, 629.2): (3630, 629.6), (3716.4, 650.0): (3715.2, 650.5), (3719.2, 663.6): (3718, 663.8), (3715.2, 632.8): (3714.6, 631.9), (3713.2, 637.6): (3712.5, 637.7), (3627.8, 1431.5): (3626, 1431.5), (3815.2, 1304.1): (3815.6, 1303.8)}      # (trees whose trunks came to stand in the water, on a roadway or in a house in some year, and where they stand instead: places/ha-noi/checks-ground.mjs finds them)
 def trees():
     """rows [x, z, sort, height, throw, from, to]: the crowns of June 2012, their trunks off the paths; the sorts by how broad a crown is and where it stands (stands.py: KIND)"""
     S, _ = G.at(2013.45); green = unary_union([g for g, ty, lay, y, e, n in S if ty == 5 and lay in (16, 17) and 0 < y < 30]).buffer(-.7).difference(R_.buffer(1.8)); shut = unary_union([TNT.box_(571, 14, 588.5, 28.6), hall.buffer(2), red.buffer(2.5), PLAYG.buffer(.6), circus.buffer(3), poly(1081656865).buffer(2), hotel, Point(3511, 1083).buffer(12), STREET, TV.STAGED.buffer(3), *[TNT.oval(s, q, a + .8, b + .8) for s, q, a, b in TNT.OVALS]]); from shapely.prepared import prep; ok = prep(green); near = lake.buffer(9); tnear = tq_lake.buffer(8); gone_ = unary_union([NRD, NRW]).buffer(.9)
@@ -163,7 +166,7 @@ def trees():
     for s0, s1 in ((-128, -32), (32, 108)):
         for q in (-12.6, 12.6, -19.6, 19.6):
             for s in np.arange(s0, s1, 8.4): x, z = ax(s + rnd(s, q) * 1.2, q + rnd(q, s) * .8); ok.contains(Point(x, z)) and add(x, z, 0 if abs(q) < 15 else 1, (20 if abs(q) < 15 else 16) + 4 * rnd(x), gap=4)
-    for a, b, k, h in ((296.6, 50.6, 0, 20), (297.8, 58.4, 0, 22), (298.2, 66.8, 0, 21), (290.2, 47.4, 1, 15), (288.6, 56.6, 1, 17), (324.4, 50.8, 0, 20), (323.2, 58.6, 0, 22), (331, 53.6, 1, 16), (330.2, 61.2, 1, 17), (336.8, 46.8, 1, 15)): add(*TNT.at(a, b), k, h)      # (either side of the funnel behind the main gate)
+    for a, b, k, h in ((295.0, 50.6, 0, 20), (297.8, 58.4, 0, 22), (298.2, 66.8, 0, 21), (290.2, 47.4, 1, 15), (288.6, 56.6, 1, 17), (327.6, 50.8, 0, 20), (324.9, 58.6, 0, 22), (331, 53.6, 1, 16), (330.2, 61.2, 1, 17), (336.8, 46.8, 1, 15)): add(*TNT.at(a, b), k, h)      # (either side of the funnel behind the main gate)
     TV.trees(add)
     for x, z, r in sorted(json.load(open(HERE + 'crowns.json')), key=lambda c: -c[2]):
         p = Point(x, z)
@@ -177,8 +180,8 @@ def trees():
         if wet and u > .55: kind = 4 if u < .72 else 7 if u < .86 else 8
         if tq: kind = [1, 5, 4, 7, 2][int(u * 5)] if not wet else [7, 4, 8, 7, 1][int(u * 5)]
         lo, hi = {0: (15, 20), 1: (11, 16), 2: (7, 11), 3: (5, 7.5), 4: (7, 10), 5: (10, 14), 7: (6, 9), 8: (6, 9), 9: (9, 13), 10: (7, 11), 11: (13, 18)}[kind]; add(x, z, kind, lo + (hi - lo) * min(1, max(0, (r - 3) / 4.2)) * .7 + (hi - lo) * .3 * rnd(z, x), to=CUT if gone_.contains(Point(x, z)) else 9999)
-    # before the main gate: crowns over the bus stand, their trunks before the wall; the broad tree at the garden's corner
-    for a, b, k, h in ((247.4, 38.6, 1, 13), (252.8, 38.8, 10, 11), (259.4, 38.9, 1, 12), (266.4, 36.4, 1, 12.5), (274.8, 38.0, 1, 13.5), (283.2, 39.2, 0, 16), (346.6, 23.6, 1, 14.5), (344.6, 35.9, 1, 13), (352.6, 25.4, 5, 12), (363.4, 26.4, 1, 13)): add(*TNT.at(a, b), k, h, gap=2.2)
+    # before the main gate: crowns over the bus stand, their trunks at the wall, off the asphalt; the broad tree at the garden's corner
+    for a, b, k, h in ((247.4, 40.8, 1, 13), (252.8, 40.8, 10, 11), (259.4, 40.8, 1, 12), (266.4, 41.0, 1, 12.5), (274.8, 41.5, 1, 13.5), (283.2, 42.0, 0, 16), (346.6, 23.6, 1, 14.5), (344.6, 35.9, 1, 13), (352.6, 25.4, 5, 12), (363.4, 26.4, 1, 13)): add(*TNT.at(a, b), k, h, gap=2.2)
     for a, b, k, h in TNT.SHORE + TNT.ISLET: add(*TNT.at(a, b), k, h, gap=1.5)
     # the pagodas' ground and the ministry's corner across from the islet: crowns over the roofs, royal palms behind the fence
     for x, z in [(3286, 181), (3296, 180), (3306, 190), (3319, 200), (3328, 212), (3334, 226), (3336, 243), (3332, 254), (3324, 272), (3312, 275), (3300, 280), (3289, 279), (3284, 215), (3301, 215), (3287, 233), (3290, 268), (3283, 199)]: u = rnd(x, z); add(x, z, [1, 5, 10, 0][int(u * 4)], 9 + 6 * u)
@@ -191,7 +194,7 @@ def trees():
     for x, z in STREET_TREES: out.append([x, z, 2, round(5.2 + .9 * rnd(x, z), 1), round(rnd(z, x), 2), OPEN, 9999])                                                                  # (young almond trees between their props)
     # palms: on the island of Thống Nhất, by the square on the shore
     for x, z in [(3500, 1067), (3522, 1069), (3527, 1089), (3520, 1103), (3500, 1100), (3492, 1084), (3540, 1118), (3532, 1128), (3489, 1096), (3486, 695), (3489, 712), (3541, 690), (3545, 706), (3486, 727)]: add(x, z, 9, 10 + 3 * rnd(x), gap=2.4)
-    return out
+    return [[*to, *r[2:]] for r in out for to in [ASHORE.get((r[0], r[1]), r[:2])] if to]
 # ── what stands there in rows ──
 GATE0 = FOUNT - A_ * 160 - G_ * 1.3; DCV = np.array([3976.2, 1217.8]); face = lambda dx, dz: round(float(math.atan2(-dx, dz)), 3)
 def rows():
@@ -267,7 +270,7 @@ def folk(RW):
     l = LineString(max(parts(lake), key=lambda g: g.area).exterior.coords)
     for s in (60, 64, 300, 540, 545, 900, 1180, 1186, 1500, 1820, 1825, 2100):
         p, q = l.interpolate(s % l.length), l.interpolate((s + .5) % l.length); d = np.array([q.x - p.x, q.y - p.y]); d /= np.linalg.norm(d) + 1e-9; n = np.array([-d[1], d[0]]); n = n if lake.contains(Point(p.x + n[0], p.y + n[1])) else -n; e = np.array([p.x, p.y]) - n * .75; own_park.contains(Point(e)) and (add('s_back', round(float(e[0]), 2), round(float(e[1]), 2), me(*n), .1, w=3), add('stool', round(float(e[0]), 2), round(float(e[1]), 2), 0, .1, w=3))
-    for x, z, a in ((3936, 1287, .8), (3459, 1129, 1.2), (3745, 465, .2)): add('bike', x, z, a, 0, w=3); add('t_wait', round(x + .9 * math.cos(a), 2), round(z + .9 * math.sin(a), 2), round(a + 2, 2), 0, w=3)
+    for x, z, a in ((3922, 1259, .8), (3459, 1129, 1.2), (3745, 465, .2)): add('bike', x, z, a, 0, w=3); add('t_wait', round(x + .9 * math.cos(a), 2), round(z + .9 * math.sin(a), 2), round(a + 2, 2), 0, w=3)
     return out
 def before():
     """who and what is before the main gate → folk: sellers under their sunshades and who stops by them, small groups that wait or talk; and the rows [car or not, x, z, the way it looks, when, from, to]: motorbikes nose
