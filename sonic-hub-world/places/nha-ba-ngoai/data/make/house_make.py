@@ -14,7 +14,7 @@ W, L, H, BE = 1.505, 8.07, 3.25, 3.05; T = .24; PH = ['a1995', 'b1999', 'c2004',
 UP, UH, TP, TH = 3.40, 6.23, 6.40, 9.03                                                      # the first floor and its ceiling, the top floor and its ceiling
 HALL = (-W, L + T, W, 11.92); BATH = (-.29, 9.73, W, 11.80); DX, DZ = .20, 1.67; DEND = 17.087        # the stair and the corridor; the small room behind the stair; the dining room's own measures (house_dining.py) stand so much east and south; its window wall
 KD = (-1.410, -.380, 0, 2.39)                                                               # the door to the dining room
-DR = (-1.14, 1.234, 0, 2.92); LEAF = 2.37; OPEN = (-1.345, -.500, 0, BE); VENT = (.115, .85, 2.58, 3.02); PIL = (3.55, 3.78, .154); GARDEN = (4.67, 7.86, .49, 2.86); VENT2 = (-.07, .66, 1.92, 2.20)
+DR = (-1.14, 1.234, 0, 2.92); LEAF = 2.37; OPEN = (-1.345, -.500, 0, BE); VENT = (.103, .840, 2.575, 3.045); PIL = (3.55, 3.78, .154); GARDEN = (4.67, 7.86, .49, 2.86); VENT2 = (-.07, .66, 1.92, 2.20)
 # The two bedrooms toward the street were solved against a width of 3.36 m, before the joints of the floor said 3.01: they keep those numbers, everything in them drawn that much smaller; the yard and the passage too.
 Q = W / 1.68; q_ = lambda r: (r[0] * Q, r[1] * Q, UP + r[2] * Q, UP + r[3] * Q)
 _DB, _WB, _DL = (-1.43, -.37, .06, 2.42), (.12, 1.21, 1.03, 2.50), (-1.060, -.167, 0, 2.50); DB, WB, DL = q_(_DB), q_(_WB), q_(_DL)      # the door to the balcony, the window beside it, the door to the stair
@@ -23,7 +23,7 @@ LONG = NS(UP=3.45, UH=3.45 + (UH - UP) / Q, DB=_up(_DB, 3.45), WB=_up(_WB, 3.45)
 _WN, _DN = (-.62, .62, .95, 2.12), (-1.145, -.345, 0, 2.28); _zl = L - 8.2 * Q; LITTLE = (-W, 5.05 * Q + _zl, W, L); DN = (_DN[0] * Q, _DN[1] * Q, TP, TP + _DN[3] * Q); WN = (_WN[0] * Q, _WN[1] * Q, TP + _WN[2] * Q, TP + _WN[3] * Q)
 SMALL = NS(TP=6.47, TH=6.47 + (TH - TP) / Q, LITTLE=(-1.68, 5.05, 1.68, 8.2), WN=_up(_WN, 6.47), DN=_up(_DN, 6.47), HALL=(0, 8.2 + T / Q, 0, 0)); in_small = lambda k: k.at(0, TP - 6.47 * Q, _zl, s=Q)
 # The grandmother's room was solved against its own floor (rings of 40 cm): as large as the dining room under it, moved to where that lies; so the garden over it.
-_WG, _DG = (-.85, .35, 1.05, 2.45), (-1.12, -.32, 0, 2.28); GRAN = (-1.68 + DX, 10.5 + DZ, 1.68 + DX, 15.5 + DZ); WG = (_WG[0] + DX, _WG[1] + DX, UP + _WG[2], UP + _WG[3]); DG = (_DG[0] + DX, _DG[1] + DX, UP, UP + _DG[3])
+_WG, _DG = (-.94, .35, .92, 2.45), (-1.12, -.32, 0, 2.28); GRAN = (-1.68 + DX, 10.5 + DZ, 1.68 + DX, 15.5 + DZ); WG = (_WG[0] + DX, _WG[1] + DX, UP + _WG[2], UP + _WG[3]); DG = (_DG[0] + DX, _DG[1] + DX, UP, UP + _DG[3])
 GRANS = NS(UP=3.45, UH=3.45 + UH - UP, GRAN=(-1.68, 10.5, 1.68, 15.5), DG=_up(_DG, 3.45), WG=_up(_WG, 3.45), HALL=(0, 0, 0, HALL[3] - DZ)); in_grans = lambda k: k.at(DX, UP - 3.45, DZ)
 DT = (-.98, -.18, TP, TP + 2.05); ty = TP - 6.47
 ROOF = NS(W=1.68, UP=UP - ty, UH=UH - ty, T=.2, TH=TH - ty, TP=6.47, GRAN=(-1.68, 10.5, 1.68, 15.5), DT=(DT[0] - DX, DT[1] - DX, 6.47, 8.52), WG=(_WG[0], _WG[1], WG[2] - ty, WG[3] - ty), KEND=DEND - DZ, SLAB=3.24 - ty); on_roof = lambda k: k.at(DX, ty, DZ)
@@ -43,7 +43,7 @@ M.update({'pt': dict(color='#ffffff', nmap='paint_n', tile=[.6, .6], rough=.84, 
  'lichen': dict(map='lichen', color='#ffffff', tile=[.24, .24], rough=.95), 'crackle': dict(map='crackle', color='#ffffff', tile=[.46, .23], rough=.18), 'bluewhite': dict(map='bluewhite', color='#ffffff', tile=[.62, .31], rough=.12), 'speckled': dict(map='speckled', color='#ffffff', tile=[.5, .5], rough=.16), 'pumice': dict(map='pumice', color='#ffffff', tile=[.30, .30], rough=.98), 'pond': dict(color='#20281f', rough=.05),
  'frost': dict(color='#dfe8e6', rough=.35, opacity=.72, two=True, shade=True, thin=.62), 'dull': dict(map='concrete', nmap='concrete_n', color='#c9c4ba', tile=[1.6, 1.6], rough=.95, nk=.7), 'weave': dict(map='cloth', color='#ffffff', tile=[.12, .12], rough=.95), 'glassjar': dict(color='#dfe8ea', rough=.05, opacity=.22, two=True, gflag=2, shine=1)})
 ROOFLIGHT = (.20, 8.62, 1.30, 9.58)                                                          # the light over the stair
-PAINT = dict(a1995='pt#efe4c8', b1999='pt#efe4c8', c2004='pt#eae2c8', d2008='pt#e4dfca', e2010='pt#e6ecbe', f2013='pt#f1f1ec', g2018='pt#edede6')
+PAINT = dict(a1995='pt#f2e8c8', b1999='pt#f2e8c8', c2004='pt#efe5c0', d2008='pt#e9e3c6', e2010='pt#e7eec6', f2013='pt#f1f1ec', g2018='pt#edede6')
 new = lambda p: p >= 'f'; stair = lambda p: p >= 'e'
 PLASTER = 'pt#f1efe6'
 # ── the long room ──
@@ -73,6 +73,7 @@ def the_shell(k, p):
         if gone:
             k.quad((W - .004, 0, z1), (W - .004, 0, L), (W - .004, y0 - .01, L), (W - .004, y0 - .01, z1), 'mould', [[0, 0], [1, 0], [1, 1], [0, 1]], 40)
             k.quad((W - .002, .55, L - .004), (W - .62, .55, L - .004), (W - .62, 3.0, L - .004), (W - .002, 3.0, L - .004), 'stains', [[0, 0], [1, 0], [1, 1], [0, 1]], 30)
+            k.quad((W - .0025, 2.868, 6.10), (W - .0025, 2.868, L - .002), (W - .0025, BE, L - .002), (W - .0025, BE, 6.10), 'stains', [[.0, .30], [1, .30], [1, .42], [.0, .42]], 30); k.tube([(W - .03, 3.040, L - .012), (.84, 3.018, L - .012), (.1, 2.985, L - .012), (OPEN[1] - .02, 2.965, L - .012)], .0018, 'black', n=4)      # (damp over the garden; a wire along the wall)
             k.cyl((W - .025, 0, L - .025), (W - .025, BE, L - .025), .012, 'pl#dcdccc', n=8); k.box(W - .05, 1.92, L - .055, W - .004, 1.96, L - .004, 'rust', lm=0)
     frontdoors(k, DR, LEAF, west=stair(p))                                                # (since the sofa set stands by the eastern wall one comes in by the western pair: 14/11/2010)
     # what is electric on the walls
@@ -84,7 +85,11 @@ def the_shell(k, p):
     else:
         with east(k, W, .62): conduit(k, 1.50, BE)
 def vent(k):
-    a0, a1, y0, y1 = VENT; [k.box(x - .008, y0, L + .055, x + .008, y1, L + .061, 'rust', lm=0) for x in np.linspace(a0 + .065, a1 - .065, 7)]; [k.box(a0, y, L + .050, a1, y + .016, L + .056, 'rust', lm=0) for y in (y0 + .27, y1 - .03)]
+    """the opening over the passage's head: rods 12 cm apart, one across the middle, scrolls at its western end"""
+    a0, a1, y0, y1 = VENT; z = L + .056; [k.cyl((x, y0, z), (x, y1, z), .0065, 'rust', n=6, caps=False) for x in np.arange(6) * .119 + .226 if x < a1]; k.box(a0, 2.814, z - .009, a1, 2.828, z - .003, 'rust', lm=0); k.box(a0, y1 - .020, z - .009, a1, y1 - .008, z - .003, 'rust', lm=0)
+    curl = lambda x, y, r, sx, sy: [(x + sx * r * (1 - t / 9.5) * math.cos(t), y + sy * r * (1 - t / 9.5) * math.sin(t), z) for t in np.linspace(0, 6.6, 15)]
+    for sx in (-1, 1):
+        for sy, h in ((1, 2.8), (-1, 2.8)): k.tube([(.226 + sx * .010, 2.821 + sy * .012, z)] + curl(.226 + sx * .036, 2.821 + sy * .058, .030, -sx, sy), .0042, 'rust', n=4, caps=False); k.tube([(.226 + sx * .008, 2.821 + sy * .100, z)] + curl(.226 + sx * .030, 2.821 + sy * .132, .023, -sx, -sy), .0038, 'rust', n=4, caps=False)
 def stepped(k, wall):
     """since the end of 2009: the wall under the stair cut down to three steps"""
     e = -.47; X = [e, .19, .83, W]; Y = [1.34, 1.74, 2.14]

@@ -206,12 +206,12 @@ def damp():
     m = (np.clip((n(26, 18, 8) - .8) / .4, 0, 1) * np.clip(1.2 - y, 0, 1))[..., None] * .8; a = a * (1 - m) + c('#e6dfca') * m; m = (np.clip((n(40, 14, 9) + (y - .62) * 3.2 - .9) / 1.6, 0, 1))[..., None] * .5; a = a * (1 - m) + c('#a07a3e') * m; e = np.abs(cv2.Laplacian(cv2.GaussianBlur((low > .75).astype(np.float32), (0, 0), 1.2), cv2.CV_32F)); a = a * (1 - np.clip(e * .8, 0, .16))[..., None]; save('mould', cv2.GaussianBlur(a, (0, 0), 1.1).clip(0, 255).astype(np.uint8), 82)
 def crochet():
     """a bag of cream crochet: rings of thread close together, dark between them"""
-    S = 256; s, c = surf(S, S, '#6a5a4c'); g = rs(172); c.set_line_width(7)
+    S = 256; s, c = surf(S, S, '#a08e7c'); g = rs(172); c.set_line_width(7)
     for j in range(7):
         for i in range(7):
             x, y = (i + .5 * (j % 2)) * S / 7 + g.normal(0, 2), (j + .5) * S / 7 + g.normal(0, 2); t = g.uniform(0, 3.1)
             for ox in (-S, 0, S):
-                for oy in (-S, 0, S): c.save(); c.translate(x + ox, y + oy); c.rotate(t); c.scale(1, .72); c.new_path(); c.arc(0, 0, 14.5, 0, 6.3); c.restore(); c.set_source_rgb(*hx('#e4d5c0')); c.stroke(); c.save(); c.translate(x + ox, y + oy); c.rotate(t); c.scale(1, .72); c.new_path(); c.arc(0, 0, 9, 0, 6.3); c.restore(); c.set_source_rgb(*hx('#b99a86')); c.fill()
+                for oy in (-S, 0, S): c.save(); c.translate(x + ox, y + oy); c.rotate(t); c.scale(1, .72); c.new_path(); c.arc(0, 0, 14.5, 0, 6.3); c.restore(); c.set_source_rgb(*hx('#ede2d0')); c.stroke(); c.save(); c.translate(x + ox, y + oy); c.rotate(t); c.scale(1, .72); c.new_path(); c.arc(0, 0, 9, 0, 6.3); c.restore(); c.set_source_rgb(*hx('#c6ad98')); c.fill()
     save('crochet', grain(arr(s), 5, 1., 3), 84)
 def yard19():
     """for the yard of February 2019: the leaf of the spider plant (green, cream at its margins), that of the golden pothos (streaked with yellow from its midrib outward), the pitted dark rock of the little mountain, the trough's side with clouds carved into it"""
@@ -244,5 +244,111 @@ def cobalt():
     for x in range(-16, 272, 32): k.arc(x, 32, 11, 0, 5.2); k.stroke(); k.move_to(x + 11, 34); k.curve_to(x + 16, 52, x + 22, 46, x + 21, 32); k.stroke()
     for y in (3, 61): k.move_to(0, y); k.line_to(256, y); k.stroke()
     save('cobaltrim', cv2.GaussianBlur(arr(s), (0, 0), .7), 86)
-ALL = dict(yard19=yard19, cobalt=cobalt, damp=damp, crochet=crochet, frames14=frames14, tvshow=tvshow, tablethings=tablethings, leafvase=leafvase, redleafvase=redleafvase, petals=petals_, matred=RED, matgreen=GREEN, lace=lambda: undercloth('lace', True), laceplain=lambda: undercloth('laceplain', False), doily=paperlace, fig_green=ringtile, sofa96=sofacloths)
+def veneers18():
+    """the wardrobe of the grandmother's room: walnut veneer in upright bands, lighter and darker, turned about the seam of its doors, its north side after them; the flamed mahogany of the cabinet's door"""
+    H, W = 768, 1024; g = rs(218); c = lambda h: np.array(hx(h))[::-1].astype(np.float32) * 255; a = np.zeros((H, W, 3), np.float32); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); wob = cv2.GaussianBlur(g.normal(0, 1, (H, W)).astype(np.float32), (0, 0), sigmaX=26, sigmaY=130); wob = wob / wob.std() * 7
+    B = [(0, 120, '#6e4a33', 0), (120, 205, '#573826', 1), (205, 363, '#7a5439', 2), (363, 490, '#50331f', 3), (490, 560, '#8a6040', 4), (560, 717, '#74502f', 5), (717, 1024, '#7d5638', 6)]
+    for x0, x1, col, i in B:                                                # each band a leaf of its own: a fine grain that runs up and wanders
+        x = xx + wob + 6 * np.sin(yy / 190 + i * 1.7); s_ = g.normal(0, 1, 4096).astype(np.float32); f1 = np.convolve(s_, np.ones(5) / 5, 'same'); f2 = np.convolve(s_, np.ones(23) / 23, 'same'); f3 = np.convolve(s_, np.ones(90) / 90, 'same'); k = np.clip((x * 1.0 + 700 + i * 260).astype(int), 0, 4095); t = f1[k] * .16 + f2[k] * .42 + f3[k] * 1.0; m = (xx >= x0) & (xx < x1); a[m] = (c(col) * .74 * (1 + t[..., None] * .62))[m]
+    d = np.exp(-((xx - 872 + 30 * np.sin(yy / 130)) / 46) ** 2) * np.clip((yy - 90) / 200, 0, 1) * .42; a *= (1 - d)[..., None]                                           # (a dark smear down the side)
+    a *= (1 + .10 * cv2.GaussianBlur(g.normal(0, 1, (H, W)).astype(np.float32), (0, 0), sigmaX=.8, sigmaY=9))[..., None]; a *= (1 - .20 * np.clip((yy - 420) / 348, 0, 1))[..., None]; save('veneer18', a.clip(0, 255).astype(np.uint8), 84)
+    H, W = 512, 384; yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); n = lambda sx, sy, q: (lambda z: z / z.std())(cv2.GaussianBlur(rs(q).normal(0, 1, (H, W)).astype(np.float32), (0, 0), sigmaX=sx, sigmaY=sy)); u = xx * .80 + yy * .60 + 16 * n(40, 40, 1); v = -xx * .60 + yy * .80; q = np.sin(u / 23 + 1.4 * n(60, 60, 2)) * .5 + .5 * np.sin(u / 9.5 + 2 * n(30, 30, 3)); m = n(34, 34, 4); a = c('#44261c') * (1 + .15 * m + .11 * q + .07 * n(1.0, 1.0, 5))[..., None]; e = np.clip(m * .4 + q * .35, 0, 1)[..., None]; a = a * (1 - e * .4) + c('#6a3c2a') * e * .4; save('flame18', a.clip(0, 255).astype(np.uint8), 84)
+def bedcloth18():
+    """the bed cover of February 2018, a square of 1.3 m of it: poppies 16 cm across in orange with white threads and sage hearts, yellow ones the same, pale sage and tan peonies, a few of bright green, thin grey stalks between"""
+    S = 1200; s, k = surf(S, S, '#eae4d6'); g = rs(2182); k.set_line_cap(cairo.LINE_CAP_ROUND); P = []
+    while len(P) < 4000 and True:
+        n0 = len(P)
+        for _ in range(9000):
+            p = g.uniform(0, S, 2)
+            if all(min(abs(p[0] - q[0]), S - abs(p[0] - q[0])) ** 2 + min(abs(p[1] - q[1]), S - abs(p[1] - q[1])) ** 2 > 146 ** 2 for q in P): P.append(p)
+        if len(P) == n0: break
+    W9 = [(a, b) for a in (-S, 0, S) for b in (-S, 0, S)]
+    def lobes(R, n, t0, z, m=150): t = np.linspace(0, 6.28319, m, endpoint=False); q = np.abs(np.sin((t - t0) * n / 2)) ** .55; e = np.array([np.sin(t * j + z * j) for j in (9, 17, 26, 34)]); r = R * (.70 + .30 * q) * (1 + .022 * e[0] + .024 * e[1] + .022 * e[2] + .014 * e[3]); return np.cos(t) * r, np.sin(t) * r
+    def shape(x, y): k.move_to(x[0], y[0]); [k.line_to(a, b) for a, b in zip(x[1:], y[1:])]; k.close_path()
+    for i, (x, y) in enumerate(P):                                                                # the stalks under them
+        a = g.uniform(0, 6.28); l = g.uniform(70, 110); b = a + g.choice([-1, 1]) * .8
+        for ox, oy in W9: k.set_source_rgba(*hx('#8f9088'), .85); k.set_line_width(2.2); k.move_to(x + ox + math.cos(a) * 52, y + oy + math.sin(a) * 52); k.curve_to(x + ox + math.cos(a) * l, y + oy + math.sin(a) * l, x + ox + math.cos(b) * l * 1.1, y + oy + math.sin(b) * l * 1.1, x + ox + math.cos(b) * l * 1.35 + 14, y + oy + math.sin(b) * l * 1.35); k.stroke()
+    kind = 'OYOSOTOYSOGOYTO'
+    for i, (x, y) in enumerate(P):
+        q = kind[i % len(kind)]; t0 = g.uniform(0, 6.28); z = g.uniform(0, 6.28); R = dict(O=76, Y=68, S=62, T=60, G=58)[q] * g.uniform(.92, 1.08); sq = g.uniform(.82, 1.); X, Y = lobes(R, 6 if q in 'OY' else 9, t0, z); c = dict(O=('#e08a5a', '#e89a6a'), Y=('#ead98c', '#efe2a4'), S=('#cbcdb4', '#d6d8c2'), T=('#cdb676', '#d8c48c'), G=('#c2cc62', '#ced67c'))[q]
+        for ox, oy in W9:
+            if not (-90 < x + ox < S + 90 and -90 < y + oy < S + 90): continue
+            k.save(); k.translate(x + ox, y + oy); k.rotate(z); k.scale(1, sq); k.set_source_rgb(*hx(c[0])); shape(X, Y); k.fill()
+            if q in 'OY':
+                for j in range(6):
+                    a = t0 + (j + .5) * 1.0472; k.set_source_rgba(*hx(c[1]), .75); k.save(); k.rotate(a); k.scale(1, .62); k.arc(R * .56, 0, R * .34, 0, 6.3); k.fill(); k.restore(); k.set_source_rgba(*hx('#f6ead8' if q == 'O' else '#f7f0cc'), .92)
+                    for d, l in ((-.30, .74), (-.10, .84), (.12, .80), (.32, .70)): k.set_line_width(1.8); k.move_to(math.cos(a + d * .5) * R * .30, math.sin(a + d * .5) * R * .30); k.curve_to(math.cos(a + d * .8) * R * .5, math.sin(a + d * .8) * R * .5, math.cos(a + d) * R * .6, math.sin(a + d) * R * .6, math.cos(a + d) * R * l, math.sin(a + d) * R * l); k.stroke(); k.arc(math.cos(a + d) * R * l, math.sin(a + d) * R * l, 2.6, 0, 6.3); k.fill()
+                    k.set_line_width(2.4); k.move_to(math.cos(a + .5236) * R * .34, math.sin(a + .5236) * R * .34); k.line_to(math.cos(a + .5236) * R * .74, math.sin(a + .5236) * R * .74); k.stroke()
+                k.set_source_rgb(*hx('#a9b08c')); k.arc(0, 0, R * .25, 0, 6.3); k.fill()
+                for j in range(34): a, d = g.uniform(0, 6.28), g.uniform(0, .27) * R; k.set_source_rgba(*hx(('#8d9676', '#c6cbb0')[j % 2]), .9); k.arc(math.cos(a) * d, math.sin(a) * d, 2.6, 0, 6.3); k.fill()
+            else:
+                k.set_source_rgba(*hx(c[1]), .95); k.set_line_width(2.6)
+                for ring in (.78, .52, .28):
+                    n = int(3 + ring * 7)
+                    for j in range(n): a = t0 + j / n * 6.283 + ring * 3; k.arc(math.cos(a) * R * ring * .72, math.sin(a) * R * ring * .72, R * .22, a - 1.5, a + 1.5); k.stroke()
+                if q == 'T':
+                    k.set_source_rgba(*hx('#efe6c8'), .85); k.set_line_width(1.5)
+                    for j in range(9): a = t0 + (j - 4) * .16; k.move_to(0, 0); k.line_to(math.cos(a) * R * .66, math.sin(a) * R * .66); k.stroke()
+            k.restore()
+    save('bedcloth', grain(arr(s), 4, 1.1, 5), 84)
+def finetweed():
+    """the armchair's cushion: dark threads of brown and grey, no pattern larger than a thread"""
+    S = 256; g = rs(77); a = np.zeros((S, S, 3), np.float32); C = np.array([hx(c)[::-1] for c in ('#3a332e', '#4a433c', '#2a2522', '#5c5248', '#6e6052', '#332d29')], np.float32) * 255; w = g.integers(0, 6, S // 2), g.integers(0, 6, S // 2)
+    for j in range(S // 2):
+        for i in range(S // 2): c = (C[w[0][i] if (i + j) % 2 else w[1][j]] * .28 + C[g.integers(0, 6)] * .72) * g.uniform(.72, 1.28); a[j * 2:j * 2 + 2, i * 2:i * 2 + 2] = c
+    a = cv2.GaussianBlur(np.tile(a, (3, 3, 1)), (0, 0), .7)[S:2 * S, S:2 * S]; save('finetweed', a.clip(0, 255).astype(np.uint8), 82)
+def birch():
+    """bent birch under clear lacquer: pale, its grain hardly to be seen"""
+    H, W = 256, 512; g = rs(91); c = np.array(hx('#dcb585'))[::-1].astype(np.float32) * 255; n = lambda sx, sy, q: (lambda z: z / z.std())(cv2.GaussianBlur(np.tile(rs(q).normal(0, 1, (H, W)).astype(np.float32), (3, 3)), (0, 0), sigmaX=sx, sigmaY=sy)[H:2 * H, W:2 * W]); a = np.ones((H, W, 3), np.float32) * c * (1 + .045 * n(60, 2.0, 1) + .035 * n(110, 9, 2) + .02 * n(6, .7, 3))[..., None]; save('birch', a.clip(0, 255).astype(np.uint8), 84)
+def door03():
+    """the calendar on the grandmother's door in 2003: a pine clipped to a cone in a white dish, over it rocks in ink and violet; lines of writing only as strokes. And the blanket on her bed then: salmon, cream and brown, small figures run together"""
+    W, H = 420, 872; s, k = surf(W, H, '#f4f2ec'); g = rs(331); k.set_line_cap(cairo.LINE_CAP_ROUND)
+    for i in range(420):
+        t = g.uniform(0, 1) ** 1.3; x, y = g.uniform(-20, W * (.98 - .62 * t)), t * H * .42; c = ('#6d7078', '#8d8a9a', '#a59aa8', '#c3bcc4', '#54585e')[i % 5]; k.set_source_rgba(*hx(c), .10 + .16 * (1 - t)); l = g.uniform(18, 74); a = 1.15 + g.normal(0, .35); k.set_line_width(g.uniform(3, 20)); k.move_to(x, y); k.curve_to(x + math.cos(a) * l * .3 + 8, y + math.sin(a) * l * .3, x + math.cos(a) * l * .7 - 8, y + math.sin(a) * l * .7, x + math.cos(a) * l, y + math.sin(a) * l); k.stroke()
+    cx = W * .57; y0, y1 = H * .245, H * .575; k.set_source_rgb(*hx('#4a3424')); k.set_line_width(26); k.move_to(cx - 14, H * .605); k.curve_to(cx + 16, H * .57, cx - 10, H * .52, cx + 6, H * .44); k.stroke()
+    for j in range(8):
+        t = j / 7; y = y0 + (y1 - y0) * t; hw = 14 + 128 * t ** .92
+        for lay, (dy, cs) in enumerate(((9, ('#26381a', '#2f4420')), (3, ('#3f5a26', '#4d6c2c')), (-4, ('#6b8a34', '#8aa03a' if t < .4 else '#5f7f30')))):
+            for q in range(int(26 + hw * 1.1)): u = g.uniform(-1, 1); k.set_source_rgba(*hx(cs[q % 2]), .92); k.arc(cx + u * hw * (1 - .06 * lay), y + dy + abs(u) ** 2 * 9 - g.uniform(0, 13) * (1 - u * u), g.uniform(4, 8.5), 0, 6.3); k.fill()
+    for v0, v1, h0, h1, c in ((.27, .88, .600, .612, '#dfe0d6'), (.29, .86, .612, .660, '#cdd2c8'), (.33, .42, .660, .670, '#b8beb4'), (.74, .82, .660, .670, '#b8beb4')): k.set_source_rgb(*hx(c)); k.rectangle(W * v0, H * h0, W * (v1 - v0), H * (h1 - h0)); k.fill()
+    for i, y in enumerate((.712, .752, .792)): k.set_source_rgba(*hx('#c06a80'), .8); k.set_line_width(3); k.set_dash([7, 4]); k.move_to(W * .16, H * y); k.line_to(W * (.92 - .05 * (i % 2)), H * y); k.stroke()
+    k.set_dash([]); k.set_source_rgb(*hx('#2f6aa6')); k.set_line_width(13); k.set_dash([15, 7]); k.move_to(W * .20, H * .870); k.line_to(W * .90, H * .870); k.stroke(); k.set_line_width(4); k.set_dash([9, 5]); [(k.move_to(W * .32, H * y), k.line_to(W * .80, H * y), k.stroke()) for y in (.905, .932)]; k.set_dash([]); save('doorcal', cv2.GaussianBlur(arr(s), (0, 0), .8), 84)
+    S = 512; s, k = surf(S, S, '#dcab88'); g = rs(332); W9 = [(a, b) for a in (-S, 0, S) for b in (-S, 0, S)]
+    for i in range(1500):
+        x, y, a, l, w = g.uniform(0, S), g.uniform(0, S), g.uniform(0, 6.28), g.uniform(6, 26), g.uniform(3, 9); c = ('#ecd9c2', '#cf8f66', '#e3b896', '#efe3d2', '#b9764f', '#d99a74', '#8a6248')[int(g.choice(7, p=[.24, .2, .2, .14, .1, .08, .04]))]
+        for ox, oy in W9: k.save(); k.translate(x + ox, y + oy); k.rotate(a); k.set_source_rgba(*hx(c), .8); k.scale(l, w); k.arc(0, 0, 1, 0, 6.3); k.restore(); k.fill()
+    for i in range(60):
+        x, y, a = g.uniform(0, S), g.uniform(0, S), g.uniform(-.4, .4)
+        for ox, oy in W9: k.save(); k.translate(x + ox, y + oy); k.rotate(a); k.set_source_rgba(*hx('#6f4c38'), .75); k.scale(15, 5); k.arc(0, 0, 1, 0, 6.3); k.restore(); k.fill()
+    save('oldblanket', grain(arr(s), 6, 1.4, 5), 82)
+def redsheet():
+    """the sheet of the bed in the long room upstairs in 2016: more white than red, blossoms of coral and rose run together"""
+    S = 640; s, k = surf(S, S, '#efcfc6'); g = rs(161); W9 = [(a, b) for a in (-S, 0, S) for b in (-S, 0, S)]
+    for i in range(70):
+        x, y, R, t0 = g.uniform(0, S), g.uniform(0, S), g.uniform(34, 62), g.uniform(0, 6.28); c = ('#d8504a', '#e27468', '#c93c40', '#e89a90')[i % 4]
+        for ox, oy in W9:
+            for j in range(6): a = t0 + j * 1.047; k.save(); k.translate(x + ox + math.cos(a) * R * .55, y + oy + math.sin(a) * R * .55); k.rotate(a); k.scale(1, .72); q = cairo.RadialGradient(0, 0, 2, 0, 0, R * .52); q.add_color_stop_rgba(0, *hx(c), .30); q.add_color_stop_rgba(.7, *hx(c), .72); q.add_color_stop_rgba(1, *hx(c), .10); k.set_source(q); k.arc(0, 0, R * .52, 0, 6.3); k.fill(); k.restore()
+            k.set_source_rgba(*hx('#f7ece4'), .9); k.arc(x + ox, y + oy, R * .16, 0, 6.3); k.fill()
+    for i in range(260):
+        x, y, a, l = g.uniform(0, S), g.uniform(0, S), g.uniform(0, 6.28), g.uniform(8, 26); c = ('#d2524c', '#f6eae2', '#e08a80')[i % 3]
+        for ox, oy in W9: k.set_source_rgba(*hx(c), .55); k.set_line_width(g.uniform(2, 5)); k.move_to(x + ox, y + oy); k.curve_to(x + ox + l * .4, y + oy - 5, x + ox + math.cos(a) * l * .7, y + oy + math.sin(a) * l * .7, x + ox + math.cos(a) * l, y + oy + math.sin(a) * l); k.stroke()
+    save('redcloth', grain(arr(s), 5, 1.2, 6), 82)
+def rings():
+    """the dark cloth at the edge of the picture of 2003: white rings four centimetres across, uneven as if daubed"""
+    S = 512; s, k = surf(S, S, '#15141b'); g = rs(171); n = 6; q = S / n
+    for i in range(n):
+        for j in range(n):
+            x, y = (i + .5 * (j % 2) + g.normal(0, .06)) * q, (j + .5 + g.normal(0, .06)) * q; r = q * .215
+            for ox in (-S, 0, S):
+                for oy in (-S, 0, S):
+                    k.set_source_rgb(*hx('#dcdce2')); t = np.linspace(0, 6.28319, 24); e = r * (1 + .12 * np.sin(t * 5 + i + j * 2) + .08 * np.sin(t * 8 + j)); k.set_line_width(q * .135); [(k.line_to if a else k.move_to)(x + ox + math.cos(b) * c, y + oy + math.sin(b) * c) for a, (b, c) in enumerate(zip(t[:-1], e))]; k.close_path(); k.stroke()
+    save('rosettes', cv2.GaussianBlur(arr(s), (0, 0), .8), 84)
+def petals96():
+    """for the flowers of 1996, the tip at the top of each picture: the calla's sheath, yellow-green at its foot; tulip petals in orange flame with yellow lips, dark red, white flushed with pink"""
+    S = 192; yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); u, v = (xx + .5) / S * 2 - 1, 1 - (yy + .5) / S; col = lambda h: np.array(hx(h))[::-1].astype(np.float32) * 255; mix = lambda A, B, t: A * (1 - np.clip(t, 0, 1)[..., None]) + B * np.clip(t, 0, 1)[..., None]; one = np.ones((S, S, 3), np.float32); g = rs(196); st = cv2.GaussianBlur(g.normal(0, 1, (1, S)).astype(np.float32), (0, 0), 2.); st = np.repeat(st / st.std(), S, 0)[..., None]
+    a = mix(one * col('#a9b84a'), col('#f5f2e6'), (v - .10) / .34); save('callaskin', (a * (1 + .012 * st)).clip(0, 255).astype(np.uint8), 86); e = np.clip((np.abs(u) - .45) / .45, 0, 1)
+    a = mix(mix(one * col('#d8431e'), col('#e8842a'), 1.2 - v * 1.5), col('#f0c24a'), e * (.35 + .6 * v)); save('tulipfire', (a * (1 + .05 * st)).clip(0, 255).astype(np.uint8), 86)
+    a = mix(mix(one * col('#a01a1c'), col('#7a1014'), 1 - v * 1.4), col('#c8382c'), e * .6); save('tulipred', (a * (1 + .05 * st)).clip(0, 255).astype(np.uint8), 86)
+    a = mix(mix(one * col('#f3e6dc'), col('#e8a9b4'), (v - .35) * 1.3), col('#dfe0b0'), 1 - v / .22); save('tulipblush', (a * (1 + .025 * st)).clip(0, 255).astype(np.uint8), 86)
+ALL = dict(yard19=yard19, petals96=petals96, rings=rings, redsheet=redsheet, door03=door03, birch=birch, bedcloth18=bedcloth18, finetweed=finetweed, veneers18=veneers18, cobalt=cobalt, damp=damp, crochet=crochet, frames14=frames14, tvshow=tvshow, tablethings=tablethings, leafvase=leafvase, redleafvase=redleafvase, petals=petals_, matred=RED, matgreen=GREEN, lace=lambda: undercloth('lace', True), laceplain=lambda: undercloth('laceplain', False), doily=paperlace, fig_green=ringtile, sofa96=sofacloths)
 if __name__ == '__main__': [ALL[n]() for n in (sys.argv[1:] or ALL)]
