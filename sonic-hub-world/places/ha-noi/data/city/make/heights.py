@@ -51,6 +51,16 @@ def gentle(u, on, hold, dyke, most, n):
                     if abs(d) <= most or (dyke[j, i] != dyke[a, b] and abs(d) > .8): continue
                     c = (abs(d) - most) * (1 if d > 0 else -1); p, q = (0. if hold[j, i] else 1.), (0. if hold[a, b] else 1.)
                     if p + q: u[j, i] += c * p / (p + q); u[a, b] -= c * q / (p + q)
+@njit
+def even(u, on, hold, n):
+    """what a street's height is carried over to (the rest of its asphalt, its walks, a divider) lies as smooth as goes from kerb to kerb and level out from one kerb alone; over a step of more than sixty centimetres nothing is carried"""
+    h, w = u.shape; J, I = np.nonzero(on & ~hold)
+    for it in range(n):
+        for k in range(len(J)):
+            j, i = J[k], I[k]; s, c = 0., 0
+            for a, b in ((j - 1, i), (j + 1, i), (j, i - 1), (j, i + 1)):
+                if 0 <= a < h and 0 <= b < w and on[a, b] and abs(u[a, b] - u[j, i]) < .6: s += u[a, b]; c += 1
+            if c: u[j, i] = s / c
 cell = lambda P: np.clip(((np.asarray(P, float) - (X0, Z0)) / ST).round().astype(int), 0, [W - 1, H - 1])
 def poly(ring): im = np.zeros((H, W), np.uint8); cv2.fillPoly(im, [np.round((np.asarray(ring, float).reshape(-1, 2) - (X0, Z0)) / ST * 16).astype(np.int32)], 1, shift=4); return im > 0
 grown = lambda m, k: cv2.dilate(m.astype(np.uint8), np.ones((k, k), np.uint8)) > 0
@@ -101,15 +111,17 @@ named = {k: int(lab[tuple(cell([p])[0][::-1])]) for k, p in {'Hồ Tây': (-922,
 for i in np.unique(lab)[1:]:
     m = lab == i
     if m.sum() * ST * ST < 700: continue
-    ys, xs = np.nonzero(m); b = np.s_[max(0, ys.min() - 14):ys.max() + 15, max(0, xs.min() - 14):xs.max() + 15]; rim = grown(m[b], 25) & ~m[b]; r = road[b][rim]; r = r[~np.isnan(r)]; LEV[int(i)] = float(np.percentile(r, 12)) if len(r) > 30 else float(np.percentile(low0[b][rim], 8))
+    ys, xs = np.nonzero(m); b = np.s_[max(0, ys.min() - 14):ys.max() + 15, max(0, xs.min() - 14):xs.max() + 15]
+    if distance_transform_edt(m[b]).max() * ST < 9: lab[m] = 0; continue                                # (a canal of the town falls with the lanes along it)
+    rim = grown(m[b], 25) & ~m[b]; r = road[b][rim]; r = r[~np.isnan(r)]; LEV[int(i)] = float(np.percentile(r, 12)) if len(r) > 30 else float(np.percentile(low0[b][rim], 8))
 for k, lev in (('Hồ Tây', -2.0 - HOME_AT), ('Trúc Bạch', -1.5 - HOME_AT), ('Thủ Lệ', -2.1)): LEV[named[k]] = lev                                              # (their walks stand half a metre to a metre over the water)
 v, fixed = road.copy(), fix.copy()
 for i, a in LEV.items(): m = lab == i; m = ((grown(m, 3) & ~fix & ~kerb) | m) & ~drive; v[m] = a; fixed |= m
 
-# ── plots: level, as high as the streets before them, and level a step beyond their walls (or a wall's foot would hang over what falls away behind it; THCS Thống Nhất's stands on the very bank of its canal) ──
+# ── plots: level, as high as the streets before them, and level a step beyond their walls (or a wall's foot would hang over what falls away behind it) ──
 v[HOME] = 0; fixed[HOME] = True; road[HOME] = np.where(np.isnan(road[HOME]), road[HOME], 0.); PLOTS = []
 for i in ('lotte-dat', 'truong-phan-dinh-phung', 'cua-bac', 'nha-tho-cua-bac', 'thap-nuoc-hang-dau', 'den-quan-thanh', 'dai-liet-si-bac-son', 'nha-quoc-hoi', 'anh-ngu-kim-ma', 'su-quan-bo-hoang', 'van-mieu', 'ho-van', 'daeha', 'truong-nguyen-ba-ngoc', 'truong-thong-nhat', 'truong-10-10', 'ngo-34'):
-    q = poly(RING[i]); q |= grown(q, 3) & ((lab == 0) | (i == 'truong-thong-nhat')); c = road[grown(q, 13) & ~q]; c = c[~np.isnan(c)]; PLOTS.append((q, 0. if i == 'ngo-34' else float(np.median(c)) if len(c) > 12 else float(np.median(low0[q]))))
+    q = poly(RING[i]); q |= grown(q, 3) & (lab == 0); c = road[grown(q, 13) & ~q]; c = c[~np.isnan(c)]; PLOTS.append((q, 0. if i == 'ngo-34' else float(np.median(c)) if len(c) > 12 else float(np.median(low0[q]))))
 PLOTS.append((poly([-62, -58, 17, -58, 17, 62, -62, 62]), 0.)); low, lf = v.copy(), fixed.copy()
 for q, a in PLOTS: f = q & np.isnan(road); low[f] = a; lf |= f
 low = solve(low, lf, 240)
@@ -131,7 +143,7 @@ off, (r, c) = distance_transform_edt(~q, return_indices=True); off = off * ST; m
 for r, a in PLOTS: f = r & np.isnan(road) & ~q; g_[f] = a; f_ |= f
 # a roadway is as high all across as its line was noted, however wide the finished page lays it (but where another way runs that nobody levelled), and the walks and dividers along it lie level with it (below, once Kim Mã's two roads are laid): what falls to a lake or a lower street falls behind them
 free_ = (lab == 0) & ~HOME & ~np.any([r for r, _ in PLOTS], axis=0)
-street = q | ~np.isnan(road); off, (r, c) = distance_transform_edt(~street, return_indices=True); m = (laid == 1) & ~street & ~ways & free_ & (off * ST < 13); g_[m] = g_[r, c][m]; street |= m; gentle(g_, street, HOME, q, .2, 80); top_ = q
+street = q | ~np.isnan(road); off, (r, c) = distance_transform_edt(~street, return_indices=True); m = (laid == 1) & ~street & ~ways & free_ & (off * ST < 13); g_[m] = g_[r, c][m]; even(g_, street | m, street, 120); street |= m; gentle(g_, street, HOME, q, .2, 80); top_ = q
 f_[lawn] = False; ground = solve(g_, f_, 260)
 
 # ── Kim Mã's two roads and the wall between them (relief.py), as high as the upper road runs; the lanes and the ground beside them start from there ──
@@ -140,7 +152,7 @@ km = Mid('kim-ma'); s, o, _ = km.of(np.stack(np.meshgrid(a0 + ST * np.arange(ow)
 A = ((s > 700) & (s < 1368) & (o > -24) & (o < 26.5)) | ((s > 956) & (s < 1088) & (o <= -24) & (o > -56) & ((o > -30) | np.isnan(np.where(street, g_, np.nan)[sl]))); e = np.clip(np.minimum((s - 700) / 30, (1368 - s) / 30), 0, 1); there = ground[sl].copy(); OU, OL = [(a + base) * e + there * (1 - e) for a in (oU, oL)]
 back = A & (o < -30.8); OU, OL = np.where(back, there, OU), np.where(back, there + (OL - there) * np.clip(-oD / 6, 0, 1), OL)      # (the court before the old flats: behind them it runs out into the ground that lies there)
 g_[sl][A] = np.where(oD > 0, OU, OL)[A]; f_[sl][A] = True; street[sl] |= A
-off, (r, c) = distance_transform_edt(~street, return_indices=True); m = (laid == 3) & ~street & free_ & (off * ST < 7.5); g_[m] = g_[r, c][m]; walks = street | m; gentle(g_, walks, HOME | street, top_[r, c] | top_, .3, 60); f_ |= walks; f_[lawn] = False; ground = solve(g_, f_, 160)      # (the walks: level with whatever roadway is nearest)
+off, (r, c) = distance_transform_edt(~street, return_indices=True); m = (laid == 3) & ~street & free_ & (off * ST < 7.5); g_[m] = g_[r, c][m]; walks = street | m; even(g_, walks, street, 160); gentle(g_, walks, HOME | street, top_[r, c] | top_, .3, 60); f_ |= walks; f_[lawn] = False; ground = solve(g_, f_, 160)      # (the walks: level with whatever roadway is nearest)
 
 # ── lanes, and the streets nobody levelled: each runs from street to street, one in eight at the most, and where one was levelled it stays as it is ──
 root = np.arange(len(Q))
@@ -165,7 +177,7 @@ for it in range(120):
 lane = paint(M, SG, z, LW + .9)[0]; plots = np.zeros((H, W), bool)
 for q, _ in PLOTS: plots |= q
 m = ~np.isnan(lane) & np.isnan(streets) & ~plots & ((lab == 0) | drive); g_, f2 = ground.copy(), f_.copy(); g_[m] = lane[m]
-off, (r, c) = distance_transform_edt(~m, return_indices=True); k = (laid == 1) & ~m & ~street & ~plots & (lab == 0) & (off * ST < 9); g_[k] = g_[r, c][k]; f2 |= m | k; ground = solve(g_, f2, 200)      # (they too as high all across as their line)
+off, (r, c) = distance_transform_edt(~m, return_indices=True); k = (laid == 1) & ~m & ~street & ~plots & (lab == 0) & (off * ST < 9); g_[k] = g_[r, c][k]; even(g_, m | k, m, 120); f2 |= m | k; ground = solve(g_, f2, 200)      # (they too as high all across as their line)
 # and no asphalt that is left, on an open crossing or where two lanes run together, is steeper than a lane
 tar = ((laid == 1) | (laid == 2)) & (lab == 0) & ~plots; tar[sl] &= ~A; gentle(ground, tar, HOME, ~np.isnan(own), .25, 80); f2 |= tar
 off, (r, c) = distance_transform_edt(~(tar & (laid == 1)), return_indices=True); m = (off < 1.5) & ~tar & ~walks & np.isnan(lane) & (lab == 0) & ~plots & ~HOME; m[sl] &= ~A; ground[m] = ground[r, c][m]; f2 |= m; ground = solve(ground, f2, 200)      # (and its edge lies as it does: the bank beside it begins beyond the kerb)
