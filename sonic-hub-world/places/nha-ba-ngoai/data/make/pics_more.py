@@ -61,14 +61,6 @@ def ventiron(c, w, h):                                                          
         for z in (-1, 1): c.move_to(m + s * w * .02, h / 2); c.curve_to(m + s * w * .06, h / 2 + z * h * .42, m + s * w * .20, h / 2 + z * h * .44, m + s * w * .23, h / 2 + z * h * .20); c.curve_to(m + s * w * .24, h / 2 + z * h * .06, m + s * w * .17, h / 2 + z * h * .10, m + s * w * .18, h / 2 + z * h * .22); c.stroke(); c.move_to(m + s * w * .47, h / 2 + z * h * .40); c.curve_to(m + s * w * .36, h / 2 + z * h * .44, m + s * w * .28, h / 2 + z * h * .30, m + s * w * .31, h / 2 + z * h * .14); c.stroke()
     for x in np.linspace(w * .06, w * .94, 9): c.move_to(x, h * .04); c.line_to(x, h * .96)
     c.set_line_width(2.2); c.stroke()
-def fret2(c, w, h):
-    """the long-life sign cut out of a board, in a ring, key frets in the corners"""
-    m, n = w / 2, h / 2; c.set_line_cap(cairo.LINE_CAP_BUTT); c.set_line_join(cairo.LINE_JOIN_MITER); L = c.get_line_width(); c.rectangle(L * .4, L * .4, w - L * .8, h - L * .8); c.stroke(); R = w * .385; c.arc(m, n, R, 0, 7); c.stroke(); b = R / 4.1; line = lambda *P: (c.move_to(*P[0]), [c.line_to(*p) for p in P[1:]], c.stroke())
-    line((m, n - R), (m, n + R))
-    for y, k in ((-2.9, .60), (-1.75, .92), (-.6, .55), (.6, .55), (1.75, .92), (2.9, .60)): line((m - R * k * .98, n + y * b), (m + R * k * .98, n + y * b))
-    for s in (-1, 1): line((m + s * R * .55, n - .6 * b), (m + s * R * .55, n + .6 * b)); line((m + s * R * .92, n - 1.75 * b), (m + s * R * .92, n - .5 * b), (m + s * R * .74, n - .5 * b)); line((m + s * R * .92, n + 1.75 * b), (m + s * R * .92, n + .5 * b), (m + s * R * .74, n + .5 * b)); line((m + s * R, n), (m + s * w * .5, n)); line((m, n + s * R), (m, n + s * h * .5))
-    for sx in (-1, 1):
-        for sy in (-1, 1): u, v = m + sx * w * .47, n + sy * h * .47; q = w * .15; line((u, v - sy * q * 1.35), (u - sx * q * .62, v - sy * q * 1.35), (u - sx * q * .62, v - sy * q * .62), (u - sx * q * 1.35, v - sy * q * .62), (u - sx * q * 1.35, v))
 def keyfrieze(c, w, h):
     """the openwork that hangs under the top of the black cabinet: square hooks, a scroll in the middle of every field"""
     c.set_line_cap(cairo.LINE_CAP_BUTT); c.set_line_join(cairo.LINE_JOIN_MITER); n = 5; a = w / n; L = c.get_line_width(); c.move_to(0, L / 2); c.line_to(w, L / 2); c.stroke()
@@ -91,51 +83,16 @@ def stonefloor():
     J = np.zeros((S, S), np.float32)
     for i in range(n + 1): [cv2.line(J, p, p2, 1, 2, cv2.LINE_AA) for p, p2 in (((0, i * q), (S, i * q)), ((i * q, 0), (i * q, S)))]
     a = a * (1 - .62 * J[..., None]); a = a * (1 - .10 * np.clip(cloud(S, 70, 41), -1, 1.6)[..., None]); save('stonefloor', a.clip(0, 255).astype(np.uint8), 84)
-def mould():
-    """the strip of wall under the garden, 2004-2009: cream lime with clouds of brown and grey where the damp climbed, bare in places down to the render"""
-    W, H = 1536, 224; n = lambda s, k: cloud(1536, s, k)[:H]; y = np.linspace(1, 0, H)[:, None]; a = np.full((H, W, 3), (184, 206, 214), np.float32) + n(40, 1)[..., None] * [9, 8, 7]; w1 = np.clip(n(30, 2) * .42 + n(10, 3) * .32 + (.62 - y) * .7 - .10, 0, 1)[..., None]; a = a * (1 - w1 * .55) + np.array([104, 132, 150.]) * w1 * .55
-    w2 = np.clip((n(15, 4) * .8 + n(4, 5) * .45 - 1.15) * 2.4, 0, 1)[..., None]; a = a * (1 - w2 * .85) + (np.array([138, 148, 152.]) + n(2, 6)[..., None] * 12) * w2 * .85; w3 = np.clip((n(9, 7) * .9 + n(2.6, 8) * .5 - 1.45 + (.30 - y) * .9) * 1.8, 0, 1)[..., None]; a = a * (1 - w3 * .55) + np.array([84, 100, 114.]) * w3 * .55; a += n(1.1, 9)[..., None] * 4
-    save('mould', cv2.GaussianBlur(a, (0, 0), .8).clip(0, 255).astype(np.uint8), 84)
-def doily(c, w, h):
-    """the round lace on the small table: rings of loops and petals"""
-    m = w / 2; c.set_source_rgba(1, 1, 1, .93); c.arc(m, m, m * .30, 0, 7); c.fill(); c.set_source_rgba(1, 1, 1, .97)
-    for r, n, q in ((.36, 12, .078), (.50, 18, .080), (.645, 24, .078), (.79, 30, .076), (.915, 38, .066)):
-        for i in range(n): a = i / n * 6.2832; c.save(); c.translate(m + math.cos(a) * m * r, m + math.sin(a) * m * r); c.rotate(a); c.scale(1.25, .82); c.new_path(); c.arc(0, 0, m * q, 0, 7); c.restore(); c.set_line_width(w * .0085); c.stroke()
-        c.new_path(); c.arc(m, m, m * (r + q * 1.05), 0, 7); c.set_line_width(w * .006); c.stroke()
-    for i in range(24): a = i / 24 * 6.2832; c.move_to(m + math.cos(a) * m * .30, m + math.sin(a) * m * .30); c.line_to(m + math.cos(a) * m * .86, m + math.sin(a) * m * .86); c.set_line_width(w * .004); c.stroke()
 def roughcast():
     """the walls of the yard: cement thrown on and painted cream, sagging in folds, streaked where rain runs; and its bumps"""
     S = 1024; hgt = cloud(S, 34, 51) * .55 + cloud(S, 9, 52) * .8 + cloud(S, 3.6, 53) * .75 + cloud(S, 1.5, 54) * .45; st_ = soft(np.random.default_rng(55).normal(0, 1, (S, S)).astype(np.float32), 6); st_ = cv2.blur(np.pad(st_, 101, mode='wrap'), (9, 201))[101:-101, 101:-101]; st_ /= st_.std(); a = np.full((S, S, 3), 232, np.float32) + hgt[..., None] * 4.2 + np.minimum(st_, 0)[..., None] * [5, 6, 7]; w = np.clip(cloud(S, 24, 56) * .6 + cloud(S, 6, 57) * .4 - .9, 0, 1)[..., None]; a = a * (1 - w * .20) + np.array([150, 160, 162.]) * w * .20
     save('roughcast', a.clip(0, 255).astype(np.uint8), 82); g = soft(hgt, .8) * 2.4; dx, dy = np.roll(g, -1, 1) - np.roll(g, 1, 1), np.roll(g, -1, 0) - np.roll(g, 1, 0); N = np.dstack([-dx, dy, np.full_like(g, 2.2)]); N /= np.linalg.norm(N, axis=2, keepdims=True); save('roughcast_n', ((N[..., ::-1] * .5 + .5) * 255).clip(0, 255).astype(np.uint8), 84)
-def onyx():
-    S = 768; a = np.full((S, S, 3), (178, 214, 220), np.float32); q = cloud(S, 34, 61) * .7 + cloud(S, 12, 62) * .45; v = np.clip(1 - np.abs(np.sin(q * 2.1)) / .22, 0, 1)[..., None]; g = np.clip(cloud(S, 26, 63), 0, 1.6)[..., None]; a = a * (1 - v * .42) + np.array([92, 142, 158.]) * v * .42; a = a * (1 - g * .20) + np.array([150, 190, 172.]) * g * .20; save('onyx', (a + cloud(S, 1.6, 64)[..., None] * 2).clip(0, 255).astype(np.uint8), 84)
 def speckled():
     S = 512; r = rs(3); a = np.full((S, S, 3), (186, 200, 206), np.float32) + cloud(S, 5, 71)[..., None] * 6
     for col, n, z in (((120, 134, 146), 5200, 2), ((222, 230, 232), 4200, 2), ((70, 78, 86), 2600, 1), ((150, 166, 184), 2600, 3)):
         for x, y in r.integers(0, S, (n, 2)): cv2.circle(a, (int(x), int(y)), int(r.integers(1, z + 1)), col, -1)
     save('speckled', cv2.GaussianBlur(a, (0, 0), .6).clip(0, 255).astype(np.uint8), 82)
-def bigtile():
-    """the kitchen's white tiles, forty by thirty"""
-    W, H = 960, 720; a = np.full((H, W, 3), 236, np.float32) + cloud(960, 40, 81)[:H, :W, None] * 1.6; r = rs(9)
-    for i in range(3):
-        for j in range(3): a[i * 240:(i + 1) * 240, j * 320:(j + 1) * 320] += r.normal(0, 1.6)
-    J = np.zeros((H, W), np.float32); [cv2.line(J, (0, i * 240), (W, i * 240), 1, 3, cv2.LINE_AA) for i in range(4)]; [cv2.line(J, (i * 320, 0), (i * 320, H), 1, 3, cv2.LINE_AA) for i in range(4)]; J = cv2.GaussianBlur(J, (0, 0), .8)[..., None]; save('bigtile', (a * (1 - J) + np.array([196, 200, 200.]) * J).clip(0, 255).astype(np.uint8), 84)
-def pumice():
-    """the stone of the little mountain: full of holes"""
-    S = 512; r = rs(5); g = cloud(S, 14, 91) * .8 + cloud(S, 4, 92) * .6; a = np.full((S, S, 3), (112, 124, 134), np.float32) + g[..., None] * 16; m = np.zeros((S, S), np.float32)
-    for k, n in ((9, 90), (5, 420), (2, 1500)):
-        for x, y in r.integers(0, S, (n, 2)): cv2.ellipse(m, (int(x), int(y)), (int(r.integers(k // 2 + 1, k + 1)), int(r.integers(k // 2 + 1, k + 1))), int(r.integers(0, 180)), 0, 360, float(r.uniform(.4, 1)), -1)
-    m = cv2.GaussianBlur(m, (0, 0), 1.0)[..., None]; hi = np.roll(m, (-2, -2), (0, 1)); a = a * (1 - .72 * m) + np.clip(hi - m, 0, 1) * 44; save('pumice', a.clip(0, 255).astype(np.uint8), 82)
 # ── cloth, clay ──
-def sofaback():
-    """the dark cloth of the big sofa, one seat wide: its pebbled weave, the double seam that runs down like a U, the cloth puffed out between"""
-    S = 512; p = cloud(S, 2.6, 101) * .8 + cloud(S, 1.2, 102) * .5; plain = lambda k: np.full((S, S, 3), (66, 57, 44), np.float32) + p[..., None] * [10, 8.5, 7] + cloud(S, 40, k)[..., None] * 3; a = plain(103); y = np.linspace(0, 1, S)[:, None, None]; yy, xx = np.mgrid[0:S, 0:S] / S
-    def seam(q, low):
-        t = np.linspace(0, 1, 240); u = (t - .30) / .40; X = np.where(t < .30, q + .035 * np.sin(np.clip(t / .30, 0, 1) * 1.57), np.where(t > .70, 1 - q - .035 * np.sin(np.clip((1 - t) / .30, 0, 1) * 1.57), .5 - (.5 - q - .035) * np.cos(np.clip(u, 0, 1) * np.pi))); Y = np.where(t < .30, t / .30 * .56, np.where(t > .70, (1 - t) / .30 * .56, .56 + low * np.sin(np.clip(u, 0, 1) * np.pi))); return (np.stack([X, Y], 1) * S).round().astype(np.int32)
-    for q, low in ((.145, .25), (.200, .185)):
-        P = seam(q, low); m = np.zeros((S, S), np.float32); cv2.polylines(m, [P], False, 1., 4, cv2.LINE_AA); w = np.zeros((S, S), np.float32); cv2.polylines(w, [P], False, 1., 16, cv2.LINE_AA); w = cv2.GaussianBlur(w, (0, 0), 9); up = cv2.GaussianBlur(np.roll(m, 6, 0), (0, 0), 3.0); a = a * (1 - .42 * w[..., None]) * (1 - .62 * m[..., None]) + up[..., None] * np.array([30, 27, 22.])
-    a += (np.exp(-((xx - .5) / .22) ** 2 - ((yy - .30) / .34) ** 2) * 11)[..., None] * [1., .9, .75]
-    save('sofaback', a.clip(0, 255).astype(np.uint8), 86); save('sofacloth', plain(104).clip(0, 255).astype(np.uint8), 84)
 def crackle():
     """the pale yellow vase: brown lines run over it like cracks in mud, a few violet flowers"""
     W, H = 1024, 512; r = rs(7); P = np.stack([r.uniform(0, W, 74), r.uniform(0, H, 74)], 1); Q = np.concatenate([P, P + [W, 0], P - [W, 0]]); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); xx = xx + cloud(1024, 9, 111)[:H] * 3; d = np.sort(np.stack([np.hypot(xx - x, yy - y) for x, y in Q]), 0)[:2]; e = np.clip(1 - (d[1] - d[0]) / 5.5, 0, 1)[..., None]; a = np.full((H, W, 3), (128, 196, 226), np.float32) + cloud(1024, 40, 112)[:H, :, None] * 6; a = a * (1 - e * .72) + np.array([44, 74, 104.]) * e * .72
@@ -232,42 +189,6 @@ def officecal(c, W, H):
     g = rs(8)
     for i in range(3): groups(c, W * (.075 + .29 * i), H * .70, W * .265, H * .165, g, 'colour', 6)
     c.set_source_rgb(*hx('#5a9a4a')); c.rectangle(W * .74, H * .915, W * .17, H * .012); c.fill()
-def tetcard(c, W, H): c.set_source_rgb(*hx('#e2606a')); c.paint(); c.set_source_rgb(*hx('#e9c24a')); c.arc(W / 2, H * .22, H * .09, 0, 7); c.fill(); c.set_source_rgb(*hx('#f3d98a')); c.set_line_width(5); [(c.move_to(W * .2, H * y), c.curve_to(W * .4, H * (y - .08), W * .6, H * (y + .08), W * .8, H * y), c.stroke()) for y in (.48, .60)]; c.rectangle(W * .3, H * .78, W * .4, H * .03); c.fill()
-def bedcloth2():
-    """the cover of 2018: poppies in orange, buff and olive scattered over cream, grey stalks between"""
-    S = 1024; s, c = surf(S, S, '#ece4cc'); r = rs(19); P = []
-    for _ in range(4000):
-        p = r.uniform(0, S, 2)
-        if all(min(abs(p[0] - q[0]), S - abs(p[0] - q[0])) ** 2 + min(abs(p[1] - q[1]), S - abs(p[1] - q[1])) ** 2 > 132 ** 2 for q in P): P.append(p)
-    W9 = [(a, b) for a in (-S, 0, S) for b in (-S, 0, S)]
-    for i, (x, y) in enumerate(P):
-        for ox, oy in W9: c.set_source_rgba(*hx('#a3a184'), .8); c.set_line_width(2.4); c.move_to(x + ox, y + oy); c.curve_to(x + ox + 50, y + oy + 30, x + ox + 70 * math.cos(i), y + oy + 90, x + ox + 105 * math.cos(i), y + oy + 112 * abs(math.sin(i)) + 20); c.stroke()
-    for i, (x, y) in enumerate(P):
-        a, b, m = [('#e8925e', '#d9683a', '#b8a86a'), ('#eed089', '#e0b866', '#a39a5a'), ('#c9bf86', '#a9a562', '#8f8a54'), ('#efa56a', '#e07a42', '#c4b47a')][i % 4]; R_ = r.uniform(50, 66); t0 = r.uniform(0, 6)
-        for ox, oy in W9:
-            for k in range(6): t = t0 + k * 1.047; c.save(); c.translate(x + ox + math.cos(t) * R_ * .55, y + oy + math.sin(t) * R_ * .55); c.rotate(t); c.scale(1, 1.18); g = cairo.RadialGradient(-R_ * .4, 0, 2, 0, 0, R_ * .62); g.add_color_stop_rgba(0, *hx(b), .98); g.add_color_stop_rgba(1, *hx(a), .95); c.set_source(g); c.arc(0, 0, R_ * .50, 0, 7); c.fill(); c.restore()
-            c.set_source_rgba(*hx(b), .55); c.set_line_width(1.6); [(c.move_to(x + ox + math.cos(t0 + k * .35) * R_ * .25, y + oy + math.sin(t0 + k * .35) * R_ * .25), c.line_to(x + ox + math.cos(t0 + k * .35) * R_ * .82, y + oy + math.sin(t0 + k * .35) * R_ * .82), c.stroke()) for k in range(18)]; c.set_source_rgb(*hx(m)); c.arc(x + ox, y + oy, R_ * .24, 0, 7); c.fill()
-    save('bedcloth', grain(arr(s), 4, 1.1, 9), 84)
-def seat2():
-    """the plush mats of the carved set: dark red shag, a cream field with a wreath of roses"""
-    s, c = surf(768, 640, '#7a1220'); r = rs(4); c.set_source_rgb(*hx('#ded6c4')); c.new_path(); x0, y0, x1, y1, q = 74, 70, 694, 570, 46; c.arc(x1 - q, y0 + q, q, -1.57, 0); c.arc(x1 - q, y1 - q, q, 0, 1.57); c.arc(x0 + q, y1 - q, q, 1.57, 3.14); c.arc(x0 + q, y0 + q, q, 3.14, 4.71); c.close_path(); c.fill()
-    def rose(x, y, k, a, b):
-        for j in range(3):
-            for i in range(6): t = i * 1.047 + j * .5; c.set_source_rgba(*(np.array(hx(a)) * (1 - j / 3) + np.array(hx(b)) * j / 3), .92); c.arc(x + math.cos(t) * k * (.62 - .2 * j), y + math.sin(t) * k * (.62 - .2 * j), k * (.42 - .08 * j), 0, 7); c.fill()
-    for i in range(16):
-        t = i / 16 * 6.283; x, y = 384 + math.cos(t) * 210, 320 + math.sin(t) * 150
-        for z in (-1, 1): c.save(); c.translate(x, y); c.rotate(t + z * .9); c.scale(1, .42); c.set_source_rgba(*hx('#7d8f6a'), .85); c.arc(40, 0, 26, 0, 7); c.restore(); c.fill()
-        rose(x, y, 30 if i % 2 else 24, *[('#e3b0ae', '#b8485a'), ('#d9bfae', '#b07a6a'), ('#c9b4c4', '#8f6a8f')][i % 3])
-    rose(384, 320, 56, '#e6b8b4', '#b03a50'); [rose(384 + math.cos(t) * 82, 320 + math.sin(t) * 60, 24, '#e2c6b4', '#b86a5a') for t in (0, 1.57, 3.14, 4.71)]
-    a = arr(s).astype(np.float32); n = cloud(768, 2.2, 121)[:640]; a = a * (1 + .09 * n[..., None]); save('seatrun', a.clip(0, 255).astype(np.uint8), 84)
-def lace2():
-    """the runner under the glass: pale green-white plastic lace, a rose wreath in the middle, dots"""
-    S = 1024; s, c = surf(S, S // 2, '#dfe8e2'); r = rs(8); c.set_source_rgba(.66, .72, .69, .95); W, H = S, S // 2
-    for y in range(6, H, 14): [(c.arc(x + (y // 14 % 2) * 7, y, 2.3, 0, 7), c.fill()) for x in range(6, W, 14)]
-    c.set_source_rgb(*hx('#e6eee9')); c.save(); c.translate(W / 2, H / 2); c.scale(1.55, .86); c.arc(0, 0, 236, 0, 7); c.restore(); c.fill()
-    for i in range(30): t = i / 30 * 6.283; x, y = W / 2 + math.cos(t) * 330, H / 2 + math.sin(t) * 182; [(c.set_source_rgba(*hx('#b9a9a4' if k else '#c9bdb6'), .8), c.arc(x + math.cos(k * 1.257 + i) * 13, y + math.sin(k * 1.257 + i) * 13, 10, 0, 7), c.fill()) for k in range(5)]
-    c.set_source_rgba(*hx('#c9a4a2'), .75); c.set_line_width(3); [(c.save(), c.translate(W / 2, H / 2), c.rotate(k * .524), c.move_to(12, 0), c.curve_to(46, -26, 92, -20, 118, 0), c.curve_to(92, 20, 46, 26, 12, 0), c.stroke(), c.restore()) for k in range(12)]; c.set_source_rgba(1, 1, 1, .9); c.set_line_width(5); c.rectangle(10, 10, W - 20, H - 20); c.stroke()
-    save('lace', grain(arr(s), 3, .8, 2), 84)
 def tilework(name, base, field_, dark, pale, seed):
     """the patterned cement tile of the rooms above and of the hall: a rosette of twelve petals in a pale ring, cut by eight dark wedges; vines that cross between four of them. One picture: one rosette, forty centimetres"""
     S = 640; s, c = surf(S, S, base); m = S / 2; R_ = S * .425; c.set_line_cap(cairo.LINE_CAP_ROUND)
@@ -343,6 +264,6 @@ def stitched(kind):
 def rug():
     """the mat of dark green leaves and the towels: a plain weave to be tinted"""
     S = 256; n = cloud(S, 1.3, 131); save('terry', (np.full((S, S, 3), 214, np.float32) + n[..., None] * 14).clip(0, 255).astype(np.uint8), 82)
-ALL = dict(iron=lambda: (iron('doorscroll', 320, 800, '#e9e7dc', doorscroll2, 6), iron('transom', 480, 320, '#e9e7dc', transom2, 6.5), iron('baluster_a', 256, 800, '#ece2c4', lambda c, w, h: baluster(c, w, h, False), 12), iron('baluster_b', 256, 800, '#ece2c4', lambda c, w, h: baluster(c, w, h, True), 12), iron('grille', 1040, 900, '#ece8dc', grille2, 9), iron('ventiron', 512, 224, '#ffffff', ventiron, 7), iron('fret', 384, 384, '#ffffff', fret2, 15), iron('keyfrieze', 1024, 176, '#ffffff', keyfrieze, 13), iron('bracket', 512, 256, '#ffffff', bracket, 14)),
- stone=lambda: (stonefloor(), mould(), roughcast(), onyx(), speckled(), bigtile(), pumice()), cloth=lambda: (sofaback(), seat2(), lace2(), bedcloth2(), rug(), iron('doily', 512, 512, '#ffffff', doily, 5)), clay=lambda: (crackle(), bluewhite()), tiles=lambda: (tiles('whitewall', 6, 1020, ['#eceeec', '#eaecea'], '#c9ccca', 6, .8, 2, .6), tiles('creamtile40', 3, 1023, ['#dcdad0', '#d9d7cd', '#dedcd3'], '#b5b0a4', 5, 1.6, 2, 1.2), yardtile(), yardcement(), roofred(), parapet(), sheet('shutters', 640, 400, shutters, 84), sheet('shutters_open', 640, 400, lambda c, w, h: shutters(c, w, h, True), 84), tilework('fig_green', '#5d8272', '#557a6b', '#263630', '#d3d2bf', 3), tilework('fig_brown', '#b18f4e', '#a98544', '#4f3820', '#dfd0a2', 4), lichen()), sheets=lambda: ([stitched(i) for i in range(4)], sheet('dvd', 640, 380, dvd, 88), [save(n, grain(cv2.GaussianBlur(arr((lambda q: (f(q[1], w, h), q[0])[1])(surf(w, h))), (0, 0), b), 5, 1.1, 7), 84) for n, f, w, h, b in (('collage', collage2, 1180, 720, 2.1), ('pairframe', pairframe, 480, 340, 1.9), ('portrait', portrait, 240, 330, 1.7))], sheet('rockart', 480, 290, rockart), sheet('sketch', 300, 330, sketch), sheet('lotus', 320, 760, lotus), sheet('bonsai', 340, 860, bonsai), sheet('bankcal', 360, 520, bankcal), sheet('officecal', 480, 460, officecal), sheet('tetcard', 360, 260, tetcard)))
+ALL = dict(iron=lambda: (iron('doorscroll', 320, 800, '#e9e7dc', doorscroll2, 6), iron('transom', 480, 320, '#e9e7dc', transom2, 6.5), iron('baluster_a', 256, 800, '#ece2c4', lambda c, w, h: baluster(c, w, h, False), 12), iron('baluster_b', 256, 800, '#ece2c4', lambda c, w, h: baluster(c, w, h, True), 12), iron('grille', 1040, 900, '#ece8dc', grille2, 9), iron('ventiron', 512, 224, '#ffffff', ventiron, 7), iron('keyfrieze', 1024, 176, '#ffffff', keyfrieze, 13), iron('bracket', 512, 256, '#ffffff', bracket, 14)),
+ stone=lambda: (stonefloor(), roughcast(), speckled()), cloth=lambda: rug(), clay=lambda: (crackle(), bluewhite()), tiles=lambda: (tiles('creamtile40', 3, 1023, ['#dcdad0', '#d9d7cd', '#dedcd3'], '#b5b0a4', 5, 1.6, 2, 1.2), yardtile(), yardcement(), roofred(), parapet(), sheet('shutters', 640, 400, shutters, 84), sheet('shutters_open', 640, 400, lambda c, w, h: shutters(c, w, h, True), 84), tilework('fig_brown', '#b18f4e', '#a98544', '#4f3820', '#dfd0a2', 4), lichen()), sheets=lambda: ([stitched(i) for i in range(4)], sheet('dvd', 640, 380, dvd, 88), [save(n, grain(cv2.GaussianBlur(arr((lambda q: (f(q[1], w, h), q[0])[1])(surf(w, h))), (0, 0), b), 5, 1.1, 7), 84) for n, f, w, h, b in (('collage', collage2, 1180, 720, 2.1), ('pairframe', pairframe, 480, 340, 1.9), ('portrait', portrait, 240, 330, 1.7))], sheet('rockart', 480, 290, rockart), sheet('sketch', 300, 330, sketch), sheet('lotus', 320, 760, lotus), sheet('bonsai', 340, 860, bonsai), sheet('bankcal', 360, 520, bankcal), sheet('officecal', 480, 460, officecal)))
 if __name__ == '__main__': [ALL[n]() for n in (sys.argv[1:] or ALL)]; print(sorted(f for f in os.listdir(OUT) if os.path.getmtime(f'{OUT}/{f}') > __import__('time').time() - 90))
