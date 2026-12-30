@@ -35,10 +35,10 @@ const TOUR = Object.fromEntries(Object.entries(LONG).map(([p, walk]) => [p, [...
 let now = meta.start;                                                               // the phase that stands (what the tour goes by)
 
 /* how much further the eye opens on the ground floor than the light's files say: beside the photographs its white walls came out grey */
-const DOWN = new Set(['truoc', 'sau', 'thang', 'phong-an']), OPEN = { d2008: 1.12, e2010: 1.1, f2013: 1.38, g2018: 1.38 };
+const DOWN = new Set(['truoc', 'sau', 'thang', 'phong-an']), OPEN = { c2004: 1.12, d2008: 1.12, e2010: 1.1, f2013: 1.38, g2018: 1.38 }, EVENING = 1.22;      // (EVENING: in the dining room, where one lamp hangs over dark wood)
 const R = rooms({
   id: meta.id, first: meta.start, room, between, solids: SOLIDS, dots: ph => DOTS[ph], parts: part, seen, sight, whole: 9000,
-  dim: (r, hour, ph) => (DOWN.has(r) ? OPEN[ph] || 1 : 1),
+  dim: (r, hour, ph) => (DOWN.has(r) ? (OPEN[ph] || 1) * (r === 'phong-an' && hour === 'toi' ? EVENING : 1) : 1),
   more({ renderer, scene, set, phase }) {
     now = phase; const glass = set.glass = lookingGlass({ renderer, scene, set, zone: 'truoc' });                    // the great mirror by the doors
     const TURNS = { quat1: 3.4, quat2: 2.6 };                                         // the ceiling fans, turns a second
