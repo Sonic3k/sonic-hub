@@ -26,7 +26,11 @@ const ways = drilling => ([kind, half, name, p], T) => {
     const [u, v] = home(p[i] + T.i * 200, p[i + 1] + T.j * 200), k = Math.max(0, Math.min(1, (u + 262) / 30)) * Math.max(0, Math.min(1, (424 - u) / 30)), d = its || Math.abs(v - 19.2) < 1.6 || Math.abs(v - 33.2) < 1.7 ? ((v < 26 ? (drilling ? 18.8 : 17.1) : 34.6) - v) * k : 0; m += u; n++; if (d) moved = true;
     if (rim(p[i])) o.push(p[i], p[i + 1] + d / Math.cos(FRAME.turn)); else if (rim(p[i + 1])) o.push(p[i] + d / Math.sin(FRAME.turn), p[i + 1]); else { const [x, z] = out(u, v + d); o.push(x - T.i * 200, z - T.j * 200); }
   }
-  if (!its) return moved ? [kind, half, name, o] : null; m /= n;
+  if (!its) {                                                                                         // (a side street goes its own way up to the last few metres and turns to where the roadway was only there: brought over whole, one of them ran over the walk beside it)
+    if (!moved) return null; const q = [], far = i => Math.hypot(o[i] - p[i], o[i + 1] - p[i + 1]) > 1.5;
+    for (let i = 0; i < o.length; i += 2) { q.push(o[i], o[i + 1]); if (i + 3 >= o.length || far(i) === far(i + 2)) continue; const l = Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]), f = far(i) ? 5 / l : 1 - 5 / l; if (l > 9) q.push(p[i] + (p[i + 2] - p[i]) * f, p[i + 1] + (p[i + 3] - p[i + 1]) * f); }
+    return [kind, half, name, q];
+  } m /= n;
   return [kind & ~8, m > -240 && m < 400 ? (drilling && home(p[0] + T.i * 200, p[1] + T.j * 200)[1] < 26 ? 1.9 : 3.7) : half, name, o];                  // (the coaches wait at the kerb: one lane goes by them)
 };
 const FEW = { '2008-10': 0.30, '2009-12': 0.45, '2010-07': 0.55, '2012-06': 0.8, '2013-11': 0.95, '2014-10': 1 };

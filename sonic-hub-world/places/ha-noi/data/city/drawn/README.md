@@ -335,6 +335,8 @@ What these four brought with them:
 | `area <sort> s:v …` | a piece of ground by its corners. Years after `lay` or `area` (`area 2014- belt …`): on top of what lies there in all years; a walk on a walk takes its place in those years. Lawn lies lower than a walk: where one gave way to the other `lay void` first, then both with their years |
 | `mouth right 154-161.4 to=60 r=4` | where a lane comes in: as wide, its asphalt so far in, its corners so round; `alley`: paved as one. The widest first: a mouth rounds the corners of all that is there already, a drive written before it gets the wide corners of a street |
 | `line dash .12 s:v …`, `line 2010-2013 yellow .16 s:v …`, `crosses s:v …` | painted lines, white or yellow, with the years they were to be seen; crosses of ochre tiles in the walk |
+| `shut s:v` | no street comes through a walk within 14 m of there (the map has a way across the corner of a crossing where there is none) |
+| `straight 1302-1356` | there the street's own line only moves over from one roadway to another: a strip that is written by its corners goes straight from one to the next, not along with that line |
 | `way s:v:v …`, `move s:v s:v`, `path half s:v …`, `halt 2013-2013 s:v …` | the map's ways the traffic follows: how wide its roadway is here, a knot moved, a way laid, a way nobody drove in those years |
 | `without 738-1262 4:20`, `go one 4.6 s:v …`, `go two 4 s:v …` | the map's ways that run wholly in there are none (`any`: whatever they are called); a roadway the map has not, half as wide as that, one way as it is written or both |
 | `step 761-1117 @8.72 h=.42 w=.3`, `stairs 1123.6-1119.4 @8.7-10.3` | the ground to the right lies lower (`make/relief.py`): the wall that holds the left, the stone on it (`h=0`: no stone, the ground only breaks off there, `w` how high over it lies what is on it: at a gap, at the wall's ends); a flight along it, from its foot to its head. `step 1042-1002.9 @-24.86`: left of the middle line, written from the far end to the near one (the lower ground is always on the right as one goes) |
@@ -348,9 +350,23 @@ What these four brought with them:
 | `still s:v …` | within this none of the map's own lights, stop lines and bus stops: only what is written here |
 | `quiet s:v …` | within this the city puts no railings between roadways, and none along a lake |
 | `bare s:v …` | the same, and none of the crossings the map has there: only what is written here |
+| `open s:v …` | within this none of the map's walls and fences |
 | `zebra 210.3-213.5 -4:7` | a crossing of white bars: from-to along the street, from edge to edge of the roadway |
 
 For houses and walls besides what is said above: `ring=s:v,s:v,…` its outline corner by corner, the two ends of its front first (the round tower), with `among` after it where it leans on neighbours (only its front and what looks on a street has openings: at sharp corners the rooms of two faces would run through each other); `stay` a wall that is meant to stand in a roadway or in another written street's way; `foot=.42` one that begins so high (a railing on a stone); `r=blue`, `r=green` roofs of sheet; `around=k_side/k_gal+k_stairs` parts for a free-standing block's gables and, after the stroke, for its back.
+
+### What is joined by itself
+
+What is written down ends somewhere, and the map's ground, guessed from another year's lines, goes on. `drawn.py` brings the two together (its part *the joins*), and says how often it had to:
+
+- a mouth's corners are rounded against its own street alone; a side street of the map's comes through the walk that was laid across it (not where `shut` stands), and its kerbs meet those of the mouth in a slant;
+- what is left of the map's roadway behind a measured walk is walk, behind the fronts nothing; a roadway goes on over a gap of up to eight metres to where the map has it;
+- hairs of walk less than sixty centimetres wide between two roadways, cracks up to ninety, nooks up to two metres, holes up to thirty square metres in the paving are filled with what lies round them; an outline that crosses itself is laid anew;
+- a roadway in bare earth has a walk of 1.2 m on either side;
+- crosses of tiles lie in the middle of their walk or not at all; the map's trees and posts that would stand in a measured roadway are none; a wall or a fence ends at the kerb (a hoarding or a gate stays);
+- a way of the map's that cuts a corner over a walk goes round it. One that runs along a narrow divider stays on it: whoever drives keeps to either side (`engine/city/foot.js`: `strip`, by which every lane of the city ends at the kerb that is really there, not at the map's breadth).
+
+What stands on a walk is written by its foot, and the foot is to be dry: after any change here run `node places/ha-noi/checks-ground.mjs first` (from the module's folder). It goes through all years and names each lamp, pole, tree, sign, cabinet, bin, light and stop with its foot in a roadway.
 
 ## Trần Nhân Tông
 
