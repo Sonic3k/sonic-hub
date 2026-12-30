@@ -1,1 +1,34 @@
-export const STANDPOINTS = [];
+/* Where his pictures of 23/8/2015 were taken from: [x, y, z, heading, pitch, roll] in the garden's axes (heading from the way up the garden, clockwise). `solved`: from what stands in the picture and in the plan (columns, walls, palms; a few pixels);
+   `eye`: set by what is seen, good to a metre or two. Where along the walk 0644 and 0645 stand was told by its windows, whose lattices come round in threes (seen at five of them). PLACE=getty-villa node tools/standpoints.mjs <out dir> renders the place from each. `mm`: the lens as a full-frame one's. */
+const p = (id, taken, pose, shows, o = {}) => ({ id, taken: '2015-08-23T' + taken, pose, mm: 26, year: 2015, phase: '2015-08-23', hour: taken < '12' ? 'sang' : 'trua', from: 'eye', shows, ...o }), S = { from: 'solved' };
+export const STANDPOINTS = [
+  p('IMG_0577', '10:34', [-3.7, 2.68, -46.2, 175.0, -2.1, 1.2], 'the garden from the porch, over its west half', S),
+  p('IMG_0578', '10:34', [0.3, 2.63, -46.5, 180.4, -5.6, -0.3], 'the whole garden from the head of the porch\'s stair', S),
+  p('IMG_0579', '10:35', [1.28, 1.6, -40.1, 89.3, -4.0, -0.3], 'the round bench, oleanders, the pomegranate, the east walk', S),
+  p('IMG_0580', '10:35', [1.2, 1.6, -36.4, 128, 2, 0], 'the pool\'s head, the east walk running south'),
+  p('IMG_0581', '10:35', [3.47, 1.75, -37.1, 35.5, -7.1, -3.0], 'the round bench and its floor, the porch behind', S),
+  p('IMG_0584', '10:37', [6.4, 1.55, -23.2, 180, 14, 0], 'the vines over the path'),
+  p('IMG_0585', '10:37', [6.4, 1.55, -22.4, 180, 16, 0], 'the vines over the path'),
+  p('IMG_0586', '10:37', [6.5, 1.55, -20.2, 180, 44, 0], 'grapes between the laths, from under them'),
+  p('IMG_0594', '10:40', [2.9, 1.8, -18.9, 235.1, 11.8, 0.3], 'the empty pool, the palms, the west walk', S),
+  p('IMG_0595', '10:40', [3.7, 1.6, -19.0, 341.7, 9.0, 0], 'the empty pool and the house', S),
+  p('IMG_0596', '10:40', [5.71, 1.6, -33.0, 35.1, 5.0, -2.4], 'the pomegranate in fruit, the house\'s east wing', S),
+  p('IMG_0602', '10:44', [-4.6, 2.62, -46.2, 203, -14, 0], 'the west round bench from the porch', { mm: 46 }),
+  p('IMG_0608', '10:46', [-1.0, 2.62, -46.3, 181, -7, 0], 'the bronze on its rock at the pool\'s head', { mm: 132 }),
+  p('IMG_0610', '10:46', [-0.5, 2.62, -46.3, 182.5, -7.5, 0], 'the same, a bust beside it', { mm: 120 }),
+  p('IMG_0617', '10:49', [-1.84, 2.62, -46.4, 177.1, -1.7, 1], 'down the pool to the south walk', { mm: 88 }),
+  p('IMG_0620', '10:50', [-2.0, 2.62, -46.3, 165.5, -1, 0], 'the east arbour under a palm', { mm: 142 }),
+  p('IMG_0631', '10:54', [3.0, 1.0, 51.9, 188, 0, 0], 'the drive under the sycamores, from the south railing'),
+  p('IMG_0632', '10:55', [3.11, 1.0, 48.2, 354.2, -4.0, 1.2], 'the garden over the marble bench of the south walk', S),
+  p('IMG_0633', '10:55', [3.0, 1.0, 48.2, 357, 1, 0], 'the house from the garden\'s other end', { mm: 117 }),
+  p('IMG_0635', '10:55', [4.4, 0.95, 49.0, 350, 3, 0], 'the same bench, the hills behind the house'),
+  p('IMG_0639', '10:56', [-1.0, 1.0, 45.9, 180, 2, 0], 'the south railing between two stone columns'),
+  p('IMG_0641', '10:57', [-0.6, 1.0, 47.6, 182, 2, 0], 'the south railing, sycamores turning brown'),
+  p('IMG_0644', '11:00', [-16.65, 2.05, 8.33, 181.2, 6.7, -4.7], 'the west walk: its painted wall, its ceiling', S),
+  p('IMG_0645', '11:00', [-17.42, 1.98, 6.70, 140.3, -4.1, -1.9], 'the west walk and the garden between its columns', S),
+  p('IMG_0646', '11:01', [-12.55, 1.5, 5.9, 42.1, -4.3, -1.6], 'the winding path under the laurels, a bronze between two palms', S),
+  p('IMG_0647', '11:01', [-12.1, 1.55, 9.4, 14, 5, 0], 'the winding path and the west walk'),
+  p('IMG_0650', '11:01', [-12.0, 1.55, 9.0, 8, -1, 0], 'the winding path', { mm: 51 }),
+  p('IMG_0712', '12:19', [-17.13, 2.05, -45.95, 190.1, -7.5, -4.3], 'the west walk from its north end, sun between the columns', S),
+  p('IMG_0713', '12:19', [-17.4, 2.0, -44.6, 187, -2, 0], 'the same', { mm: 39 }),
+];

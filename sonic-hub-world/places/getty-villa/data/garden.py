@@ -95,8 +95,8 @@ def roundbench(g, s):
         a0, a1 = -14, 194; K = [(1.62, .035), (1.62, .36), (1.56, .39), (1.55, .425), (1.60, .445), (1.98, .43), (2.06, .50), (2.10, .90), (2.14, .97), (2.24, .985), (2.32, .95), (2.34, .10), (2.38, .07), (2.38, .035)]; g.lathe(K[::-1], 'stonebench', 44, 12, a0=a0, a1=a1, sharp=(12, 9, 8, 3))
         for a, z in ((a0, -1), (a1, 1)):                                                            # its two ends: the cut, and the lion's leg set against it
             b = math.radians(a); o = np.array([math.cos(b), 0, -math.sin(b)]); q = np.array([math.sin(b), 0, math.cos(b)]) * (1 if z < 0 else -1); E = np.array([o * k + [0, y, 0] for k, y in K]); import mapbox_earcut as MB; F = np.array([(k, y) for k, y in K], float); T = MB.triangulate_float64(F, np.array([len(F)], np.uint32)).reshape(-1, 3).astype(int); nn = np.cross(E[T[0, 1]] - E[T[0, 0]], E[T[0, 2]] - E[T[0, 0]]); g.add(E, [q] * len(E), F, T if nn @ q > 0 else T[:, ::-1], 'stonebench', F, 12)
-            c = o * 1.93 + q * .02; g.box
-            with g.at(*c, ry=math.degrees(math.atan2(q[0], q[2]))): put(g, PAW, 'stonebench')
+            m = -1 if z < 0 else 1                                                                  # (which way the paving lies, in the frame of who looks at the cut)
+            with g.at(*(o * 2.055), ry=math.degrees(math.atan2(q[0], q[2]))): put(g, PAW[m], 'stonebench'); g.box(min(0, m * .545), .035, 0, max(0, m * .545), .085, .165, 'stonebench', skip='z', lm=6); g.box(min(0, -m * .30), .035, 0, max(0, -m * .30), .955, .165, 'stonebench', skip='z', lm=6)
         for a in np.linspace(a0 + 6, a1 - 6, 12): b = math.radians(a); g.solid([1.9 * math.cos(b) - .3, 0, -1.9 * math.sin(b) - .3], [1.9 * math.cos(b) + .3, .98, -1.9 * math.sin(b) + .3])
 PAW = None
 def herm(g, x, z, ry, kind):
@@ -132,7 +132,7 @@ def bronzes(g, r):
     with g.at(0, p['deep'] + 1.16, p['z1'] - .60, ry=180): put(g, bronze.reveller(), 'bronze')
     with g.at(0, .0, 41.4): put(g, ROCK[2], 'rock'); g.solid([-.5, 0, -.4], [.5, 1.4, .4])
     with g.at(0, .56, 41.42, ry=180): put(g, bronze.seated(), 'bronze')
-    for x, z, ry in ((-9.55, -.75 + 1.2, 90), (9.6, -2.7, -90), (-9.5, -8.4, 90), (9.55, 3.6, -90)):
+    for x, z, ry in ((-9.5, -2.95, 90), (9.6, -2.7, -90), (9.55, 3.6, -90)):                       # (the first off 0646, between the two palms)
         cloth, S = bronze.draped(1 if x < 0 else -1)
         with g.at(x, 0, z, ry=ry): g.cyl([0, 0, 0], [0, .52, 0], .26, 'post', n=28); g.cyl([0, .52, 0], [0, .60, 0], .235, 'bronzebase', n=24); g.solid([-.25, 0, -.25], [.25, 2, .25]); g.X.append(g.X[-1] @ np.array([[1, 0, 0, 0], [0, 1, 0, .60], [0, 0, 1, 0], [0, 0, 0, 1.]])); g.net(cloth, 'bronze', lm=0); put(g, S, 'bronze'); g.X.pop()
     R = bronze.runner(1), bronze.runner(-1)
@@ -143,8 +143,8 @@ def plants(g, r):
     for s in (-1, 1):
         for x, z in ((2.5, -40.0), (6.28, -37.3)):
             V.oleander(g, r, s * x, z, .80, 1.22, n=230); V.hedge(g, r, [(s * x + .72 * math.cos(a), z + .72 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 21)[:-1]], w=.34, h=.34, closed=True, step=9)
-        V.pomegranate(g, r, s * 10.9, -36.6, 2.7, (1.55, .95, 1.55)); V.pomegranate(g, r, s * 10.0, 39.2, 2.7, (1.7, 1.0, 1.7))
-        with g.at(s * 10.9, 0, -36.6): g.lathe([(.86, .02), (.86, .13), (.82, .15), (.76, .13), (.75, .05)], 'terracotta', 30, 0); 
+        V.pomegranate(g, r, s * 10.4, -38.5, 2.7, (1.55, .95, 1.55)); V.pomegranate(g, r, s * 10.0, 39.2, 2.7, (1.7, 1.0, 1.7))
+        with g.at(s * 10.4, 0, -38.5): g.lathe([(.86, .02), (.86, .13), (.82, .15), (.76, .13), (.75, .05)], 'terracotta', 30, 0); 
         for z in (15.0, 22.2): pillar(g, s * 8.75, z)
         trellis(g, s * 8.7, SIDE, s)
         for i in range(24): z = -34.0 + 5.6 * r.random() if i < 9 else -24.8 + 8 * r.random(); V.oleander(g, r, s * (8.5 + 1.6 * r.random()), z, .50, .85, n=30, uv='rose', ring=False)
@@ -163,7 +163,7 @@ def small(g):
         for z in (-29.0, -23.5, -13.5, -4.35, -.5, 6.0, 13.0, 22.5, 30.0): g.box(s * 7.95 - .07, 0, z - .07, s * 7.95 + .07, .22, z + .07, 'columnr', lm=0); g.lathe
 def build(g, parts=None):
     global PAW, HEADS, ROCK
-    r = np.random.default_rng(7); PAW = bronze.paw(); HEADS = [bronze.head(k) for k in range(4)]; ROCK = [bronze.rock((1.16, .72, .92), 1), bronze.rock((1.2, .74, .95), 5), bronze.rock((1.0, .58, .9), 9)]; on = lambda n: parts is None or n in parts
+    r = np.random.default_rng(7); PAW = {k: bronze.paw(k) for k in (-1, 1)}; HEADS = [bronze.head(k) for k in range(4)]; ROCK = [bronze.rock((1.16, .72, .92), 1), bronze.rock((1.2, .74, .95), 5), bronze.rock((1.0, .58, .9), 9)]; on = lambda n: parts is None or n in parts
     if on('ground'): ground(g); beds(g, r)
     if on('pool'): pool(g)
     if on('hedges'): hedges(g, r)

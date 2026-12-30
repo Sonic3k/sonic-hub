@@ -8,7 +8,7 @@ export const walk = (x, z) => {
   const a = Math.abs(x);
   if (z < -45.2) { if (a < 14.5) return PORCH; if (a < 15.0) return PORCH - (a - 14.5) / 0.5 * (PORCH - WALK); return a < 19.1 ? WALK : null; }                       // the porch; the arches at its ends; the small halls behind the walks
   if (a < 1.18 && z < -43.2) return PORCH * Math.min(1, Math.max(0, (-43.2 - z) / 2.0));                                                                               // its stair
-  if (a >= X) { if (a > 19.1) return null; const e = ZS + 1.4; return z < e ? WALK : z < e + 1.92 ? WALK - (WALK - SOUTH) * (z - e) / 1.92 : z < 52.2 ? SOUTH : null; }        // the long walks, their steps down at the south end
+  if (a >= X) { if (a > 19.1) return null; return z < ZS + 0.22 ? WALK : z > ZS + 0.6 && z < 52.2 ? SOUTH : null; }                             // the long walks, a railing across their south ends; behind it the sunk walk's own ends
   if (z > ZS - 0.4) return a < 1.2 && z < ZS + 0.9 ? SOUTH * Math.min(1, Math.max(0, (z - ZS + 0.4) / 1.3)) : z > ZS + 0.3 && z < 52.2 ? SOUTH : null;               // the south walk, four steps under the garden
   if (a > X - 0.62 && CROSS.some(c => Math.abs(z - c) < 0.9)) return WALK * (a - X + 0.62) / 0.62;                                                                      // two steps where a cross path meets a walk
   return z > -44.9 ? 0 : null;

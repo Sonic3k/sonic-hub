@@ -76,7 +76,38 @@ def rock(size, seed=1, step=.028, keep=.5):
     def at(n, p, s): return map_coordinates(n, [((p[..., i] * s + 7) % 48) for i in range(3)], order=1, mode='grid-wrap')
     def bump(p): h = .030 * at(N[0], p, 16) + .013 * at(N[1], p, 24) + .006 * at(N[2], p, 26); return h - .024 * np.clip(at(N[1], p * np.array([.55, 1.7, .55]), 24) - .9, 0, 1)
     return skin([(f, '#ffffff', 0)], step, keep, bump)
-def paw(step=.011, keep=.16):
-    """the lion's leg at each end of the round benches: a volute above, a paw below; it stands in the bench's end, looks to +z, .92 m high"""
-    Q = [(path([(0, .86, .02), (0, .80, .13), (0, .66, .19), (0, .54, .14)], (.070, .095, .100, .080)), .0), (path([(0, .56, .14), (0, .40, .05), (0, .26, .02), (0, .10, .06)], (.085, .062, .048, .055)), .05), (ell((0, .062, .115), (.075, .058, .110)), .03)] + [(ell((-.051 + .034 * i, .045, .205 - .010 * abs(i - 1.5)), (.0185, .036, .036)), .008) for i in range(4)] + [(ring((0, .885, .055), .046, .020, rot('z', 90)), .012), (ell((0, .885, .055), (.075, .018, .018)), .01), (ring((0, .625, .02), .034, .015, rot('z', 90)), .010)]
-    return skin([(f, '#ffffff', k) for f, k in Q], step, keep)
+LEG = [(112, 215), (150, 250), (190, 262), (250, 272), (310, 278), (355, 298), (383, 340), (393, 385), (372, 378), (345, 360), (300, 350), (250, 348), (210, 340), (150, 330), (138, 350), (165, 390), (215, 415), (250, 445), (268, 480), (270, 520), (255, 560), (225, 585), (198, 605), (195, 640), (212, 680), (245, 715), (280, 765), (310, 820),
+       (330, 870), (325, 915), (345, 945), (400, 942), (470, 942), (520, 934), (560, 918), (585, 890), (575, 850), (545, 815), (500, 800), (455, 800), (425, 775), (405, 730), (412, 695), (418, 668), (430, 645), (480, 615), (525, 580), (560, 535), (585, 480), (600, 425), (618, 380), (630, 330), (625, 285), (600, 235), (560, 190), (510, 162), (450, 145), (390, 143), (330, 155), (280, 180), (240, 205), (205, 232), (150, 225)]
+CUTS = [[(250, 226), (300, 205), (380, 190), (445, 200), (497, 238), (522, 292), (520, 330)], [(455, 262), (485, 300), (490, 345), (470, 380), (432, 392)], [(528, 378), (553, 365), (571, 388), (566, 420), (540, 440)], [(236, 694), (290, 655), (350, 664), (414, 660)], [(280, 600), (330, 560), (345, 505), (330, 450)], [(338, 690), (362, 770), (415, 845), (430, 905)], [(300, 690), (322, 770), (352, 850)], [(470, 850), (500, 882), (504, 926)], [(520, 832), (547, 862), (548, 912)], [(430, 590), (480, 560), (515, 505)]]
+def off(P, L):
+    """how far each point lies from a line of corners"""
+    P, L = np.asarray(P, float), np.asarray(L, float); a, d = L[:-1], L[1:] - L[:-1]; t = np.clip(((P[:, None] - a) * d).sum(2) / np.maximum((d * d).sum(1), 1e-12), 0, 1); return np.linalg.norm(P[:, None] - a - d * t[..., None], axis=2).min(1)
+def within(P, R):
+    """is each point inside the ring?"""
+    P, A = np.asarray(P, float), np.asarray(R, float); B = np.roll(A, -1, 0); x, y = P[:, :1], P[:, 1:]; c = (A[:, 1] > y) != (B[:, 1] > y); return ((c & (x < (B[:, 0] - A[:, 0]) * (y - A[:, 1]) / np.where(B[:, 1] == A[:, 1], 1e-12, B[:, 1] - A[:, 1]) + A[:, 0])).sum(1) % 2) == 1
+def along(L, sp):
+    """points every so far along a line"""
+    L = np.asarray(L, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; t = np.linspace(0, s[-1], max(3, int(s[-1] / sp) + 1)); return np.stack([np.interp(t, s, L[:, 0]), np.interp(t, s, L[:, 1])], 1)
+def carve(poly, cuts, sp, edge, high, soft, deep=.012, wide=.011):
+    """a relief: what a face of stone is where a drawing was carved on it, from its edge (that far out) up to `high`; the grooves; its sides go back into the stone. → points, normals, triangles"""
+    from scipy.spatial import Delaunay; A = np.asarray(poly, float); A = A if (A[:, 0] * np.roll(A[:, 1], -1) - np.roll(A[:, 0], -1) * A[:, 1]).sum() > 0 else A[::-1]; C = np.vstack([A, A[:1]]); R = along(C, sp)[:-1]; n = len(R); edge_ = np.vstack([R, R[:1]]); Q = []
+    for c in cuts:
+        q = along(c, sp); d = np.gradient(q, axis=0); d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]; o = np.stack([-d[:, 1], d[:, 0]], 1); Q += [q, q + o * wide, q - o * wide]
+    (x0, y0), (x1, y1) = A.min(0), A.max(0); X, Y = np.meshgrid(np.arange(x0, x1, sp * 1.5), np.arange(y0, y1, sp * 1.5)); X = X + (np.arange(len(X)) % 2)[:, None] * sp * .75; F = np.stack([X.ravel(), Y.ravel()], 1); F = F[within(F, R)]; F = F[off(F, edge_) > sp * .8]
+    if Q: Q = np.vstack(Q); Q = Q[within(Q, R)]; Q = Q[off(Q, edge_) > sp * .5]; F = F[np.linalg.norm(F[:, None] - Q, axis=2).min(1) > sp * .7]
+    P = np.vstack([R, Q, F]) if len(Q) else np.vstack([R, F]); T = Delaunay(P).simplices; T = T[within(P[T].mean(1), R)]; a, b_, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; T = np.where(((b_ - a)[:, 0] * (c - a)[:, 1] - (b_ - a)[:, 1] * (c - a)[:, 0] < 0)[:, None], T[:, ::-1], T)
+    d = np.minimum(off(P, edge_) / soft, 1); h = edge + (high - edge) * np.sqrt(1 - (1 - d) ** 2); h[:n] = edge
+    for q in cuts: h -= deep * np.clip(1 - off(P, q) / wide, 0, 1) * np.minimum(d * 3, 1)
+    V = np.column_stack([P, h]); N = np.zeros_like(V); f = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); [np.add.at(N, T[:, k], f) for k in range(3)]; N /= np.maximum(np.linalg.norm(N, axis=1), 1e-12)[:, None]
+    e = np.roll(R, -1, 0) - np.roll(R, 1, 0); o = np.stack([e[:, 1], -e[:, 0]], 1); o /= np.linalg.norm(o, axis=1)[:, None]; m = len(V); I = np.arange(n); J = np.roll(I, -1)
+    V = np.vstack([V, np.column_stack([R, np.full(n, edge)]), np.column_stack([R, np.zeros(n)])]); N = np.vstack([N, np.column_stack([np.vstack([o, o]), np.zeros(2 * n)])]); return V, N, np.vstack([T, np.stack([m + n + I, m + n + J, m + J], 1), np.stack([m + n + I, m + J, m + I], 1)])
+def paw(s=1):
+    """the lion's leg carved on each end of the round benches, drawn off 0581: seen from its side, its toes towards the paving (x, times s), .97 m high, two curls behind its haunch; its back is in the stone"""
+    at = lambda q: [((x - 110) / 950., (985 - y) / 868.) for x, y in q]; from math import cos, sin, pi; M = [carve(at(LEG), [at(c) for c in CUTS], .0125, .055, .160, .085)]
+    for (x, y), r, h, turns in (((180, 165), .079, .150, 1.9), ((200, 318), .053, .135, 1.6), ((310, 320), .031, .105, 1.1)):
+        c = at([(x, y)])[0]; k = np.linspace(0, 1, 26); a = -pi * .5 - k * turns * 2 * pi; q = r * .80 * (1 - .86 * k); M.append(carve([(c[0] + r * cos(t), c[1] + r * sin(t)) for t in np.linspace(0, 2 * pi, 26)[:-1]], [[(c[0] + b * cos(t), c[1] + b * sin(t)) for t, b in zip(a, q)]], .009, h - .012, h, .014, .014, .007))
+    n = 0; T = []
+    for m in M: T.append(m[2] + n); n += len(m[0])
+    V, N, T = np.vstack([m[0] for m in M]), np.vstack([m[1] for m in M]), np.vstack(T)
+    if s < 0: V, N, T = V * [-1, 1, 1], N * [-1, 1, 1], T[:, ::-1]
+    return V, N, T, np.ones((len(V), 3))

@@ -3,14 +3,18 @@ import numpy as np, math
 from glowpack import sky
 TURN = 34.65
 def sundir(az, alt): b, a = math.radians(az - TURN), math.radians(alt); return np.array([math.sin(b) * math.cos(a), math.sin(a), -math.cos(b) * math.cos(a)])
-SUN = dict(sang=(116.2, 50.3), trua=(163.9, 66.5))      # (10:34 and 12:31 by the almanac)
+SUN = dict(sang=(116.2, 50.3), trua=(156.9, 65.7))      # (10:34 and 12:19 by the almanac)
+def low(S, d, k, e):
+    """a sky as a coast has it under a deck: brighter low down than overhead (k), and more on the sun's side (e). Measured: under it the painted wall of the west walk takes some .38 of the light a path takes, the east one's .25 (0578, 0644: the pictures' own exposures); an even sky gives them .15"""
+    h, w = S.shape[:2]; el = 90 - (np.arange(h) + .5) / h * 180; az = (np.arange(w) + .5) / w * 2 * np.pi - math.atan2(d[0], -d[2]); st = lambda a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((el - a) / (b - a), 0, 1))[:, None]
+    return (S * ((1 + k * st(2, 8) * (1 - st(26, 48))) * (1 + e * np.clip(np.cos(az), 0, 1)[None, :] * st(0, 10) * (1 - st(60, 90))))[..., None]).astype(np.float32)
 def hour(id):
     d = sundir(*SUN[id])
-    if id == 'sang': return dict(sun=(d, np.array([.62, .60, .56]), .22), sky=sky('#b9bfcb', '#c9cdd6', '#d6d8dc', '#7d7768', d, '#fff6e6', clouds=.25, seed=3) * 1.15)
-    return dict(sun=(d, np.array([5.4, 5.1, 4.5]), .012), sky=sky('#5f8fc8', '#a9c2dd', '#dfe4e8', '#8a8270', d, '#fff2d8', clouds=.35, seed=5) * .95)
+    if id == 'sang': return dict(sun=(d, np.array([.22, .21, .20]), .30), sky=low(sky('#b9bfcb', '#c9cdd6', '#d6d8dc', '#7d7768', d, '#fff6e6', clouds=.25, seed=3) * 1.15, d, 2.0, .55))
+    return dict(sun=(d, np.array([5.4, 5.1, 4.5]), .012), sky=low(sky('#5f8fc8', '#a9c2dd', '#dfe4e8', '#8a8270', d, '#fff2d8', clouds=.35, seed=5) * .95, d, .9, .3))
 COURT = dict(sang=np.array([.95, .97, 1.]) * .80, trua=np.array([1., .97, .90]) * 1.9)          # the inner court's day, seen through the hall behind the porch's door
 def lamps(m, id):
     """[16 numbers] a lamp for the tracer: the hall's far end, open to the inner court"""
     return [[q['kind'], *q['c'], *q['u'], *q['v'], q['r'], q['two'], *[float(x) for x in COURT[id]], 0] for q in m['lamps'] if q['name'] == 'court']
-EXPO = dict(sang=1.25, trua=.80)
+EXPO = dict(sang=.87, trua=.76)
 GLOW = dict(sang=dict(court=1.0), trua=dict(court=1.5))

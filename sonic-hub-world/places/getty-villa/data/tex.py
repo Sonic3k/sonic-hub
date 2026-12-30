@@ -129,12 +129,12 @@ def wall():
     for y in (20, 60, 984): d.rectangle([0, y * 3, W * 3, (y + 12) * 3], fill=hexc('#a5762c'))
     rgb(np.asarray(im.resize((W, H), Image.LANCZOS)), 'cot-ve', 86)
 def roof():
-    """the roofs' clay: eight round cover tiles beside one another and four courses (2.4 m by 1.52), each tile its own red, dark under every lap"""
+    """the roofs' clay: eight round cover tiles .58 m apart and four courses (4.64 m by 1.52), each tile its own red, dark under every lap"""
     W, H = 1024, 648; q = np.zeros((H, W, 3), np.float32); r = np.random.default_rng(131); C = [A3(c) for c in ('#c2603f', '#b4533a', '#cf7450', '#a84a34', '#c96a4c', '#d58a66')]; nx, ny = 8, 4; w, h = W / nx, H / ny
     for j in range(ny):
         for i in range(nx):
-            for k in range(2): a, b = (0, .50) if k == 0 else (.50, 1.); c = (A3('#c0634a') * .6 + C[int(r.integers(6))] * .4) * (.92 + .13 * r.random()) * (1. if k == 0 else .72); q[int(j * h):int((j + 1) * h), int((i + a) * w):int((i + b) * w)] = c
-    y = (np.arange(H) % h) / h; x = (np.arange(W) % (w)) / w; q *= (1 - .55 * np.exp(-y / .05) + .12 * np.exp(-(1 - y) / .05))[:, None, None]; q *= (1 - .45 * np.exp(-np.minimum(np.abs(x - .50), np.minimum(x, 1 - x)) / .035))[None, :, None]; g, f = noise(H, W, 240, 132, 5), noise(H, W, 14, 133, 3); q *= (.80 + .28 * g + .14 * f)[..., None]; m = np.clip((noise(H, W, 90, 134, 4) - .62) * 6, 0, 1)[..., None]; q = q + (A3('#8d8a80') - q) * m * .25; rgb(q, 'ngoi-do', 84)
+            for k in range(2): a, b = (0, .40) if k == 0 else (.40, 1.); c = (A3('#c0634a') * .6 + C[int(r.integers(6))] * .4) * (.92 + .13 * r.random()) * (1. if k == 0 else .80); q[int(j * h):int((j + 1) * h), int((i + a) * w):int((i + b) * w)] = c
+    y = (np.arange(H) % h) / h; x = (np.arange(W) % (w)) / w; q *= (1 - .55 * np.exp(-y / .05) + .12 * np.exp(-(1 - y) / .05))[:, None, None]; q *= (1 - .45 * np.exp(-np.minimum(np.abs(x - .41), np.minimum(np.abs(x - .99), x)) / .030))[None, :, None]; g, f = noise(H, W, 240, 132, 5), noise(H, W, 14, 133, 3); q *= (.80 + .28 * g + .14 * f)[..., None]; m = np.clip((noise(H, W, 90, 134, 4) - .62) * 6, 0, 1)[..., None]; q = q + (A3('#8d8a80') - q) * m * .25; rgb(q, 'ngoi-do', 84)
 def ceiling():
     """a coffer's frame (egg and dart, gold on brown, .5 m a tile) and its gilded flower; a lattice of white marble for the windows (cut out)"""
     W, H = 512, 96; k = 3; im = Image.new('RGB', (W * k, H * k), hexc('#6e4632')); d = ImageDraw.Draw(im); n = 12
@@ -144,11 +144,24 @@ def ceiling():
     for q, (R, w, c, v) in enumerate(((122, 62, '#a4701e', '#d9a94c'), (92, 50, '#c08a2c', '#ecc878'), (56, 34, '#d9a748', '#f6dfa0'))):
         for i in range(8): leaf(p, 128, 128, R, w, i * math.pi / 4 + q * math.pi / 8, hexc(c), hexc(v), n=12)
     p.dot(128, 128, 17, hexc('#a06c1c')); p.dot(126, 126, 11, hexc('#f0cf80')); save(bleed(p.done()), 'hoa-tran')
-    N = 512; p = Pen(256, N, 3); c = hexc('#e4dfd4'); w = 15
-    for x0, x1, y0, y1 in ((8, 248, 8, 504),): p.line([(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)], c, w * 1.4)
-    for j in range(3):
-        y0, y1 = 8 + 165.3 * j, 8 + 165.3 * (j + 1); p.line([(8, y1), (248, y1)], c, w); p.line([(128, y0), (128, y1)], c, w * .8); p.line([(8, (y0 + y1) / 2), (248, (y0 + y1) / 2)], c, w * .8); p.line([(8, y0), (248, y1)], c, w * .8); p.line([(248, y0), (8, y1)], c, w * .8); p.dot(128, (y0 + y1) / 2, 25, c); p.line([(128, y0), (8, (y0 + y1) / 2), (128, y1), (248, (y0 + y1) / 2), (128, y0)], c, w * .7)
+    lattices()
+def lattices():
+    """the walks' windows are slabs of white marble cut through in three ways, that come round in turn (1.02 m by 2.04): squares with a cross in each (0579, 0594), rows of little arches (0596, 0712), scales (0594)"""
+    c = hexc('#e6e1d6'); W, H = 256, 512; X0, X1, Y0, Y1 = 14, 242, 14, 498
+    p = Pen(W, H, 3); p.line([(X0 - 6, Y0 - 6), (X1 + 6, Y0 - 6), (X1 + 6, Y1 + 6), (X0 - 6, Y1 + 6), (X0 - 6, Y0 - 6)], c, 18); nx, ny = 3, 6; a, b = (X1 - X0) / nx, (Y1 - Y0) / ny
+    for i in range(nx + 1): p.line([(X0 + a * i, Y0), (X0 + a * i, Y1)], c, 13)
+    for j in range(ny + 1): p.line([(X0, Y0 + b * j), (X1, Y0 + b * j)], c, 13)
+    for i in range(nx):
+        for j in range(ny): x, y = X0 + a * i, Y0 + b * j; p.line([(x, y), (x + a, y + b)], c, 13); p.line([(x + a, y), (x, y + b)], c, 13); p.dot(x + a / 2, y + b / 2, 13, c)
     save(bleed(p.done()), 'song-da')
+    def slab(name, holes):
+        k = 3; im = Image.new('L', (W * k, H * k), 255); d = ImageDraw.Draw(im); [d.polygon([(x * k, y * k) for x, y in h], fill=0) for h in holes]; A = np.asarray(im.resize((W, H), Image.LANCZOS)); save(bleed(np.dstack([np.full((H, W), v, np.uint8) for v in c] + [A])), name)
+    a, b = 238 / 5, 494 / 6; slab('song-vom', [[(9 + a * (i + .5) + q * 13.5, 9 + b * j + v) for q, v in [(-1, 70), (1, 70), (1, 32), (.86, 24), (.55, 16), (0, 9), (-.55, 16), (-.86, 24), (-1, 32)]] for i in range(5) for j in range(6)])
+    a, b = 238 / 4, 494 / 9; H_ = []
+    for j in range(9):
+        for i in range(-1, 5):
+            x, y = 9 + a * (i + .5 + .5 * (j % 2)), 9 + b * (j + .5); h = [(x + q * 17, y + v) for q, v in [(0, -24), (.55, -17), (.92, -6), (1, 4), (.80, 13), (.42, 18), (0, 22), (-.42, 18), (-.80, 13), (-1, 4), (-.92, -6), (-.55, -17)]]; h = [(min(max(u, 12), 244), v) for u, v in h]; (max(u for u, _ in h) - min(u for u, _ in h) > 8) and H_.append(h)
+    slab('song-vay', H_)
 def trunk():
     """a date palm's trunk (1.6 m round by 1.0): the stubs of old fronds one over the other, grey-brown, fibre between"""
     W, H = 768, 480; k = 2; im = np.zeros((H * k, W * k, 3), np.float32); g = noise(H * k, W * k, 26, 91, 4); im[:] = A3('#4c3c2c')[None, None] * (.7 + .6 * g)[..., None]; D = np.zeros((H * k, W * k), np.float32); r = np.random.default_rng(92); nx, ny = 6, 5; im = np.ascontiguousarray(im)
@@ -183,11 +196,10 @@ def spray(p, r, cx, cy, n, L, C, W, H, lw=3, stem='#5a4a34', fan=.42, along=11, 
             for z in (-1, 1): c = mixc(hexc(C[0]), hexc(C[1]), r.random() ** 1.3); leaf(p, X, Y, H * (.8 + .4 * r.random()), W * (.85 + .3 * r.random()), a + z * (.45 + .5 * r.random()), c, mixc(c, (225, 235, 170), .4) if veins else None, n=9, side=r.random(), tip=tip)
 def shrubs():
     """bay laurel (512), oleander with its pink heads (512), pomegranate (512), rose (512): twigs for the crowns"""
-    r = np.random.default_rng(101); p = Pen(2560, 512, 2); spray(p, r, 256, 500, 7, 390, ('#35532a', '#8ba65c'), 24, 72, fan=.40, along=11); spray(p, r, 768, 504, 7, 330, ('#3c5a2a', '#7d9a4a'), 13, 104, fan=.32, along=10, tip=.3); spray(p, r, 2304, 504, 8, 380, ('#40602c', '#8fae54'), 13, 112, fan=.27, along=11, tip=.3)
-    for i in range(5):
-        x, y = 768 + (i - 2) * 92 + r.normal(0, 10), 92 + 30 * abs(i - 2) + r.normal(0, 12)
-        for j in range(26): a, q = r.random() * 6.283, r.random() ** .5 * 46; X, Y = x + q * math.cos(a), y + q * .8 * math.sin(a); c = mixc(hexc('#e2889a'), hexc('#f9d3d8'), r.random()); [p.dot(X + 8 * math.cos(b + j), Y + 8 * math.sin(b + j), 6.4, mixc(c, (190, 60, 90), .10 * (k_ % 2))) for k_, b in enumerate(np.arange(5) * 1.2566)]; p.dot(X, Y, 3, hexc('#c05a70'))
-        for j in range(9): leaf(p, x + r.normal(0, 26), y + 30, 26, 7, -math.pi / 2 + r.normal(0, .5), hexc('#a8504e'), n=6)
+    r = np.random.default_rng(101); p = Pen(2560, 512, 2); spray(p, r, 256, 500, 7, 390, ('#2d4823', '#80974f'), 24, 72, fan=.40, along=11); spray(p, r, 768, 504, 7, 345, ('#46662c', '#8fa853'), 13, 104, fan=.32, along=10, tip=.3); spray(p, r, 2304, 504, 8, 380, ('#46662c', '#97b058'), 13, 112, fan=.27, along=11, tip=.3)
+    for x, y, R_, k0 in ((612, 236, 40, 20), (742, 96, 46, 26), (846, 190, 36, 17), (934, 262, 30, 12)):   # (its heads stand apart from one another, not in a row)
+        for j in range(k0): a, q = r.random() * 6.283, r.random() ** .5 * R_; X, Y = x + q * math.cos(a), y + q * .8 * math.sin(a); c = mixc(hexc('#ea9fae'), hexc('#fde6e6'), r.random()); [p.dot(X + 8 * math.cos(b + j), Y + 8 * math.sin(b + j), 6.4, mixc(c, (190, 60, 90), .10 * (k_ % 2))) for k_, b in enumerate(np.arange(5) * 1.2566)]; p.dot(X, Y, 3, hexc('#c05a70'))
+        for j in range(6): leaf(p, x + r.normal(0, R_ * .5), y + R_ * .7, 24, 6, -math.pi / 2 + r.normal(0, .5), hexc('#a8504e'), n=6)
     spray(p, r, 1280, 504, 7, 400, ('#5f8428', '#b3c452'), 15, 46, fan=.38, along=14, stem='#8a7a58'); [p.dot(1280 + r.normal(0, 120), 160 + 160 * r.random(), 17, hexc('#a83a2a')) for _ in range(3)]
     spray(p, r, 1792, 504, 5, 400, ('#476a2c', '#8fa85a'), 34, 48, fan=.46, along=8, stem='#6a5638')
     for x, y, c in ((1690, 150, '#d98a9a'), (1890, 110, '#e8b0b8')): [leaf(p, x, y, 40 - 4 * j, 32, j * 1.05, mixc(hexc(c), (255, 245, 240), .1 * j), n=9) for j in range(7)]

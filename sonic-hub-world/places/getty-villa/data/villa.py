@@ -19,7 +19,7 @@ def doric(g, x, z, y0, y1, d=COL_D, mat='column', solid=True, n=20, per=4):
     """a column of the walks: no base, twenty flutes, a round cushion and a square slab on top"""
     r = d / 2; h = y1 - y0; rt = r * .80; t = h - .34
     with g.at(x, y0, z):
-        shaft(g, [(r, 0), (r * .985, h * .25), (r * .93, h * .55), (rt, t)], mat, n, per); g.lathe([(rt, t - .002), (rt * 1.05, t + .02), (rt * 1.03, t + .035), (rt * 1.12, t + .055), (rt * 1.34, t + .135), (rt * 1.40, t + .165), (rt * 1.36, t + .185)], mat, 20, 0); s = rt * 1.50; g.box(-s, t + .185, -s, s, t + .28, s, mat, lm=0); g.box(-s * 1.05, t + .28, -s * 1.05, s * 1.05, h, s * 1.05, mat, lm=0)
+        shaft(g, [(r, 0), (r * .985, h * .25), (r * .93, h * .55), (rt, t)], mat, n, per); g.lathe([(rt, t - .002), (rt * 1.05, t + .02), (rt * 1.03, t + .035), (rt * 1.09, t + .055), (rt * 1.22, t + .135), (rt * 1.27, t + .165), (rt * 1.24, t + .185)], mat, 20, 0); s = rt * 1.33; g.box(-s, t + .185, -s, s, t + .28, s, mat, lm=0); g.box(-s * 1.05, t + .28, -s * 1.05, s * 1.05, h, s * 1.05, mat, lm=0)
         if solid: g.solid([-r, 0, -r], [r, 2, r])
 def acanthus(g, a, r0, r1, y0, y1, w, mat):
     """a leaf of a capital: it climbs the bell and curls over"""
@@ -67,14 +67,14 @@ def coffers(g, x0, z0, x1, z1, y, nx, nz, deep=.17, rib=.16):
         for i in range(4): j = (i + 1) % 4; p, q, s, t = A[i], A[j], B[j], B[i]; L = math.hypot(q[0] - p[0], q[1] - p[1]); g.quad([p[0], y, p[1]], [q[0], y, q[1]], [s[0], y + .10, s[1]], [t[0], y + .10, t[1]], 'coffer', uv=[[0, 0], [L, 0], [L - e, .09], [e, .09]], lm=0); g.quad([t[0], y + .10, t[1]], [s[0], y + .10, s[1]], [s[0], Y, s[1]], [t[0], Y, t[1]], 'cofferin', lm=0)
         under(g, B[0][0], B[0][1], B[2][0], B[2][1], Y, 'cofferin', lm=0); m, n, k = (X0 + X1) / 2, (Z0 + Z1) / 2, min(wx, wz) * .24
         for u, v in (((1, 0), (0, 1)),): C = [np.array([m, Y - .055, n])] + [np.array([m + k * math.cos(q), Y - .018, n + k * math.sin(q)]) for q in np.arange(8) * math.pi / 4]; uv = [[.5, .5]] + [[.5 + .5 * math.cos(q), .5 + .5 * math.sin(q)] for q in np.arange(8) * math.pi / 4]; g.add(C, [[0, -1, 0]] * 9, uv, [[0, 1 + i, 1 + (i + 1) % 8] for i in range(8)], 'flower')
-def fringe(g, p, q, y, out, step=.30, mat='antefix', back=False):
+def fringe(g, p, q, y, out, step=.58, mat='antefix', back=False):
     """the row of small upright palm leaves along a roof's edge"""
-    p, q = np.array(p, float), np.array(q, float); L = np.hypot(*(q - p)); n = int(round(L / step)); d = (q - p) / L; o = np.array(out, float); K = np.array([(-.075, 0), (.075, 0), (.092, .075), (.062, .15), (.030, .175), (0, .215), (-.030, .175), (-.062, .15), (-.092, .075)])
+    p, q = np.array(p, float), np.array(q, float); L = np.hypot(*(q - p)); n = int(round(L / step)); d = (q - p) / L; o = np.array(out, float); K = np.array([(-.075, 0), (.075, 0), (.092, .075), (.062, .15), (.030, .175), (0, .215), (-.030, .175), (-.062, .15), (-.092, .075)]) * [1.35, 1.4]
     for i in range(n):
         c = p + d * (i + .5) * L / n; A = np.array([[c[0] + d[0] * u, y + v, c[1] + d[1] * u] for u, v in K]); T = np.array([[0, k, k + 1] for k in range(1, 8)]); m = np.cross(A[1] - A[0], A[4] - A[0]) @ np.array([o[0], 0, o[1]]) < 0; w = np.array([o[0], 0, o[1]]); g.add(A + w * .012, np.tile(w, (9, 1)), K, T[:, ::-1] if m else T, mat); g.add(A - w * .012, np.tile(-w, (9, 1)), K, T if m else T[:, ::-1], mat)
-def slope(g, a, b, c, d, mat='roofm', step=.30, high=.055, lm=3):
-    """a tiled roof between its eave a → b and its top d ← c: a round cover tile every .30 m, flat pans between"""
-    a, b, c, d = (np.asarray(q, float) for q in (a, b, c, d)); L = np.linalg.norm(b - a); n = int(round(L / step)); nn = U_(np.cross(b - a, d - a)); S = np.linalg.norm(d - a); F = [(0, 0.), (.04, .55), (.16, 1.), (.34, 1.), (.46, .55), (.50, 0.)]; u, h = [], []
+def slope(g, a, b, c, d, mat='roofm', step=.58, high=.085, lm=3):
+    """a tiled roof between its eave a → b and its top d ← c: a round cover tile every .58 m, flat pans between"""
+    a, b, c, d = (np.asarray(q, float) for q in (a, b, c, d)); L = np.linalg.norm(b - a); n = int(round(L / step)); nn = U_(np.cross(b - a, d - a)); S = np.linalg.norm(d - a); F = [(0, 0.), (.04, .60), (.13, 1.), (.27, 1.), (.36, .60), (.40, 0.)]; u, h = [], []
     for i in range(n): u += [(i + f) / n for f, _ in F]; h += [k * high for _, k in F]
     u.append(1.); h.append(0.); u, h = np.array(u), np.array(h); P = np.array([(a + (b - a) * u[:, None]) + nn * h[:, None], (d + (c - d) * u[:, None]) + nn * h[:, None]]); uv = np.array([np.stack([u * n * step, np.zeros(len(u))], 1), np.stack([u * n * step, np.full(len(u), S)], 1)]); g.net(P, mat, lm=lm, uv=uv)
 def entab(g, p, q, y, out, white=.34, red=.30, corn=.20, w=.50):
@@ -131,9 +131,9 @@ def walk(g, s):
             zc = p + d * 1.96; f = .11; I = W + s * .16                                             # a yellow frame with a gable, a lattice of marble, day behind it
             for a_, b_, y_, z_ in ((-.51 - f, -.51, .98 - f, 3.02 + f), (.51, .51 + f, .98 - f, 3.02 + f)): g.box(W - s * .05, y0 + y_, zc + a_, W, y0 + z_, zc + b_, 'yellowf', skip='X' if s > 0 else 'x', lm=8)
             for a_, b_ in ((.98 - f, .98), (3.02, 3.02 + f)): g.box(W - s * .05, y0 + a_, zc - .51, W, y0 + b_, zc + .51, 'yellowf', skip='X' if s > 0 else 'x', lm=8)
-            G = np.array([[W - s * .055, y0 + 3.14, zc - s * .74], [W - s * .055, y0 + 3.14, zc + s * .74], [W - s * .055, y0 + 3.48, zc]]); G = G[[1, 0, 2]] if np.cross(G[1] - G[0], G[2] - G[0])[0] * -s < 0 else G; g.add(G, [[-s, 0, 0]] * 3, [[0, 0], [1.5, 0], [.75, .34]], [[0, 1, 2]], 'yellowf'); g.box(W - s * .09, y0 + 3.10, zc - .76, W, y0 + 3.15, zc + .76, 'yellowd', skip='X' if s > 0 else 'x', lm=0)
+            G = np.array([[W - s * .055, y0 + 3.14, zc - s * .74], [W - s * .055, y0 + 3.14, zc + s * .74], [W - s * .055, y0 + 3.48, zc]]); G = G[[1, 0, 2]] if np.cross(G[1] - G[0], G[2] - G[0])[0] * -s < 0 else G; g.add(G, [[-s, 0, 0]] * 3, [[0, 0], [1.5, 0], [.75, .34]], [[0, 1, 2]], 'yellowf'); G_ = G * [1, .62, .66] + [-s * .004, (y0 + 3.14 + .055) * 1 - (y0 + 3.14) * .62, zc * .34]; g.add(G_, [[-s, 0, 0]] * 3, [[0, 0], [1.5, 0], [.75, .34]], [[0, 1, 2]], 'gable'); g.box(W - s * .09, y0 + 3.10, zc - .76, W, y0 + 3.15, zc + .76, 'yellowd', skip='X' if s > 0 else 'x', lm=0)
             O_ = W + s * .335; [g.quad([W, y0 + .98, zc + a_], [O_, y0 + .98, zc + a_], [O_, y0 + 3.02, zc + a_], [W, y0 + 3.02, zc + a_], 'cream', lm=0, two=True) for a_ in (-.51, .51)]; [g.quad([W, y0 + h_, zc - .51], [O_, y0 + h_, zc - .51], [O_, y0 + h_, zc + .51], [W, y0 + h_, zc + .51], 'cream', lm=0, two=True) for h_ in (.98, 3.02)]
-            Q = [[I - s * .04, y0 + .98, zc - s * .51 * -1], [I - s * .04, y0 + .98, zc + s * .51 * -1], [I - s * .04, y0 + 3.02, zc + s * .51 * -1], [I - s * .04, y0 + 3.02, zc - s * .51 * -1]]; g.quad(*Q, 'lattice', uv=[[0, 0], [1, 0], [1, 1], [0, 1]], lm=0); g.box(I - .02, y0 + .90, zc - .56, I + .02, y0 + .98, zc + .56, 'white', lm=0)
+            Q = [[I - s * .04, y0 + .98, zc - s * .51 * -1], [I - s * .04, y0 + .98, zc + s * .51 * -1], [I - s * .04, y0 + 3.02, zc + s * .51 * -1], [I - s * .04, y0 + 3.02, zc - s * .51 * -1]]; LAT = ('latticeb', 'lattice', 'latticec')[(k // 2) % 3]; [g.quad(*[[q_[0] + s * o_, q_[1], q_[2]] for q_ in Q], LAT, uv=[[0, 0], [1, 0], [1, 1], [0, 1]], lm=0) for o_ in (0, .045, .09)]; g.box(I - .02, y0 + .90, zc - .56, I + .02, y0 + .98, zc + .56, 'white', lm=0)
     g.box(W - s * .02, y0, ZN, W, y0 + .13, ZS + 5, 'marble', skip='zZX' if s > 0 else 'zZx', lm=6); g.solid([min(W, W + s * .4), 0, ZN], [max(W, W + s * .4), 5, ZS + 5.5])
     # the roof leans from the wall down to the garden; its outside is only a wall with a cornice
     ye, yr = top + ENT, top + ENT + 1.62; xe, xr = s * (XC - .52), s * (XW + .35); a, b, c, d = [xe, ye, ZS + 5.6], [xe, ye, ZN + .3], [xr, yr, ZN + .3], [xr, yr, ZS + 5.6]; Q = (a, b, c, d) if s < 0 else (b, a, d, c); Q = Q if np.cross(np.subtract(Q[1], Q[0]), np.subtract(Q[3], Q[0]))[1] > 0 else (Q[1], Q[0], Q[3], Q[2]); slope(g, *Q); fringe(g, (xe - s * .02, ZN + .4), (xe - s * .02, ZS - .1), ye - .02, (-s, 0)); g.box(xe - .012, ye - .03, ZN + .3, xe + .012, ye + .065, ZS - .1, 'antefix', skip='zZ', lm=0); g.box(xr - .10, yr - .02, ZN + .3, xr + .10, yr + .09, ZS + 5.6, 'ridge', lm=3)
@@ -256,10 +256,33 @@ def south(g):
     for a, b, c, d in (([XC - .52, ye, ZS - .52], [-XC + .52, ye, ZS - .52], [-XC - 4.9, ym, zm], [XC + 4.9, ym, zm]), ([-XC - 5.8, ye, Z1 + .52], [XC + 5.8, ye, Z1 + .52], [XC + 4.9, ym, zm], [-XC - 4.9, ym, zm])): slope(g, a, b, c, d)
     fringe(g, (-XC + .5, ZS - .54), (XC - .5, ZS - .54), ye - .02, (0, -1)); g.box(-XC + .5, ye - .03, ZS - .532, XC - .5, ye + .065, ZS - .508, 'antefix', skip='xX', lm=0); g.box(-XC - 4.9, ym - .02, zm - .1, XC + 4.9, ym + .09, zm + .1, 'ridge', lm=3)
     for x in (-8.2, 0, 8.2): lantern(g, x, top + .02, ZS + 2.45)
-    for s in (-1, 1):                                                                               # the ends of the two long walks: their floor runs on, six steps lead down
-        a, b = sorted((s * X, s * XW)); flat(g, a, ZS, b, ZS + 1.4, WALK_Y, 'redfloor', lm=6); [g.box(a, y, ZS + 1.4 + .32 * i, b, WALK_Y - (i + 1) * (WALK_Y - y) / 6, ZS + 1.4 + .32 * (i + 1), 'marble', skip='yz', lm=6) for i in range(6)]; flat(g, a, ZS + 1.4 + 1.92, b, Z1 + .4, y, 'redfloor', lm=6)
-        p, q = [s * X, y, ZS], [s * X, y, ZS + 1.4]; pq = (p, q) if np.cross(np.subtract(q, p), [0, 1, 0])[0] * -s > 0 else (q, p); g.quad(pq[0], pq[1], [pq[1][0], WALK_Y, pq[1][2]], [pq[0][0], WALK_Y, pq[0][2]], 'marble', lm=6); under(g, a + .4, ZS + .13, b, Z1 + .4, top + .08, 'beam', lm=4); rail(g, (s * (X + .08), ZS + .4), (s * (X + .08), ZS + 1.36), WALK_Y, .95, n=1)
-        p, q = [s * XW, y, ZS], [s * XW, y, Z1 + .5]; pq = (p, q) if np.cross(np.subtract(q, p), [0, 1, 0])[0] * -s > 0 else (q, p); g.quad(pq[0], pq[1], [pq[1][0], top + .1, pq[1][2]], [pq[0][0], top + .1, pq[0][2]], 'wallg', uv=[[0, -.25], [1.3, -.25], [1.3, 1], [0, 1]], lm=6); g.solid([min(s * 19.2, s * 19.6), y, ZS], [max(s * 19.2, s * 19.6), 4, Z2]); g.box(min(s * 19.25, s * 19.6), y, Z1 + .4, max(s * 19.25, s * 19.6), y + 1.08, Z2, 'cream', lm=4)
+    for s in (-1, 1):                                                                               # the ends of the two long walks: a railing across, a painted wall with a latticed window behind it (0644, 0712); the sunk walk's own ends lie between
+        a, b = sorted((s * X, s * XW)); E = ZS + .45; Zw = Z1 + .4; flat(g, a, ZS, b, E, WALK_Y, 'redfloor', lm=6); g.quad([a, y, E], [b, y, E], [b, WALK_Y, E], [a, WALK_Y, E], 'marble', lm=6); flat(g, a, E, b, Zw, y, 'redfloor', lm=6)
+        p, q = [s * X, y, ZS], [s * X, y, E]; pq = (p, q) if np.cross(np.subtract(q, p), [0, 1, 0])[0] * -s > 0 else (q, p); g.quad(pq[0], pq[1], [pq[1][0], WALK_Y, pq[1][2]], [pq[0][0], WALK_Y, pq[0][2]], 'marble', lm=6); under(g, a + .4, ZS + .13, b, Zw, top + .08, 'beam', lm=4)
+        rail(g, (s * (X + .12), E - .08), (s * (XW - .02), E - .08), WALK_Y, 1.08, n=4); endwall(g, a, b, Zw, y, top)
+        p, q = [s * XW, y, ZS], [s * XW, y, Zw]; pq = (p, q) if np.cross(np.subtract(q, p), [0, 1, 0])[0] * -s > 0 else (q, p); g.quad([pq[0][0], WALK_Y, pq[0][2]], [pq[1][0], WALK_Y, pq[1][2]], [pq[1][0], top + .1, pq[1][2]], [pq[0][0], top + .1, pq[0][2]], 'wallg', uv=[[0, 0], [1.37, 0], [1.37, 1.025], [0, 1.025]], lm=8); g.quad(pq[0], pq[1], [pq[1][0], WALK_Y, pq[1][2]], [pq[0][0], WALK_Y, pq[0][2]], 'cream', lm=5)
+        g.solid([min(s * 19.2, s * 19.6), y, ZS], [max(s * 19.2, s * 19.6), 4, Z2]); g.box(min(s * 19.25, s * 19.6), y, Zw, max(s * 19.25, s * 19.6), y + 1.08, Z2, 'cream', lm=4)
+def endwall(g, a, b, z, low, top):
+    """what closes a long walk at its south end: painted as the wall beside it, a window with a lattice in its middle, its foot plain where the sunk walk runs under it"""
+    c = (a + b) / 2; W = b - a; y0 = WALK_Y; hw, s0, s1, f, H, t = .625, .98, 2.85, .11, top + .1 - y0, .34
+    def face(mat, w, h0, h1, uv, lm):                                                               # a wall's face about the window, in the frame of who looks at it
+        xs, ys = [-w / 2, -hw, hw, w / 2], [h0, s0, s1, h1]; L = np.array([[p, q] for q in ys for p in xs]); T = []
+        for j in range(3):
+            for i in range(3):
+                if i == 1 and j == 1: continue
+                k = j * 4 + i; T += [[k, k + 1, k + 5], [k, k + 5, k + 4]]
+        g.add(np.column_stack([L, np.zeros(len(L))]), [[0, 0, 1]] * len(L), uv(L), T, mat, L + [w / 2, 0], lm)
+    with g.at(c, y0, z, ry=180):
+        face('walls', W, 0, H, lambda L: np.column_stack([(L[:, 0] + 1.96) / B, L[:, 1] / 4.]), 11); g.quad([-W / 2, low - y0, 0], [W / 2, low - y0, 0], [W / 2, 0, 0], [-W / 2, 0, 0], 'cream', lm=5)
+        for x in (-W / 2 + .13, W / 2 - .13): g.quad([x - .13, 0, .012], [x + .13, 0, .012], [x + .13, 3.62, .012], [x - .13, 3.62, .012], 'wallcol', uv=[[0, 0], [1, 0], [1, 1], [0, 1]], lm=8)
+        for p, q in ((-hw - f, -hw), (hw, hw + f)): g.box(p, s0 - f, 0, q, s1 + f, .05, 'yellowf', skip='z', lm=8)
+        for p, q in ((s0 - f, s0), (s1, s1 + f)): g.box(-hw, p, 0, hw, q, .05, 'yellowf', skip='z', lm=8)
+        g.add([[-.90, s1 + .13, .055], [.90, s1 + .13, .055], [0, s1 + .52, .055]], [[0, 0, 1]] * 3, [[0, 0], [1.8, 0], [.9, .39]], [[0, 1, 2]], 'yellowf'); g.add([[-.56, s1 + .19, .059], [.56, s1 + .19, .059], [0, s1 + .43, .059]], [[0, 0, 1]] * 3, [[0, 0], [1.2, 0], [.6, .24]], [[0, 1, 2]], 'gable'); g.box(-.92, s1 + .09, 0, .92, s1 + .14, .09, 'yellowd', skip='z', lm=0)
+        for x in (-hw, hw): g.quad([x, s0, 0], [x, s0, -t], [x, s1, -t], [x, s1, 0], 'cream', lm=0, two=True)
+        for h in (s0, s1): g.quad([-hw, h, 0], [hw, h, 0], [hw, h, -t], [-hw, h, -t], 'cream', lm=0, two=True)
+        g.quad([-hw, s0, -.16], [hw, s0, -.16], [hw, s1, -.16], [-hw, s1, -.16], 'lattice', uv=[[0, 0], [1.25, 0], [1.25, 1], [0, 1]], lm=0, two=True); g.box(-W / 2, low - y0, -t, W / 2, 3., 0, 'cream', skip='xXyYzZ') if False else None
+    with g.at(c, y0, z + t): face('cream', W + .7, low - y0 - 1.3, H + .4, lambda L: L, 3)
+    g.solid([a, low, z], [b, 5, z + t])
 def build(g, parts=None):
     on = lambda n: parts is None or n in parts
     if on('walks'): walk(g, -1); walk(g, 1)

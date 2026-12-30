@@ -14,7 +14,7 @@ const none = { lamps: {}, sun: ['#000000', 0], hemi: ['#ffffff', '#b8b0a0', 0.9]
 const LIGHT = {
   sun: from(SUN.sang), outdoor: true, shadow: { center: [0, 1, 0], left: -1, right: 1, top: 1, bottom: -1, near: 1, far: 4 }, lamps: {},
   hours: {
-    sang: { ...none, dir: from(SUN.sang), sky: { top: '#a9b4c6', mid: '#c3cad6', horizon: '#dfe2e6', ground: '#8f8a78', sun: '#000000', glow: '#eef0f2', stars: 0, bands: 0, clouds: [0.90, '#dfe3ea', '#aeb8c9', 0.90, 1.6, 1.0, 30] } },
+    sang: { ...none, dir: from(SUN.sang), sky: { top: '#b9c4d8', mid: '#d0d8e4', horizon: '#d9e0ea', ground: '#8f8a78', sun: '#000000', glow: '#eef0f2', stars: 0, bands: 0, clouds: [0.90, '#eef1f6', '#c3ccdb', 0.86, 1.6, 1.0, 30] } },
     trua: { ...none, dir: from(SUN.trua), sky: { top: '#5f92d2', mid: '#93b8e2', horizon: '#e2e7ea', ground: '#8f8a78', sun: '#fff4d6', glow: '#fff0cf', stars: 0, bands: 0, clouds: [0.56, '#f4f5f7', '#c2cad6', 0.80, 1.8, 1.0, 40] } },
   },
 };
@@ -24,11 +24,17 @@ export default {
     shared.solids.push(...SOLIDS.map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 })));
     film(renderer, true); WHITE.value.set(1, 1, 1); renderer.toneMappingExposure = 1;
     let hour = ctx.hour, gone = false, stands = false, stale = false; const g = glow(filesOf(meta.id), 'vuon', { hour, quiet: true, cells: 36, least: 14000 }); scene.add(g.group);
+    /* the eye opens a little under a roof, less when it looks out into the day */
+    const d = new THREE.Vector3(), was = new THREE.Vector3(1e9, 0, 0), ease = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }; let eye = 1;
+    function open(dt, cam) {
+      const { x, z } = cam.position; cam.getWorldDirection(d); const side = ease(13.9, 15.4, Math.abs(x)), porch = ease(45.0, 46.6, -z), out = side > porch ? -Math.sign(x) * d.x : d.z, k = 1 + 0.38 * Math.max(side, porch) * (1 - 0.6 * Math.max(0, out));
+      eye = was.distanceTo(cam.position) > 0.8 ? k : eye * Math.pow(k / eye, 1 - Math.exp(-dt * 2.2)); was.copy(cam.position); renderer.toneMappingExposure = eye;
+    }
     const seen = g.built.then(() => g.settled()).then(() => { if (gone) return; g.group.visible = stands = stale = true; }); seen.catch(e => { if (!gone) console.warn('the garden did not come:', e && e.message || e); });
     return {
       loaded: seen, set: g, get waiting() { return !stands; }, settled: () => seen, setYear() {}, setDate() {}, door() {},
       setHour(id) { if (id === hour) return; hour = id; g.setHour(id).then(() => { if (hour === id) stale = true; }, () => {}); },
-      animate(dt) { film(renderer, !scene.userData.look); if (!stands) return; g.tick(dt); if (stale) { stale = false; g.mirror(renderer, scene, scene.children.filter(o => o.isSprite || (o.isMesh && o.renderOrder >= 19))); } },
+      animate(dt, clock, cam) { film(renderer, !scene.userData.look); if (!stands) return; g.tick(dt); if (cam) open(dt, cam); if (stale) { stale = false; g.mirror(renderer, scene, scene.children.filter(o => o.isSprite || (o.isMesh && o.renderOrder >= 19))); } },
       dispose() { gone = true; film(renderer, false); g.dispose(); },
     };
   },
