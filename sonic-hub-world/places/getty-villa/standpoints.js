@@ -18,7 +18,7 @@ export const STANDPOINTS = [
   p('IMG_0610', '10:46', [-7.45, 2.62, -46.15, 158.3, -6.1, -0.7], 'the same, a bust beside it', { ...S, mm: 122 }),
   p('IMG_0617', '10:49', [-1, 2.62, -47.2, 177.6, -1.4, -1.1], 'down the pool to the south walk', { ...S, mm: 88 }),
   p('IMG_0620', '10:50', [-3.51, 2.66, -46.65, 164.2, 1, 2.8], 'the east arbour under a palm', { ...S, mm: 142 }),
-  p('IMG_0631', '10:54', [14.4, 1.5, 50.9, 190.4, -4, 0], 'the drive under the sycamores, from the terrace\'s railing'),
+  p('IMG_0631', '10:54', [14.4, 1.56, 49.4, 190.4, -4, 0], 'the drive under the sycamores, from the terrace\'s railing'),
   p('IMG_0632', '10:55', [2.31, 0.80, 47.90, 355.9, 3.3, -0.4], 'the garden over the marble bench of the south walk', { ...S, mm: 29 }),
   p('IMG_0633', '10:55', [2.35, 0.8, 47.92, 356.1, 4.3, -0.1], 'the house from the garden\'s other end', { ...S, mm: 121 }),
   p('IMG_0635', '10:55', [3.40, 0.76, 47.67, 342.1, 5.4, 0.2], 'the same bench, the hills behind the house', { ...S, mm: 28.3 }),

@@ -152,7 +152,7 @@ def plants(g, r):
     for s in (-1, 1):
         for x, z in ((3.25, -40.7), (2.72, -37.5), (6.70, -37.6), (9.0, -31.0)):                    # (0578, 0579, 0596)
             V.oleander(g, r, s * x, z, .80, 1.22, n=250); V.hedge(g, r, [(s * x + .72 * math.cos(a), z + .72 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 21)[:-1]], w=.34, h=.34, closed=True, step=9)
-        V.pomegranate(g, r, s * 10.4, -38.5, 3.95, (2.25, 1.25, 2.25), n=640, thick=2.0); V.pomegranate(g, r, s * 11.8, 40.6, 2.7, (1.5, 1.0, 1.5)); V.fanpalm(g, r, s * 8.4, 38.1, s)
+        V.pomegranate(g, r, s * 10.4, -38.5, 3.95, (2.45, 1.45, 2.45), n=960, thick=2.0); V.pomegranate(g, r, s * 11.8, 40.6, 2.7, (1.5, 1.0, 1.5)); V.fanpalm(g, r, s * 8.4, 38.1, s)
         with g.at(s * 10.4, 0, -38.5): g.lathe([(1.04, .02), (1.04, .17), (1.00, .20), (.91, .18), (.90, .05)], 'terracotta', 36, 0); 
         for z in (15.0, 21.65, 22.65): pillar(g, s * 8.75, z)
         trellis(g, s * 9.5, SIDE, s)

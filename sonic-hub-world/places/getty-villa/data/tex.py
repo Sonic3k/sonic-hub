@@ -228,7 +228,7 @@ def shrubs():
     for x, y, R_, k0 in ((606, 226, 42, 20), (664, 122, 36, 17), (752, 84, 48, 28), (846, 168, 42, 20), (930, 236, 38, 17)):   # (its heads stand apart from one another, not in a row)
         for j in range(k0): a, q = r.random() * 6.283, r.random() ** .5 * R_; X, Y = x + q * math.cos(a), y + q * .8 * math.sin(a); c = mixc(hexc('#f293b0'), hexc('#ffe4ee'), r.random()); [p.dot(X + 8 * math.cos(b + j), Y + 8 * math.sin(b + j), 6.4, mixc(c, (190, 60, 90), .10 * (k_ % 2))) for k_, b in enumerate(np.arange(5) * 1.2566)]; p.dot(X, Y, 3, hexc('#c05a70'))
         for j in range(6): leaf(p, x + r.normal(0, R_ * .5), y + R_ * .7, 24, 6, -math.pi / 2 + r.normal(0, .5), hexc('#a8504e'), n=6)
-    spray(p, r, 1280, 504, 7, 400, ('#8ea834', '#e4ea74'), 15, 44, fan=.38, along=14, stem='#8a7a58'); [p.dot(1280 + r.normal(0, 120), 160 + 160 * r.random(), 17, hexc('#a83a2a')) for _ in range(3)]
+    spray(p, r, 1280, 504, 7, 400, ('#6f9a2e', '#c8df68'), 15, 44, fan=.38, along=14, stem='#8a7a58'); [p.dot(1280 + r.normal(0, 120), 160 + 160 * r.random(), 17, hexc('#a83a2a')) for _ in range(3)]
     spray(p, r, 1792, 504, 5, 400, ('#5a6a30', '#a3a45e'), 34, 46, fan=.46, along=7, stem='#6a5638')
     save(bleed(p.done().resize((1280, 256), Image.LANCZOS)), 'canh-la')
 def herbs():

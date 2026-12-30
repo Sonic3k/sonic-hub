@@ -7,26 +7,31 @@ People are neither drawn nor described. The summer of 2015 the pool stood empty 
 Frame: metres in the garden's own axes, x to the right hand of one who looks up to the house, z down the garden, y up from its paths; the middle is 34.04494 N, 118.56522 W, the long axis runs 34.65° east of north.
 
 ## How it was measured
-- **The plan**: OpenStreetMap (paths, pool, arbours, benches), the public-domain aerial picture (USGS/NAIP 2022), and the Getty's own figures: the garden 308 by 105 feet, the pool 220 feet long.
+- **The plan**: OpenStreetMap (paths, pool, arbours, benches), the public-domain aerial picture (USGS/NAIP 2022), and the Getty's own figures: the garden 308 by 105 feet, the pool 220 feet long. Held against the laser survey of Los Angeles County of 2016 (U.S. Geological Survey, 3DEP, public domain) it stood 4.2 m and 5.1 m off as a whole,
+  by the map's own place on the earth; once that is taken out, walks, house, pool and laurels lie within some 0.1 to 0.3 m of the survey's points.
 - **The columns' spacing and heights**: eight of his pictures solved together with the plan's symmetry as ties (0577, 0578, 0594, 0595, 0617 and three more; f 1160 at 1600 by 1200): 3.92 m a bay, 23 bays, the rows 14.40 m to each side,
   a walk's column 4.00 m high and half a metre thick, the walks' floor 0.45 m over the paths, the porch's 1.05. Along the garden good to some 0.2 m, across it to a few centimetres.
 - **The south walk**: 0639, 0640 and 0641 solved together (its floor, the plinths, the railing; misses of 4 dots), then 0632, 0635 and 0636 (its bench, the garden behind it). The measure hangs on one number: nine bays between the long walks'
   rows, 3.2 m each. That makes the railing 1.05 m high and a grown man 1.62; the rows seen from the north (0578, 0617 to 0619) say 3.1 to 3.3. From it: the bench 0.45 m high and 0.66 deep with a way of 1.76 m through its middle, its floor
   level with the garden's paths, the stone columns 4.5 m behind the white ones (their shift against each other in 0619), the railing 1.86 m further, a field of it 0.80.
-- **Where he stood**: standpoints.js. From columns, walls and palms (4 to 8 of them a picture): 0577, 0578, 0579, 0594, 0595, 0596, 0632, 0635, 0636, 0639, 0640, 0641, 0644, 0645, 0646, 0712; misses of 2 to 13 dots of 1600. 0581 and the rest are set by eye.
+- **Where he stood**: standpoints.js. From columns, walls, posts and palms (4 to 14 of them a picture): 0577 to 0581, 0584 to 0586, 0594 to 0596, 0602, 0608, 0610, 0617, 0620, 0632, 0633, 0635, 0636, 0639 to 0641, 0644 to 0647, 0650, 0712, 0713; misses of 1 to 15 dots of 1600.
+  0631 by three crowns of the survey, good to a few metres. 0605, 0608 and 0610 were solved together, with the pool's slots, its stubs and the bust between them as what all three see: that is where these stand from.
 - **The lie of the land** round the garden and the hills: the elevation model of the U.S. Geological Survey (data/land.json). The garden itself is level (52.5 m over the sea).
 
 ## The garden (data/garden.py, data/plants.py)
 | what | from |
 |---|---|
-| the pool: marble rim 0.42 m high, worn blue paint, three round stubs of pipes, slots under the rim, a bronze on a travertine block on a blue base at each end | 0577, 0578, 0594, 0595, 0599, 0617 |
+| the pool: marble rim 0.42 m high, worn blue paint, three round stubs of pipes 18.6 m apart, a slot under the rim every 6.2 m, a bronze on a travertine block on a blue base at each end | 0577, 0578, 0594, 0595, 0599, 0605, 0608, 0610, 0617, 0620 |
+| the young satyr asleep: he lies back in a hollow of the stone, only his head and the arm over it show from the porch, one knee up | 0578, 0595, 0608, 0610, 0617 |
 | clipped hedges, the beds between them, the winding paths of pebbles between the laurels | the map's paths; 0577–0583, 0590–0593, 0644–0652; which bed has which hedge on the east side: the west side turned over |
 | the hedges' gaps before the arbours, where one steps out to the rim | 0587–0591, 0612–0616 |
 | the round benches with a lion's leg at each end, their floor of triangles | 0581, 0579, 0602, 0605 |
 | the old pomegranates in fruit (3.9 m high, in a ring of clay) | 0579, 0582, 0596, 0598; those at the garden's foot: guessed |
-| oleanders in rings of clay, box and ivy balls, laurels on bare stems, four date palms in their stubs | 0578, 0579, 0594, 0610, 0646–0652 |
-| the arbours: white and dark red posts, grey beams, grapes | 0584–0589, 0592, 0620–0623 |
-| busts on white posts, two deer, a draped bronze between the two palms of the west side, two runners with their backs to the south walk, one on a rock | 0577, 0578, 0582, 0594, 0605, 0610, 0617–0619, 0632, 0636, 0646; the two draped ones on the east side stand by its symmetry: guessed |
+| oleanders in rings of clay, box and ivy balls, laurels on bare stems | 0578, 0579, 0594, 0610, 0646–0652; the laurels' places also by the survey |
+| four date palms in their stubs, two and two about the garden's middle | where: the survey's crowns and the trunks of 0594, 0610, 0620, 0647, 0650; how tall: 0578, 0594, 0646 |
+| the clipped tree like half a ball between the two palms of the east side | 0605, 0610, 0620, 0646 |
+| the arbours: white and dark red posts, grey beams, grapes, that summer's shoots standing up out of them; the outer post towards the house all in leaf | 0584–0589, 0592, 0602, 0610, 0620–0623 |
+| busts on white posts, the notice on its stand, two deer, a draped bronze between the two palms of the west side, two runners with their backs to the south walk, one on a rock | 0577, 0578, 0580, 0582, 0594, 0605, 0610, 0617–0619, 0632, 0636, 0646, 0647, 0650 |
 | a niche of laths for roses on each side, 2.5 m wide, a bust before it, white posts with a rail | 0632, 0635, 0645, 0617; the one half after the other |
 | the south beds: ivy grown over barrels, box, a hedge round the bronze's circle, strap leaves, two clumps of fan palms | 0617–0619, 0632, 0635, 0636 (where two of them see the same thing, by both); what stands beyond nine metres from the middle: by their pattern |
 | roses, lavender and the low green of the beds | that they are there: 0596, 0620, 0645–0649; each plant's place: guessed |
@@ -46,8 +51,9 @@ The bronzes are plain shapes of my own after what the pictures show of their pos
   beyond it: 0617–0619, 0631–0643. Behind the stone columns on the east a ramp goes down with bars for the hand (0639, 0640); how far is a guess. The ceiling over it: after the long walks', a guess.
 
 ## Round about (data/round_.py)
-The trees stand where the aerial picture has their crowns; how high they are is read off 0578, 0594, 0595 and 0645 (how far each stands over the roofs); each is one of eight trees drawn for this place, seen from forty metres and more; the wood behind the east walk's north end by 0579.
-The drive under the sycamores, already turning brown in August, one of them tall and thin of leaf: 0631, 0639–0643. The herb garden beside the west walk is only a hint behind the lattices.
+The trees stand where the laser survey of 2016 has their crowns, as high and as wide as it has them (data/round.json, 517 of them: those that show over the walks' roofs or from the south terrace); which kind each is comes from his pictures where they show one, else from its figure: guessed.
+Each is one of eight trees drawn for this place, seen from forty metres and more. The two low houses at the ends of the south terrace: the survey's roofs, their walls guessed.
+The drive under the sycamores, gone brown in August, one of them tall and thin of leaf (two humps of one crown in the survey): 0631, 0639–0643. The herb garden beside the west walk is only a hint behind the lattices.
 
 ## Light (data/light.py)
 The sun at 10:34: 116.2° from north, 50.3° up, behind a grey deck; at 12:19: 156.9°, 65.7°, through a torn one (0711 to 0713). How bright the sky, the paths and the painted wall were beside one another comes from the pictures' own

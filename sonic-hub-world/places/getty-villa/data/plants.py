@@ -63,7 +63,7 @@ def laurel(g, r, x, z, h=3.15, R=(1.12, .86, 1.12), y=0., stem=1.62, n=250):
     t = .055; bend = r.normal(0, .03, 2); top = np.array([x + bend[0], y + stem, z + bend[1]]); g.tube([[x, y - .02, z], [x + bend[0] * .2, y + .08, z], [x + bend[0] * .6, y + stem * .6, z + bend[1] * .5], top], [t * 1.5, t * 1.08, t, t * .95], 'bark', n=9, caps=False); c = np.array([x, y + h - R[1], z])
     for i in range(7): a = i * .9 + r.random() * .5; o = np.array([math.cos(a), 0, math.sin(a)]); e = c + o * R[0] * (.55 + .2 * r.random()) + [0, R[1] * (.1 + .5 * r.random()), 0]; g.tube([top - [0, .05, 0], (top + e) / 2 + [0, .12, 0], e], [t * .55, t * .36, .010], 'bark', n=6, caps=False)
     crown(g, r, c, R, n, .50, TW['laurel'], low=-.50); g.solid([x - .09, y, z - .09], [x + .09, y + 2, z + .09])
-def dome(g, r, x, z, R=(1.45, 1.95, 1.66), low=1.15):
+def dome(g, r, x, z, R=(1.50, 1.80, 1.68), low=1.15):
     """a clipped tree like half a ball on a short crooked trunk, a bright green (0610, 0646)"""
     for a, q in ((.5, .42), (2.7, .55), (4.4, .36)): o = np.array([math.cos(a), 0, math.sin(a)]); g.tube([[x + o[0] * .05, -.02, z + o[2] * .05], [x + o[0] * .10, .55, z + o[2] * .12], [x + o[0] * R[0] * q * .6, low + .15, z + o[2] * R[2] * q * .6], [x + o[0] * R[0] * q, low + R[1] * .55, z + o[2] * R[2] * q]], [.125, .095, .070, .020], 'barkd', n=8, caps=False)
     crown(g, r, (x, low, z), R, 430, .40, TW['nerium'], low=.02, hollow=.72, up=.30); crown(g, r, (x, low, z), R, 150, .40, TW['laurel'], low=.02, hollow=.55, up=.30); g.solid([x - .15, 0, z - .15], [x + .15, 2, z + .15])
@@ -79,12 +79,17 @@ def pomegranate(g, r, x, z, h=2.5, R=(1.35, .85, 1.35), y=0., n=260, thick=1.):
     c = np.array([x, y + h - R[1], z])
     if thick < 1.5:
         for i in range(6): a = i * 1.05 + r.random() * .4; o = np.array([math.cos(a), 0, math.sin(a)]); g.tube([[x + o[0] * .10, y, z + o[2] * .10], [x + o[0] * .30 + r.normal(0, .05), y + .55, z + o[2] * .30], [x + o[0] * .55, y + 1.05, z + o[2] * .55 + r.normal(0, .06)], [x + o[0] * R[0] * .72, y + h * .72, z + o[2] * R[0] * .72]], [.055, .045, .034, .010], 'bark', n=7, caps=False)
-    else:                                                                                           # (an old one: four thick stems out of one foot, none of them straight)
-        for a, q in ((.4, .50), (1.9, .34), (3.3, .58), (4.9, .44)):
-            o = np.array([math.cos(a), 0, math.sin(a)]); w = np.array([-o[2], 0, o[0]]); T = np.linspace(0, 1, 7); b0 = r.random() * 6.3; g.tube([np.array([x, y, z]) + o * (.10 + R[0] * q * t ** 1.2) + w * .13 * math.sin(b0 + t * 5.2) * min(1, t * 3) + [0, h * .70 * t ** .9, 0] for t in T], [.115, .096, .084, .070, .054, .038, .016], 'bark', n=9, caps=False)
-    if thick > 1.5:                                                                                 # (the old one before the house: limbs that part again, fruit all over it)
-        for i in range(22): a = r.random() * 6.283; q = .35 + .6 * r.random(); o = np.array([math.cos(a), 0, math.sin(a)]); b = np.array([x, y + 1.15 + .5 * r.random(), z]) + o * R[0] * .34; e = c + np.array([o[0] * R[0] * q, R[1] * (-.25 + 1.0 * r.random()) * (1 - .4 * q), o[2] * R[2] * q]); g.tube([b, (b + e) / 2 + [0, .12, 0], e], [.032, .020, .007], 'bark', n=5, caps=False)
-    crown(g, r, c, R, n, .46, TW['pome'], low=-.42, hollow=.35, up=.55); [g.ball(*(c + unit(r.normal(0, 1, 3) * (1, .5, 1)) * np.array(R) * (.96 + .08 * r.random())), .045, 'fruit', 8, 6) for _ in range(11 if thick < 1.5 else 46)]; g.solid([x - .35, y, z - .35], [x + .35, y + 1.5, z + .35])
+        crown(g, r, c, R, n, .46, TW['pome'], low=-.42, hollow=.35, up=.55); [g.ball(*(c + unit(r.normal(0, 1, 3) * (1, .5, 1)) * np.array(R) * (.96 + .08 * r.random())), .045, 'fruit', 8, 6) for _ in range(11)]
+    else:                                                                                           # (the old one before the house: three thick stems out of one foot, none of them straight, limbs that part from them, a wide head of loose tufts with air between, fruit all over it: 0579, 0596, 0597)
+        S = []
+        for a, q in ((.5, .60), (2.5, .48), (4.4, .64)):
+            o = np.array([math.cos(a), 0, math.sin(a)]); w = np.array([-o[2], 0, o[0]]); b0 = r.random() * 6.3; f = lambda t, o=o, w=w, q=q, b0=b0: np.array([x, y, z]) + o * (.16 + R[0] * q * t ** 1.1) + w * .20 * math.sin(b0 + t * 5.6) * min(1, t * 3) + [0, h * .66 * t ** .85, 0]
+            S.append(f); g.tube([f(t) for t in np.linspace(0, 1, 8)], [.150, .118, .104, .090, .072, .052, .034, .014], 'barkp', n=9, caps=False)
+        K = [(np.array([q * R[0] * math.cos(a), v * R[1], q * R[2] * math.sin(a)]) + c, np.array(R) * (k, .50, k)) for a, q, v, k in [(i * 2.4, .66 * math.sqrt((i + .5) / 11), .50 - .62 * (i + .5) / 11, .44) for i in range(11)] + [(i * .785 + .3, .74, -.28 + .16 * (i % 2), .34 + .05 * (i % 3)) for i in range(8)]]
+        for p, k in K:
+            crown(g, r, p + r.normal(0, .07, 3), k * (.92 + .2 * r.random()), n // len(K), .46, TW['pome'], low=-.55, hollow=.25, up=.55); d = min(((np.linalg.norm(f(t) - p), t, f) for f in S for t in (.45, .6, .75, .9)), key=lambda e: e[0]); b = d[2](d[1]); g.tube([b, (b + p) / 2 + [0, .10, 0] + r.normal(0, .08, 3), p], [.036, .022, .008], 'barkp', n=5, caps=False)
+            for _ in range(3): g.ball(*(p + unit(r.normal(0, 1, 3) * (1, .8, 1)) * k * .92), .045, 'fruit', 8, 6)
+    g.solid([x - .35, y, z - .35], [x + .35, y + 1.5, z + .35])
 def tuft(g, r, x, z, kind, R=.35, h=.45, y=0., n=7):
     """a low plant: cards that cross at its foot"""
     for i in range(n): a = i * math.pi / n + r.normal(0, .15); o = np.array([math.cos(a), 0, math.sin(a)]); s = .85 + .3 * r.random(); t = np.array([-o[2], 0, o[0]]) * r.normal(0, .16) * h; card(g, [x + r.normal(0, .04), y + h * s / 2 - .02, z + r.normal(0, .04)], o * R * s, np.array([0, h * s / 2, 0]) + t, 'herb', HB[kind])
