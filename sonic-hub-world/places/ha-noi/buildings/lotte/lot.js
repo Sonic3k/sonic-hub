@@ -15,6 +15,9 @@ const TIMES = [['', 'field'], ['2009-04', 'site'], ['2013-10', 'frame'], ['2014-
 const LEFT = [[0, 0.43], [0.55, 0.6], [0.7, 1]], sheets = (THREE, gates, mat) => { const [A, B] = LOT, at = f => [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f]; return gates ? [...LEFT.map(([a, b]) => [at(a), at(b)]), ...LOT.slice(1).map((q, i) => [q, LOT[(i + 2) % LOT.length]])].map(l => rise(THREE, l, G0, G0 + 2.4, flat, 4, 4, mat)) : [rise(THREE, LOT, G0, G0 + 2.4, flat, 4, 4, mat)]; };
 // (the row of trees on the pavement before it, until 2013: data/city/drawn/lieu-giai.txt)
 
+/** the two ways in slope up to the paving from the street's roadway: [the roadway's two corners, the paving's two] each */
+const SLOPES = [[[-243.5, 422.55], [-242.15, 429.1], [-243.35, 429.35], [-244.7, 422.8]], [[-241.15, 433.85], [-240.05, 439.45], [-241.25, 439.7], [-242.35, 434.1]]], slope = (THREE, q, y, up, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.flatMap(([x, z], i) => [x, i < 2 ? y : up, z]), 3)); g.setIndex([0, 2, 1, 0, 3, 2]); g.computeVertexNormals(); return new THREE.Mesh(g, mat); };
+
 /** 12 m by 12 m of its glass: pale panes, on each a blue spot with six sides, every second row half a pane on */
 const spots = THREE => sheet(THREE, 512, 512, g => {
   const r = dice(17); g.fillStyle = '#8d9da6'; g.fillRect(0, 0, 512, 512); for (let y = 0; y < 8; y++) for (let x = 0; x < 9; x++) { const X = x * 64 - (y % 2) * 32, Y = y * 64, l = 0.92 + 0.14 * r(); g.fillStyle = `rgb(${146 * l | 0},${163 * l | 0},${172 * l | 0})`; g.fillRect(X + 1, Y + 1, 62, 62); g.fillStyle = `rgb(${74 * l | 0},${108 * l | 0},${152 * l | 0})`; g.beginPath(); for (const [a, b] of [[8, 32], [20, 12], [44, 12], [56, 32], [44, 52], [20, 52]]) g.lineTo(X + a, Y + b); g.fill(); }
@@ -49,7 +52,7 @@ export default {
     if (stage === 'open') {
       const lights = shop(THREE), rim = std({ color: '#9fb0ba' }), out = ([x, z]) => { const a = Math.atan2(z - 408, x + 270); return [x + Math.cos(a) * 4.2, z + Math.sin(a) * 4.2]; }, brim = [FRONT[1], ...FRONT.slice(1, -1).map(out), FRONT[8]];
       o.add(rise(THREE, FRONT, G0, G0 + 7, flat, 8, 7, std({ map: lights, emissive: '#ffd9a0', emissiveMap: lights, emissiveIntensity: 0.9 })), rise(THREE, FRONT, G0 + 7, G0 + 36, flat, 12, 12, std({ map: spots(THREE) })), lid(THREE, FRONT, G0 + 36, flat, bare));
-      o.add(rise(THREE, brim, G0 + 6.9, G0 + 7.4, flat, 4, 4, rim), lid(THREE, brim, G0 + 7.4, flat, rim), ground(THREE, LOT, G0 + 0.13, 5, 8, std({ map: slabs(THREE) })));
+      o.add(rise(THREE, brim, G0 + 6.9, G0 + 7.4, flat, 4, 4, rim), lid(THREE, brim, G0 + 7.4, flat, rim), ground(THREE, LOT, G0 + 0.14, 5, 8, std({ map: slabs(THREE) })), ...SLOPES.map(q => slope(THREE, q, G0 + 0.012, G0 + 0.146, std({ color: '#8d8a83' }))));      // (a finger over the walk that reaches in under it)
     }
     return o;
   },

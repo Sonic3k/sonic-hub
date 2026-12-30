@@ -16,6 +16,7 @@ import { SHADE, leafShade } from './shade.js';
 import { yearly } from './quarter.js';
 import { RISE, readRelief, riser, riseUniforms } from './relief.js';
 import { ahead, take } from '../ahead.js';
+import { handed } from './handed.js';
 
 const TS = 200, CELL = 20, CN = TS / CELL, GROUND = -13.4;
 const key = (i, j) => i + '_' + j;
@@ -200,7 +201,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
     let ho = null; if (q.hole) { ho = new THREE.DataTexture(q.hole, 400, 400, THREE.RedFormat); ho.minFilter = ho.magFilter = THREE.LinearFilter; ho.unpackAlignment = 1; ho.needsUpdate = true; } const e = new THREE.Mesh(geo(q, [['position', q.pos, 3, false], ['nor', q.nor, 4, true]]), groundMat(lt, sp, sh, ho)); e.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(TS / 2, GROUND, TS / 2), 145); e.matrixAutoUpdate = false; g.add(e); g.updateMatrixWorld(true);
     const put = () => {
     const was = tiles.get(key(T.i, T.j)); if (T.gone || !was || was.born > T.born) { m.geometry.dispose(); e.geometry.dispose(); for (const t of [lt, sp, sh, ho]) if (t) t.dispose(); e.material.dispose(); return; }        // (he has gone on, or a newer one of it stands there already)
-    if (was !== T) { drop(was); tiles.set(key(T.i, T.j), T); } group.add(g); Object.assign(T, { g, far: m, main: f.main, ground: e, walk: q.walk, hole: q.hole, road: q.road, light: q.shade ? shaded(q.light, q.shade) : q.light, asMapped: r.ways, ways: mended(r.ways, T), told: r.told, rails: r.rails, things: r.things, limes: r.limes, flats: r.flats, plains: r.plains, flights: r.flights, posts: r.posts, posted: r.posted, quiet: r.quiet, bare: r.bare, still: r.still, lights: r.lights, stops: r.stops, cars: r.cars, drops: r.drops, items: r.items, tris: (f.idx.length + q.idx.length) / 3, built: true }); for (const t of things) t.add(T);
+    if (was !== T) { drop(was); tiles.set(key(T.i, T.j), T); } group.add(g); Object.assign(T, { g, far: m, main: f.main, ground: e, walk: q.walk, hole: q.hole, road: q.road, light: q.shade ? shaded(q.light, q.shade) : q.light, asMapped: r.ways, ways: mended(r.ways, T), ...handed(r), tris: (f.idx.length + q.idx.length) / 3, built: true }); for (const t of things) t.add(T);
     };
     if (later) later.push(put); else put();
   }
