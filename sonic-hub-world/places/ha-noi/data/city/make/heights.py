@@ -1,0 +1,160 @@
+"""python3 heights.py [out.bin] : how high the ground of the city lies, every two metres → ../../../world/city/relief.bin (what is in it: pack, at the end; who reads it: engine/city/heights.js)
+Streets as they were levelled (../heights/streets.json; the README there says how), lakes level, plots of buildings with a ground of their own level, dykes with their flanks, lanes that climb no steeper than a lane does, and between all of them as smooth a ground as goes through.
+Kim Mã's two roads with the wall between them are relief.py's: laid in here as high as the upper one runs. Heights are metres over the ground before his home, which is 0; in streets.json metres over Kim Mã's upper road at Vạn Bảo, 1.2 lower.
+Run again after any change to streets.json, to the lines of Kim Mã and Giảng Võ (../drawn), to a building's ring, or when the squares are packed anew. Half a minute."""
+import sys, os, json, gzip, struct, heapq, subprocess, tempfile, numpy as np, cv2; from numba import njit, prange; from scipy.ndimage import distance_transform_edt, gaussian_filter1d; from scipy.spatial import cKDTree
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = sys.argv[1] if len(sys.argv) > 1 else HERE + '/../../../world/city/relief.bin'; TMP = tempfile.mkdtemp(); run = lambda *a: subprocess.run([str(q) for q in a], check=True, stdout=subprocess.DEVNULL)
+X0, Z0, X1, Z1, ST = -1800, -3200, 2800, 2200, 2.; W, H = int((X1 - X0) / ST) + 1, int((Z1 - Z0) / ST) + 1; HOME_AT = 1.2                                              # (the box it reaches over; his home's ground over Kim Mã's upper road)
+CITY = {}
+for v in (run('node', HERE + '/squares.mjs', X0, Z0 - 200, X1 + 400, Z1 + 200, TMP + '/sq.json'), json.load(open(TMP + '/sq.json')))[1].items(): CITY[v[0]] = v[1]
+run('node', HERE + '/plots.mjs', TMP + '/plots.json'); RING = {r['id']: np.array(r['ring'], float).reshape(-1, 2) for r in json.load(open(TMP + '/plots.json'))}
+MIDDLES = json.load(open(HERE + '/../drawn/middles.json'))
+class Mid:
+    """a street's measured middle: (metres along it, metres to its right, how far off) of points"""
+    def __init__(o, name):
+        P = np.array(MIDDLES[name], float); d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]; s = np.arange(0, d[-1], .5); o.P = np.stack([np.interp(s, d, P[:, i]) for i in (0, 1)], 1); k = 12; a, b = np.maximum(0, np.arange(len(s)) - k), np.minimum(len(s) - 1, np.arange(len(s)) + k); T = o.P[b] - o.P[a]; o.T = T / np.hypot(*T.T)[:, None]; o.s = s; o.tree = cKDTree(o.P)
+    def of(o, X): q, i = o.tree.query(X); v = X - o.P[i]; return o.s[i] + (v * o.T[i]).sum(1), v[:, 1] * o.T[i][:, 0] - v[:, 0] * o.T[i][:, 1], q
+
+# ── a smooth ground through what is fixed: coarse first, then finer ──
+@njit(parallel=True, fastmath=True)
+def relax(u, fix, n, om):
+    h, w = u.shape
+    for it in range(n):
+        for c in (0, 1):
+            for j in prange(1, h - 1):
+                for i in range(1 + (j + c) % 2, w - 1, 2):
+                    if not fix[j, i]: u[j, i] += om * ((u[j - 1, i] + u[j + 1, i] + u[j, i - 1] + u[j, i + 1]) * .25 - u[j, i])
+def solve(v, fix, n=300):
+    P = [(np.nan_to_num(v).astype(np.float32), fix)]
+    while min(P[-1][0].shape) > 40:
+        a, f = P[-1]; hh, ww = (a.shape[0] + 1) // 2, (a.shape[1] + 1) // 2; s, c = np.zeros((hh, ww), np.float32), np.zeros((hh, ww), np.float32)
+        for dj in (0, 1):
+            for di in (0, 1): q = np.where(f, a, 0)[dj::2, di::2]; m = f[dj::2, di::2]; s[:q.shape[0], :q.shape[1]] += q; c[:q.shape[0], :q.shape[1]] += m
+        P.append((np.where(c > 0, s / np.maximum(c, 1), 0).astype(np.float32), c > 0))
+    u = None
+    for a, f in P[::-1]:
+        if u is None: u = np.where(f, a, a[f].mean() if f.any() else 0).astype(np.float32)
+        else: u = np.where(f, a, cv2.resize(u, None, fx=2, fy=2, interpolation=cv2.INTER_LINEAR)[:a.shape[0], :a.shape[1]].astype(np.float32))
+        for k, om in ((n, 1.85), (n // 2, 1.2)): u[0], u[-1], u[:, 0], u[:, -1] = u[1], u[-2], u[:, 1], u[:, -2]; relax(u, f, k, om)
+    return u
+cell = lambda P: np.clip(((np.asarray(P, float) - (X0, Z0)) / ST).round().astype(int), 0, [W - 1, H - 1])
+def poly(ring): im = np.zeros((H, W), np.uint8); cv2.fillPoly(im, [np.round((np.asarray(ring, float).reshape(-1, 2) - (X0, Z0)) / ST * 16).astype(np.int32)], 1, shift=4); return im > 0
+grown = lambda m, k: cv2.dilate(m.astype(np.uint8), np.ones((k, k), np.uint8)) > 0
+def paint(P, S, y, r, only=None):
+    """the heights y of the points P, joined two by two (S), on the net as far as r from each piece: a spot takes the piece whose middle is nearest → heights (nan: none near), how far that middle is, how wide that piece"""
+    v, d, k = np.full((H, W), np.nan, np.float32), np.full((H, W), 1e9, np.float32), np.zeros((H, W), np.float32)
+    for (a, b), R in zip(S, np.broadcast_to(r, len(S))):
+        p, q = P[a], P[b]; i0, i1 = int(max(0, (min(p[0], q[0]) - R - X0) // ST)), int(min(W - 1, (max(p[0], q[0]) + R - X0) // ST + 1)); j0, j1 = int(max(0, (min(p[1], q[1]) - R - Z0) // ST)), int(min(H - 1, (max(p[1], q[1]) + R - Z0) // ST + 1))
+        if i1 <= i0 or j1 <= j0: continue
+        gx, gz = np.meshgrid(X0 + ST * np.arange(i0, i1 + 1), Z0 + ST * np.arange(j0, j1 + 1)); u = q - p; f = np.clip(((gx - p[0]) * u[0] + (gz - p[1]) * u[1]) / ((u ** 2).sum() + 1e-9), 0, 1); e = np.hypot(gx - p[0] - f * u[0], gz - p[1] - f * u[1]); s = np.s_[j0:j1 + 1, i0:i1 + 1]; m = (e <= R) & (e < d[s]); d[s][m] = e[m]; v[s][m] = (y[a] * (1 - f) + y[b] * f)[m]; k[s][m] = R
+    return v, d, k
+
+# ── the streets ──
+F_ = json.load(open(HERE + '/../heights/streets.json')); P, S, NM, HW, DYKE, key = [], [], [], [], [], {}
+for n, w, dy, l in F_['runs']:
+    q = np.array(l, float).reshape(-1, 3); k = []
+    for x, z, y in q.tolist():
+        if (x, z, y) not in key: key[(x, z, y)] = len(P); P.append((x, z, y))
+        k.append(key[(x, z, y)])
+    S += list(zip(k, k[1:])); NM += [F_['names'][n]] * (len(k) - 1); HW += [w] * (len(k) - 1); DYKE += [bool(dy)] * (len(k) - 1)
+P = np.array(P); y = P[:, 2] - HOME_AT; P = P[:, :2]; S, NM, HW, DYKE = np.array(S), np.array(NM), np.array(HW), np.array(DYKE)
+# his home's own ground, its piece of Vạn Bảo (places/ha-noi/streets.js: HOLD) and the plot beside it are of one level: the streets that run into it come up to that in fifty metres
+HOME = np.zeros((H, W), bool)
+for a, b, c, d in ((-14, -62, 40, 46), (-62, -58, 17, 62)): HOME[int(np.ceil((b - Z0) / ST)):int((d - Z0) // ST) + 1, int(np.ceil((a - X0) / ST)):int((c - X0) // ST) + 1] = True
+HOME |= grown(poly(RING['ngo-34']), 3); c_ = cell(P); far = (distance_transform_edt(~HOME) * ST)[c_[:, 1], c_[:, 0]]; in_ = far < .5; dn, jn = cKDTree(P[in_]).query(P); jn = np.flatnonzero(in_)[jn]; y = np.where(in_, 0., np.where((far < 50) & (dn < 62), y - y[jn] * np.clip(1 - far / 50, 0, 1) ** 1.4, y))
+road = paint(P, S[~DYKE], y, HW[~DYKE] + 2.5)[0]
+
+# ── lakes: each at the level of the lowest of what runs round it ──
+s_ = 4.; im = np.zeros((int((Z1 + 200 - Z0 + 200) / s_), int((X1 + 400 - X0) / s_)), np.uint8)
+for g in CITY['ground']:
+    if g['ty'] == 4: cv2.fillPoly(im, [np.round((np.array(r) - (X0, Z0 - 200)) / s_ * 16).astype(np.int32) for r in g['rings']], 255, shift=4)
+lab = cv2.connectedComponents(cv2.morphologyEx(im, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)))[1]; lab = np.repeat(np.repeat(lab, 2, 0), 2, 1)[int(200 / ST):int(200 / ST) + H, :W]; fix = ~np.isnan(road); low0 = solve(road, fix, 200); LEV = {}
+named = {k: int(lab[tuple(cell([p])[0][::-1])]) for k, p in {'Hồ Tây': (-922, -2246), 'Trúc Bạch': (1362, -2146), 'Thủ Lệ': (-742, 858)}.items()}; assert all(named.values()), named
+for i in np.unique(lab)[1:]:
+    m = lab == i
+    if m.sum() * ST * ST < 700: continue
+    ys, xs = np.nonzero(m); b = np.s_[max(0, ys.min() - 14):ys.max() + 15, max(0, xs.min() - 14):xs.max() + 15]; rim = grown(m[b], 25) & ~m[b]; r = road[b][rim]; r = r[~np.isnan(r)]; LEV[int(i)] = float(np.percentile(r, 12)) if len(r) > 30 else float(np.percentile(low0[b][rim], 8))
+for k, lev in (('Hồ Tây', -2.0 - HOME_AT), ('Trúc Bạch', -1.5 - HOME_AT), ('Thủ Lệ', -2.1)): LEV[named[k]] = lev                                              # (their walks stand half a metre to a metre over the water)
+v, fixed = road.copy(), fix.copy()
+for i, a in LEV.items(): m = lab == i; m = grown(m, 5) & (~fix | m); v[m] = a; fixed |= m
+
+# ── plots: level, as high as the streets before them ──
+v[HOME] = 0; fixed[HOME] = True; road[HOME] = np.where(np.isnan(road[HOME]), road[HOME], 0.); PLOTS = []
+for i in ('lotte-dat', 'truong-phan-dinh-phung', 'cua-bac', 'nha-tho-cua-bac', 'thap-nuoc-hang-dau', 'den-quan-thanh', 'dai-liet-si-bac-son', 'nha-quoc-hoi', 'anh-ngu-kim-ma', 'su-quan-bo-hoang', 'van-mieu', 'ho-van', 'daeha', 'truong-nguyen-ba-ngoc', 'truong-thong-nhat', 'truong-10-10', 'ngo-34'):
+    q = poly(RING[i]); c = road[grown(q, 13) & ~q]; c = c[~np.isnan(c)]; PLOTS.append((q, 0. if i == 'ngo-34' else float(np.median(c)) if len(c) > 12 else float(np.median(low0[q]))))
+PLOTS.append((poly([-62, -58, 17, -58, 17, 62, -62, 62]), 0.)); low, lf = v.copy(), fixed.copy()
+for q, a in PLOTS: f = q & np.isnan(road); low[f] = a; lf |= f
+low = solve(low, lf, 240)
+
+# ── dykes: from the edge of the street on their top the ground runs down one in five to what lies beside it ──
+EDGE = np.where(NM == 'Phố Giảng Võ', .2, np.where(NM == 'Đường La Thành', 4.4, 2.5))              # (as wide as the street with its walks; of Giảng Võ only the roadways: its lawn slopes)
+half = np.where(NM == 'Phố Giảng Võ', 5., HW) ; dk = np.flatnonzero(DYKE); crest, dc, _ = paint(P, S[dk], y, 78.); wide = np.zeros((H, W), np.float32); own, d_, rr = paint(P, S[dk], y, half[dk] + EDGE[dk])
+near_, ni = cKDTree((P[S[dk][:, 0]] + P[S[dk][:, 1]]) / 2).query(np.stack(np.meshgrid(X0 + ST * np.arange(W), Z0 + ST * np.arange(H)), -1).reshape(-1, 2), distance_upper_bound=90.); ok = np.isfinite(near_); wide.ravel()[ok] = (half[dk] + EDGE[dk])[ni[ok]]
+e = dc - wide; drop = crest - low; fall = np.clip(5. * np.abs(drop), 5, 38); some = (dc < 1e8) & np.isnan(road) & (np.abs(drop) > .5); band = some & (e > fall) & (e < fall + 9); g_, f_ = low.copy(), lf.copy(); f_[some & (e <= fall) & (e > 0)] = False; f_[lab > 0] = True; g_[band] = low[band]; f_ |= band
+# Giảng Võ: its walks lie level with the roadway they go along, as far as the fronts; between the two roadways the lawn runs from the one's height down to the other's, and nothing else is fixed there. Where a side street comes out it climbs through the walk
+gv = Mid('giang-vo'); T = [l.split() for l in open(HERE + '/../drawn/giang-vo.txt')]; strip = lambda w: np.array([[float(c) for c in q.split(':')] for q in w[2:]]); walk = strip(next(w for w in T if w[:2] == ['lay', 'walk'])); EA, WE = sorted([strip(w) for w in T if w[:2] == ['lay', 'road']], key=lambda a: a[0, 1])
+iz, ix = np.nonzero(dc < 40); C = np.stack([X0 + ST * ix, Z0 + ST * iz], 1); k = (C[:, 0] > 760) & (C[:, 0] < 1240) & (C[:, 1] > -20) & (C[:, 1] < 990); iz, ix, C = iz[k], ix[k], C[k]; s, o, d = gv.of(C); k = (d < 34) & (s > 20) & (s < 968); G = NM == 'Phố Giảng Võ'; up = P[S[:, 1], 1] < P[S[:, 0], 1]; at = lambda A, c: np.interp(s, A[:, 0], A[:, c])
+side = paint(P, S[np.isin(NM, ['Phố Núi Trúc', 'Phố Trần Huy Liệu', 'Phố Vũ Thạnh'])], y, 11.)[1][iz, ix] < 11; ea, wa = at(EA, 2), at(WE, 1); fe, fw = np.where(side, np.maximum(at(walk, 1) - .7, at(EA, 1) - 1), at(walk, 1) - .7), np.where(side, np.minimum(at(walk, 2) + .7, at(WE, 2) + 1), at(walk, 2) + .7)
+for m, sel in ((k & (o < ea + .4) & (o > fe), G & up), (k & (o > wa - .4) & (o < fw), G & ~up)): a = paint(P, S[sel], y, 26.)[0][iz[m], ix[m]]; n = ~np.isnan(a); own[iz[m][n], ix[m][n]] = a[n]
+m = k & (o >= ea + .4) & (o <= wa - .4); lawn = np.zeros((H, W), bool); lawn[iz[m], ix[m]] = True; own[lawn] = np.nan; q = ~np.isnan(own); f_ |= q; both = q & ~np.isnan(road); g_[q & ~both] = own[q & ~both]; g_[both] = np.where(np.abs(own - road)[both] < .6, (own[both] + road[both]) / 2, own[both])
+# a street that comes up to a dyke leaves its top's edge as high as the top is there, and is on its own height again fifteen metres on (one that runs along a dyke, metres lower, does not)
+off, (r, c) = distance_transform_edt(~q, return_indices=True); off = off * ST; m = ~q & ~np.isnan(road) & (off < 15) & ~np.isnan(road[r, c]) & (np.abs(g_[r, c] - road[r, c]) < .8); g_[m] = (road + (g_[r, c] - road[r, c]) * (1 - off / 15))[m]
+for r, a in PLOTS: f = r & np.isnan(road) & ~q; g_[f] = a; f_ |= f
+f_[lawn] = False; ground = solve(g_, f_, 260)
+
+# ── lanes: each runs from street to street, one in eight at the most ──
+Q, SG, LW = [], [], []
+for w in CITY['ways']:
+    if w['kind'] != 3: continue
+    p = np.array(w['line'], float); l = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    if l[-1] < .5: continue
+    n = max(1, int(round(l[-1] / 4))); t = np.linspace(0, l[-1], n + 1); a = len(Q); Q += list(np.stack([np.interp(t, l, p[:, i]) for i in (0, 1)], 1)); SG += [(a + i, a + i + 1) for i in range(n)]; LW += [w['w']] * n
+Q, SG, LW = np.array(Q), np.array(SG), np.array(LW); root = np.arange(len(Q))
+def find(i):
+    while root[i] != i: root[i] = root[root[i]]; i = root[i]
+    return i
+for a, b in cKDTree(Q).query_pairs(1.3): root[find(a)] = find(b)
+kn = np.unique([find(i) for i in range(len(Q))], return_inverse=True)[1]; n = kn.max() + 1; M = np.zeros((n, 2)); np.add.at(M, kn, Q); M /= np.bincount(kn)[:, None]; SG = kn[SG]; LG = np.hypot(*(M[SG[:, 1]] - M[SG[:, 0]]).T) + .01; streets = np.where(np.isnan(own), road, own); c = cell(M); fr = streets[c[:, 1], c[:, 0]]; on = ~np.isnan(fr); h0 = ground[c[:, 1], c[:, 0]]; nb = [[] for _ in range(n)]
+for (a, b), l in zip(SG, LG): nb[a].append((b, l)); nb[b].append((a, l))
+def cone(sign, most=.125):
+    """how high (or how low) a lane may lie at each of its points, climbing so much a metre at the most from every street it comes out in"""
+    v = np.where(on, fr * sign, np.inf); q = [(v[i], i) for i in np.flatnonzero(on)]; heapq.heapify(q)
+    while q:
+        d, i = heapq.heappop(q)
+        if d > v[i] + 1e-9: continue
+        for j, l in nb[i]:
+            if d + most * l < v[j] - 1e-6: v[j] = d + most * l; heapq.heappush(q, (v[j], j))
+    return v * sign
+top, bot = cone(1), cone(-1); fin = np.isfinite(top) & np.isfinite(bot); top, bot = np.where(fin, top, 0), np.where(fin, bot, 0); mid = (top + bot) / 2; z = h0.copy(); z[fin] = np.clip(h0[fin], np.where(bot > top, mid, bot)[fin], np.where(bot > top, mid, top)[fin]); z[on] = fr[on]; top, bot = np.where(fin, top, np.inf), np.where(fin, bot, -np.inf)      # (a lane that meets no street lies as the ground does)
+for it in range(120):
+    a, b = np.zeros(n), np.zeros(n); np.add.at(a, SG[:, 0], z[SG[:, 1]]); np.add.at(a, SG[:, 1], z[SG[:, 0]]); np.add.at(b, SG[:, 0], 1); np.add.at(b, SG[:, 1], 1); m = ~on & (b > 1); z[m] = .6 * z[m] + .4 * (a[m] / b[m]) if it < 60 else np.clip(z[m], bot[m], top[m]) * .999 + .001 * z[m]
+lane = paint(M, SG, z, LW + .9)[0]; plots = np.zeros((H, W), bool)
+for q, _ in PLOTS: plots |= q
+m = ~np.isnan(lane) & np.isnan(streets) & ~plots & (lab == 0); g_, f2 = ground.copy(), f_.copy(); g_[m] = lane[m]; f2 |= m; ground = solve(g_, f2, 200)
+
+# ── Kim Mã's two roads and the wall between them (relief.py), as high as the upper road runs ──
+run(sys.executable, HERE + '/relief.py', TMP + '/km.bin'); b = gzip.decompress(open(TMP + '/km.bin', 'rb').read()); a0, c0, cm, ow, oh, _ = struct.unpack('<6i', b[:24]); q = np.frombuffer(b[24:], np.int16).reshape(3, oh, ow); oU, oL, oD = [np.cumsum(q[k].astype(np.int32), axis=1) * (.001 if k < 2 else .01) for k in range(3)]; sl = np.s_[int((c0 - Z0) / ST):int((c0 - Z0) / ST) + oh, int((a0 - X0) / ST):int((a0 - X0) / ST) + ow]
+km = Mid('kim-ma'); s, o, _ = km.of(np.stack(np.meshgrid(a0 + ST * np.arange(ow), c0 + ST * np.arange(oh)), -1).reshape(-1, 2)); s, o = s.reshape(oh, ow), o.reshape(oh, ow); k = np.unique(S[NM == 'Phố Kim Mã']); p, ov, _ = km.of(P[k]); u = (ov < 7) & (p > 600) & (p < 1460); t = np.arange(600, 1460, 10.); up = np.array([np.median(y[k][u & (np.abs(p - q) < 14)]) if (u & (np.abs(p - q) < 14)).any() else np.nan for q in t]); g = ~np.isnan(up); base = np.interp(s, t, gaussian_filter1d(np.interp(t, t[g], up[g]), 1.2))
+A = ((s > 700) & (s < 1368) & (o > -24) & (o < 26.5)) | ((s > 950) & (s < 1092) & (o <= -24) & (o > -56)); e = np.clip(np.minimum((s - 700) / 30, (1368 - s) / 30), 0, 1); v, f = ground.copy(), f2.copy(); v[sl][A] = ((np.where(oD > 0, oU, oL) + base) * e + ground[sl] * (1 - e))[A]; f[sl][A] = True; v = solve(v, f, 160); U, L, D = v.copy(), v.copy(), np.full((H, W), 40.)
+for G_, old in ((U, oU), (L, oL)): G_[sl][A] = ((old + base) * e + v[sl] * (1 - e))[A]
+D[sl][A] = oD[A]; same = np.abs(U - L) < .004; off, (r, c) = distance_transform_edt(same, return_indices=True); D = np.where(same, np.where(D[r, c] > 0, 1., -1.) * np.clip(off * ST, 4.5, 40.), D)      # (where both sides are one ground it is counted to the side it lies next to: no edge comes up between them)
+
+# ── the rim: past it the city lies as it did, level with his home; it comes down to that in 260 m, east of the citadel, toward the station, sooner ──
+gx, gz = np.meshgrid(X0 + ST * np.arange(W), Z0 + ST * np.arange(H)); r = np.minimum.reduce([gx - X0, X1 - gx, gz - Z0, Z1 - gz]) / 260.; r = np.minimum(r, np.where(gz > -760, (2520 - gx) / 200., 9.)); r = np.minimum(r, np.where((gx > 2300) & (gz < -700), (2720 - gx) / 200., 9.)); r = np.clip(r, 0, 1); r = r * r * (3 - 2 * r); U *= r; L *= r
+
+def step(a):
+    """each number as how far it is from what the three before it lead one to expect"""
+    d = a.astype(np.int32).copy(); d[1:, 1:] = a[1:, 1:].astype(np.int32) - a[1:, :-1] - a[:-1, 1:] + a[:-1, :-1]; d[0, 1:] = a[0, 1:].astype(np.int32) - a[0, :-1]; d[1:, 0] = a[1:, 0].astype(np.int32) - a[:-1, 0]; assert np.abs(d).max() < 32767; return d.astype(np.int16).tobytes()
+def pack(U, L, D, most=.045, unit=.004):
+    """relief.bin, gzip: 11 numbers of 32 bits (2 for this format; x0, z0; the wide net's step in cm, its columns and rows; how wide a page is, how many there are each way, how many nets; the unit in 1/100000 m); the wide net of 8 m, 16 bits a number; a table, three numbers of 16 bits a page:
+    which net holds its ground (or, where a wall runs through it, the ground on the wall's upper side), which the ground on the lower side, which how far a spot lies from the wall (plus: above it); 0: none; then those nets, 33 by 33, one every two metres. A page is there only where the wide net would be more than `most` off"""
+    N = 32; ph, pw = (U.shape[0] - 1) // N, (U.shape[1] - 1) // N; U, L, D = [a[:ph * N + 1, :pw * N + 1] for a in (U, L, D)]; q = lambda a: np.round(a / unit).astype(np.int32); B = q(U[::4, ::4]); h, w = B.shape; gx, gy = np.meshgrid(np.arange(U.shape[1]) / 4, np.arange(U.shape[0]) / 4); wide = cv2.remap((B * unit).astype(np.float32), gx.astype(np.float32), gy.astype(np.float32), cv2.INTER_LINEAR)
+    page = lambda j, i: np.s_[j * N:j * N + N + 1, i * N:i * N + N + 1]; wall = (np.abs(D) < 4) & (np.abs(U - L) > .02); walled = {(j, i) for j in range(ph) for i in range(pw) if wall[page(j, i)].any()}; fine = {(j, i) for j in range(ph) for i in range(pw) if (j, i) in walled or np.abs(wide - U)[page(j, i)].max() > most}; plain = np.zeros(U.shape, bool)
+    for j in range(ph):
+        for i in range(pw):
+            if (j, i) not in fine: plain[page(j, i)] = True                                         # (a page's edge beside the wide net is the wide net's own)
+    U, L, D = np.where(plain, wide, U), np.where(plain, wide, L), np.clip(D, -40, 40); T, nets = np.zeros((ph, pw, 3), np.int16), []
+    for j, i in sorted(fine):
+        for k, a in enumerate((U, L, D) if (j, i) in walled else (U,)): nets.append(q(a[page(j, i)])); T[j, i, k] = len(nets)
+    b = struct.pack('<11i', 2, X0, Z0, 800, w, h, 64, pw, ph, len(nets), int(round(unit * 1e5))) + step(B) + T.tobytes() + b''.join(step(f) for f in nets); z = gzip.compress(b, 9, mtime=0); open(OUT, 'wb').write(z); print(f'{w} x {h} every 8 m, {len(fine)} of {pw * ph} pages every 2 m, {len(walled)} with a wall; {len(z) // 1000} kB; lowest {U.min():.2f}, highest {U.max():.2f}')
+pack(U, L, D)

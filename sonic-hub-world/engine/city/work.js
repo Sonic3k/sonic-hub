@@ -21,11 +21,20 @@ export function cityWork(earcut) {
   /* ── reading ── */
   /* the ground's own heights where they were measured (relief.js): what is made here is lifted by them, corner by corner */
   let relief = null;
-  /** how much higher than the flat it lies at (x, z), the world's metres; side: 1 above the wall, -1 below it, 0 whichever that is */
-  const mixAt = (q, x, z) => { const { x0, z0, s, w, h } = relief, a = (x - x0) / s, b = (z - z0) / s, c = Math.floor(a), r = Math.floor(b); if (c < 0 || r < 0 || c >= w - 1 || r >= h - 1) return 0; const u = a - c, v = b - r, i = r * w + c; return (q[i] * (1 - u) + q[i + 1] * u) * (1 - v) + (q[i + w] * (1 - u) + q[i + w + 1] * u) * v; }, rise = (x, z, side = 0) => (relief ? mixAt((side || mixAt(relief.D, x, z)) > 0 ? relief.U : relief.L, x, z) : 0);
-  const uneven = t => !!relief && t.i * TS < relief.x0 + relief.s * (relief.w - 1) && (t.i + 1) * TS > relief.x0 && t.j * TS < relief.z0 + relief.s * (relief.h - 1) && (t.j + 1) * TS > relief.z0;
-  /** an array of corners (n numbers each, k of them a metre) of a square, lifted */
-  const lifted = (o, t, n, k) => { if (!uneven(t)) return o; const p = o.pos, X = t.i * TS, Z = t.j * TS; for (let v = 0; v < p.length; v += n) p[v + 1] += (k > 1 ? Math.round : Number)(rise(X + p[v] / k, Z + p[v + 2] / k) * k); return o; };
+  /** one of its nets at (x, z), the world's metres: UP the ground on the upper side of a wall, DOWN on its lower side, FROM how far beyond the wall's face the spot lies (where no wall is: far on the upper side) */
+  const UP = 0, DOWN = 1, FROM = 2, PIECE = 33, netAt = (k, x, z) => {
+    const { x0, z0, s, w, h, B, pg, pw, ph, T, F, q } = relief, X = (x - x0) / pg, Z = (z - z0) / pg; if (!(X >= 0 && Z >= 0 && X < pw && Z < ph)) return k === FROM ? 9 : 0; const i = X | 0, j = Z | 0, t = 3 * (j * pw + i); let m = T[t + k]; if (!m) { if (k === FROM) return 9; m = T[t]; }
+    let N = B, at = 0, n = w, a = (x - x0) / s, b = Math.min(h - 1.001, (z - z0) / s); if (m) { N = F; at = (m - 1) * PIECE * PIECE; n = PIECE; a = (X - i) * (PIECE - 1); b = (Z - j) * (PIECE - 1); }
+    const c = Math.min(n - 2, a | 0), r = b | 0, u = a - c, v = b - r, e = at + r * n + c; return ((N[e] * (1 - u) + N[e + 1] * u) * (1 - v) + (N[e + n] * (1 - u) + N[e + n + 1] * u) * v) * q;
+  };
+  /** how much higher than the flat it lies there; side: 1 above the wall, -1 below it, 0 whichever that is */
+  const rise = (x, z, side = 0) => (relief ? netAt((side || netAt(FROM, x, z)) > 0 ? UP : DOWN, x, z) : 0);
+  /** does a wall run through a square, from one level of the ground to another */
+  const walled = t => { const { x0, z0, pg, pw, ph, T } = relief; for (let j = Math.max(0, Math.floor((t.j * TS - z0) / pg)); j < Math.min(ph, ((t.j + 1) * TS - z0) / pg); j++) for (let i = Math.max(0, Math.floor((t.i * TS - x0) / pg)); i < Math.min(pw, ((t.i + 1) * TS - x0) / pg); i++) if (T[3 * (j * pw + i) + 1]) return true; return false; };
+  /** has a square any ground that is not flat */
+  const rough = new Map(), uneven = t => {
+    if (!relief) return false; const k = key(t.i, t.j); let on = rough.get(k); if (on !== undefined) return on; on = false; for (let z = 0; z <= TS && !on; z += 8) for (let x = 0; x <= TS; x += 8) if (Math.abs(rise(t.i * TS + x, t.j * TS + z)) > 0.012) { on = true; break; } rough.set(k, on); return on;
+  };
   const gunzip = async b => new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   async function bytes(url) { const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status); return r.arrayBuffer(); }
   const key = (i, j) => i + '_' + j, zig = v => (v >>> 1) ^ -(v & 1), dice = (x, z) => (Math.imul(x + 40000, 73856093) ^ Math.imul(z + 40000, 19349663)) >>> 0;
@@ -351,6 +360,15 @@ export function cityWork(earcut) {
     if (d() < 0.7) { const at = d() < 0.5 ? 0.22 : q.w - 0.34; walls.push({ ...q, x: q.x + q.ux * at, z: q.z + q.uz * at, w: 0.12, y1: q.y1 - 0.25, off: 0.06, lay: S.steel, tile: 8, c: W3 }); }
   }
   /* ── which part of the kit goes where ── */
+  /** where the ground has heights a house stands level, as high as the ground before its door (the higher end of its front), not leaning with the slope; on what falls away under it its walls go on down. up: that height; what of a square has none (a wall along a street) follows the ground */
+  const doorstep = (t, X, Z, i) => { const n = X.length, j = (i + 1) % n, ex = X[i] - X[j], ez = Z[i] - Z[j], l = Math.hypot(ex, ez) || 1, nx = -ez / l * 0.45, nz = ex / l * 0.45, x = t.i * TS, z = t.j * TS; return Math.max(...[0.06, 0.5, 0.94].map(f => rise(x + X[j] + ex * f + nx, z + Z[j] + ez * f + nz))); };
+  const settle = (o, n, up) => { for (let k = n; k < o.length; k++) if (o[k].up === undefined) o[k].up = up; };
+  function footed(t, X, Z, up, c, L, walls, hid) {
+    const n = X.length, x = t.i * TS, z = t.j * TS, l0 = [0, 0, 0, 0]; for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, ex = X[i] - X[j], ez = Z[i] - Z[j], len = Math.hypot(ex, ez); if (len < 0.25) continue; const ux = ex / len, uz = ez / len, nx = -uz, nz = ux, a = rise(x + X[j] + nx * 0.25, z + Z[j] + nz * 0.25) - up, b = rise(x + X[i] + nx * 0.25, z + Z[i] + nz * 0.25) - up, m = Math.min(a, b); if (m > (hid && hid(i) ? -0.3 : -0.045)) continue;
+      L(X[j] + ex / 2 + nx * 0.9, 0.5, Z[j] + ez / 2 + nz * 0.9, nx, nz, l0); walls.push({ ux, uz, nx, nz, la: l0.map(v => v * 0.82), lb: [...l0], ya: m, yb: 0.2, c, lay: S.plinth ?? S.plain, tile: S.plinth == null ? 8 : 4, x: X[j], z: Z[j], w: len, y0: m - 0.2, y1: 0.03, u0: (Math.abs(X[j] * 3.1 + Z[j] * 1.7)) % 5, up });
+    }
+  }
   /** the fronts of a square: { P: [{ m, x, z, ux, uz, nx, nz, w, y0, y1, cut, c, la, lb, ya, yb, glow, cell, b }], walls, roofs } — each side from its left end as one stands before it */
   /** how far behind each ground floor its own house ends, the house with these corners: half of it where it is open on the other side too (a room is no deeper than the house it is in, or it would come out on the street behind). From the n0-th on */
   function inner(F, n0, X, Z) {
@@ -361,14 +379,15 @@ export function cityWork(earcut) {
     }
   }
   function plan(t, L, near) {
-    const F = [], walls = [], roofs = [], shops = [], l0 = [0, 0, 0, 0], l1 = [0, 0, 0, 0], one_ = known(t); let a = 0;
+    const F = [], walls = [], roofs = [], shops = [], l0 = [0, 0, 0, 0], l1 = [0, 0, 0, 0], one_ = known(t), high_ = uneven(t); let a = 0;
     said = -1;
     for (let k = 0; k < t.hn.length; k++) {
       const w_ = (one_ && one_.by.get(k)) || null, n = t.hn[k], kind = S.kinds[(w_ && w_.k) ?? t.hk[k]] || S.kinds[0], H0 = one_ ? one_.H[k] : high(t, k, a), r = rnd(t.hs[k] + k * 131 + (t.i + 500) * 7919 + (t.j + 500) * 104729), X = [], Z = [];
       for (let i = 0; i < n; i++) { X.push(t.hp[2 * (a + i)] / 100); Z.push(t.hp[2 * (a + i) + 1] / 100); } const s0 = a; a += n;
       let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += X[i] / n; cz += Z[i] / n; }
       if (!H0 || (plots.length && !(t.cut && t.cut[k]) && taken(cx + t.i * TS, cz + t.j * TS, X, Z, t))) continue;
-      if (t.hx && t.hx[k] >= 0) { const n0 = F.length; asWritten(t.by[t.hx[k]], { X, Z, H: t.hh[k] / 100, s0, cx, cz, r, kind: t.hk[k] }, t, L, { F, walls, roofs, shops }); inner(F, n0, X, Z); continue; }
+      const w0 = walls.length, r0 = roofs.length; let lift = 0; if (high_) { let i = 0; if (!(t.hx && t.hx[k] >= 0)) { let q = -1; for (let e = 0; e < n; e++) { const role = t.hr[s0 + e], g = role === STREET ? 2 : role === LANE ? 1 : 0; if (g > q) { q = g; i = e; } } if (q < 1) i = -1; } lift = i < 0 ? X.reduce((v, x_, e) => v + rise(t.i * TS + x_, t.j * TS + Z[e]), 0) / n : doorstep(t, X, Z, i); }
+      if (t.hx && t.hx[k] >= 0) { const n0 = F.length, h_ = t.by[t.hx[k]]; asWritten(h_, { X, Z, H: t.hh[k] / 100, s0, cx, cz, r, kind: t.hk[k], lift: high_ ? lift : null }, t, L, { F, walls, roofs, shops }); inner(F, n0, X, Z); if (high_) { footed(t, X, Z, lift, h_.c, L, walls); settle(F, n0, lift); settle(walls, w0, lift); settle(roofs, r0, lift); } continue; }
       const n0 = F.length, as = knownAs(cx + t.i * TS, cz + t.j * TS), loose = as !== undefined, H = as ? highAs(kind, as) : Math.min(H0, kind.most || 999);      // (as, w_: the two ways a house may be known by itself; never both)
       const row = kind.row && t.hw.length ? S.rows[(t.streets || [])[t.hw[k]]] || null : null, tall = Math.round((H - kind.ground - kind.top) / kind.floor), here = kind.here && kind.here.find(({ box: q }) => cx + t.i * TS > q[0] && cz + t.j * TS > q[1] && cx + t.i * TS < q[2] && cz + t.j * TS < q[3]), sty = pick((here && here.styles) || (row && row.styles) || (tall < 2 && kind.low) || (tall > 3 && kind.high) || kind.styles, r), st0 = (w_ && S.styles[w_.st]) || S.styles[sty] || S.styles[kind.styles[0][0]], st = as ? { ...st0, roof: [[as.roof, 1]] } : st0, pal = S.paints[st.paint], c0 = pal[Math.floor(r() * pal.length)], c = as ? as.c : w_ && w_.c ? w_.c[0] : c0; let bay = 0, nth = 0;      // (bay: a front of several parts, each its own: w_; nth: the same of as)
       const up = pick(st.up, r), up2 = r() < (st.mix || 0) ? pick(st.up, r) : up, back = pick(st.back || st.up, r), bd = pick(st.back || st.up, r), first = st.first ? pick(st.first, r) : -1, last = st.last ? pick(st.last, r) : -1, G0 = kind.ground, one = H < G0 + 2.2;
@@ -377,6 +396,7 @@ export function cityWork(earcut) {
         let role = t.hr[s0 + i], y0 = t.hy[s0 + i] / 4; const j = (i + 1) % n, ex = X[i] - X[j], ez = Z[i] - Z[j], len = Math.hypot(ex, ez); if (len < 0.25) continue;
         const ux = ex / len, uz = ez / len, nx = -uz, nz = ux;                                     // (from its left end, corner j, to its right, corner i; outward)
         if (one_ && role < STREET) { const by = one_.side(k, X[j] + ex / 2 + nx * 0.4, Z[j] + ez / 2 + nz * 0.4); if (by != null || loose) { y0 = by || 0; role = SIDE; } }            // (the house next to it is lower or higher than the map has it; over a square's edge nobody knows, there the whole wall stands)
+        if (high_ && y0 > 0) { const d = lift - rise(t.i * TS + X[j] + ex / 2 - ez / len * 3, t.j * TS + Z[j] + ez / 2 + ex / len * 3); y0 = Math.max(0, y0 - Math.max(0, d) - 0.25); if (role === HID && d > 0.5) role = SIDE; }      // (the house next to it stands lower on a slope: so much more of this one shows)
         if (role === HID || y0 >= H - 0.3) continue;
         const parts = Math.max(1, Math.round(len / 13)), open = role === STREET || role === LANE || kind.around || (role === SIDE && y0 < 0.6 && len > 2.2 && plots.length > 0 && (overlooks(X[j] + ex / 2 + t.i * TS, Z[j] + ez / 2 + t.j * TS, nx, nz) || (len > 4 && one_ && shownRound(X[j] + ex / 2 + t.i * TS, Z[j] + ez / 2 + t.j * TS) && [2, 4.5, 7].every(d => [0.25, 0.75].every(f => one_.clear(k, X[j] + ex * f + nx * d, Z[j] + ez * f + nz * d))))));      // (the back of a house that looks out on a lake, a park or the railway has its windows and balconies there; round a quarter so has every side with nothing before it)
         for (let q = 0; q < parts; q++) {
@@ -396,7 +416,7 @@ export function cityWork(earcut) {
           }
         }
       }
-      inner(F, n0, X, Z); L(cx, H + 0.5, cz, 0, 0, l0); roofs.push({ X, Z, H, l: [...l0], c, st, r, kind: t.hk[k], top: kind.top, cx, cz });
+      inner(F, n0, X, Z); L(cx, H + 0.5, cz, 0, 0, l0); roofs.push({ X, Z, H, l: [...l0], c, st, r, kind: t.hk[k], top: kind.top, cx, cz }); if (high_) { footed(t, X, Z, lift, c, L, walls, i => t.hr[s0 + i] === HID); settle(F, n0, lift); settle(walls, w0, lift); settle(roofs, r0, lift); }
     }
     /* walls along the street where no house stands: from the left end of each stretch, the street before it; a gate now and then */
     a = 0;
@@ -419,11 +439,11 @@ export function cityWork(earcut) {
     return { F, walls, roofs, shops };
   }
   /** a house read off photographs: every bay and every floor of its front as it is written down; round one that stands free (`around`) the same floors on. What a shop's lamps do and which board it hangs out is thrown for, as elsewhere */
-  function asWritten(h, { X, Z, H, s0, cx, cz, r, kind }, t, L, { F, walls, roofs, shops }) {
+  function asWritten(h, { X, Z, H, s0, cx, cz, r, kind, lift }, t, L, { F, walls, roofs, shops }) {
     const l0 = [0, 0, 0, 0], l1 = [0, 0, 0, 0], c = h.c, fl = h.fl, mod = m => K.mods[m], foot = h.foot.length ? h.foot : h.up[0], hip = h.around && h.top >= 0 && /^t_(villa|hip|tile)$/.test(mod(h.top).n) ? PITCH[h.roof] || 0 : 0, top = hip ? 0.35 : h.top < 0 ? 0 : mod(h.top).n === 't_villa' ? 1.4 : mod(h.top).n === 't_flat' ? 0.6 : mod(h.top).t.khu ? mod(h.top).h : 1, G0 = Math.min(4.2, mod(foot[0]).h), one = !fl;
     const G = one ? H - Math.min(0.6, H * 0.12) : Math.max(2.8, Math.min(G0 + Math.max(0, H - top - G0 - fl * 4.3), H - top - fl * 2.75)), fh = fl ? (H - G - top) / fl : 0, floor = f => h.up[Math.min(f, h.up.length - 1)] || foot, plain = foot.every(m => mod(m).k === 'floor' || mod(m).t.inst || mod(m).t.office || mod(m).t.slab || mod(m).t.hall);
     for (let i = 0, N = X.length; i < N; i++) {
-      const j = (i + 1) % N, ex = X[i] - X[j], ez = Z[i] - Z[j], len = Math.hypot(ex, ez), y0 = t.hy[s0 + i] / 4; if (len < 0.25 || y0 >= H - 0.3) continue;
+      const j = (i + 1) % N, ex = X[i] - X[j], ez = Z[i] - Z[j], len = Math.hypot(ex, ez), by = t.hy[s0 + i] / 4, y0 = lift === null || !by ? by : Math.max(0, by - Math.max(0, lift - rise(t.i * TS + X[j] + ex / 2 - ez / len * 3, t.j * TS + Z[j] + ez / 2 + ex / len * 3)) - 0.25); if (len < 0.25 || y0 >= H - 0.3) continue;
       const ux = ex / len, uz = ez / len, nx = -uz, nz = ux, front = i === 0, flank = !front && !h.around && !plain && (h.look >> i - 1 & 1) === 1, open = front || h.around || flank || (h.look >> i - 1 & 1) === 1, wide = flank ? 3.2 : mod(front ? foot[0] : floor(0)[0]).w, n = Math.max(1, Math.round(len / wide)), m = front && foot.length > 1 ? foot.length * Math.max(1, Math.round(len / foot.length / wide)) : n, bw = len / m, ya = Math.max(y0, 0) + 1.2, yb = Math.max(ya + 0.5, H - 0.5);
       for (let e = 0; e < m; e += open ? 1 : m) {
         const w = open ? bw : len, x = X[j] + ux * bw * e, z = Z[j] + uz * bw * e, mx = x + ux * w / 2 + nx * 0.9, mz = z + uz * w / 2 + nz * 0.9; L(mx, ya, mz, nx, nz, l0); L(mx, yb, mz, nx, nz, l1); const o = { ux, uz, nx, nz, la: [...l0], lb: [...l1], ya, yb, c };
@@ -479,10 +499,11 @@ export function cityWork(earcut) {
   class Buf { constructor(C, n) { this.C = C; this.a = new C(n); this.n = 0; } need(k) { if (this.n + k > this.a.length) { const b = new this.C(Math.max(this.a.length * 2, this.n + k)); b.set(this.a.subarray(0, this.n)); this.a = b; } } done() { return this.a.slice(0, this.n); } }
   const u8 = v => Math.max(0, Math.min(255, Math.round(v * 255)));
   /** the skin of many quads: position (2 cm steps), picture's place (1/256), light, paint and layer, facing and cell and glow */
-  function skin(n) {
+  function skin(n, t) {
+    const high = !!t && uneven(t), X0 = t ? t.i * TS : 0, Z0 = t ? t.j * TS : 0;
     const P = new Buf(Int16Array, n * 16), U = new Buf(Int16Array, n * 8), L = new Buf(Uint8Array, n * 16), C = new Buf(Uint8Array, n * 16), G = new Buf(Int8Array, n * 16), I = new Buf(Uint32Array, n * 6), J = new Buf(Uint32Array, n * 2); let v = 0, to = I;
-    const corner = (x, y, z, u, w, l, c, lay, nx, ny, nz, gl) => { P.need(4); P.a[P.n] = Math.round(x * 50); P.a[P.n + 1] = Math.round(y * 50); P.a[P.n + 2] = Math.round(z * 50); P.a[P.n + 3] = gl; P.n += 4; U.need(2); U.a[U.n] = Math.round(u * 256); U.a[U.n + 1] = Math.round(w * 256); U.n += 2; L.need(4); L.a[L.n] = u8(l[0]); L.a[L.n + 1] = u8(l[1]); L.a[L.n + 2] = u8(l[2]); L.a[L.n + 3] = u8(l[3]); L.n += 4; C.need(4); C.a[C.n] = c[0]; C.a[C.n + 1] = c[1]; C.a[C.n + 2] = c[2]; C.a[C.n + 3] = lay; C.n += 4; G.need(4); G.a[G.n] = Math.round(nx * 127); G.a[G.n + 1] = Math.round(ny * 127); G.a[G.n + 2] = Math.round(nz * 127); G.a[G.n + 3] = corner.cell; G.n += 4; return v++; };
-    corner.cell = 0;
+    const corner = (x, y, z, u, w, l, c, lay, nx, ny, nz, gl) => { P.need(4); P.a[P.n] = Math.round(x * 50); P.a[P.n + 1] = Math.round((high ? y + (corner.up ?? rise(X0 + x, Z0 + z)) : y) * 50); P.a[P.n + 2] = Math.round(z * 50); P.a[P.n + 3] = gl; P.n += 4; U.need(2); U.a[U.n] = Math.round(u * 256); U.a[U.n + 1] = Math.round(w * 256); U.n += 2; L.need(4); L.a[L.n] = u8(l[0]); L.a[L.n + 1] = u8(l[1]); L.a[L.n + 2] = u8(l[2]); L.a[L.n + 3] = u8(l[3]); L.n += 4; C.need(4); C.a[C.n] = c[0]; C.a[C.n + 1] = c[1]; C.a[C.n + 2] = c[2]; C.a[C.n + 3] = lay; C.n += 4; G.need(4); G.a[G.n] = Math.round(nx * 127); G.a[G.n + 1] = Math.round(ny * 127); G.a[G.n + 2] = Math.round(nz * 127); G.a[G.n + 3] = corner.cell; G.n += 4; return v++; };
+    corner.cell = 0; corner.up = undefined;                                   // (up: how high the house it belongs to stands; undefined: it follows the ground)
     const tri = (a, b, c) => { to.need(3); to.a[to.n++] = a; to.a[to.n++] = b; to.a[to.n++] = c; };
     const mix = (o, y) => { const f = Math.max(0, Math.min(1, (y - o.ya) / Math.max(0.1, o.yb - o.ya))); return o.la.map((q, i) => q + (o.lb[i] - q) * f); };
     /** an upright quad: from (x, z) along (ux, uz) by w, y0 … y1; its picture's part u0 v0 u1 v1 */
@@ -492,14 +513,14 @@ export function cityWork(earcut) {
   }
   const WHITE = [255, 255, 255];
   function farOf(t, pl) {
-    const q = skin(pl.F.length + pl.walls.length + pl.roofs.length * 6);
-    for (const w of pl.walls) { const k = w.tile || 8, u0 = w.u0, v0 = u0 * 3.7 + w.y0 / k, u1 = u0 + w.w / k, v1 = u0 * 3.7 + w.y1 / k; q.wall(w, w.x, w.z, w.w, w.y0, w.y1, u0, v0, u1, v1, w.lay ?? S.plain, w.c, w.off || 0); }
+    const q = skin(pl.F.length + pl.walls.length + pl.roofs.length * 6, t);
+    for (const w of pl.walls) { q.corner.up = w.up; const k = w.tile || 8, u0 = w.u0, v0 = u0 * 3.7 + w.y0 / k, u1 = u0 + w.w / k, v1 = u0 * 3.7 + w.y1 / k; q.wall(w, w.x, w.z, w.w, w.y0, w.y1, u0, v0, u1, v1, w.lay ?? S.plain, w.c, w.off || 0); }
     for (const f of pl.F) {
-      const y0 = f.y0 + (f.y1 - f.y0) * f.cut; q.wall(f, f.x, f.z, f.w, y0, f.y1, f.flip ? 1 : 0, f.cut, f.flip ? 0 : 1, 1, f.m, f.c, f.off || 0, f.glow, f.flat ? -1 : f.cell);
+      q.corner.up = f.up; const y0 = f.y0 + (f.y1 - f.y0) * f.cut; q.wall(f, f.x, f.z, f.w, y0, f.y1, f.flip ? 1 : 0, f.cut, f.flip ? 0 : 1, 1, f.m, f.c, f.off || 0, f.glow, f.flat ? -1 : f.cell);
       if (f.b >= 0 && f.cut < 0.05) { const q0 = K.mods[f.m].sign, W = K.mods[f.m].w, s = f.flip ? [W - q0[2], q0[1], W - q0[0], q0[3], q0[4]] : q0, Hh = K.mods[f.m].h, kx = f.w / W, ky = (f.y1 - f.y0) / Hh, B = K.boards.cells[f.b]; q.wall(f, f.x + f.ux * s[0] * kx, f.z + f.uz * s[0] * kx, (s[2] - s[0]) * kx, f.y0 + s[1] * ky, f.y0 + s[3] * ky, B[0], B[1], B[2], B[3], S.board, WHITE, s[4] + 0.012, f.glow ? 255 : 40); }
     }
-    for (const r of pl.roofs) { roof(q, r); q.small(false); }
-    return lifted(q.done(), t, 4, 50);
+    for (const r of pl.roofs) { q.corner.up = r.up; roof(q, r); q.small(false); }
+    return q.done();
   }
   /** a house's roof and what is up there: a sheet on posts, the head of its stair, a tank */
   function roof(q, o) {
@@ -550,11 +571,12 @@ export function cityWork(earcut) {
   function nearOf(t, pl, cells, near) {
     const want = new Set(cells), fs = pl.F.filter(f => !f.flat && want.has(f.cell) && f.cut < 0.95 && K.mods[f.m].at); let nv = 0, ni = 0; for (const f of fs) { const a = K.mods[f.m].at; nv += a[1]; ni += a[3]; }
     const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Int16Array(nv * 2), luv = new Uint16Array(nv * 2), col = new Uint8Array(nv * 4), lit = new Uint8Array(nv * 4), own = new Uint8Array(nv * 4), idx = new Uint32Array(ni); let v = 0, e = 0; const Q = NEAR;
+    const high = uneven(t), X0 = t.i * TS, Z0 = t.j * TS;
     for (const f of fs) {
       const md = K.mods[f.m], [b, c, s, d] = md.at, kx = f.w / md.w, ky = (f.y1 - f.y0) / md.h, dy = Math.max(0.1, f.yb - f.ya), kz = f.deep ? Math.min(1, Math.max(0.12, (f.deep - 0.14) / Math.max(0.1, roomOf(f.m)))) : 1, c0 = [f.c[0] / 255, f.c[1] / 255, f.c[2] / 255];                 // (every colour here is written as the square root of the light it gives back)
       for (let i = 0; i < c; i++) {
         const p = b + i, x = (f.flip ? md.w - Q.pos[3 * p] / 1000 : Q.pos[3 * p] / 1000) * kx, y = f.y0 + Q.pos[3 * p + 1] / 1000 * ky, z0 = Q.pos[3 * p + 2] / 1000, z = z0 < 0 ? z0 * kz : z0, w = v + i, a = f.flip ? -Q.nor[3 * p] : Q.nor[3 * p], n = Q.nor[3 * p + 1], q = Q.nor[3 * p + 2];
-        pos[3 * w] = f.x + f.ux * x + f.nx * z; pos[3 * w + 1] = y + GROUND; pos[3 * w + 2] = f.z + f.uz * x + f.nz * z; nor[4 * w] = Math.round(f.ux * a + f.nx * q); nor[4 * w + 1] = n; nor[4 * w + 2] = Math.round(f.uz * a + f.nz * q); nor[4 * w + 3] = Math.round((f.nx * 0 + 1) * 0);
+        pos[3 * w] = f.x + f.ux * x + f.nx * z; pos[3 * w + 2] = f.z + f.uz * x + f.nz * z; pos[3 * w + 1] = y + GROUND + (high ? f.up ?? rise(X0 + pos[3 * w], Z0 + pos[3 * w + 2]) : 0); nor[4 * w] = Math.round(f.ux * a + f.nx * q); nor[4 * w + 1] = n; nor[4 * w + 2] = Math.round(f.uz * a + f.nz * q); nor[4 * w + 3] = Math.round((f.nx * 0 + 1) * 0);
         uv[2 * w] = Q.uv[2 * p]; uv[2 * w + 1] = Q.uv[2 * p + 1]; luv[2 * w] = Q.luv[2 * p]; luv[2 * w + 1] = Q.luv[2 * p + 1]; const paint = Q.own[4 * p + 2] === 1; for (let m = 0; m < 3; m++) col[4 * w + m] = paint ? Math.round(Q.col[4 * p + m] * c0[m]) : Q.col[4 * p + m]; col[4 * w + 3] = Q.col[4 * p + 3];
         const h = Math.max(0, Math.min(1, (y - f.ya) / dy)); for (let m = 0; m < 4; m++) lit[4 * w + m] = u8(f.la[m] + (f.lb[m] - f.la[m]) * h);
         own[4 * w] = Q.own[4 * p]; own[4 * w + 1] = Q.own[4 * p + 1]; own[4 * w + 2] = Q.own[4 * p + 2]; own[4 * w + 3] = f.glow;
@@ -563,7 +585,7 @@ export function cityWork(earcut) {
       const l = f.y0 < 0.6 ? looseOf(f.m) : null; let off = null; if (l) l.P.forEach(([x0, z0, x1, z1], p) => { const tar = pl.tar || (pl.tar = roadsOf(t, near)), on = (a, z) => { const x = (f.flip ? md.w - a : a) * kx; return tar(f.x + f.ux * x + f.nx * z, f.z + f.uz * x + f.nz * z); }; if (on(x0, z1) || on(x1, z1) || on(x0, z0) || on(x1, z0)) (off = off || new Set()).add(p); });
       for (let i = 0; i < d; i++) idx[e + i] = off && off.has(l.of[(i / 3) | 0]) ? v : Q.idx[s + (f.flip && i % 3 ? i - 2 * (i % 3) + 3 : i)] + v; v += c; e += d;      // (mirrored: every triangle the other way round)
     }
-    return lifted({ pos, nor, uv, luv, col, lit, own, idx }, t, 3, 1);
+    return { pos, nor, uv, luv, col, lit, own, idx };
   }
 
   /* ── the ground ── */
@@ -681,7 +703,7 @@ export function cityWork(earcut) {
   const LAID = new Set([16, 20, 21, 24, 25, 26, 27, 28, 29, 31, 34, 35, 36, 40, 44]), LEAN = 0.5;
   /** a square's ground as it is seen: cut into cells and lifted where the ground has heights of its own, what is laid in a pattern turned the way of its street; and the walls and stairs where it falls from one level to another (t.steps) */
   function settled(o, t) {
-    const high = uneven(t), dirs = t.dirs || []; if (!high && !dirs.length) return o; const X = t.i * TS, Z = t.j * TS, P = new Buf(Float32Array, o.pos.length * 3), A = new Buf(Int8Array, o.nor.length * 3), I = new Buf(Uint32Array, o.idx.length * 3); let v = 0;
+    const high = uneven(t), wall = high && walled(t), dirs = t.dirs || []; if (!high && !dirs.length) return o; const X = t.i * TS, Z = t.j * TS, P = new Buf(Float32Array, o.pos.length * 3), A = new Buf(Int8Array, o.nor.length * 3), I = new Buf(Uint32Array, o.idx.length * 3); let v = 0;
     const put = (x, y, z, a, b, c, l) => { const x_ = Math.fround(x), y_ = Math.fround(y), z_ = Math.fround(z); for (let k = v - 1; k >= 0 && k > v - 13; k--) if (P.a[3 * k] === x_ && P.a[3 * k + 2] === z_ && P.a[3 * k + 1] === y_ && A.a[4 * k] === a && A.a[4 * k + 1] === b && A.a[4 * k + 2] === c && A.a[4 * k + 3] === l) return k; P.need(3); P.a[P.n++] = x; P.a[P.n++] = y; P.a[P.n++] = z; A.need(4); A.a[A.n++] = a; A.a[A.n++] = b; A.a[A.n++] = c; A.a[A.n++] = l; return v++; }, tri = (a, b, c) => { I.need(3); I.a[I.n++] = a; I.a[I.n++] = b; I.a[I.n++] = c; };
     /** which way the street runs that is nearest to a spot (degrees) */
     const way = (x, z) => { let best = null, D = 45; for (const [x0, z0, x1, z1, a] of dirs) { const dx = x1 - x0, dz = z1 - z0, f = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / Math.max(1e-6, dx * dx + dz * dz))), d = Math.hypot(x - x0 - dx * f, z - z0 - dz * f); if (d < D) { D = d; best = a; } } return best; };
@@ -689,25 +711,25 @@ export function cityWork(earcut) {
     /** a piece as it lies, all of it on one side of the wall; a: the way its pattern runs */
     const lay = (Q, a, side) => { if (Q.length < 3) return; const c = a === null ? 0 : a * Math.PI / 180, V = Q.map(q => put(q[0], q[1] + (high ? rise(X + q[0], Z + q[2], side) : 0), q[2], ...(a === null ? [q[3], q[4], q[5]] : [Math.round(Math.sin(c) * LEAN * 127), 110, Math.round(-Math.cos(c) * LEAN * 127)]), q[6])); for (let k = 1; k + 1 < V.length; k++) tri(V[0], V[k], V[k + 1]); };
     /* where the ground has heights a piece is halved until none of its edges leaves the ground by more than NICE. Whether an edge is halved is asked of the edge alone, so that the pieces on both its sides meet in the same corners */
-    const NICE = 0.012, at = (q, a) => mixAt(q, X + a[0], Z + a[2]), mid = (a, b) => a.map((v_, m) => (v_ + b[m]) / 2), long = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-    const leaves = (q, a, b, nice) => { const L = long(a, b), n = Math.ceil(L); if (L < 0.8) return false; const h0 = at(q, a), h1 = at(q, b); for (let k = 1; k < n; k++) { const f = k / n; if (Math.abs(mixAt(q, X + a[0] + (b[0] - a[0]) * f, Z + a[2] + (b[2] - a[2]) * f) - h0 - (h1 - h0) * f) > nice) return true; } return false; };
+    const NICE = 0.012, at = (q, a) => netAt(q, X + a[0], Z + a[2]), mid = (a, b) => a.map((v_, m) => (v_ + b[m]) / 2), long = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+    const leaves = (q, a, b, nice) => { const L = long(a, b), n = Math.ceil(L); if (L < 0.8) return false; const h0 = at(q, a), h1 = at(q, b); for (let k = 1; k < n; k++) { const f = k / n; if (Math.abs(netAt(q, X + a[0] + (b[0] - a[0]) * f, Z + a[2] + (b[2] - a[2]) * f) - h0 - (h1 - h0) * f) > nice) return true; } return false; };
     /** some points of a piece of three corners: [shares of the corners …] */
     const over = L => { const n = Math.min(24, Math.ceil(L / 3)), o_ = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) o_.push([i / n, j / n, 1 - (i + j) / n]); return o_; }, spot = (T, [u, v_, w]) => [T[0][0] * u + T[1][0] * v_ + T[2][0] * w, 0, T[0][2] * u + T[1][2] * v_ + T[2][2] * w];
     const halved = (T, e, go) => { const a = T[e], b = T[(e + 1) % 3], c = T[(e + 2) % 3], m = mid(a, b); go([a, m, c]); go([m, b, c]); };
     const longest = E => (E[0] >= E[1] && E[0] >= E[2] ? 0 : E[1] >= E[2] ? 1 : 2), edges = T => [long(T[0], T[1]), long(T[1], T[2]), long(T[2], T[0])];
     const smooth = (T, a, side, deep = 0) => {
-      const q = side > 0 ? relief.U : relief.L, E = edges(T), bad = E.map((L, e) => (deep < 16 && leaves(q, T[e], T[(e + 1) % 3], NICE) ? L : 0)); let e = longest(bad);
+      const q = side > 0 ? UP : DOWN, E = edges(T), bad = E.map((L, e) => (deep < 16 && leaves(q, T[e], T[(e + 1) % 3], NICE) ? L : 0)); let e = longest(bad);
       if (!bad[e]) { e = longest(E); if (E[e] < 6 || deep > 15) { lay(T, a, side); return; } const [h0, h1, h2] = T.map(c => at(q, c)); if (!over(E[e]).some(s => Math.abs(at(q, spot(T, s)) - h0 * s[0] - h1 * s[1] - h2 * s[2]) > NICE * 1.5)) { lay(T, a, side); return; } }
       halved(T, e, S_ => smooth(S_, a, side, deep + 1));
     };
     /** a piece of three corners, parted along the wall if one runs through it */
     const down = (T, a, deep = 0) => {
-      const E = edges(T), e = longest(E); let lo = false, hi = false, sum = 0; for (const s of E[e] > 3 ? over(E[e]) : [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { const p = spot(T, s), d = at(relief.D, p); sum += Math.sign(d) * Math.min(1, Math.abs(d)); if (Math.abs(at(relief.U, p) - at(relief.L, p)) > 0.02) { if (d < -0.002) lo = true; else if (d > 0.002) hi = true; } }
+      const E = edges(T), e = longest(E); let lo = false, hi = false, sum = 0; for (const s of E[e] > 3 ? over(E[e]) : [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) { const p = spot(T, s), d = at(FROM, p); sum += Math.sign(d) * Math.min(1, Math.abs(d)); if (d < 8.9 && Math.abs(at(UP, p) - at(DOWN, p)) > 0.02) { if (d < -0.002) lo = true; else if (d > 0.002) hi = true; } }
       if (!(lo && hi)) { smooth(T, a, lo ? -1 : hi ? 1 : sum > 0 ? 1 : -1); return; }
-      if (deep < 14 && E[e] > 1 && (E[e] > 6 || [0, 1, 2].some(k => leaves(relief.D, T[k], T[(k + 1) % 3], 0.03)))) { halved(T, e, S_ => down(S_, a, deep + 1)); return; }
-      for (const c of T) c[7] = at(relief.D, c); for (const s of [1, -1]) { const Q = part(T, 7, 0, s > 0); for (let k = 1; k + 1 < Q.length; k++) smooth([Q[0], Q[k], Q[k + 1]], a, s); }
+      if (deep < 14 && E[e] > 1 && (E[e] > 6 || [0, 1, 2].some(k => leaves(FROM, T[k], T[(k + 1) % 3], 0.03)))) { halved(T, e, S_ => down(S_, a, deep + 1)); return; }
+      for (const c of T) c[7] = at(FROM, c); for (const s of [1, -1]) { const Q = part(T, 7, 0, s > 0); for (let k = 1; k + 1 < Q.length; k++) smooth([Q[0], Q[k], Q[k + 1]], a, s); }
     };
-    const set = (Q, l) => { if (Q.length < 3) return; let a = null; if (l && Q[0][4] > 100) { let x = 0, z = 0; for (const q of Q) { x += q[0] / Q.length; z += q[2] / Q.length; } a = way(x, z); } if (!high) lay(Q, a, 0); else for (let k = 1; k + 1 < Q.length; k++) down([Q[0], Q[k], Q[k + 1]], a); };
+    const set = (Q, l) => { if (Q.length < 3) return; let a = null; if (l && Q[0][4] > 100) { let x = 0, z = 0; for (const q of Q) { x += q[0] / Q.length; z += q[2] / Q.length; } a = way(x, z); } if (!high) lay(Q, a, 0); else for (let k = 1; k + 1 < Q.length; k++) { const T = [Q[0], Q[k], Q[k + 1]]; if (wall) down(T, a); else smooth(T, a, 1); } };
     for (let k = 0; k < o.idx.length; k += 3) {
       const T = [0, 1, 2].map(e => { const i = o.idx[k + e]; return [o.pos[3 * i], o.pos[3 * i + 1], o.pos[3 * i + 2], o.nor[4 * i], o.nor[4 * i + 1], o.nor[4 * i + 2], o.nor[4 * i + 3], 0]; }), l = LAID.has(T[0][6]), x0 = Math.min(T[0][0], T[1][0], T[2][0]), x1 = Math.max(T[0][0], T[1][0], T[2][0]), z0 = Math.min(T[0][2], T[1][2], T[2][2]), z1 = Math.max(T[0][2], T[1][2], T[2][2]);
       if (!l || (x1 - x0 < 5 && z1 - z0 < 5)) { set(T, l); continue; }                                        // (only a pattern is cut into tens, each to run as the street does there)
@@ -759,7 +781,7 @@ export function cityWork(earcut) {
   }
   return {
     async init(m) {
-      guests = m.lamps || guests; ghost = m.ghost || ghost; soft = m.soft || soft; relief = m.relief || relief;
+      guests = m.lamps || guests; ghost = m.ghost || ghost; soft = m.soft || soft; relief = m.relief || relief; rough.clear();
       fronts = m.fronts || fronts; if (fronts && !fronts.near) fronts.near = new Set(Object.keys(fronts.plots).map(k => key(...k.split(',').map(v => Math.floor(v / 2 / TS))))); base = m.base; K = m.kit; S = m.rules; suns = m.suns; index = { blocks: new Set(m.index.blocks) }; first = m.grounds || first;
       if (typeof m.drawn === 'string') { const r = await fetch(base + m.drawn).catch(() => null); if (r && r.ok) drawn = drawing(await r.json()); } else if (m.drawn) drawn = drawing(JSON.parse(new TextDecoder().decode(m.drawn)));
       if (m.near) { const buf = await gunzip(typeof m.near === 'string' ? await bytes(m.near) : m.near), n = new DataView(buf).getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), at = 8 + n, q = (k, C) => new C(buf.slice(at + h.at[k][0], at + h.at[k][0] + h.at[k][1] * C.BYTES_PER_ELEMENT)); NEAR = { pos: q('pos', Int16Array), nor: q('nor', Int8Array), uv: q('uv', Int16Array), luv: q('luv', Uint16Array), col: q('col', Uint8Array), own: q('own', Uint8Array), idx: q('idx', Uint16Array) }; }
