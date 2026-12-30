@@ -90,7 +90,7 @@ export async function onPage(ok, open) {
     await page.evaluate(async () => { const W = window.__world; W.footTo(703.2, -868.5, 0, 0); W.step(1 / 60); for (let w = 0; w < 200 && !W.settled(1); w++) await new Promise(f => setTimeout(f, 50)); });
     const first = await walk(5), a = await held(), mid = await walk(5), b = await held(), last = await walk(5), c = await held();   // (the first five minutes fill what is worked out once, crossing by crossing: 35.4 MB after two, 36.4 after five, 36.8 after twenty, measured by itself on 25/12)
     ok('other cars · ten minutes on foot among them: the page holds no more at the end than at the beginning', last > first + 40 && c - a < 2 && c - b < 1.5, `${a.toFixed(1)} MB after five minutes, ${b.toFixed(1)} after ten, ${c.toFixed(1)} after fifteen; ${last - first} cars came in the ten`); void mid; }
-  const odd = asked.filter(u => !/\/world\/south-bay\/(index|routes|places|zones|tiles\/-?\d+_-?\d+|routes\/[\w-]+|zones\/[\w-]+|solids[\w/-]*)\.json|three\.module|^data:|^blob:/.test(u));
+  const odd = asked.filter(u => !/\/world\/south-bay\/((index|routes|places|zones|tiles\/-?\d+_-?\d+|routes\/[\w-]+|zones\/[\w-]+|solids[\w/-]*)\.json|far\/(far\.json|hills\.bin|-?\d+_-?\d+\.bin))|three\.module|^data:|^blob:/.test(u));   // (far/: the city beyond the squares, engine/world/far.js)
   ok('other cars · the page fetches nothing for them', odd.length === 0, `${asked.length} fetches, all of the world's own files${odd.length ? '; NOT: ' + [...new Set(odd)].slice(0, 4).join(' ') : ''}`);
   ok('other cars · no errors on the page', logs.length === 0, logs.slice(0, 3).join(' | '));
   await page.context().close();
