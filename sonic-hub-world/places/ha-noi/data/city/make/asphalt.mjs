@@ -1,0 +1,9 @@
+// node asphalt.mjs x0 z0 columns rows step out.bin [day] : what the city's ground is, as the page lays it out (the squares and the streets that are written down): a byte for each point of a net, 1: roadway, 2: lane, 3: walk, kerb, trees' strip or divider, 4: water, 0: anything else.
+// For heights.py: a roadway is as high all across as its line was noted, a walk as high as the roadway it goes along, and no crossing is steeper than a lane
+import fs from 'node:fs'; import { cityOf, cells, SORT as S } from '../../../../../tools/city-ground.mjs';
+const [x0, z0, w, h, st] = process.argv.slice(2, 7).map(Number), out = new Uint8Array(w * h), C = await cityOf(); await C.when(process.argv[8] || '2011-06-09'); let n = 0; const of = new Uint8Array(32); of[S.road] = 1; of[S.lane] = 2; of[S.walk] = of[S.belt] = of[S.green] = of[S.kerb] = 3; of[S.water] = 4;
+for (const [i, j] of C.squares) {
+  if ((i + 1) * 200 <= x0 || i * 200 >= x0 + w * st || (j + 1) * 200 <= z0 || j * 200 >= z0 + h * st) continue; const r = await C.square(i, j); if (!r) continue; n++; const B = cells(r.ground, [], 200);
+  for (let b = 0; b < h; b++) { const z = z0 + b * st - j * 200; if (z < 1 || z >= 199) continue; for (let a = 0; a < w; a++) { const x = x0 + a * st - i * 200; if (x < 1 || x >= 199) continue; const q = [of[B[z * 200 + x]], of[B[z * 200 + x - 1]], of[B[(z - 1) * 200 + x]], of[B[(z - 1) * 200 + x - 1]]]; const dry = q.filter(v => v !== 4); out[b * w + a] = q.includes(0) ? 0 : dry.length ? Math.max(...dry) : 4; } }      // (a point is what all four metres round it are: a kerb's metre belongs to the walk)
+}
+fs.writeFileSync(process.argv[7], out); console.log(n, 'squares;', [1, 2, 3, 4].map(k => (out.reduce((s, v) => s + (v === k), 0) * st * st / 1e4).toFixed(0)).join(', '), 'hectares of roadway, lane, walk, water');

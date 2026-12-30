@@ -234,6 +234,7 @@ export function glow(base, name, o = {}) {
       const g = new THREE.BufferGeometry(), P = new Float32Array(q.nv * 3), p = of(q, 'p', Uint16Array, 3), [x0, y0, z0, x1, y1, z1] = q.box, s = [(x1 - x0) / 65535, (y1 - y0) / 65535, (z1 - z0) / 65535];
       for (let i = 0; i < P.length; i += 3) { P[i] = x0 + p[i] * s[0]; P[i + 1] = y0 + p[i + 1] * s[1]; P[i + 2] = z0 + p[i + 2] * s[2]; }
       const uv = new Float32Array(q.nv * 2), u = of(q, 'u', Uint16Array, 2), [u0, v0, u1, v1] = q.uvb; for (let i = 0; i < uv.length; i += 2) { uv[i] = u0 + u[i] / 65535 * (u1 - u0); uv[i + 1] = v0 + u[i + 1] / 65535 * (v1 - v0); }
+      if (o.lift) { const n = q.node >= 0 ? h.nodes[q.node].at : [0, 0, 0]; for (let v = 0; v < P.length; v += 3) P[v + 1] += o.lift(P[v] + n[0], P[v + 2] + n[2]); }
       g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(of(q, 'n', Int8Array, 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       g.setAttribute('aLm', new THREE.BufferAttribute(of(q, 'l', Uint16Array, 2), 2, true)); g.setAttribute('aVl', new THREE.BufferAttribute(new Uint8Array(q.nv * 3), 3, true));
       if (q.k != null) g.setAttribute('color', new THREE.BufferAttribute(of(q, 'k', Uint8Array, 3), 3, true)); if (q.w != null) g.setAttribute('aSway', new THREE.BufferAttribute(of(q, 'w', Uint8Array, 1), 1, true));
@@ -280,6 +281,8 @@ export function glow(base, name, o = {}) {
     /** the light of another hour, fetched ahead of its time */
     ahead: id => lightOf(id).catch(() => {}),
     tick(dt) { U.uTime.value += dt; },
+    /** it stands so much higher than it was made: its rooms' mirrors know it (the group itself is moved by whoever holds it) */
+    raised(dy) { for (const z of zones.values()) for (const u of [z.uEye0, z.uBox0, z.uBox1]) if (u !== z.uEye0 || z.uBox1.value.x > z.uBox0.value.x) u.value.y += dy; },
     /** which of its rooms are drawn: [true, false, …] by the numbers o.rooms gives */
     rooms(on) { for (const m of roomed) m.visible = m.userData.rooms.some(r => r < 0 || on[r]); },
     /** nothing of it is drawn that lies farther than so many metres from there (it is looked at again when he has gone a metre or two) */

@@ -18,6 +18,7 @@ export async function belt(C, base) {
     void main() { vUv = pic; vN = nor.xyz; vC = tint.rgb * tint.rgb; vLay = floor(tint.a * 255.0 + 0.5); vLit = lit; vec3 at = position;
       if (own.w > 0.5) at.y = ${GROUND.toFixed(1)} + (at.y - (${GROUND.toFixed(1)})) * (1.0 - clamp((2013.3 - uYear) / 27.0, 0.0, 1.0) * 0.42);      // (a quarter stands near: in earlier years the blocks stood lower, and a tower came in a year of its own: work.js, grew)
       if (uOld.x > 0.0 && distance(at.xz, uOld.yz) > uOld.w) { float H = at.y - (${GROUND.toFixed(1)}), h = H > uOld.x ? 7.0 : H < 5.0 ? H : max(4.0, 3.6 + (H - 3.6) * uLow); at.y += h - H; if (H > 1.0 && nor.y < 0.5) vUv.y *= h / H; }      // (none does: the rule the squares go by, work.js high)
+      at.y += rise(position.xz) - (position.y < ${(GROUND + 0.1).toFixed(1)} ? 2.0 : 0.0);                      // (it stands as high as the ground does there, its foot a little in it)
       vec4 mvPosition = modelViewMatrix * vec4(at, 1.0); gl_Position = projectionMatrix * mvPosition;
       if (own.z > 0.0 && uYear < 1990.0 + own.z * 25.5) gl_Position = vec4(2.0, 2.0, 2.0, 0.0);
       ivec2 q = ivec2(own.xy * 255.0 + 0.5); if (texelFetch(tThere, q, 0).r > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 0.0);

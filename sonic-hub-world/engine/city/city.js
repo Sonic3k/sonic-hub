@@ -14,7 +14,7 @@ import { ears } from './ears.js';
 import { WHITE } from '../glow.js';
 import { SHADE, leafShade } from './shade.js';
 import { yearly } from './quarter.js';
-import { RISE, readRelief, riser, riseUniforms } from './relief.js';
+import { RISE, land, readRelief, riser, riseUniforms } from './relief.js';
 import { ahead, take } from '../ahead.js';
 import { handed } from './handed.js';
 
@@ -67,7 +67,7 @@ function plain(img, { srgb = true, aniso = 4, repeat = false } = {}) { const t =
 export async function makeCity({ base, rules, resolve, hours, fronts = null, when = null, era = null, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], drawn = null, relief = null, onError = e => console.warn('city:', e) }) {
   const group = new THREE.Group(); group.name = 'city'; group.matrixAutoUpdate = false;
   const json = f => take(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }), bytes = f => take(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); });
-  const [index, kit, high] = await Promise.all([json('index.json'), json('kit.json'), relief ? readRelief(base + relief) : null]), rise = riser(high);      // (high: where the ground has heights of its own: relief.js)
+  const [index, kit, high] = await Promise.all([json('index.json'), json('kit.json'), relief ? readRelief(base + relief) : null]), rise = land.rise = riser(high);      // (high: where the ground has heights of its own: relief.js)
   const R = resolve(rules, kit);
 
   /* ── the Worker: it learns what it has to know while the pictures come ── */
@@ -249,7 +249,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
   /* … on the ground a building brings with it, by a net of its own, finer and of two floors: { x, z, s: metres a cell, w, h, low, up: Uint8Array, a number a cell: 0 not its ground, 1 closed,
      else (n - 2) * 4 cm - 20 cm over the street }. How high he stands (y) says which floor is meant; where none is given, the lower */
   const nets = new Map(), cellAt = (x, z, y) => {
-    for (const q of nets.values()) { const c = Math.floor((x - q.x) / q.s), r = Math.floor((z - q.z) / q.s); if (c < 0 || r < 0 || c >= q.w || r >= q.h) continue; const i = r * q.w + c, a = q.low[i], b = q.up ? q.up[i] : 0; if (!a) continue; const A = a > 1 ? GROUND + (a - 2) * 0.04 - 0.2 : NaN, B = b > 1 ? GROUND + (b - 2) * 0.04 - 0.2 : NaN; if (y === undefined || y === null) return A === A ? A : B; const da = Math.abs(A - y), db = Math.abs(B - y); return db < da || A !== A ? (B === B ? B : NaN) : A; }
+    for (const q of nets.values()) { const c = Math.floor((x - q.x) / q.s), r = Math.floor((z - q.z) / q.s); if (c < 0 || r < 0 || c >= q.w || r >= q.h) continue; const i = r * q.w + c, a = q.low[i], b = q.up ? q.up[i] : 0; if (!a) continue; const up = GROUND + rise(x, z) - 0.2, A = a > 1 ? up + (a - 2) * 0.04 : NaN, B = b > 1 ? up + (b - 2) * 0.04 : NaN; if (y === undefined || y === null) return A === A ? A : B; const da = Math.abs(A - y), db = Math.abs(B - y); return db < da || A !== A ? (B === B ? B : NaN) : A; }
     return undefined;                                                              // (undefined: no building's ground; NaN: closed)
   };
   /** the same, and a crack between two such grounds, a cell wide, is none: what is open on either side of it is open */
@@ -434,7 +434,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
     /** another weather (a key of the hours' own: `grey`), or null: the hours as they are */
     sky(w) { if (w === weather) return; weather = w; if (hour) setHour(hour); },
     /** y: how high the eye is (left out: on the street) */
-    tick(dt, x, z, y = GROUND) { U.uTime.value += dt; look(x, z); plainer(x, z, y); closer(x, z, dt); for (const t of things) if (t.tick) t.tick(dt, x, z); shade.tick(dt, x, z); },
+    tick(dt, x, z, y = GROUND) { y -= rise(x, z); U.uTime.value += dt; look(x, z); plainer(x, z, y); closer(x, z, dt); for (const t of things) if (t.tick) t.tick(dt, x, z); shade.tick(dt, x, z); },
     settled, whole, share, unmade, hold,
     /** so many layers more are on their way (−1: one of them is here, or will not come) */
     expect(n) { due += n; },
