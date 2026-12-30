@@ -46,8 +46,9 @@ far.py         # the city beyond the squares: a roofscape of 50 m, towers, tower
 names.py       # every street and alley by its name and where one is put down in it → kit/names.json
 st_all.py      # what stands on the pavements for these very squares: signs.py, st_*.py → street.*   (again whenever the squares change)
 relief.py      # how deep the lower road of Kim Mã lies and how Vạn Bảo climbs from it → world/ha-noi/city/relief.bin; everywhere else the ground is flat   (needs nothing but drawn/middles.json)
-kerbside.py    # in the squares themselves (sq/*.bin): beside every roadway a walk of 1.2 m at least, and no house, pole, tree or fence on it   (again whenever the squares change, some six minutes; `--near`, one minute: after a roadway in drawn/ changed)
+kerbside.py    # in the squares themselves (sq/*.bin): beside every roadway a walk of 1.2 m at least, and no house, pole, tree or fence on it   (again whenever the squares change, some six minutes; `--near`, one minute: after a roadway in drawn/ changed; `--single`, one minute: trees and poles only)
 drawn.py       # the fronts of drawn/*.txt into the squares, and what they stand in place of → world/ha-noi/city/drawn.json (squares.mjs reads the squares for it)   (again whenever the squares change)
+setdown.mjs    # drawn.py runs it at its end: parked motorbikes and cars, trees, poles and small things of the written streets, each looked at on the ground as the page has it in every year it is there, and set where it stands well: not out on the roadway, not astride a kerb, not in a house (`--as-written`: drawn.py without it)
 atlas_feet.mjs # the spots of the atlas's places tried on the squares and moved to where one may stand; atlas_in.py: into atlas/atlas.json
 seam.py ../cityall <the estate's files as traced> <place>/world    # the light the streets' lamps throw into the estate's own ground by night
 seam_ngo.py ../cityall <alley 34's files as traced> <place>/world     # the same for the alleys to nhà 222C
@@ -56,7 +57,7 @@ sight.py <place>/world                         # last of all: what of the estate
 ```
 
 After a change to the streets in `drawn/`: `drawn.py`, and if a roadway was moved `kerbside.py --near` and `drawn.py` once more (each reads what the other wrote). Then **`node places/ha-noi/checks-ground.mjs`** (from the module's folder, no build needed, some five minutes; `first` for the written streets
-alone, `MOST=60` to be told more places): it looks at the whole city from straight above, every year from 2000 to 2018 where streets are written down, and names whatever stands in a roadway, every house out on one, every way that runs over a walk, every roadway that ends against bare earth. Nothing is to
+alone, `MOST=60` to be told more places): it looks at the whole city from straight above, every year from 2000 to 2018 where streets are written down, and names whatever stands in a roadway, every house out on one, every way that runs over a walk, every roadway that ends against bare earth, every motorbike and car left standing out in a roadway, astride a kerb or in a house, every trunk and post in a house that has room beside it. Nothing is to
 be merged that it names: until 30/12/2026 only what somebody had happened to see was mended, and 163 posts, trees, signs and walls stood in the roadways of the written streets, 65 km of house fronts out on the asphalt of the others, 120 km of roadway ended against bare earth. `node tools/city-ground.mjs 2011-06-09 x,z …` says what lies at a spot.
 
 `run.sh` is the whole of it but the last seven, `after.sh` those and the way into the repo's tree. A run takes some 40 minutes on two cores. `mend.sh <box of squares> <a wider box>` makes a few squares

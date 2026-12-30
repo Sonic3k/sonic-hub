@@ -910,7 +910,7 @@ mouth left 1560.3-1562.3 deep=20 r=.8 alley
 mouth left 1567-1568.4 deep=20 r=.8 alley
 # drives through the north pavement to the gates (dropped kerb, round corners), then Van Bao, the school, the bank
 # (Vạn Bảo's own first: whoever comes later rounds the corners of all that is there already, and a drive's small corners would get the wide ones of a street)
-mouth right 1196-1205 deep=60 r=9
+mouth right 1196-1205 deep=15 r=9     # (from there on Vạn Bảo's own ground, van-bao.txt: laid over it sixty metres deep the mouth left a step of a metre and a half in the kerb)
 mouth right 861.9-867 deep=5.8 r=2.2
 mouth right 889.8-894.8 deep=5.8 r=2.2
 mouth right 937.7-942.6 deep=5.8 r=2.2

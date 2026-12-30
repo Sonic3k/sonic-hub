@@ -2,7 +2,7 @@
 # HOW FAR OUT: true distances, the eye of the car 2.86 m over the road. Before s 15 lies the crossing (nga-tu-lieu-giai.txt); the lane to the school (ngõ 294) stands in shapes of its own (buildings/nguyen-ba-ngoc).
 
 # the ground
-lay road 15:-5:10.5 17:-4.8:8.6 19.5:-4.7:6.2 22:-4.6:4.2 24:-4.6:3 26:-4.6:2.55 30:-4.6:2.5 45:-4.6:2.4 65:-4.6:2.5 90:-4.7:2.5 110:-4.7:2.6 125:-4.7:2.6 140:-4.9:2.6 152:-4.9:2.7 172:-4.6:2.7 180:-4.6:2.7 190:-4.5:2.6 200:-4.5:2.4 215:-4.6:2.4 240:-4.3:2.3 252:-4.2:2.3
+lay road 15:-5:12.5 17:-4.8:9.6 19.5:-4.7:6.5 22:-4.6:4.2 24:-4.6:3 26:-4.6:2.55 30:-4.6:2.5 45:-4.6:2.4 65:-4.6:2.5 90:-4.7:2.5 110:-4.7:2.6 125:-4.7:2.6 140:-4.9:2.6 152:-4.9:2.7 172:-4.6:2.7 180:-4.6:2.7 190:-4.5:2.6 200:-4.5:2.4 215:-4.6:2.4 240:-4.3:2.3 252:-4.2:2.3
 lay walk front 15 252
 mouth left 64.6-71.4 to=45 r=1.6
 mouth left 173-177.2 to=11.3 r=.5 alley      # ngõ 294 between its two posts; from there on the school's own shapes (buildings/nguyen-ba-ngoc)

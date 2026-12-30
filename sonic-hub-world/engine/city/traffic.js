@@ -447,8 +447,12 @@ function driving(C, G, light = null, sees = () => true, seed = 1) {
 
 /* ── the motorbikes that stand before the shops, side by side, their backs to the roadway ── */
 const PAVE = GROUND + 0.13, dice = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
-/** the cells of the square under one that stands: closed (0), or a walk again (2) */
-function under(T, p, i, v) { const hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]), L = p[i + 3] >= 4 ? 9 : 4, W = p[i + 3] >= 4 ? 3 : 1; for (let q = -L; q <= L; q++) for (let e = -W; e <= W; e++) { const c = Math.floor((p[i] + hx * q * 0.23 - hz * e * 0.27) * 2), r = Math.floor((p[i + 1] + hz * q * 0.23 + hx * e * 0.27) * 2); if (c >= 0 && r >= 0 && c < 400 && r < 400) T.walk[r * 400 + c] = v; } }
+/** the cells of the square under one that stands: closed, or again what they were before it stood there. A lane ends at what stands in it (foot.js: strip), so the net the traffic goes by has them closed too */
+function under(T, p, i, shut) {
+  const hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]), L = p[i + 3] >= 4 ? 9 : 4, W = p[i + 3] >= 4 ? 3 : 1, had = T.had || (T.had = new Map());
+  for (let q = -L; q <= L; q++) for (let e = -W; e <= W; e++) { const c = Math.floor((p[i] + hx * q * 0.23 - hz * e * 0.27) * 2), r = Math.floor((p[i + 1] + hz * q * 0.23 + hx * e * 0.27) * 2), n = r * 400 + c; if (c < 0 || r < 0 || c > 399 || r > 399) continue;
+    if (shut) { if (!had.has(n)) had.set(n, [T.walk[n], T.road ? T.road[n] : 0]); T.walk[n] = 0; if (T.road) T.road[n] = 0; } else if (had.has(n)) { const [w, d] = had.get(n); T.walk[n] = w; if (T.road) T.road[n] = d; had.delete(n); } }
+}
 /** a square's rows: [x, z, the way it looks, a throw of the dice (2 and more: on bare ground, not on a walk; 4 and more: a car; 6 and more: a car on a walk), …] in the square's metres; what they stand on is closed to him who walks. A shop's front is a side of the houses that wears a ground floor of the kit */
 function rows(C, T) {
   const at = T.far.geometry.getAttribute('at').array, col = T.far.geometry.getAttribute('col').array, nor = T.far.geometry.getAttribute('nor').array, W = T.walk, out = [], cell = (x, z) => (x < 0 || z < 0 || x >= TS || z >= TS ? 0 : W[Math.floor(z * 2) * 400 + Math.floor(x * 2)]);
@@ -467,9 +471,9 @@ function rows(C, T) {
       if (ok && !keep.some(q => Math.hypot(x - q[0], z - q[1]) < q[2])) out.push(x, z, a, dice(sx + 31 * k, sz + 17 * k));
     }
   }
-  for (const [x, z, a, u] of T.cars || []) if (cell(x, z)) out.push(x, z, a, u >= 1 ? 6 + u % 1 : u);                      // (what was written down with a street: data/city/drawn, cars and bikes)
+  for (const [x, z, a, u] of T.cars || []) if (cell(x, z)) out.push(x, z, a, [0, 6, 2, 4][Math.floor(u)] + u % 1);                      // (what was written down with a street: data/city/drawn, cars and bikes. A motorbike and a car on a walk, a motorbike and a car a kerb's height lower: make/setdown.mjs)
   out.push(...C.standing(T));                                                      // (and what a building of its own, or a quarter, has standing on its ground: city.js, give)
-  for (let i = 0; i < out.length; i += 4) under(T, out, i, 0);
+  T.had = null; for (let i = 0; i < out.length; i += 4) under(T, out, i, true);
   return new Float32Array(out);
 }
 
@@ -575,12 +579,12 @@ export async function traffic(C, base, { ahead = null } = {}) {
     stood = 0; const R = 95; for (const T of C.tiles.values()) { const p = T.parked; if (!p || x < T.i * TS - R || x > (T.i + 1) * TS + R || z < T.j * TS - R || z > (T.j + 1) * TS + R) continue; for (let k = 0; k < p.length && stood < STAND; k += 4) { const X = p[k] + T.i * TS, Z = p[k + 1] + T.j * TS; if ((X - x) ** 2 + (Z - z) ** 2 > R * R) continue; const i = RIDE + stood; S.x[stood] = X; S.z[stood] = Z; S.a[stood++] = p[k + 2]; let u = Math.floor(p[k + 3] * 1e6); const v = p[k + 3], car = v >= 4; dress(i, car ? 2 : 4, () => dice(u++, u * 3), i, car); who[4 * i] = X; who[4 * i + 1] = Z; who[4 * i + 2] = Math.cos(p[k + 2]); who[4 * i + 3] = Math.sin(p[k + 2]); who[4 * (SLOTS + i)] = v >= 2 && v < 6 ? 0.01 : 0.13; who[4 * (SLOTS + i) + 1] = car ? 0 : v % 1 < 0.5 ? -0.12 : -0.07; S.car[stood - 1] = car ? 1 : 0; lit(i, X, Z); } }
   }
   /** nobody leaves his motorbike in a street closed to them */
-  function left(T, p) { const rest = []; for (let i = 0; i < p.length; i += 4) { if (ways.closed(p[i] + T.i * TS, p[i + 1] + T.j * TS)) under(T, p, i, 2); else rest.push(p[i], p[i + 1], p[i + 2], p[i + 3]); } return rest.length === p.length ? p : new Float32Array(rest); }
+  function left(T, p) { const rest = []; for (let i = 0; i < p.length; i += 4) { if (ways.closed(p[i] + T.i * TS, p[i + 1] + T.j * TS)) under(T, p, i, false); else rest.push(p[i], p[i + 1], p[i + 2], p[i + 3]); } return rest.length === p.length ? p : new Float32Array(rest); }
   /** where he is set down (a place he was sent to) nothing stands before his feet */
   function room(T, x, z) {
     const u = x - T.i * TS, v = z - T.j * TS, p = T.parked, rest = [];
-    for (let i = 0; i < p.length; i += 4) { const dx = u - p[i], dz = v - p[i + 1], hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]); if (Math.abs(dx * hx + dz * hz) < (p[i + 3] >= 4 ? 3.2 : 2) && Math.abs(dz * hx - dx * hz) < 1.6) under(T, p, i, 2); else rest.push(p[i], p[i + 1], p[i + 2], p[i + 3]); }
-    T.parked = new Float32Array(rest); for (let i = 0; i < rest.length; i += 4) under(T, rest, i, 0);
+    for (let i = 0; i < p.length; i += 4) { const dx = u - p[i], dz = v - p[i + 1], hx = Math.cos(p[i + 2]), hz = Math.sin(p[i + 2]); if (Math.abs(dx * hx + dz * hz) < (p[i + 3] >= 4 ? 3.2 : 2) && Math.abs(dz * hx - dx * hz) < 1.6) under(T, p, i, false); else rest.push(p[i], p[i + 1], p[i + 2], p[i + 3]); }
+    T.parked = new Float32Array(rest); for (let i = 0; i < rest.length; i += 4) under(T, rest, i, true);
   }
   body.onBeforeRender = (r, s, cam) => { cam.getWorldPosition(eye); cam.getWorldDirection(front); const e = cam.projectionMatrix.elements, fl = Math.hypot(front.x, front.z), k = fl - Math.abs(front.y) / e[5]; cone = k > 0.15 ? Math.cos(Math.min(3, Math.atan(1 / e[0] / k) + 0.12)) : -1; };
   /** who is drawn, how fine: those before the eye */
@@ -616,7 +620,7 @@ export async function traffic(C, base, { ahead = null } = {}) {
       show(x, z); tWho.needsUpdate = true;
     },
     /** a ring of ground [x, z, …] given to those on foot (null: none): nobody drives into it, no motorbike stands there */
-    close(r) { if (r === ring) return; ring = r; ways.close(r); D.anew(); for (const T of C.tiles.values()) if (T.parked) { for (let i = 0; i < T.parked.length; i += 4) under(T, T.parked, i, 2); T.parked = left(T, rows(C, T)); } freed = null; dirty = true; },
+    close(r) { if (r === ring) return; ring = r; ways.close(r); D.anew(); for (const T of C.tiles.values()) if (T.parked) { for (let i = 0; i < T.parked.length; i += 4) under(T, T.parked, i, false); T.parked = left(T, rows(C, T)); } freed = null; dirty = true; },
     /** in long sleeves (sleeves.py) */
     cold(on) { U.uCold.value = on ? 1 : 0; },
     /** the share of its traffic a street has: 1, less on a holiday */

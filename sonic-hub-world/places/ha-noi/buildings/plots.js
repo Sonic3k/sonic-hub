@@ -15,6 +15,7 @@ export const P2M = [-314.9, 25.8, -278.7, 18.6, -241.5, 207.5, -277.7, 214.6];
 export const P3M = [-277.7, 214.6, -241.5, 207.5, -186.0, 489.1, -222.3, 496.2];
 export const P3M14 = [-277.7, 214.6, -241.5, 207.5, -207.3, 381.2, -243.5, 388.3];
 export const FLY = [-225.5, 384.7, -224.5, 384.5, -142.0, 803.5, -143.0, 803.7];      // (the flyover: a strip down its middle; the ground under it is the city's, measured: data/city/drawn/nga-tu-kim-ma.txt)
+export const P3D14 = [-240.9, 304.0, -241.9, 304.2, -225.7, 383.6, -224.7, 383.4];      // (its ramp up to there: a strip down its middle, the ground beside it is the city's too: data/city/drawn/lieu-giai.txt)
 export const HOARD = [-213.0, 494.4, -193.9, 490.6, -132.7, 801.7, -151.7, 805.4];
 export const VC = [-394.9, -165.4, -346.7, -163.9, -320.8, -161.8, -282.5, -158.9, -281.6, -169.9, -305.9, -231.3, -404.1, -212.0];
 /** what is left of the city's own houses that a plot's edge runs through: [x, z of the house's first corner, [x, z, …] what is left, [what each side is]] */
