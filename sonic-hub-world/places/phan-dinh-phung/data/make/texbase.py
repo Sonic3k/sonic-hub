@@ -17,7 +17,7 @@ def normal(hm, k=1.):
     """a normal map from heights (in pixels), y up"""
     dx = (np.roll(hm, -1, 1) - np.roll(hm, 1, 1)) * .5 * k; dy = (np.roll(hm, -1, 0) - np.roll(hm, 1, 0)) * .5 * k; n = np.stack([-dx, dy, np.ones_like(dx)], 2); n /= np.linalg.norm(n, axis=2, keepdims=True); return n * 127.5 + 127.5
 def save(name, im, q=90, fmt='webp'):
-    im = np.clip(im, 0, 255).astype(np.uint8); f = f'{OUT}/{name}.{fmt}'; im = im[..., None].repeat(3, 2) if im.ndim == 2 else im; im = im[..., [2, 1, 0, 3]] if im.shape[2] == 4 else im[..., ::-1]; cv2.imwrite(f, im, [cv2.IMWRITE_WEBP_QUALITY, q] if fmt == 'webp' else []); return f
+    im = np.clip(im, 0, 255).astype(np.uint8); f = f'{OUT}/{name}.{fmt}'; im = im[..., None].repeat(3, 2) if im.ndim == 2 else im; from PIL import Image; Image.fromarray(im).save(f, **(dict(quality=q, method=6, use_sharp_yuv=True, exact=True) if fmt == 'webp' else {})); return f
 def wood(h, w, base, dark, lite, seed, m=(1., .5), rings=9, wild=.5, pores=1., fig=.35):
     """wood, its grain along x: m = its size in metres (along, across)"""
     pxm = w / m[0]; bend = (fbm(h, w, max(1, m[1] * 3), max(1, m[0] * 1.2), seed, 3) - .5) * h * wild * .5; y = np.arange(h, dtype=np.float32)[:, None] + bend; nr = max(2, int(rings * m[1] / .5))

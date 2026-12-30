@@ -4,8 +4,11 @@
      <name>.glow          the shapes: gzip of 'GLOW', the length of a JSON head, the head, the numbers (see read())
      <name>-<hour>.webp   the light on the flat parts at an hour: light over pi, coded as
                           log2(1 + light / scale * (2 ^ RANGE - 1)) / RANGE: every step is the same few hundredths
+                          (where the shapes' head says `fine`: three grey pictures one above another: how bright, and
+                          so many times over how much redder and how much bluer — a picture keeps its colours coarsely)
      <name>-<hour>.glow   the light on the corners of everything too small for a chart, coded alike
      <picture>.webp       what the surfaces wear
+     sol-<way>-<hour>.webp  where a place asks for it (o.sol): the sun on its level ground, finer than the light on the rest
 
    The light was followed from surface to surface (sun, sky, lamps, and what each wall gives on to the next), so nothing
    in the page lights these shapes: their materials are ordinary MeshStandardMaterials that take the light written down
@@ -93,23 +96,47 @@ vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;
 const F_HEAD = `
 uniform sampler2D tGlow; uniform float uGlow, uGlowRef, uMirror, uCap; uniform vec3 uEye0, uBox0, uBox1, uWhite; uniform vec2 uLift, uTurn;
 centroid varying vec2 vLm; centroid varying vec3 vVl; varying vec3 vWp;
+#ifdef GLOW_FINE
+float glowGrey(vec2 p) { return texture2D(tGlow, vec2(p.x, p.y / 3.0)).r; }
+vec3 glowPage(vec2 p) { return glowGrey(p) + vec3((texture2D(tGlow, vec2(p.x, (p.y + 1.0) / 3.0)).r - 0.501961) * GLOW_FINE.x, 0.0, (texture2D(tGlow, vec2(p.x, (p.y + 2.0) / 3.0)).r - 0.501961) * GLOW_FINE.y); }
+#else
+vec3 glowPage(vec2 p) { return texture2D(tGlow, p).rgb; }
+#endif
 vec3 glowHere() {
-  vec3 q = vLm.x > 0.9999 ? vVl : texture2D(tGlow, vLm).rgb; vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715)); float n = fract(52.9829189 * fract(h.x + h.y));
+  vec3 q = vLm.x > 0.9999 ? vVl : glowPage(vLm); vec2 h = fract(gl_FragCoord.xy * vec2(0.06711056, 0.00583715)); float n = fract(52.9829189 * fract(h.x + h.y));
 #if !defined( USE_MAP ) || defined( GLOW_EVEN )
   if (vLm.x <= 0.9999) {      // a plain wall (or pale plaster and white tiles, where the head says even): what is written down goes in 255 steps, in squares sixteen wide, and there they showed. Where the light runs evenly it is read round about as well, each reading for less the further it is from this one: all of it up to three steps, none from nine (a hard limit at five drew stairs of its own)
-    vec2 px = 1.0 / vec2(textureSize(tGlow, 0)); float a = n * 6.2832; vec4 s = vec4(q, 1.0);
-    for (int i = 0; i < 8; i++) { vec3 o = texture2D(tGlow, vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)).rgb, d = abs(o - q); s += vec4(o, 1.0) * clamp(1.5 - max(d.r, max(d.g, d.b)) * 42.5, 0.0, 1.0); a += 2.39996; }
+    vec2 px = 1.0 / vec2(textureSize(tGlow, 0)); float a = n * 6.2832;
+#ifdef GLOW_FINE
+    px.y *= 3.0; vec2 s = vec2(q.g, 1.0);                                          // (its colours are written finely enough)
+    for (int i = 0; i < 8; i++) { float o = glowGrey(vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)); s += vec2(o, 1.0) * clamp(1.5 - abs(o - q.g) * 42.5, 0.0, 1.0); a += 2.39996; }
+    q += s.x / s.y - q.g;
+#else
+    vec4 s = vec4(q, 1.0);
+    for (int i = 0; i < 8; i++) { vec3 o = glowPage(vLm + vec2(cos(a), sin(a)) * px * 16.0 * sqrt((float(i) + 0.5) / 8.0)), d = abs(o - q); s += vec4(o, 1.0) * clamp(1.5 - max(d.r, max(d.g, d.b)) * 42.5, 0.0, 1.0); a += 2.39996; }
     q = s.rgb / s.a;
+#endif
   }
 #endif
   q += (n - 0.5) / 255.0;                                                         // the steps of what is written down, broken up
   vec3 g = (exp2(max(q, 0.0) * ${RANGE.toFixed(1)}) - 1.0) * uGlow; if (uLift.x > 0.0) g *= pow(max(uLift.y / max(dot(g, vec3(0.30, 0.59, 0.11)), 1e-4), 1.0), uLift.x); return g;
 }
 `;
+/* The sun on the ground under trees: a picture of its own, drawn much finer than the light written down for the rest (that has the sky's light and what comes off the walls there, not the sun's). One picture for all that lies level, seen from above: how much of the sun's disc is seen from the ground at each spot */
+const F_SOL = `
+uniform sampler2D tSol; uniform vec4 uSolAt; uniform vec3 uSolC;
+vec3 solHere(vec3 p, float up) { if (up < 0.7) return vec3(0.0); vec2 u = (p.xz - uSolAt.xy) * uSolAt.zw; vec2 i = step(vec2(0.0), u) * step(u, vec2(1.0)); return uSolC * texture2D(tSol, u).r * i.x * i.y; }
+`;
+/* leaves far off: the smaller a picture is read, the more its leaves and the sky between them run together, and a crown grew thin with the distance. What is left of them counts for more there */
+const F_LEAF = `
+{ vec2 q = vMapUv * vec2(textureSize(map, 0)); float lod = 0.5 * log2(max(dot(dFdx(q), dFdx(q)), dot(dFdy(q), dFdy(q)))); diffuseColor.a *= 1.0 + 0.24 * clamp(lod, 0.0, 5.0); }
+`;
 const F_BODY = `
 {
 #ifdef DAPPLED
   vec3 gl = glowHere(), gd = dappled(gl, vWp, inverseTransformDirection(normalize(vNormal), viewMatrix)); if (vWp.y < uFloor || DAPPLED > 1) gl = gd; gl = min(gl * uWhite, vec3(uCap));
+#elif defined( GLOW_SOL )
+  vec3 gl = min((glowHere() + solHere(vWp, inverseTransformDirection(normalize(vNormal), viewMatrix).y)) * uWhite, vec3(uCap));
 #else
   vec3 gl = min(glowHere() * uWhite, vec3(uCap));
 #endif
@@ -156,7 +183,7 @@ export function picture(url, { srgb = true, repeat = true, aniso = 8, flip = tru
 export function filesOf(id) { return /\/places\//.test(location.pathname) || /\/places$/.test(location.pathname) ? new URL(`../world/${id}/`, location.href).href : new URL(`world/${id}/`, location.href).href; }
 
 /** Opens <base><name>.glow. Gives { group, head, nodes, setHour(id), settled(), tick(dt, clock), mirror(renderer, scene), dispose() };
-    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres (or for each mesh, by what its head says: q => metres): cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks, rooms: (x, z, y) → the number of the part of the place that lies there (-1: drawn always), for `rooms()`, whole: how many corners a mesh may have and still not be cut into them (48000 unless said); what hangs on a node of its own is in none, pics: a Map several sets share, so that a picture they all wear is fetched and kept once (whoever made it gives them back), pages: the same for the pages their light lies on, when one is the page of two (head.page: the set whose page it is), flat: without the pictures of how rough a thing is to the touch (a telephone), soil: what time and weather did to its ground and its roofs (ground.js); with `sun`, the city's own uniforms, the sun under its trees falls in flecks } */
+    nothing shows until its shapes and the light of the hour asked for are both there. o: { hour, aniso, pictures: base of the pictures, only(mesh), quiet: leave it to the place to show it, cells: metres (or for each mesh, by what its head says: q => metres): cut the widest meshes (more than `least` corners, 60000 unless said) into squares this wide, drawn only where he looks, rooms: (x, z, y) → the number of the part of the place that lies there (-1: drawn always), for `rooms()`, whole: how many corners a mesh may have and still not be cut into them (48000 unless said); what hangs on a node of its own is in none, pics: a Map several sets share, so that a picture they all wear is fetched and kept once (whoever made it gives them back), pages: the same for the pages their light lies on, when one is the page of two (head.page: the set whose page it is), flat: without the pictures of how rough a thing is to the touch (a telephone), soil: what time and weather did to its ground and its roofs (ground.js); with `sun`, the city's own uniforms, the sun under its trees falls in flecks, soft: what is cut out by a picture (leaves, rails, wire) has edges as fine as the page's own (alpha to coverage), sol: a name: the sun on its level ground is a picture of its own, <base>sol-<name>-<hour>.webp (hours whose head has no `sol` have none), sols: a Map several sets share, so that this picture is fetched once (whoever made it gives them back), spare: a telephone, which takes it at half its size } */
 export function glow(base, name, o = {}) {
   const group = new THREE.Group(); group.name = 'glow ' + name; group.visible = false; group.matrixAutoUpdate = false;
   const U = { tGlow: { value: null }, uGlow: { value: 1 }, uTime: { value: 0 } }, zones = new Map(), mats = [], meshes = [], roomed = [], nodes = [], pics = o.pics || new Map(), lights = new Map(), geos = [];
@@ -164,23 +191,27 @@ export function glow(base, name, o = {}) {
   const zoneOf = id => { if (!zones.has(id)) zones.set(id, { uMirror: { value: 1 }, uGlowRef: { value: 0.35 }, uEye0: { value: new THREE.Vector3() }, uBox0: { value: new THREE.Vector3(1, 1, 1) }, uBox1: { value: new THREE.Vector3(0, 0, 0) }, uTurn: { value: new THREE.Vector2(1, 0) }, env: null, mats: [] }); return zones.get(id); };
   const pic = (f, opt) => { const k = f + JSON.stringify(opt); if (!pics.has(k)) pics.set(k, picture((o.pictures || base) + f + '.webp', { aniso: o.aniso || 8, ...opt })); return pics.get(k); };
 
+  const sol = o.sol ? { tSol: { value: null }, uSolAt: { value: new THREE.Vector4() }, uSolC: { value: new THREE.Vector3() } } : null, sols = o.sols || new Map();
+  /** the sun on the ground at an hour: one number a dot (a telephone takes it at half its size) */
+  const solOf = id => { if (!sols.has(id)) sols.set(id, again(async () => { const r = await fetch(`${base}sol-${o.sol}-${id}.webp`); if (!r.ok) throw Object.assign(new Error('sol ' + r.status), { gone: r.status < 500 }); let b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none' }); if (o.spare) b = await createImageBitmap(b, { resizeWidth: b.width >> 1, resizeHeight: b.height >> 1, resizeQuality: 'medium' }); const t = new THREE.Texture(b); t.format = THREE.RedFormat; t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.unpackAlignment = 1; t.anisotropy = o.aniso || 8; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; })); return sols.get(id); };
   const S = o.soil, soil = S && { tPlan: { value: null }, tSoil: { value: null }, tMass: { value: null }, uPlan: { value: new THREE.Vector4(S.at[0], S.at[1], 1 / (S.at[2] - S.at[0]), 1 / (S.at[3] - S.at[1])) }, uFloor: { value: S.floor }, ...(S.sun || {}) }, liesAs = d => (S && GROUND.LIES.includes(S.mats[d.id]) ? S.mats[d.id] : null);
 
   function material(d, zone) {
-    const m = new THREE.MeshStandardMaterial({ roughness: d.rough ?? 0.6, metalness: d.metal ?? 0, side: d.two ? THREE.DoubleSide : THREE.FrontSide }), z = zoneOf(zone);
+    const fine = head.fine, m = new THREE.MeshStandardMaterial({ roughness: d.rough ?? 0.6, metalness: d.metal ?? 0, side: d.two ? THREE.DoubleSide : THREE.FrontSide }), z = zoneOf(zone);
     m.name = d.id; m.color.setRGB(...(d.color || [1, 1, 1])); if (d.emi) { m.emissive.setRGB(...d.emi); m.emissiveIntensity = 1; }
-    if (d.alpha === 'cut') m.alphaTest = 0.5; else if (d.alpha === 'blend' || d.opacity != null) { m.transparent = true; m.opacity = d.opacity ?? 1; m.depthWrite = !!d.depth; }
+    if (d.alpha === 'cut') { m.alphaTest = 0.5; if (o.soft) { m.alphaTest = 0.4; m.alphaToCoverage = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor; } } else if (d.alpha === 'blend' || d.opacity != null) { m.transparent = true; m.opacity = d.opacity ?? 1; m.depthWrite = !!d.depth; }
     m.envMapIntensity = d.shine ?? 1; m.vertexColors = !!d.tint; m.userData.glow = d; if (d.lamp) m.userData.lampGlow = d.lamp;
     if (d.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -d.offset; m.polygonOffsetUnits = -d.offset; }
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U, { uWhite: WHITE, uLift: LIFT, uCap: CAP, uMirror: z.uMirror, uGlowRef: z.uGlowRef, uEye0: z.uEye0, uBox0: z.uBox0, uBox1: z.uBox1, uTurn: z.uTurn }); if (d.sway) sh.uniforms.uSway = { value: new THREE.Vector4(...d.sway) };
       const lies = liesAs(d); if (lies) { Object.assign(sh.uniforms, soil); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + GROUND.BODY); }
+      if (d.leaf) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>' + F_LEAF); if (sol && d.sol) Object.assign(sh.uniforms, sol);
       const def = d.sway ? '#define GLOW_SWAY\n' : '';
       sh.vertexShader = def + sh.vertexShader.replace('#include <common>', '#include <common>' + V_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>' + V_BODY);
-      sh.fragmentShader = (d.even ? '#define GLOW_EVEN\n' : '') + (lies ? `#define LIES_${lies.toUpperCase()}\n` + (S.sun && lies !== 'stone' ? `#define DAPPLED ${lies === 'roof' ? 2 : 1}\n` : '') : '') + sh.fragmentShader.replace('#include <common>', '#include <common>' + F_HEAD + (lies ? GROUND.HEAD : '')).replace('#include <lights_fragment_end>', F_BODY)
+      sh.fragmentShader = (fine ? `#define GLOW_FINE vec2(${fine.map(k => (1 / k).toFixed(6)).join()})\n` : '') + (d.even ? '#define GLOW_EVEN\n' : '') + (sol && d.sol ? '#define GLOW_SOL\n' : '') + (lies ? `#define LIES_${lies.toUpperCase()}\n` + (S.sun && lies !== 'stone' ? `#define DAPPLED ${lies === 'roof' ? 2 : 1}\n` : '') : '') + sh.fragmentShader.replace('#include <common>', '#include <common>' + F_HEAD + (sol && d.sol ? F_SOL : '') + (lies ? GROUND.HEAD : '')).replace('#include <lights_fragment_end>', F_BODY)
         .replace('#include <color_fragment>', '#if defined( USE_COLOR )\ndiffuseColor.rgb *= vColor * vColor;\n#endif');              // a tint is written down as its root, so that dark ones keep their steps
     };
-    m.customProgramCacheKey = () => 'glow' + (d.sway ? 's' : '') + (d.even ? 'e' : '') + (liesAs(d) ? liesAs(d) + (S.sun ? 'd' : '') : ''); mats.push(m); z.mats.push(m); return m;
+    m.customProgramCacheKey = () => 'glow' + (fine ? 'f' + fine.join() : '') + (d.sway ? 's' : '') + (d.even ? 'e' : '') + (d.leaf ? 'l' : '') + (sol && d.sol ? 'o' : '') + (liesAs(d) ? liesAs(d) + (S.sun ? 'd' : '') : ''); mats.push(m); z.mats.push(m); return m;
   }
   /** a mesh that spreads wide, cut into squares of so many metres that wear the same numbers: what lies behind one's back is not drawn; and before that into the rooms the place names (o.rooms), so that what lies round a corner is not drawn either */
   function parts(m, size, whole) {
@@ -228,14 +259,14 @@ export function glow(base, name, o = {}) {
   }
   const sheet = f => { const get = () => picture(base + f + '.webp', { srgb: false, repeat: false, aniso: 1, flip: false }); if (!o.pages) return get(); if (!o.pages.has(f)) o.pages.set(f, get()); return o.pages.get(f); };
   function lightOf(id) {
-    if (!lights.has(id)) lights.set(id, Promise.all([opened.then(({ head: h }) => sheet((h.page || name) + '-' + id)), open(base + name + '-' + id + '.glow').then(read), built]).then(([page, v]) => { page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; return { page, v, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
+    if (!lights.has(id)) lights.set(id, Promise.all([opened.then(({ head: h }) => sheet((h.page || name) + '-' + id)), open(base + name + '-' + id + '.glow').then(read), built]).then(async ([page, v]) => { const sun = sol && v.head.sol ? await solOf(id).catch(e => { console.warn('glow', e.message); return null; }) : null; page.generateMipmaps = false; page.minFilter = THREE.LinearFilter; if (head && head.fine) { page.format = THREE.RedFormat; page.unpackAlignment = 1; } return { page, v, sun, on: dead ? null : corners(v) }; }));      // (put away while its light was still on the way: nothing to write it on)
     return lights.get(id);
   }
   let wait = Promise.resolve(), scale = 1, share = 1;
   function setHour(id) {
     hour = id; if (shown === id) return Promise.resolve();
-    wait = lightOf(id).then(({ page, v, on }) => {
-      if (dead || hour !== id) return; const h = v.head; U.tGlow.value = page; scale = h.scale / (2 ** RANGE - 1); U.uGlow.value = scale * share; for (const [n, z] of zones) z.uGlowRef.value = (h.refs && h.refs[n]) || h.ref; shown = id; eyes = h.eye || null; boxes = h.box || null; whites = h.white || null;
+    wait = lightOf(id).then(({ page, v, on, sun }) => {
+      if (dead || hour !== id) return; const h = v.head; if (sol) { const q = h.sol && sun ? h.sol : null; sol.tSol.value = q ? sun : null; sol.uSolC.value.set(...(q ? q.c : [0, 0, 0])); if (q) { sol.uSolAt.value.set(q.at[0], q.at[1], 1 / (q.at[2] - q.at[0]), 1 / (q.at[3] - q.at[1])); } } U.tGlow.value = page; scale = h.scale / (2 ** RANGE - 1); U.uGlow.value = scale * share; for (const [n, z] of zones) z.uGlowRef.value = (h.refs && h.refs[n]) || h.ref; shown = id; eyes = h.eye || null; boxes = h.box || null; whites = h.white || null;
       for (const m of meshes) { const q = m.userData.q, a = m.geometry.attributes.aVl; a.array.set(on.subarray(q.v0 * 3, (q.v0 + q.nv) * 3)); a.needsUpdate = true; }
       for (const m of mats) { const d = m.userData.glow; if (d.lamp) { const k = (h.lamps || {})[d.lamp] ?? 0; m.emissiveIntensity = k; } }
       if (!o.quiet) group.visible = true; if (o.onHour) o.onHour(id, h);
@@ -266,6 +297,6 @@ export function glow(base, name, o = {}) {
     },
     /** what shines in the room `id` returns this picture of it (one that mirror(…, id) of this set or of another drew) */
     wear(id, texture) { const z = zones.get(id); if (z) for (const m of z.mats) { if (!m.envMap !== !texture) m.needsUpdate = true; m.envMap = texture; } },
-    dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); if (!o.pics) for (const p of pics.values()) p.then(t => t.dispose(), () => {}); if (!o.pages) for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); group.removeFromParent(); },
+    dispose() { dead = true; for (const g of geos) g.dispose(); for (const m of mats) m.dispose(); for (const z of zones.values()) if (z.env) z.env.dispose(); if (!o.pics) for (const p of pics.values()) p.then(t => t.dispose(), () => {}); if (!o.pages) for (const l of lights.values()) l.then(x => x.page.dispose(), () => {}); if (!o.sols) for (const t of sols.values()) t.then(x => x.dispose(), () => {}); group.removeFromParent(); },
   };
 }

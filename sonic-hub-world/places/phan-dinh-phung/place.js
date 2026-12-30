@@ -16,7 +16,7 @@
 
    It is a place of its own and the inside behind the school's gate in the world of Hà Nội (places/ha-noi). */
 import * as THREE from 'three';
-import { glow, filesOf, film, WHITE } from '../../engine/glow.js';
+import { glow, filesOf, film, WHITE, LIFT as SIGHT } from '../../engine/glow.js';
 import meta from './meta.js';
 import * as P from './plan.js';
 import { SOLIDS } from './solids.js';
@@ -28,20 +28,34 @@ import { SKY, SUN_AT, skyFor } from '../ha-noi/sky.js';
 export const sunDir = id => { const [az, alt] = SUN_AT[id], a = (az - P.NORTH) * Math.PI / 180, e = alt * Math.PI / 180; return [-Math.sin(a) * Math.cos(e), -Math.sin(e), Math.cos(a) * Math.cos(e)]; };
 /* Nothing here is lit by the engine's own lamps: this is the sky outside, and how open the eye is to begin with. */
 /* The morning's yard lies in the trees' shade: he sees it a little brighter than the light alone would say, as in the photographs taken there. */
-const LIFT = { sang: { yard: 1.18, gate: 1.1, room14: 1.14, old: 1.4 } };
+const LIFT = { sang: { yard: 1, court: 1, gate: 1.1, room14: 1.14, old: 1.4 }, toi: { yard: 1.3, court: 1.4, gate: 1.1 } };
+/* An eye in the corridor sees the leaves out of the window and the wall beside it at once; one exposure for both made the leaves white. So what lies in the shade there is brought nearer to what is bright (engine/glow.js, LIFT),
+   by so much in each part, and the whole kept darker for it: a middling grey, MID, stays as it was, white, TOP, comes down */
+const SEES = { corrw: 0.3, corrm: 0.3, corre: 0.3, stairup: 0.3, stairdown: 0.36, arcade: 0.26, arce: 0.26, room14: 0.2, wc: 0.2, old: 0.16, wing: 0.2, east: 0.2, under: 0.2, yard: 0.1, court: 0.1, gate: 0.1 }, MID = 0.17, TOP = 0.9;
 /* What the camera makes of the light's colour, part by part, read off his photographs of those mornings beside the same spots here: under the trees all light comes from the blue of the sky, yet his
-   ground is a warm grey; through the leaves it comes green into the corridor and the stairs' hall, yet their tiles are white; room 14, with the sun on the yellow house across and its tubes burning, is a cool
-   greenish cream. This goes most of the way. */
+   ground is a warm grey; through the leaves it comes green into the corridor and the stairs' hall, yet their tiles are white; room 14, with the sun on the yellow house across and its tubes burning, is a
+   cream between the greenish one of 19/5/2008 and the warm one of 12 and 13/5. This goes most of the way. */
 const SHADE = { sang: {
-  yard: [1.16, 1, 0.9], court: [1.2, 1, 0.87], gate: [1.14, 1, 0.9], south: [1.1, 1, 0.94], sanxe: [1.1, 1, 0.94], loi: [1.1, 1, 0.94], arcade: [1.06, 1, 0.96], arce: [1.06, 1, 0.96],
+  yard: [1.16, 1, 0.9], court: [1.22, 1, 0.85], gate: [1.14, 1, 0.9], south: [1.1, 1, 0.94], sanxe: [1.1, 1, 0.94], loi: [1.1, 1, 0.94], arcade: [1.06, 1, 0.96], arce: [1.06, 1, 0.96],
   old: [1.16, 1, 0.9], wing: [1.16, 1, 0.9], east: [1.16, 1, 0.9], under: [1.16, 1, 0.9], corner: [1.14, 1, 0.9], alley: [1.14, 1, 0.9], behind: [1.14, 1, 0.9], wc: [1.1, 1, 0.94], open: [1.1, 1, 0.94],
-  corrw: [1.13, 1, 1.02], corrm: [1.13, 1, 1.02], corre: [1.13, 1, 1.02], stairup: [1.16, 1, 0.95], stairdown: [1.22, 1, 0.88], room14: [0.85, 1, 1.18],
-} }, PLAIN = [1, 1, 1];
+  corrw: [1.13, 1, 1.02], corrm: [1.13, 1, 1.02], corre: [1.13, 1, 1.02], stairup: [1.16, 1, 0.95], stairdown: [1.23, 1, 0.82], room14: [0.94, 1, 1.07],
+}, chieu: { yard: [1.05, 1, 0.94], court: [1.1, 1, 0.88], gate: [1.1, 1, 0.87], south: [1.08, 1, 0.9], sanxe: [1.1, 1, 0.86], loi: [1.1, 1, 0.88], corner: [1.08, 1, 0.9], alley: [1.08, 1, 0.9], behind: [1.08, 1, 0.9], open: [1.08, 1, 0.9], under: [1.06, 1, 0.92] } }, PLAIN = [1, 1, 1];
 /* At a window of the corridor upstairs, or under an arch of the arcade, the yard fills the view, and it is many times brighter than where he stands: how far the eye goes from the one (0) toward the other (1), by how
    near he stands, how straight he looks out and whether it is an opening he looks at, not the wall between two. x, z: which way he looks, level */
-const upTo1 = v => Math.max(0, Math.min(1, v)), outward = (p, x, z) => {
-  if (!(p.x > P.X0 && p.x < 73 && p.y > P.L1 && p.y < P.L2 + 3 && p.z > -3.4 && p.z < 0.4 && z > 0.6)) return 0;
-  const at = (p.x + x / z * Math.max(0, -0.2 - p.z) - P.X0) / P.BAY, off = Math.abs(at - Math.floor(at) - 0.5) * P.BAY; return 0.6 * upTo1((p.z + 2.1) / 0.8) * upTo1((z - 0.6) / 0.35) * upTo1(((p.y > P.L2 ? 1.25 : 1.9) - off) / 0.6);
+const upTo1 = v => Math.max(0, Math.min(1, v));
+/** how far, and what he then looks at: a spot of the grounds, and toward which wind from there (0 north, 1 east, 2 south, 3 west) */
+const outward = (p, x, z) => {
+  if (!(p.x > P.X0 && p.x < 73 && p.y > P.L1 && p.y < P.L2 + 3 && p.z > -3.4 && p.z < 0.4)) return null;
+  if (p.y > P.L2 && p.x < 4.4 && x < -0.6) {          // the window at the corridor's west end: Cửa Bắc and the houses over the way, with the sun on them
+    const off = Math.abs(p.z - z / x * (p.x - P.X0) + 1.95); return [0.72 * upTo1((3.6 - p.x) / 1.2) * upTo1((-x - 0.6) / 0.35) * upTo1((1.2 - off) / 0.6), -14, 10, 3];
+  }
+  if (z <= 0.6) return null;
+  const at = (p.x + x / z * Math.max(0, -0.2 - p.z) - P.X0) / P.BAY, off = Math.abs(at - Math.floor(at) - 0.5) * P.BAY; return [0.72 * upTo1((p.z + 2.1) / 0.8) * upTo1((z - 0.6) / 0.35) * upTo1(((p.y > P.L2 ? 1.25 : 1.9) - off) / 0.6), p.x, 24, 2];
+};
+/** how open the eye is at a spot of the yard, toward the four winds: between the four nearest of the spots it was worked out for (data/make/eyegrid.py), as the logarithm goes */
+const amid = ({ at: [x0, z0, dx, dz, nx, nz], e }, x, z) => {
+  const u = Math.max(0, Math.min(nx - 1.001, (x - x0) / dx)), v = Math.max(0, Math.min(nz - 1.001, (z - z0) / dz)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, l = (i, j, k) => Math.log(e[4 * (j * nx + i) + k]);
+  return [0, 1, 2, 3].map(k => Math.exp((1 - b) * ((1 - a) * l(i, j, k) + a * l(i + 1, j, k)) + b * ((1 - a) * l(i, j + 1, k) + a * l(i + 1, j + 1, k))));
 };
 const none = { hemi: ['#ffffff', '#b8b0a0', 0.9], room: ['#f4efe6', '#e6d9c8', '#bba894', '#ffffff'], env: 0.4, exposure: 0.6, lamps: {} };
 /* how strongly the sky, and the ground under it, show in what shines a little (plastic, iron, leaves). At night the yard has a hundredth of the day's light and that picture did not: crates and leaves came out with a pale veil
@@ -89,8 +103,8 @@ export default {
     for (const n of names) shared.solids.push(...SOLIDS[n].map(box)); shared.solids.push(...P.WALLS[south].map(box));
     for (const [k, [x, y, z, r]] of Object.entries(P.DOTS)) if (!P.DOTS_IN[k] || P.DOTS_IN[k].includes(id)) ctx.hot.push({ id: k, pos: k === 'phia-nam' ? P.SOUTHDOT[south] : [x, y, z], r });
     film(renderer, true);
-    let gone = false, hour = ctx.hour, stale = false, eye = 1, seen = Promise.resolve(), up = false;
-    const sets = names.map(n => ({ n, g: glow(base, n, { hour, quiet: true, cells: n === 'trong' ? 0 : SPARE ? 22 : 30 }) })), inner = sets.find(s => s.n === 'trong'), bikes = sets.find(s => s.n === 'xe'); for (const s of sets) { s.g.group.visible = false; scene.add(s.g.group); }
+    let gone = false, hour = ctx.hour, stale = false, eye = 1, see = 0, seen = Promise.resolve(), up = false;
+    const sols = new Map(), sets = names.map(n => ({ n, g: glow(base, n, { hour, quiet: true, soft: true, sol: south, sols, spare: SPARE, cells: n === 'trong' ? 0 : SPARE ? 22 : 30 }) })), inner = sets.find(s => s.n === 'trong'), bikes = sets.find(s => s.n === 'xe'); for (const s of sets) { s.g.group.visible = false; scene.add(s.g.group); }
     /* what differs only by a picture: the two posters by the stage, what is chalked on the board, the class's sign on the wall at the back */
     const dress = () => { const L = new THREE.TextureLoader(), load = (f, m) => L.load(base + f + '.webp', t => { if (gone) { t.dispose(); return; } t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.needsUpdate = true; }); for (const s of sets) for (const m of s.g.mats) { const q = m.userData.glow.id; if (POSTERS[id][q]) load(POSTERS[id][q], m); if (q === 'board' && BOARD[id] !== 'board') { m.map = null; m.color.set('#234b41'); m.needsUpdate = true; } if (q === 'heart2') m.visible = BOARD[id] === 'board'; } };
     const fans = [], panes = [];
@@ -102,12 +116,14 @@ export default {
       return seen;
     }
     /* a camera carried from the bright yard into the room takes a moment to see: how open it is in each part, toward each wind, comes with the light */
-    const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), part = (p) => { for (const s of [...sets].reverse()) { const h = s.g.eyes; if (!h) continue; for (const [n, b] of Object.entries(P.PARTS)) if (h[n] && p.x >= b[0] && p.x < b[3] && p.y >= b[1] && p.y < b[4] && p.z >= b[2] && p.z < b[5]) return [h[n], n]; } return null; };
+    const d = new THREE.Vector3(), was = new THREE.Vector3(1e6, 0, 0), told = (p) => { for (const s of [...sets].reverse()) { const h = s.g.eyes; if (!h) continue; for (const [n, b] of Object.entries(P.PARTS)) if (h[n] && p.x >= b[0] && p.x < b[3] && p.y >= b[1] && p.y < b[4] && p.z >= b[2] && p.z < b[5]) return [h[n], n]; } return null; };
+    /* in the yard itself, from the grid that goes with the south side as it stands */
+    const part = p => { const q = told(p); if (!q || q[1] !== 'yard' && q[1] !== 'court') return q; for (const s of sets) { const h = s.g.eyes; if (h && h.grid) return [amid(h.grid, p.x, p.z), q[1]]; } return q; };
     function open_(dt, cam) {
-      const at = part(cam.position); if (!at) return; const e = at[0]; cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0)) * ((LIFT[hour] || {})[at[1]] || 1) * (() => { const t = outward(cam.position, x, z), y = t && part({ x: cam.position.x, y: E, z: 24 }); return y ? Math.pow(y[0][2] / e[2], t) : 1; })();
-      const jump = was.distanceToSquared(cam.position) > 0.6, f = 1 - Math.exp(-dt * 2.0), b = (SHADE[hour] || {})[at[1]] || PLAIN; eye = jump ? k : eye * Math.pow(k / eye, f); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, f); was.copy(cam.position); renderer.toneMappingExposure = eye;
-      let top = scene; while (top.parent) top = top.parent; if (top.userData.openSky) top.userData.openSky(hour === 'toi' ? Math.min(1, NIGHT.sky / eye) : skyFor(hour, eye));
-      if (hour === 'toi') for (const m of panes) m.emissiveIntensity = Math.min(1.1, NIGHT.panes / eye);
+      const at = part(cam.position); if (!at) return; const e = at[0]; cam.getWorldDirection(d); const n = Math.hypot(d.x, d.z) || 1, x = d.x / n, z = d.z / n, w = [Math.max(0, -z) ** 2, Math.max(0, x) ** 2, Math.max(0, z) ** 2, Math.max(0, -x) ** 2], k = Math.exp(w.reduce((a, v, i) => a + v * Math.log(e[i]), 0)) * ((LIFT[hour] || {})[at[1]] || 1) * (() => { const o = outward(cam.position, x, z), y = o && o[0] && part({ x: o[1], y: E, z: o[2] }); return y ? Math.pow(y[0][o[3]] / e[o[3]], o[0]) : 1; })();
+      const jump = was.distanceToSquared(cam.position) > 0.6, f = 1 - Math.exp(-dt * 2.0), b = (SHADE[hour] || {})[at[1]] || PLAIN; eye = jump ? k : eye * Math.pow(k / eye, f); if (jump) WHITE.value.set(...b); else WHITE.value.lerp({ x: b[0], y: b[1], z: b[2] }, f); was.copy(cam.position); const s = (SEES[at[1]] || 0) * (hour === 'toi' ? 0.5 : 1); see = jump ? s : see + (s - see) * f; SIGHT.value.set(see, TOP / eye); const wide = eye * Math.pow(MID / TOP, see); renderer.toneMappingExposure = wide;
+      let top = scene; while (top.parent) top = top.parent; if (top.userData.openSky) top.userData.openSky(hour === 'toi' ? Math.min(1, NIGHT.sky / wide) : skyFor(hour, wide));
+      if (hour === 'toi') for (const m of panes) m.emissiveIntensity = Math.min(1.1, NIGHT.panes / wide);
     }
     show();
     return {
@@ -118,7 +134,7 @@ export default {
         if (stale && cam) { stale = false; const dots = scene.children.filter(o => o.isSprite || o.isMesh && o.renderOrder >= 19); inner.g.mirror(renderer, scene, dots); }
         if (cam) { open_(dt, cam); if (bikes) bikes.g.group.visible = P.seesBikes(cam.position); }
       },
-      dispose() { gone = true; WHITE.value.set(1, 1, 1); if (!ctx.entered) film(renderer, false); for (const s of sets) s.g.dispose(); },
+      dispose() { gone = true; WHITE.value.set(1, 1, 1); SIGHT.value.set(0, 1); if (!ctx.entered) film(renderer, false); for (const s of sets) s.g.dispose(); for (const t of sols.values()) t.then(x => x.dispose(), () => {}); },
     };
   },
 };
