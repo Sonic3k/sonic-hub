@@ -47,7 +47,7 @@
         { "from": "2019-03", "to": "2022-12", "what": "chỗ làm, đỗ xe ở tầng 3 nhà để xe" }
       ],
       "inside": [
-        { "scene": "att-office", "name": "Văn phòng, tầng 4", "from": "2019-03", "to": "2022-12", "door": [849.0, 1.45, -810.62], "out": [849.0, -808.7, 180],
+        { "scene": "att-office", "name": "Văn phòng, tầng 4", "from": "2019-03", "to": "2022-12", "door": [849.0, 1.45, -810.2], "out": [849.0, -808.7, 180],
           "stand": [844.65, -828.55, 0, -3, 13.6],
           "guess": "tầng 4 là đoán, tính từ độ cao chỗ đứng chụp ảnh 29/4/2021 so với đường Imperial; cửa nào của toà nhà cũng là đoán",
           "src": "seen: his pictures of 29/4/2021 (IMG_6727-6747): the floor whole, his desk by the south glass; which tower and how high: solved from IMG_6737 against the lanes of Imperial Highway and the towers beyond the airport (places/south-bay/data/att/office.py). stand: before the lifts" }

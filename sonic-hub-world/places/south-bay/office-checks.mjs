@@ -13,13 +13,16 @@ const WAYS = { 'the bars': [[24, 11.4], [23.5, 7.5], [21.8, 7.4], [5.7, 10.5], [
 const browser = await launch(), { page, logs } = await openPage(browser, { width: 1280, height: 720, mobile: false, place: 'south-bay', query: '' }); page.setDefaultTimeout(0);
 const go = f => page.evaluate(f);
 await page.evaluate(async day => { const W = window.__world; W.go(); W.pause(true); W.setWhen(day); W.setHour('sang'); window.__wait = ms => new Promise(f => setTimeout(f, ms));
+  /* how many of the picture's points the bright dots make: the picture with them against the one without (a dot a hand behind a door's face is `shown`, and nobody sees it) */
+  window.__dots = () => { const G = W.scene().getObjectByName('foot dots'), cv = document.querySelector('canvas'), c = document.createElement('canvas'); c.width = 640; c.height = 360; const g = c.getContext('2d', { willReadFrequently: true }), grab = () => { W.renderOnce(); g.drawImage(cv, 0, 0, 640, 360); return g.getImageData(0, 0, 640, 360).data.slice(); };
+    const a = grab(), was = G.visible; G.visible = false; const b = grab(); G.visible = was; W.renderOnce(); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; return n; };
   window.__stood = async (n = 700) => { const s = W.site('att-office'); for (let k = 0; k < n; k++) { W.step(1 / 60); if (k % 5 === 0) await __wait(30); if (k > 8 && !s.waiting && W.settled(1) && !document.getElementById('fade').classList.contains('on') && !W.walker().busy) return k; } return -1; };
 }, DAY);
 
 /* ── up ── */
 const up = await page.evaluate(async O => { const W = window.__world; W.footTo(O.down[0], O.down[1] + 4.2, 0, -2); for (let k = 0; k < 400 && !W.settledWithin(60); k++) { W.step(0.05); await __wait(20); } W.footTo(O.down[0], O.down[1] + 4.2, 0, -2); W.step(1 / 60); W.renderOnce();
-  const dot = W.walker().hot ? W.walker().hot().find(d => d.id === 'door:att-office') : null; return { at: W.foot(), dot, xy: W.walker().project(...O.door) }; }, O);
-ok('before the door on the tower\'s south side he stands on the ground, and the bright dot is there', up.at && Math.abs(up.at.feet) < 0.4 && up.dot && up.dot.shown, `his feet at ${up.at && up.at.feet.toFixed(2)} m, ${Math.hypot(up.at.x - O.door[0], up.at.z - O.door[2]).toFixed(1)} m before it`);
+  const dot = W.walker().hot ? W.walker().hot().find(d => d.id === 'door:att-office') : null; return { at: W.foot(), dot, seen: __dots(), xy: W.walker().project(...O.door) }; }, O);
+ok('before the door on the tower\'s south side he stands on the ground, and the bright dot is there to be seen', up.at && Math.abs(up.at.feet) < 0.4 && up.dot && up.dot.shown && up.seen > 12, `his feet at ${up.at && up.at.feet.toFixed(2)} m, ${Math.hypot(up.at.x - O.door[0], up.at.z - O.door[2]).toFixed(1)} m before it; the dot takes ${up.seen} points of a picture of 640 × 360`);
 await page.mouse.click(up.xy[0], up.xy[1]);
 const there = await page.evaluate(async () => { const W = window.__world; for (let k = 0; k < 200; k++) { W.step(1 / 60); await __wait(20); const f = W.foot(); if (f && f.site === 'att-office') break; } const n = await __stood(); const f = W.foot(); return { n, f, waiting: W.site('att-office').waiting, shown: W.site('att-office').set().group.visible }; });
 ok('a touch on it takes him up: before the lifts on the fourth floor, the page dark until the floor is there', there.f.site === 'att-office' && Math.abs(there.f.feet - Y) < 0.02 && !there.waiting && there.shown, `feet ${there.f.feet} m, at x ${(there.f.x - X).toFixed(1)} z ${(there.f.z - Z).toFixed(1)} of the floor`);
@@ -49,10 +52,10 @@ const live = await page.evaluate(async O => { const W = window.__world, [X, Y, Z
 ok('the world goes on under him: cars drive by on the freeway and Imperial Highway', live.moved > 0, `${live.moved} of ${live.n} within sight moved in a second${live.e ? ' ' + live.e : ''}`);
 
 /* ── down, and the days it is not of ── */
-const down = await page.evaluate(async O => { const W = window.__world, [X, Y, Z] = O.at; W.footTo(O.stand[0], O.stand[1] - 0.2, 270, -3, Y); await __stood(120); W.renderOnce(); return { xy: W.walker().project(...O.lift), hot: W.walker().hot().find(d => d.id === 'thang-may') }; }, O);
+const down = await page.evaluate(async O => { const W = window.__world, [X, Y, Z] = O.at; W.footTo(O.stand[0], O.stand[1] - 0.2, 270, -3, Y); await __stood(120); W.renderOnce(); return { xy: W.walker().project(...O.lift), hot: W.walker().hot().find(d => d.id === 'thang-may'), seen: __dots() }; }, O);
 await page.mouse.click(down.xy[0], down.xy[1]);
 const below = await page.evaluate(async O => { const W = window.__world; for (let k = 0; k < 300; k++) { W.step(1 / 60); await __wait(20); const f = W.foot(); if (f && f.feet < 3) break; } await __stood(300); const f = W.foot(), g = W.site('att-office').set(); return { f, d: Math.hypot(f.x - O.down[0], f.z - O.down[1]), shown: g.group.visible }; }, O);
-ok('a touch on the lift takes him down again, before the tower\'s door; the floor is not drawn any more', down.hot && down.hot.shown && below.f && below.f.feet < 0.5 && below.d < 2.5 && !below.shown, `feet ${below.f && below.f.feet.toFixed(2)} m, ${below.d.toFixed(1)} m from the spot`);
+ok('a touch on the lift takes him down again, before the tower\'s door; the floor is not drawn any more', down.hot && down.hot.shown && down.seen > 12 && below.f && below.f.feet < 0.5 && below.d < 2.5 && !below.shown, `feet ${below.f && below.f.feet.toFixed(2)} m, ${below.d.toFixed(1)} m from the spot`);
 const other = await page.evaluate(async O => { const W = window.__world, out = []; for (const d of ['2015-09-01', '2023-02-01', '2019-04-10']) { await W.setWhen(d); W.footTo(O.down[0], O.down[1] + 4.2, 0, -2); for (let k = 0; k < 4; k++) W.step(1 / 60); const q = W.walker().hot().find(h => h.id === 'door:att-office'); out.push([d, W.when(), !!(q && q.shown)]); } return out; }, O);
 ok('the way up is there on the days he worked there and on no other', other.every(([d, w, s]) => s === (w >= '2019-03' && w <= '2022-12-31')), other.map(q => `${q[1]}: ${q[2] ? 'there' : 'not there'}`).join(' · '));
 ok('no error on the page', !logs.length, logs.slice(0, 3).join(' | ').slice(0, 300));
