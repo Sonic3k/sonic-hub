@@ -214,6 +214,9 @@ for f, st in S.items():
             s = max(r, s + 1)
 
 # ── a street's own ground: roadway, walks, belts, the mouths of its side streets, the lines on it, as they were measured (lay, mouth, round, line) ──
+def less(a, b):                                                                                    # (edges that all but lie on one another are more than GEOS can sort out by itself; by the millimetre it can)
+    try: return a.difference(b)
+    except shapely.errors.GEOSException: return shapely.difference(a, b, grid_size=.001)
 def band(st, at): return Polygon(st.run(at, 1) + st.run(at, 2)[::-1]).buffer(0)
 def lanes(f, s): return sorted([float(np.interp(s, [q[0] for q in at], [q[i] for q in at])) for i in (1, 2)] for e in ALL[f] if e['kind'] == 'lay' and e['what'] == 'road' and not e.get('when') for at in [sorted(e['at'])] if at[0][0] <= s <= at[-1][0])
 soft = lambda p, by: p.buffer(by, quad_segs=6).buffer(-by, quad_segs=6)
@@ -247,7 +250,7 @@ for f in LAYS:                                                                  
     WALKS[f] = unary_union([WALKS[f], *(b.intersection(span) for b in bits)])
 HOLD = box(-14, -62, 40, 46); ROADS, ALLEYS = ROADS.difference(HOLD), ALLEYS.difference(HOLD); WALKS = {f: w.difference(HOLD) for f, w in WALKS.items()}       # (the estate's own ground: streets.js)
 K = unary_union([*WALKS.values(), ROADS, ALLEYS, *[LAID_[w] for w in ('belt', 'green', 'lawn', 'tiles', 'stars', 'site', 'blocks', 'setts', 'tanset', 'water', 'void', *PAVING)]]); GREEN, BELT, TILES, STARS, SITE, BLOCKS = (LAID_[w].difference(ROADS.difference(LAID_['road'])) for w in ('green', 'belt', 'tiles', 'stars', 'site', 'blocks')); BLOCKS = BLOCKS.difference(LAID_['road']); TILES, STARS, SITE, BLOCKS = (g.difference(GREEN).difference(BELT) for g in (TILES, STARS, SITE, BLOCKS)); BELT = BELT.difference(GREEN); ROADS = ROADS.difference(unary_union([BELT, GREEN, TILES, STARS, SITE, BLOCKS])); ALLEYS = ALLEYS.difference(ROADS); GREEN = GREEN.difference(ALLEYS); LAWN = LAID_['lawn'].difference(unary_union([ROADS.difference(LAID_['road']), ALLEYS])); GREEN = GREEN.difference(LAWN); ROADS = ROADS.difference(LAWN); BELT = BELT.difference(LAWN); TANS = LAID_['tanset'].difference(GREEN); SETTS = LAID_['setts'].difference(unary_union([GREEN, TANS])); ROADS = ROADS.difference(unary_union([SETTS, TANS])); BELT = BELT.difference(unary_union([SETTS, TANS])); PAV = {}
-for w in PAVING: PAV[w] = LAID_[w].difference(unary_union([ROADS, ALLEYS, GREEN, LAWN, BELT, SETTS, TANS, LAID_['void'], *PAV.values()]))
+for w in PAVING: PAV[w] = less(LAID_[w], unary_union([ROADS, ALLEYS, GREEN, LAWN, BELT, SETTS, TANS, LAID_['void'], *PAV.values()]))
 # water: a canal the map has not (water), or had not in some years (-2013 water). Under it the ground that lies under all is cut away; round it the page builds a bank (engine/city/work.js: bank). void: the map's ground goes there, and only what is written with its years comes in its place
 WATER = LAID_['water'].difference(unary_union([ROADS, ALLEYS])); GREEN = GREEN.difference(WATER); WET = [(tuple(e['when']), plot_(e)) for f in LAYS for e in ALL[f] if e['kind'] in ('lay', 'area') and e['what'] == 'water' and e.get('when')]; HOLE = unary_union([WATER, *[g for _, g in WET]]).buffer(0)
 class Cut:
@@ -802,6 +805,7 @@ if ONLY:                                                                        
     for k, n in most.items(): assert names[k][:n + 1] == was_[k][:n + 1], f'{k}: the lists begin otherwise than in the file: run it for all'
     sq = {**{k: v for k, v in was_['sq'].items() if not its(k)}, **{k: v for k, v in sq.items() if its(k)}}
 json.dump(dict(years=[Y0, Y1], **names, sq=sq), open(OUT, 'w'), separators=(',', ':'))
+if '--as-written' not in sys.argv: sys.stdout.flush(); import subprocess; subprocess.run(['node', HERE + '/setdown.mjs', OUT], check=True)      # (what stands beside the streets, on the ground as the page has it: out of the roadway, out of the houses, off the kerbs)
 
 # ── what does not agree with itself ──
 bad = 0; print('ended before another street:', *short, sep='\n')

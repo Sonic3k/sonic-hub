@@ -7,7 +7,7 @@ M.update(oldbrick=P('oldbrick', '#b5a59b', 1.62, .95, nmap='concrete_n', nk=.8),
 M.update(soot=P('soot', '#ffffff', 7., .95, nmap='concrete_n', nk=.6), wash=P('wash', '#ffffff', 6., .95, nmap='concrete_n', nk=.45), betong=P('oldpaint', '#ffffff', 5.4, .95, nmap='concrete_n', nk=.4), bush=P('bush', '#ffffff', 1., .95), blooms=P('blooms', '#ffffff', 1.1, .95))
 DARK = 'mt#171513'; WOOD = 'plank#5a3c30'
 PLACE = {                                                            # x, z in the region, and how far the axes are turned (degrees, against the clock from above)
- 'cua-bac': (1894.6, -1744.95, 196.4), 'nha-tho': (1811.4, -1799.0, 24.9), 'bot-nuoc': (2510.7, -1996.7, 0.), 'den-quan-thanh': (1313.65, -1743.6, -66.4), 'liet-si': (1908.0, -1182.0, 110.), 'quoc-hoi': (1745.6, -1230.9, 106.1), 'nha-tho-lon': (3240.9, -961.9, 148.), 'anh-ngu': (134.03, 358.94, 35.58), 'su-quan': (207.4, 313.99, 35.54)}
+ 'cua-bac': (1894.6, -1744.95, 196.4), 'nha-tho': (1811.4, -1799.0, 24.9), 'bot-nuoc': (2510.7, -1996.7, 0.), 'den-quan-thanh': (1313.65, -1743.6, -66.4), 'liet-si': (1912.3, -1178.8, 106.7), 'quoc-hoi': (1745.6, -1230.9, 106.1), 'nha-tho-lon': (3240.9, -961.9, 148.), 'anh-ngu': (134.03, 358.94, 35.58), 'su-quan': (207.4, 313.99, 35.54)}
 
 LOW = {'anh-ngu': -1.32, 'su-quan': -1.38}                            # (where the ground about them lies lower than their axes)
 
@@ -235,8 +235,8 @@ def den_tuong(k):
 # ── the monument to the war dead in Bắc Sơn: a gate of pale granite hollowed on every side, an urn in it, pillars with bronze lanterns along the street ──
 def liet_si(k):
     G = 'gran'
-    for y0, y1, x, z in ((0, .9, 24, 19), (.9, 1.8, 15, 13), (1.8, 2.7, 9.5, 9.5)):
-        k.box(-x, y0, -z, x, y1, z, G, lm=3, skip='y')
+    for y0, y1, x, b, z in ((0, .9, 13., -12., 19.3), (.9, 1.8, 9.6, -9.6, 13.6), (1.8, 2.7, 7., -7., 7.)):          # (their plan, the beds and the wall along the street: measured from the air)
+        k.box(-x, y0, b, x, y1, z, G, lm=3, skip='y')
         n = 5
         for i in range(n): k.box(-5.2, y0, z, 5.2, y0 + (y1 - y0) * (n - i) / (n + 1), z + .36 * (i + 1), G, lm=4, skip='zy')
     y = 2.7; W = 5.4; H = 12.6
@@ -247,11 +247,15 @@ def liet_si(k):
                 with k.at(0, 0, -1.5): poly(k, [(-3.9, y), (3.9, y), (3.9, y + 9), (-3.9, y + 9)], [[(-2.0, y), (2.0, y), (2.0, y + 5.2), (1.2, y + 6.4), (-1.2, y + 6.4), (-2.0, y + 5.2)]], 'bronze#b98f4c', 0, lm=5)
     k.box(-W, y + H, -W, W, y + H + .01, W, G, lm=3, skip='y'); k.box(-4.2, y + 9.2, -4.2, 4.2, y + 9.4, 4.2, G, lm=0)
     with k.at(0, y, 0): k.lathe([(1.0, 0), (.9, .5), (.45, .7), (.5, 1.3), (1.0, 1.9), (1.05, 2.5), (.75, 2.7), (.85, 2.9)], 'bronze#7a5a30', 16, 0, sharp=(1,)); [k.cyl((0, 1.6, 0), (s * 1.35, 2.6, 0), .1, 'bronze#7a5a30', n=6) for s in (-1, 1)]
-    for x in (-9.5, -4.6, 4.6, 9.5):                                                         # along the street
-        h = 5.4 if abs(x) < 6 else 3.9
-        k.box(x - .62, 0, 50.6, x + .62, h, 51.8, G, lm=8, skip='y'); [k.box(x + a - .07, h, 51.2 + b - .07, x + a + .07, h + 1.15, 51.2 + b + .07, 'bronze', lm=0) for a in (-.55, .55) for b in (-.55, .55)]; k.box(x - .68, h + 1.15, 50.52, x + .68, h + 1.4, 51.88, 'bronze', lm=0); k.box(x - .3, h, 50.9, x + .3, h + .9, 51.5, 'glassb#b9d0d0', lm=0)
-    for s in (-1, 1): a, b = sorted((s * 11.0, s * 27.0)); k.box(a, 0, 50.8, b, 1.75, 51.5, 'pink', lm=7, skip='y'); k.box(a, 0, 51.5, b, .5, 51.9, 'grey', lm=0, skip='y')
-    k.box(-10.8, 0, 19, 10.8, .06, 51.8, 'slabs', lm=2, skip='y'); [k.box(s * 11.4 if s > 0 else -26.5, 0, 24, 26.5 if s > 0 else -11.4, .32, 49.5, 'grass', lm=2, skip='y') for s in (-1, 1)]
+    c, Z = .8, 47.6
+    for d in (-6.1, -3.4, 3.4, 6.1):                                                         # along the street
+        x = c + d; h = 5.4 if abs(d) < 5 else 3.9
+        k.box(x - .62, 0, Z - .6, x + .62, h, Z + .6, G, lm=8, skip='y'); [k.box(x + a - .07, h, Z + b - .07, x + a + .07, h + 1.15, Z + b + .07, 'bronze', lm=0) for a in (-.55, .55) for b in (-.55, .55)]; k.box(x - .68, h + 1.15, Z - .68, x + .68, h + 1.4, Z + .68, 'bronze', lm=0); k.box(x - .3, h, Z - .3, x + .3, h + .9, Z + .3, 'glassb#b9d0d0', lm=0)
+    for a, b in ((-21.8, c - 6.8), (c + 6.8, 21.5)): k.box(a, 0, Z - .35, b, 1.75, Z + .35, 'pink', lm=7, skip='y'); k.box(a, 0, Z + .35, b, .5, Z + .7, 'grey', lm=0, skip='y')
+    for a, z0, b, z1 in ((-17.2, -19.4, 17.2, 30.8), (c - 7.6, 30.8, c + 7.6, 46.9), (-22., 46.9, 21.7, 48.4)): k.box(a, 0, z0, b, .06, z1, 'slabs', lm=2, skip='y')      # (its ground: buildings/moc-ba-dinh, ring)
+    for s in (-1, 1):
+        for x0, x1, z0, z1 in ((7.3, 17, 20.2, 30.6), (13.5, 17, 2.6, 20.2), (13.5, 17, -12, -2.4), (2.6, 17, -19.2, -14.6)): a, b = sorted((s * x0, s * x1)); k.box(a, 0, z0, b, .32, z1, 'grass', lm=2, skip='y')
+        k.box(s * 6.95 - .2, 0, 19.3, s * 6.95 + .2, .75, 30.8, G, lm=4, skip='y'); k.box(s * 12.8 - .2, .9, 2., s * 12.8 + .2, 1.45, 19.3, G, lm=0, skip='y'); a, b = sorted((s * 6., s * 12.8)); k.box(a, .9, 18.9, b, 1.45, 19.3, G, lm=0, skip='y')      # (parapets of white stone)
 
 # ── what stands west of the dig at Hoàng Diệu: the hall of Ba Đình until 2008, then the National Assembly going up, done in 2014 (ways 695966191, 695966192, 695966197) ──
 def hoi_truong(k):

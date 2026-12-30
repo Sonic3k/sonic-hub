@@ -351,6 +351,14 @@ export function cityWork(earcut) {
   }
   /* ── which part of the kit goes where ── */
   /** the fronts of a square: { P: [{ m, x, z, ux, uz, nx, nz, w, y0, y1, cut, c, la, lb, ya, yb, glow, cell, b }], walls, roofs } — each side from its left end as one stands before it */
+  /** how far behind each ground floor its own house ends, the house with these corners: half of it where it is open on the other side too (a room is no deeper than the house it is in, or it would come out on the street behind). From the n0-th on */
+  function inner(F, n0, X, Z) {
+    const n = X.length; for (let q = n0; q < F.length; q++) {
+      const f = F[q]; if (f.y0 > 0.6 || f.flat) continue; let d = 99;
+      for (const e of [0.1, 0.5, 0.9]) { const x = f.x + f.ux * f.w * e - f.nx * 0.2, z = f.z + f.uz * f.w * e - f.nz * 0.2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = X[i] - x, az = Z[i] - z, bx = X[j] - X[i], bz = Z[j] - Z[i], D = f.nx * bz - f.nz * bx; if (Math.abs(D) < 1e-6) continue; const s = (bx * az - bz * ax) / D, u = (f.nz * ax - f.nx * az) / D; if (s > 0.2 && u >= 0 && u <= 1) d = Math.min(d, s + 0.2); } }
+      if (d < 11) f.deep = F.slice(n0).some(g => g.y0 < 0.6 && !g.flat && g.nx * f.nx + g.nz * f.nz < -0.8) ? d / 2 : d;
+    }
+  }
   function plan(t, L) {
     const F = [], walls = [], roofs = [], shops = [], l0 = [0, 0, 0, 0], l1 = [0, 0, 0, 0], one_ = known(t); let a = 0;
     said = -1;
@@ -359,8 +367,8 @@ export function cityWork(earcut) {
       for (let i = 0; i < n; i++) { X.push(t.hp[2 * (a + i)] / 100); Z.push(t.hp[2 * (a + i) + 1] / 100); } const s0 = a; a += n;
       let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += X[i] / n; cz += Z[i] / n; }
       if (!H0 || (plots.length && !(t.cut && t.cut[k]) && taken(cx + t.i * TS, cz + t.j * TS, X, Z, t))) continue;
-      if (t.hx && t.hx[k] >= 0) { asWritten(t.by[t.hx[k]], { X, Z, H: t.hh[k] / 100, s0, cx, cz, r, kind: t.hk[k] }, t, L, { F, walls, roofs, shops }); continue; }
-      const as = knownAs(cx + t.i * TS, cz + t.j * TS), loose = as !== undefined, H = as ? highAs(kind, as) : Math.min(H0, kind.most || 999);      // (as, w_: the two ways a house may be known by itself; never both)
+      if (t.hx && t.hx[k] >= 0) { const n0 = F.length; asWritten(t.by[t.hx[k]], { X, Z, H: t.hh[k] / 100, s0, cx, cz, r, kind: t.hk[k] }, t, L, { F, walls, roofs, shops }); inner(F, n0, X, Z); continue; }
+      const n0 = F.length, as = knownAs(cx + t.i * TS, cz + t.j * TS), loose = as !== undefined, H = as ? highAs(kind, as) : Math.min(H0, kind.most || 999);      // (as, w_: the two ways a house may be known by itself; never both)
       const row = kind.row && t.hw.length ? S.rows[(t.streets || [])[t.hw[k]]] || null : null, tall = Math.round((H - kind.ground - kind.top) / kind.floor), here = kind.here && kind.here.find(({ box: q }) => cx + t.i * TS > q[0] && cz + t.j * TS > q[1] && cx + t.i * TS < q[2] && cz + t.j * TS < q[3]), sty = pick((here && here.styles) || (row && row.styles) || (tall < 2 && kind.low) || (tall > 3 && kind.high) || kind.styles, r), st0 = (w_ && S.styles[w_.st]) || S.styles[sty] || S.styles[kind.styles[0][0]], st = as ? { ...st0, roof: [[as.roof, 1]] } : st0, pal = S.paints[st.paint], c0 = pal[Math.floor(r() * pal.length)], c = as ? as.c : w_ && w_.c ? w_.c[0] : c0; let bay = 0, nth = 0;      // (bay: a front of several parts, each its own: w_; nth: the same of as)
       const up = pick(st.up, r), up2 = r() < (st.mix || 0) ? pick(st.up, r) : up, back = pick(st.back || st.up, r), bd = pick(st.back || st.up, r), first = st.first ? pick(st.first, r) : -1, last = st.last ? pick(st.last, r) : -1, G0 = kind.ground, one = H < G0 + 2.2;
       const G = one ? H - Math.min(0.6, H * 0.12) : G0, fl = as ? as.up.length : one ? 0 : Math.max(1, Math.round((H - G - kind.top) / kind.floor)), fh = fl ? (H - G - kind.top) / fl : 0;
@@ -387,7 +395,7 @@ export function cityWork(earcut) {
           }
         }
       }
-      L(cx, H + 0.5, cz, 0, 0, l0); roofs.push({ X, Z, H, l: [...l0], c, st, r, kind: t.hk[k], top: kind.top, cx, cz });
+      inner(F, n0, X, Z); L(cx, H + 0.5, cz, 0, 0, l0); roofs.push({ X, Z, H, l: [...l0], c, st, r, kind: t.hk[k], top: kind.top, cx, cz });
     }
     /* walls along the street where no house stands: from the left end of each stretch, the street before it; a gate now and then */
     a = 0;
@@ -405,6 +413,8 @@ export function cityWork(earcut) {
         }
       } a += n;
     }
+    // a lean-to, a flight of steps: where the walk before it is not so deep it would stand out on the roadway, and another part takes its place (rules.js: deep)
+    if (S.deep) { let tar = null; for (const f of F) { const d = f.y0 < 0.6 && !f.flat ? S.deep[f.m] : null; if (!d) continue; tar = tar || roadsOf(t); if ([0.04, 0.5, 0.96].some(e => tar(f.x + f.ux * f.w * e + f.nx * d[0], f.z + f.uz * f.w * e + f.nz * d[0]))) { f.m = d[1]; if (!K.mods[d[1]].sign) f.b = -1; } } }
     return { F, walls, roofs, shops };
   }
   /** a house read off photographs: every bay and every floor of its front as it is written down; round one that stands free (`around`) the same floors on. What a shop's lamps do and which board it hangs out is thrown for, as elsewhere */
@@ -515,20 +525,41 @@ export function cityWork(earcut) {
     else if (r() < 0.5 && du > 4) { const a0 = u0 + du * r() * 0.6; tank(a0 + 1.0, v0 + dv * 0.35, H); }
   }
 
+  /** is a spot of a square on its roadway (its own corners, to the centimetre) */
+  function roadsOf(t) {
+    const mine = groundAt(key(t.i, t.j)), roads = []; if (mine) for (const [ty, , , , , ...rings] of mine) { if (ty !== 0) continue; const R = rings.map(r => Float32Array.from(r, v => v / 100)); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of R) for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); } roads.push({ R, x0, z0, x1, z1 }); }
+    else { let a = 0, c = 0; for (let k = 0; k < t.gt.length; k += 2) { const ty = t.gt[k] & 15, R = []; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let q = 0; q < t.gt[k + 1]; q++) { const n = t.gn[c++]; if (ty === 0) { const P_ = new Float32Array(2 * n); for (let i = 0; i < n; i++) { const x = t.gp[2 * (a + i)] / 100, z = t.gp[2 * (a + i) + 1] / 100; P_[2 * i] = x; P_[2 * i + 1] = z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } R.push(P_); } a += n; } if (R.length) roads.push({ R, x0, z0, x1, z1 }); } }
+    return (x, z) => { for (const o of roads) { if (x < o.x0 || x > o.x1 || z < o.z0 || z > o.z1) continue; let n = false; for (const p of o.R) for (let i = 0, m = p.length, j = m - 2; i < m; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) n = !n; if (n) return true; } return false; };
+  }
+
+  /** what stands loose before a ground floor (a table with its stools, flowers in buckets), piece by piece: what of a part hangs together, touches no wall and stands low, and what stands over it → { of: which piece a triangle belongs to (-1: none), P: each one's [x0, z0, x1, z1] }, or null */
+  const LOOSE = new Map(), ROOM = new Map(), roomOf = m => { if (!ROOM.has(m)) { const [b, c] = K.mods[m].at; let z = 0; for (let i = b; i < b + c; i++) z = Math.min(z, NEAR.pos[3 * i + 2] / 1000); ROOM.set(m, -z); } return ROOM.get(m); };      // (ROOM: how deep the room behind a part is)
+  function looseOf(m) {
+    if (LOOSE.has(m)) return LOOSE.get(m); const Q = NEAR, [b, c, s, d] = K.mods[m].at, up = new Int32Array(c), had = new Map(), find = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, B = new Map();
+    for (let i = 0; i < c; i++) { up[i] = i; const p = 3 * (b + i), k = ((Q.pos[p] + 32768) * 65536 + Q.pos[p + 1] + 32768) * 65536 + Q.pos[p + 2] + 32768, o = had.get(k); if (o === undefined) had.set(k, i); else up[i] = find(o); }
+    for (let k = 0; k < d; k += 3) { const u = find(Q.idx[s + k]); up[find(Q.idx[s + k + 1])] = u; up[find(Q.idx[s + k + 2])] = find(u); }
+    for (let i = 0; i < c; i++) { const r = find(i), p = 3 * (b + i), x = Q.pos[p] / 1000, y = Q.pos[p + 1] / 1000, z = Q.pos[p + 2] / 1000, o = B.get(r); if (!o) B.set(r, [x, z, x, z, y, y, r]); else { o[0] = Math.min(o[0], x); o[1] = Math.min(o[1], z); o[2] = Math.max(o[2], x); o[3] = Math.max(o[3], z); o[4] = Math.min(o[4], y); o[5] = Math.max(o[5], y); } }
+    const L = [...B.values()].filter(o => o[1] > 0.1 && o[4] < 1 && o[5] < 2.6), of_ = L.map((_, i) => i), top = i => { while (of_[i] !== i) i = of_[i]; return i; }; for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) if (L[i][0] < L[j][2] + 0.02 && L[j][0] < L[i][2] + 0.02 && L[i][1] < L[j][3] + 0.02 && L[j][1] < L[i][3] + 0.02) of_[top(i)] = top(j);
+    const no = new Map(), P = [], at = new Map(); L.forEach((o, i) => { const g = top(i); if (!at.has(g)) { at.set(g, P.length); P.push([o[0], o[1], o[2], o[3]]); } const k = at.get(g), q = P[k]; q[0] = Math.min(q[0], o[0]); q[1] = Math.min(q[1], o[1]); q[2] = Math.max(q[2], o[2]); q[3] = Math.max(q[3], o[3]); no.set(o[6], k); });
+    const l = P.length ? { P, of: Int16Array.from({ length: d / 3 }, (_, k) => no.get(find(Q.idx[s + 3 * k])) ?? -1) } : null; LOOSE.set(m, l); return l;
+  }
+
   /* ── the same fronts as they are built: the kit's shapes set in their places ── */
   function nearOf(t, pl, cells) {
     const want = new Set(cells), fs = pl.F.filter(f => !f.flat && want.has(f.cell) && f.cut < 0.95 && K.mods[f.m].at); let nv = 0, ni = 0; for (const f of fs) { const a = K.mods[f.m].at; nv += a[1]; ni += a[3]; }
     const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Int16Array(nv * 2), luv = new Uint16Array(nv * 2), col = new Uint8Array(nv * 4), lit = new Uint8Array(nv * 4), own = new Uint8Array(nv * 4), idx = new Uint32Array(ni); let v = 0, e = 0; const Q = NEAR;
     for (const f of fs) {
-      const md = K.mods[f.m], [b, c, s, d] = md.at, kx = f.w / md.w, ky = (f.y1 - f.y0) / md.h, dy = Math.max(0.1, f.yb - f.ya), c0 = [f.c[0] / 255, f.c[1] / 255, f.c[2] / 255];                 // (every colour here is written as the square root of the light it gives back)
+      const md = K.mods[f.m], [b, c, s, d] = md.at, kx = f.w / md.w, ky = (f.y1 - f.y0) / md.h, dy = Math.max(0.1, f.yb - f.ya), kz = f.deep ? Math.min(1, Math.max(0.12, (f.deep - 0.14) / Math.max(0.1, roomOf(f.m)))) : 1, c0 = [f.c[0] / 255, f.c[1] / 255, f.c[2] / 255];                 // (every colour here is written as the square root of the light it gives back)
       for (let i = 0; i < c; i++) {
-        const p = b + i, x = (f.flip ? md.w - Q.pos[3 * p] / 1000 : Q.pos[3 * p] / 1000) * kx, y = f.y0 + Q.pos[3 * p + 1] / 1000 * ky, z = Q.pos[3 * p + 2] / 1000, w = v + i, a = f.flip ? -Q.nor[3 * p] : Q.nor[3 * p], n = Q.nor[3 * p + 1], q = Q.nor[3 * p + 2];
+        const p = b + i, x = (f.flip ? md.w - Q.pos[3 * p] / 1000 : Q.pos[3 * p] / 1000) * kx, y = f.y0 + Q.pos[3 * p + 1] / 1000 * ky, z0 = Q.pos[3 * p + 2] / 1000, z = z0 < 0 ? z0 * kz : z0, w = v + i, a = f.flip ? -Q.nor[3 * p] : Q.nor[3 * p], n = Q.nor[3 * p + 1], q = Q.nor[3 * p + 2];
         pos[3 * w] = f.x + f.ux * x + f.nx * z; pos[3 * w + 1] = y + GROUND; pos[3 * w + 2] = f.z + f.uz * x + f.nz * z; nor[4 * w] = Math.round(f.ux * a + f.nx * q); nor[4 * w + 1] = n; nor[4 * w + 2] = Math.round(f.uz * a + f.nz * q); nor[4 * w + 3] = Math.round((f.nx * 0 + 1) * 0);
         uv[2 * w] = Q.uv[2 * p]; uv[2 * w + 1] = Q.uv[2 * p + 1]; luv[2 * w] = Q.luv[2 * p]; luv[2 * w + 1] = Q.luv[2 * p + 1]; const paint = Q.own[4 * p + 2] === 1; for (let m = 0; m < 3; m++) col[4 * w + m] = paint ? Math.round(Q.col[4 * p + m] * c0[m]) : Q.col[4 * p + m]; col[4 * w + 3] = Q.col[4 * p + 3];
         const h = Math.max(0, Math.min(1, (y - f.ya) / dy)); for (let m = 0; m < 4; m++) lit[4 * w + m] = u8(f.la[m] + (f.lb[m] - f.la[m]) * h);
         own[4 * w] = Q.own[4 * p]; own[4 * w + 1] = Q.own[4 * p + 1]; own[4 * w + 2] = Q.own[4 * p + 2]; own[4 * w + 3] = f.glow;
       }
-      for (let i = 0; i < d; i++) idx[e + i] = Q.idx[s + (f.flip && i % 3 ? i - 2 * (i % 3) + 3 : i)] + v; v += c; e += d;      // (mirrored: every triangle the other way round)
+      // (where the walk is narrower than a shop counts on, what it puts out would stand on the roadway: that is left away)
+      const l = f.y0 < 0.6 ? looseOf(f.m) : null; let off = null; if (l) l.P.forEach(([x0, z0, x1, z1], p) => { const tar = pl.tar || (pl.tar = roadsOf(t)), on = (a, z) => { const x = (f.flip ? md.w - a : a) * kx; return tar(f.x + f.ux * x + f.nx * z, f.z + f.uz * x + f.nz * z); }; if (on(x0, z1) || on(x1, z1) || on(x0, z0) || on(x1, z0)) (off = off || new Set()).add(p); });
+      for (let i = 0; i < d; i++) idx[e + i] = off && off.has(l.of[(i / 3) | 0]) ? v : Q.idx[s + (f.flip && i % 3 ? i - 2 * (i % 3) + 3 : i)] + v; v += c; e += d;      // (mirrored: every triangle the other way round)
     }
     return lifted({ pos, nor, uv, luv, col, lit, own, idx }, t, 3, 1);
   }
@@ -554,9 +585,7 @@ export function cityWork(earcut) {
     };
     /* what a walk has towards the roadway: kerbstones a hand and a half broad, their edge taken off, the dust that gathers on the roadway at their foot, here and there a ramp for the motorbikes, and along the greater streets
        a white line. Each piece's normal says too which way the kerb runs (city.js: the ground's shader, 17 and 18) */
-    const roads = []; if (mine) for (const [ty, , , , , ...rings] of mine) { if (ty !== 0) continue; const R = rings.map(r => Float32Array.from(r, v => v / 100)); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (const p of R) for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); } roads.push({ R, x0, z0, x1, z1 }); }
-    else { let a = 0, c = 0; for (let k = 0; k < t.gt.length; k += 2) { const ty = t.gt[k] & 15, R = []; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9; for (let q = 0; q < t.gt[k + 1]; q++) { const n = t.gn[c++]; if (ty === 0) { const P_ = new Float32Array(2 * n); for (let i = 0; i < n; i++) { const x = t.gp[2 * (a + i)] / 100, z = t.gp[2 * (a + i) + 1] / 100; P_[2 * i] = x; P_[2 * i + 1] = z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } R.push(P_); } a += n; } if (R.length) roads.push({ R, x0, z0, x1, z1 }); } }
-    const tar = (x, z) => { for (const o of roads) { if (x < o.x0 || x > o.x1 || z < o.z0 || z > o.z1) continue; let n = false; for (const p of o.R) for (let i = 0, m = p.length, j = m - 2; i < m; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) n = !n; if (n) return true; } return false; };
+    const tar = roadsOf(t);
     const great = []; { let a = 0; for (let k = 0; k < t.wn.length; k++) { const n = t.wn[k], w = t.ww[k] / 20; if ((t.wk[k] & 3) <= 1 && !(t.wk[k] & 16) && w > 4.2 && !(t.told && t.told.has(k))) for (let i = 0; i + 1 < n; i++) { const x = t.wp[2 * (a + i)] / 100, z = t.wp[2 * (a + i) + 1] / 100, dx = t.wp[2 * (a + i) + 2] / 100 - x, dz = t.wp[2 * (a + i) + 3] / 100 - z, l = Math.hypot(dx, dz); if (l > 0.3) great.push([x, z, dx / l, dz / l, l, w]); } a += n; } }
     /** does this stretch of kerb run along one of the greater streets */
     const main = (x, z, dx, dz) => great.some(([X, Z, ux, uz, l, w]) => { const a = (x - X) * ux + (z - Z) * uz; return a > -1 && a < l + 1 && Math.abs(dx * uz - dz * ux) < 0.12 && Math.abs(Math.abs((x - X) * uz - (z - Z) * ux) - w) < 1.3; });

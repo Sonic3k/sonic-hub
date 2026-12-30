@@ -121,7 +121,7 @@ shrubs 53:2.4 78.5:2.4
 shrubs 93.5:2.3 118:2.3
 shrubs 121:2.4 126:2.4
 shrubs 130:2.4 157:2.5
-shrubs 197.5:2.5 201:2.4
+shrubs 199.3:2.5 201.5:2.4
 shrubs 216:2.5 277:2.3
 shrubs 279:2.3 287.5:2.2
 shrubs 291:2.1 296:2.1
@@ -910,7 +910,7 @@ mouth left 1560.3-1562.3 deep=20 r=.8 alley
 mouth left 1567-1568.4 deep=20 r=.8 alley
 # drives through the north pavement to the gates (dropped kerb, round corners), then Van Bao, the school, the bank
 # (Vạn Bảo's own first: whoever comes later rounds the corners of all that is there already, and a drive's small corners would get the wide ones of a street)
-mouth right 1196-1205 deep=60 r=9
+mouth right 1196-1205 deep=15 r=9     # (from there on Vạn Bảo's own ground, van-bao.txt: laid over it sixty metres deep the mouth left a step of a metre and a half in the kerb)
 mouth right 861.9-867 deep=5.8 r=2.2
 mouth right 889.8-894.8 deep=5.8 r=2.2
 mouth right 937.7-942.6 deep=5.8 r=2.2
@@ -1052,7 +1052,7 @@ paintkerb 2011- 1081:-6.04 1085:-6.04 1090.3:-6.05 1091.72:-6.69 1091.86:-7.38 1
 paintkerb 2011- 1119:-5.97 1115.5:-5.99 1113.32:-6.19 1111.65:-6.87 1111.3:-7.7 1111.65:-8.58 1113.32:-9.36 1115.5:-9.61
 thing noentry1 1090.4:-7:0
 thing noentry1 1112.4:-8:180
-thing wayboard2 -2014 1083:4.9:180
+thing wayboard2 -2014 1083:7.5:180
 thing adcab -2014 1071.4:7:180
 thing xing 1088.8:4.8:180
 thing noturn 2009- 1184:5.6:180
@@ -2031,6 +2031,10 @@ lay green 1724.4:13.6:24 1734.9:13.7:24
 lay green 1810.9:-25:-20.2 1836.6:-25:-20
 lay green 2383:-24:-15.2 2394:-24:-15.4
 lay green 2425:-17:-12.5 2436:-19:-11.5 2446:-19:-12
+# (where the map's slip road comes in: its outer kerb lay a metre aside of the one measured, with a hook between them; and a thorn of asphalt stuck into the walk)
+area walk 2461.18:26.07 2460.95:27.75 2460.3:27.5 2456.5:23.7
+area walk 2452.4:19.75 2449.2:16.7 2447.7:17.1 2447.9:18.4 2451.5:19.95
+area road 2453.2:20.05 2445:17 2445:16.4 2452.6:17.4
 lay walk 1699.6:12:21.5 1700.8:11:18.6 1705:9:15.7 1716.6:9:15.5 1719.2:9:15.5 1719.3:-19:15.5 1733:-18.8:13.7 1748:-18.9:14 1759:-19.1:14.1 1775.2:-18.9:14.2 1775.3:-37:14.2 1801.6:-37:15.3 1810.7:-37:15.4 1810.8:-20:15.4 1829:-19.9:16.5 1855:-20.5:16.1 1870:-20.6:15.7 1873.8:-20.5:16.8 1878:-20.5:21.1 1883.4:-20.5:28 1893:-20.4:28 1901:-19.5:26 1905:-19.2:22 1909:-19.2:18.5 1916:-20.1:17.8 1932.6:-20.4:17.8 1932.7:-30.4:17.8 1935:-30.4:17.8
 lay walk 1935:-30.4:17.8 1948.8:-30.4:17.8 1948.9:-19.9:17.8 1964:-19.6:17.8 1995:-20.2:17.8 2016:-20.5:17.8 2031:-19.7:17.8 2048:-20.6:17.8 2060:-22.2:17.8 2083.6:-22.3:17.8 2083.7:-24:17.8 2093.8:-24:17.8 2093.9:-20.7:17.8 2099.9:-20.8:17.8 2100:-26.9:17.8 2136:-27:17.8 2136.1:-21.2:17.8 2142.4:-21.6:17.8 2142.5:-31.8:17.8 2169:-31.8:17.8 2176.2:-25.7:17.8 2178:-22:17.8 2196.5:-19.4:17.8 2210:-17.8:17.8 2210.3:-20.4:17.8 2218:-20:17.8 2232:-18.4:17.8 2254:-18:18 2273:-16.2:18.5 2298:-14.4:19.3 2316:-12.7:20 2329:-13.2:20.4 2345:-14.8:20.8 2372:-14.2:20.9 2389.3:-15:20.9 2389.5:-15:26.3 2394.2:-15:26.3 2400.5:-15.4:26.3 2400.8:-15.4:21.2 2409:-12.6:21.4 2425:-22:22.1 2438:-22:25.5 2461:-24:26     # guess: its right edge between 1935 and 2350
 # pavement: left small red-grey tiles to s 1890, from there on six-sided grey slabs, broken, tree pits edged with bricks; right red-brown tiles in a fan pattern, kerb of light stone 0.2 m high

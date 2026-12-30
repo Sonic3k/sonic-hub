@@ -12,8 +12,7 @@ lay green 2:3.4:8.4 37.6:3.4:8.4
 mouth left 32.2-37.7 to=4 r=.8
 mouth right 67-70.8 to=22 r=1 alley
 way 0:-1.9:1.9 111:-1.9:1.9
-poles heavy 9.6:-2.5 41.9:-2.45 72.4:-2.5 103:-2.5
-lamps arm 9.6:-2.6 41.9:-2.55 72.4:-2.6 103:-2.6
+poles heavy 9.6:-2.5 41.9:-2.45 72.4:-2.5 103:-2.5     # (each with its bulb on an arm: no posts of steel here)
 side left 4
 tree 5.5 muong 9.5 @3.05
 tree 12.1 muong 10 @3.05

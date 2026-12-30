@@ -55,6 +55,6 @@ export default {
     { id: 'cung-tn', at: Q.ISLET, far: 700, make: o => Q.palace(o.S, o.D) }, { id: 'chua', at: Q.GATES, far: 260, make: o => Q.pagodas(o.S) }, { id: 'chua-nha', at: [3305, 232], far: 340, make: o => Q.halls(o.S) }, ...HOUSES,
     ...E.PARTS, ...M.parts(rails),
     { id: 'ham', at: [3650, 1440], far: 760, from: K.TUNNEL, make: o => K.trench(o.S, o.D) }, { id: 'ham-den', at: [3650, 1440], far: 620, from: K.TUNNEL, make: o => o.S.strew({ codoi: { near: K.doubleLamp(o.S), far: null, at: 520, to: 520, max: 20 } }, K.lampsOf(o.D)), ...live }, { id: 'cong-truong-kl', at: [3650, 1440], far: 620, from: K.WORKS, to: K.TUNNEL, make: o => K.site(o.S, o.D, o.when) }, { id: 'cau-bo-hanh', at: [3960, 1260], far: 700, from: K.FOOTBRIDGE, make: o => K.footbridge(o.S) },
-    { id: 'duong-sat', at: [3300, 960], far: 1300, make: o => R.track(o.S, o.D) }, ...spans('tuong-ray', [3300, 960], 900, [1998, 2006], o => R.wall(o.S, o.D, o.when)), { id: 'chan-tau', at: [3400, 1000], far: 900, make: o => R.huts(o.S, o.D) }, ...spans('tau-chay', [3320, 960], 1100, [1998, 2002, 2007, 2010.5, 2015.2], o => R.line(o), live),
+    { id: 'duong-sat', at: [3300, 960], far: 1300, make: o => R.track(o.S, o.D) }, ...spans('tuong-ray', [3300, 960], 900, [1998, 2006], o => R.wall(o.S, o.D, o.when)), { id: 'chan-tau', at: [3400, 1000], far: 900, make: o => R.huts(o.S, o.D) }, ...spans('tau-chay', [3320, 960], 1100, [1998, 2002, K.WORKS, 2007, 2010.5, 2015.2], o => R.line(o), live),
   ],
 };
