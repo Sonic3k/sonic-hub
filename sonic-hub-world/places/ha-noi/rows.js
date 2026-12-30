@@ -36,7 +36,7 @@ export const ROWS = {
   'Phố Chùa Láng': { shops: { g_cafe: 4, g_pho: 4, g_glass: 3, g_shop: 2 }, boards: ['cafe', 'pho', 'glass', 'shop'], src: 'known: cafés and cheap food round three colleges; his cafés of 2013 to 2015 lie in its lanes' },
   'Phố Trần Đại Nghĩa': { shops: { g_pho: 5, g_cafe: 3, g_shop: 3, g_glass: 1 }, boards: ['pho', 'cafe', 'shop'], src: 'his pictures of 12/2010 and 6/2015: a hotpot house, a milk tea shop by the halls of residence' },
   'Phố Tạ Quang Bửu': { shops: { g_pho: 4, g_cafe: 4, g_shop: 3 }, boards: ['pho', 'cafe', 'shop'], src: 'his pictures of 2011 and 2012: a café' },
-  'Đường La Thành': { styles: { old: 6, new: 4, bare: 2 }, shops: { g_folding: 5, g_roller: 4, g_shop: 3 }, boards: ['work'], src: 'known; VnExpress, "Chợ nhảy Đê La Thành" (vnexpress.net/cho-nhay-de-la-thanh-2707632.html, its title read): wooden furniture under the dyke' },
+  'Đường La Thành': { styles: { old: 6, new: 4, bare: 2 }, shops: { g_folding: 5, g_roller: 4, g_shop: 3 }, boards: ['go', 'go', 'go', 'work'], src: 'known; VnExpress, "Chợ nhảy Đê La Thành" (vnexpress.net/cho-nhay-de-la-thanh-2707632.html, its title read): wooden furniture under the dyke' },
   'Phố Huế': { styles: { old: 4, shop: 5, new: 4 }, shops: { g_glass: 5, g_shop: 4, g_silk: 2, g_roller: 1 }, boards: ['glass', 'silk', 'work'], src: 'known: cloth, clothes, motorbike parts toward the flea market' },
   'Phố Hai Bà Trưng': { styles: { shop: 5, old: 4, new: 3 }, shops: { g_glass: 8, g_shop: 2 }, boards: ['glass', 'work'], src: 'known: loudspeakers, cameras, computers, television sets' },
   'Phố Triệu Việt Vương': { styles: { old: 5, new: 4, neo: 1 }, shops: { g_cafe: 9, g_shop: 1, g_house: 1 }, boards: ['cafe'], src: 'known: cafés from end to end' },

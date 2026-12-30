@@ -20,7 +20,7 @@ import { FILL } from './fill.js';
 import { placesOf } from '../../engine/atlas.js';
 import { HOURS } from './hours.js';
 import { pending } from '../../engine/city/building.js';
-import { GROUND } from './walk.js';
+import { GROUND } from './walk.js'; import { land } from '../../engine/city/relief.js';
 import { onFoot, weather, tet, thousand, garden } from './bo-ho/days.js';
 import { GLOBES } from './bo-ho/lamps.js';
 import { PLOT, TALL, LAMPS as ALLEYS } from './buildings/ngo-34/ground.js';
@@ -100,11 +100,13 @@ export const zones = {
     zone.loaded = zone.loaded || { counts: {}, tiles: [] }; return zone;
   },
   near() {},
+  /** how much higher the ground lies there than the flat that every building's floors are counted from */
+  rise: (x, z) => land.rise(x, z),
   ready: (x, z) => failed || held(x, z) || (!!C && C.walk.ready(x, z) && !pending(x, z)),               // (pending: a building that lays its own ground there has not come yet)
   has: (x, z) => !!C && C.walk.has(x, z),
   free: (x, z, y) => !!C && C.walk.free(x, z, y),
   floor: (x, z, y) => (C ? C.walk.floor(x, z, y) : GROUND),
-  raised: (x, z) => !!C && C.walk.own(x, z),
+  raised: (x, z) => !!C && (C.walk.own(x, z) || C.rise(x, z) > 0.4),                                   // (a building's own floors; and wherever the ground itself lies higher)
   turn: () => (C ? C.walk.turn : 0),
   /** (where the ground is still to come: none; else he would be put into the next square, which is there already) */
   nearest: (x, z) => (C && zones.ready(x, z) ? C.walk.nearest(x, z, 14) : null),
@@ -126,7 +128,7 @@ export function build({ scene, ctx }) {
   return {
     get city() { return C; },
     /** on a street he waits in the dark for what stands round him; on the galleries the estate's own set fills the view meanwhile */
-    get waiting() { return !failed && at.x < 1e8 && at.y < GROUND + 4 && !held(at.x, at.z) && !(on && C.settled(at.x, at.z, 130)); },
+    get waiting() { return !failed && at.x < 1e8 && at.y < GROUND + 4 + (C ? C.rise(at.x, at.z) : 9) && !held(at.x, at.z) && !(on && C.settled(at.x, at.z, 130)); },
     /** … and what he sees from there is not whole yet: trees, traffic, the shapes near by are still to come. The page keeps its cover on for that as well, but not for ever (engine/world/app.js: DUE) */
     get due() { return !failed && at.x < 1e8 && !(on && C.whole(at.x, at.z, 150)); },
     get share() { if (failed || at.x > 1e8) return null; const [a, b] = C ? C.share(at.x, at.z, 150) : [0, 0]; return C ? [2 + a, 3 + Math.max(b, 1)] : [0, 8]; },

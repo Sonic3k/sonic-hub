@@ -169,16 +169,17 @@ export function setupFoot(o) {
   }
   /** he stands at (x, z), looking that way (a heading: degrees clockwise from north): walking, if a site has an area there */
   let put = null, turned = 0;                                                      // (where he was put last, and on which floor; how often the zone's ground has changed)
+  const rise = (x, z) => (zone && zone.rise ? zone.rise(x, z) : 0);                // (a floor's height is told in its building's own metres, from the flat; the ground there may lie higher or lower)
   function standAt(x, z, heading = 0, pitch = -4, ground = 0) {
     put = { x, z, ground }; nav.setRide(null);                                                                // (run 10: put somewhere, he is on foot)
     const w = walkAt(x, z, ground), s = w && w.site, inZone = !!(w && w.zone && (!s || zoneSites.includes(s)));
-    if (w) { x = w.x; z = w.z; }
+    if (w) { x = w.x; z = w.z; } const from = ground ? ground + rise(x, z) : ground;
     if (inZone) zid = (zone.at(x, z) || { id: s && s.zoneId }).id; else if (!(s && s.walk.apart != null)) awaitGround(x, z);
     nav.setWorld(inZone ? zoneWorld() : s ? { solids: s.shared ? s.shared.solids : [], area: s.walk.area, floor: s.walk.floor, speed: s.walk.speed, tapRange: s.walk.tapRange || 30, extra: carSolids(), turned: s.walk.turned || null }
       : { solids: [], area: [[x, z, x, z]], extra: [], tapRange: 0.01, ...(zone && zone.own && zone.at(x, z) ? { floor: (u, v, y) => zone.floor(u, v, y) } : {}) });                    // (no area: he stands where he is put, and a tap on the ground is no walk)
     out = { site: s || null, walk: !!s || inZone, zone: inZone };
     mode = 'foot'; lens();
-    nav.setPose(x, (s && s.walk.floor ? s.walk.floor(x, z, ground) : zone && zone.own && !s ? zone.floor(x, z, ground || null) : ground) + EYE, z, heading, pitch); put.at = [nav.pos.x, nav.pos.z];   // (ground: where no site's floor covers the point, the car's own — a deck — or the street's)
+    nav.setPose(x, (s && s.walk.floor ? s.walk.floor(x, z, from) : zone && zone.own && !s ? zone.floor(x, z, from || null) : from) + EYE, z, heading, pitch); put.at = [nav.pos.x, nav.pos.z];   // (ground: where no site's floor covers the point, the car's own — a deck — or the street's)
     scene.add(mark); mark.material.opacity = 0; mark.visible = false; outDots.visible = true; closeCard(); cam.updateMatrixWorld();
     o.onMode('foot');
   }
@@ -352,7 +353,7 @@ export function setupFoot(o) {
     if (!mode) return;
     if (zone && zone.turn && zone.turn() !== turned) { turned = zone.turn(); settle(); }
     if (put && put.ground && !put.on) {                                              // (he was put on an upper floor of a building whose own net was still to come, and stood on the city's ground till now: up he goes, if he has not walked since)
-      const s = siteAt(nav.pos.x, nav.pos.z); if (s && s.walk.floor) { put.on = true; if (Math.hypot(nav.pos.x - put.at[0], nav.pos.z - put.at[1]) < 0.3 && Math.abs(s.walk.floor(nav.pos.x, nav.pos.z, put.ground) - nav.feet) > 0.3) standAt(put.x, put.z, nav.heading, nav.pitch, put.ground); }
+      const s = siteAt(nav.pos.x, nav.pos.z); if (s && s.walk.floor) { put.on = true; if (Math.hypot(nav.pos.x - put.at[0], nav.pos.z - put.at[1]) < 0.3 && Math.abs(s.walk.floor(nav.pos.x, nav.pos.z, put.ground + rise(nav.pos.x, nav.pos.z)) - nav.feet) > 0.3) standAt(put.x, put.z, nav.heading, nav.pitch, put.ground); }
     }
     const bx = nav.pos.x, bz = nav.pos.z;
     if (mode === 'foot' && out.walk && o.others) { const near = o.others(nav.pos.x, nav.pos.z); if (near.length || out.met) nav.setExtra([...carSolids(), ...near.flatMap(boxes)]); out.met = near.length; }   // (A3: a moving car is as solid as one that stands)
@@ -372,7 +373,7 @@ export function setupFoot(o) {
     renderer.clear(); renderer.render(mode === 'inside' ? here.sceneI : scene, cam); return true;
   }
 
-  const state = () => (mode === 'foot' ? { x: nav.pos.x, y: nav.pos.y, z: nav.pos.z, yaw: rad(nav.heading - 90), pitch: rad(nav.pitch), heading: nav.heading, feet: nav.feet, car: car.visible, site: out.site ? out.site.id : null, walk: out.walk, zone: !!out.zone, riding: nav.riding } : null);
+  const state = () => (mode === 'foot' ? { x: nav.pos.x, y: nav.pos.y, z: nav.pos.z, yaw: rad(nav.heading - 90), pitch: rad(nav.pitch), heading: nav.heading, feet: nav.feet, level: nav.feet - rise(nav.pos.x, nav.pos.z), car: car.visible, site: out.site ? out.site.id : null, walk: out.walk, zone: !!out.zone, riding: nav.riding } : null);
   return {
     get mode() { return mode; }, get busy() { return !!mode && (nav.busy || swapping || performance.now() - lastMove < 300); }, get swapping() { return swapping; },
     cam, nav, stand, standAt, off, enter, carry, leave, touch, update, draw, walkAt, closeCard,
