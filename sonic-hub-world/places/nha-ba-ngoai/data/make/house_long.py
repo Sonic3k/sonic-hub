@@ -34,8 +34,8 @@ def lowtable(k, x, z, ry=90, on=None, shelf=None, cloth='lace', turned=0):
     if on:
         with k.at(x, .526, z, ry=ry - 90 + turned): on(k)
 # ── 2004-2009: the carved set by the western wall ──
-def setofthewest(k, mats_, cush, chaircush=(), on=(), table=(-.08, 1.91, 90.2)):
-    wingset(k, 2.17, 'W', mats_, cush); onechair(k, .925, 'W', mats_)
+def setofthewest(k, mats_, cush, chaircush=(), on=(), table=(-.08, 1.91, 90.2), z=2.17):
+    wingset(k, z, 'W', mats_, cush); onechair(k, z - 1.255, 'W', mats_)
     with k.at(-.25, 0, 3.42, ry=180): armchair(k, mats_, chaircush)
     lowtable(k, *table, *on)
 def f2004(k, L):
@@ -85,7 +85,7 @@ def steelcase(k):
     k.solid((-.32, 0, -.16), (.31, .9, .82))
 def f2008(k, L):
     """24/2/2008, 15/4/2008, 14/2/2009"""
-    at = k.at; setofthewest(k, 'matred', ((-.58, 'damask', 8), (.60, 'damask', -10)), ((.0, 'damask', 4),), (table08, shelf08), (-.107, 1.857, 92.6))                                # (the table as on 24 February 2008, by its two far corners; a year later it stood 8 cm farther from the doors)
+    at = k.at; setofthewest(k, 'matred', ((-.58, 'damask', 8), (.60, 'damask', -10)), ((.0, 'damask', 4),), (table08, shelf08), (-.107, 1.857, 92.6), 2.22)                                # (the table as on 24 February 2008, by its two far corners; a year later it stood 8 cm farther from the doors. The bench was pushed about: its middle 2.10 m from the doors that day, 2.30 on 15 April, 2.34 a year later; here it stands between)
     with onwest(k, 2.12, .36): k.quad((-1.02, 0, .0006), (1.02, 0, .0006), (1.02, .54, .0006), (-1.02, .54, .0006), 'damp09', [[0, 0], [1, 0], [1, 1], [0, 1]], 0)      # the damp behind the bench, 14/2/2009
     with south(k, -.430, 3.63): counter08(k)
     with south(k, -.425, 3.62, .95): oncounter(k)

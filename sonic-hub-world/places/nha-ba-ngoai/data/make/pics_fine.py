@@ -120,7 +120,8 @@ def sofacloths():
     S = 1024; r = rs(101); d = np.zeros((S, S), np.float32)
     for th in (.35, 1.2, 2.1, 2.8):
         n = r.normal(0, 1, (S, S)).astype(np.float32); K = np.zeros((9, 9), np.float32); v = np.array([math.cos(th), math.sin(th)]); cv2.line(K, tuple(int(round(q)) for q in 4 - v * 4), tuple(int(round(q)) for q in 4 + v * 4), 1., 1); n = cv2.filter2D(np.pad(n, 8, mode='wrap'), -1, K / K.sum())[8:-8, 8:-8]; d = np.maximum(d, n / n.std())
-    d = np.clip((d - .75) / 1.4, 0, 1); base = np.array([46, 39, 25.]); light = np.array([98, 86, 62.]); plain = lambda k: (base + (light - base) * d[..., None]) * (1 + .035 * cloud(S, 60, k)[..., None]); save('sofacloth', cv2.GaussianBlur(plain(104), (0, 0), .6).clip(0, 255).astype(np.uint8), 82)
+    d = np.clip((d - .75) / 1.4, 0, 1); base = np.array([49, 42, 20.]); light = np.array([105, 94, 53.])      # (petrol: in the print its red lies under that of black hair, its green and blue over)
+    plain = lambda k: (base + (light - base) * d[..., None]) * (1 + .035 * cloud(S, 60, k)[..., None]); save('sofacloth', cv2.GaussianBlur(plain(104), (0, 0), .6).clip(0, 255).astype(np.uint8), 82)
     a = plain(103); yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) / S; o = .13; yy = (yy - o) / (1 - o)      # o: what lies over the crest
     def seam(q, low):
         t = np.linspace(0, 1, 260); u = np.clip((t - .30) / .40, 0, 1); X = np.where(t < .30, q + .020 * np.sin(np.clip(t / .30, 0, 1) * 1.57), np.where(t > .70, 1 - q - .020 * np.sin(np.clip((1 - t) / .30, 0, 1) * 1.57), .5 - (.5 - q - .020) * np.cos(u * np.pi))); Y = np.where(t < .30, t / .30 * .60, np.where(t > .70, (1 - t) / .30 * .60, .60 + low * np.sin(u * np.pi))); P = np.stack([X, o + (1 - o) * Y], 1); return (np.r_[[(q, -.02)], P, [(1 - q, -.02)]] * S).round().astype(np.int32)
