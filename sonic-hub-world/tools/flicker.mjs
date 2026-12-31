@@ -3,7 +3,7 @@
 //   node tools/flicker.mjs [place]        from the module's folder: how many square metres, between what, and where most
 import fs from 'fs';
 const T = 500, NEAR = 0.0028, AX = 0.5291, AZ = 0.4637, NAMES = ['plain', 'road', 'conc', 'marks'];   // (NEAR: what the card still tells apart a hundred metres off; the point in each square metre lies on no outline)
-/** → { count: { 'road+road at -0.02': m², … }, spots: [[m², what, x, z], …] }. dir: the world's folder (a URL), build: makeBuilder().build */
+/** → { count: { 'road+road at -0.02': m², … }, spots: [[m², what, x, z], …] }. dir: the world's folder (a URL), build: builderOfText().build */
 export function flicker(dir, build) {
   const files = fs.readdirSync(new URL('tiles/', dir)).map(f => f.match(/^(-?\d+)_(-?\d+)\.json$/)).filter(Boolean).map(m => ({ i: +m[1], j: +m[2], f: m[0] })).sort((a, b) => a.j - b.j || a.i - b.i);
   const blocks = new Map(), count = {}, spots = [];
@@ -43,6 +43,6 @@ export function flicker(dir, build) {
   done(1e9); return { count, spots: spots.sort((a, b) => b[0] - a[0]) };
 }
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
-  const { makeBuilder } = await import('../engine/world/tilework.js'), r = flicker(new URL(`../places/${process.argv[2] || 'south-bay'}/world/`, import.meta.url), makeBuilder().build), n = {};
+  const { builderOfText } = await import('../engine/world/tilework.js'), r = flicker(new URL(`../places/${process.argv[2] || 'south-bay'}/world/`, import.meta.url), builderOfText().build), n = {};
   for (const [k, v] of Object.entries(r.count).sort((a, b) => b[1] - a[1])) console.log(String(v).padStart(7), 'm²', k); for (const s of r.spots) if ((n[s[1]] = (n[s[1]] || 0) + 1) <= 3) console.log(s.join(' '));
 }
