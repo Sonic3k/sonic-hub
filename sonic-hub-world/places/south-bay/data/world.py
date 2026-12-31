@@ -6091,7 +6091,7 @@ def beds_in_cuts(tiles, pieces, A, reach=6.5):
                             if (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[1][1] - P[0][1]) * (P[2][0] - P[0][0]) < 0: P[1], P[2] = P[2], P[1]
                             Q = [(int(round((x - ij_[0] * T) * 100)), int(round((z - ij_[1] * T) * 100))) for x, z in P]
                             if abs((Q[1][0] - Q[0][0]) * (Q[2][1] - Q[0][1]) - (Q[1][1] - Q[0][1]) * (Q[2][0] - Q[0][0])) < 8: continue      # (less than four square centimetres of it)
-                            for (x, z), (qx, qz) in zip(P, Q): r_ += [qx, qz, int(round(height(x, z, (d0 + d1) / 2) * 100))]
+                            for (x, z), (qx, qz) in zip(P, Q): r_ += [qx, qz, int(round(height(x, z, (d0 + d1) / 2) * 100)) - (3 if reach_ <= 2.0 else 0)]     # (1/1/2027: a bed that only fills a slit lies three centimetres lower: at W 120th Street's lowest it came up through the two decks)
                 elif not on_:
                     f = tiles[ij]['f'][fi]; f[9 + 4 * k] |= bit; f[13 + 4 * k] |= bit; A["an open cut's side given its wall, m"] += math.hypot(x1 - x0, z1 - z0)
     return out
