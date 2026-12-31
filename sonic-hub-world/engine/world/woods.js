@@ -65,7 +65,7 @@ const TURN = `
 const CELL = `vMapUv = vec2(mod(kind + 0.5, ${COLS}.0) - 0.5 + 0.5 + position.x * (instanceMatrix[0].x < 0.0 ? -1.0 : 1.0) * 0.98, uRows - 1.0 - floor((kind + 0.5) / ${COLS}.0) + 0.01 + position.y * 0.98) / vec2(${COLS}.0, uRows);`;
 
 /** base: the address of the world's folder → a promise of
-    { material, unit(kind i, whole, which), palm(i, whole), bole, trunk(i): [[x, y, z, r] at the foot, … at a waist's height],
+    { material, unit(kind i, whole, which), palm(i, whole), bole, trunk(i, which): [[x, y, z, r] at the foot, … at a waist's height],
       cards(n): an empty square's worth of far trees (put each with setMatrixAt and its kind in .kinds), farMaterial } */
 export async function openWoods(base) {
   const [buf, map, fars, farn] = await Promise.all([numbers(base + 'woods.bin'), sheet(base + 'woods.webp', COLS), sheet(base + 'fars.webp', COLS), picture(base + 'farn.webp', false)]);
@@ -88,7 +88,7 @@ export async function openWoods(base) {
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectSpecular = vec3( 0.0 );\n\treflectedLight.directSpecular *= 0.3;');
   };
   farMaterial.customProgramCacheKey = () => 'far trees'; farMaterial.userData.plants = true; farMaterial.name = 'far trees';
-  const Q = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+  const Q = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0); const bushes = new Map(), rings = [];
   return {
     material, farMaterial, bole: S.units.get('bole').whole[0],
     /** a tree of kind i of TREE_KINDS: whole (one of its kinds' grown shapes, by `which`) or plain */
@@ -98,7 +98,21 @@ export async function openWoods(base) {
     /** how many whole shapes there are of it */
     shapes: i => S.units.get(TREE_KINDS[i]).whole.length,
     palm(i, whole) { const u = S.units.get(PALM_KINDS[i]); return whole ? u.whole[0] : u.plain; },
-    trunk(i) { const w = S.units.get(TREE_KINDS[i]).whole[0].userData.trunk; return [w.slice(0, 4), w.slice(4)]; },
+    trunk(i, which = 0) { const L = S.units.get(TREE_KINDS[i]).whole, w = L[which % L.length].userData.trunk; return [w.slice(0, 4), w.slice(4)]; },
+    /** (1/1/2027) how broad a palm's stem is, y of its height up */
+    stem(y) { const p = S.units.get('bole').whole[0].attributes.position.array; if (!rings.length) for (let i = 0; i < p.length; i += 3) { const r = Math.hypot(p[i], p[i + 2]), q = rings.find(e => Math.abs(e[0] - p[i + 1]) < 0.004); if (!q) rings.push([p[i + 1], r]); else q[1] = Math.max(q[1], r); } rings.sort((a, b) => a[0] - b[0]);
+      let k = 0; while (k + 2 < rings.length && rings[k + 1][0] < y) k++; const [a, b] = [rings[k], rings[k + 1]]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))); },
+    /** (1/1/2027) a shrub's body at a walker's height, 0.36 to 1.5 m over its foot: within how much of its radius half of its leaves there lie (the loose ones beyond give way). h: how high a metre of the shape stands. 0: it does not reach so high */
+    bush(which, h) {
+      const L = S.units.get('shrub').whole, w = which % L.length, at = w + '.' + Math.round(h * 20); if (bushes.has(at)) return bushes.get(at);
+      const g = L[w], p = g.attributes.position.array, ix = g.index.array, M = []; let all = 0, n = 0, r = 0;
+      for (let k = 0; k < ix.length; k += 3) {
+        const [a, b, c] = [0, 1, 2].map(q => p.subarray(3 * ix[k + q], 3 * ix[k + q] + 3)), u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], A = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+        for (const e of [a, b, c, [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3]]) if (e[1] * h > 0.36 && e[1] * h < 1.5) { M.push([Math.hypot(e[0], e[2]), A]); all += A; }
+      }
+      M.sort((a, b) => a[0] - b[0]); for (const [d, A] of M) { n += A; if (n >= all / 2) { r = d; break; } }
+      bushes.set(at, r); return r;
+    },
     /** a tree set by hand: h its height, r its crown's radius, at, seed; tint: how its leaves differ from its kind's (a factor for red, green, blue) */
     tree(kind, o, tint) { const i = Math.max(0, TREE_KINDS.indexOf(kind)), u = S.units.get(TREE_KINDS[i]), seed = o.seed ?? 1; return set(u.whole[seed % u.whole.length], (o.r || 1) / SIZE[TREE_KINDS[i]][1], (o.h || 1) / SIZE[TREE_KINDS[i]][0], o.ry ?? (seed * 2.1) % 6.2832, o.at || [0, 0, 0], tint && tint.map(v => Math.min(1.5, Math.max(0.55, v)))); },
     /** a fan palm set by hand: h, lean (radians towards +x before it is turned), at, seed */

@@ -311,7 +311,8 @@ export function setupTiles(scene, o) {
      and the cars. A trunk's thickness at his waist is read off the drawn shape itself: a tree's first two rings of points
      are its trunk's foot and top (a clipped shrub has none: its ball, two thirds of its crown) */
   const solids = makeSolids(), WAIST = 0.9;
-  const TRUNKS = [], trunkOf = i => (i in TRUNKS ? TRUNKS[i] : (TRUNKS[i] = W ? (TREE_KINDS[i] === 'shrub' ? null : W.trunk(i)) : readTrunk(i)));
+  // (1/1/2027: a grown tree's by the one of its kind's shapes it wears, `k` its number in the square — refreshWoods —: each leans its own way, up to a decimetre apart at a big tree's waist)
+  const TRUNKS = new Map(), trunkOf = (i, k) => { const q = W ? k % W.shapes(i) : 0, at = i + '.' + q; if (!TRUNKS.has(at)) TRUNKS.set(at, TREE_KINDS[i] === 'shrub' ? null : W ? W.trunk(i, q) : readTrunk(i)); return TRUNKS.get(at); };
   function readTrunk(i) {
     if (TREE_KINDS[i] === 'shrub') return null;
     const p = unitOf(i).attributes.position; let n = 1; while (Math.hypot(p.getX(n) - p.getX(0), p.getY(n) - p.getY(0), p.getZ(n) - p.getZ(0)) > 1e-5) n++; n++;   // (a ring ends on the point it began with)
@@ -323,13 +324,14 @@ export function setupTiles(scene, o) {
     const tr = d.trees, pa = d.palms, cr = d.cars, n0 = d.solid.length, a = new Float32Array(n0 + (tr.length / 6 + pa.length / 6 + cr.length / 4) * 10); a.set(d.solid); let o = n0;
     const put = (...v) => { a.set(v, o); o += 10; };
     for (let k = 0; k < tr.length; k += 6) {
-      const t = trunkOf((tr[k + 5] >> 4) & 15), s = tr[k + 2], c = Math.cos(tr[k + 3]), w = Math.sin(tr[k + 3]); if (!t) { put(7, tr[k], tr[k + 1], 1, 0, 0, 0, 0.66 * s, 0, 1.8 * s); continue; }
-      const f = Math.min(1, WAIST / Math.max(0.1, t[1][1] * s * tr[k + 4])), x = (t[0][0] + (t[1][0] - t[0][0]) * f) * s, z = (t[0][2] + (t[1][2] - t[0][2]) * f) * s;
-      put(7, tr[k] + x * c + z * w, tr[k + 1] - x * w + z * c, 1, 0, 0, 0, (t[0][3] + (t[1][3] - t[0][3]) * f) * s, 0, 3);
+      const t = trunkOf((tr[k + 5] >> 4) & 15, k / 6), s = tr[k + 2], c = Math.cos(tr[k + 3]), w = Math.sin(tr[k + 3]); if (!t) { const r = W ? W.bush(k / 6, s * tr[k + 4]) : 0.66; if (r) put(7, tr[k], tr[k + 1], 1, 0, 0, 0, r * s, 0, W ? 2 * s * tr[k + 4] : 1.8 * s); continue; }
+      /* (1/1/2027) from his shins to his shoulders, not at his waist alone: a big tree's trunk is a hand broader at the foot and leans; the circle that holds both */
+      const at = y => { const f = Math.min(1, y / Math.max(0.1, t[1][1] * s * tr[k + 4])); return [0, 2, 3].map(q => (t[0][q] + (t[1][q] - t[0][q]) * f) * s); }, a = at(0.36), b = at(1.5), d = Math.hypot(b[0] - a[0], b[1] - a[1]), R = Math.max(a[2], b[2], (d + a[2] + b[2]) / 2), m = d > 1e-6 ? Math.max(0, Math.min(1, (R - a[2]) / d)) : 0, x = a[0] + (b[0] - a[0]) * m, z = a[1] + (b[1] - a[1]) * m;
+      put(7, tr[k] + x * c + z * w, tr[k + 1] - x * w + z * c, 1, 0, 0, 0, R, 0, 3);
     }
-    for (let k = 0; k < pa.length; k += 6) { const l = Math.sin(pa[k + 4] * 0.08) * WAIST; put(8, pa[k] - l * Math.cos(pa[k + 3]), pa[k + 1] + l * Math.sin(pa[k + 3]), 1, 0, 0, 0, 0.235, 0, pa[k + 2]); }
+    for (let k = 0; k < pa.length; k += 6) { const l = Math.sin(pa[k + 4] * 0.08) * WAIST; put(8, pa[k] - l * Math.cos(pa[k + 3]), pa[k + 1] + l * Math.sin(pa[k + 3]), 1, 0, 0, 0, W ? Math.max(W.stem(0.36 / pa[k + 2]), W.stem(1.5 / pa[k + 2])) + Math.abs(l) * 0.63 : 0.235, 0, pa[k + 2]); }   // (as broad as it is drawn from his shins to his shoulders, and as far as it leans between them)
     for (let k = 0; k < cr.length; k += 4) { const [Ln, Wd, , , roof] = CAR_SHAPES[carKindAt(cr[k], cr[k + 1])]; put(6, cr[k], cr[k + 1], Math.cos(cr[k + 2]), Math.sin(cr[k + 2]), Ln / 2, Wd / 2, 0, 0, roof); }
-    return a;
+    return o === a.length ? a : a.slice(0, o);                                        // (a shrub lower than his shins stands in nobody's way)
   }
   /* (woods.js) whole within WHOLE metres, plain from there to NEAR: a pool for each shape there is, made when the first of it stands near */
   const WHOLE = 46, woodPools = new Map();
@@ -759,6 +761,10 @@ export function setupTiles(scene, o) {
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
     materials: M, root, solids, treeShape: unitOf, fleet,
+    /** (for the checks) the trees of a square held, as the page sets them: x, z in it, how wide, how it is turned, how tall for its width, its tint + 16 × its kind */
+    treesOf: (i, j) => (tiles.get(i + '_' + j) || {}).treeData || null,
+    /** … and its palms: x, z, how high, how it is turned, how it leans, its kind */
+    palmsOf: (i, j) => (tiles.get(i + '_' + j) || {}).palmData || null,
     /** (A3) the lanes of the squares held: [[key, i, j, tr], …] (traffic.js) */
     lanes: () => { const out = []; for (const [key, t] of tiles) if (t.state === 'live' && t.tr) out.push([key, t.i, t.j, t.tr, t.tx]); return out; },
     /** (A1e) of the squares held: the gates drawn shut over a drive [{ x0, z0, x1, z1, kind }], and where a fence was cut at a way's edge [{ x, z, m, kind }] */
