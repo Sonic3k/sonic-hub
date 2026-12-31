@@ -105,7 +105,7 @@ def seed():
     for cx in (256, 768):
         for i in range(5): a = -math.pi / 2 + (i - 2) * .36; p.line([(cx, 500), (cx + 380 * math.cos(a), 500 + 380 * math.sin(a))], hexc('#8a5a3a'), 4)
         for i in range(120):
-            a, q = r.random() * 6.283, r.random() ** .55; x, y = cx + 215 * q * math.cos(a), 235 + 205 * q * math.sin(a); c = mixc(hexc('#c8562f') if r.random() < .5 else hexc('#d9755a'), hexc('#f6c6a4'), r.random() ** 1.4); s = 17 + 11 * r.random(); t = r.random() * 6.283; p.poly([(x + s * w * math.cos(t + b), y + s * w * math.sin(t + b)) for b, w in ((0, 1.25), (1.2, .85), (2.4, .8), (3.6, .8), (4.9, .85))], c); p.line([(x - s * .5 * math.cos(t), y - s * .5 * math.sin(t)), (x + s * 1.1 * math.cos(t), y + s * 1.1 * math.sin(t))], mixc(c, (110, 40, 20), .45), 1.6)
+            a, q = r.random() * 6.283, r.random() ** .55; x, y = cx + 215 * q * math.cos(a), 235 + 205 * q * math.sin(a); c = mixc(hexc('#cb6a48') if r.random() < .5 else hexc('#d98478'), hexc('#f8d2b8'), r.random() ** 1.25); s = 17 + 11 * r.random(); t = r.random() * 6.283; p.poly([(x + s * w * math.cos(t + b), y + s * w * math.sin(t + b)) for b, w in ((0, 1.25), (1.2, .85), (2.4, .8), (3.6, .8), (4.9, .85))], c); p.line([(x - s * .5 * math.cos(t), y - s * .5 * math.sin(t)), (x + s * 1.1 * math.cos(t), y + s * 1.1 * math.sin(t))], mixc(c, (110, 40, 20), .45), 1.6)
         for i in range(16): a, q = r.random() * 6.283, r.random() ** .5 * 220; leaf(p, cx + q * math.cos(a), 250 + q * .9 * math.sin(a), 46, 17, r.random() * 6.283, mixc(hexc('#4f7030'), hexc('#8fae58'), r.random()), n=7)
     save(bleed(p.done().resize((512, 256), Image.LANCZOS)), 'hoa-lua')
 def borrowed(names=('box', 'shrubs', 'far', 'trees')):

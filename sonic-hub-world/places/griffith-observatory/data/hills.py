@@ -4,13 +4,15 @@ HERE = os.path.dirname(os.path.abspath(__file__)); R = 1536.
 FAR = dict(gan=(1500., -21.0, 2.0, 108., 252.), xa=(4600., -14.0, 7.0, 0., 360.))              # a ring: how far off it stands, from and to what height it reaches (degrees), from and to what bearing
 EYE = (-1., 30., 9.3)                                                                          # where the rings' pictures were made from
 def load(): return np.load(os.path.join(HERE, 'hills.npz'))
+def town(q):
+    """which points lie where the near ring's picture begins: to the south, from 560 m, the houses stand there with their fronts; the net and the sheet under it have only their roofs"""
+    _, _, _, b0, b1 = FAR['gan']; be = np.degrees(np.arctan2(q[:, 0] - EYE[0], EYE[1] - q[:, 2])) % 360; return (np.hypot(q[:, 0] - EYE[0], q[:, 2] - EYE[1]) > 585) & (be > b0 + 1) & (be < b1 - 1)
 def net(g):
-    Z = load(); P, T = Z['P'] / 100., Z['T'].astype(int); r, e0, e1, b0, b1 = FAR['gan']; q = P[T].mean(1); be = np.degrees(np.arctan2(q[:, 0] - EYE[0], EYE[1] - q[:, 2])) % 360; T = T[~((np.hypot(q[:, 0] - EYE[0], q[:, 2] - EYE[1]) > 585) & (be > b0 + 1) & (be < b1 - 1))]             # (to the south the houses begin at 560 m: there the ring's picture has them with their fronts, the net only their roofs)
-    a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; n = np.cross(b - a, c - a); T[n[:, 1] < 0] = T[n[:, 1] < 0][:, ::-1]; n[n[:, 1] < 0] *= -1; N = np.zeros_like(P); [np.add.at(N, T[:, k], n) for k in range(3)]; N /= np.linalg.norm(N, axis=1)[:, None]
+    Z = load(); P, T = Z['P'] / 100., Z['T'].astype(int); T = T[~town(P[T].mean(1))]; a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]; n = np.cross(b - a, c - a); T[n[:, 1] < 0] = T[n[:, 1] < 0][:, ::-1]; n[n[:, 1] < 0] *= -1; N = np.zeros_like(P); [np.add.at(N, T[:, k], n) for k in range(3)]; N /= np.linalg.norm(N, axis=1)[:, None]
     with g.tagged('hills'): g.add(P, N, np.stack([(P[:, 0] + R) / (2 * R), 1 - (P[:, 2] + R) / (2 * R)], 1), T, 'hill')
 def under(g):
     """a coarse sheet some metres under the net: what shows between leaves where the net was left out, being hidden from the walks"""
-    Z = load(); B = Z['base'] / 10.; o, k = Z['baseat']; n = len(B); x = o + np.arange(n) * k; P = np.stack([np.tile(x, (n, 1)), B, np.tile(x[:, None], (1, n))], 2); i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1)); a = (j * n + i).ravel(); T = np.concatenate([np.stack([a, a + n, a + n + 1], 1), np.stack([a, a + n + 1, a + 1], 1)]); gz, gx = np.gradient(B, k); N = np.stack([-gx, np.ones_like(B), -gz], 2); N /= np.linalg.norm(N, axis=2)[..., None]; Q = P.reshape(-1, 3); g.add(Q, N.reshape(-1, 3), np.stack([(Q[:, 0] + R) / (2 * R), 1 - (Q[:, 2] + R) / (2 * R)], 1), T, 'hill')
+    Z = load(); B = Z['base'] / 10.; o, k = Z['baseat']; n = len(B); x = o + np.arange(n) * k; P = np.stack([np.tile(x, (n, 1)), B, np.tile(x[:, None], (1, n))], 2); i, j = np.meshgrid(np.arange(n - 1), np.arange(n - 1)); a = (j * n + i).ravel(); T = np.concatenate([np.stack([a, a + n, a + n + 1], 1), np.stack([a, a + n + 1, a + 1], 1)]); gz, gx = np.gradient(B, k); N = np.stack([-gx, np.ones_like(B), -gz], 2); N /= np.linalg.norm(N, axis=2)[..., None]; Q = P.reshape(-1, 3); T = T[~town(Q[T].mean(1))]; g.add(Q, N.reshape(-1, 3), np.stack([(Q[:, 0] + R) / (2 * R), 1 - (Q[:, 2] + R) / (2 * R)], 1), T, 'hill')
 def rings(g):
     if True:
         for name, (r, e0, e1, b0, b1) in FAR.items():
