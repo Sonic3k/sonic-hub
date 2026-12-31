@@ -42,7 +42,7 @@ export function makeBuilder() {
   /* a face that is given no place on the concrete's picture wears a piece of it between two joints (until 29/12/2026 it was one point of it, the joint's own dark: every parapet, bridge's edge and underside was half as light as the concrete it is of) */
   const CLEAN = [0.06, 0.06, 0.94, 0.06, 0.94, 0.94, 0.06, 0.94];
   const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.6, 0.6, 0.59], pier: [0.55, 0.55, 0.56], fwy: [0.63, 0.63, 0.62], asph: [0.36, 0.36, 0.37], median: [0.62, 0.62, 0.61], earth: [0.42, 0.5, 0.3], metal: [0.42, 0.43, 0.44], rail: [0.62, 0.62, 0.61], girder: [0.72, 0.72, 0.71], under: [0.44, 0.45, 0.47], groove: [0.3, 0.3, 0.3], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.22, 0.66 * 0.22, 0.65 * 0.22] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
-  const BEDC = CONC.fwy.map(v => v * 0.86);
+  const BEDC = [0.56, 0.54, 0.48];                                                  // (the paved floor between two ramps of a cut: 0.86 as light as the lanes beside it and a little tan, by the aerial picture at I-105 and I-405, read 31/12/2026)
   const FWYLANE = Object.assign([0.9, 0.9, 0.9], { road: true }), GORE = [[1.18, 1.18, 1.17], [1.6, 1.59, 1.56]];   // (w41: a lane of asphalt beside the freeway's concrete, 0.45 as light as it in the aerial picture; a gore's paving, 0.60 where it is painted and 0.82 beyond)
   /* (w41) how light a deck is, off the aerial picture (data/tones.py `tn.f`: hundredths of clean concrete): what is of asphalt as the streets' is (1.96 times its share), what is of concrete 0.58 of a walk's
      (his own picture of 25/4/2021 on the 110, IMG_7081, has a freeway's concrete 0.42 as light as its white lines; here 0.5: as a walk's, which is what the aerial picture says, the lines hardly showed on it) */
@@ -477,7 +477,7 @@ export function makeBuilder() {
         // (paint lies flat on its deck: a triangle that would stand steeper than 25° spans two decks at two heights — left out)
         const ux = q[k + 3] - q[k], uy = q[k + 5] - q[k + 2], uz = q[k + 4] - q[k + 1], vx = q[k + 6] - q[k], vy = q[k + 8] - q[k + 2], vz = q[k + 7] - q[k + 1];
         const ny = uz * vx - ux * vz, nn = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); if (nn < 1e-9 || Math.abs(ny) / nn < 0.9) continue;
-        for (const m of [0, 2, 1]) if (bed) conc.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street - 0.01, q[k + 3 * m + 1] / 100, 0, 1, 0, bed, 0, 0); else marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
+        for (const m of [0, 2, 1]) if (bed) { const x = q[k + 3 * m] / 100, z = q[k + 3 * m + 1] / 100, y = q[k + 3 * m + 2] / 100 + Y.street - 0.01; if (q[0] === 2) road.v(x, y, z, 0, 1, 0, FWYASPH[1], (x + ox) / 4, (z + oz) / 4); else conc.v(x, y, z, 0, 1, 0, bed, (x + ox) / 4.57, (z + oz) / 3.66); /* (31/12/2026: each has its place on its picture; at one point of the concrete's it was the joint's own dark, a black floor) */ } else marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
       }
     }
     /* painted figures: arrows, the word STOP; the yellow pads at the corners (on the walk) */
