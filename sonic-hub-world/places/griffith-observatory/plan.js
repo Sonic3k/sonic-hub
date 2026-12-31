@@ -2,6 +2,8 @@
    the county's laser survey of 2016 and in his own pictures (EVIDENCE.md); the shapes are made beforehand by data/*.py from the same numbers (data/plan.py). */
 import { LAND, EDGE, CLOSED, BEDS } from './land.js';
 export const AX = -0.97, ROOF = 7.62, TERR = 1.60, PROM = 2.20, DOOR = 1.59, PLAT = 1.05, DOME = [28.47, 5.62], GREAT = [-1.0, 34.47], RING = [-1, -53.9];
+/** how far his camera opened where he stood, against the picture of the lawns from the roof (IMG_1593): [x, z, heading, pitch, how much more light] of each of standpoints.js (the pictures' own time, aperture and speed) */
+export const EYE = [[-29.3, -151.3, 165, 7, 0.64], [28.8, 23.9, 340, 19, 0.51], [27.8, 21.8, 253, 22, 1.25], [26.4, 22.9, 323, 2, 0.51], [19.5, -0.3, 338, -8, 1.0], [17.1, 1.3, 312, -2, 2.0], [-25.8, 1.6, 308, -3, 1.6], [-24.9, -0.1, 7, -8, 1.0], [-22, 1.4, 311, 5, 1.0], [-22.7, 0.5, 311, 0, 2.0], [18.4, 8.3, 214, 5, 2.5], [8.6, 8.9, 137, 3, 1.0], [18.4, 7.7, 201, 4, 1.02]];
 export const BOUNDS = { x0: -52, x1: 40, z0: -175, z1: 56 };
 const D = Math.PI / 180, mix = (t, T, Y) => { let i = 1; while (i < T.length - 1 && t > T[i]) i++; const k = Math.min(1, Math.max(0, (t - T[i - 1]) / (T[i] - T[i - 1]))); return Y[i - 1] + (Y[i] - Y[i - 1]) * k; };
 export const bearing = (c, x, z) => (Math.atan2(x - c[0], c[1] - z) / D + 360) % 360;
@@ -23,19 +25,20 @@ export const walk = (x, z) => {
   if (X > 29.45 && X < 30.2 && z > -2.65 && z < 0 && (r > 6.60 || b < STAIR[0])) return r < 5.45 ? null : mix(z, [-2.65, -1.25], [0.40, 1.0]);                 // the few steps before its stairs
   if (r < 7.95) {                                                                                                                      // round a small dome
     if (r < 5.45) return null;
-    if (b >= STAIR[0] && b <= STAIR[1]) { if (r < 6.60) return 1.0 + (ROOF - 1.0) * (b - STAIR[0]) / (STAIR[1] - STAIR[0]); if (r < 7.20) return null; if (b > 24) return r < 7.93 ? mix(b, ...FOOT) : null; }
+    if (b >= STAIR[0] && b <= STAIR[1]) { if (r < 6.60) return 1.0 + (ROOF - 1.0) * (b - STAIR[0]) / (STAIR[1] - STAIR[0]); if (r < 7.20) return null; if (b > 24) return r < (b > 38 && b < 162 ? 7.65 : 7.93) ? mix(b, ...FOOT) : null; }
     if (b > STAIR[1] && b < 200) return r < 6.60 ? ROOF : r > 7.3 && b < 178 ? TERR : z > 12.2 ? TERR : null;
     if (b >= 200 && b < 322 && r < 7.3) return ROOF;
     if (b >= 322 && r < 6.1) return ROOF;
     else if (b < STAIR[0] && r < 7.2) return null;
   }
+  if (r < 8.62 && b > 38 && b < 162) return null;                                                                                      // the low wall of the walk round its foot
   if (X < 24.8 && X > 9.9 && z > -0.05 && z < 11.22) return AIRBOX.some(q => Math.abs(X - q[0]) < 1.05 && (q[1] ? z > 10.72 : z < 0.45)) || (w && x > -27.1 && x < -24.9 && z < 0.45) || SCOPES.some(q => Math.hypot(X - q[0], z - q[1]) < q[2]) ? null : ROOF;                                                                      // the wings' roof
   if (X < 8.4 && z > 14.0 && Math.hypot(x - GREAT[0], z - GREAT[1]) > 13.75 && z < GREAT[1] - 8) return ROOF;                         // between the hall and the great dome
   if (X > 6.55 && z > -0.05 && (X < 8.4 ? z <= 14.0 : X <= 9.9 && z < 11.22)) return ROOF;                                                 // beside the hall, on to the great dome
   if (X > 15.45 && X < (w ? 34.6 : 29.05) && z > 12.45 && z < 25.9) { const s = !w && X < 16.35 && z < 21.2 ? mix(z, [13.4, 21.2], [PROM, TERR]) : TERR; return !w && Math.abs(X - 16.55) < 0.2 && z < 21.2 ? null : s; }      // the terraces; the slope beside the middle block
   if (w && X >= 34.6 && X < 36.4 && z > 13.2 && z < 19.9) return mix(X, [34.9, 36.2], [TERR, 0.36]);                                   // the west terrace's steps
-  if (z >= 25.9 && z < 33.0 && X < 17.75 && (X > 15.4 || z > 26.4) && Math.hypot(X - GREAT[0], z - GREAT[1]) > 14.5 && X > 11.4) return X < 17.55 - 0.18 * Math.max(0, z - 30) ? mix(z, [26.1, 30.2], [TERR, PROM]) : null;                            // from the terrace to the walk round the great dome
-  { const R = Math.hypot(x - GREAT[0], z - GREAT[1]), Q = bearing(GREAT, x, z); if (Q > 66 && Q < 294) { if (R > 13.55 && R < 14.60) return PROM; if (R >= 14.6 && R < 17.4 && (Math.abs(Q - 90) < 6.4 || Math.abs(Q - 270) < 6.4)) return PROM; if (R < 18.4) return null; } }          // the walk round the great dome, its two broad landings
+  if (z >= 25.9 && z < 33.0 && X < 17.75 && (X > 15.4 || z > 26.4) && Math.hypot(x - GREAT[0], z - GREAT[1]) > 15.72 && X > 12.2) return X < 17.55 - 0.18 * Math.max(0, z - 30) ? mix(z, [26.1, 30.2], [TERR, PROM]) : null;                            // from the terrace to the walk round the great dome
+  { const R = Math.hypot(x - GREAT[0], z - GREAT[1]), Q = bearing(GREAT, x, z), q = Math.min(Q, 360 - Q); if (q > 50 && q <= 66 && z > 25.4 && R < 15.90) return q > 59.6 && R > 13.55 && R < 14.60 ? PROM : null; if (q > 66) { if (R > 13.55 && R < 14.60) return PROM; if (R >= 14.6 && R < 17.4 && (Math.abs(Q - 90) < 6.4 || Math.abs(Q - 270) < 6.4)) return PROM; if (R < 18.4) return null; } }          // the walk round the great dome, its two broad landings
   if (z > -11.6 && z < -1.45 && x > -10.4 && x < 8.5) {                                                                                // before the doors
     if (z < -8.5) return x > -6.8 && x < 4.4 ? mix(z, [-11.5, -8.5], [0.02, PLAT]) : null;
     if (z < -4.95) return PLAT; return x > -6.0 && x < 3.8 ? mix(z, [-4.95, -3.35], [PLAT, DOOR]) : null;

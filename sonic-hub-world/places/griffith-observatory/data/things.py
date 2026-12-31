@@ -101,12 +101,19 @@ def lowscope(g, x0, x1, z, y):
 def ventbox(g, x, z, ry):
     """a box for air against the parapet's inner side: a round-cornered step, black slats that turn its corners, a lamp of ribbed glass in a green copper frame in the middle of its front, a cap in two tiers (1596, 1607, 1609, 1615, 1616)"""
     r8 = lambda w, d, k: [(w - k + k * math.cos(t), d - k + k * math.sin(t)) for t in np.linspace(0, math.pi / 2, 6)]
-    def slab(w, d, k, y0, y1, mat, lm=8): p = r8(w, d, k); o = [(-w, 0)] + [(w, 0)] + p + [(-a, b) for a, b in p[::-1]]; g.extrude(o, y0, y1, mat, lm=lm)
+    def slab(w, d, k, y0, y1, mat, lm=8, side=None): p = r8(w, d, k); o = [(-w, 0)] + [(w, 0)] + p + [(-a, b) for a, b in p[::-1]]; g.extrude(o, y0, y1, mat, lm=lm, side=side)
     with g.at(x, ROOF, z, ry=ry):
-        slab(.94, .62, .26, 0, .20, 'white'); slab(.60, .24, .06, .20, .70, 'louvre', 0); slab(.80, .42, .17, .68, .82, 'white'); slab(.69, .31, .10, .82, .91, 'white')
+        slab(.94, .62, .26, 0, .20, 'white'); slab(.60, .24, .06, .20, .70, 'louvre', 0); slab(.80, .42, .17, .68, .82, 'cope', side='white'); slab(.69, .31, .10, .82, .91, 'cope', side='white')
         for k in range(4): slab(.68, .34, .12, .235 + k * .115, .275 + k * .115, 'louvre', 0); slab(.71, .37, .12, .222 + k * .115, .236 + k * .115, 'louvred', 0)
         g.box(-.16, .20, .20, .16, .69, .375, 'lampb', r=.01, lm=0)
-        with g.at(0, 0, .39): g.lathe([(.05, .215), (.105, .235), (.112, .285), (.10, .295)], 'lampb', 16); g.lathe([(.094, .295), (.094, .555)], 'lampg', 20); g.lathe([(.10, .555), (.112, .565), (.105, .615), (.05, .65), (.001, .655)], 'lampb', 16)
+        for s_ in (-1, 1):
+            for y in (.235, .655): g.cyl((s_ * .135, y, .375), (s_ * .135, y, .388), .012, 'lampb', n=8)
+        with g.at(0, 0, .385):                                                        # (a jar of ribbed glass as broad as a hand and a half, its shoulders round, a dark copper foot and hood: 1596, 1617)
+            rows = [(.112, .262), (.122, .285), (.122, .50), (.110, .535), (.085, .56)]
+            for i in range(28):
+                t = np.array([i, i + .55, i + 1]) * 2 * math.pi / 28
+                for j, (m_, k_) in enumerate((('jar', 1.0), ('jard', .95))): u = t[j:j + 2]; g.ring([[(r * k_ * math.cos(a), y, r * k_ * math.sin(a)) for a in u] for r, y in rows], [[(math.cos(a), .1, math.sin(a)) for a in u] for _ in rows], m_, closed=False, chart=False, flip=True)
+            g.lathe([(.10, .205), (.128, .222), (.130, .262), (.112, .268)], 'lampb', 18); g.lathe([(.098, .548), (.122, .556), (.118, .60), (.075, .645), (.001, .655)], 'lampb', 18)
 def roofthings(g):
     zi = ZN + PT - .05; zs = ZS - PT + .05
     for x in (11.7, 18.1): ventbox(g, x, zi, 0)                                       # (1596 has one, the survey both)
@@ -119,7 +126,12 @@ def tower(g):
     c = (-42.02, -14.25); r = 2.45; y = Y(-41, -10) - .1; cylwall(g, c, r, 0, 360, y, 4.75, 'wall54', 36, lm=8, v0=.1); cylwall(g, c, r + .10, 0, 360, 4.75, 5.30, 'white', 36, lm=8); ringtop(g, c, r - .35, r + .10, 0, 360, 5.30, 'white', 36, lm=8); ringtop(g, c, 0.01, r - .3, 0, 360, 5.0, 'roofing', 36, lm=6, uv=False); ringtop(g, c, r, r + .1, 0, 360, 4.75, 'white', 36, up=False, lm=0); cylwall(g, c, r - .35, 0, 360, 5.0, 5.3, 'white', 36, True, 0)
     with g.at(c[0] + .2, 5.0, c[1] + .4, ry=160, rx=0):                                             # the dish on its stand: it looks south and up (1599, 1609)
         g.box(-.35, 0, -.35, .35, .10, .35, 'lampg', lm=0); g.cyl((0, .1, 0), (0, .62, 0), .07, 'black', n=10); g.box(-.55, .02, .2, -.25, .30, .6, 'lampg', r=.02, lm=0)
-        with g.at(0, .80, 0, rx=52): g.lathe([(.04, -.02), (.28, .03), (.47, .12), (.485, .125)], 'band', 24); g.lathe([(.48, .13), (.28, .045), (.02, .0)], 'band', 24); g.cyl((0, .0, .42), (0, .42, .10), .014, 'metal', n=6); g.box(-.05, .38, .04, .05, .50, .14, 'band', lm=0)
+        None
+    with g.at(c[0] + .45, 5.0, c[1] + .75, ry=-150):                                                # (its face to the south-south-east, nearly upright: 1599, 1609)
+        g.tube([(.10, .20, .16), (.06, .34, .15), (.0, .52, .12), (0, .74, .10)], .022, 'metal', 8); g.box(-.30, 0, .0, .10, .20, .20, 'lampg', lm=0); g.box(-.05, 0, .30, .35, .20, .50, 'lampg', lm=0)
+        with g.at(0, .84, .02, rx=-66):
+            with g.at(m=np.diag([1.08, 1., .96, 1.])): g.lathe([(.03, -.035), (.16, -.012), (.262, .028), (.270, .032)], 'band', 28); g.lathe([(.266, .036), (.16, .0), (.02, -.02)], 'dishf', 28)
+            g.cyl((0, -.02, .24), (0, .30, .20), .013, 'metal', n=6); g.box(-.035, .27, .13, .035, .33, .24, 'band', r=.008, lm=0)
     with g.at(c[0], 0, c[1]): None
     with g.at(c[0], 0, c[1], ry=-128): g.box(-.55, y, -r - .03, .55, y + 2.2, -r + .1, 'door', lm=0)
 def bins(g):

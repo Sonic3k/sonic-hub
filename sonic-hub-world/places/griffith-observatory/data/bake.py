@@ -21,12 +21,13 @@ if only != 'dai':
     p2 = Place(m2, M2, out, 256, 256); p2.shapes(out + '/doi.glow', [dict(id='', eye=[0, 1.6, 0.], lo=[-1536., -300., -1536.], hi=[1536., 300., 1536.])], dict()); p2.tri = np.full((p2.H, p2.W), -1)
     for h in hs: p2.write(out + '/doi', h, np.zeros((p2.H, p2.W, 3), np.float32), light.around(h, m2, at) * light.EXPO[h], scale=40., ref=1., q=100)
 if only == 'doi': sys.exit()
-g = griffith.made(); m = g.done(); base = f'{out}/dai'; pl = Place(m, mats.M, out, opt('page', 2048), 4096, opt('scale', 1.))
+g = griffith.made(); m = g.done(); base = f'{out}/dai'; MD = mats.near(); pl = Place(m, MD, out, opt('page', 2048), 4096, opt('scale', 1.))
 json.dump([[round(float(v), 3) for v in q] for q in m['solids']], open(f'{out}/solids.json', 'w')); print(len(m['solids']), 'solids')
 pl.shapes(base + '.glow', [dict(id='', eye=[0, 14.5, -12.], lo=[-6000.] * 3, hi=[6000.] * 3)], dict())
 if '--shapes' in F: sys.exit()
+MD['seam']['gflag'] = SKIP                                                                # (a sheet's corners lie under the seams: they would be dark)
 for h in hs:
-    for n in LATER: mats.M[n]['gflag'] = SKIP if h == 'trua' else 0
+    for n in LATER: MD[n]['gflag'] = SKIP if h == 'trua' else 0
     t = time.time(); q = light.hour(h); pl.scene(q['sun'], q['sky'], (), (), .5); im, V = pl.light(a, max(opt('least', 16), a), 5)
     if b: im, V = pl.again(im, V, b, max(24, b // 2))
     V = both(pl, V, max(opt('least', 16), (b or a) // 2), 9); k = light.EXPO[h]; top = min(float(np.percentile((im * k)[pl.tri >= 0].max(1), 99.9)) * 1.3, 40.); pl.write(base, h, tidy(im * k, top), V * k, scale=top, q=100); print(h, round(time.time() - t), 's', 'top %.2f' % top, flush=True)

@@ -16,11 +16,16 @@ def cement(N, seed, streak=.018):
     g, h, f = noise(N, N, N * .42, seed, 4), noise(N, N, N * .1, seed + 1, 3), noise(N, N, 4, seed + 2, 2); s = soft(seed + 3, N, 3.5, N * .16); return (.955 + .045 * g + .022 * (h - .5) + .020 * (f - .5) - streak * np.clip((s - .62) * 3, 0, 1))[..., None]
 def walls():
     N = 512; rgb(A3('#ffffff') * cement(N, 1), 'tuong', 84)
-    # four courses: a joint is a slot some 5 cm high: dark under its upper lip, its floor in half light, its lower lip bright
+    # four courses: a joint is a slot some 5 cm high, all of it in the shade of its upper lip (1583, 1585), its lower lip a little brighter
     N = 1024; q = A3('#ffffff') * cement(N, 5); y = np.arange(N); k = N / 4; w = .046 / .54 * k; o = np.ones(N, np.float32)
     for j in range(4):
-        d = (y - (j + .5) * k); o = np.where(abs(d) < w / 2, np.clip(.50 + .34 * (d + w / 2) / w, 0, 1), o); o = np.where((d >= w / 2) & (d < w / 2 + 3), 1.03, o); o = np.where((d < -w / 2) & (d > -w / 2 - 3), .97, o)
-    o = cv2.GaussianBlur(o[:, None], (1, 5), .8)[:, 0]; run = 1 - .05 * np.clip((soft(9, N, 5, 60) - .55) * 3, 0, 1); rgb(q * o[:, None, None] * run[..., None], 'tuong-ranh', 86)
+        d = (y - (j + .5) * k); o = np.where(abs(d) < w / 2, np.clip(.34 + .14 * (d + w / 2) / w, 0, 1), o); o = np.where((d >= w / 2) & (d < w / 2 + 3), 1.03, o); o = np.where((d < -w / 2) & (d > -w / 2 - 3), .97, o)
+    o = cv2.GaussianBlur(o[:, None], (1, 5), .8)[:, 0]; run = 1 - .022 * np.clip((soft(9, N, 5, 60) - .55) * 3, 0, 1); rgb(q * o[:, None, None] * run[..., None], 'tuong-ranh', 86)
+def flutes():
+    """the head over a window: nine flat bands with hollows between them (1583, 1585). 1.25 by .33 m"""
+    W, H = 512, 136; o = np.ones((H, W), np.float32); k = W / 9
+    for i in range(9): a, b = int((i + .5) * k + .30 * k), int((i + 1.5) * k - .30 * k); x = np.arange(a, b); o[:, np.clip(x, 0, W - 1)] = .74 + .10 * np.sin((x - a) / max(1, b - a) * math.pi); o[:, max(0, min(W - 1, a)):min(W, a + 3)] = .52; o[:, max(0, b - 2):min(W, b)] = 1.0
+    o[:5] = .70; rgb(A3('#ffffff') * cv2.GaussianBlur(o, (0, 0), .8)[..., None], 'mang', 88)
 def key():
     """the running key, one turn of it (.385 by .37 m), as a line some 2.4 cm wide cut into the wall: along the top and the foot, and in every turn two hooks that reach into one another, one from above, one from below"""
     N = 512; H = np.zeros((N, N), np.float32); w = .066
@@ -34,32 +39,41 @@ def teeth():
     for i in range(4): x = a + int((i + .22) * (W - a) / 4); o[int(H * .30): int(H * .86), x: x + int((W - a) / 4 * .56)] = .95; o[int(H * .86): int(H * .95), x: x + int((W - a) / 4 * .56)] = .46
     o[-5:, :] *= .80; o[:4, :] = .90; o[:, a: a + 5] = .55; rgb(A3('#ffffff') * cv2.GaussianBlur(o, (0, 0), .9)[..., None], 'rang', 88)
 def lattice():
-    """a tall window: bronze painted grey-green before dark glass. Three rows of cells between two stout uprights, each cell a frame in a frame with a small cap on it, thin rods running across; a sunk panel over them. 1.25 by 3.15 m"""
-    W, H = 640, 1600; p = Pen(W, H, 2, hexc('#1b2226') + (255,)); r = np.random.default_rng(3); C = lambda k: mixc(hexc('#6f7f70'), hexc('#a9b5a6') if k > 0 else hexc('#39433c'), abs(k)); X = W / 1.25; f = lambda v: v * X
-    for i in range(26): x, y = r.random() * W, H * (.14 + .84 * r.random()); w, h = 30 + 70 * r.random(), 90 + 160 * r.random(); p.poly([(x, y), (x + w, y - 8), (x + w, y + h), (x, y + h)], mixc(hexc('#1b2226'), hexc('#5a6b78'), .10 + .30 * r.random()))
-    top = f(.42); rect = lambda x0, y0, x1, y1, w, k: [p.poly(q, C(c)) for q, c in (([(x0, y0), (x1, y0), (x1, y0 + w), (x0, y0 + w)], k + .25), ([(x0, y1 - w), (x1, y1 - w), (x1, y1), (x0, y1)], k - .30), ([(x0, y0), (x0 + w, y0), (x0 + w, y1), (x0, y1)], k + .05), ([(x1 - w, y0), (x1, y0), (x1, y1), (x1 - w, y1)], k - .05))]
-    bar = lambda x, w, y0, y1: (p.poly([(x - w / 2, y0), (x + w / 2, y0), (x + w / 2, y1), (x - w / 2, y1)], C(0)), p.poly([(x - w / 2, y0), (x - w / 6, y0), (x - w / 6, y1), (x - w / 2, y1)], C(.35)), p.poly([(x + w / 4, y0), (x + w / 2, y0), (x + w / 2, y1), (x + w / 4, y1)], C(-.45)))
-    n = 10; ch = (H - top - f(.06)) / n; cols = [f(v) for v in (.155, .50, .75, 1.095)]; cw = f(.175)
-    for i in range(n):
-        y0 = top + i * ch + f(.055); y1 = top + (i + 1) * ch - f(.012)
+    """a tall window (1583, 1585): bronze painted a pale grey-green. Two stout uprights part it in three; in the middle two rows of cells, one to each side, six high: a frame with a heavy head and foot, a small ring on it, two thin rods across at a third and two thirds of its height; over them a smooth band. Behind it glass with pale blinds. 1.25 by 3.12 m"""
+    W, H = 640, 1600; p = Pen(W, H, 2, hexc('#4b565e') + (255,)); r = np.random.default_rng(3); C = lambda k: mixc(hexc('#a9b6a2'), hexc('#c9d3c1') if k > 0 else hexc('#55614f'), min(1, abs(k))); X = W / 1.25; f = lambda v: v * X
+    box = lambda x0, y0, x1, y1, c: p.poly([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], c)
+    top, foot = f(.40), H - f(.075); n = 6; ch = (foot - top) / n; cols = [f(v) for v in (.158, .492, .758, 1.092)]; cw, rh = f(.192), ch * .80
+    for i in range(n):                                                                # what the glass shows: blinds, a pale wall
         for x in cols:
-            rect(x - cw / 2, y0, x + cw / 2, y1, f(.022), .05); rect(x - cw / 2 + f(.040), y0 + f(.032), x + cw / 2 - f(.040), y1 - f(.055), f(.013), -.1)
-            p.poly([(x - f(.035), y0), (x - f(.018), y0 - f(.030)), (x + f(.018), y0 - f(.030)), (x + f(.035), y0)], C(.15)); p.dot(x, y0 - f(.036), f(.012), C(.3))
-        for v in (.30, .74): y = y0 + (y1 - y0) * v; p.poly([(0, y), (W, y), (W, y + f(.014)), (0, y + f(.014))], C(.28)); p.poly([(0, y + f(.014)), (W, y + f(.014)), (W, y + f(.020)), (0, y + f(.020))], C(-.6))
-    for x in (f(.325), f(.925)): bar(x, f(.052), 0, H)
-    for x in (f(.018), f(1.232)): bar(x, f(.036), 0, H)
-    p.poly([(0, 0), (W, 0), (W, top), (0, top)], C(-.05)); p.poly([(0, 0), (W, 0), (W, f(.10)), (0, f(.10))], C(-.75)); p.poly([(f(.03), f(.15)), (f(1.22), f(.15)), (f(1.22), f(.33)), (f(.03), f(.33))], C(.12)); p.line([(f(.03), f(.15)), (f(1.22), f(.15))], C(-.5), 3); p.line([(0, f(.36)), (W, f(.36))], C(-.6), 4); p.line([(0, top - 3), (W, top - 3)], C(.4), 4)
-    for x in (f(.325), f(.925)): p.poly([(x - f(.03), f(.12)), (x + f(.03), f(.12)), (x + f(.022), f(.37)), (x - f(.022), f(.37))], C(.18)); p.line([(x + f(.03), f(.12)), (x + f(.022), f(.37))], C(-.6), 3)
-    a = np.asarray(p.done().convert('RGB')).astype(np.float32); a *= (.90 + .16 * noise(H, W, 120, 31, 4))[..., None]; rgb(a, 'luoi-cua', 86)
+            if r.random() < .5: w, h = f(.025 + .045 * r.random()), ch * (.25 + .3 * r.random()); x_ = x + f(.05) * (r.random() - .5); y_ = top + i * ch + ch * (.35 + .2 * r.random()); box(x_ - w / 2, y_, x_ + w / 2, y_ + h, mixc(hexc('#66727c'), hexc('#a4acb3'), r.random()))
+        box(0, top + i * ch + ch * .02, W, top + i * ch + ch * .12, mixc(hexc('#39434a'), hexc('#8a959c'), .5 * r.random()))
+    def frame(x0, y0, x1, y1):
+        box(x0 + 4, y0 + 5, x1 + 5, y1 + 6, hexc('#333d40')) if 0 else None; w = f(.024); hd, ft = f(.078), f(.060)
+        for q, c in (((x0, y0, x1, y0 + hd), .15), ((x0, y1 - ft, x1, y1), .05), ((x0, y0, x0 + w, y1), .20), ((x1 - w, y0, x1, y1), -.10)): box(*q, C(c))
+        box(x0, y0, x1, y0 + f(.007), C(.7)); box(x0 + w, y0 + hd * .55, x1 - w, y0 + hd * .55 + f(.006), C(-.7)); box(x0 + w, y0 + hd, x1 - w, y0 + hd + f(.016), hexc('#2f393d')); box(x0 + w, y1 - ft * .5, x1 - w, y1 - ft * .5 + f(.006), C(-.6)); box(x1, y0 + 4, x1 + f(.006), y1 + 4, hexc('#39444a')); box(x0 + 4, y1, x1 + f(.006), y1 + f(.007), hexc('#39444a'))
+    ring = lambda x, y, k: [p.line([(x + math.cos(a) * f(.036), y - k * abs(math.sin(a)) * f(.034)), (x + math.cos(a + .35) * f(.036), y - k * abs(math.sin(a + .35)) * f(.034))], C(.25), int(f(.014))) for a in np.arange(0, 3.1, .35)] + [box(x - f(.052), y - f(.006) * (k > 0), x + f(.052), y + f(.008), C(.1)), p.dot(x, y - k * f(.022), f(.011), C(-.3))]
+    for i in range(n):
+        y0 = top + i * ch + ch * .155; y1 = y0 + rh
+        for x in cols: ring(x, y0 - f(.004), 1); frame(x - cw / 2, y0, x + cw / 2, y1)
+        for v in (.32, .70): y = y0 + rh * v; box(0, y, W, y + f(.017), C(.45)); box(0, y + f(.017), W, y + f(.022), hexc('#3a454b'))
+    for x in cols: ring(x, foot - f(.002), 1)
+    for x in (f(.052), f(.262), f(.388), f(.862), f(.988), f(1.198)): box(x - f(.007), top, x + f(.007), foot, C(.10))
+    for x in (f(.325), f(.925)): w = f(.070); box(x - w / 2, top, x + w / 2, H, C(.05)); box(x - w / 2, top, x - w / 2 + f(.010), H, C(.55)); box(x + w / 2 - f(.016), top, x + w / 2, H, C(-.45)); box(x + w / 2, top, x + w / 2 + f(.010), foot, hexc('#36414a'))
+    box(0, 0, f(.022), H, C(-.35)); box(W - f(.022), 0, W, H, C(-.1)); box(0, foot, W, H, C(.0)); box(0, foot, W, foot + f(.010), C(.6)); box(0, H - f(.020), W, H, C(-.5))
+    box(0, 0, W, top, C(.0)); box(0, 0, W, f(.085), C(-.50))
+    for i in range(6): x = f(.02 + i * .21); box(x, f(.085), x + f(.105), f(.118), C(-.50))          # (the shade of the small blocks under the wall's edge)
+    box(0, f(.315), W, f(.323), C(-.65)); box(0, top - f(.010), W, top, C(-.55)); box(0, f(.325), W, top - f(.012), C(.22))
+    for x in (f(.325), f(.925)): box(x - f(.018), f(.10), x + f(.018), f(.31), C(.18)); box(x + f(.018), f(.10), x + f(.024), f(.31), C(-.55)); p.dot(x, f(.118), f(.026), C(.30)); p.dot(x, f(.118), f(.010), C(-.35))
+    a = np.asarray(p.done().convert('RGB')).astype(np.float32); a *= (.92 + .13 * noise(H, W, 120, 31, 4))[..., None]; rgb(a, 'luoi-cua', 86)
 def copper():
     """a sheet of the great dome's copper (.86 by 2.4 m): gone brown and grey, a standing seam at its side, a lap at its foot, dents; the side domes' skin (1 m): laps every half metre, brown under green"""
     W, H = 256, 720; g, h = noise(H, W, 150, 41, 4), noise(H, W, 28, 42, 3); q = A3('#aca294') * (.80 + .30 * g + .10 * (h - .5))[..., None]; s = soft(43, 720, 4, 120)[:, :W]; q = q + (A3('#9aa08c') - q) * np.clip((s - .60) * 1.6, 0, .35)[..., None]; q = np.ascontiguousarray(q.astype(np.float32)); q[:, :9] *= .40; q[:, 9:22] = q[:, 9:22] * .3 + A3('#d2cbbb') * .7; q[:, 22:30] *= .60; q[-20:, :] *= .45; q[-30:-20, :] = q[-30:-20, :] * .6 + A3('#c9c2b2') * .415; q[:4, :] *= .75
     for x in (40, 128, 214): cv2.circle(q, (x, H - 16), 2, A3('#4c473f').tolist(), -1, cv2.LINE_AA)
     rgb(q, 'dong-tam', 86)
-    N = 512; g, h, f = noise(N, N, 210, 45, 4), noise(N, N, 46, 46, 4), noise(N, N, 5, 47, 2); t = np.clip(.62 * g + .30 * h + .10 * f + .05, 0, 1); q = A3('#4d4a3e') + (A3('#77836e') - A3('#4d4a3e')) * np.clip((t - .30) * 1.7, 0, 1)[..., None]; q *= (.93 + .14 * f)[..., None]
+    N = 512; g, h, f = noise(N, N, 210, 45, 4), noise(N, N, 46, 46, 4), noise(N, N, 5, 47, 2); t = np.clip(.62 * g + .30 * h + .10 * f + .05, 0, 1); q = A3('#4d4a3e') + (A3('#77836e') - A3('#4d4a3e')) * np.clip((t - .10) * .9, 0, 1)[..., None]; q *= (.95 + .10 * f)[..., None]
     q *= .74
     for j in (0, 256): q[j:j + 22] *= .34; q[(j + 22):(j + 36)] = q[(j + 22):(j + 36)] * .62 + A3('#8f9886') * .38
-    q[:, 0:4] *= .55; rgb(q, 'dong-vom', 86)
+    q[:, 0:4] *= .72; rgb(np.ascontiguousarray(q.swapaxes(0, 1)), 'dong-vom', 86)          # (on a turned body a picture's breadth runs up its side)
     g, h, f = noise(N, N, 160, 48, 4), noise(N, N, 30, 49, 4), soft(50, N, 5, 70); t = np.clip(.5 * g + .3 * h + .35 * f - .1, 0, 1); q = A3('#3f5a4c') + (A3('#8fb5a0') - A3('#3f5a4c')) * np.clip((t - .25) * 1.6, 0, 1)[..., None]; rgb(q, 'dong-xanh', 84)
 def grass():
     """mown grass, 1.6 m a tile: short blades, straw between, a few bare specks; and the west lawn's new turf, in bands .56 m wide as the mower left them (2.24 m)"""
@@ -93,6 +107,12 @@ def oldfloor():
     for i in range(46): x, y, s = r.random() * N, r.random() * N, 1.5 + 3.5 * r.random(); cv2.ellipse(q, (int(x), int(y)), (int(s * 1.6), int(s)), r.random() * 180, 0, 360, (A3('#4c4a47') * (.8 + .5 * r.random())).tolist(), -1, cv2.LINE_AA)
     for j in (0, k): [q.__setitem__(((j + d) % N,), q[(j + d) % N] * (1 - t) + A3('#c9c4b9') * t) for d, t in ((-1, .45), (0, .75), (1, .45))]; [q.__setitem__((slice(None), (j + d) % N), q[:, (j + d) % N] * (1 - t) + A3('#c9c4b9') * t) for d, t in ((-1, .45), (0, .75), (1, .45))]
     rgb(q, 'nen-cu', 80)
+def cope():
+    """the cement on the parapets' tops, grown beige: broad stains with a hard edge where water stood, a hair crack, grains (1616, 1617)"""
+    N = 512; g, h, f = noise(N, N, 190, 181, 5), noise(N, N, 40, 182, 4), noise(N, N, 3, 183, 2); q = np.ones((N, N, 3), np.float32) * (.90 + .10 * g + .07 * (h - .5) + .07 * (f - .5))[..., None]; s = np.clip((noise(N, N, 150, 184, 5) + .10 * (h - .5) - .56) * 14, 0, 1); s = s * (.75 + .25 * noise(N, N, 60, 185, 3)); q *= 1 - s[..., None] * np.array([.04, .14, .27])
+    r = np.random.default_rng(186)
+    for i in range(70): x, y, w = r.random() * N, r.random() * N, .8 + 1.8 * r.random(); cv2.circle(q, (int(x), int(y)), int(w), [.62 + .2 * r.random()] * 3, -1, cv2.LINE_AA)
+    p = np.array([[0, 300.]] + [[x, 300 + 26 * math.sin(x * .013) + r.normal(0, 5)] for x in range(24, N, 24)] + [[N, 300.]]); cv2.polylines(q, [(p * 16).astype(np.int32)], False, [.70] * 3, 1, cv2.LINE_AA, 4); rgb(q.clip(0, 1) * 255, 'mui-tuong', 82)
 def mesh():
     """chain-link: diamonds of wire, .24 m a tile; and the walk's own railing, its black wire net (.20 m)"""
     N = 256; p = Pen(N, N, 4); c = hexc('#aab0b4'); k = N / 4
@@ -101,13 +121,10 @@ def mesh():
     for i in range(0, 6): p.line([(i * N / 5, 0), (i * N / 5, N)], c, 5); p.line([(0, i * N / 5), (N, i * N / 5)], c, 5)
     save(p.done(), 'luoi-den', 84)
 def soil():
-    """the slope's dry earth under the brush (3 m); the brush of the hills from far off (24 m): grey-green round bushes on tan ground"""
+    """the slope's dry earth under the brush (3 m)"""
     N = 768; g, h, f = noise(N, N, 300, 81, 5), noise(N, N, 60, 82, 4), noise(N, N, 5, 83, 2); q = A3('#b59d79') * (.66 + .34 * g + .18 * h + .14 * f)[..., None]; q = np.ascontiguousarray(q.astype(np.float32))
     def put(x, y, i, r): c = [A3('#7d6a4c'), A3('#94805c'), A3('#5e5138'), A3('#cbb88f'), A3('#83835a')][int(r.integers(5))]; a = r.random() * 6.28; L = 5 + 13 * r.random(); cv2.line(q, (int(x), int(y)), (int(x + L * math.cos(a)), int(y + L * math.sin(a))), c.tolist(), 1, cv2.LINE_AA)
     scatter(N, 2600, 84, put); rgb(q, 'dat-doi', 80)
-    N = 1024; g, h, f = noise(N, N, 330, 85, 5), noise(N, N, 60, 86, 4), noise(N, N, 5, 87, 2); q = A3('#ffffff') * (.70 + .22 * g + .16 * h + .10 * f)[..., None]; q = np.ascontiguousarray(q.astype(np.float32))
-    def put(x, y, i, r): s = (4 + 12 * r.random() ** 1.6); k = .50 + .32 * r.random(); c = np.array([232, 240, 214]) * k; cv2.circle(q, (int(x * 8 + 14), int(y * 8 + 18)), int(s * 8), (np.array([150, 142, 128]) * .72).tolist(), -1, cv2.LINE_AA, 3); cv2.circle(q, (int(x * 8), int(y * 8)), int(s * 8), c.tolist(), -1, cv2.LINE_AA, 3); cv2.circle(q, (int((x - s * .25) * 8), int((y - s * .3) * 8)), int(s * 5), (c * 1.18).clip(0, 255).tolist(), -1, cv2.LINE_AA, 3)
-    scatter(N, 1500, 88, put); rgb(cv2.GaussianBlur(q, (0, 0), 1.), 'bui-doi', 80)
 def seed():
     """the paper lanterns of a flame tree in seed: two sprays (256 dots each), salmon, rose and rust"""
     r = np.random.default_rng(91); p = Pen(1024, 512, 2)
@@ -134,4 +151,4 @@ def woods():
     """the trees and bushes of the hill, whole (wood.py), and the two cypresses"""
     import importlib.util, wood; s = importlib.util.spec_from_file_location('gv_trees', os.path.join(HERE, '../../getty-villa/data/trees.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); big, low, tall = wood.sheets(m); save(bleed(big), 'cay', 84); save(bleed(low), 'bui', 84); save(bleed(tall), 'bach', 86)
 if __name__ == '__main__':
-    to(sys.argv[1]); [f() for f in (walls, key, teeth, lattice, copper, grass, paving, oldfloor, mesh, soil, seed, foliage, borrowed, woods)]
+    to(sys.argv[1]); [f() for f in (walls, flutes, key, teeth, lattice, copper, grass, paving, oldfloor, cope, mesh, soil, seed, foliage, borrowed, woods)]

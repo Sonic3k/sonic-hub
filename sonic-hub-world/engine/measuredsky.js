@@ -28,13 +28,13 @@ function table(hr, exposure) {
   const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 
-/** hours: { id: hour as above }, exposures: { id: the hour's exposure } → { mesh (put it in the scene), setHour(id), dispose() } */
+/** hours: { id: hour as above }, exposures: { id: the hour's exposure } → { mesh (put it in the scene), setHour(id), open(k), dispose() } */
 export function measuredSky(hours, exposures) {
   const T = {}; for (const id in hours) T[id] = table(hours[id], exposures[id]);
-  const U = { uT: { value: null }, uSun: { value: new THREE.Vector3(0, 0, -1) }, uDisc: { value: new THREE.Color() }, uR: { value: 0.3 }, uG: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uGr: { value: [1, 1, 1] } };
+  const U = { uT: { value: null }, uSun: { value: new THREE.Vector3(0, 0, -1) }, uDisc: { value: new THREE.Color() }, uR: { value: 0.3 }, uG: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uGr: { value: [1, 1, 1] }, uOpen: { value: 1 } };
   const m = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0); gl_Position = p.xyww; }',
-    fragmentShader: `uniform sampler2D uT; uniform vec3 uSun, uDisc; uniform float uR; uniform vec4 uG[3]; uniform float uGr[3]; varying vec3 vD;
+    fragmentShader: `uniform sampler2D uT; uniform vec3 uSun, uDisc; uniform float uR; uniform vec4 uG[3]; uniform float uGr[3], uOpen; varying vec3 vD;
       float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
         vec3 d = normalize(vD); float h = degrees(asin(clamp(d.y, -1.0, 1.0))), a = degrees(acos(clamp(dot(normalize(d.xz + 1e-6), normalize(uSun.xz)), -1.0, 1.0)));
@@ -43,12 +43,14 @@ export function measuredSky(hours, exposures) {
         for (int i = 0; i < 3; i++) c = mix(c, uG[i].rgb, uG[i].a * exp(-r * r / (uGr[i] * uGr[i])));
         c = mix(c, uDisc, smoothstep(uR * 1.12, uR * 0.94, r));
         c *= 1.0 + (h2(gl_FragCoord.xy) - 0.5) * 0.012;                                   // (a grain finer than the screen's own steps: a wide even sky would else show them as bands)
-        gl_FragColor = vec4(c, 1.0);
+        gl_FragColor = vec4(c * uOpen, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` });
   m.name = 'measured sky'; m.userData.noCast = true; const o = new THREE.Mesh(new THREE.SphereGeometry(10, 40, 24), m); o.name = 'measured-sky'; o.frustumCulled = false; o.renderOrder = -9;
   return { mesh: o,
     setHour(id) { const q = hours[id], e = exposures[id], [az, el] = q.sun.map(v => v * Math.PI / 180); U.uT.value = T[id]; U.uSun.value.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el)); U.uR.value = q.disc[0]; U.uDisc.value.setRGB(...before(q.disc[1], e)); if (q.disc[2]) U.uDisc.value.multiplyScalar(q.disc[2]); m.toneMapped = e != null; m.needsUpdate = true; for (let i = 0; i < 3; i++) { const g = (q.glow || [])[i]; U.uG.value[i].set(...(g ? [...before(g[0], e), g[2]] : [0, 0, 0, 0])); U.uGr.value[i] = g ? g[1] : 1; } },
+    /** how far the eye is open (1: as measured): for a sky painted without a curve, where the page's exposure moves with where one looks */
+    open(k) { U.uOpen.value = k; },
     dispose() { for (const id in T) T[id].dispose(); } };
 }
