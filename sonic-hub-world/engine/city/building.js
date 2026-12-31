@@ -42,6 +42,7 @@
      dots       [{ id, pos: [x, y, z], r }]: the bright dots on it, and card(id, { date, hour }) → { title, body } what each says (engine/world/foot.js)
      solids     what stops him, boxes { x0, y0, z0, x1, y1, z1 } (or (date, hour) → such a list: what stops him just then); walk: { area, floor } where he may go on its own ground
      from, to   between which days it stood at all (dates as above; left out: always); on(date, hour): or whether it stood there on that day at that hour (a street given to those on foot at the week's end)
+     drape      true: it is no house on a level plot but lies along the ground for a long way (a lake's banks, a street's benches and those who sit there): every corner of its shapes, its floors and what stops him there go up and down with the ground (drape.js)
      ring       left out: it fills no plot (seats and lamps along a bank, a tower in a lake): the city goes on as it is, and it is not drawn while it waits to be given back
      tick(dt, clock, cam, object), setHour(id, object), setYear(year, object), setWhen(date, object, city)   what moves in it, and what it was at another time
    and one that is made here and was another thing at another time (a plot, a building site, a street: places/ha-noi/buildings/detech):
@@ -59,6 +60,7 @@ import { walknet } from './walknet.js';
 import { still } from './water.js';
 import { pool } from './pool.js';
 import { land } from './relief.js';
+import { drape } from './drape.js';
 
 const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 export const standing = new Set();
@@ -77,7 +79,7 @@ export function asSite(B, city, base) {
   /* does it show from where he is */
   const shows = () => !B.near || B.near(last);
   /* its own metres are those of the flat: it stands so much higher as the ground does there (relief.js; the ground of its plot is level: data/city/make/heights.py), and whatever asks it something asks in those metres */
-  const up = () => land.rise(B.at[0], B.at[1]), own_ = p => ({ x: p.x, y: p.y - up(), z: p.z }), risen = w => (!w || !w.floor ? w : { ...w, floor: (x, z, y) => { const f = w.floor(x, z, y === undefined || y === null ? y : y - up()); return f === null || f === undefined ? f : f + up(); }, ...(w.nameAt ? {} : null), ...(w.shut ? { shut: (x, z, y, free) => w.shut(x, z, y - up(), free) } : null) });
+  const up = () => (B.drape ? 0 : land.rise(B.at[0], B.at[1])), by = (x, z) => (B.drape ? land.rise(x, z) : up()), own_ = p => ({ x: p.x, y: p.y - by(p.x, p.z), z: p.z }), risen = w => (!w || !w.floor ? w : { ...w, floor: (x, z, y) => { const u = by(x, z), f = w.floor(x, z, y === undefined || y === null ? y : y - u); return f === null || f === undefined ? f : f + u; }, ...(w.nameAt ? {} : null), ...(w.shut ? { shut: (x, z, y, free) => w.shut(x, z, y - by(x, z), free) } : null) });
   const nameAt = () => (B.nameAt ? B.nameAt(last.x, last.z, last.y) : B.name);
   const walk = risen(!B.net ? B.walk && { nameAt, ...B.walk } : {
     area: [{ box: B.box, has: (x, z) => live && !!net && net.has(x, z) }], floor: (x, z, y) => net.floor(x, z, y), speed: B.speed || 1.6, tapRange: 26, nameAt,
@@ -89,10 +91,10 @@ export function asSite(B, city, base) {
     build({ scene, shared, ctx, renderer }) {
       let early = null, C = null, obj = null, sets = new Map(), ponds = new Map(), pics = new Map(), hour = ctx.hour, year = null, date = null, stage = null, shown = null, turn = 0, stood = 0; const dots = (B.dots || []).map(h => ({ ...h, pos: [...h.pos] })); ctx.hot.push(...dots);
       /** the ground's height is known now, or is another: all of it moves there */
-      const rises = () => { const u = up(); if (u === stood) return; const d = u - stood; stood = u; for (const h of dots) h.pos[1] += d; block(); if (obj) lifted(obj, d); }, lifted = (o, d) => { o.position.y += d; if (!o.matrixAutoUpdate) o.updateMatrix(); for (const s of sets.values()) s.raised(d); };
+      let known = false; const rises = () => { if (B.drape) { if (!known && land.known) { known = true; for (const h of dots) h.pos[1] += by(h.pos[0], h.pos[2]); block(); } return; } const u = up(); if (u === stood) return; const d = u - stood; stood = u; for (const h of dots) h.pos[1] += d; block(); if (obj) lifted(obj, d); }, lifted = (o, d) => { o.position.y += d; if (!o.matrixAutoUpdate) o.updateMatrix(); for (const s of sets.values()) s.raised(d); };
       /** does it stand there on the moment's day at its hour (from, to, on) */
       const there = () => !date || (inTime(B, date, hour) && (!B.on || B.on(date, hour)));
-      const block = () => { shared.solids.length = 0; for (const s of typeof B.solids === 'function' ? B.solids(date, hour) : there() ? B.solids || [] : []) shared.solids.push(stood ? { ...s, y0: s.y0 + stood, y1: s.y1 + stood } : s); }; block();
+      const block = () => { shared.solids.length = 0; for (const s of typeof B.solids === 'function' ? B.solids(date, hour) : there() ? B.solids || [] : []) { const u = B.drape ? by((s.x0 + s.x1) / 2, (s.z0 + s.z1) / 2) : stood; shared.solids.push(u ? { ...s, y0: s.y0 + u, y1: s.y1 + u } : s); } }; block();
       const close = new Set(), wanted = () => [...new Set(sets_.filter(q => (date ? inTime(q, date, hour) : !q.when) && (!q.near || close.has(q))).map(q => q.set))];
       /** which of those that are seen from close by only he is near enough to: true when that has changed */
       const nearer = () => { let turn_ = false; for (const q of sets_) if (q.near) { const was = close.has(q), is = Math.hypot(last.x - q.near[0], last.z - q.near[1]) < q.near[2] + (was ? 10 : 0); if (is !== was) { if (is) close.add(q); else close.delete(q); turn_ = turn_ || !date || inTime(q, date, hour); } } return turn_; };
@@ -145,7 +147,7 @@ export function asSite(B, city, base) {
       async function come() {
         state = 'coming'; if (B.net) fetchNet(); C = C || await city(); if (state !== 'coming') return; let o; const more = told(); forestall(more, '');
         rises(); if (B.glow) { o = obj = new THREE.Group(); if (B.stand) { o.position.set(...B.stand.at); o.rotation.y = B.stand.turn; } o.position.y += stood; while (!await fit()) if (state !== 'coming') break; if (B.net) { await asked; if (net) net.setLayers(wanted()); } }
-        else { o = await B.make({ THREE, city: C, hour }); o.position.y += stood; if (!o.matrixAutoUpdate) o.updateMatrix(); await C.dress(o, B.ring); }
+        else { o = await B.make({ THREE, city: C, hour }); if (B.drape) drape(o, land.rise); o.position.y += stood; if (!o.matrixAutoUpdate) o.updateMatrix(); await C.dress(o, B.ring); }
         if (state !== 'coming') { gone(o); back(); return; } o.name = 'building ' + B.id; obj = o; if (B.setHour) B.setHour(hour, o); if (B.setYear && year != null) B.setYear(year, o); if (B.setWhen && date) B.setWhen(date, o, C); if (B.plants && C.plant) await planted(more); if (B.guests) await C.invite(B.id, B.guests(date, hour), false); await given(more, ''); if (B.parked) C.park(B.id, B.parked(date, hour)); if (state !== 'coming') { if (B.guests) C.invite(B.id, null, false); C.give(B.id, null); if (C.plant) C.plant(B.id, null); gone(o); return; } scene.add(o); state = 'here'; live = true; o.visible = shows(); if (o.visible) standing.add(B.id);
         if (B.eye) lookers.set(B.id, (p, d) => { const s = [...sets.values()].find(q => q.eyes); return s ? B.eye(own_(p), d, s.eyes) : null; });
       }
@@ -173,7 +175,7 @@ export function asSite(B, city, base) {
           if (state === 'here' && B.glow) { fit(); aged(); } else if (state === 'coming') turn++; turned_();
         },
         animate(dt, clock, cam) {
-          if (!cam) return; const far = Math.hypot(cam.position.x - last.x, cam.position.z - last.z); rises(); last.x = cam.position.x; last.y = cam.position.y - stood; last.z = cam.position.z; const d = last.off = Math.hypot(cam.position.x - B.at[0], cam.position.z - B.at[1]); on = !!(B.walk && B.walk.area) && d < reach && B.walk.area.some(a => inPiece(a, last.x, last.z));
+          if (!cam) return; const far = Math.hypot(cam.position.x - last.x, cam.position.z - last.z); rises(); last.x = cam.position.x; last.y = cam.position.y - (B.drape ? by(cam.position.x, cam.position.z) : stood); last.z = cam.position.z; const d = last.off = Math.hypot(cam.position.x - B.at[0], cam.position.z - B.at[1]); on = !!(B.walk && B.walk.area) && d < reach && B.walk.area.some(a => inPiece(a, last.x, last.z));
           const seen = shows() && (!!B.ring || d < reach + 20); if (obj && state === 'here' && obj.visible !== seen) { obj.visible = seen; if (seen) standing.add(B.id); else standing.delete(B.id); }
           if (nearer()) { due = true; leapt = far > 25; }
           if (d < reach && seen && state === 'away' && there()) fetch_(); else if ((d > reach + 120 || !there()) && (state === 'here' || state === 'coming')) go();

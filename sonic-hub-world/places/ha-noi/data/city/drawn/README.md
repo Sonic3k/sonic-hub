@@ -1,6 +1,6 @@
 # The streets that are written down, front by front, from 2000 to 2017
 
-Eighteen streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; Phố Nhà Thờ with the square before the cathedral, and Lý Quốc Sư, which leaves it to the north; the lanes behind his second school with the canal they cross, from Đội Cấn through to Kim Mã; and round the school 10-10, where he learned chess, Núi Trúc, Nam Cao, Trần Huy Liệu along hồ Giảng Võ and the lane before its gate; and the two that climb: Đê La Thành on its dyke, and Giảng Võ with its two roadways at two heights. They are not guessed by kind as the rest of the city is: every house and wall along
+Nineteen streets and a square: Phan Đình Phùng, Quán Thánh, Cửa Bắc and Hoàng Diệu; round his home Vạn Bảo, Vạn Phúc, Đội Cấn (from past ngõ 210 in the east to ngõ 294 in the west), Liễu Giai and Kim Mã; Trần Nhân Tông along Thống Nhất park; Phố Nhà Thờ with the square before the cathedral, and Lý Quốc Sư, which leaves it to the north; the lanes behind his second school with the canal they cross, from Đội Cấn through to Kim Mã; and round the school 10-10, where he learned chess, Núi Trúc, Nam Cao, Trần Huy Liệu along hồ Giảng Võ and the lane before its gate; and the three that climb: Đê La Thành on its dyke, Giảng Võ with its two roadways at two heights, and the old Đường Bưởi on the dyke of the Tô Lịch. They are not guessed by kind as the rest of the city is: every house and wall along
 them that a picture shows is written down here, one file a street, with the years it stood. `make/drawn.py` lays them into the city's
 squares (`world/ha-noi/city/drawn.json`), and the page's worker builds them in place of what the city had guessed there
 (`engine/city/work.js`: `drawing`, `redrawn`, `asWritten`).
@@ -344,6 +344,19 @@ He remembers La Thành as very high, closed in by houses and by tall trees, and 
 **Giảng Võ** (`giang-vo.txt`, from Cát Linh to La Thành): the eastern roadway, towards Cát Linh, runs 0.5 to 1.2 m higher than the western one; the lawn between them, 10 to 12 m wide from s 184 on, slopes from the one down to the other under a single row of great xà cừ. Kerbs and lawn off the picture from the air of 13/6/2013 and the cars' tracks (± 1 m; s 200 to 430, under the crowns, ± 1.5), posts with globes, low lamps, walks of grey slabs and the small trees on them off three pictures of 1/10/2014 (s 559 to 627) and ten of 25/12/2021; beyond them guessed at the same rhythm. The two stations of the fast bus on the lawn (2016) are left out in every year. The first 170 m have a narrow strip with low shrubs instead. Where it meets Ngọc Khánh, La Thành and Láng Hạ all is one asphalt with a low double line of concrete, as in 2013. **Not there**: the footbridge that crosses it just north of Ngọc Khánh in the picture of 2013 (in 2019 a newspaper calls it many years old; since when it stands is not known).
 
 Both files are laid out by rule from those measurements, not by hand; whoever finds a picture mends the lines themselves.
+
+## Đường Bưởi, before the ring road
+
+The map is of 2026: it has the ring road there, lanes at two heights with a wall between them, ramps and bridges. That was built from 2013 to 2015 and open by 2016; the city stands here as it did in June 2013. On the page its ways lay flat over each other, nine metres wide, and in the north and south of it ran straight through houses. Taken out on 31/12/2026, and what stood there before it written instead: `buoi.txt` (from Hoàng Hoa Thám to Đào Tấn, 1556 m), `buoi-nam.txt` (on to Cầu Giấy, 562 m) and `buoi-ven-song.txt` (the lane by the river).
+
+| what | from what, how sure |
+|---|---|
+| the street on the dyke, 8.4 m wide, a walk on either side | where the cars drove it later (s 669 to 1090) ± 0.7 m; else off the crowns and the roofs beside it on the picture from the air of 13/6/2013, ± 2.5 m |
+| the lane by the river, 5 m, and the bank between them under trees | the same picture, ± 1 m |
+| 471 trees on the street, more on the bank | that crowns stand there is seen; which trunk where, and of what kind, is **guessed** |
+| the houses on the eastern side | those of the map that stood in the row; the rest **guessed** at the row's rhythm (221) |
+
+Somebody took seventeen all-round pictures along it from the saddle on 14 and 16/10/2014, when hoardings stood on its river side: they show the street, its width, its shops. `without a-b v:v bridge` takes out only what the map has as a bridge there.
 
 ## What the five have besides houses and walls
 

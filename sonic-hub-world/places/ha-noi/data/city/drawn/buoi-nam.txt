@@ -1,0 +1,292 @@
+# Đường Bưởi, the old street on the dyke, its southern piece: from Phố Đào Tấn (s 0) past Thủ Lệ to Cầu Giấy (s 560), as it was until the ring road was built. Left is east, right the river
+# Seen: from the air on 13/6/2013 (the lane, the crowns, the roofs), in seventeen all-round pictures somebody took from the saddle on 14 and 16/10/2014 along the street, when the houses and trees on its river side had gone behind green hoardings and piles were being driven; the pictures of 2019 and after show the ring road there, with a wall between its two levels: none of that stood before 2014
+# HOW SURE: the street's line ± 0.7 m where cars drove it later (the northern piece only), else ± 2.5 m off the crowns and the roofs beside it; the lane ± 1 m; where trees stood is seen, which trunk where and which kind is GUESSED; so are all the houses written here (the map of 2026 has lost them to the works; the picture has roofs there), and what stood on the river side from s 30 to 100, bare earth by June 2013
+
+# the ground
+lay green 44:6:36.8 56:6:29.4 68:6:27.8 80:6:27.6 92:6:27.1 104:6:27.1 116:6:27.1 128:6:26.8 140:6:26.6 152:6:27.1 164:6:27.1 176:6:27.6 188:6:27.6 200:6:27.6 212:6:27.1 224:6:26.7 236:6:26.1 248:6:26.1 260:6:26.1 272:6:26.3 284:6:27.1 296:6:28.2 308:6:29.9 320:6:32.1 332:6:34.7 344:6:37.4 356:6:39.8 368:6:42.2 380:6:44.1 392:6:46 404:6:47.9 416:6:49.2 428:6:49.6 440:6:49.6 452:6:49.4 464:6:48.7 476:6:48.5 488:6:48.1 500:6:47.6 512:6:47.4 524:6:47.1
+area belt 370.4:38.7 366.5:23.6 398.8:21.3 427.8:24.8 460.7:24.1 497.3:18.3 516.2:38.6 510.9:42.9 485.3:42.9 451.1:45.6 406.1:44
+lay walk 2:-6.4:6.4 12:-6.4:6.4 18:-6.4:6.4 24:-6.4:6.4 30:-6.4:6.4 36:-6.4:6.4 42:-9.01:6.4 48:-7.59:6.4 54:-7.11:6.4 60:-7.24:6.4 66:-7.13:6.4 72:-6.89:6.4 78:-6.87:6.4 84:-7.16:6.4 90:-7.54:6.4 96:-7.91:6.4 102:-8.15:6.4 108:-8.18:6.4 114:-8.13:6.4 120:-8.09:6.4 126:-8.1:6.4 132:-8.14:6.4 138:-8.18:6.4 144:-8.22:6.4 150:-8.27:6.4 156:-8.31:6.4 162:-8.32:6.4 168:-8.27:6.4 174:-8.19:6.4 180:-8.11:6.4 186:-8.04:6.4 192:-8:6.4 198:-8.04:6.4 204:-8.13:6.4 210:-8.26:6.4 216:-8.51:6.4 222:-8.85:6.4 228:-9.22:6.4 234:-9.55:6.4 240:-9.76:6.4 246:-9.84:6.4 252:-9.85:6.4 258:-9.83:6.4 264:-9.6:6.4 270:-9.02:6.4 276:-8.28:6.4 282:-7.63:6.4 288:-7.19:6.4 294:-6.91:6.4 300:-6.95:6.4 306:-7.33:6.4 312:-7.8:6.4 318:-8.27:6.4 324:-7:6.4 330:-7:6.4 336:-7:6.4 342:-7:6.4 348:-7:6.4 354:-7:6.4 360:-7:6.4 366:-7:6.4 372:-7:6.4 378:-7:6.4 384:-7:6.4 390:-7:6.4 396:-7:6.4 402:-7:6.4 408:-7:6.4 414:-7:6.4 420:-7:6.4 426:-7:6.4 432:-7:6.4 438:-7:6.4 444:-7:6.4 450:-7:6.4 456:-7:6.4 462:-7:6.4 468:-7:6.4 474:-7:6.4 480:-7:6.4 486:-7:6.4 492:-7:6.4 498:-7:6.4 504:-7:6.4 510:-7:6.4 516:-7:6.4 522:-7:6.4 528:-7:6.4 534:-7:6.4 538:-7:6.4
+lay road 1:-3.6:3.6 20:-3.6:3.6 40:-3.6:3.6 58:-3.6:3.6 66:-4.2:4.2 120:-4.2:4.2 180:-4.2:4.2 240:-4.2:4.2 300:-4.2:4.2 360:-4.2:4.2 420:-4.2:4.2 480:-4.2:4.2 546:-4.2:4.2
+mouth left 194.6-196.86 to=22.02 r=.3 alley
+mouth left 251.36-253.24 to=23.85 r=.3 alley
+
+# painted
+line dash .12 60:0 120:0 180:0 240:0 300:0 360:0 420:0 480:0 530:0
+
+# the ways of the ring road go, the old street is one roadway both ways
+without -6-600 -10:19 any
+without 16-31 13:37 any
+without 286-437 19:47 any
+without 430-525 43:48 any
+without 426-570 -68:7.5 any
+without 0-60 0:102 bridge
+go two 4 -3.528:0.199 16:0 32:0 48:0 64:0 80:0 96:0 112:0 128:0 144:0 160:0 176:0 192:0 208:0 224:0 240:0 256:0 272:0 288:0 304:0 320:0 336:0 352:0 368:0 384:0 400:0 416:0 432:0 448:0 464:0 480:0 496:0 512:0 528:0 544:0 595.366:0.332
+
+# poles and lamps; trees
+poles heavy 48:-4.75 80.23:-4.75 112:-4.75 143.37:-4.75 170.66:-4.75 202.22:-4.75 233.36:-4.75 265.22:-4.75 295.03:-4.75 323.62:-4.75 351.89:-4.75 384.72:-4.75 417.18:-4.75 444.36:-4.75 476.08:-4.75 508.22:-4.75
+lamps arm 51:-4.7 83.23:-4.7 115:-4.7 146.37:-4.7 173.66:-4.7 205.22:-4.7 236.36:-4.7 268.22:-4.7 298.03:-4.7 326.62:-4.7 354.89:-4.7 387.72:-4.7 420.18:-4.7 447.36:-4.7 479.08:-4.7 511.22:-4.7
+
+felled 20-540 -13:60
+
+side left 8
+tree 74.5 xa-cu 15.6 @5.11
+tree 90.74 xa-cu 12.6 @5.08
+tree 103.75 xa-cu 12.5 @5.1
+tree 117.53 xa-cu 14.9 @5.21
+tree 130.99 xa-cu 13.8 @5.2
+tree 148.42 sau 14.8 @5.25
+tree 162.08 xa-cu 15.1 @5.14
+tree 175.58 xa-cu 17 @5.13
+tree 189 muong 13.7 @5.06
+tree 208.11 xa-cu 14.1 @5.11
+tree 217.1 xa-cu 13 @5.21
+tree 225.86 xa-cu 13.2 @5.09
+tree 240.28 xa-cu 12.1 @5.11
+tree 249.07 xa-cu 16.9 @5.05
+tree 259.86 xa-cu 16.5 @5.02
+tree 271.36 xa-cu 15 @5.17
+tree 281.7 xa-cu 16 @5.2
+tree 300.9 sau 14.6 @5.24
+tree 314.04 sau 13.5 @5.01
+tree 328.59 xa-cu 14.7 @5.23
+tree 341.23 xa-cu 15.4 @5.22
+tree 357.2 muong 15.7 @5.18
+tree 369.3 xa-cu 15.7 @5.07
+tree 382.7 xa-cu 16.8 @5.16
+tree 398.71 muong 14.6 @5.19
+tree 407.76 muong 14.9 @5.1
+tree 422.88 xa-cu 15.4 @5.11
+tree 435.23 sau 12.7 @5.12
+tree 450.05 xa-cu 17 @5.06
+tree 459.14 muong 15.2 @5.01
+tree 472.03 muong 16.8 @5.08
+tree 485.16 muong 12.3 @5.03
+tree 497.47 xa-cu 16.5 @5.17
+tree 515 xa-cu 12.6 @5.17
+tree 523.52 xa-cu 16.2 @5.22
+side right 8
+tree 116.5 xa-cu 16.5 @5.4
+tree 141.1 xa-cu 13.7 @5.53
+tree 153.17 sau 16.2 @5.56
+tree 161.78 xa-cu 15.3 @5.53
+tree 170.93 xa-cu 13.4 @5.46
+tree 179.7 xa-cu 14.1 @5.34
+tree 190.7 xa-cu 14.3 @5.35
+tree 198.87 xa-cu 12.4 @5.45
+tree 207.93 xa-cu 13.5 @5.4
+tree 215.77 xa-cu 15.4 @5.21
+tree 224.23 xa-cu 13.8 @5.26
+tree 234.86 xa-cu 16.4 @5.28
+tree 245.5 xa-cu 14.3 @5.32
+tree 255.78 xa-cu 13.1 @5.59
+tree 266.63 sau 13 @5.57
+tree 275.26 xa-cu 15.4 @5.23
+tree 284.66 xa-cu 15.7 @5.59
+tree 294.11 xa-cu 13.8 @5.31
+tree 303.62 muong 13.9 @5.48
+tree 312.06 muong 13 @5.34
+tree 322.35 xa-cu 12 @5.41
+tree 332.63 xa-cu 16.9 @5.38
+tree 340.68 xa-cu 16 @5.56
+tree 350.08 xa-cu 15.7 @5.27
+tree 357.64 muong 13.4 @5.21
+tree 366.82 xa-cu 13.7 @5.58
+tree 375.03 xa-cu 13.5 @5.52
+tree 383.4 xa-cu 17 @5.35
+tree 393.87 xa-cu 16.9 @5.55
+tree 402.1 xa-cu 12.8 @5.22
+tree 409.65 xa-cu 16.3 @5.25
+tree 417.86 xa-cu 14.5 @5.44
+tree 428.43 xa-cu 14.4 @5.43
+tree 436.18 muong 12.1 @5.23
+tree 446.69 xa-cu 16.7 @5.34
+tree 454.7 xa-cu 12.6 @5.34
+tree 463.28 xa-cu 14.5 @5.23
+tree 473.47 sau 12.3 @5.54
+tree 484.27 muong 13.9 @5.5
+tree 492.52 xa-cu 14.8 @5.37
+tree 502.27 xa-cu 13.9 @5.22
+tree 521.36 xa-cu 15.8 @5.21
+tree 104.08 phuong 8.5 @23.73
+tree 111.56 xoai 9.9 @19.21
+tree 122.71 muong 11.6 @24.72
+tree 127.65 muong 8.3 @17.93
+tree 131.91 xa-cu 12.2 @24.35
+tree 133.31 xa-cu 11.6 @12.88
+tree 138.09 xoai 11.9 @20.45
+tree 143.5 muong 12.3 @13.04
+tree 144.52 muong 10.5 @24.17
+tree 150.8 nhan 9.8 @15.29
+tree 151.57 phuong 9.3 @23.04
+tree 158.12 nhan 9.8 @16.82
+tree 162.19 muong 10.3 @23.7
+tree 165.01 phuong 13 @13.58
+tree 172.31 xoai 12 @21.72
+tree 172.67 xoai 8.2 @12.99
+tree 183.6 muong 11.1 @24.66
+tree 185.04 xa-cu 12.5 @13.81
+tree 192.35 phuong 8.9 @16.01
+tree 196.83 muong 9.3 @22.84
+tree 204 xa-cu 12.4 @18.86
+tree 215.73 muong 10.3 @12.74
+tree 224.68 bang 11 @16.63
+tree 235.06 sau 11.2 @18.06
+tree 241.72 bang 8.9 @12.2
+tree 250.69 muong 12.6 @11.27
+tree 250.98 xoai 10.6 @19.39
+tree 261.16 xoai 12.9 @11.2
+tree 261.77 muong 10.7 @19.32
+tree 271.54 muong 8.6 @12.01
+tree 272.5 muong 12.8 @21.25
+tree 278.58 xoai 11.9 @15.01
+tree 281.22 xa-cu 10.9 @24.57
+tree 289.29 sau 9.8 @18.48
+tree 293.35 sau 11.2 @25.56
+tree 298.66 xoai 11.5 @19.89
+tree 300.64 muong 11 @12.39
+tree 303.17 sau 9.8 @26.81
+tree 308.18 nhan 12.3 @14.17
+tree 312.51 xoai 9.4 @21.03
+tree 315.33 sau 12.6 @28.3
+tree 320.64 xoai 12.5 @15.72
+tree 322.77 xa-cu 10.1 @30.3
+tree 326.08 xa-cu 10.2 @22.24
+tree 328.35 muong 8.2 @12.02
+tree 330.19 bang 11.8 @28.5
+tree 332.73 muong 8.2 @18.06
+tree 336.91 phuong 8.7 @25.47
+tree 338.85 muong 9.8 @33.91
+tree 339.95 xa-cu 8.4 @14.93
+tree 344.76 xoai 9.2 @27.04
+tree 347.28 sau 10.4 @13.24
+tree 347.89 muong 8.1 @34.81
+tree 355.31 xa-cu 11.9 @21.93
+tree 355.67 xa-cu 9.8 @13.32
+tree 357.17 xa-cu 12 @34.39
+tree 364.61 xa-cu 8 @17.06
+tree 365.39 phuong 9.2 @39.52
+tree 369.68 sau 11.1 @32.75
+tree 371.56 muong 11.3 @13.11
+tree 380.12 xa-cu 12.1 @16.63
+tree 380.35 xa-cu 11.8 @41
+tree 391.51 muong 11.6 @13.2
+tree 392.18 nhan 10.8 @21.6
+tree 401.55 bang 11 @12.95
+tree 409.5 muong 12.3 @14.05
+tree 410.41 xoai 9.8 @39.88
+tree 416.46 phuong 9.5 @18.68
+tree 424.66 nhan 8.9 @43.95
+tree 425.41 xa-cu 10.2 @15.55
+tree 427.62 xoai 9.9 @24.21
+tree 438.77 nhan 12 @15.88
+tree 439.6 phuong 11.6 @26.68
+tree 440.19 phuong 12.2 @46.91
+tree 441 xoai 12.1 @37.45
+tree 450.1 xa-cu 12.9 @20.43
+tree 450.31 xoai 12.6 @12.92
+tree 450.84 muong 8.8 @39.4
+tree 454.09 xa-cu 9.7 @46.68
+tree 462.43 muong 11.4 @13.66
+tree 466.74 muong 8.4 @42.67
+tree 472.2 xoai 10.1 @16.16
+tree 474.97 xa-cu 8.8 @42.16
+tree 478.89 muong 11.7 @11.19
+tree 481.64 phuong 12.9 @39.18
+tree 481.86 muong 12.7 @18.45
+tree 485.34 xoai 11.8 @45.99
+tree 488.35 sau 10.8 @14.66
+tree 491.35 xa-cu 10.2 @39.86
+tree 496.65 phuong 10.3 @45.34
+tree 502.44 xoai 11.3 @40.71
+tree 511.7 bang 10.8 @41.2
+tree 512.92 muong 12.3 @31.09
+tree 515.37 muong 12.7 @18.92
+tree 519.41 muong 12 @40.09
+tree 524.37 nhan 9.4 @31.4
+tree 525.79 xoai 11.8 @19.4
+tree 529.79 bang 11.9 @40.73
+
+# what is parked: motorbikes before the doors, coaches and cars on the bare ground by the river
+bikes 92.01-100.66 -6.38 90 step=0.81 p=0.35
+bikes 132.05-146.61 -6.64 90 step=0.77 p=0.39
+bikes 157.1-172.3 -6.75 90 step=0.81 p=0.33
+bikes 199.79-208.63 -6.58 90 step=1 p=0.5
+bikes 236.52-245.42 -8.23 90 step=0.87 p=0.35
+bikes 257.91-270.22 -8.05 90 step=0.85 p=0.44
+cars 411.56-474.82 39.15 90 step=3.4 p=.75
+cars 399.01-422.01 25.93 90 step=3.2 p=.6
+
+# the houses (guessed: see above)
+side left 8
+44.06-48.12  1/7.12  #c2ab7a g_folding u_win t_hip @7.74-18.25 r=tin
+48.16-51.97  1/7.07  #e0d7c2 g_folding u_shut t_hip @7.05-17.62 r=clay
+52.01-55.76  0/3.54  #cfc4b0 g_shop - t_tin @6.64-18.42
+55.8-59.79  2/9.92  #cfc4b0 g_folding u_shut t_hip @6.64-16.4 r=tin
+59.83-64.15  1/7.24  #cfc4b0 g_shop u_balus t_rail @6.97-17.28 b=work
+64.19-67.83  1/6.8  #bfb8aa g_folding u_iron t_tin @6.93-17.17
+67.87-71.8  2/10.21  #bfb8aa g_folding u_iron t_tin @6.7-16.58
+71.84-76.02  0/3.73  #e0d7c2 g_folding - t_hip @6.49-18.28 r=clay
+76.06-79.88  1/7.11  #d9cfbf g_folding u_balus t_tin @6.68-18.02
+79.92-83.26  2/10.01  #d6d2c6 g_folding u_shut t_hip @6.72-18.33 b=work r=tin
+83.3-87.74  0/3.85  #e0d7c2 g_roller - t_tin @6.94-17.39 b=go
+87.78-91.77  2/9.98  #cbbd9d g_folding u_win t_hip @6.94-18.97 b=work r=clay
+91.81-95.26  2/9.92  #cbbd9d g_shop u_balus t_rail @7.44-18.05 b=work
+95.3-99.45  2/10.09  #d3bd8d g_shop u_board t_tin @7.58-16.41
+99.49-103.53  2/10.41  #cbbd9d g_folding u_iron t_tin @7.56-19.8
+103.57-107.48  0/3.5  #d9cfbf g_roller - t_hip @7.6-18.36 r=clay
+107.52-111.46  1/6.97  #b9cdbd g_shop u_win t_parapet @7.54-18.42
+111.5-115.1  2/9.98  #d6d2c6 g_folding u_iron t_tin @7.61-18.83
+115.14-119.29  2/9.98  #d3bd8d g_shop u_win t_parapet @7.39-15.46 b=go
+119.33-123.32  0/3.84  #c8b78f g_roller - t_tin @7.37-15.77
+123.36-126.97  2/10.45  #b9cdbd g_folding u_shut t_tile @7.58-16.16
+127.01-130.88  2/10.3  #c2ab7a g_shop u_board t_tin @7.46-18.73 b=go
+130.92-135.04  1/6.9  #bfb8aa g_folding u_shut t_tile @7.7-17.56
+135.08-139.16  1/7.12  #c4b8a4 g_folding u_iron t_tin @7.68-18.8
+139.2-142.79  0/4.02  #c4b8a4 g_folding - t_hip @7.64-16.58 b=work r=clay
+142.83-146.82  1/6.97  #c4b8a4 g_folding u_balus t_tin @7.88-16.48 b=go
+146.86-150.55  1/7.24  #cbbd9d g_roller u_iron t_tin @8.05-18.92
+150.59-154.64  0/3.86  #d3bd8d g_roller - t_hip @7.9-17.76 r=clay
+154.68-159.14  1/7.15  #d6d2c6 g_shop u_board t_tin @8.08-16.39
+159.18-162.96  2/10.43  #cbbd9d g_shop u_board t_tin @7.62-18.34
+163-166.49  2/9.93  #c4b8a4 g_roller u_balus t_flat @7.86-17.92 b=go
+166.53-170.56  2/10.07  #d8cbb0 g_shop u_balus t_rail @7.74-18.3
+170.6-174.68  0/3.7  #d3bd8d g_shop - t_hip @7.94-16.99 r=tin
+174.72-178.54  2/10.26  #cbbd9d g_roller u_iron t_tin @7.82-17.16
+178.58-182.51  0/3.79  #d6d2c6 g_shop - t_tin @7.57-17.06
+182.55-186.47  2/10.25  #cbbd9d g_shop u_balus t_rail @7.79-17.03
+186.51-190.74  1/6.9  #d9cfbf g_roller u_cage t_tin @7.32-16.76
+190.78-194.42  0/3.9  #d9cfbf g_roller - t_tin @7.53-16.56 b=work
+197.04-202.13  1/6.98  #bfb8aa g_folding u_win t_hip @7.66-18.48 r=tin
+202.17-207.03  2/10.01  #bfb8aa g_folding u_win t_hip @7.47-19.73 r=tin
+207.07-211.94  0/4.07  #c8b78f g_roller - t_tin @8-17.04
+211.98-216.47  2/10.12  #d8cbb0 g_shop u_win t_parapet @8.18-17.38
+216.51-221.41  2/10.06  #e0d7c2 g_roller u_iron t_tin @8.3-16.67
+221.45-226.74  0/3.64  #c9b78c g_folding - t_tin @8.79-20.45
+226.78-231.72  0/3.82  #d8cbb0 g_roller - t_tin @9.12-20.4
+231.76-236.71  0/3.81  #cbbd9d g_folding - t_tin @8.97-18.8 b=go
+236.75-241.52  1/7.21  #c4b8a4 g_roller u_iron t_tin @9.13-17.94 b=work
+241.56-246.41  2/10.19  #c9b78c g_folding u_win t_hip @9.59-19.39 b=work r=clay
+246.45-251.18  2/10.49  #c8b78f g_roller u_balus t_flat @9.19-19.04
+253.42-257.79  1/7.16  #d3bd8d g_folding u_iron t_tin @9.36-18.82
+257.83-262.37  0/3.66  #d3bd8d g_roller - t_hip @9.45-20.39 r=clay
+262.41-266.98  3/13.66  #c9b78c g_folding u_shut t_tile @9.06-18.36 b=work
+267.02-271.92  0/4.04  #cfc4b0 g_folding - t_tin @8.93-21.32
+271.96-276.38  1/7.29  #cfc4b0 g_folding u_shut t_tile @8.22-20.35
+276.42-280.45  0/3.52  #b9cdbd g_roller - t_tin @7.75-16.8 b=work
+280.49-285.67  2/10.36  #d8cbb0 g_roller u_iron t_tin @7.23-19.58
+285.71-289.68  0/3.77  #c4b8a4 g_roller - t_hip @6.6-16.61 b=work r=clay
+289.72-294.8  0/3.78  #cbbd9d g_folding - t_hip @6.23-17.24 r=tin
+294.84-298.79  2/10.24  #bfb8aa g_folding u_balus t_tin @6.16-15.4
+298.83-303.53  1/6.8  #c8b78f g_shop u_balus t_rail @6.28-15.66 b=work
+303.57-308.46  0/4.06  #e0d7c2 g_roller - t_hip @7.15-15.33 r=tin
+308.5-312.75  0/3.79  #c9b78c g_roller - t_tin @6.96-19.46
+312.79-317.24  2/10.34  #d8cbb0 g_roller u_iron t_tin @7.74-16.37
+317.28-321.94  2/10.41  #c9b78c g_roller u_iron t_tin @8.07-17.63 b=work
+# the park's wall, trees behind it
+wall 326-540 w_wall #b8a98e h=2.2 @7.4
+
+# low houses on the river side, two roofs and a shed seen from the air
+side right 8
+67.64-80.64 0/3.7 #c9b78c g_folding+g_folding+g_folding - t_tin @6.5-11.5
+116.56-130.56 0/3.44 #d8cbb0 g_folding+g_folding+g_folding - t_tin @7.84-15.84
+133.26-145.26 0/3.65 #c9b78c g_folding+g_folding+g_folding - t_tin @6.5-14.5

@@ -67,7 +67,7 @@ function plain(img, { srgb = true, aniso = 4, repeat = false } = {}) { const t =
 export async function makeCity({ base, rules, resolve, hours, fronts = null, when = null, era = null, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], drawn = null, relief = null, onError = e => console.warn('city:', e) }) {
   const group = new THREE.Group(); group.name = 'city'; group.matrixAutoUpdate = false;
   const json = f => take(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }), bytes = f => take(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); });
-  const [index, kit, high] = await Promise.all([json('index.json'), json('kit.json'), relief ? readRelief(base + relief) : null]), rise = land.rise = riser(high);      // (high: where the ground has heights of its own: relief.js)
+  const [index, kit, high] = await Promise.all([json('index.json'), json('kit.json'), relief ? readRelief(base + relief) : null]), rise = land.rise = riser(high); land.known = true;      // (high: where the ground has heights of its own: relief.js)
   const R = resolve(rules, kit);
 
   /* ── the Worker: it learns what it has to know while the pictures come ── */
