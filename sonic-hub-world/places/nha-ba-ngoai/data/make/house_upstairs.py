@@ -177,7 +177,7 @@ def fanhead_(k, c='pl#dfe3e2'):
         for i in range(12): a = i * .5236; k.tube([(math.cos(a) * .03, math.sin(a) * .03, .072), (math.cos(a) * .12, math.sin(a) * .12, .058), (math.cos(a) * .20, math.sin(a) * .20, .0), (math.cos(a) * .12, math.sin(a) * .12, -.050)], .0016, 'chrome', n=3, caps=False)
         for i in range(3):
             a0 = i * 2.094; u, v = np.meshgrid(np.linspace(-.42, .42, 6), np.linspace(.22, 1, 5)); k.net(np.stack([np.cos(a0 + u * (1.2 - .2 * v)) * v * .175, np.sin(a0 + u * (1.2 - .2 * v)) * v * .175, u * .045 * (1.3 - v * .5)], 2), 'glassjar', lm=0, two=True)
-        k.lathe([(.001, 0), (.030, 0)], c, 14)
+        k.cyl((0, 0, -.03), (0, 0, .025), .028, c, n=14)
 def stfan(k):
     """a fan on a post"""
     k.lathe([(.001, 0), (.19, 0), (.20, .012), (.19, .030), (.06, .045), (.030, .06)], 'pl#5f8f9a', 26); k.cyl((0, .05, 0), (0, .98, 0), .013, 'chrome', n=10)
@@ -321,8 +321,8 @@ def heads(k, p, D):
     with west(k, x0 + .01, z1 - .65, y): E03.wardrobe03(k)
     with north(k, -.26, z0, y + 2.60): k.box(-.17, 0, 0, .17, .10, .010, 'pl#1b1917', lm=0); [k.box(-.165, .012 + i * .018, .010, .165, .020 + i * .018, .018, 'mt#4a4640', lm=0) for i in range(5)]
     with north(k, -1.22, z0, y + 1.32): k.box(-.045, 0, 0, .045, .09, .022, 'pl#e2dfd2', r=.005, lm=0); k.box(-.012, .030, .022, .012, .060, .030, 'pl#cfcab8', lm=0)
-    with east(k, D.UPX, 10.86, y + 2.36): tubelamp(k, .62, on='tubev')
-    with east(k, D.UPX, 10.86, D.TP + 2.10): tubelamp(k, .62, on='tubev')
+    with east(k, D.UPX, 11.63, y + 2.36): tubelamp(k, .62, on='tubev')
+    with east(k, D.UPX, 11.63, D.TP + 2.10): tubelamp(k, .62, on='tubev')
     doorway(k, z1, D.GRAN[1], D.DT, D.TP, 'pt#e6dfc9');
     with k.at(x0 + .16, D.TP, 9.9, ry=90): k.lathe([(.001, 0), (.12, 0), (.15, .26), (.155, .27), (.140, .27), (.12, .02), (.001, .02)], 'pl#4a7a9a', 20); [k.tube([(.02 * i, .02, .01 * i), (.05 * i, 1.15, -.10)], .011, 'mt#b0905a', n=6) for i in (-1, 1)]
     with west(k, x0 + .02, 8.92, D.TP): D.sandals(k, -.14, 0, .16, '3a5a7a', 8); D.sandals(k, .14, 0, .18, '7a3a34', -6)

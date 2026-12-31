@@ -17,7 +17,7 @@ def stalks(k, r=.073, seed=2, shell=True):
         with k.at(-.028 + .010 * i, .022 + .002 * i, -.040 + .004 * (i % 2), ry=30, rx=24): k.extrude([(-.019, 0), (.019, 0), (.012, .013), (0, .0165), (-.012, .013)], 0, .0035, 'mt#' + ('b4d27c', 'a3c866')[i % 2], lm=0, bottom=True)
 def platter(k, r=.102):
     """the big dish with a painted border, blue-black and brick red; green slices and onion stalks on it"""
-    k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .017), (r, .022), (r * .985, .024)], 'gl#8a4438', 26); k.lathe([(.001, .006), (r * .60, .0075), (r * .74, .0125)][::-1][::-1], 'gl#e6ddd0', 26); k.lathe([(r * .74, .0125), (r * .90, .0185)], 'gl#2c3450', 26); k.lathe([(r * .90, .0185), (r * .985, .0242)], 'gl#a8503e', 26)
+    k.lathe([(r * .55, 0), (r * .6, .003), (r * .93, .017), (r, .022), (r * .985, .024)], 'gl#8a4438', 26); k.lathe([(r * .74, .0125), (r * .60, .0075), (.001, .006)], 'gl#e6ddd0', 26); k.lathe([(r * .90, .0185), (r * .74, .0125)], 'gl#2c3450', 26); k.lathe([(r * .985, .0242), (r * .90, .0185)], 'gl#a8503e', 26)
     for i in range(9): a = i * .698; TO.ell(k, (math.cos(a) * r * .82, .0165, math.sin(a) * r * .82), (.009, .0016, .009), 'gl#' + ('d8743c', 'e6dccb', 'c8483a')[i % 3], 8, 4)
     with k.at(-.008, .003, .010, s=.82): stalks(k, .1, 5, False)
     g = rng(133)
@@ -43,7 +43,7 @@ def ricebig(k):
     bowl13(k, .061, .056); g = rng(140); f = np.linspace(-.25, 1.5708, 10); t = np.linspace(0, 2 * np.pi, 31); b = np.array([[1 + .016 * math.sin(a * 7 + p * 5) + .012 * math.sin(a * 13 - p * 11) for a in t] for p in f]); k.net(np.array([[(.0545 * math.cos(p) * b[j, i] * math.cos(a), .056 + .058 * math.sin(p) * b[j, i], -.0545 * math.cos(p) * b[j, i] * math.sin(a)) for i, a in enumerate(t)] for j, p in enumerate(f)]), 'feast', lm=0, uv=np.array([[food(3, 0, .5 + .46 * (1 - j / 9) * math.cos(a), .5 + .46 * (1 - j / 9) * math.sin(a)) for a in t] for j in range(10)]))
 def heapleaves(k, n, R, h, seed, which=0, L=(.056, .080), wide=(.80, 1.02), tilt=30, reach=100, ruffle=.16, y=0., out=1.):
     """leaves torn and heaped: n of them lying every way on a dome R wide and h high, each lapping over the next, its lip ruffled. which: 0 lettuce, 1 perilla, 2 coriander (the picture herbs17)"""
-    g = rng(181, seed); c0 = 1 - math.cos(math.radians(reach)); nu, nv = (5, 6) if which == 0 else (3, 4); U, V = np.linspace(-1, 1, nu), np.linspace(0, 1, nv)
+    g = rng(181, seed); c0 = 1 - math.cos(math.radians(reach)); nu, nv = (5, 5) if which == 0 else (3, 4); U, V = np.linspace(-1, 1, nu), np.linspace(0, 1, nv)
     for i in range(n):
         t = (i + .5) / n; a = i * 2.39996 + g.uniform(-.35, .35); th = math.acos(1 - t * c0); p = np.array([R * math.sin(th) * math.cos(a), h * math.cos(th), -R * math.sin(th) * math.sin(a)]) * out; m = nrm(p / [R * R, h * h, R * R] + g.normal(0, math.tan(math.radians(tilt)) * .6, 3) / R); q = g.normal(0, 1, 3) + [0, .5, 0]; d = nrm(q - m * (q @ m)); s_ = np.cross(m, d); l = g.uniform(*L); w = l * g.uniform(*wide); ph = g.uniform(0, 6.28, 2)
         G = np.array([[p + [0, y, 0] + d * l * (v - .5) + s_ * (w / 2) * u + m * (.06 * l - .17 * l * (2 * v - 1) ** 2 - .15 * w * u * u + ruffle * w * abs(u) ** 1.3 * math.sin(v * 13 + ph[0] + (2.2 if u > 0 else 0)) + ruffle * .8 * w * v ** 3 * math.sin(u * 5 + ph[1])) for u in U] for v in V])
