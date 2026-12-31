@@ -157,16 +157,36 @@ def low(s):
     e = float(np.median(H[on])); return (P, (float(np.minimum(np.abs(H - e), CAP).mean()), 0, e, 0.0, 0), u, v, H) if np.minimum(np.abs(H[on] - e), CAP).mean() < 0.45 else s          # (a tree's crown over an empty yard is no roof: its points lie at every height)
 
 
+def whole(S, full):
+    """the pieces of an outline of which something stands (1/1/2027: a building does not end where the survey's squares end, nor has it a slot through it where a court lies in the piece): a piece the points do not reach — under half of its squares of
+    2 m have one — is as high as the largest that was measured; one that is built on over more than half, at whatever heights, is as high as the middle of what stands there, no higher than the highest measured; the rest is a yard: left out"""
+    import numpy as np
+    from matplotlib.path import Path
+    got = [s for s in S if s[1][2] >= 1.5]
+    if not got or len(got) == len(S): return got
+    size = lambda P: abs(sum(P[k - 1][0] * P[k][1] - P[k][0] * P[k - 1][1] for k in range(len(P)))) / 2; main = max(got, key=lambda s: size(s[0]))[1][2]; most = max(s[1][2] for s in got); have = {(int(x // 2), int(z // 2)) for x, z in full}; out = []
+    for s in S:
+        P, b, u, v, H = s
+        if b[2] < 1.5:
+            (u0, v0), (u1, v1) = P.min(0) // 2, P.max(0) // 2; g = np.array([[x, z] for x in np.arange(u0, u1 + 1) for z in np.arange(v0, v1 + 1)]); g = g[Path(P).contains_points(g * 2 + 1)] if len(g) else g; on = H > 1.8
+            if len(g) and sum((int(x), int(z)) in have for x, z in g) < 0.5 * len(g): e = main
+            elif len(on) and on.mean() >= 0.5: e = min(most, float(np.median(H[on])))
+            else: continue
+            s = (P, (float(np.minimum(np.abs(H - e), CAP).mean()) if len(H) else 0.0, 0, e, 0.0, 0), u, v, H)
+        out.append(s)
+    return out
+
 def bodies(q, X, Z, H, home=False):
     """an outline (n × 2) and the points near it, the ground's among them → [[roof, walls' top (dm), rise (hundredths), turned, how well it fits (cm), its area (m²)] + its outline (dm) where there are several], and what it is, or None and why not"""
     import numpy as np, cv2
     from matplotlib.path import Path
     m = Path(q).contains_points(np.column_stack([X, Z])); X, Z, H = X[m], Z[m], np.clip(H[m], 0, None); area = abs(sum(q[k - 1][0] * q[k][1] - q[k][0] * q[k - 1][1] for k in range(len(q)))) / 2
+    a = _frame(q); full = _turn(np.column_stack([X, Z]), a)
     if len(H) < 10: return None, 'too few points'
     if (H > 1.8).mean() < 0.35: return None, 'nothing stands there'
     most = 500 if area < 700 else 1100
     if len(H) > most: k = np.linspace(0, len(H) - 1, most).astype(int); X, Z, H = X[k], Z[k], H[k]
-    a = _frame(q); w = _turn(np.column_stack([X, Z]), a); O = _turn(q, a); S = _cut(O, w[:, 0], w[:, 1], H, 3 if area < 600 else 6); S = [low(s) for s in S]; S = [s for s in S if s[1][2] >= 1.5]; S = [(s[0], _pitched(s[0], *s[1:])) + s[2:] for s in S] if home else S; out = []
+    w = _turn(np.column_stack([X, Z]), a); O = _turn(q, a); S = _cut(O, w[:, 0], w[:, 1], H, 3 if area < 600 else 6); S = whole([low(s) for s in S], full); S = [(s[0], _pitched(s[0], *s[1:])) + s[2:] for s in S] if home else S; out = []
     if not S: return None, 'nothing stands there'
     ring = O.astype(np.float32).reshape(-1, 1, 2)
     for P, (c, shape, e, p, turn), u, v, h in S:
@@ -191,7 +211,7 @@ def outlines(t, i, j):
     return [np.array(b[2:2 + (len(b) - 2) // 2 * 2], float).reshape(-1, 2) / 10 + [i * T, j * T] for b in t.get('b', []) if len(b) >= 8]
 
 
-def buildings(Q, C, X, Z, H, A, only=None):
+def buildings(Q, C, X, Z, H, A, only=None, pick=None):
     """the outlines of a square, the points sorted by x → number → its row"""
     import numpy as np
     out = {}
@@ -203,6 +223,7 @@ def buildings(Q, C, X, Z, H, A, only=None):
         near = min(((math.hypot(r[0] - cx, r[1] - cz), r[2], r[3]) for u in (-1, 0, 1) for v in (-1, 0, 1) for r in C.get((int(cx // 20) + u, int(cz // 20) + v), ())), default=(9, None, False))
         if near[0] > 1.0: A['an outline no row of the table lies on'] += 1; continue
         if only is not None and not (near[2] and any(b[0] == 0 and b[4] >= 22 for b in only.get(near[1], ()))): continue
+        if pick is not None and not pick(near[1], abs(ar)): continue
         r, why = bodies(q, X[k], Z[k], H[k], near[2]); A['buildings: ' + why] += 1
         if r: out[near[1]] = r
     return out
@@ -298,16 +319,16 @@ def homes(world, folder, table, J, A):
 
 
 def lean(world, folder, table, J, A):
-    """the buildings of which a piece had fallen away read again (low). world and table: as for homes"""
+    """the buildings of which a piece had fallen away read again (low, whole). world and table: as for homes"""
     import numpy as np
-    C, B = rows_of(table), J['buildings']
+    C, B = rows_of(table), J['buildings']; part = lambda k, ar: k in B and sum(b[5] for b in B[k]) < 0.97 * ar
     for f in sorted(glob.glob(os.path.join(folder, '*_*.bin'))):
         i, j = map(int, os.path.basename(f)[:-4].split('_')); t = os.path.join(world, 'tiles', '%d_%d.json' % (i, j))
         if not os.path.exists(t): continue
         P = np.fromfile(f, DT); Q = outlines(json.load(open(t)), i, j); x0, z0, n = i * T - M, j * T - M, T + 2 * M
         if len(P) < 500: continue
         H = over(P, ground(P, x0, z0, n), x0, z0); o = np.argsort(P['x'], kind='stable')
-        for k, r in buildings(Q, C, P['x'][o].astype(float), P['z'][o].astype(float), H[o], collections.Counter()).items():
+        for k, r in buildings(Q, C, P['x'][o].astype(float), P['z'][o].astype(float), H[o], A, None, part).items():
             if k not in B or len(r) > len(B[k]): A['read again: new' if k not in B else 'read again: a piece more'] += 1; B[k] = r
         print(i, j, dict(A), flush=True)
     return J
