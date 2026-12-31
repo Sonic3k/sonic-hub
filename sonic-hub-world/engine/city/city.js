@@ -16,7 +16,7 @@ import { SHADE, leafShade } from './shade.js';
 import { yearly } from './quarter.js';
 import { RISE, land, readRelief, riser, riseUniforms } from './relief.js';
 import { ahead, take } from '../ahead.js';
-import { handed } from './handed.js';
+import { handed, openSquares } from './handed.js';
 
 const TS = 200, CELL = 20, CN = TS / CELL, GROUND = -13.4;
 const key = (i, j) => i + '_' + j;
@@ -116,7 +116,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
   const groundMat = (light, spill, shade, hole) => new THREE.ShaderMaterial({ name: 'city ground', glslVersion: THREE.GLSL3, fog: true, defines: { ...(shade ? { SHADE: 1 } : {}), ...(hole ? { HOLE: 1 } : {}) }, polygonOffset: !!hole, polygonOffsetFactor: 1, polygonOffsetUnits: 3, uniforms: { ...U, tLight: { value: light }, tSpill: { value: spill }, tShade: { value: shade }, tHole: { value: hole } }, vertexShader: V_TOP + /* glsl */`
     in vec4 nor; out vec3 vP, vN, vW; flat out float vLay; void main() { vP = position; vN = nor.xyz; vLay = floor(nor.w * 127.0 + 0.5); vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz;
       /* what lies on something else a hair's breadth higher (kerbstones 17 on the walk, dust 18, lines 10, mended squares 19 on the roadway, tiles 21 let into a walk) is drawn a little nearer to the eye than it is: where the ground is uneven the two follow it each in its own corners */
-      float over = vLay > 16.5 && vLay < 18.5 ? 0.010 : vLay == 10.0 || vLay == 19.0 || vLay == 21.0 ? 0.016 : 0.0; gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - min(0.02, over / max(0.4, cameraPosition.y - vW.y))), 1.0);
+      float over = vLay > 16.5 && vLay < 18.5 ? 0.017 : vLay == 10.0 || vLay == 19.0 || vLay == 21.0 ? 0.027 : 0.0; gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - min(0.02, over / max(0.4, cameraPosition.y - vW.y))), 1.0);
       #include <fog_vertex>
     }`, fragmentShader: F_TOP + /* glsl */`
     uniform sampler2DArray tGround; uniform sampler2D tLight, tSpill, tShade; uniform float uTime; in vec3 vP, vN, vW; flat in float vLay; ${LIGHT}
@@ -185,7 +185,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
     }` });
 
   /* ── the squares ── */
-  const tiles = new Map(), has = new Set(index.squares.map(([i, j]) => key(i, j))); if (R.open) for (const l of [R.open.water, R.open.fields]) for (const [j, a, b] of l) for (let i = a; i <= b; i++) has.add(key(i, j));      // (and those out on the water, which the map was not fetched for: work.js, bareSquare)
+  const tiles = new Map(), has = new Set(index.squares.map(([i, j]) => key(i, j))); for (const q of openSquares(R)) has.add(key(...q));      // (and those out on the water, which the map was not fetched for: work.js, bareSquare)
   const geo = (d, at) => { const q = new THREE.BufferGeometry(); for (const [nm, a, s, nrm] of at) q.setAttribute(nm, new THREE.BufferAttribute(a, s, nrm)); q.setIndex(new THREE.BufferAttribute(d.idx, 1)); return q; };
   const things = [];                                                             // (trees, poles: each { add(tile, items), drop(tile), tick(eye) })
   /** the light on a square's ground as whoever stands there has it: the trees' shade taken off (the ground's own picture has it finer) */

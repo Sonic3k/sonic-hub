@@ -3,7 +3,7 @@
 //   node tools/city-ground.mjs 2011-06-09 x,z [x,z …]        (metres of the region) → sort of ground, how high
 // DRAWN=<file>: another drawn.json in place of the repo's (a trial of data/city/make/drawn.py)
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { fileURLToPath, pathToFileURL } from 'url';
-import { footing } from '../engine/city/foot.js'; import { shorn } from '../engine/city/quarter.js';
+import { footing } from '../engine/city/foot.js'; import { shorn } from '../engine/city/quarter.js'; import { openSquares } from '../engine/city/handed.js';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), GROUND = -13.4, TS = 200, U5 = 0.05;      // (GROUND: the city's street level in the region's heights, as the Worker lays it)
 export const SORT = { none: 0, road: 1, lane: 2, walk: 3, belt: 4, green: 5, square: 6, kerb: 7, water: 8, yard: 9, rails: 10, own: 11, house: 12, houseOnRoad: 13, houseOnLane: 14 };
 /** which sort of ground: by how high it lies and which picture it wears (work.js: RISE, LAWN, groundOf). yard: the earth under all */
@@ -49,7 +49,7 @@ export async function cityOf(place = 'ha-noi') {
     for (const [u, v] of [[a, b], [b, c], [c, a]]) for (const f of [0, 0.5]) { const y = P[u + 1] + (P[v + 1] - P[u + 1]) * f; if (y > G + 1.3) continue; const x = P[u] + (P[v] - P[u]) * f, z = P[u + 2] + (P[v + 2] - P[u + 2]) * f; S.set(Math.round(x * 10) * 4096 + Math.round(z * 10), [x, z]); } } return [...S.values()]; };
   /** which part of a front (its name in the kit) comes to a spot of a square, or none */
   const whose = async (i, j, x, z) => { const q = await W.lay(i, j); let best = 9, n = ''; for (const f of q ? q.pl.F : []) { if (f.flat || f.y0 > 1) continue; const a = (x - f.x) * f.ux + (z - f.z) * f.uz, b = Math.abs((x - f.x) * f.nx + (z - f.z) * f.nz); if (a > -0.4 && a < f.w + 0.4 && b < Math.min(best, 3)) { best = b; n = kit.mods[f.m].n; } } return n; };
-  return { W, when, setOut, fronted, whose, square, squares: [...index.squares.map(q => q.slice(0, 2)), ...(R.open ? [R.open.water, R.open.fields].flatMap(l => l.flatMap(([j, a, b]) => Array.from({ length: b - a + 1 }, (_, k) => [a + k, j]))) : [])], drawn: json('drawn.json'), kit, base, lift: relief => W.init({ ...again, relief }) };
+  return { W, when, setOut, fronted, whose, square, squares: [...index.squares.map(q => q.slice(0, 2)), ...openSquares(R)], drawn: json('drawn.json'), kit, base, lift: relief => W.init({ ...again, relief }) };
 }
 /** the ground of a square from above: (x, z) → [sort, how high] of what lies uppermost there; 'own': a building's own ground, which is not the city's */
 export function groundAt(g) {

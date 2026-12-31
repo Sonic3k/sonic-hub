@@ -20,7 +20,7 @@
    clockwise from the frame's north), or null; ahead() gives { state, d }: how far it still is to the stop line. */
 import * as THREE from 'three';
 import { take } from '../ahead.js';
-import { footing, hooks } from './foot.js';
+import { footing, hooks } from './foot.js'; import { openSquares } from './handed.js';
 
 const TS = 200, GROUND = -13.4, LOT = 24, WIDE = 2048, REACH = 250, CROWD = 18, LAYERS = 32, PW = 300, PH = 160;
 const RISE = [-0.03, 0.02, 0.13, 0.12];                                                      // (how high the ground lies by the net's numbers: where there is none, roadway or alley, walk, grass)
@@ -215,7 +215,7 @@ export async function street(C, base) {
   const solid = list(4200, solidMat('street', {}), corners, 1, 0), cut = list(1100, solidMat('street cut', { CUT: 1 }), corners, 1, 0), flat = list(1500, flatMat, quad, 2, 2), plates = list(420, plateMat, quad, 2, 0), folk = list(900 + MOST * 26, solidMat('street walkers', { WALK: 1 }), corners, 1, 0);
 
   /* ── a square's numbers out of street.bin ── */
-  const D = Object.fromEntries(Object.keys(all.h.at).map(k => [k, row(all, k)])), where = new Map(); { const o = Array(10).fill(0); for (const [i, j, ...n] of all.h.sq) { where.set(key(i, j), { o: o.slice(), n }); n.forEach((v, q) => { o[q] += v; }); } }
+  const D = Object.fromEntries(Object.keys(all.h.at).map(k => [k, row(all, k)])), where = new Map(); { const o = Array(10).fill(0); for (const [i, j, ...n] of all.h.sq) { where.set(key(i, j), { o: o.slice(), n }); n.forEach((v, q) => { o[q] += v; }); } for (const q of openSquares(C.rules)) if (!where.has(key(...q))) where.set(key(...q), { o: Array(10).fill(0), n: Array(10).fill(0) }); }      // (out on the water: nothing)
   const names = all.h.names, mods = C.kit.mods, KIND = mods.map(m => (m.n === 'g_pho' ? 'food' : m.n === 'g_cafe' ? 'cafe' : /^(g_roller|g_folding)/.test(m.n) ? 'shut' : /^(g_house|g_gate|k_door)/.test(m.n) ? 'door' : /^(g_|k_kiosk)/.test(m.n) ? 'shop' : /^w_(gate|slide|door|arch)/.test(m.n) ? 'gate' : /^w_/.test(m.n) ? 'wall' : /^(i_|o_)/.test(m.n) ? 'state' : m.n === 'x_plain' ? 'plain' : null));
   const sunUp = C.suns.map(s => Math.max(0.05, s[1] / Math.hypot(...s)));
 
