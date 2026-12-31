@@ -101,9 +101,9 @@ def level(where, a, y):
     """the streets in there lie at a, all of them, and those that run into it come up (or down) to that in fifty metres"""
     far = (distance_transform_edt(~where) * ST)[c_[:, 1], c_[:, 0]]; in_ = far < .5; dn, jn = cKDTree(P[in_]).query(P); jn = np.flatnonzero(in_)[jn]; return np.where(in_, a, np.where((far < 50) & (dn < 62), y - (y[jn] - a) * np.clip(1 - far / 50, 0, 1) ** 1.4, y))
 y = level(HOME, 0., y)
-# the quarters that were laid out by hand (places/ha-noi/khu): made for the flat, so each lies on one level, that of the street before its middle: Lê Duẩn before the station, Trần Nhân Tông and Lê Duẩn round the park
+# the quarters that were laid out by hand (places/ha-noi/khu): made for the flat, so each lies on one level. Lê Duẩn lies at -1.85 before the station, at -2.10 by the park; both quarters take the middle of it: they meet at Khâm Thiên, one track runs through both, and at two levels its rails stood a foot over the street there
 FLAT = []
-for i, a in (('ga', -1.85), ('thong-nhat', -2.1)): q = grown(np.any([poly(r) for r in json.load(open(HERE + '/../../../world/khu/' + i + '.json'))['rings']], axis=0), 7); y = level(q, a, y); FLAT.append((i, q, a))
+for i, a in (('ga', -1.97), ('thong-nhat', -1.97)): q = grown(np.any([poly(r) for r in json.load(open(HERE + '/../../../world/khu/' + i + '.json'))['rings']], axis=0), 7); y = level(q, a, y); FLAT.append((i, q, a))
 flat = np.any([q for _, q, _ in FLAT], axis=0)
 road, rd, rk = paint(P, S[~DYKE], y, HW[~DYKE] + 2.5); drive = rd <= rk - 1.6                       # (drive: the roadways themselves with their kerbs; no lake reaches in there, however roughly its shore is drawn)
 
