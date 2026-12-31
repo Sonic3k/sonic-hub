@@ -7,12 +7,13 @@ had planted there (one every so many metres behind the walk, some on every lawn:
                         and throws none a shrub. The things up in the air lean west in the picture, 0.24 m a metre: the stem stands so much east of its crown's middle
    · since 31/12/2026 what the county's laser survey of 2016 saw goes first (laser.py, laser_seen.json.gz): where each tree and palm stands, how high it is, how wide; the aerial picture says which of them were still there in 2022 and adds what
                         has been planted since. A tree's row then ends with its height in decimetres
-   · <world>            into the tiles, after roadside.py and before walkzone.py, any number of times (needs shapely): within REACH of a route's line; not on the freeways' banks (roadside.py), nor in a place built by hand (zones), nor in the
+   · <world>            into the tiles, after roadside.py and before walkzone.py, any number of times (needs shapely): within REACH of a route's line and WALK of the ground he can walk; not on the freeways' banks (roadside.py), nor in a place built by hand (zones), nor in the
                         1965 streets of El Segundo; a tree frontage_seen.json names stays as it says, with none of these beside it. No stem on a roadway, a drive or in a building, nor where it leaves a walk less than 1.2 m (frontage.py Ground): it
                         stands at the nearest place it may within three metres, or not at all"""
 import collections, glob, gzip, json, math, os, sys
 T, HERE = 500, os.path.dirname(os.path.abspath(__file__))
 REACH, SHRUBS = 60.0, 24.0                                                       # m from a route's line: the trees · the shrubs
+WALK = 74.0                                                                      # m round the ground he can walk (zones.json) the same: until 31/12/2026 only the drives' own strip was read, and half the trees of the streets he walks were a rule's
 LEAN, PX = 0.24, 2.0
 def leans(x):
     """how far what stands up lies beside its foot in that picture, metres east a metre of height: it was put together from strips flown north and south, one over x 3000 and one over x 7000, and leans away from the middle of its own (measured on 5400
@@ -34,7 +35,17 @@ def squares(world, m=REACH):
     s = collections.Counter()
     for P in routes(world):
         for q in {(int((x + a) // T), int((z + b) // T)) for x, z in P for a in (-m, 0, m) for b in (-m, 0, m)}: s[q] += 1
+    for q in {(x * 5 // T, z * 5 // T) for x, z in walks(world)}: s[q] += 1
     return [q for q, _ in s.most_common()]
+def walks(world, m=WALK):
+    """the squares of 5 m that lie on the ground he can walk (zones.json) or within m of it"""
+    import cv2, numpy as np
+    f, out = os.path.join(world, 'zones.json'), set()
+    for z in json.load(open(f)) if os.path.exists(f) else []:
+        P = np.array(z['ring'], float).reshape(-1, 2); lo, hi = np.floor((P.min(0) - m) / 5).astype(int) - 1, np.ceil((P.max(0) + m) / 5).astype(int) + 1; w, h = hi - lo + 1; M = np.zeros((h, w), np.uint8)
+        cv2.fillPoly(M, [np.round((P / 5 - lo) * 16).astype(np.int32)], 1, shift=4); r = int(math.ceil(m / 5)); M = cv2.dilate(M, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))) if r else M
+        v, u = np.nonzero(M); out.update(zip((u + lo[0]).tolist(), (v + lo[1]).tolist()))
+    return out
 def near(world, m):
     """the squares of 5 m that lie within m of a route's line"""
     n = int(m // 5) + 1; disc = [(a, b) for a in range(-n, n + 1) for b in range(-n, n + 1) if (a * a + b * b) * 25 <= m * m]; seen = {(int(x // 5), int(z // 5)) for P in routes(world) for x, z in P}
@@ -84,7 +95,7 @@ def crowns(i, j):
         if not got: break
     return out
 def read(world):
-    A, out = collections.Counter(), []; sq = [q for q in squares(world) if os.path.exists('c_%d_%d.jpg' % q)]; far, by = near(world, REACH), near(world, SHRUBS)
+    A, out = collections.Counter(), []; sq = [q for q in squares(world) if os.path.exists('c_%d_%d.jpg' % q)]; far, by = near(world, REACH) | walks(world), near(world, SHRUBS) | walks(world, 10.0)
     for i, j in sorted(sq):
         for x, z, r, k in crowns(i, j):
             if (int(x // 5), int(z // 5)) in (by if k == 2 else far): out.append([int(round(x * 10)), int(round(z * 10)), int(round(r * 10)), k]); A[('trees', 'in flower', 'shrubs')[k]] += 1
@@ -123,11 +134,11 @@ WIDE = {'fig': 1.1, 'round': 0.95, 'gum': 0.9, 'upright': 0.65, 'cypress': 0.45,
 HEAD = (2.2, 1.3)                                                                 # m a palm's fronds reach over its trunk's end, the row's height: a fan palm's, a feather palm's (plants.js palmHead)
 YOUNG = 7.0                                                                       # m: a tree not so high in 2016 was still growing (he drove there from 2019 to 2022)
 TALL = (2.3, 3.05, 5.45, 3.4, 4.3, 2.1, 5.0, 2.05, 3.34, 2.6, 3.2, 2.0, 2.0)      # how high each kind is drawn, its row's radius being one (tilework.js TREE_TALL)
-STRIP = 84.0                                                                      # m from a route's line: as far as the laser survey was read (to 90)
+STRIP = 84.0                                                                      # m from a route's line: as far as the laser survey was read (to 90; round the ground he can walk to 80: WALK)
 def merged(J, world, A):
     """what the laser survey of 2016 saw, and what the aerial picture of 2022 shows where it saw nothing → [x, z, the crown's radius, 0 a tree | 1 in flower | 2 a shrub | 3 a fan palm | 4 a feather palm, its height or None]"""
     import laser as LZ
-    S = LZ.Seen().J; out = []; strip = near(world, STRIP) if S['crowns'] else set(); inside = lambda x, z: (int(x // 5), int(z // 5)) in strip
+    S = LZ.Seen().J; out = []; strip = near(world, STRIP) | walks(world) if S['crowns'] else set(); inside = lambda x, z: (int(x // 5), int(z // 5)) in strip
     cell = lambda x, z: (int(x // 10), int(z // 10)); round_ = lambda by, x, z: [q for i in (-1, 0, 1) for j in (-1, 0, 1) for q in by.get((cell(x, z)[0] + i, cell(x, z)[1] + j), ())]; now, then = collections.defaultdict(list), collections.defaultdict(list)
     for a, b, c, k in J['crowns']:
         if k != 2: now[cell(a / 10, b / 10)].append((a / 10, b / 10, c / 10))
@@ -158,7 +169,7 @@ def lay(world):
     from shapely.geometry import LineString, Point, Polygon
     from shapely.strtree import STRtree
     from shapely.prepared import prep
-    HINTS[:] = json.load(open(os.path.join(HERE, 'canopy_kinds.json')))['rows']; J = json.loads(gzip.open(os.path.join(HERE, 'canopy_seen.json.gz')).read()); sq = {tuple(q) for q in J['squares']}; laser = os.path.exists(os.path.join(HERE, 'laser_seen.json.gz')); far = near(world, STRIP if laser else REACH); tiles = {}
+    HINTS[:] = json.load(open(os.path.join(HERE, 'canopy_kinds.json')))['rows']; J = json.loads(gzip.open(os.path.join(HERE, 'canopy_seen.json.gz')).read()); sq = {tuple(q) for q in J['squares']}; laser = os.path.exists(os.path.join(HERE, 'laser_seen.json.gz')); far = near(world, STRIP if laser else REACH) | walks(world); tiles = {}
     for i, j in {(i + a, j + b) for i, j in sq for a in (-1, 0, 1) for b in (-1, 0, 1)}:
         f = os.path.join(world, 'tiles', '%d_%d.json' % (i, j))
         if os.path.exists(f): tiles[(i, j)] = json.load(open(f))
@@ -178,7 +189,7 @@ def lay(world):
     def ours(x, z):
         """whether the trees there are this file's to say"""
         if (int(x // 5), int(z // 5)) not in far or (int(x // T), int(z // T)) not in sq or (int(x // 10), int(z // 10)) in banks: return False
-        if any(b[0] <= x <= b[1] and b[2] <= z <= b[3] for b in boxes): return False
+        if any(b[0] - 1 <= x <= b[1] + 1 and b[2] - 1 <= z <= b[3] + 1 for b in boxes): return False      # (a metre round it: a tree on its very edge stood in it once the tile had it in decimetres, 186th Street)
         if laser: return not any(a <= x <= c and b <= z <= d for a, b, c, d in sites)      # (31/12/2026: round his home too the trees stand where the laser saw them; the places built by hand keep their own)
         p = Point(x, z); return not any(q.contains(p) for q in zones)
     B, H, W = [], [], []                                                           # (buildings, hedges, walls and fences)
@@ -193,7 +204,7 @@ def lay(world):
     from roadside import by_decks
     deck = by_decks(tiles, 2.1)                                                    # (no trunk that would come up through a raised deck's barrier)
     def free(x, z):
-        if G.why(x, z, 0.25) or deck(x, z): return False
+        if G.why(x, z, 0.25) or deck(x, z) or any(b[0] <= x <= b[1] and b[2] <= z <= b[3] for b in boxes): return False                 # (nor, moved aside, into a stretch whose trees were seen one by one)
         p = Point(x, z); return not any(B[q].distance(p) < 0.35 for q in bt.query(p.buffer(0.35)))
     def ball(x, z, r):
         """(w28) whether a shrub of radius r may stand there: it is as wide on the ground as in the air — not over a walk or a roadway by more than a hand, nor halfway through a wall (they stood in the walks of Inglewood Ave, and through its garden walls)"""

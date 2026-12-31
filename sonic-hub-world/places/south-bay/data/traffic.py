@@ -479,14 +479,58 @@ def lane_list(r, fwd):
     if not fwd: out = [(-o, t) for o, t in out]
     return sorted(out, key=lambda q: q[0])
 
-def tapers(L, stats):
-    """where a lane leads on to one side of itself with no crossing between, room for the curve: both drawn back"""
-    back, fore = {}, {}
+def aside(ln, q):
+    """→ (how far q begins to one side of where ln ends, how far on, how far apart), metres"""
+    (x, z, _), h = ln.at(ln.L); a, b, _ = q.p[0]; return abs(-(a - x) * math.sin(h) + (b - z) * math.cos(h)), (a - x) * math.cos(h) + (b - z) * math.sin(h), math.hypot(a - x, b - z)
+
+def through(L, stats, least=40.0):
+    """(31/12/2026) a short piece between two of the map's cuts, no crossing at its end, that begins or ends beside the lane it goes with: taken out, what leads into it led on into what
+    it leads into. Drawn back as far as so short a piece lets them, the two curves were steps: a lane's width aside in three metres, 376 such places on the map, and whoever drove there
+    braked from 45 mph to a walk for it in the middle of the block"""
+    into = collections.defaultdict(list); gone = set()
     for ln in L:
-        if ln.J: continue
+        for q, _ in ln.next: into[id(q)].append(ln)
+    for b in sorted((b for b in L if b.L < least and not b.J and b.kind == 0 and b.next), key=lambda b: b.L):
+        A = into[id(b)]
+        if not A or any(a is b for a in A) or any(q is b or q in A for q, _ in b.next) or any(abs(wrap(q.at(0.0)[1] - a.at(a.L)[1])) > BENDS for a in A for q, _ in b.next): continue
+        if max([aside(a, b)[0] for a in A] + [aside(b, q)[0] for q, _ in b.next]) < 0.8: continue
+        for a in A:
+            n = []
+            for q, t in a.next:
+                for r, u in ([(q, t)] if q is not b else [(r, t or u) for r, u in b.next]):
+                    if all(r is not e for e, _ in n): n.append((r, u))
+            a.next = n
+        for q, _ in b.next: into[id(q)] = [a for a in into[id(q)] if a is not b] + [a for a in A if a not in into[id(q)]]; q.came = len(into[id(q)])
+        gone.add(id(b)); stats['short pieces beside the lane they go with, taken out'] += 1
+    return [ln for ln in L if id(ln) not in gone]
+
+def tapers(L, stats):
+    """where a lane leads on to one side of itself, room for the curve: both drawn back — with no crossing between, each by half, and what the one is too short for the other gives; and past a
+    crossing too narrow for it (twelve metres from lane to lane at most) the one beyond it: what ends at a line keeps its end"""
+    L = through(L, stats); back, fore = {}, {}; into = collections.defaultdict(list)
+    room_ = lambda ln, q, d: 0.5 if d < 0.25 else max(4.0, 0.95 * max(ln.v, q.v) * math.sqrt(min(d, 4.0)))           # (so long that the lane's own speed is kept through the S)
+    swing = lambda a, q: abs(wrap(q.at(0.0)[1] - a.at(a.L)[1]))
+    for ln in L:
+        for q, _ in ln.next: into[id(q)].append(ln)
+    for ln in list(L):                                                               # (past a crossing where others turn into that lane too: they come into its first metres, what goes straight on comes over to it further on — begun later for all of them, the turns would cut the corner)
+        if not ln.J: continue
+        for k_, (q, t) in enumerate(ln.next):
+            s_, on, d = aside(ln, q); k = room_(ln, q, d)
+            if not (s_ > 0.5 and on < 12.0 and swing(ln, q) < BENDS) or q.L < 14.0 or not any(swing(a, q) > BENDS for a in into[id(q)] if a is not ln): continue
+            f = min(max(8.0, 2 * k - max(0.0, on)), 0.6 * q.L); r = Lane(q.cut(f, q.L), cls=q.cls, v=q.v, road=q.road, fwd=q.fwd, idx=q.idx, turns=q.turns, end=q.end, J=q.J, kind=q.kind, sig=q.sig, group=q.group, o=q.o, over=q.over, past=q.past, aim=q.aim, of=q.of); r.next = q.next; r.start = None
+            for n, _ in r.next: into[id(n)] = [r if e is q else e for e in into[id(n)]]
+            q.p = q.cut(0.0, f); q.cl = lens([(e[0], e[1]) for e in q.p]); q.next = [(r, 0)]; q.J = q.kind = q.sig = q.group = 0; q.end = None; L.append(r); ln.next[k_] = (r, t); into[id(q)].remove(ln); into[id(r)] = [q, ln]; q.came = len(into[id(q)]); r.came = 2; stats['lanes come over to further on, past a crossing others turn at'] += 1
+    for ln in L:
         for q, _ in ln.next:
-            d = math.hypot(q.p[0][0] - ln.p[-1][0], q.p[0][1] - ln.p[-1][1]); k = 0.5 if d < 0.25 else min(max(4.0, 0.95 * max(ln.v, q.v) * math.sqrt(min(d, 4.0))), 0.4 * min(ln.L, q.L))   # (so long that the lane's own speed is kept through the S)
-            back[id(ln)] = max(back.get(id(ln), 0.0), k); fore[id(q)] = max(fore.get(id(q), 0.0), k)
+            s_, on, d = aside(ln, q)
+            if ln.J and not (s_ > 0.5 and on < 12.0 and abs(wrap(q.at(0.0)[1] - ln.at(ln.L)[1])) < BENDS): continue
+            k = room_(ln, q, d)
+            low = min(k, 0.4 * min(ln.L, q.L)); least = min([aside(ln, r)[0] for r, _ in ln.next])
+            if ln.J: b, f = 0.0, min(max(0.5, 2 * k - max(0.0, on)), 0.45 * q.L)
+            elif s_ > 0.8 and least < s_ - 0.5: b = low; f = min(2 * k - b, 0.8 * q.L)                                # (a lane that opens beside: from where it opens on, no sooner — what lies before it is a median's nose, or a kerb)
+            elif s_ > 0.8 and q.came > 1: f = low; b = min(2 * k - f, 0.8 * ln.L)                                     # (one that ends in the one beside: over before it does)
+            else: f = min(k, 0.45 * q.L); b = min(2 * k - f, 0.45 * ln.L); f = min(2 * k - b, 0.45 * q.L)
+            back[id(ln)] = max(back.get(id(ln), 0.0), b); fore[id(q)] = max(fore.get(id(q), 0.0), f); stats['lanes led over to one side past a crossing'] += bool(ln.J)
     for ln in L:
         a, b = fore.get(id(ln), 0.0), back.get(id(ln), 0.0)
         if a or b:

@@ -6,6 +6,9 @@ was as high as its highest point (the map's number), its roof's shape a guess by
                     hundredths, 1 where its ridge runs across the longer side, the mean miss (cm), its area (m²)], and where there are several each one's outline (dm). An outline is cut, along its own two directions, where two roofs lie nearer to what the
                     laser saw than one by a fifth and more. Left out: where less than a third of the outline has anything over it (built since, gone since)
         crowns      [x, z, height, radius, foot of the crown (dm), 0 a tree | 1 a fan palm | 2 a feather palm]: what is no building, no wire and no pole, and green in the aerial picture of 2022 too (what was felled in between is left out)
+   · homes <world> <folder> <table>   the homes whose roof came out level, read once more: a sloping one is the likelier (table: the frontage_table.csv.gz of that world)
+   · lean <world> <folder> <table>    the buildings of which a piece had fallen away, a lean-to beside a gap, read once more (low)
+   · walk <world> <folder> <table>    the ground he can walk beyond the drives' own strip (90 m), read since the same day: its squares, whole
    · since <folder>            after it, in the same place: `since`, the crowns canopy.py reads off the aerial picture of 2022 where the laser had nothing higher than a man: planted since, or low
    frontage.py takes the buildings (before the map's height and any guess; a row's own shape stays, its height does not), canopy.py the crowns."""
 import collections, csv, glob, gzip, json, math, os, sys
@@ -106,6 +109,19 @@ def _fit(P, u, v, H):
         if c < best[0] - (0.03 if best[1] == 0 else 0.004) and e > 1.7: best = (c, shape, e, p, turn)
     return best
 
+HOMES = ('house', 'terraced home')
+def _pitched(P, b, u, v, H):
+    """a home's roof is hardly ever level: where the level one misses by more than two hands and more, the best of the sloping ones stands instead, unless it lies further off still. (Of 9249 houses beside his drives 1852 came out level; on the aerial picture two in three of fifteen had a ridge.)"""
+    from shapely.geometry import Polygon
+    if b[1] != 0 or b[0] < 0.22 or Polygon(P).area < 40: return b
+    R = _rects(P)
+    if R is None: u0, v0 = P.min(0); u1, v1 = P.max(0); R = [(u0, u1, v0, v1)]
+    out = []
+    for shape, turn in ((1, 0), (2, 0), (2, 1)):
+        f = _run(R, u, v, shape, turn); e, p, c = _slope(f, H)
+        if e > 1.7 and p * float(f.max()) > 0.45: out.append((c, shape, e, p, turn))
+    w = min(out) if out else None; return w if w and w[0] <= b[0] + 0.05 else b
+
 def _clip(P, ax, at, far):
     import numpy as np
     from shapely.geometry import Polygon, box
@@ -129,10 +145,19 @@ def _cut(P, u, v, H, depth):
             if len(A) != 1 or len(B) != 1 or min(Polygon(A[0]).area, Polygon(B[0]).area) < 14: continue
             s = (_fit(A[0], u[m], v[m], H[m])[0] * k + _fit(B[0], u[~m], v[~m], H[~m])[0] * (n - k)) / n
             if best is None or s < best[0]: best = (s, A[0], B[0], m)
-    if best is None or b[0] - best[0] < max(0.10, 0.22 * b[0]): return [(P, b, u, v, H)]
+    big = Polygon(P).area > 400                                                    # (a works, a mall, a block of flats round its yard: many roofs, no one cut among which says much by itself)
+    if best is None or b[0] - best[0] < (max(0.03, 0.05 * b[0]) if big else max(0.10, 0.22 * b[0])): return [(P, b, u, v, H)]
     m = best[3]; return _cut(best[1], u[m], v[m], H[m], depth - 1) + _cut(best[2], u[~m], v[~m], H[~m], depth - 1)
 
-def bodies(q, X, Z, H):
+def low(s):
+    """a piece half under a roof and half open to the sky (a lean-to beside a gap between two houses, a carport's yard): what fits it best lies on the ground between the two. It is as high as what stands on it, and flat"""
+    import numpy as np
+    P, b, u, v, H = s; on = H > 1.8
+    if b[2] >= 1.5 or on.mean() < 0.35: return s
+    e = float(np.median(H[on])); return (P, (float(np.minimum(np.abs(H - e), CAP).mean()), 0, e, 0.0, 0), u, v, H) if np.minimum(np.abs(H[on] - e), CAP).mean() < 0.45 else s          # (a tree's crown over an empty yard is no roof: its points lie at every height)
+
+
+def bodies(q, X, Z, H, home=False):
     """an outline (n × 2) and the points near it, the ground's among them → [[roof, walls' top (dm), rise (hundredths), turned, how well it fits (cm), its area (m²)] + its outline (dm) where there are several], and what it is, or None and why not"""
     import numpy as np, cv2
     from matplotlib.path import Path
@@ -141,7 +166,7 @@ def bodies(q, X, Z, H):
     if (H > 1.8).mean() < 0.35: return None, 'nothing stands there'
     most = 500 if area < 700 else 1100
     if len(H) > most: k = np.linspace(0, len(H) - 1, most).astype(int); X, Z, H = X[k], Z[k], H[k]
-    a = _frame(q); w = _turn(np.column_stack([X, Z]), a); O = _turn(q, a); S = _cut(O, w[:, 0], w[:, 1], H, 3 if area < 900 else 4); S = [s for s in S if s[1][2] >= 1.5]; out = []
+    a = _frame(q); w = _turn(np.column_stack([X, Z]), a); O = _turn(q, a); S = _cut(O, w[:, 0], w[:, 1], H, 3 if area < 600 else 6); S = [low(s) for s in S]; S = [s for s in S if s[1][2] >= 1.5]; S = [(s[0], _pitched(s[0], *s[1:])) + s[2:] for s in S] if home else S; out = []
     if not S: return None, 'nothing stands there'
     ring = O.astype(np.float32).reshape(-1, 1, 2)
     for P, (c, shape, e, p, turn), u, v, h in S:
@@ -155,9 +180,9 @@ def bodies(q, X, Z, H):
     out.sort(key=lambda t: -t[5]); return out, ('one body' if len(out) == 1 else 'two bodies' if len(out) == 2 else 'three bodies and more')
 
 
-def rows_of():
-    f = gzip.open(os.path.join(HERE, 'frontage_table.csv.gz'), 'rt'); f.readline(); C = collections.defaultdict(list); R = [(float(r['x']), float(r['z']), r['id']) for r in csv.DictReader(f)]; n = collections.Counter(q[2] for q in R)
-    for x, z, i in R: C[(int(x // 20), int(z // 20))].append((x, z, i if n[i] == 1 else '%s@%d,%d' % (i, round(x), round(z))))
+def rows_of(table=None):
+    f = gzip.open(table or os.path.join(HERE, 'frontage_table.csv.gz'), 'rt'); f.readline(); C = collections.defaultdict(list); R = [(float(r['x']), float(r['z']), r['id'], r['kind'] in HOMES) for r in csv.DictReader(f)]; n = collections.Counter(q[2] for q in R)
+    for x, z, i, home in R: C[(int(x // 20), int(z // 20))].append((x, z, i if n[i] == 1 else '%s@%d,%d' % (i, round(x), round(z)), home))
     return C
 
 
@@ -166,7 +191,7 @@ def outlines(t, i, j):
     return [np.array(b[2:2 + (len(b) - 2) // 2 * 2], float).reshape(-1, 2) / 10 + [i * T, j * T] for b in t.get('b', []) if len(b) >= 8]
 
 
-def buildings(Q, C, X, Z, H, A):
+def buildings(Q, C, X, Z, H, A, only=None):
     """the outlines of a square, the points sorted by x → number → its row"""
     import numpy as np
     out = {}
@@ -175,9 +200,10 @@ def buildings(Q, C, X, Z, H, A):
         s = [(q[n - 1][0] * q[n][1] - q[n][0] * q[n - 1][1]) for n in range(len(q))]; ar = sum(s) / 2
         if abs(ar) < 4: continue
         cx, cz = sum((q[n - 1][0] + q[n][0]) * s[n] for n in range(len(q))) / (6 * ar), sum((q[n - 1][1] + q[n][1]) * s[n] for n in range(len(q))) / (6 * ar)
-        near = min(((math.hypot(r[0] - cx, r[1] - cz), r[2]) for u in (-1, 0, 1) for v in (-1, 0, 1) for r in C.get((int(cx // 20) + u, int(cz // 20) + v), ())), default=(9, None))
+        near = min(((math.hypot(r[0] - cx, r[1] - cz), r[2], r[3]) for u in (-1, 0, 1) for v in (-1, 0, 1) for r in C.get((int(cx // 20) + u, int(cz // 20) + v), ())), default=(9, None, False))
         if near[0] > 1.0: A['an outline no row of the table lies on'] += 1; continue
-        r, why = bodies(q, X[k], Z[k], H[k]); A['buildings: ' + why] += 1
+        if only is not None and not (near[2] and any(b[0] == 0 and b[4] >= 22 for b in only.get(near[1], ()))): continue
+        r, why = bodies(q, X[k], Z[k], H[k], near[2]); A['buildings: ' + why] += 1
         if r: out[near[1]] = r
     return out
 
@@ -228,10 +254,10 @@ def kind_of(h, r, foot, low, free):
     return 0
 
 
-def read(world, folder, only=None):
+def read(world, folder, only=None, table=None):
     import cv2, numpy as np
     from scipy.spatial import cKDTree
-    A, C, B, W = collections.Counter(), rows_of(), {}, []
+    A, C, B, W = collections.Counter(), rows_of(table), {}, []
     for f in sorted(glob.glob(os.path.join(folder, '*_*.bin'))):
         i, j = map(int, os.path.basename(f)[:-4].split('_')); t = os.path.join(world, 'tiles', '%d_%d.json' % (i, j))
         if only and (i, j) not in only or not os.path.exists(t): continue
@@ -257,6 +283,45 @@ def read(world, folder, only=None):
     print({k: A[k] for k in sorted(A)}); return J
 
 
+def homes(world, folder, table, J, A):
+    """the homes that came out with a level roof read again (_pitched). world and table: those the survey was read with, the outlines still whole"""
+    import numpy as np
+    C = rows_of(table)
+    for f in sorted(glob.glob(os.path.join(folder, '*_*.bin'))):
+        i, j = map(int, os.path.basename(f)[:-4].split('_')); t = os.path.join(world, 'tiles', '%d_%d.json' % (i, j))
+        if not os.path.exists(t): continue
+        P = np.fromfile(f, DT); Q = outlines(json.load(open(t)), i, j); x0, z0, n = i * T - M, j * T - M, T + 2 * M
+        if len(P) < 500: continue
+        H = over(P, ground(P, x0, z0, n), x0, z0); o = np.argsort(P['x'], kind='stable'); J['buildings'].update(buildings(Q, C, P['x'][o].astype(float), P['z'][o].astype(float), H[o], A, J['buildings']))
+        print(i, j, dict(A), flush=True)
+    return J
+
+
+def lean(world, folder, table, J, A):
+    """the buildings of which a piece had fallen away read again (low). world and table: as for homes"""
+    import numpy as np
+    C, B = rows_of(table), J['buildings']
+    for f in sorted(glob.glob(os.path.join(folder, '*_*.bin'))):
+        i, j = map(int, os.path.basename(f)[:-4].split('_')); t = os.path.join(world, 'tiles', '%d_%d.json' % (i, j))
+        if not os.path.exists(t): continue
+        P = np.fromfile(f, DT); Q = outlines(json.load(open(t)), i, j); x0, z0, n = i * T - M, j * T - M, T + 2 * M
+        if len(P) < 500: continue
+        H = over(P, ground(P, x0, z0, n), x0, z0); o = np.argsort(P['x'], kind='stable')
+        for k, r in buildings(Q, C, P['x'][o].astype(float), P['z'][o].astype(float), H[o], collections.Counter()).items():
+            if k not in B or len(r) > len(B[k]): A['read again: new' if k not in B else 'read again: a piece more'] += 1; B[k] = r
+        print(i, j, dict(A), flush=True)
+    return J
+
+
+def walk(world, folder, table, J, A):
+    """the ground he can walk (canopy.py walks) read after the drives' own strip. folder: its squares, all their points; world and table: as for homes. The crowns of these squares are taken anew, a building not read before goes in, one read before when it shows a piece more"""
+    N, B = read(world, folder, None, table), J['buildings']; sq = {tuple(map(int, os.path.basename(f)[:-4].split('_'))) for f in glob.glob(os.path.join(folder, '*_*.bin'))}; old = J['crowns']
+    J['crowns'] = [q for q in old if (q[0] // (10 * T), q[1] // (10 * T)) not in sq] + N['crowns']; A['crowns before'] = len(old); A['crowns now'] = len(J['crowns'])
+    for k, r in N['buildings'].items():
+        if k not in B or len(r) > len(B[k]): A['buildings: new' if k not in B else 'buildings: a piece more'] += 1; B[k] = r
+    return J
+
+
 def since(folder, J, A):
     """the crowns the aerial picture of 2022 shows (canopy_seen.json.gz) where the laser had nothing higher than a man in 2016 → [x, z, radius (dm), 0 a tree | 1 in flower | 2 a shrub, how high it was then (dm)]; the others stand in `crowns` already"""
     import numpy as np, canopy
@@ -279,6 +344,14 @@ def since(folder, J, A):
 
 
 if __name__ == '__main__':
+    if sys.argv[1] == 'homes':
+        A = collections.Counter(); f = os.path.join(HERE, 'laser_seen.json.gz'); J = json.loads(gzip.open(f).read()); was = collections.Counter(b[0] for r in J['buildings'].values() for b in r); J = homes(sys.argv[2], sys.argv[3], sys.argv[4], J, A); print('roofs', dict(was), '→', dict(collections.Counter(b[0] for r in J['buildings'].values() for b in r)))
+        with gzip.GzipFile(f, 'wb', mtime=0) as g: g.write(json.dumps(J, separators=(',', ':')).encode())
+        sys.exit()
+    if sys.argv[1] in ('lean', 'walk'):
+        A = collections.Counter(); f = os.path.join(HERE, 'laser_seen.json.gz'); J = (lean if sys.argv[1] == 'lean' else walk)(sys.argv[2], sys.argv[3], sys.argv[4], json.loads(gzip.open(f).read()), A); print(dict(A))
+        with gzip.GzipFile(f, 'wb', mtime=0) as o: o.write(json.dumps(J, separators=(',', ':')).encode())
+        sys.exit()
     if sys.argv[1] == 'since':
         A = collections.Counter(); f = os.path.join(HERE, 'laser_seen.json.gz'); J = since(sys.argv[2], json.loads(gzip.open(f).read()), A); print({k: A[k] for k in sorted(A)})
         with gzip.GzipFile(f, 'wb', mtime=0) as g: g.write(json.dumps(J, separators=(',', ':')).encode())

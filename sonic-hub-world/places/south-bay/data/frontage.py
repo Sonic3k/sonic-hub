@@ -54,6 +54,7 @@ EAVE_M = 0.5   # (run 4, sides) a front's MAKE a building's row may name — one
 LAT0, LON0 = 33.92290, -118.39500
 KX = math.cos(math.radians(LAT0)) * 111320.0; KZ = 110574.0
 DETAIL_M = 60.0                     # F: full detail within this of a route offered or a place of the atlas (the brief's corridor)
+WALK_M = 40.0                       # (31/12/2026) … and within this of the ground he can walk (world/zones.json, as the last walkzone.py left it): twelve of the twenty-two kilometres of street he can walk round Anza Avenue had houses with no eaves, no drive and no path to the door
 T = 500.0
 
 # the kinds (the tile's b[1]); 0–8 as before round 7, 9– new
@@ -337,7 +338,8 @@ class Frontage:
                 r['h_row'] = r['base'] + r['levels'] * STOREY_H[r['kind']]
                 r['h_src'] = 'row: base %.1f + %d × %.1f m (%s)' % (r['base'], r['levels'], STOREY_H[r['kind']], why[:40])
                 if row.get('height'): r['h_seen'] = float(row['height']); r['h_src'] = 'row: %.1f m to the walls\' top, seen; %d storeys of %.1f m, the rest below them a base (%s)' % (r['h_seen'], r['levels'], STOREY_H[r['kind']], why[:40])   # (run 4: a height SEEN with the storeys: the walls' top is it, the base what is left under the storeys)
-        if row.get('top') and not (r.get('body') and abs(r['body'][1] / 10 - float(row['top'])) < 3.0): r['h'] = float(row['top']); r['h_src'] = 'row: %.1f m to the walls\' top, seen (%s)' % (r['h'], why[:40])   # (w18: a building of any kind whose walls' top was SEEN — a works, a church, an office: `height` serves flats and houses, whose storeys carry it)
+        bd = r.get('body'); peak = bd[1] / 10 + 2 * self.lift(r, bd[0], bd[2] / 100, bool(bd[3])) if bd else 0.0          # (where its ridge is: a row may have read the top there)
+        if row.get('top') and not (bd and min(abs(bd[1] / 10 - float(row['top'])), abs(peak - float(row['top']))) < 3.0): r['h'] = float(row['top']); r['h_src'] = 'row: %.1f m to the walls\' top, seen (%s)' % (r['h'], why[:40])   # (w18: a building of any kind whose walls' top was SEEN — a works, a church, an office: `height` serves flats and houses, whose storeys carry it)
         if row.get('roof') in ROOFS: r['roof'], r['roof_src'] = ROOFS.index(row['roof']), 'row: ' + why
         if row.get('roof_colour') and col(row['roof_colour']) >= 0: r['roof_rgb'], r['roof_rgb_src'] = col(row['roof_colour']), 'row: ' + why
         if row.get('walls') and col(row['walls']) >= 0: r['wall_rgb'], r['wall_rgb_src'] = col(row['walls']), 'row: ' + why
@@ -380,12 +382,15 @@ class Frontage:
             B = []
             for b in lz:
                 q = [(b[k] / 10, b[k + 1] / 10) for k in range(6, len(b) - 1, 2)]; g = SPolygon(q)
+                if not g.is_valid:                                                 # (a piece whose outline touches itself where its corners were rounded to the decimetre: 13 of them)
+                    g = g.buffer(0); g = max(g.geoms, key=lambda o: o.area) if g.geom_type == 'MultiPolygon' else g; q = [tuple(p[:2]) for p in g.exterior.coords[:-1]] if g.geom_type == 'Polygon' and not g.is_empty else q
                 if len(q) >= 3 and g.is_valid and g.area > 6: B.append((b, q, g))
             if len(B) < 2: continue
             line = self.rs[r['seg']] if r.get('seg') is not None else None; near = min(range(len(B)), key=lambda k: ((round(line.distance(B[k][2])) if line is not None else 0), -B[k][0][5])); self.audit['buildings drawn as %s' % ('two bodies' if len(B) == 2 else 'three bodies and more')] += 1
             for k, (b, q, g) in enumerate(B):
-                t = r if k == near else dict(r); c = g.centroid
-                if k != near: t['n'] = len(self.rows); self.rows.append(t); t['no_door'] = t['no_board'] = t['no_garage'] = True; t['id'] = '%s~%d' % (r['id'], k); t['seen_row'] = row or None
+                t = r if k == near else dict(r); c = g.centroid; t['whole_at'] = t.get('whole_at') or (r['x'], r['z'])
+                if k != near: t.pop('q0', None); t.pop('g0', None); t['n'] = len(self.rows); self.rows.append(t); t['no_door'] = t['no_board'] = t['no_garage'] = True; t['id'] = '%s~%d' % (r['id'], k); t['seen_row'] = row or None
+                else: t['q0'], t['g0'] = r['q'], r['g']                              # (the whole outline: the names of all who are in the building, and the ground before all of its front, are the one's that stands nearest the street)
                 flat5 = r['roof'] == 5 and b[0] == 0; t.update(q=q, g=g, x=round(c.x, 1), z=round(c.y, 1), area=g.area, body=b, h=max(2.2, b[1] / 10), turned=bool(b[3]))
                 if not flat5 and not str(r['roof_src']).startswith('row'): t['roof'] = b[0]; t['pitch_deg'] = math.degrees(math.atan(b[2] / 100)) if b[0] else None
 
@@ -462,13 +467,23 @@ class Frontage:
         if r.get('row_names'): return [(n_, None) for n_ in r['row_names']]          # (run 4: the tenants' names SEEN on it, by its row)
         if r.get('row_name'): return [(r['row_name'], None)]                         # (round 9, sides) a name SEEN on the building, by its row
         if self.poitree is not None:
-            for i in self.poitree.query(r['g']):
+            G_ = r.get('g0', r['g'])
+            for i in self.poitree.query(G_):
                 (x, z), tg = self.pois[i]
-                if r['g'].contains(SPoint(x, z)): out.append((tg['name'], (x, z)))
+                if G_.contains(SPoint(x, z)): out.append((tg['name'], (x, z)))
         tg = r['tg']
         if not out and tg.get('name') and (tg.get('shop') or tg.get('amenity') or tg.get('office') or tg.get('building') in ('retail', 'commercial', 'supermarket', 'office', 'hotel', 'industrial', 'warehouse', 'yes', 'church', 'school') or tg.get('brand')):
             out.append((tg['name'], None))
         return out
+
+    def lift(self, r, shape, pitch, turned=False):
+        """how high the middle of a roof stands over the walls' top, as the page builds one (tilework.js roofOn): a gable's half-way up its slope, a hip's a little lower, a band of tiles round a flat middle as high as the band"""
+        if not shape: return 0.0
+        if shape == 5: e, mk = r.get('eave_m', 0.0) or 0.0, r.get('make', 0) or 0; return e if mk & MAKE_BIT['tall mansard'] and e > 0 else e * (pitch or 0.5) if mk & MAKE_BIT['tile skirt'] and e > 0 else 1.0
+        m = r['g'].minimum_rotated_rectangle; c = list(m.exterior.coords) if m.geom_type == 'Polygon' else []
+        if len(c) < 4: return 0.0
+        a, b = sorted((math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]), math.hypot(c[2][0] - c[1][0], c[2][1] - c[1][1]))); w = min(b if turned and shape == 2 else a, 16.0)
+        return pitch * w * {1: 0.25 - a / max(b, 0.1) / 12, 2: 0.25, 3: 0.5, 4: 1 / 6}[shape]
 
     def tile_row(self, r):
         """what the tile gets: the height of its eaves (the walls' top), and bx — [roof shape, pitch ×100, roof colour,
@@ -476,7 +491,11 @@ class Frontage:
         board, boards, land use, row] (flags: 1 detail, 2 a garage door in front, 4 balconies, 8 a car park before it,
         16 a fuel station's canopy, 32 palms before it). `row` is taken off again when the tiles are written."""
         k, h = r['kind'], r['h']; pitch = (math.tan(math.radians(r['pitch_deg'])) if r.get('pitch_deg') else PITCH.get(k, 0.36)) if r['roof'] else 0.0
-        eave = h
+        eave = h; lz = r.get('body'); level = lz[1] / 10 if lz else None
+        if lz and str(r['roof_src']).startswith('row'):                            # (31/12/2026) a row's own roof on a building the laser measured: the roof as it is drawn stands as high as the one that was measured, whatever shape fitted that best (a gable of the row's on a house the
+            d = self.lift(r, lz[0], lz[2] / 100, bool(lz[3])) - self.lift(r, r['roof'], pitch, bool(r.get('turned')))     # laser had as flat stood a whole storey too high: The Anza North by 1.6 m)
+            if abs(d) > 0.25: self.audit['roofs of a row\'s own shape, drawn as high as the measured one'] += 1; self.audit['… by more than a metre'] += abs(d) > 1.0; level = max(2.2, level + d)
+            if r['h_src'].startswith('seen: the laser'): eave = max(2.2, level); h = eave + (1.1 if r['roof'] == 5 else 0.0)                # (a band's walls end 1.1 m under its top: below)
         if r['roof'] in (1, 2, 4) and r['h_src'] == 'map':                        # the map's height is to the ridge (LA County's import): the eaves stand lower by the roof's rise
             mrr = r['g'].minimum_rotated_rectangle; cs = list(mrr.exterior.coords) if mrr.geom_type == 'Polygon' else []
             short = min(math.hypot(cs[1][0] - cs[0][0], cs[1][1] - cs[0][1]), math.hypot(cs[2][0] - cs[1][0], cs[2][1] - cs[1][1])) if len(cs) >= 3 else 6.0
@@ -487,9 +506,8 @@ class Frontage:
         if r.get('h_row') is not None:                                            # (round 9, sides) the row's storeys: the walls' top is base + storeys × storey (+ a flat roof's parapet)
             top = r['h_row'] + par; mtop = eave
             if r.get('h_seen'): top = r['h_seen']; r['base'] = max(0.0, top - par - r['levels'] * STOREY_H[k])
-            lz = r.get('body')
-            if lz and abs(lz[1] / 10 - top) < 3.0: self.audit['heights a row guessed from its storeys, measured since'] += 1; self.audit['… by more than a metre off'] += abs(lz[1] / 10 - top) > 1; top = max(2.2, lz[1] / 10); r['base'] = max(0.0, top - par - r['levels'] * STOREY_H[k])
-            elif lz: self.audit['buildings the laser and a row disagree on by 3 m and more: the row stays'] += 1; self.disagree.append([r['id'], r.get('name', ''), round(lz[1] / 10, 1), round(top, 1), r['levels']])
+            if lz and abs(level - top) < 3.0: self.audit['heights a row guessed from its storeys, measured since'] += 1; self.audit['… by more than a metre off'] += abs(level - top) > 1; top = max(2.2, level); r['base'] = max(0.0, top - par - r['levels'] * STOREY_H[k])
+            elif lz: self.audit['buildings the laser and a row disagree on by 3 m and more: the row stays'] += 1; self.disagree.append([r['id'], r.get('name', ''), round(level, 1), round(top, 1), r['levels']])
             if abs(top - mtop) > 1.5: self.audit['heights a row and the map disagree on by more than 1.5 m (for the survey)'] += 1; self.disagree.append([r['id'], r.get('name', ''), round(mtop, 1), round(top, 1), r['levels']])
             eave = top
         elif STOREY_RULE and k in STOREY_H and r['levels_src'].startswith('guess'):
@@ -515,6 +533,8 @@ class Frontage:
             p = rt['pts']; P = [(p[i] / 1000.0, p[i + 1] / 1000.0) for i in range(0, len(p), 20)]
             if len(P) > 1: lines.append(SLine(P).buffer(DETAIL_M, resolution=4))
         for x, z in places: lines.append(SPoint(x, z).buffer(DETAIL_M + 40.0))
+        zs = os.path.join(HERE, '..', 'world', 'zones.json')
+        for z_ in json.load(open(zs)) if os.path.exists(zs) else []: lines.append(SPolygon(list(zip(z_['ring'][::2], z_['ring'][1::2]))).buffer(0).buffer(WALK_M, resolution=4)); self.audit['ground he can walk, its houses in full detail: zones'] += 1
         corg = unary_union(lines) if lines else None; cor = prep(corg) if corg is not None else None
         self.corridor = cor
         two = []                                                                # the brief's corridor: the two routes (esa-att, att-anza-*) — for the audits' "corridor" column
@@ -534,7 +554,7 @@ class Frontage:
                 if c2 and r.get('storeys_changed'): A['storeys guessed again from the walls\' top: %s %d -> %d · corridor' % ((KINDS[r['kind']],) + r['storeys_changed'])] += 1; A['storeys guessed again from the walls\' top (the proportion rule) · corridor'] += 1
                 kinds_m[r['kind']] += 1
                 if c2: kinds_c[r['kind']] += 1
-                detail = bool(cor and cor.contains(SPoint(r['x'], r['z']))) or (SIDES_ON and (r.get('seen_row') or SEEN.get('buildings', {}).get(str(r['id']))) is not None)   # (B2: … or one SEEN from its street, by a row: a shed 170 m deep has its middle far from the street its front stands on)
+                detail = bool(cor and (cor.contains(SPoint(r['x'], r['z'])) or cor.contains(SPoint(*r.get('whole_at', (r['x'], r['z'])))))) or (SIDES_ON and (r.get('seen_row') or SEEN.get('buildings', {}).get(str(r['id']))) is not None)   # (B2: … or one SEEN from its street, by a row: a shed 170 m deep has its middle far from the street its front stands on)
                 if detail:
                     bx[7] |= 1; fe, sb = self.front(r); bx[5] = fe; bx[8] = int(round(max(0.0, min(15.0, sb - 2.2)) * 10))
                     if r.get('lz') and r['roof'] in (1, 2, 4) and not r.get('make') and r['kind'] in (0, 1, 3, 5, 9, 14, 15) and r['area'] < 900: r['make'], r['accent'], r['accent2'], r['make_n'], r['eave_m'] = 256, -1, -1, 0, 0.35; A['pitched roofs given their eave'] += 1   # (31/12/2026: a roof that slopes hangs over its walls)
@@ -660,7 +680,7 @@ class Frontage:
         (a named area of shops) and the shops' that stand on it; for a car park SEEN with one (frontage_seen.json `pylon`)
         the shops' names that stand round it. Plain letters on plain bands."""
         named_b = [r for r in self.rows if r.get('boards')]
-        bt = STRtree([r['g'] for r in named_b]) if named_b else None
+        bt = STRtree([r.get('g0', r['g']) for r in named_b]) if named_b else None
         for g, (what, wid, tg) in zip(self.lu, self.lut):
             c = g.representative_point()
             if not (self.corridor and self.corridor.contains(c)): continue
@@ -673,7 +693,7 @@ class Frontage:
             names = []
             for k in (bt.query(g.buffer(10.0)) if bt else ()):
                 r = named_b[k]
-                if r['g'].distance(g) < 10.0:
+                if r.get('g0', r['g']).distance(g) < 10.0:
                     for b in r['boards']:
                         if b not in names and b not in head: names.append(b)
             lines = (head + names)[:7]
@@ -870,6 +890,7 @@ class Frontage:
         for r in self.rows:
             row = rows.get(str(r['id']))
             if row is None or not r.get('built') or (not SIDES_ON and row.get('round9')): continue
+            if r.get('q0'): r = dict(r, q=r['q0'], g=r['g0'], front=None)                # (a building of several bodies: its row speaks of the whole front)
             fe = r.get('front')
             if fe is None or fe < 0: fe, _ = self.front(r)
             q = r['q']; n = len(q); a, b = q[fe], q[(fe + 1) % n]; L = math.hypot(b[0] - a[0], b[1] - a[1])

@@ -374,8 +374,8 @@ def run(tiles, terminals, counts=None, ways=None, signs=None, hov=None):  # (sig
                     p.FL[i] |= bit; p.FL[i + 1] |= bit; nflag += 1
             if p.kind == 1 and p.lanes > 1:                                             # (a ramp's lane lines likewise)
                 for k in range(1, p.lanes):
-                    o = -p.tw / 2 + k * p.lw; A, B = p.at(i, o), p.at(i + 1, o); n = max(1, int(math.hypot(B[0] - A[0], B[1] - A[1]) / 1.0))
-                    if any(D.on_other_lanes(A[0] + (B[0] - A[0]) * m / n, A[1] + (B[1] - A[1]) * m / n, p.H[i], p) for m in range(n + 1)):
+                    o = -p.tw / 2 + k * p.lw; A, B = p.at(i, o), p.at(i + 1, o); n = max(2, int(math.hypot(B[0] - A[0], B[1] - A[1]) / 0.5))   # (31/12/2026: every half metre too: a line of two metres looked at in its ends alone crossed Sepulveda's lanes between them, (-117.5, -1174))
+                    if any(D.on_other_lanes(A[0] + (B[0] - A[0]) * m / n, A[1] + (B[1] - A[1]) * m / n, p.H[i] + (p.H[i + 1] - p.H[i]) * m / n, p) for m in range(n + 1)):
                         p.FL[i] |= BIT_NOLANE; p.FL[i + 1] |= BIT_NOLANE; nflag += 1; break
     # 2. each terminal: the gore's paint; its main road's near edge line from the theoretical gore to the nose and the
     #    ramp's near edge line from the node to the nose give way to the channelizing lines
