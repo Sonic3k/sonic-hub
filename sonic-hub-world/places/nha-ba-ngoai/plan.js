@@ -70,16 +70,17 @@ export function part(x, z, y) {
   if ((level > 0 && z > 8.2 && z < 11.1 && (z > 10.8 ? x > 0 : x > 1.60 || (z > 9.84 && z < 10.03 && y < 4.15 && x > -0.30))) || (level === 0 && z > 8.03 && z < 8.35)) return 3;      // (the walls round the well and the upper end of the last flight's string and rail, of which one sees a piece from the doors; the wall under the stair)
   if (level === 0 && z > 8.35 && z < 10.84 && y > (x < -0.2 ? 0.3 : 0.01) && x > -0.40 + 0.20 * (z - 8.21) && y < (x > 0.93 && z > 9.19 && z < 10.25 ? 1.27 : x > 1.37 + 0.49 * (z - 9.15) ? 2.05 : x > 0.60 + 0.345 * (z - 9.15) ? 1.5 : 1.1)) return 17;
   if (level === 0 && z > 12.6 && x > 0.12 && y > 0.01 && y < 3.2) return 18;
+  if (level === 1 && z >= 12.45 && ((z < 13.12 && x < -0.55) || x < -1.44)) return 5;      // (the grandmother's door and the wall one sees through it from the long room, up the stair)
   const east = y < 1 && x > -0.42 + 0.23 * (8.07 - z);
   return z < 8.2 ? [z < 5.2 ? (east ? 15 : 12) : east ? 16 : 2, y < UP + 1.25 ? 13 : 6, z < 5.05 ? 10 : 9][level] : z < 12.45 ? [3, 5, 8][level] : [4, 7, 10][level];
 }
 const SEES = {
-  'loi-vao, ngoài': [0, 1, 2, 3, 4, 12, 15, 16], 'loi-vao': [0, 1, 2, 3, 4, 6, 12, 15, 16], 'san': [0, 1, 2, 3, 4, 6, 11, 12, 15, 16], 'truoc': [0, 1, 2, 3, 4, 11, 12, 14, 15, 16], 'sau': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16, 17, 18], 'thang': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16, 17, 18], 'thang, trên': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16, 17, 18], 'phong-an': [0, 1, 2, 3, 4, 5, 11, 12, 14, 17, 18],
+  'loi-vao, ngoài': [0, 1, 2, 3, 4, 12, 15, 16], 'loi-vao': [0, 1, 2, 3, 4, 6, 12, 15, 16], 'san': [0, 1, 2, 3, 4, 6, 11, 12, 15, 16], 'truoc': [0, 1, 2, 3, 4, 11, 12, 14, 15, 16], 'truoc, trong': [0, 1, 2, 3, 4, 5, 11, 12, 14, 15, 16], 'sau': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16, 17, 18], 'thang': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16, 17, 18], 'thang, trên': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16, 17, 18], 'phong-an': [0, 1, 2, 3, 4, 5, 11, 12, 14, 17, 18],
   'dau-thang': [1, 2, 3, 5, 6, 7, 8, 10, 11, 13, 15, 16, 17], 'dau-thang, trên': [3, 5, 6, 7, 8, 9, 10, 11, 13, 17], 'phong-dai': [1, 3, 5, 6, 7, 8, 10, 11, 13], 'phong-ba': [1, 2, 3, 5, 6, 7, 8, 10, 11, 13],
   'dau-thang-3': [1, 3, 5, 6, 7, 8, 9, 10, 11, 13, 17], 'phong-nho': [1, 3, 5, 8, 9, 10, 11], 'san-vuon': [1, 3, 5, 8, 9, 10, 11],
 };
-/** where on the stair one's head is already over the next floor, and its doors come in sight; and the outer end of the passage, from under whose roof the kerb of the balcony hides all behind it */
-export const sight = (x, y, z) => { const r = room(x, y, z); return (r === 'thang' && y > 2.7) || (r === 'dau-thang' && y > 5.79) ? r + ', trên' : r === 'loi-vao' && z < -4.5 ? 'loi-vao, ngoài' : r; };
+/** where on the stair one's head is already over the next floor, and its doors come in sight; the outer end of the passage, from under whose roof the kerb of the balcony hides all behind it; and from where on in the long room one looks up the stair to the landing */
+export const sight = (x, y, z) => { const r = room(x, y, z); return (r === 'thang' && y > 2.7) || (r === 'dau-thang' && y > 5.79) ? r + ', trên' : r === 'loi-vao' && z < -4.5 ? 'loi-vao, ngoài' : r === 'truoc' && z > 2.9 ? 'truoc, trong' : r; };
 export const seen = r => SEES[r] || SEES['san'];
 /** where each room is entered when picked from the list: x, y, z, heading (0 = towards the street, 90 = east), pitch */
 export const VIEWS = {
