@@ -29,6 +29,7 @@ export const PICTURED = [
   { place: 'att', from: '2022-12-29T17:18', to: '2022-12-29T17:20', src: 'places/south-bay/EVIDENCE.md' },   // (from the car, passing by the evening he left)
   { place: 'getty-villa', from: '2015-08-23T10:30', to: '2015-08-23T12:38', hub: 14, src: 'places/getty-villa/EVIDENCE.md' },
   { place: 'griffith-observatory', from: '2015-09-19T11:51', to: '2015-09-19T14:28', hub: 14, src: 'places/griffith-observatory/EVIDENCE.md' },
+  { place: 'veterans-park', from: '2021-08-22T18:13', to: '2021-08-22T19:05', src: 'places/veterans-park/EVIDENCE.md' },
   { place: 'main-street-garden-grove', from: '2021-12-05T19:05', to: '2021-12-05T19:18', src: 'places/main-street-garden-grove/EVIDENCE.md' },
   { place: 'main-street-garden-grove', from: '2022-12-23T18:31', to: '2022-12-23T18:31', src: 'places/main-street-garden-grove/EVIDENCE.md' },   // (the clip by its file's own minute; the sky in it is an hour younger)
   ...[['2009-01-27T23:47', '2009-01-27T23:50'], ['2009-09-20T14:25', '2009-09-20T14:38'], ['2012-09-22T15:01', '2012-09-22T15:02']].map(([from, to]) => ({ place: 'van-bao-507', from, to, src: 'places/van-bao-507/EVIDENCE.md' })),
