@@ -3,7 +3,7 @@
    head and tail burning at night, the tail's brighter while it brakes, amber when it is about to turn; and the dark under it that a
    car has, for the sun's shadow map is not drawn again for what moves. Never more than some ten draw calls for all of them. */
 import * as THREE from 'three';
-import { carBody, carDot, lampsOf, CAR_SHAPES, CAR_COLOURS } from './cars.js';
+import { carBody, carDot, carMaterial, lampsOf, CAR_SHAPES, CAR_COLOURS } from './cars.js';
 
 export const NEAR = 42;
 /** (1/1/2027) of the parked ones no more than these, the nearest, are drawn whole (3,500 triangles each: a full car park beside him was 61 of them), the others within NEAR as those beyond it; and a moving one past DOT metres is the plainest shape, one draw call for all of them */
@@ -61,6 +61,20 @@ function beam() {
   const g = new THREE.PlaneGeometry(1, 1, 6, 8).rotateX(-Math.PI / 2).translate(0, 0.02, -0.5), p = g.attributes.position, c = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, t = -p.getZ(i), f = 0.34 * Math.min(1, t * 6) * (1 - t) ** 1.4 * Math.max(0, 1 - u * u); c[3 * i] = f; c[3 * i + 1] = f * 0.93; c[3 * i + 2] = f * 0.76; p.setX(i, u * (0.9 + 1.7 * t)); p.setZ(i, -t * 11); }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
+}
+/** (1/1/2027) the cars a place built by hand in the world stands in its lots, rows of [x, z, its turn about the upright, its colour's number]: the `many` nearest to him whole, the others the plainer shape (each whole one is 3,500 triangles, and one lot holds two hundred).
+    → { meshes, look(p) }: look, each frame, with where his eye is — chosen anew when he has gone a step or two */
+export function standingCars(rows, name, y = 0, many = 14) {
+  const mat = carMaterial(), d = new THREE.Object3D(), tint = CAR_COLOURS.map(c => new THREE.Color(c)), AWAY = ZERO, at = { x: 1e9, z: 1e9 }, held = [], s = new THREE.Matrix4();
+  const set = (geo, n, nm) => { const m = new THREE.InstancedMesh(geo, mat, n); m.name = nm; m.castShadow = m.receiveShadow = true; return m; }, put = i => { const [x, z, a] = rows[i]; d.position.set(x, y, z); d.rotation.set(0, a, 0); d.updateMatrix(); return d.matrix; };
+  const plain = set(carBody(0, 1), rows.length, name), whole = set(carBody(0, 0), Math.min(many, rows.length), name + ' near'), dark = new THREE.InstancedMesh(shade(), shadeMaterial(), rows.length); whole.count = 0; whole.frustumCulled = false; dark.name = name + ' shade'; dark.renderOrder = 1;
+  rows.forEach((r, i) => { plain.setMatrixAt(i, put(i)); plain.setColorAt(i, tint[r[3]]); dark.setMatrixAt(i, under_(s, 0).premultiply(put(i))); }); for (let k = 0; k < whole.instanceMatrix.count; k++) whole.setColorAt(k, tint[0]);
+  plain.computeBoundingSphere(); dark.computeBoundingSphere();
+  return { meshes: [plain, whole, dark], look(p) {
+    if (Math.hypot(p.x - at.x, p.z - at.z) < 1.5) return; at.x = p.x; at.z = p.z; const L = []; rows.forEach(([x, z], i) => { const q = Math.hypot(x - p.x, z - p.z); if (q < NEAR) L.push([q, i]); }); if (!L.length && !held.length) return;
+    L.sort((a, b) => a[0] - b[0]); L.length = Math.min(whole.instanceMatrix.count, L.length); for (const i of held) plain.setMatrixAt(i, put(i)); held.length = 0;
+    L.forEach(([, i], k) => { whole.setMatrixAt(k, put(i)); whole.setColorAt(k, tint[rows[i][3]]); plain.setMatrixAt(i, AWAY); held.push(i); }); whole.count = L.length; whole.instanceMatrix.needsUpdate = whole.instanceColor.needsUpdate = plain.instanceMatrix.needsUpdate = true;
+  } };
 }
 /** how large the dark under a car of a kind is: a matrix to put before the car's own */
 export const under_ = (s, k) => s.makeScale(CAR_SHAPES[k][1] + 0.5, 1, CAR_SHAPES[k][0] + 0.5);

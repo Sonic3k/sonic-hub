@@ -20,7 +20,8 @@ import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
 import { X, stuccoTex } from '../esa-el-segundo-2015/mat.js';
 import { slabTex } from './concrete.js';
-import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
+import { CAR_COLOURS } from '../../engine/world/cars.js';
+import { standingCars } from '../../engine/world/fleet.js';
 import { solidsAlong } from '../../engine/world/sitekit.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { asphalt } from '../../engine/world/asphalt.js';
@@ -368,14 +369,11 @@ export function buildAnza({ scene, shared, ctx }) {
     chips.mesh(chipsM, 'anza ground chips', false), gravel.mesh(gravelM, 'anza ground gravel', false), block.mesh(blockM, 'anza walls block'), walls.mesh(stucco, 'anza walls'), wood.mesh(woodM, 'anza walls wood'), brick.mesh(brickM, 'anza walls brick'), siding.mesh(sidingM, 'anza walls siding'), roofs.mesh(shingleM, 'anza walls roofs'),
     metal.mesh(plainM, 'anza fine metal'), glass.mesh(glassM, 'anza fine glass', false), link.mesh(linkM, 'anza fine fence', false), lamps.mesh(lampM, 'anza fine lamps', false)];
   const pm = new THREE.Mesh(mergePlants(plants), plantMaterial()); pm.name = 'anza trees'; pm.castShadow = true; pm.receiveShadow = false; pm.matrixAutoUpdate = false; out.push(pm);
-  if (cars.length) {
-    const cm = new THREE.InstancedMesh(carBody(0), carMaterial(), cars.length), d = new THREE.Object3D();
-    cars.forEach(([x, z, a, c], i) => { d.position.set(x, 0, z); d.rotation.set(0, a, 0); d.updateMatrix(); cm.setMatrixAt(i, d.matrix); cm.setColorAt(i, C(CAR_COLOURS[c])); });
-    cm.name = 'anza fine cars'; cm.castShadow = true; cm.receiveShadow = true; cm.computeBoundingSphere(); out.push(cm);
-  }
+  const lot = cars.length ? standingCars(cars, 'anza fine cars', 0) : null; if (lot) out.push(...lot.meshes);
   for (const m of out) scene.add(m);
   return {
     setHour(id) { lampM.emissiveIntensity = id === 'toi' ? 1.6 : 0; },
+    animate(dt, clock, eye) { if (lot && eye) lot.look(eye.position); },
     /** for the checks: his stall's middle, the way its nose points and how wide a stall is; the buildings' faces on the alley */
     stall: () => home.stall, home, faces: A.faces,
   };

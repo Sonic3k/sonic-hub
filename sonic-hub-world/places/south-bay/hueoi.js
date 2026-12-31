@@ -17,7 +17,8 @@ import * as THREE from 'three';
 import { canvasTex, rng, roofTex, stoneTex } from '../../engine/tex.js';
 import { X, stuccoTex } from '../esa-el-segundo-2015/mat.js';
 import { slabTex } from './concrete.js';
-import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
+import { CAR_COLOURS } from '../../engine/world/cars.js';
+import { standingCars } from '../../engine/world/fleet.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { asphalt } from '../../engine/world/asphalt.js';
 import { Acc } from '../../engine/world/sitekit.js';
@@ -402,14 +403,11 @@ export function buildHueOi({ scene, shared, ctx }) {
   if (named) { const t = lettersTex(named.sign, named.sub || ''); lettersM = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0, transparent: false, alphaTest: 0.5, roughness: 0.5, metalness: 0.2 }); out.push(letters.mesh(lettersM, 'hueoi walls letters', false)); }
   if (opened) { const t = neonTex(opened.suite || ''); neonM = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0.9, roughness: 0.3 }); out.push(neon.mesh(neonM, 'hueoi fine neon', false)); }
   const pm = new THREE.Mesh(mergePlants(plants), plantMaterial()); pm.name = 'hueoi trees'; pm.castShadow = true; pm.receiveShadow = false; pm.matrixAutoUpdate = false; out.push(pm);
-  if (cars.length) {
-    const cm = new THREE.InstancedMesh(carBody(0), carMaterial(), cars.length), d = new THREE.Object3D();
-    cars.forEach(([x, z, a, c], i) => { d.position.set(x, LOT_Y, z); d.rotation.set(0, a, 0); d.updateMatrix(); cm.setMatrixAt(i, d.matrix); cm.setColorAt(i, C(CAR_COLOURS[c])); });
-    cm.name = 'hueoi fine cars'; cm.castShadow = true; cm.receiveShadow = true; cm.computeBoundingSphere(); out.push(cm);
-  }
+  const lot = cars.length ? standingCars(cars, 'hueoi fine cars', LOT_Y) : null; if (lot) out.push(...lot.meshes);
   for (const m of out) scene.add(m);
   const door = P.doors[0];
   return {
+    animate(dt, clock, eye) { if (lot && eye) lot.look(eye.position); },
     setHour(id) {
       const night = id === 'toi'; lampM.emissiveIntensity = night ? 1.8 : 0; signM.emissiveIntensity = night ? 0.85 : 0; glassM.emissiveIntensity = night ? 0.75 : 0;
       if (lettersM) lettersM.emissiveIntensity = night ? 0.7 : 0;                     // (the name's letters are lit from within at night)

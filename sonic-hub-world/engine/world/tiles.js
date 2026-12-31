@@ -371,6 +371,7 @@ export function setupTiles(scene, o) {
     nearAt.trees = nT; nearAt.palms = nP;
   }
   const nearAt = { x: 1e9, z: 1e9, dirty: false, trees: 0, palms: 0 }, top = new THREE.Vector3();
+  const FINE = 130;                                                                  // (1/1/2027) m: how far off a square may be for the small things of its houses (tilework.js `fine`: a balcony's pickets are a centimetre or two broad) to be drawn
   const BLADE_FAR = 200;                                                                // (1/1/2027) m: a street's name on a mast arm is two points high from there on; each is a draw call of its own, and all of the squares held were drawn, ninety and more in a frame
   function refreshNear(x, z) {
     for (const t of tiles.values()) if (t.state === 'live' && t.blades) for (const m of t.blades) m.visible = Math.hypot(t.i * T + m.position.x - x, t.j * T + m.position.z - z) < BLADE_FAR;
@@ -550,7 +551,7 @@ export function setupTiles(scene, o) {
   }
   function raise(t) {
     const d = t.data, grp = new THREE.Group(); grp.position.set(t.i * T, 0, t.j * T); grp.name = `tile ${t.i} ${t.j}`; grp.matrixAutoUpdate = false; grp.updateMatrix();
-    const add = (key, mat, cast, recv, uv) => { if (!d[key].n) return null; const m = new THREE.Mesh(geoOf(d[key], uv), mat); m.castShadow = cast; m.receiveShadow = recv; m.matrixAutoUpdate = false; m.name = key; grp.add(m); t.bytes += d[key].pos.byteLength + d[key].nor.byteLength + d[key].col.byteLength + (d[key].uv ? d[key].uv.byteLength : 0); return m; };
+    const add = (key, mat, cast, recv, uv) => { if (!d[key].n) return null; const m = new THREE.Mesh(geoOf(d[key], uv), mat); m.castShadow = cast; m.receiveShadow = recv; m.matrixAutoUpdate = false; m.name = key; if (d[key].fine) { const g = new THREE.BufferGeometry(); for (const q in m.geometry.attributes) g.setAttribute(q, m.geometry.attributes[q]); g.boundingSphere = m.geometry.boundingSphere; g.setDrawRange(d[key].fine, Infinity); m.geometry.setDrawRange(0, d[key].fine); const f = new THREE.Mesh(g, mat); f.receiveShadow = recv; f.matrixAutoUpdate = false; f.visible = false; f.name = 'fine ' + key; grp.add(f); (t.fine || (t.fine = [])).push(f); } grp.add(m);   /* (the same numbers on the card, drawn in two pieces: the small things throw no shadow) */ t.bytes += d[key].pos.byteLength + d[key].nor.byteLength + d[key].col.byteLength + (d[key].uv ? d[key].uv.byteLength : 0); return m; };
     t.bytes = 0;
     add('plain', M.flat, true, true); t.road = add('road', M.road, false, true, true); t.marks = add('marks', M.marks, false, true);
     t.conc = add('conc', M.conc, true, true, true); if (o.wet) { pave(t.road, 0); pave(t.conc, 1); } add('walls', M.walls, true, true, true);
@@ -711,7 +712,9 @@ export function setupTiles(scene, o) {
       const sig = Math.floor(now * 2);
       for (const t of tiles.values()) {
         if (t.state !== 'live') continue;
+        if (!own) { t.group.visible = Math.abs(t.i - ci) <= KEEP && Math.abs(t.j - cj) <= KEEP; if (!t.group.visible) continue; }   // (1/1/2027: held a square longer than it is asked for, so that a step back and forth over an edge brings nothing anew — but drawn as from a fresh start: what lies that far off is far.js's. Up to twenty-four squares more had been drawn after a drive than on arriving)
         const dx = Math.max(t.i * T - x, 0, x - (t.i + 1) * T), dz = Math.max(t.j * T - z, 0, z - (t.j + 1) * T), d = Math.hypot(dx, dz);
+        if (t.fine) for (const m of t.fine) m.visible = d < FINE;
         if (t.marks) t.marks.visible = d < Math.min(330, FLAT); if (t.wires) t.wires.visible = d < 440; if (t.green) t.green.visible = d < 520;   // (from there on a wire has thinned away, and a shrub on a freeway's bank is two points of the bank's own colour)
         if (FLAT < Infinity) { if (t.road) t.road.visible = d < FLAT; if (t.conc) t.conc.visible = d < FLAT; }
         if (t.glow) t.glow.visible = night && d < Math.min(300, 1.6 * FLAT); if (t.worn) t.worn.visible = d < Math.min(150, FLAT);
@@ -752,7 +755,7 @@ export function setupTiles(scene, o) {
     gleam(x, z, low, cars) { if (night) lightsOn(x, z, low, cars); else { if (spark) spark.visible = false; if (shine) shine.mesh.visible = false; } },
     setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const f of FACES.values()) f.mat.emissiveIntensity = v ? LIT : 0; for (const t of tiles.values()) { if (t.glow) t.glow.visible = v; if (t.shops) t.shops.visible = v; } },
     /** is that square there in full (far.js draws it otherwise) */
-    whole: key => { const t = tiles.get(key); return !!t && t.state === 'live'; },
+    whole: key => { const t = tiles.get(key); return !!t && t.state === 'live' && t.group.visible; },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
     materials: M, root, solids, treeShape: unitOf, fleet,

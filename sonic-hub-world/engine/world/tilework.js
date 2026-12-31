@@ -123,12 +123,15 @@ export function makeBuilder() {
   const solidBox = (kind, x, z, c, s, hl, hw, rad, y0, y1) => { if (ON && y0 < 1.6 && y1 > 0.28) SOLID.push(kind, x, z, c, s, hl, hw, rad, y0, y1); };
 
   /** a growing set of vertices: position, normal (bytes), colour, and uv where asked */
-  function Acc(withUv) {
-    let n = 0, cap = 2048, pos = new Float32Array(cap * 3), nor = new Int8Array(cap * 3), col = new Float32Array(cap * 3), uv = withUv ? new Float32Array(cap * 2) : null;
+  /* (1/1/2027) two: a mesh in two parts, what is put in while `fine` is set coming after all the rest: small things — a balcony's rails and pickets — that tiles.js draws from its nearest squares alone. `done` says where they begin (`fine`) */
+  function Acc(withUv, two) {
+    const F = two ? Acc(withUv) : null; let n = 0, cap = 2048, pos = new Float32Array(cap * 3), nor = new Int8Array(cap * 3), col = new Float32Array(cap * 3), uv = withUv ? new Float32Array(cap * 2) : null;
     const grow = () => { cap *= 2; const p = new Float32Array(cap * 3); p.set(pos); pos = p; const q = new Int8Array(cap * 3); q.set(nor); nor = q; const c = new Float32Array(cap * 3); c.set(col); col = c; if (uv) { const u = new Float32Array(cap * 2); u.set(uv); uv = u; } };
     const A = {
       get n() { return n; },
+      fine: false,
       v(x, y, z, nx, ny, nz, c, u, w) {
+        if (A.fine) { F.v(x, y, z, nx, ny, nz, c, u, w); return; }
         if (n === cap) grow();
         const i = 3 * n; pos[i] = x; pos[i + 1] = y; pos[i + 2] = z; nor[i] = Math.round(nx * 127); nor[i + 1] = Math.round(ny * 127); nor[i + 2] = Math.round(nz * 127);
         col[i] = c[0]; col[i + 1] = c[1]; col[i + 2] = c[2]; if (uv) { uv[2 * n] = u; uv[2 * n + 1] = w; } n++;
@@ -161,7 +164,8 @@ export function makeBuilder() {
           if (uz * vx - ux * vz >= 0) continue;                                          // (y of u × v: up)
           for (const [A_, k] of [[pos, 3], [col, 3], [nor, 3]].concat(uv ? [[uv, 2]] : [])) for (let c = 0; c < k; c++) { const a = (t + 1) * k + c, b = (t + 2) * k + c, s = A_[a]; A_[a] = A_[b]; A_[b] = s; }
         }
-        const o = { pos: pos.slice(0, n * 3), nor: nor.slice(0, n * 3), col: col.slice(0, n * 3), n }; if (uv) o.uv = uv.slice(0, n * 2); return o; },
+        const o = { pos: pos.slice(0, n * 3), nor: nor.slice(0, n * 3), col: col.slice(0, n * 3), n }; if (uv) o.uv = uv.slice(0, n * 2); if (!F || !F.n) return o;
+        const f = F.done(), join = (a, b) => { const q = new a.constructor(a.length + b.length); q.set(a); q.set(b, a.length); return q; }; for (const k of ['pos', 'nor', 'col', 'uv']) if (o[k]) o[k] = join(o[k], f[k]); o.fine = n; o.n = n + f.n; return o; },
     };
     return A;
   }
@@ -259,7 +263,7 @@ export function makeBuilder() {
   /** One tile → { tile: buffers and lists, transfer: their ArrayBuffers }. */
   function build(t, zone = false) {
     const t0 = now(), ox = t.i * T, oz = t.j * T;
-    const flat = Acc(false), road = Acc(true), marks = Acc(false), conc = Acc(true), walls = Acc(true), wires = Acc(false), wireWay = [], roofs = flat, metal = flat, shops = Acc(false), green = Acc(true), worn = Acc(true);   // (green, w28: the leaves of hedges and ivy walls, in the plants' own material) roofs, poles and the flat ground share one mesh; shops: what of a shop's front is lit after dark (tiles.js: drawn at night alone, over what is there)
+    const flat = Acc(false, true), road = Acc(true), marks = Acc(false), conc = Acc(true, true), walls = Acc(true), wires = Acc(false), wireWay = [], roofs = flat, metal = flat, shops = Acc(false), green = Acc(true), worn = Acc(true);   // (green, w28: the leaves of hedges and ivy walls, in the plants' own material) roofs, poles and the flat ground share one mesh; shops: what of a shop's front is lit after dark (tiles.js: drawn at night alone, over what is there)
     /* (w28) a SHRUB on a freeway's bank: a dark heart of leaves (the plants' sheet: its solid picture, the 6th square, once to each of its sides) with sprays standing all over it (the 2nd). x, y, z its foot, r how wide, h how high, C its colour */
     const shrub = (x, y0, z, r, h, C, seed, body = 1) => {   // (body: how much of its height the closed body takes; the sprays stand as high as ever)
       let q_ = (seed * 7919 + 17) >>> 0; const R = () => ((q_ = (Math.imul(q_, 1664525) + 1013904223) >>> 0) / 4294967296), N = 6, a0 = R() * 6.2832, uv = (k, u, v) => { const m = 3 / 512; return [((k % 4) + m + u * (1 - 2 * m)) / 4, (((k / 4) | 0) + m + (1 - v) * (1 - 2 * m)) / 2]; }, k0 = 0.85 + 0.3 * R(), ROUND = [0, 0.94, 0.1, 1, 0.06, 0.9, 0];
@@ -1070,6 +1074,13 @@ export function makeBuilder() {
        a variation seeded by its map id (bx's seed). Without bx (an older bake) as before. */
     let nb = 0;
     const BX = t.bx || [], NM = t.nm || [];
+    /* (1/1/2027) whether a place lies within another of the buildings, one that reaches over y: since a big one stands in pieces, each as high as it was measured, the front of one may be another's back wall — no balcony, no door there */
+    let boxes = null;
+    const within = (self, [x, z], y) => {
+      if (!boxes) boxes = t.b.map(o => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let q = 2; q + 1 < o.length; q += 2) { a = Math.min(a, o[q]); c = Math.max(c, o[q]); b = Math.min(b, o[q + 1]); d = Math.max(d, o[q + 1]); } return [a / 10, b / 10, c / 10, d / 10, o[0] / 10]; });
+      for (let r = 0; r < boxes.length; r++) { const B = boxes[r]; if (r === self || B[4] <= y || x < B[0] || x > B[2] || z < B[1] || z > B[3]) continue; const o = t.b[r]; let c = false; for (let i = 2, j = o.length - 2; i + 1 < o.length; j = i, i += 2) { const zi = o[i + 1] / 10, zj = o[j + 1] / 10; if ((zi > z) !== (zj > z) && x < o[i] / 10 + (z - zi) / (zj - zi) * (o[j] - o[i]) / 10) c = !c; } if (c) return true; }
+      return false;
+    };
     for (let bi = 0; bi < (t.b || []).length; bi++) {
       const b = t.b[bi], X = BX[bi] || null;
       const h = b[0] / 10, kind = b[1], n = (b.length - 2) >> 1; if (n < 3) continue;
@@ -1109,6 +1120,7 @@ export function makeBuilder() {
       for (let k = 0; k < n; k++) {
         const m = (k + 1) % n, ax = P[2 * k], az = P[2 * k + 1], bx = P[2 * m], bz = P[2 * m + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
         const bays = Math.max(1, Math.round(L / S.bay)), u0 = run / 4, u1 = u0 + (L > S.bay * 0.8 ? bays : L / S.bay) / 4; run += bays;
+        { const q = Math.max(2, Math.ceil(L / 2.5)), ex = (bx - ax) / L, ez = (bz - az) / L; let j = 0; while (j < q && within(bi, [ax + ex * L * (j + 0.5) / q + ez * 0.12, az + ez * L * (j + 0.5) / q - ex * 0.12], h - 0.02)) j++; if (j === q) continue; }   // (1/1/2027: a wall another piece as high stands against from end to end)
         if (FRONT9) {
           const ck = kind === 1 && L > 12 ? c.map(v => v * (1 + ((((hh >>> (k % 16)) & 3) - 1.5) * 0.022))) : c;   // (a long block's walls in two or three tints of one family, as such blocks are painted)
           if (hb > 0.05) walls.wall(bx, bz, ax, az, 0, hb, ck.map(v => v * 0.9), u1, u0, vP0, vP1);
@@ -1179,7 +1191,7 @@ export function makeBuilder() {
         for (let q = 0; q < st; q++) { const [cx, cz] = at(s, 0.35 + (st - 1 - q) * 0.3 + 0.15); conc.box(cx, cz, a, 0.75, 0.15 + 0.15 * (st - 1 - q), 0, Math.max(0.12, (q + 1) * y / st), CONC.walk); }
         const [lx, lz] = at(s + 0.85, 0.08); metal.box(lx, lz, a, 0.08, 0.08, y + 1.75, y + 2.05, [0.9, 0.85, 0.7]);
       };
-      if (FRONT9 && kind === 1 && X[12] >= 0) doorAt(X[12] / 1000 * L, hb <= 1.3 ? hb : 0);   // a block's entry (the bake's place: its front's middle, GUESSED); (run 4) over a base of more than a half level — a garage storey — the door stands at the ground, no stair out to the kerb
+      if (FRONT9 && kind === 1 && X[12] >= 0 && !within(bi, at(X[12] / 1000 * L, 0.6), 1.2)) doorAt(X[12] / 1000 * L, hb <= 1.3 ? hb : 0);   // a block's entry (the bake's place: its front's middle, GUESSED); (run 4) over a base of more than a half level — a garage storey — the door stands at the ground, no stair out to the kerb
       if (kind === 0 || kind === 9) {
         const doors = kind === 9 ? Math.max(1, Math.round(L / 6.5)) : 1, garage = kind === 0 && (X[7] & 2) && L > 7;
         const gw = garage ? (L > 15 ? 4.9 : 2.75) : 0, gs = garage ? (side ? 0.9 : L - 0.9 - gw) : 0;
@@ -1194,10 +1206,11 @@ export function makeBuilder() {
           if (FRONT9) doorAt(s, hb); else { panel(s - 0.48, s + 0.48, 0, 2.1, 0.04, DOOR); panel(s - 0.6, s + 0.6, 2.1, 2.25, 0.05, TRIM); }
         }
       } else if (kind === 1 && (X[7] & 4) && floors > 0) {                              // balconies: a slab and a rail at each floor above the ground, every other bay or so
-        const nbays = Math.max(1, Math.floor(L / 4.2));
+        const nbays = Math.max(1, Math.floor(L / 4.2)); flat.fine = conc.fine = true;
         for (let f = 1; f <= floors; f++) for (let k = 0; k < nbays; k++) {
           if (((hh >>> (k % 13)) + f) % 3 === 0) continue;
           const s = (k + 0.5) * L / nbays, y = hb + g + (f - 1) * fh, [cx, cz] = at(s, 0.65), a = Math.atan2(uz, ux);
+          if (within(bi, [cx, cz], y + 0.6)) continue;
           conc.box(cx, cz, a, 1.3, 0.65, y - 0.05, y + 0.1, c);
           if (FRONT9 && X[16] !== 1) {                                             // (round 9, sides) rails that read as iron: a top and a bottom rail, pickets between (a row's `balcony: panels` keeps the solid panel)
             const bar = (s0, o0, s1, o1) => { const [x0, z0] = at(s0, o0), [x1, z1] = at(s1, o1); metal.wall(x0, z0, x1, z1, y + 0.1, y + 1.0, RAIL, 0, 1, 0, 1); metal.wall(x1, z1, x0, z0, y + 0.1, y + 1.0, RAIL, 0, 1, 0, 1); };   // (a picket: a flat bar seen from both sides, 4 triangles)
@@ -1210,9 +1223,10 @@ export function makeBuilder() {
           for (const e of [-1, 1]) { const [qx, qz] = at(s + e * 1.28, 0.65); metal.box(qx, qz, a + Math.PI / 2, 0.63, 0.025, y + 0.1, y + 1.05, PC); }
           }
         }
+        flat.fine = conc.fine = false;
       }
       // (round 9, sides) the front parts a building's row names (frontage.py PART_BIT; bx[7] bits 64 – 512), each cheap: boxes and panels
-      if (X[7] & 960) {
+      if (X[7] & 960 && !within(bi, at(L / 2, 0.6), 1.2)) {
         const ang = Math.atan2(uz, ux), gh = Math.min(g, 2.6);
         if (X[7] & 64) {                                                              // cars under the upper floor, open to the street: the ground floor's front a dark bay on posts under a beam
           panel(0.15, L - 0.15, 0, gh - 0.05, 0.02, CARPORT_DARK);

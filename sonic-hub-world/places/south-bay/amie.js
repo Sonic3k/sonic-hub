@@ -21,7 +21,8 @@ import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
 import { X, stuccoTex } from '../esa-el-segundo-2015/mat.js';
 import { slabTex } from './concrete.js';
-import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
+import { CAR_COLOURS } from '../../engine/world/cars.js';
+import { standingCars } from '../../engine/world/fleet.js';
 import { plantMaterial, treeAt, palmAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { asphalt } from '../../engine/world/asphalt.js';
 import { Acc, solidsAlong } from '../../engine/world/sitekit.js';
@@ -449,15 +450,11 @@ export function buildAmie({ scene, shared }) {
     wood.mesh(woodM, 'amie walls wood'), boards.mesh(boardM, 'amie walls boards'), shingles.mesh(shingleM, 'amie walls shingles'),
     metal.mesh(plainM, 'amie fine metal'), glass.mesh(glassM, 'amie fine glass', false), lit.mesh(litM, 'amie fine lit', false), rail.mesh(railM, 'amie fine rails', false), water.mesh(waterM, 'amie fine water', false), lamps.mesh(lampM, 'amie fine lamps', false), ...signMesh];
   const pm = new THREE.Mesh(mergePlants(plants), plantMaterial()); pm.name = 'amie trees'; pm.castShadow = true; pm.receiveShadow = false; pm.matrixAutoUpdate = false; out.push(pm);
-  if (cars.length) {
-    const cm = new THREE.InstancedMesh(carBody(0), carMaterial(), cars.length), d = new THREE.Object3D();
-    cars.forEach(([x, z, a, c], i) => { d.position.set(x, -0.012, z); d.rotation.set(0, a, 0); d.updateMatrix(); cm.setMatrixAt(i, d.matrix); cm.setColorAt(i, C(CAR_COLOURS[c])); });
-    cm.name = 'amie fine cars'; cm.castShadow = true; cm.receiveShadow = true; cm.computeBoundingSphere(); out.push(cm);
-  }
+  const lot = cars.length ? standingCars(cars, 'amie fine cars', -0.012) : null; if (lot) out.push(...lot.meshes);
   for (const m of out) scene.add(m);
   return {
     setHour(id) { const night = id === 'toi'; lampM.emissiveIntensity = night ? 1.6 : 0; litM.emissiveIntensity = night ? 0.9 : 0; waterM.emissiveIntensity = night ? 0.55 : 0.06; },
-    animate(dt, clock) { waterT.offset.set(Math.sin(clock * 0.21) * 0.06 + clock * 0.012, Math.cos(clock * 0.17) * 0.05); },
+    animate(dt, clock, eye) { waterT.offset.set(Math.sin(clock * 0.21) * 0.06 + clock * 0.012, Math.cos(clock * 0.17) * 0.05); if (lot && eye) lot.look(eye.position); },
     /** for the checks: the plan, the stalls' middles (row:stall → [x, z]), the cars the site stands, its solids, the pool's outline as drawn */
     plan: A, stalls: stallAt, cars: cars.map(([x, z]) => [x, z]), solids, pool, floor: amieFloor,
   };
