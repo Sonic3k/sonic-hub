@@ -41,6 +41,7 @@ sonic-hub-world/
     hawthorne-344/       Hawthorne Boulevard at Carson Street, Torrance, on 30/8/2015: the stop where he waited for bus 344 at 18:32, and the next crossing at sundown, 19:13: out of doors, a page of its own
     manhattan-beach-15th/ 15th Street, Manhattan Beach, on the afternoon of 6/10/2019: the street closed for the town's fair, six wooden-bodied cars of the nineteen-forties with their backs to the kerb: out of doors, a page of its own
     emerald-park/        Emerald Street by the park, Torrance, on 14/12/2022, 22:38: he sits at the wheel of his parked car, the dials lit: a seat out of doors by night, a page of its own
+    chua-phat-to/        the forecourt of the temple on Orange Avenue, Long Beach, on the first day of Tết, 1/2/2022, at 16:35 and at 17:43: the tables of candles, the bodhi tree with its lanterns, the side yard's stalls: out of doors, a page of its own; shapes and light made beforehand
     lax-terminal-6/      Los Angeles airport, the lower level before Terminal 6, on 30/3/2022, 22:31: he sits at the wheel in the queue of cars, under the edge of the upper roadway: a seat out of doors by night, a page of its own
     torrance-july4/      the car park by the Torrance Civic Center on 4/7/2021: blankets at its edge at 20:29, the lamps at 20:41, the fireworks behind the palm at 21:18, a page of its own
     columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
@@ -119,7 +120,7 @@ The fields (add one where the work needs it, and say so here):
 | `regions[]` | `id`, `name`, `short`, `page` (the world's place id, or `null`), `start` (the date it opens on without `?at=`: `"2019-04"`). Its years are not listed: they are every year one of its places has a time in (`yearsOf`). `stands` `{ from, to, as }`: a city that stands whole whatever the date (Hà Nội, all of it as of `as`), seen from one year to another: one may go to any of its places on any of those dates (`openAt`), and the `times` of its places only say when he was there |
 | `ways[]` | how he went: `id`, `kind` (`foot`, `car`; later `motorbike`, `bicycle`, `bus`, `ride`…), `name`, `say` (how a sentence names it), `model` (where it has a body: `camry`), `times` (`[{ from, to, regions: [region ids], guess? }]`; none: always his, as on foot). On a date, the ways whose time holds there (for that region) are his; `foot` always is |
 | `places[]` | `id`, `region`, `name`, `short` (the panel's bold line and its header), `address`, `kind` (`nhà`, `chỗ làm`, `quán ăn`…), `level` (0 not built · 1 rough, tiles from the map only · 2 its outside built by hand · 3 with an inside), `site` (the world's site that builds it, or `null`) |
-| `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small) |
+| `places[].times[]` | `from`, `to` (dates), `what` (what it was then, a few words), `guess` (what of it is guessed, in Vietnamese; shown small), `spot` (the spot one is taken to on those days, where it is not the first) |
 | `places[].stages[]` | the states a place was built in, where it changes with the date: `from`, `to`, `what` (what stood then, in his language), `say` (its name where months are too coarse: `Tết 2011`), `at` (the day one is taken to, where that is not the first, and the state is called by it), `day` (that day without the name: the state keeps its years), `guess` (as for the times), `spot` (the id of the spot where he is put on such a day when none is asked for; none: the first). The panel lists them under *Lúc khác*, apart from his own times; on foot at such a place the page has them as a strip at its foot (`engine/world/years.js`: a tap, and he stands on the same spot in that year): a street's where he stands on that street, by its name; any other's within 150 m of its spots, 430 for a park, a lake, a square (`reach`: another distance); the region's years take them in |
 | `places[].at`, `.street`, `.kerb_at`, `.dot`, `.note` | a place at level 1 with no spot: its point (`[lat, lon]`, as a map gives it) and the map's name of the street it is on, or a list of names, the first that has a kerb within `reach` metres (80 if not said) taken (`kerb_at`: the point the kerb is looked for from, where the place's own lies in the middle of a centre between two streets; `note`: why a place waits, in his language; `dot`: `[x, y, z]`, where the bright dot of its inside hangs, where that is no door: over his parked car); the bake finds its kerb spot (`world/<region>/places.json`, see Worlds: *From place to place*) and its routes |
 | `places[].spots[]` | where one arrives: `id`, `name`, `foot: [x, z, heading, y]` (where he stands; `y`, the floor's height, only where it is not the ground's), `car: [x, z, heading, y]` (where the car stands, or `null`: then the place's first spot with a car is used), `address` (only where it is another than the place's: the line under the title says it when he was put there), `from`, `to` (only for one that was there in some years alone: a class-room of the old school; outside them the panel does not offer it, and an address that asks for it leads to the first), `guess`, `src` |
@@ -291,20 +292,34 @@ load, and what a frame may cost is checked.
       python3 strokes.py ../world                           # which of the white ones are solid, which broken, where there is none, as the aerial picture has them
       <venv>/bin/python rails.py ../world                   # the freight railways: tracks, banks, bridges over streets, level crossings
       python3 onface.py ../world                            # signs, windows and awnings set on the faces they stand on
+      python3 airfield.py ../world                          # the airport's long sheds as sheds; the hall of 1929 left to airfield.js
       python3 tones.py ../world                             # how light each piece of paving is (after all that lays or takes away paving: it goes by the lists' order)
       <venv>/bin/python levels.py ../world                  # which of two pieces of paving lies on top
       <venv>/bin/python walkzone.py osm/*.osm               # last the walk zone, read off those tiles (their fingerprint is in it)
+      python3 far.py ../world                               # what stands beyond the squares held: world/far/, out of the tiles themselves and what was fetched for the rest (below)
 
   Whatever folder it writes to, `world.py` also rewrites `frontage_table.csv.gz`, `frontage_walks.json` and
   `../../esa-el-segundo-2015/streets.js` beside it. The map changes daily: a world is the same bytes only from the same files.
   A road the map calls a freeway's ramp, and is a street, is held to its class by a row in `road_class.json`.
+- **Beyond the squares held** (`engine/world/far.js`; a world asks for it by `beyond`). The city goes on to six kilometres, and behind it stand the Palos Verdes hills, the mountains north of the basin, the skylines of downtown and
+  Century Boulevard. `data/far.py` writes it: of every square of the tiles its houses as boxes, its crowns, palms and lamps (a square not held in full is drawn from these); of the squares no map was fetched for, the houses within sight of a
+  road he can drive (OpenStreetMap, `far_ring.json.gz`), beyond those homes strewn by a rule; the hills from the elevations of the U.S. Geological Survey (`far_hills.json.gz`), lines of a ridge one behind the other. Nothing of it is built for good: what lies before
+  the eye is copied into one list of boxes, one of trees, one of palms, a draw call each. The air between is the hour's own haze (`fog: [colour, −share a metre, 1]`): it thickens evenly from the eye on. Colours seen in his
+  pictures: `far_seen.json`. `node places/south-bay/far-checks.mjs` checks it.
+- **A floor high over the ground** (`places/south-bay/att-office.js`: the one he worked on at AT&T, fourth of the tower at 2230 E Imperial Highway, 29/4/2021). A site of the world itself, not a page of its own: through its glass lie the
+  freeway with its cars, the airport, the hills. Its `walk` says how high it lies (`apart`): the ground under it stays the street's, no walk zone runs into it, its dots show only to who is on it. The way up is a row of
+  `interiors` in the atlas with a place to stand (`stand`) in place of a page: a touch on the tower's door carries him there, a dot with `to` (the lift) carries him down (`foot.js` `carry`). Its shapes and light are made beforehand
+  (`data/att/`, `engine/glow.js`) and fetched when he comes to the door. `node places/south-bay/office-checks.mjs`.
+- **The walk to it, and the yard beside it** (`att-walk.js` over `att-walk.json` and `att-yard.json`): paving in bands, date palms (`engine/plants.js` `datePalmAt`), long grass (`tuftAt`), lights, the tables under the palms he photographed the same
+  day; the parking structure's white front. **The airport's south side** (`airfield.js`): three plain white aircraft on their stands, containers, the white hall of 1929.
 - **After dark, and after rain.** `engine/world/tiles.js` draws what burns as the eye has it: a street lamp a bright point with a little glare and a pool of light under it; where the world says `sparks: true` also the signals' lamps and the
   other cars', from however far (one draw call for all of them, `lamps’ glare`). A lamp is warm where nothing says otherwise, white or orange where it was seen so (`data/lamps.json` `lit`, `hung`; `tints` out of `tilework.js`).
   There, too, what stands beside a street takes its lamps' light, in their colours (`engine/world/lamplight.js`: walls, piers, posts, hedges, trees): the pools of light are drawn once from straight above each time the lamps near the eye are
   gathered, and a surface reads there how much light there is where it stands; a lamp's light goes up some ten metres and leaves the lowest part of a wall to the ground's own.
   A day may have a weather of its own: a world's `weather(date, hour)` gives `{ wet, by, sheen, sky }` or null (`places/south-bay/weather.json`, a row a day with what was seen of it; `by`: how much of the wet from west to east). `engine/world/wet.js` then makes the roads darker and a rough
   mirror of the low sky, and stands every light within 190 m in the road a second time: one strip a light, laid on the card from the light's place and the eye's, drawn on what is paved only (a picture of the paving round the eye, taken from
-  above every 30 m); and puts drops on the car's windscreen that catch those lights, fewer where the wipers go. The first such day is 29/12/2022, the evening he left; `wet-checks.mjs` looks for it in the picture the page makes.
+  above every 30 m); and puts drops on the car's windscreen that catch those lights, fewer where the wipers go. The first such day is 29/12/2022, the evening he left; `wet-checks.mjs` looks for it in the picture the page makes. The other is 29/4/2021, dry (`wet: 0`) and clear, as he photographed it
+  from his floor: thin streaks of cloud (`clouds` with how thick, drawn out how far and which way), its own sky in what shines (`mirrors`), the mountains sharp (`air`: what far.js puts between the eye and the hills that day).
 - **A moment's hour is the sun's** where `meta.js` says `sun: { at, zone, low, dark }`: twenty past five is broad day in July and night in December. Else it is the clock's, by each hour's `from`.
 - **The signs over the freeways.** What the map alone gives (`fs` kinds 0–2: a FREEWAY ENTRANCE post, a panel put together from the ways' names) stands where nobody has looked. On his two ways between AT&T and Anza the signs
   are those that stand there: `data/signs_seen.json`, a row each with its words where they stand on the panel, its place (solved on the aerial picture and in Street View), what it hangs from (a bent arm, an arch, a beam of thin steel over
@@ -970,8 +985,8 @@ places/south-bay/edge-checks.mjs` sends a ray through each thing read in his pic
 
 Not there yet: more routes and sites, more of the years' layers. Of the streets: corners are left pointed at forks and gores (the script counts them), a one-way roadway widened for turn pockets is laid symmetric about the map's line and can reach into the other roadway (63 such stretches), and an acute
 corner between walks of two widths keeps a straight back edge. Of the parking structure: how its floors climb is guessed, its fourth to eleventh
-floors are a shell. Of the plants: one street, one kind by lot where no picture says which; no date palms, pines or
-jacarandas yet; the lawns are flat colour.
+floors are a shell. Of the plants: one street, one kind by lot where no picture says which; date palms and jacarandas only where
+they were seen, no pines yet; the lawns are flat colour.
 
 ## Looks
 
@@ -1553,6 +1568,18 @@ Twenty-one pictures he took on 6/10/2019 between 14:20 and 14:22, walking along 
 - **Where he stood** is solved from four of the pictures against the cars' wheels, lamps and doors; the views into the cars are set by eye.
 - **The sun** is the almanac's for 14:21.
 - `node places/manhattan-beach-15th/checks.mjs` holds this.
+
+## chua-phat-to: what it rests on
+
+Sixty pictures he took on 1/2/2022 between 16:34 and 17:49, looked at from a scratch folder and never copied here. `places/chua-phat-to/EVIDENCE.md` says what each part rests on and what is guessed.
+
+- **Shapes and light are made beforehand** (`places/chua-phat-to/data/`): `temple.py` (the front house and what lies behind it), `altar.py`, `court.py`, `round_.py` (car park, side yard, avenue), `figures.py` + `sdf.py` (seated figures, the
+  lion: soft bodies skinned), `sedan.py` (the two cars close by), `tex.py` (every picture it wears, drawn there), `light.py` (sky and lamps of the two hours), `bake.py` (all of it → `world/san.glow`, `san-<hour>.glow/.webp`, `lua.json`: the
+  wicks, `solids.json`). The kit and the packer are the office's (`places/south-bay/data/att/`), the tracer `places/van-bao-507/data/rt`. To make it again: `python3 tex.py ../world`, then
+  `python3 bake.py toi,chieu 28 56 ../world --scale=2`, then `solids.json` into `solids.js`.
+- **The page adds** the sky, the flames (`flames.js`: one card a wick, in one draw) and where he may walk (`plan.js`, `solids.js`).
+- **Which way a face looks** matters: a one-sided face seen from behind is not drawn. `temple.py`'s `faced()` turns a net to the side it is seen from; `checks.mjs` counts the backs in the picture from every spot.
+- `node places/chua-phat-to/checks.mjs` holds this: the candles on their three heights, the sun, every standpoint on free ground, the walk, the backs, both looks at both hours, the flames that stir.
 
 ## torrance-july4: what it rests on
 

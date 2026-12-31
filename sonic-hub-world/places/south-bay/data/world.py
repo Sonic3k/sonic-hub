@@ -2862,7 +2862,7 @@ def plan(W, roads, service, a, b, via=None, on=(None, None), bar=()):
             if not rev: g[nd[k]].append((nd[k + 1], c, (kind, rec['id'])))
             if not ow or rev: g[nd[k + 1]].append((nd[k], c, (kind, rec['id'])))
     for r in roads:
-        if r['id'] not in bar: link(r, 'r', r['v'], r['oneway'], r['rev'])              # (bar: (B4) the ways a drive could not be driven by: another_way)
+        if r['id'] not in bar and way_of(r['id']) not in bar: link(r, 'r', r['v'], r['oneway'], r['rev'])   # (bar: (B4) the ways a drive could not be driven by: another_way; or that driving.json says it does not take: every piece of them)
     for s in service: link(s, 's', 3.5, s['oneway'] and s['id'] in LOT_WAYS, False)      # (E: a car park's one-way lanes are driven one way)
     def snap(p, only=None):
         best = None
@@ -4582,7 +4582,7 @@ def region_places(extra=None):
         if p['region'] != REGION or p.get('level', 0) < 1: continue
         d = DRIVING['places'].get(p['id'])
         if p.get('far'):                                                            # (B3) a place outside the baked ground: a drive there ends at the edge, on the road that leaves for it (`edge`), and one from there begins there
-            if d and d.get('edge'): e = dict(edge=d['edge'], stages=[d['edge']], edge_box=d.get('edge_box')); out.append(dict(id=p['id'], key=d.get('key', p['id']), frm=p['name'], short=p.get('short', p['name']), leave=dict(e, spot=None), arrive={None: dict(e, to=p['name'])}, spots=[None], far=True))
+            if d and d.get('edge'): e = dict(edge=d['edge'], stages=[d['edge']], edge_box=d.get('edge_box')); out.append(dict(id=p['id'], key=d.get('key', p['id']), frm=p['name'], short=p.get('short', p['name']), leave=dict(e, spot=None, **({'bar': d['leave_bar']} if d.get('leave_bar') else {})), arrive={None: dict(e, to=p['name'])}, spots=[None], far=True))   # (`leave_bar`: ways of the map the drive from there does not take)
             continue
         spots = [s for s in p.get('spots') or [] if s.get('car')] or [s for s in (extra or {}).get(p['id'], []) if s.get('car')]
         if not spots: continue
@@ -6484,7 +6484,7 @@ def main():
     t1 = time.time(); FELT.clear(); FELT.update(feel([dict(r, kind='car') for r in routes])); print(' the routes\' feel, %d routes driven (%.0f s)' % (len(FELT), time.time() - t1), flush=True)
     MENDED.clear(); ANOTHER.clear()
     for i_, r in enumerate(routes):
-        why = audit(r, walls, down, FELT[r['id']]); mends, bar_ = [], []
+        why = audit(r, walls, down, FELT[r['id']]); mends, bar_ = [], list(made_of[r['id']].get('bar') or [])
         def made(spec_):
             q_ = route(W, roads, service, S, spec_); q_.update({k: r[k] for k in ('start',) if k in r}); f_ = feel([dict(q_, kind='car')])[r['id']]; return q_, f_, audit(q_, walls, down, f_)
         def mended_(q_, f_, left__, spec_):                                        # (B3: a wheel on a kerb, a sawn wheel: the line mended there and driven again)
@@ -6543,7 +6543,7 @@ def main():
         json.dump(dict(note='Written by places/south-bay/data/world.py: do not edit. The spots the bake found for the atlas\'s places at level 1 (a point and its times, no spot): at the kerb of its street (world.py kerb_spot). The shape of an atlas spot.',
                        places={pid: dict(spots=[{k: v for k, v in sp.items() if k != 'kerb'} for sp in sps], **({'door': DOORS_FOUND[pid]} if pid in DOORS_FOUND else {})) for pid, sps in found.items()}, unplaced=unplaced), f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, 'index.json'), 'w') as f:
-        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: round(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, street_audit=STREET_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: round(v) for k, v in sorted(S['audit'].items())}, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, terminal_paving=TERM_AUDIT, terminals_whole=TERM_WHOLE, terminal_paving_at=TERM_PLACES, paint=PAINT_AUDIT, road_class=CLASS_AUDIT,
+        json.dump(dict(v=1, tile=T, origin=[LAT0, LON0], bounds=bounds, tiles=index, held=HELD_ROUTES, route_audit=ROUTE_AUDIT, feel={k: {q: v['m'][q] for q in FEEL_KEYS} for k, v in sorted(FELT.items())}, signals=S['audit']['signals'], counts={k: whole(v) for k, v in counts.items()}, long_spans=LONG_SPANS, steps=STEPS, decks={k: dict(n=len(DK._places(v)), at=[list(q[0]) + [q[1]] for q in DK._places(v)]) for k, v in DECK_AUDIT.items()}, abutments_out=ABUT_OUT, over_walk=OVER_WALK, fill_open=FILL_OPEN, fill_through=FILL_THROUGH, rail_starts=RAIL_STARTS, edge_audit=EDGE_AUDIT, edge_open=EDGE_OPEN, ends_open=ENDS_OPEN, cuts=CUT_AUDIT, street_audit=STREET_AUDIT, frontage=FRONT_AUDIT, standing=STANDING, yellow=YELLOW, streets={k: whole(v) for k, v in sorted(S['audit'].items())}, terminals=TERMINALS, xsec_probe=xsec_probe(tiles), xsec=XSEC_AUDIT, xsec_steps=XSEC_STEPS, terminal_paving=TERM_AUDIT, terminals_whole=TERM_WHOLE, terminal_paving_at=TERM_PLACES, paint=PAINT_AUDIT, road_class=CLASS_AUDIT,
                        route_lines=dict(splits=sorted({(x, z) for x, z, _ in SPLIT_SEEN}), off_the_kerb=sorted({(x, z): m for x, z, m in sorted(KERB_KEPT)}.items()), no_turning_round=sorted(set(TURNED_ROUND)), mended=MENDED, another_way=ANOTHER, off_the_median=sorted({(x, z): m for x, z, m in sorted(MEDIAN_KEPT)}.items()))), f, separators=(',', ':'))   # (route_lines, B1: where the routes' lines were taken straight through a split, and moved back off a kerb)
     traffic.clear(out)                                                               # (the other cars' lanes that lie on what the tiles draw)
     print(len(index), 'tiles,', total // 1024, 'kB;', dict(counts))
@@ -6555,5 +6555,9 @@ def main():
     print(' edges\' audit (parapet):', EDGE_AUDIT, '· ends open:', ENDS_OPEN)
     print(' routes\' audit:', ROUTE_AUDIT, '· held:', len(HELD_ROUTES), [(h['id'], h['why']) for h in HELD_ROUTES])
     for r in routes: print(' route', r['id'], r['length'], 'm · strays', r['stray'], 'm from the lane\'s line at most · the line', r['outside'][0], 'm outside the streets\' pavement at most (at', r['outside'][1], 'm) ·', round(sum(b - a for a, b in r['straight'])), 'm straight ·', len(r['ctl']), 'controls', r['ctl'], '· turns', r['turns'])
+
+def whole(v):
+    """a count to the nearest whole; a list of places (an audit may say where) as it is"""
+    return v if isinstance(v, (list, tuple)) else round(v)
 
 if __name__ == '__main__': main()

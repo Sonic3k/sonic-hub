@@ -19,7 +19,8 @@
    goes into shared.solids; where he may go is the plan's walk.area, how high he stands there amieFloor(). */
 import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
-import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
+import { X, stuccoTex } from '../esa-el-segundo-2015/mat.js';
+import { slabTex } from './concrete.js';
 import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { plantMaterial, treeAt, palmAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { asphalt } from '../../engine/world/asphalt.js';
@@ -197,7 +198,7 @@ const signTex = (words, number, board = '#efe7d6', ink = '#3a2e26') => canvasTex
 export function buildAmie({ scene, shared }) {
   const R = rng(17), solids = (shared && shared.solids) || [];
   const stucco = new THREE.MeshStandardMaterial({ map: stuccoTex('#f2efe8', 6), vertexColors: true, roughness: 0.95 });
-  const concM = new THREE.MeshStandardMaterial({ map: concTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const concM = new THREE.MeshStandardMaterial({ map: slabTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const asph = asphalt({ tone: 0.9, offset: -1 });
   const lawnM = X.lawn().clone(); lawnM.vertexColors = true; lawnM.polygonOffset = true; lawnM.polygonOffsetFactor = -1; lawnM.polygonOffsetUnits = -1;
   const roofM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 });

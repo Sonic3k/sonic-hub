@@ -18,7 +18,8 @@
    round a site inside its `walk.area`: anza.json house.walk). */
 import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
-import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
+import { X, stuccoTex } from '../esa-el-segundo-2015/mat.js';
+import { slabTex } from './concrete.js';
 import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { solidsAlong } from '../../engine/world/sitekit.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
@@ -136,8 +137,8 @@ export function buildAnza({ scene, shared, ctx }) {
   const solids = (shared && shared.solids) || [];
   const al = A.alley, P = A.park, S = A.spencer, R = rng(7);
   const stucco = new THREE.MeshStandardMaterial({ map: stuccoTex('#f2efe8', 6), vertexColors: true, roughness: 0.95 });
-  const concM = new THREE.MeshStandardMaterial({ map: concTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const walkM = new THREE.MeshStandardMaterial({ map: concTex('#cfc9bd', 4, true), vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const concM = new THREE.MeshStandardMaterial({ map: slabTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const walkM = new THREE.MeshStandardMaterial({ map: slabTex('#cfc9bd', 4, true), vertexColors: true, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const asph = asphalt({ tone: 1.02, offset: -1 });   // (the alley's is old and pale, Street View)
   const blockM = new THREE.MeshStandardMaterial({ map: blockTex(), vertexColors: true, roughness: 0.96 });
   const plainM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.2 });

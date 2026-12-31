@@ -230,7 +230,7 @@
     "hold_m_by": {
      "SB": 180.0
     },
-    "why": "SEEN I1: the seen approach holds from the stop line to about 60 m south; between 60 and 95 m the median widens and the right-turn lane ends (the taper); the southbound roadway is three lanes as in G1 at least 180 m south",
+    "off": "not laid since 30/12/2026: both roadways are read line by line off the aerial picture (kerbs_seen.json, kerbs_read.json, lanes_read.json); laid about the middle of the map's two lines the seven lanes stood up to 4.5 m too far west where the street bends (z 7200 to 7260)", "why": "SEEN I1: the seen approach holds from the stop line to about 60 m south; between 60 and 95 m the median widens and the right-turn lane ends (the taper); the southbound roadway is three lanes as in G1 at least 180 m south",
     "roadways": [
      "NB"
     ],

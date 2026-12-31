@@ -44,14 +44,25 @@
       "kind": "chỗ làm", "level": 2, "site": "garage-940-nash",
       "times": [
         { "from": "2015-08", "to": "2015-09", "what": "chỗ làm, năm 2015 còn là DirecTV — đi bộ từ khách sạn" },
-        { "from": "2019-03", "to": "2022-12", "what": "chỗ làm, đỗ xe ở tầng 3 nhà để xe" }
+        { "from": "2019-03", "to": "2021-04-28", "what": "chỗ làm, đỗ xe ở tầng 3 nhà để xe" },
+        { "from": "2021-04-29", "to": "2021-04-29", "what": "chỗ làm; hôm chụp văn phòng và sân", "spot": "cua-nam", "seen": "ảnh của anh 29/4/2021, 14:12–15:41" },
+        { "from": "2021-04-30", "to": "2022-12", "what": "chỗ làm, đỗ xe ở tầng 3 nhà để xe" }
+      ],
+      "inside": [
+        { "scene": "att-office", "name": "Văn phòng, tầng 4", "from": "2019-03", "to": "2022-12", "door": [849.0, 1.45, -810.2], "out": [849.0, -808.7, 180],
+          "stand": [844.65, -828.55, 0, -3, 13.6],
+          "guess": "tầng 4 là đoán, tính từ độ cao chỗ đứng chụp ảnh 29/4/2021 so với đường Imperial; cửa nào của toà nhà cũng là đoán",
+          "src": "seen: his pictures of 29/4/2021 (IMG_6727-6747): the floor whole, his desk by the south glass; which tower and how high: solved from IMG_6737 against the lanes of Imperial Highway and the towers beyond the airport (places/south-bay/data/att/office.py). stand: before the lifts" }
       ],
       "spots": [
         { "id": "nha-de-xe", "name": "nhà để xe, tầng 3", "foot": [836.91, -775.39, 351.8], "car": [836.06, -781.27, 358.9, 7.6],
           "src": "car: where the drive esa-att ends and the drives from here begin (his stall, garage.json park: level 3, bay 14, stall 1); foot: in the aisle behind it, 6 m off (as routes.json's park.eye)" },
         { "id": "cua-toa-nha", "name": "trước toà nhà (đi bộ)", "address": "2250 E Imperial Hwy, El Segundo", "foot": [930.0, -871.6, 110], "car": null,
           "guess": "cửa nào là đoán; anh đi theo vỉa hè Imperial hay đi qua khuôn viên cũng chưa rõ",
-          "src": "seen: street 7/2015 (SEEN-ES I1, I3): the blue-green glass tower that bore the name DIRECTV; read: the map's way 233388089, DIRECTV - LA2, 2250 E Imperial Hwy, x 950…1027, z −857…−824; on Imperial Hwy's south walk (z −873.1…−870.1 at x 930, measured on the tiles), between the campus drive at x 891 and the tower, looking at it" }
+          "src": "seen: street 7/2015 (SEEN-ES I1, I3): the blue-green glass tower that bore the name DIRECTV; read: the map's way 233388089, DIRECTV - LA2, 2250 E Imperial Hwy, x 950…1027, z −857…−824; on Imperial Hwy's south walk (z −873.1…−870.1 at x 930, measured on the tiles), between the campus drive at x 891 and the tower, looking at it" },
+        { "id": "cua-nam", "name": "cửa nam toà tháp 2230", "address": "2230 E Imperial Hwy, El Segundo", "foot": [849.0, -797.5, 0], "car": null, "from": "2019-03", "to": "2022-12",
+          "guess": "cửa nào của toà nhà là đoán",
+          "src": "read: the walk between the towers and the parking structure on the aerial picture of 2022 (att-walk.json); the glass door drawn at x 849 in the south face of the tower whose fourth floor is the office (inside att-office), on the way across the beds, thirteen metres before it, looking at it" }
       ],
       "sign": { "text": "DIRECTV", "from": "2015", "to": "2015", "src": "read: his own words, \"năm 2015 còn là DirecTV\", \"nay là AT&T\" (south-bay-de-bai 25/11); seen: 7/2015 from the I-105 (SEEN-ES I1): white letters DIRECTV along the top of the north face", "guess": "ngày thay tên trên toà nhà chưa rõ (10/2019 không còn thấy chữ ở khung hình ấy); hàng này để dành cho mục 7 (các lớp năm), chưa vẽ gì theo nó" }
     },
@@ -176,6 +187,19 @@
       "spots": [],
       "inside": [
         { "scene": "long-beach", "name": "Bờ nước", "from": "2015-09-12", "to": "2020-01-01", "door": null, "out": null }
+      ]
+    },
+    {
+      "id": "chua-phat-to", "region": "south-bay", "name": "Chùa Phật Tổ, Long Beach", "short": "Chùa Phật Tổ", "address": "905 Orange Ave, Long Beach",
+      "kind": "chùa", "level": 3, "site": null,
+      "times": [
+        { "from": "2022-02-01", "to": "2022-02-01", "what": "đi chùa mùng 1 Tết" }
+      ],
+      "src": "times: the clock of his pictures IMG_9029-9095 (1/2/2022 16:34-17:49). name: the board over the doors (IMG_9085). place: the house on OpenStreetMap and the aerial picture; what stands in the court is solved from the pictures (places/chua-phat-to/EVIDENCE.md)",
+      "far": { "point": [33.77828, -118.17656], "from": ["anza-20606"], "note": "outside the baked South Bay, some 26 km south-east of its origin: a drive there ends in a cut to this scene. In February 2022 he lived at Anza. `point`: the court before the altar; it is not `at`, so that no kerb is looked for" },
+      "spots": [],
+      "inside": [
+        { "scene": "chua-phat-to", "name": "Sân chùa", "from": "2022-02-01", "to": "2022-02-01", "door": null, "out": null }
       ]
     },
     {
