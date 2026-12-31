@@ -2,7 +2,7 @@
    the frame's time (engine/world/tilework.js in a Worker), put in a mesh or two per material, and dropped again when
    the eye has gone 1.5 km on. What a square holds is worked out beforehand (a place's data/world.py). */
 import * as THREE from 'three';
-import { setupFleet, NEAR as CARS_NEAR } from './fleet.js';
+import { setupFleet, NEAR as CARS_NEAR, WHOLE as CARS_WHOLE } from './fleet.js';
 import { CAR_SHAPES, CAR_COLOURS, carKindAt, carBody, carDot, carMaterial } from './cars.js';
 export { CAR_COLOURS };
 export { carShape } from './plaincar.js';           // (Cebu's far cars)
@@ -407,12 +407,14 @@ export function setupTiles(scene, o) {
      that the one plainest shape for all of them. Car by car, not square by square: a square near the eye holds three hundred, and all of them were drawn as the near ones are. */
   const fleet = setupFleet(root, M.car), carsAt = { x: 1e9, z: 1e9 }, CARS_MID = 90;
   function refreshCars(x, z) {
-    carsAt.x = x; carsAt.z = z; const list = [];
+    carsAt.x = x; carsAt.z = z; const list = [], by = [];
+    for (const t of tiles.values()) { if (t.state !== 'live' || !t.carData || !t.cars) continue; const ox = t.i * T - x, oz = t.j * T - z; if (Math.hypot(Math.max(ox, 0, -ox - T), Math.max(oz, 0, -oz - T)) < CARS_NEAR) for (let k = 0; k < t.carData.length; k += 4) { const e = Math.hypot(ox + t.carData[k], oz + t.carData[k + 1]); if (e < CARS_NEAR) by.push(e); } }
+    const whole = by.length > CARS_WHOLE ? by.sort((a, b) => a - b)[CARS_WHOLE] : CARS_NEAR;   // (so far out the nearest CARS_WHOLE of them stand)
     for (const t of tiles.values()) {
       if (t.state !== 'live' || !t.carData || !t.cars) continue; const ox = t.i * T, oz = t.j * T, close = Math.hypot(Math.max(ox - x, 0, x - ox - T), Math.max(oz - z, 0, z - oz - T)) < CARS_MID; if (!close && !t.carsMixed) continue;
       const cr = t.carData, sets = [t.cars, ...t.carsNear.filter(Boolean)], n = new Map(sets.map(m => [m, 0]));
       for (let k = 0; k < cr.length / 4; k++) {
-        const wx = ox + cr[4 * k], wz = oz + cr[4 * k + 1], e = close ? Math.hypot(wx - x, wz - z) : 1e9, kind = t.carKinds[k]; if (e < CARS_NEAR) { list.push({ x: wx, z: wz, a: cr[4 * k + 2], colour: cr[4 * k + 3], kind }); continue; }
+        const wx = ox + cr[4 * k], wz = oz + cr[4 * k + 1], e = close ? Math.hypot(wx - x, wz - z) : 1e9, kind = t.carKinds[k]; if (e < CARS_NEAR) { list.push({ x: wx, z: wz, a: cr[4 * k + 2], colour: cr[4 * k + 3], kind, whole: e < whole }); if (e < whole) continue; }
         const m = e < CARS_MID ? t.carsNear[kind] : t.cars, q = n.get(m); n.set(m, q + 1); t.carAt(k); dummy.updateMatrix(); m.setMatrixAt(q, dummy.matrix); m.setColorAt(q, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length]);
       }
       for (const [m, q] of n) { m.count = q; m.visible = q > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }

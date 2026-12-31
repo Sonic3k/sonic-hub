@@ -1,18 +1,20 @@
 /* How the cars are drawn (A3): the moving ones (traffic.js says where each is), and, round the eye, the parked ones whole. ONE set
-   of shapes for both (cars.js). Within NEAR metres a car is the whole one; beyond, its plain outline. A moving car has its lamps:
+   of shapes for both (cars.js). Within NEAR metres a car is the whole one; beyond, its plain outline; past DOT the plainest. A moving car has its lamps:
    head and tail burning at night, the tail's brighter while it brakes, amber when it is about to turn; and the dark under it that a
    car has, for the sun's shadow map is not drawn again for what moves. Never more than some ten draw calls for all of them. */
 import * as THREE from 'three';
-import { carBody, lampsOf, CAR_SHAPES, CAR_COLOURS } from './cars.js';
+import { carBody, carDot, lampsOf, CAR_SHAPES, CAR_COLOURS } from './cars.js';
 
 export const NEAR = 42;
+/** (1/1/2027) of the parked ones no more than these, the nearest, are drawn whole (3,500 triangles each: a full car park beside him was 61 of them), the others within NEAR as those beyond it; and a moving one past DOT metres is the plainest shape, one draw call for all of them */
+export const WHOLE = 20, DOT = 150;
 const KINDS = [0, 1, 2, 3], ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /** root: what they are drawn in; material: the cars' own (tiles.js); parked(x, z, r, each): calls each(x, z, a, colour, kind) for the
     parked cars within r and takes them out of their squares' plain ones */
 export function setupFleet(root, material, most = 260) {
   const inst = (geo, mat, n, name, cast) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = !!cast; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = name; root.add(m); return m; };
-  const still = KINDS.map(k => inst(carBody(k, 0), material, 90, 'parked cars whole', true)), near = KINDS.map(k => inst(carBody(k, 0), material, 60, 'moving cars whole')), far = KINDS.map(k => inst(carBody(k, 1), material, most, 'moving cars'));
+  const still = KINDS.map(k => inst(carBody(k, 0), material, 90, 'parked cars whole', true)), near = KINDS.map(k => inst(carBody(k, 0), material, 60, 'moving cars whole')), far = KINDS.map(k => inst(carBody(k, 1), material, most, 'moving cars')), dots = inst(carDot(), material, most, 'moving cars far off');
   const lampMat = new THREE.MeshBasicMaterial({ toneMapped: false }), lamps = inst(new THREE.PlaneGeometry(0.36, 0.13), lampMat, most * 4, 'moving cars lamps'); lamps.receiveShadow = false;
   const dark = shadeMaterial(), under = inst(shade(), dark, most, 'moving cars shade'); under.receiveShadow = false; under.renderOrder = 1;
   const below = inst(shade(), dark, 360, 'parked cars shade'); below.receiveShadow = false; below.renderOrder = 1;      // (a parked one has the sun's shadow beside it, but under it no sky comes in either)
@@ -21,17 +23,17 @@ export function setupFleet(root, material, most = 260) {
   const HEAD = new THREE.Color('#fff2d2').multiplyScalar(4), TAIL = new THREE.Color('#ff2414').multiplyScalar(1.1), BRAKE = new THREE.Color('#ff2a18').multiplyScalar(3), AMBER = new THREE.Color('#ffa21a').multiplyScalar(3), c = new THREE.Color();
   const show = q => { q.visible = q.count > 0; if (q.count) { q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; } };
   return {
-    /** the parked cars round the eye, whole: list of { x, z, a (its nose, radians, atan2(dz, dx)), colour, kind } */
+    /** the parked cars round the eye: list of { x, z, a (its nose, radians, atan2(dz, dx)), colour, kind, whole (drawn here; else its square draws it plainer, and only the dark under it is made here) } */
     stand(list) {
-      const n = [0, 0, 0, 0]; let u = 0; for (const p of list) { const q = still[p.kind]; if (n[p.kind] >= 90) continue; m.makeRotationY(-Math.PI / 2 - p.a).setPosition(p.x, 0, p.z); q.setMatrixAt(n[p.kind], m); q.setColorAt(n[p.kind]++, TINT[p.colour % TINT.length]); below.setMatrixAt(u++, under_(s, p.kind).premultiply(m)); }
+      const n = [0, 0, 0, 0]; let u = 0; for (const p of list) { const q = still[p.kind]; m.makeRotationY(-Math.PI / 2 - p.a).setPosition(p.x, 0, p.z); if (p.whole) { q.setMatrixAt(n[p.kind], m); q.setColorAt(n[p.kind]++, TINT[p.colour % TINT.length]); } if (u < 360) below.setMatrixAt(u++, under_(s, p.kind).premultiply(m)); }
       still.forEach((q, k) => { q.count = n[k]; show(q); }); below.count = u; show(below);
     },
     /** the moving cars, every frame: { x, z, y, a, pitch, kind, colour, brake, turn } · eye: where he is · clock: the blinkers' */
     drive(cars, eye, night, clock) {
-      const a = [0, 0, 0, 0], b = [0, 0, 0, 0], blink = clock % 0.8 < 0.45; let nl = 0, ns = 0, np = 0;
+      const a = [0, 0, 0, 0], b = [0, 0, 0, 0], blink = clock % 0.8 < 0.45; let nl = 0, ns = 0, np = 0, nd = 0;
       for (const v of cars) {
         const d = Math.hypot(v.x - eye.x, v.z - eye.z), k = v.kind; e.set(v.pitch || 0, -Math.PI / 2 - v.a, 0); m.makeRotationFromEuler(e).setPosition(v.x, v.y, v.z);
-        const whole = d < NEAR && a[k] < 60, q = whole ? near[k] : far[k], i = whole ? a[k]++ : b[k]++; if (i >= most) continue; q.setMatrixAt(i, m); q.setColorAt(i, TINT[v.colour % TINT.length]);
+        const whole = d < NEAR && a[k] < 60, q = whole ? near[k] : d > DOT ? dots : far[k], i = whole ? a[k]++ : d > DOT ? nd++ : b[k]++; if (i >= most) continue; q.setMatrixAt(i, m); q.setColorAt(i, TINT[v.colour % TINT.length]);
         if (d < 200 && ns < most) under.setMatrixAt(ns++, under_(s, k).premultiply(m));
         if (night && d < 160 && np < 120) { s.makeTranslation(0, 0, -CAR_SHAPES[k][0] / 2).premultiply(m); pool.setMatrixAt(np++, s); }
         const L = LAMP[k]; for (const side of [-1, 1]) {
@@ -40,7 +42,7 @@ export function setupFleet(root, material, most = 260) {
           if (night || v.brake || amber) { l.makeTranslation(side * L.tx, L.ty, L.tz).premultiply(m); lamps.setMatrixAt(nl, l); lamps.setColorAt(nl++, amber ? AMBER : v.brake ? BRAKE : TAIL); }
         }
       }
-      near.forEach((q, k) => { q.count = Math.min(60, a[k]); show(q); }); far.forEach((q, k) => { q.count = Math.min(most, b[k]); show(q); }); lamps.count = nl; show(lamps); under.count = ns; show(under); pool.count = np; show(pool); void c;
+      near.forEach((q, k) => { q.count = Math.min(60, a[k]); show(q); }); far.forEach((q, k) => { q.count = Math.min(most, b[k]); show(q); }); dots.count = Math.min(most, nd); show(dots); lamps.count = nl; show(lamps); under.count = ns; show(under); pool.count = np; show(pool); void c;
     },
     /** after dark: the lamps he sees of the cars round him, each(x, y, z, the road's height there, r, g, b, how broad, how far off). A car shows him the lamps of the side it turns to him; from 60 m on the two of a pair are one */
     lights(cars, x, z, far, each) {
