@@ -914,3 +914,7 @@ clear 100-664 @60
 side right 8
 881.32-892.32 0/3.4 #b9b39c g_folding+g_folding - t_tin @21.55-30.55
 658.09-668.09 0/3.3 #c9c2ab g_folding+g_folding - t_tin @58.29-65.29
+
+# where two texts, or a text and the map's own ground, meet: no tongue of walk in the roadway, no slot of asphalt in a walk (looked at on the picture from the air of 13/6/2013)
+area walk 1.59:-6.51 -0.02:-13.81 -0:-23.65 5.09:-22.97 5.01:-13.66 2.42:-7.63
+area walk 5.78:8.75 6.61:5.76 9.69:6.62 8.87:9.61

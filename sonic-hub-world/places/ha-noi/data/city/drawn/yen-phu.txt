@@ -4,3 +4,6 @@
 step .6-3 @0 h=0 w=.02
 step 3-112.9 @0 h=.34 w=.4
 step 112.9-115.4 @0 h=0 w=.02
+
+# where two texts, or a text and the map's own ground, meet: no tongue of walk in the roadway, no slot of asphalt in a walk (looked at on the picture from the air of 13/6/2013)
+area road 82.57:-13.02 83.61:-13.41 83.28:-19.49 82.06:-17.99

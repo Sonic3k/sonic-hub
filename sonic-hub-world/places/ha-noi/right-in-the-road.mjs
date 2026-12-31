@@ -63,6 +63,8 @@ const OVER = [...SONG_HONG, ...CAU_BO_HANH].flatMap(B => (B.hangs ? B.hangs().ma
 const STANDS = ['stands on a roadway'], ASPHALT = ['asphalt level on a walk'], NOTHING = ['no ground at all'];
 export const RIGHT = [
   { what: 'the ring and the bridges by the river, the railway over its five streets, the footbridges over Giảng Võ', only: STANDS, in: OVER },
+  { what: 'the four ramps of the ring by Chương Dương bridge, where they rise out of the roadway', only: ['stands on a roadway', 'raised ground on a roadway'], high: 1, in: [[3304, -1954, 15], [3279, -1937, 13], [3542, -1797, 13], [3530, -1771, 14]] },
+  { what: 'the fountain in the middle of Đông Kinh Nghĩa Thục', in: [[3299.3, -1385.4, 12]] },
   { what: 'gates and their leaves across a way in, and the walls that end at them: Đội Cấn 150, 184 and 194; Hoàng Diệu 1006, with the guard\'s parasol; Nam Cao 136; Trần Huy Liệu 310; Vạn Bảo 20; the embassy beside it', only: STANDS, in: [[150.6, -176.4, 4], [184.6, -191.7, 1.5], [186.1, -207.8, 1.5], [2109.9, -787.9, 1.8], [666, 294.1, 2], [695.4, 366.5, 2], [202, 331.5, 4.5], [225, 315.7, 2]] },
   { what: 'the last hand\'s breadth of a wall or of pots at the mouth of a lane: ngách 294/2, ngõ 210', only: STANDS, in: [[488.8, -28.2, 1], [339, -206.3, 1.2], [347.4, -210.2, 1], [368.1, -219.5, 1]] },
   { what: 'what a way ends at: the back of the estate at the end of the lane west of it, the railing of the park beside its gate on Nguyễn Đình Chiểu, the counters of the shops that open on the railway', only: STANDS, in: [[-108.1, 0, 3], [3737.5, 467.2, 2.5], [3203.4, 737.4, 2.5]] },

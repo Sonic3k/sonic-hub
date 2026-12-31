@@ -2,7 +2,7 @@
    ramps come up to it, two from either roadway; the streets go on below. The bridge: 130 m of concrete between the houses' upper floors, then eleven spans of steel, two trusses each with the cars between them and a lane for
    motorbikes hung outside on either side.
    Seen: the picture from the air of 13/6/2013 (every edge, where each span begins), all-round pictures of 2022 to 2024 from its deck and from under the ring. Guessed: how deep the floors are, where its columns stand, the trusses' height. */
-import { kit, sheet, ground, once, nowhere, pairs, along, shade, lit, both, pieces } from './kit.js';
+import { kit, sheet, ground, once, nowhere, byRiver, pairs, along, shade, lit, both, pieces } from './kit.js';
 import { RING, RAMPS, COLUMNS } from './lines.js';
 
 const Y = 7.05, A = [3460, -1917], B = [4209, -2817], L = Math.hypot(B[0] - A[0], B[1] - A[1]), U = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], N = [-U[1], U[0]], HALF = 9.9, FIRST = 130, SPAN = 90.2, SPANS = 11, END = 1178, NEAR = [6, 20, 41, 65, 89, 113];      // (NEAR: the piers before the first span of steel; Phúc Tân runs through between the second and the third)
@@ -87,5 +87,5 @@ const about = (x, z, r) => [x - r, z - r, x + r, z - r, x + r, z + r, x - r, z +
 const dummy = nowhere(A);
 export const CHUONG_DUONG = [
   { id: 'vong-xuyen-chuong-duong', name: 'Vòng xuyến Chương Dương', at: [3422, -1870], reach: 900, level: 0, make: ({ city }) => ring(city), setHour: lit, solids, feet, hangs, walk: dummy },
-  { id: 'cau-chuong-duong', name: 'Cầu Chương Dương', at: [3720, -2230], reach: 1900, level: 0, make: ({ city }) => bridge(city), setHour: lit, feet: piers, hangs: spans },
+  { id: 'cau-chuong-duong', name: 'Cầu Chương Dương', at: [3720, -2230], reach: 1900, near: byRiver, level: 0, make: ({ city }) => bridge(city), setHour: lit, feet: piers, hangs: spans },
 ];

@@ -193,3 +193,11 @@ tree 509.95 xa-cu 9.81 @7.99 nopit
 cars 135.97-229.97 11.95 90 step=2.9 p=0.35 2008-
 cars 249.97-345.97 12 90 step=2.9 p=0.25 2008-
 cars 453.96-513.95 12.09 90 step=2.9 p=0.4 2008-
+
+# where two texts, or a text and the map's own ground, meet: no tongue of walk in the roadway, no slot of asphalt in a walk (looked at on the picture from the air of 13/6/2013)
+area walk -1.77:11.39 -0.74:11.68 1.17:11.49 1.27:8.57 -1.23:8.39 -1.7:8.95
+area road -1.26:8.35 -1.91:5.01 -0.11:4.31 0.66:6.2 1.14:8.46
+area road -1.52:-2.99 1.41:-2.98 1.29:0.28 -0.96:2.47 -1.71:0.07
+area walk -1.64:-3.09 -1.67:-4.39 1.41:-4.24 1.36:-3.07
+area green -1.77:-6 -1.68:-4.32 1.4:-4.18 1.5:-5.92
+area walk 3.02:36.94 8.01:35.23 12.12:35.21 28.42:35.71 23.62:36.28 12.85:36.78 5.28:37.34

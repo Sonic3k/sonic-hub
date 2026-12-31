@@ -300,3 +300,10 @@ cars 407.92-511.92 10.72 90 step=2.8 p=0.6 2008-
 cars 647.92-737.92 12.41 90 step=2.8 p=0.6 2008-
 cars 741.92-787.91 11.33 90 step=2.8 p=0.5 2008-
 cars 797.91-869.91 10.58 90 step=2.8 p=0.35 2008-
+
+# where two texts, or a text and the map's own ground, meet: no tongue of walk in the roadway, no slot of asphalt in a walk (looked at on the picture from the air of 13/6/2013)
+area road -1.34:7.88 -0.47:5.87 0.69:5.95 1.07:7.67
+area road -1.23:10.59 -0.34:12 2.23:11.4 1.83:10.89
+area road -1.9:12.45 0.46:11.36 1.34:13.28 -0.93:14.33
+area road 594.81:16.77 595.51:15.21 608.03:18.74 607.29:20.56
+area walk 578.02:35.81 580.35:33.94 582.17:36.3 579.89:38.16

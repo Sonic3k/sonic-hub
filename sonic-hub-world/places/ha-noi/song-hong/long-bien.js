@@ -2,7 +2,7 @@
    still stand from then rise over every other pair of piers to a peak on each; what was bombed from 1967 to 1972 was closed with low girders, most of the middle of the river.
    Seen: the picture from the air of 13/6/2013 (where its piers and its peaks stand, its head over the dyke road), all-round pictures of 12/2016, 12/2022 and later from its lanes, its rails and from the street under it.
    Guessed: how high the peaks are (17 m over the lanes), how the low girders of the middle look, how high it lies (4.9 m over the dyke road). It can be walked on, from the foot of either ramp to the far bank. */
-import { kit, sheet, ground, once, along, shade, lit, both, pieces } from './kit.js';
+import { kit, sheet, ground, once, byRiver, along, shade, lit, both, pieces } from './kit.js';
 import { rails } from '../khu/tau.js';
 
 const A = [2836, -2197], B = [3895.5, -3457.5], L = Math.hypot(B[0] - A[0], B[1] - A[1]), U = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], N = [-U[1], U[0]], T0 = -86, T1 = 1646;
@@ -78,4 +78,4 @@ const solids = once(() => {
 });
 /* what of it stands on the streets: the piers on this bank, the embankment, the ramps as long as one cannot go under them */
 const feet = () => { const four = (t, a, b) => [[t - a, -b], [t + a, -b], [t + a, b], [t - a, b]].flatMap(([u, v]) => { const q = at(u, v); return [q[0], q[2]]; }); return [four(T0 - 1, 1.6, 4), four(-48, 1.6, 4), ...PEAKS.slice(0, 2).flatMap(p => [four(p, 1.7, 4), four(p + UNIT, 1.7, 4)]), four(T0 - 32, 32, 3.5), ...RAMPS().flatMap(R => { const low = R.filter(q => q.y - q.g < 2.4), o = []; for (let i = 0; i + 1 < low.length; i++) o.push(Object.assign([...low[i].l, ...low[i + 1].l, ...low[i + 1].r, ...low[i].r], { way: true })); return o; })]; };      // (way: a ramp begins in the street that it leaves)
-export const LONG_BIEN = [{ id: 'cau-long-bien', name: 'Cầu Long Biên', at: [3000, -2390], reach: 2100, level: 0, make: ({ city }) => make(city), setHour: lit, solids, feet, hangs, walk: { area: [...lane(-1), ...lane(1), ...DOWN.map(down)], over: true, floor, speed: 1.6, tapRange: 30 } }];
+export const LONG_BIEN = [{ id: 'cau-long-bien', name: 'Cầu Long Biên', at: [3000, -2390], reach: 2100, near: byRiver, level: 0, make: ({ city }) => make(city), setHour: lit, solids, feet, hangs, walk: { area: [...lane(-1), ...lane(1), ...DOWN.map(down)], over: true, floor, speed: 1.6, tapRange: 30 } }];

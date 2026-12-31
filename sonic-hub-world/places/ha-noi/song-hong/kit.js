@@ -9,6 +9,9 @@ export const sheet = C => stuff(C, filesOf('ha-noi') + 'khu/');
 export const ground = (x, z, side = 0) => land.rise(x, z, side);
 /** what is reckoned from the ground's heights is kept only once these are there: whoever asks before (where may he walk? what stops him?) had the flat ground's answer for good, and the ramps ended two metres under the street */
 export const kept = make => { const m = new Map(); return k => { if (m.has(k)) return m.get(k); const v = make(k); if (land.known) m.set(k, v); return v; }; }, once = make => { const f = kept(make); return () => f(0); };
+/** from where the bridges over the river show at all: from the dyke road, Yên Phụ and all that lies beyond them, a hundred paces into the streets that run down to them, and from high up. Behind the rows of the old quarter nobody sees them, and they are a tenth of what is drawn */
+const FRONT = [[1300, -2670], [1600, -2560], [2090, -2370], [2560, -2230], [2880, -2090], [3100, -2000], [3280, -1930], [3480, -1790], [3640, -1650], [3860, -1480], [4100, -1290], [4330, -1140], [4480, -1060], [4640, -880], [4800, -700], [4950, -480], [5400, 0]];
+export const byRiver = ({ x, y, z }) => { if (y > 5) return true; let i = 1; while (i < FRONT.length - 1 && FRONT[i][0] < x) i++; const [a, b] = FRONT[i - 1], [c, d] = FRONT[i], f = Math.max(0, Math.min(1, (x - a) / (c - a))); return z < b + (d - b) * f + 180; };
 /** a building nobody walks on: it stops him, and no place in it is one to stand at */
 export const nowhere = ([x, z]) => ({ area: [{ box: [x, z, x + 0.02, z + 0.02], has: () => false }], floor: () => null });
 const V = (a, b) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]], len = v => Math.hypot(...v), unit = v => { const l = len(v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
