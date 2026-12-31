@@ -42,6 +42,8 @@ sonic-hub-world/
     manhattan-beach-15th/ 15th Street, Manhattan Beach, on the afternoon of 6/10/2019: the street closed for the town's fair, six wooden-bodied cars of the nineteen-forties with their backs to the kerb: out of doors, a page of its own
     emerald-park/        Emerald Street by the park, Torrance, on 14/12/2022, 22:38: he sits at the wheel of his parked car, the dials lit: a seat out of doors by night, a page of its own
     chua-phat-to/        the forecourt of the temple on Orange Avenue, Long Beach, on the first day of Tết, 1/2/2022, at 16:35 and at 17:43: the tables of candles, the bodhi tree with its lanterns, the side yard's stalls: out of doors, a page of its own; shapes and light made beforehand
+    getty-villa/         the long garden of the Getty Villa on Sunday 23/8/2015, at 10:34 and at 12:19, its pool dry that summer: hedges, arbours, bronzes, the two painted walks, the house's porch, the walk and terrace at its foot: out of doors, a page of its own; shapes and light made beforehand
+    griffith-observatory/ the hill of the observatory at Los Angeles on Saturday 19/9/2015, at 11:53 and at 13:36: the look-out, the lawns, the terraces, the stairs round the two small domes, the roof; the letters on the hill, the town in its haze: out of doors, a page of its own; shapes and light made beforehand
     lax-terminal-6/      Los Angeles airport, the lower level before Terminal 6, on 30/3/2022, 22:31: he sits at the wheel in the queue of cars, under the edge of the upper roadway: a seat out of doors by night, a page of its own
     torrance-july4/      the car park by the Torrance Civic Center on 4/7/2021: blankets at its edge at 20:29, the lamps at 20:41, the fireworks behind the palm at 21:18, a page of its own
     columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
@@ -1580,6 +1582,30 @@ Sixty pictures he took on 1/2/2022 between 16:34 and 17:49, looked at from a scr
 - **The page adds** the sky, the flames (`flames.js`: one card a wick, in one draw) and where he may walk (`plan.js`, `solids.js`).
 - **Which way a face looks** matters: a one-sided face seen from behind is not drawn. `temple.py`'s `faced()` turns a net to the side it is seen from; `checks.mjs` counts the backs in the picture from every spot.
 - `node places/chua-phat-to/checks.mjs` holds this: the candles on their three heights, the sun, every standpoint on free ground, the walk, the backs, both looks at both hours, the flames that stir.
+
+## getty-villa: what it rests on
+
+Some eighty of the 176 pictures he took on 23/8/2015 between 10:30 and 12:38, looked at from a scratch folder and never copied here. `places/getty-villa/EVIDENCE.md` says what each part rests on and what is guessed.
+
+- **Measured, then drawn**: `data/plan.py` has where things stand (the map, the aerial picture, twenty-eight of the pictures solved against them, the laser survey of 2016); `plan.js` has the same numbers for who walks there. The walls' painting is drawn anew in the Roman manner,
+  the bronzes are plain shapes after their pose: neither is a copy of what stands there.
+- **Shapes and light are made beforehand** (`places/getty-villa/data/`): `villa.py` (walks, house, south walk), `garden.py`, `plants.py`, `bronze.py` + `sdf.py` (soft bodies skinned), `round_.py` (the hills after the public elevation model, the trees),
+  `tex.py` (every picture it wears), `light.py` (sky and sun of the two hours), `bake.py` (all of it → `world/vuon.glow`, `vuon-<hour>.glow/.webp`, `solids.json`). To make it again: `python3 tex.py ../world`, then
+  `python3 bake.py sang,trua 28 56 ../world --scale=2 --least=24`, then `solids.json` into `solids.js`.
+- **The page adds** the sky and where he may walk; under a roof the eye opens a little (`place.js`).
+- `node places/getty-villa/checks.mjs` holds this: the columns' rows, the south walk, the pool nobody walks into, the sun, every standpoint on free ground, the way on foot to all of them, the backs, both looks at both hours.
+
+## griffith-observatory: what it rests on
+
+Some eighty of the 117 pictures he took there on 19/9/2015 between 11:51 and 14:28, looked at from a scratch folder and never copied here. `places/griffith-observatory/EVIDENCE.md` says what each part rests on and what is guessed. The inside is not built: its doors are shut.
+
+- **Measured, then drawn**: the county's laser survey of 2016 has the building, the ground, the trees and the hills; fourteen of the pictures are solved against it. `data/plan.py` holds the numbers; `plan.js` has the same for who walks there: `walk(x, z)` is the floor under a point,
+  or null where nobody may stand.
+- **Shapes and light are made beforehand** (`places/griffith-observatory/data/`), in two files. `dai`: the building (`obs.py`), lawns, paths and terraces (`ground.py`), what stands about (`things.py`, `east.py`), what grows by the walks (`green.py`), its light followed ray by ray. `doi`: the slopes, the hills to a kilometre and a
+  half, every bush the survey saw, the letters and the mast, and two rings of picture for the town and the ridges beyond (`hills.py`); its light is reckoned (`light.py around`). To make it again: `python3 tex.py ../world`, then
+  `python3 bake.py trua,chieu 32 64 ../world --least=24`. The hills' own picture and the rings (`doi`, `gan-*`, `xa-*`) are drawn from the survey and the elevation model by tools that are not in the repo.
+- **The page adds** the sky (`sky.js`: its colours are his pictures', height by height; `engine/measuredsky.js` paints them without a curve, for the place's light has its own), the sun in the mirrors of copper and glass, the rings of the hour, the blue canopy that stood there in the later hour only.
+- `node places/griffith-observatory/checks.mjs` holds this: the way on foot to every terrace, stair and roof, nobody through a wall, the sun, every standpoint on ground he can stand on, the backs, both looks at both hours.
 
 ## torrance-july4: what it rests on
 
