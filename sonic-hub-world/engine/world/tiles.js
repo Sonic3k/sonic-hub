@@ -156,11 +156,12 @@ function mergeGeos(list) {
   for (const g of list) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); col.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.BufferAttribute(col, 3)); return out;
 }
-function palmGeo() {
+function palmGeo(bare = false) {
   /* a Mexican fan palm: a thin trunk (one unit tall; the instance stretches it), a mop of fronds, a skirt of dead ones.
      Within NEAR a head of real leaves stands on the trunk (engine/plants.js) and this mop is inside it. */
   const bark = new THREE.Color('#7a6a55'), frond = new THREE.Color('#4a6628'), dead = new THREE.Color('#6f5a3e'), parts = [];
   parts.push(paint(new THREE.CylinderGeometry(0.17, 0.24, 1, 6, 1, true).translate(0, 0.5, 0), c => c.copy(bark)));
+  if (bare) return parts[0];                                                       // (woods.js: its head is a picture of its own)
   parts.push(paint(new THREE.SphereGeometry(0.34, 6, 4).scale(1, 0.07, 1).translate(0, 0.975, 0), c => c.copy(dead)));
   for (let i = 0; i < 9; i++) {
     const a = i / 9 * Math.PI * 2 + (i % 2) * 0.3, tilt = i % 3 === 0 ? 0.062 : i % 3 === 1 ? 0.018 : -0.035, L = 2.0, w = 0.46;
@@ -229,7 +230,8 @@ export function setupTiles(scene, o) {
   };
   for (const k of ['road', 'marks']) M[k].userData.noCast = true;
   const LEAF = o.sparks ? Object.assign(plantMaterial().clone(), { onBeforeCompile: plantMaterial().onBeforeCompile, customProgramCacheKey: plantMaterial().customProgramCacheKey, userData: plantMaterial().userData }) : plantMaterial();
-  if (o.sparks) { for (const k of ['flat', 'conc', 'walls', 'tree', 'palm']) lamplit(M[k]); lamplit(LEAF, true); }                // (what stands by a street after dark takes its lamps' light)
+  const W = o.woods || null;                                                             // (the trees grown beforehand: woods.js; without them engine/plants.js's own)
+  if (o.sparks) { for (const k of ['flat', 'conc', 'walls', 'tree', 'palm']) lamplit(M[k]); lamplit(LEAF, true); if (W) lamplit(W.material, true); }                // (what stands by a street after dark takes its lamps' light)
   if (o.wet) { wetten(M.road); wetten(M.conc, 0.6); wetten(M.marks, 0.4); }              // (a world some of whose days are wet: setWet)
   /* a wire is 5 cm of nothing: less than a pixel from sixty metres, and what is thinner than a pixel is hit by some samples and missed by others: it broke into dots. So it is laid flat to the screen along its own way, never
      narrower than 1.4 pixels, and as much of it is seen as there truly is: a line that grows fainter with the distance, as a wire does against the sky */
@@ -249,7 +251,7 @@ export function setupTiles(scene, o) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWhole;').replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vWhole;');
   };
   M.wire.userData.thin = 0.025;                                                        // (half a wire's thickness, as tilework.js draws it)
-  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), treeDot: treeFarUnit(8), palm: palmGeo(), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), pool: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
+  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), treeDot: treeFarUnit(8), palm: palmGeo(!!W), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), pool: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8', '#8d9a88', '#7f8a78'].map(c => new THREE.Color(c));   // (run 4: 6, 7 a row's dark glossy / dark crown — SEEN-9 B2's big street trees)
   /* Near the eye a tree is drawn leaf by leaf and a palm gets its head of leaves (engine/plants.js): one pool of
      instances for each kind, filled from the squares' own lists with what stands within NEAR metres; a tree taken into
@@ -265,7 +267,7 @@ export function setupTiles(scene, o) {
      and the cars. A trunk's thickness at his waist is read off the drawn shape itself: a tree's first two rings of points
      are its trunk's foot and top (a clipped shrub has none: its ball, two thirds of its crown) */
   const solids = makeSolids(), WAIST = 0.9;
-  const TRUNKS = [], trunkOf = i => (i in TRUNKS ? TRUNKS[i] : (TRUNKS[i] = readTrunk(i)));
+  const TRUNKS = [], trunkOf = i => (i in TRUNKS ? TRUNKS[i] : (TRUNKS[i] = W ? (TREE_KINDS[i] === 'shrub' ? null : W.trunk(i)) : readTrunk(i)));
   function readTrunk(i) {
     if (TREE_KINDS[i] === 'shrub') return null;
     const p = unitOf(i).attributes.position; let n = 1; while (Math.hypot(p.getX(n) - p.getX(0), p.getY(n) - p.getY(0), p.getZ(n) - p.getZ(0)) > 1e-5) n++; n++;   // (a ring ends on the point it began with)
@@ -285,9 +287,48 @@ export function setupTiles(scene, o) {
     for (let k = 0; k < cr.length; k += 4) { const [Ln, Wd, , , roof] = CAR_SHAPES[carKindAt(cr[k], cr[k + 1])]; put(6, cr[k], cr[k + 1], Math.cos(cr[k + 2]), Math.sin(cr[k + 2]), Ln / 2, Wd / 2, 0, 0, roof); }
     return a;
   }
+  /* (woods.js) whole within WHOLE metres, plain from there to NEAR: a pool for each shape there is, made when the first of it stands near */
+  const WHOLE = 46, woodPools = new Map();
+  function wood(key, geo, name) {
+    let p = woodPools.get(key); if (!p) { const m = new THREE.InstancedMesh(geo(), W.material, POOL); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.matrixAutoUpdate = false; m.name = name; root.add(m); woodPools.set(key, p = { m, n: 0 }); }
+    return p.n < POOL ? p : null;
+  }
+  /** where a palm's head stands and how large it is: dummy is set to it (x, z: where its square begins) */
+  function headAt(t, k, x, z) {
+    const pa = t.palmData, pk = Math.min(PALM_KINDS.length - 1, pa[6 * k + 5] | 0), wide = pa[6 * k + 5] % 1, s = wide ? wide * 4 / (pk ? 3.2 : 2.5) : 0.9 + ((k * 37) % 26) / 100;
+    t.palmAt(k); dummy.updateMatrix(); top.set(0, 1, 0).applyMatrix4(dummy.matrix); dummy.position.set(x + top.x, top.y, z + top.z); dummy.scale.set(s, s, s); dummy.rotation.set(0, pa[6 * k + 3] * 2.3, 0); dummy.updateMatrix(); return pk;
+  }
+  function refreshWoods(x, z) {
+    for (const p of woodPools.values()) p.n = 0; let nT = 0, nP = 0;
+    for (const t of tiles.values()) {
+      if (t.state !== 'live' || !t.trees) continue;
+      const ox = t.i * T, oz = t.j * T, close = Math.hypot(Math.max(ox - x, 0, x - ox - T), Math.max(oz - z, 0, z - oz - T)) < NEAR; if (!close && !t.hid) continue;
+      const tr = t.treeData, nt = tr.length / 6, pa = t.palmData || [], np = pa.length / 6, a = t.near = t.near || new Uint8Array(nt + np); let hid = false, moved = false;
+      for (let k = 0; k < nt; k++) {
+        const wx = ox + tr[6 * k], wz = oz + tr[6 * k + 1], d = close ? (wx - x) ** 2 + (wz - z) ** 2 : 1e9; let p = null;
+        if (d < NEAR * NEAR) {
+          const sp = (tr[6 * k + 5] >> 4) & 15, whole = d < WHOLE * WHOLE, w = whole ? k % W.shapes(sp) : 0;
+          p = wood(sp + (whole ? '.' + w : ' plain'), () => W.unit(sp, whole, w), 'near trees ' + TREE_KINDS[sp] + (whole ? w ? ' ' + w : '' : ' plain'));
+          if (p) { const s = tr[6 * k + 2]; dummy.position.set(wx, 0, wz); dummy.scale.set(s, s * tr[6 * k + 4], s); dummy.rotation.set(0, tr[6 * k + 3], 0); dummy.updateMatrix(); p.m.setMatrixAt(p.n, dummy.matrix); p.m.setColorAt(p.n, TREE_TINT[tr[6 * k + 5] & 15]); p.n++; nT++; hid = true; }
+        }
+        if (!!p !== !!a[k]) { a[k] = p ? 1 : 0; if (p) t.trees.setMatrixAt(k, ZERO); else { t.treeAt(k); dummy.updateMatrix(); t.trees.setMatrixAt(k, dummy.matrix); } moved = true; }
+      }
+      for (let k = 0; k < np; k++) {
+        const wx = ox + pa[6 * k], wz = oz + pa[6 * k + 1], d = close ? (wx - x) ** 2 + (wz - z) ** 2 : 1e9; let p = null;
+        if (d < NEAR * NEAR) {
+          const whole = d < WHOLE * WHOLE, pk = headAt(t, k, ox, oz); p = wood('palm' + pk + (whole ? '' : ' plain'), () => W.palm(pk, whole), 'near palms ' + PALM_KINDS[pk] + (whole ? '' : ' plain')); const q = p && wood('bole', () => W.bole, 'near boles');
+          if (p && q) { p.m.setMatrixAt(p.n++, dummy.matrix); t.palmAt(k); dummy.position.x += ox; dummy.position.z += oz; dummy.updateMatrix(); q.m.setMatrixAt(q.n++, dummy.matrix); nP++; hid = true; } else p = null;
+        }
+        if (!!p !== !!a[nt + k]) { a[nt + k] = p ? 1 : 0; if (p) { t.trees.setMatrixAt(nt + k, ZERO); t.palms.setMatrixAt(k, ZERO); } else { headAt(t, k, 0, 0); t.trees.setMatrixAt(nt + k, dummy.matrix); t.palmAt(k); dummy.updateMatrix(); t.palms.setMatrixAt(k, dummy.matrix); } moved = true; }
+      }
+      if (moved) { t.trees.instanceMatrix.needsUpdate = true; if (t.palms) t.palms.instanceMatrix.needsUpdate = true; } t.hid = hid;
+    }
+    for (const p of woodPools.values()) { p.m.count = p.n; p.m.visible = p.n > 0; p.m.instanceMatrix.needsUpdate = true; if (p.m.instanceColor) p.m.instanceColor.needsUpdate = true; }
+    nearAt.trees = nT; nearAt.palms = nP;
+  }
   const nearAt = { x: 1e9, z: 1e9, dirty: false, trees: 0, palms: 0 }, top = new THREE.Vector3();
   function refreshNear(x, z) {
-    nearAt.x = x; nearAt.z = z; nearAt.dirty = false; const n = TREE_KINDS.map(() => 0), np = PALM_KINDS.map(() => 0);
+    nearAt.x = x; nearAt.z = z; nearAt.dirty = false; if (W) { refreshWoods(x, z); return; } const n = TREE_KINDS.map(() => 0), np = PALM_KINDS.map(() => 0);
     for (const t of tiles.values()) {
       if (t.state !== 'live') continue;
       const ox = t.i * T, oz = t.j * T, close = Math.hypot(Math.max(ox - x, 0, x - ox - T), Math.max(oz - z, 0, z - oz - T)) < NEAR;
@@ -470,12 +511,19 @@ export function setupTiles(scene, o) {
     { const w = add('wires', M.wire, true, true); if (w) { w.geometry.setAttribute('wire', new THREE.BufferAttribute(d.wires.way, 4)); t.bytes += d.wires.way.byteLength; t.wires = w; } }
     const inst = (geo, mat, n, each, cast) => { if (!n) return null; const m = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) { each(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); } m.castShadow = cast; m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = true; m.computeBoundingSphere(); grp.add(m); return m; };
     const tr = d.trees, nt = tr.length / 6;                                        // each: x, z, its crown's radius, its turn, how squat it is, its tint (0…15) + 16 × its kind
-    t.treeAt = k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 15]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
-    t.trees = inst(G.treeLo, LEAF, nt, t.treeAt, true);
+    t.treeAt = W ? k => { const s = tr[6 * k + 2]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set((k * 7919) & 2 ? -s : s, s * tr[6 * k + 4], s); dummy.rotation.set(0, 0, 0); }          // (every other one the wrong way round, as in a glass)
+      : k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 15]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
+    if (!W) t.trees = inst(G.treeLo, LEAF, nt, t.treeAt, true);
     if (t.trees) { for (let k = 0; k < nt; k++) t.trees.setColorAt(k, col.copy(TREE_TINT[tr[6 * k + 5] & 15]).multiply(FAR[(tr[6 * k + 5] >> 4) & 15])); t.trees.name = 'trees'; t.treeData = tr; }
     const pa = d.palms, np = pa.length / 6;                                         // each: x, z, its height, its turn, its lean, its kind (run 4: 0 fan, 1 queen)
     t.palmAt = k => { dummy.position.set(pa[6 * k], 0, pa[6 * k + 1]); dummy.scale.set(1, pa[6 * k + 2], 1); dummy.rotation.set(0, pa[6 * k + 3], pa[6 * k + 4] * 0.08); };
     t.palms = inst(G.palm, M.palm, np, t.palmAt, true);
+    if (W && nt + np) {                                                               // (its trees and its palms' heads, each a picture turned to the eye: one mesh)
+      const m = t.trees = W.cards(nt + np); t.treeData = tr; t.palmData = pa; m.name = 'trees'; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2.4, 0), 3.4);
+      for (let k = 0; k < nt; k++) { t.treeAt(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); m.setColorAt(k, TREE_TINT[tr[6 * k + 5] & 15]); m.kinds[k] = (tr[6 * k + 5] >> 4) & 15; }
+      for (let k = 0; k < np; k++) { m.kinds[nt + k] = TREE_KINDS.length + headAt(t, k, 0, 0); m.setMatrixAt(nt + k, dummy.matrix); m.setColorAt(nt + k, TREE_TINT[0]); }
+      m.computeBoundingSphere(); grp.add(m);
+    }
     if (t.palms) { t.palms.name = 'palms'; t.palmData = pa; }
     nearAt.dirty = true; if (zoned.has(t.i + '_' + t.j)) solids.set(t.i, t.j, solidsOf(d)); t.gates = d.gates; t.cuts = d.cuts;
     const cr = d.cars, nc = cr.length / 4, carAt = k => { dummy.position.set(cr[4 * k], 0, cr[4 * k + 1]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -Math.PI / 2 - cr[4 * k + 2], 0); };
@@ -619,7 +667,7 @@ export function setupTiles(scene, o) {
         if (t.marks) t.marks.visible = d < Math.min(330, FLAT); if (t.wires) t.wires.visible = d < 440; if (t.green) t.green.visible = d < 520;   // (from there on a wire has thinned away, and a shrub on a freeway's bank is two points of the bank's own colour)
         if (FLAT < Infinity) { if (t.road) t.road.visible = d < FLAT; if (t.conc) t.conc.visible = d < FLAT; }
         if (t.glow) t.glow.visible = night && d < Math.min(300, 1.6 * FLAT); if (t.worn) t.worn.visible = d < Math.min(150, FLAT);
-        if (t.trees) { const g = d < 140 ? G.treeHi : d < 420 ? G.treeLo : G.treeDot;   /* (a crown four hundred metres off is some ten points wide) */ if (t.trees.geometry !== g) t.trees.geometry = g; }
+        if (t.trees && !W) { const g = d < 140 ? G.treeHi : d < 420 ? G.treeLo : G.treeDot;   /* (a crown four hundred metres off is some ten points wide) */ if (t.trees.geometry !== g) t.trees.geometry = g; }
         if (t.cars) { t.cars.visible = d < Math.min(620, 1.4 * FLAT) && t.cars.count > 0; const g = d < 160 ? G.carLo : G.carFar; if (t.cars.geometry !== g) t.cars.geometry = g; }
         if (t.heads) { t.heads.visible = d < 420; if (sig !== lastSig && d < 420) paintSignals(t); }
       }

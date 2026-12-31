@@ -14,7 +14,8 @@ export function setupFleet(root, material, most = 260) {
   const inst = (geo, mat, n, name, cast) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = !!cast; m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = name; root.add(m); return m; };
   const still = KINDS.map(k => inst(carBody(k, 0), material, 90, 'parked cars whole', true)), near = KINDS.map(k => inst(carBody(k, 0), material, 60, 'moving cars whole')), far = KINDS.map(k => inst(carBody(k, 1), material, most, 'moving cars'));
   const lampMat = new THREE.MeshBasicMaterial({ toneMapped: false }), lamps = inst(new THREE.PlaneGeometry(0.36, 0.13), lampMat, most * 4, 'moving cars lamps'); lamps.receiveShadow = false;
-  const under = inst(shade(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), most, 'moving cars shade'); under.receiveShadow = false; under.renderOrder = 1;
+  const dark = shadeMaterial(), under = inst(shade(), dark, most, 'moving cars shade'); under.receiveShadow = false; under.renderOrder = 1;
+  const below = inst(shade(), dark, 360, 'parked cars shade'); below.receiveShadow = false; below.renderOrder = 1;      // (a parked one has the sun's shadow beside it, but under it no sky comes in either)
   const pool = inst(beam(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 120, 'moving cars light on the road'); pool.receiveShadow = false; pool.renderOrder = 3;
   const TINT = CAR_COLOURS.map(c => new THREE.Color(c)), LAMP = KINDS.map(lampsOf), m = new THREE.Matrix4(), l = new THREE.Matrix4(), e = new THREE.Euler(0, 0, 0, 'YXZ'), flip = new THREE.Matrix4().makeRotationY(Math.PI), s = new THREE.Matrix4();
   const HEAD = new THREE.Color('#fff2d2').multiplyScalar(4), TAIL = new THREE.Color('#ff2414').multiplyScalar(1.1), BRAKE = new THREE.Color('#ff2a18').multiplyScalar(3), AMBER = new THREE.Color('#ffa21a').multiplyScalar(3), c = new THREE.Color();
@@ -22,8 +23,8 @@ export function setupFleet(root, material, most = 260) {
   return {
     /** the parked cars round the eye, whole: list of { x, z, a (its nose, radians, atan2(dz, dx)), colour, kind } */
     stand(list) {
-      const n = [0, 0, 0, 0]; for (const p of list) { const q = still[p.kind]; if (n[p.kind] >= 90) continue; m.makeRotationY(-Math.PI / 2 - p.a).setPosition(p.x, 0, p.z); q.setMatrixAt(n[p.kind], m); q.setColorAt(n[p.kind]++, TINT[p.colour % TINT.length]); }
-      still.forEach((q, k) => { q.count = n[k]; show(q); });
+      const n = [0, 0, 0, 0]; let u = 0; for (const p of list) { const q = still[p.kind]; if (n[p.kind] >= 90) continue; m.makeRotationY(-Math.PI / 2 - p.a).setPosition(p.x, 0, p.z); q.setMatrixAt(n[p.kind], m); q.setColorAt(n[p.kind]++, TINT[p.colour % TINT.length]); below.setMatrixAt(u++, under_(s, p.kind).premultiply(m)); }
+      still.forEach((q, k) => { q.count = n[k]; show(q); }); below.count = u; show(below);
     },
     /** the moving cars, every frame: { x, z, y, a, pitch, kind, colour, brake, turn } · eye: where he is · clock: the blinkers' */
     drive(cars, eye, night, clock) {
@@ -31,7 +32,7 @@ export function setupFleet(root, material, most = 260) {
       for (const v of cars) {
         const d = Math.hypot(v.x - eye.x, v.z - eye.z), k = v.kind; e.set(v.pitch || 0, -Math.PI / 2 - v.a, 0); m.makeRotationFromEuler(e).setPosition(v.x, v.y, v.z);
         const whole = d < NEAR && a[k] < 60, q = whole ? near[k] : far[k], i = whole ? a[k]++ : b[k]++; if (i >= most) continue; q.setMatrixAt(i, m); q.setColorAt(i, TINT[v.colour % TINT.length]);
-        if (d < 200 && ns < most) { s.makeScale(CAR_SHAPES[k][1] + 0.5, 1, CAR_SHAPES[k][0] + 0.5).premultiply(m); under.setMatrixAt(ns++, s); }
+        if (d < 200 && ns < most) under.setMatrixAt(ns++, under_(s, k).premultiply(m));
         if (night && d < 160 && np < 120) { s.makeTranslation(0, 0, -CAR_SHAPES[k][0] / 2).premultiply(m); pool.setMatrixAt(np++, s); }
         const L = LAMP[k]; for (const side of [-1, 1]) {
           const amber = blink && v.turn === side;
@@ -59,8 +60,11 @@ function beam() {
   for (let i = 0; i < p.count; i++) { const u = p.getX(i) * 2, t = -p.getZ(i), f = 0.34 * Math.min(1, t * 6) * (1 - t) ** 1.4 * Math.max(0, 1 - u * u); c[3 * i] = f; c[3 * i + 1] = f * 0.93; c[3 * i + 2] = f * 0.76; p.setX(i, u * (0.9 + 1.7 * t)); p.setZ(i, -t * 11); }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
 }
+/** how large the dark under a car of a kind is: a matrix to put before the car's own */
+export const under_ = (s, k) => s.makeScale(CAR_SHAPES[k][1] + 0.5, 1, CAR_SHAPES[k][0] + 0.5);
+export const shadeMaterial = () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 /** the dark under a car: a square, black in the middle and nothing at its edge */
-function shade() {
+export function shade() {
   const g = new THREE.PlaneGeometry(1, 1, 6, 6).rotateX(-Math.PI / 2).translate(0, 0.015, 0), p = g.attributes.position, c = new Float32Array(p.count * 4);
   for (let i = 0; i < p.count; i++) { const x = Math.abs(p.getX(i)) * 2, z = Math.abs(p.getZ(i)) * 2, f = Math.min(1, (1 - Math.max(x, z)) * 3); c[4 * i + 3] = 0.42 * f; }
   g.setAttribute('color', new THREE.BufferAttribute(c, 4)); return g;

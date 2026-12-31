@@ -90,6 +90,7 @@ const HOURS = Object.fromEntries(Object.entries(esa.light.hours).map(([k, h]) =>
 const DAYS = WEATHER.days.map(w => ({ ...w, sky: { ...HOURS[w.hour], ...w.light } }));
 
 export default {
+  woods: true,                                                                    // its streets' trees and palms are grown beforehand (data/woods.py, engine/world/woods.js)
   sparks: true,                                                                   // after dark the signals' lamps and the other cars' are bright points from however far (engine/world/tiles.js)
   traffic: true,                                                                  // (A3) other cars on its streets: its tiles hold their lanes (data/traffic.py)
   zones: true,                                                                    // (run 10) this world has a walk zone: world/zones.json, a list (data/walkzone.py); engine/world/app.js fetches it only when a place says so
