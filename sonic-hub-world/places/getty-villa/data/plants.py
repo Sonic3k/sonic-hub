@@ -1,11 +1,12 @@
 """What grows in the garden: clipped box in rows, balls and barrels, laurels on bare stems, oleanders in their rings, vines over the arbours, date palms, ivy, what lies low in the beds."""
 import numpy as np, math
 unit = lambda v: np.asarray(v, float) / max(np.linalg.norm(v), 1e-9)
-TW = dict(laurel=(0, 0, .2, 1), oleander=(.2, 0, .4, 1), pome=(.4, 0, .6, 1), rose=(.6, 0, .8, 1), nerium=(.8, 0, 1, 1)); HB = dict(ivy=(0, 0, .2, 1), silver=(.2, 0, .4, 1), lavender=(.4, 0, .6, 1), strap=(.6, 0, .8, 1), cover=(.8, 0, 1, 1)); GR = [(0, 0, .25, 1), (.25, 0, .5, 1), (.5, 0, .75, 1), (.75, 0, 1, 1)]
-def card(g, c, a, b, mat, uv, bend=0.):
-    """a picture on two triangles about c: a its half width, b its half height (vectors); its light is even"""
-    c, a, b = (np.asarray(q, float) for q in (c, a, b)); n = unit(np.cross(a, b)); u0, v0, u1, v1 = uv
-    if bend: k = n * np.linalg.norm(b) * bend; g.add([c - a - b, c + a - b, c - a + k, c + a + k, c - a + b, c + a + b], [n] * 6, [[u0, v0], [u1, v0], [u0, (v0 + v1) / 2], [u1, (v0 + v1) / 2], [u0, v1], [u1, v1]], [[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]], mat)
+TW = {n: (i / 6, 0, (i + 1) / 6, 1) for i, n in enumerate(('laurel', 'nerium2', 'pome', 'rose', 'nerium', 'head'))}; HB = dict(ivy=(0, 0, .2, 1), silver=(.2, 0, .4, 1), lavender=(.4, 0, .6, 1), strap=(.6, 0, .8, 1), cover=(.8, 0, 1, 1)); BU = [(i / 5, 0, (i + 1) / 5, 1) for i in range(5)]; GR = [(0, 0, .25, 1), (.25, 0, .5, 1), (.5, 0, .75, 1), (.75, 0, 1, 1)]
+def card(g, c, a, b, mat, uv, bend=0., out=None):
+    """a picture on two triangles about c: a its half width, b its half height (vectors); its light is even. out: which way the bush is open there: a head of leaves is lit as the one round thing it is, light above and dark below, not sheet by sheet"""
+    c, a, b = (np.asarray(q, float) for q in (c, a, b)); n = unit(np.cross(a, b)); u0, v0, u1, v1 = uv; k = n * np.linalg.norm(b) * bend
+    if out is not None: o = unit(out); n = unit(o * .8 + n * (.2 if n @ o >= 0 else -.2))
+    if bend: g.add([c - a - b, c + a - b, c - a + k, c + a + k, c - a + b, c + a + b], [n] * 6, [[u0, v0], [u1, v0], [u0, (v0 + v1) / 2], [u1, (v0 + v1) / 2], [u0, v1], [u1, v1]], [[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]], mat)
     else: g.add([c - a - b, c + a - b, c + a + b, c - a + b], [n] * 4, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [[0, 1, 2], [0, 2, 3]], mat)
 def dense(P, step=.45, closed=False):
     """points along a broken line, no further apart than step"""
@@ -46,10 +47,10 @@ def ballof(g, r, x, z, R=.33, h=None, y=0., mat='box', n=22, m=11, ivy=False):
     P = np.zeros((m + 1, n, 3)); a = np.arange(n) * 2 * math.pi / n
     for j, (q, b) in enumerate(prof): w = 1 + .022 * np.sin(a * 3 + r.random() * 6) + r.normal(0, .010, n); P[j] = np.stack([x + max(q, .004) * w * np.cos(a), np.full(n, y + b), z - max(q, .004) * w * np.sin(a)], 1)
     P = np.concatenate([P, P[:, :1]], 1); u = np.linspace(0, 2 * math.pi * R, n + 1); v = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(np.array(prof), axis=0).T))]); g.net(P, 'herbball' if ivy else mat, lm=0, uv=np.stack(np.meshgrid(u, v), 2))
-    k = int((64 if not ivy else 300) * (R / .33) ** 1.6 * (h / (2.4 * R) if ivy else 1))
+    k = int((64 if not ivy else 175) * (R / .33) ** 1.6 * (h / (2.4 * R) if ivy else 1))
     for i in range(k):
         q = r.random() ** .7; j = min(m - 1, int(q * m)); a_ = r.random() * 6.283; R_, b = prof[j][0] + (prof[j + 1][0] - prof[j][0]) * (q * m - j), h * q; o = np.array([math.cos(a_), 0, -math.sin(a_)]); nn = unit(o * max(.15, 1 - q ** 3) + [0, q ** 2 * 1.3, 0]); c = np.array([x, y, z]) + o * R_ + [0, b, 0]; tx = unit(np.cross([0, 1, 0], nn) + 1e-6); ty = np.cross(nn, tx)
-        if ivy: s = .060 * (.70 + .6 * r.random()); e = r.normal(0, .5); card(g, c + nn * (.014 + .034 * r.random()), (tx * math.cos(e) + ty * math.sin(e)) * s + nn * .016 * r.normal(), (ty * math.cos(e) - tx * math.sin(e)) * s * -1 + nn * (.004 + .030 * r.random()), 'grape', GR[1 if r.random() < .60 else 0], bend=.10)
+        if ivy: s = min(.125, R * .42) * (.80 + .4 * r.random()); e = r.random() * 6.283; card(g, c + nn * (.006 + .026 * r.random()), (tx * math.cos(e) + ty * math.sin(e)) * s + nn * .016 * r.normal(), (ty * math.cos(e) - tx * math.sin(e)) * s + nn * .016 * r.normal(), 'shoot', BU[4], bend=-.14, out=nn)
         else: s = .055; f = r.random() * .9; e = r.normal(0, .45); A = (tx * math.cos(e) + ty * math.sin(e)) * s; B = nn * .046 + ty * .034; o = c + nn * .003; g.add([o - A, o + A, o + A + B, o - A + B], [nn] * 4, [[f, .11], [f + .10, .11], [f + .10, .975], [f, .975]], [[0, 1, 2], [0, 2, 3]], 'boxtip')
     g.solid([x - R, y, z - R], [x + R, y + h, z + R])
 def crown(g, r, c, R, n, size, uv, mat='twig', low=-.55, hollow=.55, up=.35):
@@ -58,7 +59,7 @@ def crown(g, r, c, R, n, size, uv, mat='twig', low=-.55, hollow=.55, up=.35):
     for i in range(n):
         d = unit(r.normal(0, 1, 3)); 
         if d[1] < low: d[1] = low; d = unit(d)
-        q = hollow + (1 - hollow) * r.random() ** .7; p = c + d * R * q; o = unit(d + [0, up, 0] + r.normal(0, .28, 3)); s = size * (.8 + .4 * r.random()); a = unit(np.cross(o, r.normal(0, 1, 3))); card(g, p, a * s * .5, o * s * .5, mat, uv, bend=.12)
+        q = hollow + (1 - hollow) * r.random() ** .7; p = c + d * R * q; o = unit(d + [0, up, 0] + r.normal(0, .28, 3)); s = size * (.8 + .4 * r.random()); a = unit(np.cross(o, r.normal(0, 1, 3))); card(g, p, a * s * .5, o * s * .5, mat, uv, bend=.12, out=d / R * R.mean() + [0, .30, 0])
 def laurel(g, r, x, z, h=3.15, R=(1.12, .86, 1.12), y=0., stem=1.62, n=250):
     """a bay laurel on a bare grey stem, its head a flattened ball"""
     t = .055; bend = r.normal(0, .03, 2); top = np.array([x + bend[0], y + stem, z + bend[1]]); g.tube([[x, y - .02, z], [x + bend[0] * .2, y + .08, z], [x + bend[0] * .6, y + stem * .6, z + bend[1] * .5], top], [t * 1.5, t * 1.08, t, t * .95], 'bark', n=9, caps=False); c = np.array([x, y + h - R[1], z])
@@ -73,7 +74,10 @@ def oleander(g, r, x, z, R=.75, h=1.25, y=0., n=150, uv='oleander', ring=True):
     if ring:
         with g.at(x, y, z): g.lathe([(.31, -.02), (.31, .10), (.285, .125), (.25, .10), (.24, .03)], 'terracotta', 24, 0); g.disc(.245, .05, 'soil', 20)
     for i in range(16): a = i * 2.4; o = np.array([math.cos(a), 0, math.sin(a)]); q = .25 + .7 * r.random(); g.tube([[x + o[0] * .06, y, z + o[2] * .06], [x + o[0] * R * q * .45, y + h * .4, z + o[2] * R * q * .45], [x + o[0] * R * q * .9, y + h * .75, z + o[2] * R * q * .9]], [.014, .010, .005], 'barkd', n=4, caps=False)
-    for i in range(n): a = r.random() * 6.283; q = r.random() ** .55; o = np.array([math.cos(a), 0, math.sin(a)]); b = .30 + .62 * r.random() * (1 - .45 * q ** 2); p = np.array([x, y + h * b, z]) + o * R * q; d = unit(o * (.25 + .8 * q) + [0, 1., 0] + r.normal(0, .16, 3)); s = .44 * (.8 + .4 * r.random()); k = unit(np.cross(d, r.normal(0, 1, 3))); card(g, p + d * s * .3, k * s * .5, d * s * .5, 'twig', TW['nerium' if uv == 'oleander' and (b < .60 or r.random() < .36) else uv], bend=.10)
+    for i in range(n): a = r.random() * 6.283; q = r.random() ** .55; o = np.array([math.cos(a), 0, math.sin(a)]); b = .30 + .62 * r.random() * (1 - .45 * q ** 2); p = np.array([x, y + h * b, z]) + o * R * q; d = unit(o * (.25 + .8 * q) + [0, 1., 0] + r.normal(0, .16, 3)); s = .44 * (.8 + .4 * r.random()); k = unit(np.cross(d, r.normal(0, 1, 3))); card(g, p + d * s * .3, k * s * .5, d * s * .5, 'twig', TW[uv if uv != 'oleander' else 'nerium' if i % 2 else 'nerium2'], bend=.10, out=o * q + [0, .25 + 1.2 * (b - .30), 0])
+    if uv == 'oleander':                                                                          # (its heads of flowers stand out of the leaves all over its upper half, each by itself: 0579, 0608)
+        for i in range(int(64 * (R / .5) ** 2)):
+            a = i * 2.39996 + r.normal(0, .3); q = min(1., .12 + .92 * math.sqrt((i + .5) / (64 * (R / .5) ** 2))); o = np.array([math.cos(a), 0, math.sin(a)]); d = unit(o * q * 1.1 + [0, 1.05 - .75 * q ** 2, 0] + r.normal(0, .16, 3)); p = np.array([x, y + h * (.52 + .50 * math.sqrt(max(0, 1 - q * q * .92))), z]) + o * (R * q + .17); s = .165 * (.8 + .4 * r.random()); w = unit(np.cross([0, 1, 0], d) + r.normal(0, .12, 3)); u = np.cross(d, w); card(g, p, w * s * .5, u * s * .5, 'twig', TW['head'], bend=.18, out=d + [0, .5, 0])          # (it looks outward, as the heads do)
     g.solid([x - R * .6, y, z - R * .6], [x + R * .6, y + h, z + R * .6])
 def pomegranate(g, r, x, z, h=2.5, R=(1.35, .85, 1.35), y=0., n=260, thick=1.):
     """an old pomegranate: a few crooked stems, a loose light green head, some fruit"""
@@ -125,9 +129,10 @@ def palm(g, r, x, z, h=4.6, thick=.36, n=88, L=3.1, y=0., old=None):
         T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; up = np.cross(q, T); up *= np.sign(up[:, 1:2] + 1e-6); g.tube(C[:4], [.050, .038, .026, .016], 'stalk', n=5, caps=False); k0 = 1
         for z_ in (-1, 1): A = C + q * z_ * W[:, None] + up * W[:, None] * .34; Z = np.array([C, A])[:, k0:] if z_ > 0 else np.array([A, C])[:, k0:]; vv = np.array([[[k, .5] for k in s], [[k, 1.] for k in s]]) if z_ > 0 else np.array([[[k, 0.] for k in s], [[k, .5] for k in s]]); g.net(Z, 'frond', uv=vv[:, k0:], lm=0)
     g.solid([x - thick, y, z - thick], [x + thick, y + 3, z + thick])
-def vines(g, r, lo, hi, n, size=.100, kinds=(.40, .27, .24, .09)):
-    """grape leaves over a box of air (an arbour's top, a post's height): bigger outside, some young, some turning"""
+def vines(g, r, lo, hi, n, size=None, kinds=(.50, .26, .18, .06)):
+    """shoots of the vine over a box of air (an arbour's top, a post's height), a dozen leaves to a sheet: bigger outside, some young, some turning; size: single leaves of that size instead, where a shoot runs out alone"""
     lo, hi = np.array(lo, float), np.array(hi, float); m = (lo + hi) / 2; h = np.maximum((hi - lo) / 2, .05)
-    for i in range(n):
-        p = lo + (hi - lo) * r.random(3); d = (p - m) / h; k = int(np.argmax(np.abs(d))); f = np.zeros(3); f[k] = np.sign(d[k]); f = unit(f + r.normal(0, .5, 3) + [0, .35, 0]); q = size * (1 + .7 * r.random()); a = unit(np.cross(f, [0, 1, 0]) + r.normal(0, .3, 3)); a = unit(a - (a @ f) * f); b = np.cross(f, a); b = b if b[1] < 0 else -b; u = GR[int(r.choice(4, p=kinds))]
-        card(g, p, a * q, -b * q, 'grape', u, bend=.16)
+    for i in range(n if size else int(n * .72)):
+        p = lo + (hi - lo) * r.random(3); d = (p - m) / h; k = int(np.argmax(np.abs(d))); f = np.zeros(3); f[k] = np.sign(d[k]); f = unit(f + r.normal(0, .5, 3) + [0, .35, 0]); q = (size * (1 + .7 * r.random())) if size else .150 * (.85 + .45 * r.random()); a = unit(np.cross(f, [0, 1, 0]) + r.normal(0, .3, 3)); a = unit(a - (a @ f) * f); b = np.cross(f, a); b = b if b[1] < 0 else -b; j = int(r.choice(4, p=kinds))
+        if size: card(g, p, a * q, -b * q, 'grape', GR[j], bend=.16)
+        else: card(g, p, a * q, -b * q, 'shoot', BU[j], out=np.where(np.arange(3) == k, np.sign(d[k]), .35 * d) + [0, .25, 0])

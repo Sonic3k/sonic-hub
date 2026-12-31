@@ -2,7 +2,7 @@
 import numpy as np, math, os, json
 from plan import *
 from villa import flat
-import plants as V
+import plants as V, trees as TR
 HERE = os.path.dirname(os.path.abspath(__file__)); L = json.load(open(os.path.join(HERE, 'land.json'))); CELL = dict(leaf=(0, 0, 1 / 3, 1), pine=(1 / 3, 0, 2 / 3, 1), syc=(2 / 3, 0, 1, 1))
 SOUTH = json.load(open(os.path.join(HERE, 'south.json')))         # the drive below the south terrace, finer (its note says off what)
 def low(x, z):
@@ -46,10 +46,9 @@ def south(g):
         for u, v in zip(f, f[1:]):
             A, B = [(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t, h0 + (h1 - h0) * t) for t in (u, v)]; ya, yb = low(A[0] - .4, A[1]) - .2, low(B[0] - .4, B[1]) - .2
             g.quad([A[0], ya, A[1]], [B[0], yb, B[1]], [B[0], B[2], B[1]], [A[0], A[2], A[1]], 'rubble', uv=[[L * u, 0], [L * v, 0], [L * v, B[2] - yb], [L * u, A[2] - ya]], lm=0, two=True); g.quad([A[0], A[2], A[1]], [B[0], B[2], B[1]], [B[0] + .5, B[2], B[1]], [A[0] + .5, A[2], A[1]], 'rubble', lm=0, two=True)
-STAND = ('pine', 'euca', 'leaf', 'stone', 'syc', 'sparse', 'cypress', 'palm')
-def stand(g, r, x, z, top, R, kind):
-    """a tree looked at from afar: its whole picture (tex.py trees) on two sheets that cross in its trunk"""
-    b = high(x, z) - .4; h = top - b; w = h * .75 / 2 * (1. if R is None else min(1.25, max(.55, R / (.44 * h)))); n8, mat = (3, 'stands') if kind in ('syc', 'sparse') else (8, 'stand'); k = STAND.index(kind) if n8 == 8 else 2 if kind == 'sparse' else int(r.random() < .5); a0 = math.atan2(z - min(46, max(-46, z)) * .5, x) + math.pi / 2; r.random(); f = r.random() < .5; u0, u1 = (k + (1 if f else 0)) / n8, (k + (0 if f else 1)) / n8; m = b + h * .45
+def stand(g, r, x, z, top, R, kind, hill=False):
+    """a tree looked at from afar: its whole picture (trees.py) on two sheets that cross in its trunk"""
+    b = high(x, z) - .4; h = top - b; S = TR.SETS.get(kind, (kind,)); n = kind if hill else S[int(r.random() * len(S))]; (T, W, H, mat) = (TR.HILL, TR.HILLW, 256, 'standh') if hill else (TR.NEAR, TR.NEARW, 960, 'stands') if kind in ('syc', 'sycg', 'sparse') else (TR.FAR, TR.FARW, 512, 'stand'); x0, w0, out = T[n]; lo, hi = dict(syc=(1., 1.4), sycg=(1., 1.4), sparse=(.9, 1.), cone=(1.15, 1.2), leaf=(.85, 1.35)).get(kind, (.75, 1.3)); w = w0 / H / 2 * h * (1. if R is None else min(hi, max(lo, R / (out * h)))); a0 = math.atan2(z - min(46, max(-46, z)) * .5, x) + math.pi / 2; f = r.random() < .5; e = 1.5 / W; u0, u1 = x0 / W + e, (x0 + w0) / W - e; u0, u1 = (u1, u0) if f else (u0, u1); m = b + h * .45
     for i in (-1, 1):                                                                               # (two, turned some thirty degrees to each side of who stands in the garden: a sheet seen along its edge is a row of streaks)
         a = a0 + i * .52; c, q = math.cos(a) * w, math.sin(a) * w; P = np.array([[x - c, b, z - q], [x + c, b, z + q], [x + c, m, z + q], [x - c, m, z - q], [x + c, top, z + q], [x - c, top, z - q]]); n = np.array([-math.cos(a0 - math.pi / 2), .25, -math.sin(a0 - math.pi / 2)])          # (both sheets take the light of a face turned to the garden: no seam down the middle)
         g.add(P, [n] * 6, [[u0, 0], [u1, 0], [u1, .45], [u0, .45], [u1, 1], [u0, 1]], [[0, 1, 2], [0, 2, 3], [3, 2, 4], [3, 4, 5]], mat)
@@ -61,13 +60,13 @@ TREES = [  # x, z, its top over the garden's paths, how wide, what kind (heights
  (-14, 76, 8, 7, 'syc'), (1.5, 78, 9, 7, 'syc'), (-11, 88, 10, 7, 'syc'), (5, 90, 12.5, 7.5, 'syc'), (11, 79, 12, 7.5, 'syc'), (18, 82, 11, 7, 'syc'), (25, 86, 14, 7, 'leaf'), (-1, 98, 12, 7, 'syc'), (-5.8, 80, 25, 13.8, 'sparse'), (34, 74, 15, 6, 'leaf'), (30, 100, 16, 7, 'leaf'), (18, 108, 15, 7, 'leaf'), (40, 88, 20, 6, 'pine'), (2, 118, 14, 7, 'pine'), (-24, 66, 3.5, 5, 'leaf'), (-36, 80, 8, 7, 'leaf'), (-40, 98, 9, 7, 'leaf'), (-32, 110, 7, 6, 'leaf'), (-52, 88, 13, 7, 'pine'), (-20, 122, 8, 6, 'leaf'), (50, 104, 19, 7, 'pine'), (-60, 70, 15, 6, 'pine'), (28, 122, 16, 8, 'pine')]
 def trees(g, r):
     """each where the laser survey of 2016 has its crown, as high and as wide (round.json, 31/12/2026: until then their places were the aerial picture's, their heights by three of his pictures); TREES says which kind stands there"""
-    for x, z, t, R, k in json.load(open(os.path.join(HERE, 'round.json')))['trees']: x, z = min(((a, b) for a, b in ((23.3, 83.), (8.2, 74.3), (7.2, 84.)) if k == 'syc' and math.hypot(a - x, b - z) < 4.1), key=lambda q: math.hypot(q[0] - x, q[1] - z), default=(x, z)); stand(g, r, x, z, t, None if k in ('palm', 'cypress') else R, k)
+    for x, z, t, R, k in json.load(open(os.path.join(HERE, 'round.json')))['trees']: x, z = min(((a, b) for a, b in ((23.3, 83.), (8.2, 74.3), (7.2, 84.)) if k == 'syc' and math.hypot(a - x, b - z) < 4.1), key=lambda q: math.hypot(q[0] - x, q[1] - z), default=(x, z)); k = 'cone' if k == 'pine' and math.hypot(x + 47, z - 11) < 5 else 'sycg' if k == 'syc' and not 1 < x < 16 or k in ('leaf', 'euca', 'pine') and 66 < z < 100 and 12 < x < 34 else k; q = r.random(); k = ('pine' if q < .70 else 'euca' if q < .88 else 'leaf') if k in ('pine', 'leaf', 'euca') and 24 < x < 85 and -70 < z < 75 and t - high(x, z) > 14 else k; far = z < -95; stand(g, r, x, z, t, None if k in ('palm', 'cypress') else R, ('euca' if q < .4 else 'leaf2' if q < .6 else 'leaf') if far else k, hill=far)          # (the tall ones behind the east walk are pines for the most part: 0577, 0645; the wood on the hill behind the house is round-headed, pale in the haze: 0633; one pine by itself behind the west walk, like a cone: 0580, 0594; the sycamores in the middle of the drive had turned, those to its sides were green yet: 0631, 0641)
     for i in range(110):                                                                            # brush and young trees on the slopes, near enough to be seen from the south terrace and over the roofs
         a = r.random() * 6.283; q = 62 + 80 * r.random(); x, z = q * math.sin(a), 20 - q * math.cos(a)
         if (-45 < x < 40 and -100 < z < 66): continue
         b = high(x, z); stand(g, r, x, z, b + 3.2 + 3.6 * r.random(), None, 'leaf' if i % 3 else 'euca')
     for i in range(64):                                                                             # the wood on the hill behind the house, that his pictures from the garden's foot show over its roof (0632, 0633)
-        x = -88 + 176 * (i + r.random()) / 64; z = -104 - 46 * r.random(); b = high(x, z); stand(g, r, x, z, b + 8 + 7 * r.random(), None, ('leaf', 'euca', 'leaf', 'pine')[i % 4])
+        x = -88 + 176 * (i + r.random()) / 64; z = -104 - 46 * r.random(); b = high(x, z); stand(g, r, x, z, b + 8 + 7 * r.random(), None, ('leaf', 'euca', 'leaf2', 'pine')[i % 4], hill=True)
 def herbs(g, r):
     """the herb garden a storey lower on the west side, as much of it as the lattices and the south terrace show: a pale walk, clipped rows, small trees"""
     y = -1.52; flat(g, -36, -45, -19.6, 50, y, 'soil', lm=2); flat(g, -28.5, -45, -26.3, 50, y + .02, 'paleslab', lm=2)

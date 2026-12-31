@@ -192,9 +192,10 @@ def great(g):
         with g.at(c[0], 0, c[1], ry=-p):                                            # (its front looks along −z)
             w = .62; g.box(-.46, 8.62, -GW - .16, .46, 10.92, -GW + .2, 'white', skip='zy' if 0 else 'Zy', lm=8); g.box(-w, 10.92, -GW - .22, w, 12.12, -GW + .3, 'white', skip='Z', lm=8)
             for h in (11.05, 11.28, 11.75, 11.98): [g.box(s * w - .05, h, -GW - .27, s * w + .05, h + .09, -GW + .1, 'white', lm=0) for s in (-1, 1)]
-            g.box(-w - .04, 12.12, -GW - .30, w + .04, 12.52, -12.28, 'white', lm=8); yb, yt = 12.52, 13.10; F, B = -GW - .30, -12.28
-            for s in (-1, 1): k = [(s * (w + .04), yb, F), (s * (w + .04), yb, B), (0, yt, B), (0, yt, F)]; g.quad(*(k if s < 0 else k[::-1]), 'white', lm=8) if 0 else g.quad(*([k[1], k[0], k[3], k[2]] if s > 0 else k), 'white', lm=8)
-            for z, s in ((F, -1), (B, 1)): g.add([(-w - .04, yb, z), (w + .04, yb, z), (0, yt, z)], [(0, 0, s)] * 3, [(0, 0), (1, 0), (.5, .5)], [[0, 1, 2]] if s > 0 else [[0, 2, 1]], 'white')
+            g.box(-w - .04, 12.12, -GW - .30, w + .04, 12.52, -12.28, 'white', lm=8); yb, yt = 12.52, 12.98; t = .24; F, B = -GW - .30, -12.28          # (the cap slopes to a flat ridge half a metre wide: 1615, 1617)
+            for s in (-1, 1): k = [(s * (w + .04), yb, F), (s * (w + .04), yb, B), (s * t, yt, B), (s * t, yt, F)]; g.quad(*([k[1], k[0], k[3], k[2]] if s > 0 else k), 'white', lm=8)
+            g.quad((-t, yt, B), (t, yt, B), (t, yt, F), (-t, yt, F), 'white', lm=8)
+            for z, s in ((F, -1), (B, 1)): g.add([(-w - .04, yb, z), (w + .04, yb, z), (t, yt, z), (-t, yt, z)], [(0, 0, s)] * 4, [(0, 0), (1, 0), (.7, .5), (.3, .5)], [[0, 1, 2], [0, 2, 3]] if s > 0 else [[0, 2, 1], [0, 3, 2]], 'white')
     # the copper: rings of sheets .86 m wide, each ring 10.9 degrees of the ball
     e = [7.3, 18.2, 29.1, 40.0, 50.9, 61.8, 72.7, 83.6]; rng = np.random.default_rng(12)
     for i, (e0, e1) in enumerate(zip(e, e[1:])):
@@ -203,6 +204,9 @@ def great(g):
             A, V = np.meshgrid(az[k:k + 2], el); D = np.stack([np.cos(V) * np.sin(A), np.sin(V), -np.cos(V) * np.cos(A)], 2); X = (D * r + [c[0], GY, c[1]]).reshape(-1, 3); tn = .90 + .2 * rng.random(); hue = np.array([1 + .06 * rng.random(), 1., .94 + .08 * rng.random()]) * tn
             me = (el[0] + el[2]) / 2; ma = (az[k] + az[k + 1]) / 2; F = np.array([math.cos(me) * math.sin(ma), math.sin(me), -math.cos(me) * math.cos(ma)]); M = D.reshape(-1, 3) * .45 + F * .55; M /= np.linalg.norm(M, axis=1)[:, None]           # (each sheet nearly flat: the rings and the sheets take the light one by one, 1615)
             with g.tinted(*hue): g.add(X, M, [[0, 0], [1, 0], [0, .5], [1, .5], [0, 1], [1, 1]], [[0, 3, 1], [0, 2, 3], [2, 5, 3], [2, 4, 5]], 'sheet')
+        for a_ in az[:-1]:                                                          # (the standing seams between them, dark lines up to the very top: 1584, 1615, 1617)
+            rib = lambda o, h_: np.stack([np.cos(el) * np.sin(a_ + o / np.cos(el)), np.sin(el), -np.cos(el) * np.cos(a_ + o / np.cos(el))], 1) * (r + h_) + [c[0], GY, c[1]]; A_, M_, B_ = rib(-.022 / r, .0), rib(0., .034), rib(.022 / r, .0); sd = np.array([math.cos(a_), 0, math.sin(a_)]); up = (M_ - [c[0], GY, c[1]]) / (r + .034)
+            for P_, Q_, s in ((A_, M_, -1), (M_, B_, 1)): nn = up * .55 + sd * s * .83; g.add(np.concatenate([P_, Q_]), np.concatenate([nn, nn]), np.zeros((6, 2)), [[0, 3, 4], [0, 4, 1], [1, 4, 5], [1, 5, 2]], 'seam')
     with g.at(c[0], GY, c[1]): g.lathe([(GR * math.cos(math.radians(t)), GR * math.sin(math.radians(t))) for t in (83.6, 87)] + [(.55, GR + .02), (.5, GR + .16), (1e-4, GR + .22)], 'leadd', 24)
 def promenade(g):
     """the walk round the drum: its floor, its parapet, ten piers a man walks through, the two doors with their broad landings"""

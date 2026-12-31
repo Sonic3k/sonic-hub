@@ -84,6 +84,15 @@ def paving():
     for i in range(70): x, y, s = r.random() * N, r.random() * N, 1.5 + 3 * r.random(); cv2.ellipse(q, (int(x), int(y)), (int(s * 1.5), int(s)), r.random() * 180, 0, 360, (A3('#7b766d') * (.8 + .4 * r.random())).tolist(), -1, cv2.LINE_AA)
     for j in (0, k): q[(j - 2) % N:(j - 2) % N + 5 if j else None] *= 1; [q.__setitem__(((j + d) % N,), q[(j + d) % N] * s) for d, s in ((-2, .80), (-1, .55), (0, .48), (1, .60), (2, 1.06))]; [q.__setitem__((slice(None), (j + d) % N), q[:, (j + d) % N] * s) for d, s in ((-2, .80), (-1, .55), (0, .48), (1, .60), (2, 1.05))]
     rgb(q, 'lat', 80); N = 768; g, f = noise(N, N, 260, 76, 4), noise(N, N, 3, 77, 2); q = A3('#76767a') * (.80 + .26 * g + .36 * (f - .5))[..., None]; rgb(q, 'nhua', 78)
+def oldfloor():
+    """the terrace's cement, grown grey and spotted, two slabs by two (2.0 by 2.1 m each), its joints filled with a pale paste (1585)"""
+    N = 1024; g, h, f = noise(N, N, 420, 171, 5), noise(N, N, 90, 172, 4), noise(N, N, 5, 173, 2); q = A3('#928f8a') * (.86 + .16 * g + .16 * (h - .5) + .10 * (f - .5))[..., None]; r = np.random.default_rng(174); k = N // 2
+    for i in range(2):
+        for j in range(2): y, x = np.mgrid[0:k, 0:k] / k - .5; w = np.clip((np.maximum(np.abs(x), np.abs(y)) - .30) / .2, 0, 1); q[i * k:(i + 1) * k, j * k:(j + 1) * k] *= ((.95 + .08 * r.random()) * (.93 + .13 * w))[..., None]          # (lighter towards its edges)
+    b = np.clip((noise(N, N, 260, 175, 4) - .55) * 5, 0, 1)[..., None]; q = np.ascontiguousarray((q * (1 - .16 * b)).astype(np.float32))
+    for i in range(46): x, y, s = r.random() * N, r.random() * N, 1.5 + 3.5 * r.random(); cv2.ellipse(q, (int(x), int(y)), (int(s * 1.6), int(s)), r.random() * 180, 0, 360, (A3('#4c4a47') * (.8 + .5 * r.random())).tolist(), -1, cv2.LINE_AA)
+    for j in (0, k): [q.__setitem__(((j + d) % N,), q[(j + d) % N] * (1 - t) + A3('#c9c4b9') * t) for d, t in ((-1, .45), (0, .75), (1, .45))]; [q.__setitem__((slice(None), (j + d) % N), q[:, (j + d) % N] * (1 - t) + A3('#c9c4b9') * t) for d, t in ((-1, .45), (0, .75), (1, .45))]
+    rgb(q, 'nen-cu', 80)
 def mesh():
     """chain-link: diamonds of wire, .24 m a tile; and the walk's own railing, its black wire net (.20 m)"""
     N = 256; p = Pen(N, N, 4); c = hexc('#aab0b4'); k = N / 4
@@ -108,9 +117,21 @@ def seed():
             a, q = r.random() * 6.283, r.random() ** .55; x, y = cx + 215 * q * math.cos(a), 235 + 205 * q * math.sin(a); c = mixc(hexc('#cb6a48') if r.random() < .5 else hexc('#d98478'), hexc('#f8d2b8'), r.random() ** 1.25); s = 17 + 11 * r.random(); t = r.random() * 6.283; p.poly([(x + s * w * math.cos(t + b), y + s * w * math.sin(t + b)) for b, w in ((0, 1.25), (1.2, .85), (2.4, .8), (3.6, .8), (4.9, .85))], c); p.line([(x - s * .5 * math.cos(t), y - s * .5 * math.sin(t)), (x + s * 1.1 * math.cos(t), y + s * 1.1 * math.sin(t))], mixc(c, (110, 40, 20), .45), 1.6)
         for i in range(16): a, q = r.random() * 6.283, r.random() ** .5 * 220; leaf(p, cx + q * math.cos(a), 250 + q * .9 * math.sin(a), 46, 17, r.random() * 6.283, mixc(hexc('#4f7030'), hexc('#8fae58'), r.random()), n=7)
     save(bleed(p.done().resize((512, 256), Image.LANCZOS)), 'hoa-lua')
-def borrowed(names=('box', 'shrubs', 'far', 'trees')):
+def foliage():
+    """the skin of a dense bush (a tile of a thousand small leaves, layer on layer over the dark within), and its relief"""
+    N = 768; q = np.zeros((N, N, 3), np.float32); q[:] = A3('#1d2715'); H = np.zeros((N, N), np.float32); z = noise(N, N, 170, 181, 3)
+    def leaf_(x, y, L, W, a): t = np.linspace(0, 1, 6); w = np.sin(np.pi * t ** .85) * W / 2; c, s = math.cos(a), math.sin(a); u = np.concatenate([t * L, t[::-1] * L]); v = np.concatenate([w, -w[::-1]]); return np.stack([x + c * u - s * v, y + s * u + c * v], 1)
+    for k, (n, lo, hi, L) in enumerate(((1500, '#26341a', '#3f522a', 40), (1700, '#364a24', '#5d7440', 38), (1500, '#4c6232', '#7f9558', 35), (620, '#6a8046', '#a9ba7c', 31))):
+        a, b = A3(lo), A3(hi)
+        def put(x, y, i, r, a=a, b=b, L=L, k=k): p = (leaf_(x, y, L * (.7 + .6 * r.random()), L * .36, r.random() * 6.283) * 16).astype(np.int32); c = (a + (b - a) * r.random() ** 1.2) * (.80 + .42 * z[int(y) % N, int(x) % N]); cv2.fillPoly(q, [p], c.tolist(), cv2.LINE_AA, 4); cv2.fillPoly(H, [p], float(k + .7 * r.random()), cv2.LINE_AA, 4)
+        scatter(N, n, 190 + k, put)
+    rgb(q, 'tan-la', 82); nmap(cv2.GaussianBlur(H, (0, 0), 1.2), .6, 'tan-la-n', 80)
+def borrowed(names=('box', 'shrubs')):
     """leaves the garden at Malibu is drawn with (places/getty-villa/data/tex.py): the same hand"""
     import importlib.util
     s = importlib.util.spec_from_file_location('gv_tex', os.path.join(HERE, '../../getty-villa/data/tex.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); [getattr(m, n)() for n in names]
+def woods():
+    """the trees and bushes of the hill, whole (wood.py), and the two cypresses"""
+    import importlib.util, wood; s = importlib.util.spec_from_file_location('gv_trees', os.path.join(HERE, '../../getty-villa/data/trees.py')); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); big, low, tall = wood.sheets(m); save(bleed(big), 'cay', 84); save(bleed(low), 'bui', 84); save(bleed(tall), 'bach', 86)
 if __name__ == '__main__':
-    to(sys.argv[1]); [f() for f in (walls, key, teeth, lattice, copper, grass, paving, mesh, soil, seed, borrowed)]
+    to(sys.argv[1]); [f() for f in (walls, key, teeth, lattice, copper, grass, paving, oldfloor, mesh, soil, seed, foliage, borrowed, woods)]

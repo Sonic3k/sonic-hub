@@ -28,3 +28,6 @@ export const VIEWS = {
   'hien-nam': v('Hiên nam', -2.6, 47.0, 8, 4),
   'lan-can': v('Lan can', 3.2, 48.0, 186, 3),
 };
+/** how long his camera looked that morning, against IMG_0577 (its time × its sensitivity ÷ its aperture squared): [x, z, heading, pitch, how much more light]. Where he stood close to leaves and little sky was in the picture it opened up to five times as far.
+    Off his pictures without the ones drawn near (over 60 mm) and those under the long walks' roofs. */
+export const EYE = [[-3.6, -46.2, 175, -2, 1.0], [0.3, -46.0, 180, -6, 1.0], [0.5, -38.9, 84, -1, 1.98], [0.3, -35.2, 236, 4, 1.01], [3.5, -37.2, 35, -2, 1.58], [6.9, -23.3, 183, 15, 2.47], [7.1, -23.4, 184, 21, 2.47], [6.6, -20.9, 180, 32, 9.89], [4.3, -18.0, 236, 12, 1.01], [4.1, -18.5, 342, 10, 0.81], [7.0, -32.4, 29, 6, 2.47], [-5.7, -46.2, 198, -13, 2.47], [6.5, 50.8, 178, -1, 2.47], [2.3, 47.9, 356, 3, 1.98], [3.4, 47.7, 342, 5, 3.16], [3.5, 47.0, 344, 6, 1.98], [2.9, 45.1, 179, 6, 1.27], [3.5, 46.0, 181, 7, 1.27], [3.2, 47.1, 185, -4, 1.98], [-12.6, 9.4, 40, -4, 2.47], [-11.1, 9.0, 12, 0, 1.98], [-11.0, 9.9, 359, -6, 4.94]];

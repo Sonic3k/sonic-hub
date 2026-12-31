@@ -95,13 +95,13 @@ def side(g, w=False):
     drape(g, Polygon([(29.42, -1.18), (30.95, -1.18)] + arc(c, 8.62, 17.5, 26, 4) + arc(c, 7.1, 26, 14, 5) + [(30.55, -1.0), (30.55, -1.15)]).buffer(0), 'paving', 0., lm=6); g.panel((29.42, 1.0, .02), (1, 0, 0), (0, 0, -1), .82, 1.27, 'step', lm=6); steps(g, 29.42, 30.24, -2.65, .40, -1.25, 1.0, 4)
     g.box(30.24, -.1, -2.75, 30.52, 1.36, -.86, 'wall', skip='y', r=.02, lm=8); g.box(30.20, 1.36, -2.79, 30.56, 1.44, -.84, 'white', lm=0)
     # the terrace, its walls
-    z0, z1 = ZS, 26.2; g.panel((XM, TERR, z1), (1, 0, 0), (0, 0, -1), x1 - XM, z1 - z0, 'paving', lm=7, uv0=(XM, 0))
+    z0, z1 = ZS, 26.2; g.panel((XM, TERR, z1), (1, 0, 0), (0, 0, -1), x1 - XM, z1 - z0, 'old', lm=7, uv0=(XM - 25.4, 19.4 - z1))          # (old grey cement, a third as light as the walls, its joints filled white; where they run: 1585)
     for a in ((XM + (2.6 if not w else 0), z1 - .02, x1 + .3, z1 + .38), (x1 - .02, z0 + 1.6 if not w else z0 + 8.2, x1 + .36, z1 + .3)): g.box(a[0], -2.6 if not w else -1.8, a[1], a[2], 2.48, a[3], 'wall', skip='y', lm=8); g.box(a[0] - .05, 2.48, a[1] - .05, a[2] + .05, 2.62, a[3] + .05, 'white', r=.02, lm=8)
     if w: steps_x(g, x1, x1 + 1.2, z0 + 1.0, z0 + 8.0, TERR, .42, 6)
     # the slope beside the middle block up to the promenade's level, its low wall and rail
     if not w:
         x0, xr = XM, XM + 1.32; y = lambda z: 2.2 if z < 13.4 else float(np.interp(z, [13.4, 21.2], [2.2, TERR])); zs = [ZS, 13.4, 15.4, 17.4, 19.4, 21.2]
-        for a, b_ in zip(zs, zs[1:]): g.quad((x0, y(b_), b_), (xr, y(b_), b_), (xr, y(a), a), (x0, y(a), a), 'paving', lm=7); g.quad((xr + .16, TERR, b_), (xr + .16, TERR, a), (xr + .16, y(a) + .06, a), (xr + .16, y(b_) + .06, b_), 'white', lm=8); g.quad((xr, y(b_) + .06, b_), (xr + .16, y(b_) + .06, b_), (xr + .16, y(a) + .06, a), (xr, y(a) + .06, a), 'white', lm=0)
+        for a, b_ in zip(zs, zs[1:]): g.quad((x0, y(b_), b_), (xr, y(b_), b_), (xr, y(a), a), (x0, y(a), a), 'old', lm=7); g.quad((xr + .16, TERR, b_), (xr + .16, TERR, a), (xr + .16, y(a) + .06, a), (xr + .16, y(b_) + .06, b_), 'white', lm=8); g.quad((xr, y(b_) + .06, b_), (xr + .16, y(b_) + .06, b_), (xr + .16, y(a) + .06, a), (xr, y(a) + .06, a), 'white', lm=0)
         for z in (12.4, 13.6, 14.8, 16.2, 17.6, 19.2, 20.9): g.cyl((xr + .08, y(z), z), (xr + .08, y(z) + .92, z), .024, 'rail', n=6)
         g.tube([(xr + .08, y(z) + .92, z) for z in (12.3, 13.4, 17.3, 21.0)], .026, 'rail', 6); g.tube([(xr + .02, y(z) + .80, z) for z in (12.3, 13.4, 17.3, 21.0)], .018, 'rail', 6)
     # from the terrace round the drum's shoulder to the promenade

@@ -1,6 +1,6 @@
 """The pictures the garden wears, drawn here from nothing: clipped box, gravel, marble, a painted wall in the Roman manner (its own drawing, not the one on the spot), vines, oleander. python3 tex.py <folder>"""
 import sys, os, math, numpy as np, cv2; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, '../../south-bay/data/att')]
-import pen; from pen import *
+sys.path.append(HERE); import pen; from pen import *; import trees as TR
 A3 = lambda h: np.array(hexc(h), float)
 def scatter(N, n, seed, draw, wrap=True):
     """n small things strewn over a tile of N dots; draw(img, x, y, i, r) is called for every copy that crosses the rim"""
@@ -215,22 +215,9 @@ def vine():
     grape(256, 290, 225, hexc('#73a93c'), hexc('#c0d892')); grape(768, 290, 225, hexc('#548c38'), hexc('#97bd72')); grape(1280, 290, 205, hexc('#aed655'), hexc('#e0efa4')); grape(1792, 290, 225, hexc('#c8a436'), hexc('#4a7a28'), edge=hexc('#9aa03a'))
     for i, c in enumerate(((256, '#4f7f2a'), (768, '#3a5a2a'), (1280, '#9ab84a'), (1792, '#8a7a3a'))): p.line([(c[0], 290), (c[0] + 6, 508)], hexc(c[1]), 7)
     save(bleed(p.done().resize((1024, 256), Image.LANCZOS)), 'la-nho')
-def spray(p, r, cx, cy, n, L, C, W, H, lw=3, stem='#5a4a34', fan=.42, along=11, tip=0., up=-math.pi / 2, veins=True):
-    """a twig that opens like a hand, leaves along its fingers"""
-    for t in range(n):
-        a = up + (t - (n - 1) / 2) * fan + r.normal(0, .08); K = L * (.82 + .3 * r.random()); P = [(cx + math.cos(a) * K * q * (1 + .1 * q), cy + math.sin(a) * K * q) for q in np.linspace(0, 1, 8)]; p.line(P, hexc(stem), lw)
-        for q in np.linspace(.12, 1, along):
-            i = min(6, int(q * 7)); f = q * 7 - i; X, Y = (P[i][m] + (P[i + 1][m] - P[i][m]) * f for m in (0, 1))
-            for z in (-1, 1): c = mixc(hexc(C[0]), hexc(C[1]), r.random() ** 1.3); leaf(p, X, Y, H * (.8 + .4 * r.random()), W * (.85 + .3 * r.random()), a + z * (.45 + .5 * r.random()), c, mixc(c, (225, 235, 170), .4) if veins else None, n=9, side=r.random(), tip=tip)
 def shrubs():
-    """bay laurel (512), oleander with its pink heads (512), pomegranate (512), rose (512): twigs for the crowns"""
-    r = np.random.default_rng(101); p = Pen(2560, 512, 2); spray(p, r, 256, 500, 7, 390, ('#38592a', '#92aa5a'), 24, 72, fan=.40, along=11); spray(p, r, 768, 504, 7, 345, ('#587734', '#a8bf66'), 13, 100, fan=.32, along=10, tip=.3); spray(p, r, 2304, 504, 8, 380, ('#567433', '#acc36a'), 13, 106, fan=.27, along=11, tip=.3)
-    for x, y, R_, k0 in ((606, 226, 42, 20), (664, 122, 36, 17), (752, 84, 48, 28), (846, 168, 42, 20), (930, 236, 38, 17)):   # (its heads stand apart from one another, not in a row)
-        for j in range(k0): a, q = r.random() * 6.283, r.random() ** .5 * R_; X, Y = x + q * math.cos(a), y + q * .8 * math.sin(a); c = mixc(hexc('#f293b0'), hexc('#ffe4ee'), r.random()); [p.dot(X + 8 * math.cos(b + j), Y + 8 * math.sin(b + j), 6.4, mixc(c, (190, 60, 90), .10 * (k_ % 2))) for k_, b in enumerate(np.arange(5) * 1.2566)]; p.dot(X, Y, 3, hexc('#c05a70'))
-        for j in range(6): leaf(p, x + r.normal(0, R_ * .5), y + R_ * .7, 24, 6, -math.pi / 2 + r.normal(0, .5), hexc('#a8504e'), n=6)
-    spray(p, r, 1280, 504, 7, 400, ('#6f9a2e', '#c8df68'), 15, 44, fan=.38, along=14, stem='#8a7a58'); [p.dot(1280 + r.normal(0, 120), 160 + 160 * r.random(), 17, hexc('#a83a2a')) for _ in range(3)]
-    spray(p, r, 1792, 504, 6, 410, ('#4d7434', '#a6c274'), 24, 40, fan=.42, along=12, stem='#6a5638')
-    save(bleed(p.done().resize((1280, 256), Image.LANCZOS)), 'canh-la')
+    """twigs for the crowns, 384 × 384 each: bay, oleander in flower, pomegranate, rose, oleander without; shoots of the vine: green, dark, young, turning; ivy"""
+    for name, P in (('canh-la', TR.shrubs()), ('nho-chum', TR.vines())): im = Image.new('RGBA', (384 * len(P), 384)); [im.paste(q, (384 * i, 0)) for i, q in enumerate(P)]; save(bleed(im), name, 86)
 def herbs():
     """low things in the beds, 512 × 512 each: ivy, silver-leaved santolina, lavender in flower, strap leaves (iris and agapanthus), a ground cover"""
     r = np.random.default_rng(111); p = Pen(2560, 512, 2)
@@ -260,40 +247,6 @@ def far():
     N = 512; g, h = noise(N, N, 170, 122, 5), noise(N, N, 20, 123, 3); q = A3('#83856c') * (.78 + .24 * g)[..., None]; q = np.ascontiguousarray(q.astype(np.float32))
     def put(x, y, i, r): c = A3('#4f5b46') + (A3('#757c5e') - A3('#4f5b46')) * r.random(); s = 4 + 7 * r.random(); cv2.ellipse(q, (int(x * 16), int(y * 16)), (int(s * 16), int(s * 13)), 0, 0, 360, c.tolist(), -1, cv2.LINE_AA, 4); cv2.ellipse(q, (int(x * 16 - s * 4), int(y * 16 - s * 4)), (int(s * 8), int(s * 6)), 0, 0, 360, (c * 1.25).tolist(), -1, cv2.LINE_AA, 4)
     scatter(N, 1500, 124, put); rgb(q * (.85 + .3 * h)[..., None], 'doi-bui', 80)
-KIND = dict(  # a tree far off: where its crown begins (of its height), how wide at each height, how many heads and how big, its leaves (long, wide, how they lie), dark and light, its bark
- pine=dict(low=.24, wide=lambda q: math.sin(math.pi * (.16 + .76 * q)) ** .8 * .42, heads=52, size=(.050, .095), flat=.52, dab='tuft', n=270, col=('#0d180e', '#6d8a58'), bark='#5b4a3c', trunk=.020),
- euca=dict(low=.20, wide=lambda q: math.sin(math.pi * (.14 + .78 * q)) ** .7 * .36, heads=56, size=(.045, .088), flat=.80, dab='hang', n=460, col=('#101b0f', '#859868'), bark='#a2937f', trunk=.022),
- leaf=dict(low=.12, wide=lambda q: math.sqrt(max(0, 1 - (1.72 * q - .72) ** 2)) * .37, heads=62, size=(.055, .095), flat=.66, dab='oval', n=470, col=('#101a0c', '#768f55'), bark='#5b4d40', trunk=.026),
- stone=dict(low=.55, wide=lambda q: math.sqrt(max(0, 1 - q ** 2.4)) * .41, heads=66, size=(.050, .085), flat=.52, dab='tuft', n=270, col=('#0d180c', '#6a8a50'), bark='#6a5344', trunk=.024),
- syc=dict(low=.17, wide=lambda q: math.sin(math.pi * (.13 + .76 * q)) ** .7 * .41, heads=62, size=(.040, .082), flat=.72, dab='star', n=135, col=('#4d4a1f', '#cdbd72'), bark='#c4b9a6', trunk=.024, dry=.52),
- sparse=dict(low=.22, wide=lambda q: math.sin(math.pi * (.18 + .72 * q)) ** .6 * .34, heads=26, size=(.05, .075), flat=.9, dab='star', n=70, col=('#565a34', '#a59c5e'), bark='#c0b5a2', trunk=.017, dry=.5),
- cypress=dict(low=.02, wide=lambda q: (1 - q) ** .55 * .11 * min(1, q * 9 + .5), heads=60, size=(.045, .065), flat=1.5, dab='up', n=170, col=('#142214', '#4a6440'), bark='#5b4a3c', trunk=.012))
-def painted(kind, seed, W=384, H=512, k=3):
-    """a whole tree as it stands against the sky: its limbs, and leaf by leaf the heads at their ends, those behind first, lit from above"""
-    K = KIND[kind]; r = np.random.default_rng(seed); im = np.zeros((H * k, W * k, 4), np.uint8); X = lambda u: (W / 2 + u * H) * k; Y = lambda v: (H - 3 - v * (H - 10)) * k; D, L, B = A3(K['col'][0]), A3(K['col'][1]), A3(K['bark']); heads = []
-    for j in range(K['heads']):                                                                     # heads: over the crown, none on another's place
-        for _ in range(60):
-            q = r.random() ** .85; a = K['wide'](q) * (1. if W == 384 else W / H / .84); s = K['size'][0] + (K['size'][1] - K['size'][0]) * r.random(); u = (2 * r.random() - 1) * max(0, a - s * .6); z = (2 * r.random() - 1) * math.sqrt(max(0, a * a - u * u)); v = K['low'] + (1 - K['low'] - s * K['flat']) * q + s * K['flat'] * .3
-            if all(((u - h[0]) ** 2 + (v - h[1]) ** 2 + (z - h[2]) ** 2) ** .5 > .52 * (s + h[3]) for h in heads): break
-        heads.append((u, v, z, s))
-    bend = r.normal(0, .02, 3); top = max(h[1] for h in heads); stem = lambda v: bend[0] * math.sin(v * 5) + bend[1] * v
-    def limb(p, q, w0, w1, c, bow=.0):
-        P = np.array([[p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t + bow * math.sin(math.pi * t)] for t in np.linspace(0, 1, 9)])
-        for i in range(8): cv2.line(im, (int(X(P[i][0])), int(Y(P[i][1]))), (int(X(P[i + 1][0])), int(Y(P[i + 1][1]))), (*[int(v) for v in c], 255), max(1, int((w0 + (w1 - w0) * i / 8) * H * k)), cv2.LINE_AA)
-    def leafy(h):
-        u, v, z, s = h; n = int(K['n'] * (s / .1) ** 2 * (W / 384) ** 2); d = r.normal(0, 1, (n, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; d *= ((.30 + .70 * r.random(n) ** .5) * (1 + .38 * np.sin(np.arctan2(d[:, 1], d[:, 0]) * 3 + r.random() * 6.3) * np.abs(d[:, 0])) * (1 + .5 * (r.random(n) < .10)))[:, None]; d = d[np.argsort(d[:, 2])]
-        for a, b, c in d:
-            x, y = X(u + a * s), Y(v + b * s * K['flat']); g = min(1, max(0, .26 + .50 * b + .12 * c + .20 * (v - K['low']) / (1 - K['low']) + .16 * z / .4 + r.normal(0, .15))); C = D + (L - D) * g
-            if K.get('dry') and r.random() < K['dry']: C = C * .35 + A3('#a5803e') * .65 * (.55 + .5 * g)
-            C = tuple(int(q) for q in C.clip(0, 255)) + (255,); e = r.random() * 6.283
-            if K['dab'] == 'tuft': [cv2.line(im, (int(x), int(y)), (int(x + 7.5 * k * math.cos(t)), int(y + 7.5 * k * math.sin(t))), C, max(1, k // 2), cv2.LINE_AA) for t in -math.pi / 2 + r.normal(0, 1.0, 7)]
-            elif K['dab'] in ('hang', 'up'): t = (math.pi / 2 if K['dab'] == 'hang' else -math.pi / 2) + r.normal(0, .42); cv2.fillPoly(im, [(leafpoly(x, y, 13 * k, 3.4 * k, t) * 16).astype(np.int32)], C, cv2.LINE_AA, 4)
-            elif K['dab'] == 'oval': cv2.fillPoly(im, [(leafpoly(x, y, 9.5 * k, 5.0 * k, e) * 16).astype(np.int32)], C, cv2.LINE_AA, 4)
-            else: q = np.array([(x + 6.6 * k * w * math.cos(e + t), y + 6.6 * k * w * math.sin(e + t)) for t, w in ((0, 1.), (.6, .5), (1.2, .95), (1.9, .45), (2.6, .7), (3.7, .7), (4.4, .45), (5.1, .95), (5.7, .5))]); cv2.fillPoly(im, [(q * 16).astype(np.int32)], C, cv2.LINE_AA, 4)
-    heads.sort(key=lambda h: h[2]); m = sum(h[2] < -.02 for h in heads); [leafy(h) for h in heads[:m]]; V = np.linspace(0, max(.1, top - .06), 12)
-    for i in range(11): f = i / 11; limb((stem(V[i]), V[i]), (stem(V[i + 1]), V[i + 1]), K['trunk'] * (1.35 - 1.1 * f), K['trunk'] * (1.25 - 1.1 * f), B * (.62 + .2 * r.random()))
-    for h in heads: b = max(K['low'] * .8, h[1] - .5 * abs(h[0]) - .10); limb((stem(b), b), (h[0], h[1]), K['trunk'] * .42, K['trunk'] * .12, B * (.55 + .3 * r.random()), bow=.02)
-    [leafy(h) for h in heads[m:]]; a = cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32); A = a[..., 3:]; a[..., :3] = np.where(A > 1, a[..., :3] * 255 / np.maximum(A, 1), 0); a[..., 3] = np.clip((a[..., 3] - 40) * 1.5, 0, 255); return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
 def datepalm(seed, W=384, H=512, k=3):
     """a tall date palm against the sky: a head of arching fronds, the oldest hanging brown"""
     r = np.random.default_rng(seed); im = np.zeros((H * k, W * k, 4), np.uint8); cx, cy = W / 2, H * .36; F = []; B = A3('#7d6a54')
@@ -311,10 +264,6 @@ def datepalm(seed, W=384, H=512, k=3):
     for i in range(46):                                                             # the stalks its dates hung on, orange, close about the heart (0578)
         a, L = r.random() * 6.283, H * (.07 + .07 * r.random()); x0, y0 = cx + r.normal(0, 4), cy - 6 + r.normal(0, 4); cv2.line(im, (int(x0 * k), int(y0 * k)), (int((x0 + L * math.cos(a)) * k), int((y0 + L * abs(math.sin(a)) * .8 - 8) * k)), (*[int(v) for v in A3('#c9742c') * (.7 + .4 * r.random())], 255), int(1.4 * k), cv2.LINE_AA)
     [draw(q) for q in F[m:]]; a = cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA).astype(np.float32); A = a[..., 3:]; a[..., :3] = np.where(A > 1, a[..., :3] * 255 / np.maximum(A, 1), 0); a[..., 3] = np.clip((a[..., 3] - 40) * 1.5, 0, 255); return Image.fromarray(a.clip(0, 255).astype(np.uint8), 'RGBA')
-STAND = ('pine', 'euca', 'leaf', 'stone', 'syc', 'sparse', 'cypress', 'palm')
-def sycs():
-    """the sycamores over the drive, nearer than the rest and so drawn larger: two in leaf, half of it brown that dry August, and a tall thin one (0631, 0640, 0641)"""
-    W, H = 640, 960; im = Image.new('RGBA', (W * 3, H)); [im.paste(painted(q, 700 + 11 * i, W, H, 2), (W * i, 0)) for i, q in enumerate(('syc', 'syc', 'sparse'))]; save(bleed(im), 'cay-thu', 80)
 def marbles():
     """the bench of the south walk: grey marble clouded with mauve, rose marble; fine veins, some brown in them (2 m a tile)"""
     N = 1024
@@ -322,10 +271,8 @@ def marbles():
         a, b = noise(N, N, 260, sd, 6), noise(N, N, 90, sd + 1, 5); t = np.clip((a * .7 + b * .3 - .28) / .46, 0, 1)[..., None]; im = A3(A) * t + A3(B) * (1 - t); c = np.abs(noise(N, N, 330, sd + 2, 6) - .5); v = np.clip(1 - c / .010, 0, 1) * np.clip(noise(N, N, 160, sd + 3, 3) * 1.6 - .5, 0, 1); im = im * (1 - .55 * v[..., None]) + A3(V) * .55 * v[..., None]
         c = np.abs(noise(N, N, 210, sd + 4, 5) - .5); v = np.clip(1 - c / .007, 0, 1) * np.clip(noise(N, N, 120, sd + 5, 3) * 1.8 - .7, 0, 1); im = im * (1 - .7 * v[..., None]) + A3(W) * .7 * v[..., None]; q = np.clip(noise(N, N, 130, sd + 6, 5) * 2.4 - 1.55, 0, 1)[..., None]; im = im * (1 - .5 * q) + A3('#8d7350') * .5 * q; rgb(im, name, 80)
 def trees():
-    """eight trees, each whole, side by side (384 × 512 each): what stands beyond the walls is looked at from forty metres and more"""
-    W, H = 384, 512; im = Image.new('RGBA', (W * 8, H)); [im.paste(datepalm(5) if q == 'palm' else painted(q, 300 + 7 * i), (W * i, 0)) for i, q in enumerate(STAND)]
-    a = np.asarray(im).astype(np.float32).copy(); n = W * 3; a[:, :n, :3] = np.clip(a[:, :n, :3] * [1.24, 1.16, 1.12] + [14, 12, 10], 0, 255); a[:, 5 * W:6 * W, :3] *= [.84, .80, .70]; im = Image.fromarray(a.astype(np.uint8), 'RGBA')          # (the wood on the hill in his pictures is a pale olive in the haze of the sea, no deep green: 0579, 0633, 0646)
-    save(bleed(im.resize((W * 8 * 3 // 4, H * 3 // 4), Image.LANCZOS)), 'cay-xa', 84)
+    """what stands round the garden, each tree whole on its place of a sheet (trees.py)"""
+    far, near, hill = TR.sheets(lambda: datepalm(5)); save(bleed(far), 'cay-xa', 84); save(bleed(near), 'cay-thu', 82); save(bleed(hill), 'cay-doi', 82)
 def bark():
     """a young tree's smooth grey bark, .36 m round by .72 up: faint rings, scars, a little lichen (0650)"""
     W, H = 256, 512; a, b, c = noise(H, W, 90, 341, 4), noise(H, W, 22, 342, 3), noise(H, W, 6, 343, 2); y = np.arange(H, dtype=np.float32)[:, None]; k = np.random.default_rng(344); q = A3('#b4aca0') * (.80 + .22 * a + .16 * b + .08 * c)[..., None]
@@ -344,6 +291,6 @@ def flags():
         return out, edge, r
     for name, N, k, seed, sy, C, J, w in (('da-phien', 768, 105, 361, 1., ('#96979b', '#8b8c91', '#a0a0a2', '#83858b', '#9a968f'), '#4e4d4c', 7.), ('da-hoc', 512, 60, 362, 1.7, ('#c9a878', '#b8946a', '#d5bb8e', '#a88862', '#bfae92'), '#7a6248', 9.)):
         i, e, r = cells(N, k, seed, 2, sy); c = np.array([A3(C[int(r.integers(len(C)))]) * (.90 + .18 * r.random()) for _ in range(k)], np.float32)[i]; t = np.clip(e / w, 0, 1)[..., None]; q = A3(J) * (1 - t) + c * t; q *= (.90 + .14 * noise(N, N, 90, seed + 5, 4) + .08 * noise(N, N, 9, seed + 6, 2))[..., None]; rgb(np.ascontiguousarray(q.astype(np.float32)), name, 82)
-ALL = (box, path, pool, marble, marbles, keyband, squares, nets, fan, mosaic, wall, roof, ceiling, trunk, bark, flags, vine, shrubs, herbs, far, sycs, trees)
+ALL = (box, path, pool, marble, marbles, keyband, squares, nets, fan, mosaic, wall, roof, ceiling, trunk, bark, flags, vine, shrubs, herbs, far, trees)
 if __name__ == '__main__':
     to(sys.argv[1]); only = sys.argv[2].split(',') if len(sys.argv) > 2 else None; [f() for f in ALL if only is None or f.__name__ in only]; print(sum(os.path.getsize(f'{pen.OUT}/{f}') for f in os.listdir(pen.OUT)) // 1024, 'KB', len(os.listdir(pen.OUT)))

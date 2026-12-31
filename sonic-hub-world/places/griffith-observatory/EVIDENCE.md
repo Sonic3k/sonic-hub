@@ -35,6 +35,8 @@ Frame: metres, x east, z south, y up from the lawn before the building (346.75 m
 | the paving: slabs lighter and darker beside one another | the survey's brightness, a metre a cell |
 | east of the lawns: the bed, the cement pad where the trail begins, the stair down between its walls, the green cabinet and the bins, the roof of sun panels over the lower terrace | 1593 and the survey; the terrace under the roof: a floor only |
 | the row of cars by the lane, their colours from the near end; three beyond the island; the black one going round it | 1601, at 13:28; each one's make and the rest of the row: guessed |
+| the car park to the north, full: three double rows | 1593, 1601; where the rows lie: the laser saw cars there in 2016; which stall had what: guessed |
+| the terrace before the east wing: old grey cement, its joints filled white, the green bin by the ramp | 1583, 1585 |
 | the monument of the astronomers | its height and width: the survey, 1593; its six figures are plain standing shapes, no copies |
 | the sundial, the lamps, the bins, the notes' pillars (left blank), the white round tower on the west plaza and its dish | 1537, 1545, 1593, 1599, 1601, 1609; the tower's middle and width: the survey |
 | the blue canopy | 1593, 1601 at 13:25; it was not there yet at 11:54 (1545): shown in the later hour only |
@@ -45,7 +47,7 @@ Frame: metres, x east, z south, y up from the lawn before the building (346.75 m
 | the yards below the building on the east and the south | seen from above by the survey; guessed |
 
 ## Round about (data/hills.py)
-The hills are the survey itself, laid over with a net as fine as each place asks from where a man walks here, in colours drawn after his pictures (dry brush, bare paths, green in the gullies); every tree and bush within some two hundred metres stands where the survey has a crown.
+The hills are the survey itself, laid over with a net as fine as each place asks from where a man walks here, in colours drawn after his pictures (dry brush, bare paths, green in the gullies); every tree and bush within some two hundred and seventy metres, and every tree over five metres to a kilometre, stands where the survey has a crown (data/crowns.json), as high and as wide; its kind goes by its height and by 1593, 1599, 1601 and 1609 (old pines in wide layers and young ones like cones by the car park, dusty oaks, gums, sumac, sage and dry brush): guessed tree by tree. The bare trees on the ridge to the north are the fire's of 2007 (1593, 1601); each one's place: guessed.
 The white letters on the hill stand in their line and at their height by the survey, their shapes after 1632 to 1636; the mast behind them likewise. The town to the south and the ridges beyond are pictures on two rings: the houses are OpenStreetMap's, their colours guessed.
 
 ## Light (data/light.py, sky.js)

@@ -3,7 +3,7 @@ The tracer: places/van-bao-507/data/rt (or where GLOW_RT says it was built); the
 import sys, os, json, time; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '../../south-bay/data/att')]
 import numpy as np; from glowpack import *; import griffith, mats, light
 F = [a for a in sys.argv[1:] if a[:2] == '--']; A = [a for a in sys.argv[1:] if a[:2] != '--']; opt = lambda n, d: type(d)(next((f.split('=')[1] for f in F if f.startswith(f'--{n}=')), d)); hs, a, b, out = A[0].split(','), int(A[1]), int(A[2]), A[3]
-LEAFY = ('twig', 'oleander', 'mass', 'flame'); LIFT = np.array([2.3, 1.95, 1.5])                    # (what a leaf shows of the light: dark between its own cards, so lifted, and warmer)
+LEAFY = ('twig', 'oleander', 'flame'); LIFT = np.array([2.3, 1.95, 1.5])                    # (what a leaf shows of the light: dark between its own cards, so lifted, and warmer)
 LATER = ('tent', 'tentp', 'tentk', 'tentb')                                                     # what stood there at 13:28 and not yet at 11:54 (1545, 1601): no shade of it in the earlier hour; place.js hides it then
 def both(pl, V, spp, seed):
     """a leaf shows what falls on either of its sides"""

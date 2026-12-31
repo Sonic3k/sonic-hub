@@ -261,7 +261,7 @@ def stonecol(g, x, z, y, top):
     with g.at(x, y, z):
         g.box(-.345, 0, -.345, .345, .107, .345, 'stonecol', lm=0); g.lathe([(.345, .107), (.366, .128), (.372, .152), (.362, .178), (.336, .192), (.318, .204), (.312, .220), (.322, .234), (.336, .240), (.344, .256), (.336, .274), (.312, .282), (.306, .296), (.292, .306), (r, .325)], 'stonecol', 28, 0)
         shaft(g, [(r, .325), (r * .985, h * .3), (r * .94, h * .6), (rt, t)], 'stonecol', 20, 6, .085, 0., .26)
-        for k in range(1, 6): v = k * .80 * (h / 4.45); v < t - .1 and g.lathe([(np.interp(v, [0, h * .3, h * .6, t], [r, r * .985, r * .94, rt]) * 1.002, v + .003), (np.interp(v, [0, h * .3, h * .6, t], [r, r * .985, r * .94, rt]) * 1.002, v - .003)][::-1], 'stonecol#6f5a40', 20, 0)
+        for k in range(1, 6): v = k * .80 * (h / 4.45); v < t - .1 and g.lathe([(np.interp(v, [0, h * .3, h * .6, t], [r, r * .985, r * .94, rt]) * 1.002, v + .003), (np.interp(v, [0, h * .3, h * .6, t], [r, r * .985, r * .94, rt]) * 1.002, v - .003)][::-1], 'stonecol#8f7856', 20, 0)
         g.lathe([(rt, t), (rt * 1.08, t + .02), (rt * 1.02, t + .045), (rt * .94, t + .06), (rt * 1.0, t + cap * .5), (rt * 1.18, t + cap * .84), (rt * 1.24, t + cap * .88)], 'stonecol', 20, 0)
         for i in range(8): acanthus(g, i * math.pi / 4, rt * .97, rt * 1.24, t + .05, t + cap * .45, rt * .74, 'stonecol'); acanthus(g, (i + .5) * math.pi / 4, rt * 1.0, rt * 1.36, t + cap * .18, t + cap * .72, rt * .74, 'stonecol')
         for i in range(4): a = (i + .5) * math.pi / 2; o = np.array([math.cos(a), 0, -math.sin(a)]); g.ball(*(o * rt * 1.52 + [0, t + cap * .80, 0]), .052, 'stonecol', 10, 7)

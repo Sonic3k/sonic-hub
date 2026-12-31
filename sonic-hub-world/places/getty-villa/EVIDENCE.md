@@ -55,11 +55,11 @@ The bronzes are plain shapes of my own after what the pictures show of their pos
 
 ## Round about (data/round_.py)
 The trees stand where the laser survey of 2016 has their crowns, as high and as wide as it has them (data/round.json, 517 of them: those that show over the walks' roofs or from the south terrace); which kind each is comes from his pictures where they show one, else from its figure: guessed.
-Each is one of eight trees drawn for this place, seen from forty metres and more. The two low houses at the ends of the south terrace: the survey's roofs, their walls guessed.
+Each is one of fourteen trees grown for this place (data/trees.py: trunk, limbs that reach for the air they can have, leaves at the twigs' ends, each as light as the sky over it lets it be), looked at from forty metres and more: tall pines with bare trunks behind the east walk (0577, 0645), one like a cone behind the west one (0580, 0594), gums and round-headed trees, the wood on the hill behind the house pale in the haze (0633). The two low houses at the ends of the south terrace: the survey's roofs, their walls guessed.
 The drive below the south terrace (data/south.json): its ground is the laser survey's, 7.8 m under the terrace; the grey flags, the two islands with their kerbs and their patches of sand, the way up the bank and the wall beside it are his picture 0631 laid on that ground; what lies behind the big island and west of it: guessed.
-Sycamores gone brown in August, one of them tall and thin of leaf (two humps of one crown in the survey): 0631, 0639–0643. The herb garden beside the west walk is only a hint behind the lattices.
+Sycamores with pale limbs, those in the middle of the drive gone brown in August, those to its sides green yet, one tall and thin of leaf (two humps of one crown in the survey): 0631, 0639–0643. The herb garden beside the west walk is only a hint behind the lattices.
 
 ## Light (data/light.py)
 The sun at 10:34: 116.2° from north, 50.3° up, behind a grey deck; at 12:19: 156.9°, 65.7°, through a torn one (0711 to 0713). How bright the sky, the paths and the painted wall were beside one another comes from the pictures' own
 exposures: the west walk's wall took some 0.38 of what a path took, the east one's 0.25: more than an even sky gives, so the sky is brighter low down. The ceilings' light loses most of the red the floor gives it and is made a third stronger, as the
-camera shows it. Under a roof the eye opens a little.
+camera shows it. Under a roof the eye opens a little; in the morning garden it opens as his camera did where he stood and looked, six tenths of the way (plan.js EYE, from the time, sensitivity and aperture of 22 pictures: twice to four times as far close to leaves as before the open sky).

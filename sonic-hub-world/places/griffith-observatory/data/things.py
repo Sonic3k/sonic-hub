@@ -124,6 +124,7 @@ def tower(g):
     with g.at(c[0], 0, c[1], ry=-128): g.box(-.55, y, -r - .03, .55, y + 2.2, -r + .1, 'door', lm=0)
 def bins(g):
     for x, z, m in ((16.2, -42.3, 'blue'), (17.2, -42.3, 'green'), (-41.1, -39.3, 'blue'), (-40.7, -40.6, 'green'), (-24.0, -80.4, 'blue')): y = Y(x, z); g.lathe_at = None; g.box(x - .30, y, z - .30, x + .30, y + 1.02, z + .30, m, r=.05, lm=0); g.box(x - .33, y + 1.02, z - .33, x + .33, y + 1.14, z + .33, m, r=.04, lm=0)
+    g.box(16.83, P.TERR, 15.42, 17.38, P.TERR + .96, 15.98, 'green', r=.05, lm=0); g.box(16.80, P.TERR + .96, 15.39, 17.41, P.TERR + 1.11, 16.01, 'green', r=.04, lm=0); g.box(17.0, P.TERR + .70, 15.985, 17.22, P.TERR + .90, 15.99, 'black', lm=0)          # (the one by the ramp: 1585)
     y = Y(18.1, -36.7); g.cyl((18.1, y, -36.7), (18.1, y + 5.2, -36.7), .07, 'band', n=10); g.box(17.95, y + 4.7, -36.95, 18.25, y + 5.0, -36.55, 'band', lm=0); g.cyl((17.6, y + 5.2, -36.7), (18.6, y + 5.2, -36.7), .03, 'band')
     for x, z in ((4.9, -9.75), (-44.8, -32.4), (-47.0, -29.4)): y = Y(x, z); g.box(x - .22, y, z - .16, x + .22, y + 1.75, z + .16, 'lampg', r=.02, lm=0)                      # pillars with notes on them: left blank
 CAR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'car.json')

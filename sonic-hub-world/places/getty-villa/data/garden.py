@@ -53,7 +53,7 @@ def hedges(g, r):
         for z in np.arange(-29.9, 31.5, 2.05):                                                    # ivy on frames beside the pool, a big one and a small one in turn
             if abs(z - SIDE) < 1.3 or ARB['z0'] - .4 < z < ARB['z1'] + .4: continue
             k = int(round((z + 29.9) / 2.05)) % 2; V.ballof(g, r, s * 4.68, z, .34 if k else .24, .62 if k else .42, ivy=True, n=14, m=8)
-        V.ballof(g, r, s * 2.98, -32.75, .43, .80, ivy=True); V.ballof(g, r, s * 1.35, -34.42, .25, .44, ivy=True); V.ballof(g, r, s * 2.98, 32.45, .43, .80, ivy=True); V.ballof(g, r, s * 1.35, 34.12, .25, .44, ivy=True)
+        V.ballof(g, r, s * 2.98, -32.75, .34, .72, ivy=True); V.ballof(g, r, s * 1.35, -34.42, .23, .42, ivy=True); V.ballof(g, r, s * 2.98, 32.45, .34, .72, ivy=True); V.ballof(g, r, s * 1.35, 34.12, .23, .42, ivy=True)
     V.hedge(g, r, [(-19.3, ZS + SD + SR + 1.02), (19.3, ZS + SD + SR + 1.02)], w=1.34, h=.655, y=-.62, tips=False, step=2.4, lm=5, solid=False, m=('privet', 'privets'))   # the clipped edge over the terrace's railing (0641)
     P = [(-x, z) for x, z in RING] + [(x, z) for x, z in RING[::-1][1:]]; H(P, w=.44); H([(x, -z - .30) for x, z in P], w=.44)
 def pool(g):
@@ -153,7 +153,7 @@ def bronzes(g, r):
 def plants(g, r):
     for s in (-1, 1):
         for x, z in ((3.3, -43.6), (2.95, -39.75), (6.70, -37.2), (9.0, -31.0)):          # (0577-0579, 0596, 0602, 0605)
-            V.oleander(g, r, s * x, z, .56, 1.20, n=210)
+            V.oleander(g, r, s * x, z, .44, 1.12, n=130)
             if z > -43: V.hedge(g, r, [(s * x + .72 * math.cos(a), z + .72 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 21)[:-1]], w=.34, h=.34, closed=True, step=9)
         V.pomegranate(g, r, *POME[s], 3.95, (2.45, 1.45, 2.45), n=960, thick=2.0); V.pomegranate(g, r, s * 11.8, 40.6, 2.7, (1.5, 1.0, 1.5)); V.fanpalm(g, r, s * 8.4, 38.1, s)
         with g.at(POME[s][0], 0, POME[s][1]): g.lathe([(1.18, .02), (1.18, .34), (1.14, .38), (1.02, .36), (1.01, .27)], 'terracotta', 40, 0); g.disc(1.015, .28, 'soil', 32); 
