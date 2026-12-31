@@ -181,6 +181,7 @@ from shapely.ops import nearest_points as shapely_near
 
 # ── reading ────────────────────────────────────────────────────────────────────────────────────────────────────────
 ROAD_CLASS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'road_class.json')))['rows']   # (B0c) roads the map calls a freeway's ramp (or a freeway) that are streets: by way id, each with its source
+ROAD_PAIRS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'road_class.json'))).get('pairs', [])   # (31/12/2026: World.dive_pairs)
 CLASS_AUDIT = {'held': [], 'out of date': [], 'not in the map': []}                 # (index.json `road_class`)
 
 JOINED = [('1453831255', '758006799', 'I-405 north before its exit to Hawthorne Blvd: the map cuts off 8.8 m where the exit begins, five lanes and the same arrows on both. Alone, the lanes\' move over by the exit\'s taper was all made within those 8.8 m: a deck 25 m wide lay across the road at 10 degrees, a wedge open at each of its ends in the middle of the lanes, a rail at each')]
@@ -218,6 +219,7 @@ class World:
         self.before_lights()
         self.eased = self.curve()
         self.terminals_seen()
+        self.dive_pairs()
     def as_built(self):
         """(i6) the buildings where the map and what was SEEN differ (frontage_seen.json): `built` rows, a building the map does not have, by its outline; a `buildings`
         row with an `outline` (the map's own takes in the roof over the walk: the walls stand where they were seen) or with `gone` (it was not there). Said to the map
@@ -233,6 +235,28 @@ class World:
             if row.get('gone') and wid in self.ways: del self.ways[wid]; n['gone'] += 1
             elif row.get('outline') and wid in self.ways: self.ways[wid] = (self.ways[wid][0], ringed(wid, row['outline'])); n['outline'] += 1
         if n: print(' buildings as seen, over the map\'s: %s' % dict(n), flush=True)
+    def dive_pairs(self):
+        """(31/12/2026) a two-way street that goes down under a freeway (road_class.json `pairs`): from where it leaves the ground to where it is back on it, two roadways of one direction each, side by side,
+        built as an expressway's are — a deck in a cut of its own (their depth: deck_heights.json, by the two new ways' names). W 120th Street under I-405: laid flat it had the freeway go four metres too high over it"""
+        for q in ROAD_PAIRS:
+            if any(w not in self.ways for w in q['ways']): print(' road_class.json `pairs`: %s not in the map' % q['ways'], flush=True); continue
+            N = []
+            for w in q['ways']: nd = [n for n in self.ways[w][1] if n in self.xz]; nd = nd[::-1] if N and nd[-1] == N[-1] else nd; assert not N or nd[0] == N[-1], q['ways']; N += nd if not N else nd[1:]
+            if self.xz[N[0]][0] > self.xz[N[-1]][0]: N = N[::-1]                          # (west to east)
+            P = [self.xz[n] for n in N]; cl = lens(P); tg = self.ways[q['ways'][0]][0]; ends = []
+            for k, d in enumerate(q['from_to']):
+                n = '%s.p%d' % (q['id'], k); (x, z), i = at(P, cl, d); self.xz[n] = (x, z); self.nodes[n] = (LAT0 - z / KZ, LON0 + x / KX); ends.append((d, n))
+            (d0, n0), (d1, n1) = ends; first, last = self.ways[q['ways'][0]][0], self.ways[q['ways'][-1]][0]
+            for w in q['ways']: del self.ways[w]
+            self.ways[q['ways'][0]] = (first, [n for n, c in zip(N, cl) if c < d0 - 1.0] + [n0]); self.ways[q['ways'][-1]] = (last, [n1] + [n for n, c in zip(N, cl) if c > d1 + 1.0])
+            ds = [d0] + [d0 + (d1 - d0) * k / max(1, round((d1 - d0) / 12.0)) for k in range(1, max(1, round((d1 - d0) / 12.0)))] + [d1]
+            def beside_(d, o): (x, z), i = at(P, cl, d); (xa, za), _ = at(P, cl, max(0.0, d - 6.0)); (xb, zb), _ = at(P, cl, min(cl[-1], d + 6.0)); l = math.hypot(xb - xa, zb - za); return x - (zb - za) / l * o, z + (xb - xa) / l * o
+            for side, sgn in (('e', 1), ('w', -1)):
+                wid = '%s.%s' % (q['id'], side); L_ = [beside_(d, sgn * q['apart'] / 2) for d in ds]; nd = [n0]
+                for k, (x, z) in enumerate(L_[1:-1]): n = '%s.%d' % (wid, k); self.xz[n] = (x, z); self.nodes[n] = (LAT0 - z / KZ, LON0 + x / KX); nd.append(n)
+                nd.append(n1); self.abreast[(n0, nd[1])] = L_[0]; self.abreast[(n1, nd[-2])] = L_[-1]
+                self.ways[wid] = (dict(q['tags'], name=tg.get('name', '')), nd if side == 'e' else nd[::-1])
+            print(' %s: %.0f m of it under a freeway, two roadways in a cut' % (tg.get('name'), d1 - d0), flush=True)
     def cut_ways(self):
         """(w46) a street the map draws as one way though its lanes change along it, cut where they were seen to change (kerbs_seen.json `cuts`: the way → the metres along it from its first point). Its pieces are ways of their own,
         `<way>.1`, `<way>.2` …, each with its row in `ways` there."""

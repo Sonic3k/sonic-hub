@@ -85,7 +85,7 @@
     },
     "src": "seen: SEEN.md D, F (I-405 at Inglewood: light grooved concrete lanes, dark asphalt shoulders and median strip); SEEN.md A (the first on-ramp's foot: dark old asphalt). What a way's lanes are paved with: `ways` here, else what the aerial picture shows (paving_read.json, paving.py), else the map's own `surface`.",
     "ways": {
-      "38329836": {
+      "4611634.e": {"surface": "asphalt", "src": "the street is of asphalt on both sides of it (the aerial picture, NAIP 2022)"}, "4611634.w": {"surface": "asphalt", "src": "as the row before"}, "38329836": {
         "surface": "asphalt",
         "src": "seen: SEEN.md A (Street View 11/2020 from the foot at 33.92876, -118.38522): dark old asphalt at the foot of the on-ramp to I-105 East from Atwood Way"
       }
@@ -231,7 +231,8 @@
   },
   "beds": {
     "about": "an open cut where two decks part, paved between them further than the rule's six metres and a half (world.py beds_in_cuts): the decks within `r` of `at` are looked across for `reach` metres, their heights up to `dh` apart; `head`: where the paving begins, a line from the one to the other. seen: the aerial picture (NAIP 2022, U.S. Geological Survey, public domain), 29/12/2026",
-    "rows": [{"name": "Sepulveda Boulevard's two directions in the open cut south of its tunnel: one strip between them, no wall", "at": [-110.3, -1170], "r": 135, "reach": 4.0, "dh": 1.5, "surface": "concrete", "src": "seen: the aerial picture (NAIP 2022, U.S. Geological Survey, public domain), 30/12/2026, on Sepulveda Boulevard in its open cut south of the tunnel under the airport's runways: at z -1250 the southbound paving from x -122.8 to -111.5, a strip 1.7 m wide between the two directions, the northbound from -109.8 to -100.2; at z -1130 9.6 and 10.2 m: three lanes of 3.3 m and hardly any shoulder; good to 0.3 m"}, {"name": "the same north of the tunnel", "at": [-110.3, -1965], "r": 80, "reach": 4.0, "dh": 1.5, "surface": "concrete", "src": "as the row before"}, 
+    "rows": [{"name": "W 120th Street's two directions under I-405: a double line between them, no wall", "at": [2455, -104], "r": 135, "reach": 2.0, "dh": 1.5, "src": "the laser survey (U.S. Geological Survey, 3DEP, public domain): one floor from side to side, read 31/12/2026"},
+      {"name": "Sepulveda Boulevard's two directions in the open cut south of its tunnel: one strip between them, no wall", "at": [-110.3, -1170], "r": 135, "reach": 4.0, "dh": 1.5, "surface": "concrete", "src": "seen: the aerial picture (NAIP 2022, U.S. Geological Survey, public domain), 30/12/2026, on Sepulveda Boulevard in its open cut south of the tunnel under the airport's runways: at z -1250 the southbound paving from x -122.8 to -111.5, a strip 1.7 m wide between the two directions, the northbound from -109.8 to -100.2; at z -1130 9.6 and 10.2 m: three lanes of 3.3 m and hardly any shoulder; good to 0.3 m"}, {"name": "the same north of the tunnel", "at": [-110.3, -1965], "r": 80, "reach": 4.0, "dh": 1.5, "surface": "concrete", "src": "as the row before"}, 
       {"name": "the connector from I-105 to I-405 south and the ramp that joins it: the ground between them is paved for eighty metres before they meet", "at": [2376, -445], "r": 80, "head": [[2356.5, -515.8], [2382.4, -519.0]], "reach": 26.0, "dh": 2.0, "surface": "concrete", "src": "the head wall and the floor between the two ramps as the laser survey has them (U.S. Geological Survey, 3DEP, public domain: the ground 26.6 m at z -520, 16.1 m at z -515), and paved from there on in the aerial picture (NAIP 2022, U.S. Geological Survey, public domain), read 31/12/2026; before: from z -500, with a block of ground seven metres high left standing between the two ramps"}
     ]
   },

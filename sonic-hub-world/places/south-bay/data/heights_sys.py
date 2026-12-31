@@ -24,6 +24,7 @@ import heights as H
 
 FWY = H.FWY
 def kappa(r):                                                                     # 1/m: the sharpest crest or sag, a / v²
+    if r['tg'].get('dive') == 'own': return 1.0 / 225.0                            # (31/12/2026: a city street that goes down under a freeway, W 120th Street: 8 % within 18 m of the level, as the laser survey has it)
     v = 29.0 if r['cls'] in ('motorway', 'trunk') else 25.0 if r['cls'] == RAIL else 20.0 if r['cls'].endswith('_link') else 15.0   # (a track's 25 m/s: GUESSED, the Green Line's 55 mph)
     return 1.0 / (v * v)
 # the objective's weights (per metre of way): height 1 (×10 on a street not tagged a bridge: streets lie on the ground
@@ -133,6 +134,7 @@ def solve(roads, rails=(), report=None, _above=None):
     ground = set()
     for r in roads:
         if street(r): ground |= {n for n in r['nd'] if len(names[n]) > 1}
+        if r['tg'].get('dive') == 'own': ground |= {r['nd'][0], r['nd'][-1]}                 # (31/12/2026: a street that goes down under a freeway by itself, world.py dive_pairs: it leaves the ground and comes back to it where it was measured to)
     MAP_MEAS = _measured(); MEAS = dict(MAP_MEAS)                                  # (w25)
     for r in roads:                                                                # (w41: a way cut elsewhere than the map cuts it, world.py slide_node: what was measured along what it is made of)
         if not r.get('recut'): continue
