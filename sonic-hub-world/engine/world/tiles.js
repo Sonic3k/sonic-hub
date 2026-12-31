@@ -371,7 +371,9 @@ export function setupTiles(scene, o) {
     nearAt.trees = nT; nearAt.palms = nP;
   }
   const nearAt = { x: 1e9, z: 1e9, dirty: false, trees: 0, palms: 0 }, top = new THREE.Vector3();
+  const BLADE_FAR = 200;                                                                // (1/1/2027) m: a street's name on a mast arm is two points high from there on; each is a draw call of its own, and all of the squares held were drawn, ninety and more in a frame
   function refreshNear(x, z) {
+    for (const t of tiles.values()) if (t.state === 'live' && t.blades) for (const m of t.blades) m.visible = Math.hypot(t.i * T + m.position.x - x, t.j * T + m.position.z - z) < BLADE_FAR;
     nearAt.x = x; nearAt.z = z; nearAt.dirty = false; if (W) { refreshWoods(x, z); return; } const n = TREE_KINDS.map(() => 0), np = PALM_KINDS.map(() => 0);
     for (const t of tiles.values()) {
       if (t.state !== 'live') continue;
@@ -592,7 +594,7 @@ export function setupTiles(scene, o) {
       for (const back of [0, 1]) {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(b.w, 0.46), b.mat); m.name = 'street-name blade';
         m.position.set(bl[5 * k] + (back ? 0.02 : -0.02) * ux, bl[5 * k + 1], bl[5 * k + 2] + (back ? 0.02 : -0.02) * uz);
-        m.rotation.set(0, Math.atan2(-ux, -uz) + (back ? Math.PI : 0), 0); m.matrixAutoUpdate = false; m.updateMatrix(); grp.add(m);
+        m.rotation.set(0, Math.atan2(-ux, -uz) + (back ? Math.PI : 0), 0); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; grp.add(m); (t.blades || (t.blades = [])).push(m);
       }
     }
     if (d.fs && d.fs.length) { taking = []; freewaySigns(grp, d.fs); t.faces = taking; taking = null; }
