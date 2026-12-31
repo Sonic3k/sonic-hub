@@ -12,11 +12,7 @@
     "apron": 2.3,
     "poles": [8634.0, 8676.0, 8718.0, 8760.0, 8803.0, 8846.4, 8888.0, 8931.0, 8973.0],
     "creeper": [[8738.0, 8772.0], [8905.0, 8925.0]],
-    "trees": [["gum", 3119.2, 8640.0, 16, 3.0], ["gum", 3119.4, 8652.0, 14, 2.8], ["gum", 3119.3, 8668.0, 15, 3.1], ["round", 3119.0, 8690.0, 7, 3.0],
-              ["round", 3119.0, 8708.0, 6, 2.6], ["gum", 3119.2, 8727.0, 13, 2.6], ["round", 3118.9, 8750.0, 7, 3.2], ["round", 3118.8, 8771.0, 6, 2.7],
-              ["round", 3118.6, 8794.0, 6, 2.6], ["round", 3118.6, 8812.0, 7, 3.0], ["round", 3118.5, 8829.0, 6, 2.5], ["round", 3118.5, 8846.0, 6, 2.6],
-              ["round", 3118.5, 8863.0, 7, 2.9], ["fig", 3118.6, 8881.0, 6, 3.0], ["round", 3118.4, 8899.0, 6, 2.7], ["round", 3118.4, 8916.0, 7, 3.3],
-              ["round", 3118.4, 8934.0, 6, 2.6], ["round", 3118.4, 8952.0, 6, 2.8], ["fig", 3118.3, 8970.0, 6, 3.0], ["round", 3118.3, 8989.0, 6, 2.6]]
+    "trees": [], "treesSrc": "1/1/2027: along the wall stand the trees of the tiles (data/canopy.py): where, how high and how wide the county's laser survey of 2016 and the aerial picture of 2022 have them, some of over 20 m. There had been twenty here by rule, some 18 m apart"
   },
   "faces": [
     {"name": "Saltaire", "way": "442655698", "kind": "plain", "x": 3109.5, "z0": 8630.3, "z1": 8783.8, "h": 6.9, "storeys": 2, "wall": "#b8bcbe", "trim": "#f2f2ee", "src": "Street View 2025 from the alley: grey stucco, white-framed windows, vents at the foot"},

@@ -164,6 +164,18 @@ def merged(J, world, A):
         x, z, r = a / 10, b / 10, c / 10
         if not inside(x, z): out.append((x - leans(x)[0] * 0.75 * min(12.0, height(kind_of(x, z, r, k), r)), z, r, k, None))
     return out
+def by_hand():
+    """(1/1/2027) what the places built by hand in this world pave and plant themselves, and the tiles know nothing of: the ground no tree of this file's may stand on, and their own trees [(x, z, how wide)…]. Since the walking grounds have the survey's trees too, the court on
+    N Douglas St had five of them among its tables (he could not get round the planter) and every palm by the towers of N Nash St a broad-leaved tree in its place"""
+    from shapely.geometry import LineString, Polygon, box
+    P = lambda f: json.load(open(os.path.join(HERE, '..', f), encoding='utf-8')); E, A, G = P('edge.json'), P('anza.json'), P('gardena-streets.json'); al, pk, hs = A['alley'], A['park'], A['house']; out = []
+    out += [box(*q).buffer(0.3) for q in E['walk']['area']] + [box(*q[:4]).buffer(0.6) for q in E['court']['hedges']['list']]
+    for f in ('att-walk.json', 'att-yard.json'):                                   # (the walk before the towers and the yard beside it: all that grows there was read off the aerial picture and his own)
+        d = P(f); R = [q[:4] for q in d['beds'] + d['hedges']] + [[q[0], q[1], q[0], q[1]] for q in d['palms'] + d['trees']]; out.append(box(min(q[0] for q in R), min(q[1] for q in R), max(q[2] for q in R), max(q[3] for q in R)).buffer(2.0))
+    out += [Polygon(al['west'] + al['wall'][:5][::-1]), Polygon(hs['outline']).convex_hull.buffer(1.0), Polygon(pk['lot']), Polygon(pk['playground']).buffer(0.5), Polygon(pk['plaza']).buffer(0.3)] + [LineString(q).buffer(1.2) for q in pk['paths']]   # (his alley, his home, the park's lot and paths)
+    own = [(q['at'][0], q['at'][1], q['r']) for q in E['court']['olives']] + [(x, z, 2.0) for x, z in E['maple']['trees']] + [(q[1], q[2], q[4]) for q in al['trees'] + pk['trees']] + [(q[0], q[1], q[3]) for q in pk['row']] + [(x, z, 2.2) for x, z in A['spencer']['trees']] + [(t['at'][0], t['at'][1], 0.6 * t['r']) for q in G['streets'] for t in q['trees']]
+    return out, own
+
 def lay(world):
     sys.path.insert(0, HERE); import frontage as FR
     from shapely.geometry import LineString, Point, Polygon
@@ -179,6 +191,7 @@ def lay(world):
     if laser:
         import world as WD
         sites = [tuple(q) for q in WD.SITE_GROUND] + [(WD.ESA_BOX[0], WD.ESA_BOX[2], WD.ESA_BOX[1], WD.ESA_BOX[3])]
+        ground, own_ = by_hand(); gt = STRtree(ground)
     rs = os.path.join(HERE, 'roadside_seen.json'); banks = {tuple(c) for c in json.load(open(rs))['cells']} if os.path.exists(rs) else set(); S = json.load(open(os.path.join(HERE, 'frontage_seen.json')))
     boxes = [q['box'] for q in S.get('street_trees', []) if q.get('box') and (q.get('rows') or q.get('none') or q.get('at'))]                  # (a street whose trees were seen one by one, or that has none: as its rows say)
     named = collections.defaultdict(list)
@@ -186,11 +199,12 @@ def lay(world):
     for r_ in json.load(open(os.path.join(HERE, 'planted.json')))['rows']:
         for at in [q[:2] for q in r_.get('palms', [])] + [q[:2] for q in r_.get('trees', [])]: named[(int(at[0] // 10), int(at[1] // 10))].append(at)
     def told(x, z, m): return any(math.hypot(a[0] - x, a[1] - z) < m for i in range(-1, 2) for j in range(-1, 2) for a in named.get((int(x // 10) + i, int(z // 10) + j), ()))
+    def paved_there(x, z): p = Point(x, z); return any(ground[q].covers(p) for q in gt.query(p))
     def ours(x, z):
         """whether the trees there are this file's to say"""
         if (int(x // 5), int(z // 5)) not in far or (int(x // T), int(z // T)) not in sq or (int(x // 10), int(z // 10)) in banks: return False
         if any(b[0] - 1 <= x <= b[1] + 1 and b[2] - 1 <= z <= b[3] + 1 for b in boxes): return False      # (a metre round it: a tree on its very edge stood in it once the tile had it in decimetres, 186th Street)
-        if laser: return not any(a <= x <= c and b <= z <= d for a, b, c, d in sites)      # (31/12/2026: round his home too the trees stand where the laser saw them; the places built by hand keep their own)
+        if laser: return not any(a <= x <= c and b <= z <= d for a, b, c, d in sites) and not paved_there(x, z) and not any(math.hypot(a - x, b - z) < r + 1.2 for a, b, r in own_)      # (31/12/2026: round his home too the trees stand where the laser saw them; the places built by hand keep their own)
         p = Point(x, z); return not any(q.contains(p) for q in zones)
     B, H, W = [], [], []                                                           # (buildings, hedges, walls and fences)
     for (i, j), t in tiles.items():
@@ -204,7 +218,7 @@ def lay(world):
     from roadside import by_decks
     deck = by_decks(tiles, 2.1)                                                    # (no trunk that would come up through a raised deck's barrier)
     def free(x, z):
-        if G.why(x, z, 0.25) or deck(x, z) or any(b[0] <= x <= b[1] and b[2] <= z <= b[3] for b in boxes): return False                 # (nor, moved aside, into a stretch whose trees were seen one by one)
+        if G.why(x, z, 0.25) or deck(x, z) or laser and paved_there(x, z) or any(b[0] <= x <= b[1] and b[2] <= z <= b[3] for b in boxes): return False                 # (nor, moved aside, into a stretch whose trees were seen one by one)
         p = Point(x, z); return not any(B[q].distance(p) < 0.35 for q in bt.query(p.buffer(0.35)))
     def ball(x, z, r):
         """(w28) whether a shrub of radius r may stand there: it is as wide on the ground as in the air — not over a walk or a roadway by more than a hand, nor halfway through a wall (they stood in the walks of Inglewood Ave, and through its garden walls)"""
