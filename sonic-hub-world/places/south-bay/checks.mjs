@@ -315,7 +315,7 @@ const FEEL = JSON.parse(AT_FS.readFileSync(new URL('../../tools/route-feel.json'
      wind's clock runs with the world's */
   const plants = await page.evaluate(async () => {
     const W = window.__world; await W.route('esa-att'); const out = { spots: [] };   // (a route is loaded when chosen: wait for it)
-    for (const s of [1330, 330, 900]) {                                             // (B2: the same three places, in the order of what stands there since the roadside is as it was SEEN: the first of the many trees, the last of the palms — Mariposa's north side and Lairport have no street trees)
+    for (const s of [1330, 330, 1020]) {                                             // (B2: the same three places, in the order of what stands there since the roadside is as it was SEEN: the first of the many trees, the last of the palms — Mariposa's north side and Lairport have no street trees; 1/1/2027: the last at 1,020 m, it was 900: since they stand where the survey has them twelve palms stand there, and five where it was)
       W.at(s); for (let w = 0; w < 120 && (w < 10 || !W.settled(1)); w++) { W.step(1e-6); await new Promise(f => setTimeout(f, 50)); } W.step(0.05); W.step(0.05);   // (the ground streams as the world steps: waited for without a step, nothing came near a spot two squares from the start)
       const near = W.near(), tiles = W.scene().getObjectByName('tiles'), e = W.eye(); let hidden = 0, pooled = 0, far = 0, nearest = 1e9, heads = 0, bare = 0;
       for (const g of tiles.children) {
