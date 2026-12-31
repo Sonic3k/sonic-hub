@@ -44,6 +44,7 @@ sonic-hub-world/
     chua-phat-to/        the forecourt of the temple on Orange Avenue, Long Beach, on the first day of Tết, 1/2/2022, at 16:35 and at 17:43: the tables of candles, the bodhi tree with its lanterns, the side yard's stalls: out of doors, a page of its own; shapes and light made beforehand
     getty-villa/         the long garden of the Getty Villa on Sunday 23/8/2015, at 10:34 and at 12:19, its pool dry that summer: hedges, arbours, bronzes, the two painted walks, the house's porch, the walk and terrace at its foot: out of doors, a page of its own; shapes and light made beforehand
     griffith-observatory/ the hill of the observatory at Los Angeles on Saturday 19/9/2015, at 11:53 and at 13:36: the look-out, the lawns, the terraces, the stairs round the two small domes, the roof; the letters on the hill, the town in its haze: out of doors, a page of its own; shapes and light made beforehand
+    veterans-park/       the park over the beach at Redondo Beach on Sunday 22/8/2021, at 18:13 and at 19:02, the sun going down in smoke: the lawn, two rows of tall palms, the old fig behind the library, the pruned tree, the railing over the sea: out of doors, a page of its own; shapes and light made beforehand
     lax-terminal-6/      Los Angeles airport, the lower level before Terminal 6, on 30/3/2022, 22:31: he sits at the wheel in the queue of cars, under the edge of the upper roadway: a seat out of doors by night, a page of its own
     torrance-july4/      the car park by the Torrance Civic Center on 4/7/2021: blankets at its edge at 20:29, the lamps at 20:41, the fireworks behind the palm at 21:18, a page of its own
     columbia-park/       Columbia Park, Torrance, on two days: the lawn under the pines and the community garden at sundown on 13/2/2022, the barbecue by the car park on 27/3/2022: out of doors (also entered from the South Bay world)
@@ -1620,6 +1621,16 @@ Some eighty of the 117 pictures he took there on 19/9/2015 between 11:51 and 14:
   `python3 bake.py trua,chieu 32 64 ../world --least=24`. The hills' own picture and the rings (`doi`, `gan-*`, `xa-*`) are drawn from the survey and the elevation model by tools that are not in the repo.
 - **The page adds** the sky (`sky.js`: its colours are his pictures', height by height; `engine/measuredsky.js` paints them without a curve, for the place's light has its own), the sun in the mirrors of copper and glass, the rings of the hour, the blue canopy that stood there in the later hour only.
 - `node places/griffith-observatory/checks.mjs` holds this: the way on foot to every terrace, stair and roof, nobody through a wall, the sun, every standpoint on ground he can stand on, the backs, both looks at both hours.
+
+## veterans-park: what it rests on
+
+Eleven pictures of the evening of 22/8/2021, looked at from a scratch folder and never copied here. `places/veterans-park/EVIDENCE.md` says what each part rests on and what is guessed. The houses are not built inside.
+
+- **Measured, then drawn**: seven of the pictures are solved together against the county's laser survey of 2016 (`standpoints.js`). `data/plan.py` holds the numbers; `land.js` (written by `data/page.py`) has what the walker needs of them: the ground, where he may walk, what stands in the way.
+- **Shapes and light are made beforehand** (`places/veterans-park/data/`), in two files. `vuon`: the ground (`ground.py`), the houses in the park (`house.py`), what stands about (`things.py`, cars from `cars.mjs`), what grows (`green.py`), its light followed ray by ray. `quanh`: the beach, the pier,
+  the streets and houses to three kilometres (`around.py`), its light reckoned. To make it again: `node places/veterans-park/data/cars.mjs`, `python3 tex.py ../world`, `python3 page.py`, then `python3 bake.py chieu,lan 32 64 ../world --scale=1.7`.
+- **The page adds** the sky (`sky.js`, written by `data/page.py`: the shapes' light and the sky he sees come from one table, his pictures' colours height by height), the sea (`engine/chop.js`) and the smoke in the air (`engine/veil.js`: what is far takes the colour of the sky low behind it).
+- `node places/veterans-park/checks.mjs` holds this: the way on foot, nobody through a wall or over the railing, the sun, every standpoint, the backs, the sea's edge in the smoke, both looks at both hours.
 
 ## torrance-july4: what it rests on
 
