@@ -26,7 +26,8 @@ const press = (page, id, words) => page.evaluate(([i, w]) => { const b = [...doc
 const carDays = ATL.ways.filter(w => w.kind === 'car').flatMap(w => w.times).filter(t => !t.regions || t.regions.includes('south-bay'));
 for (const p of PL.filter(p => p.far)) {
   const out = RJ.filter(r => r.edge === 'out' && r.toPlace === p.id), back = RJ.filter(r => r.edge === 'in' && r.fromPlace === p.id), scene = p.inside[0].scene;
-  ok(`${p.id}: a drive there and one back for each home he had with a car on a day he was there`, out.length >= 1 && out.length === back.length && out.every(r => back.some(b => b.toPlace === r.fromPlace)), `${out.map(r => r.id).join(', ')}; ${back.map(r => r.id).join(', ')}`);
+  if (p.times.some(t => carDays.some(q => holds(q, t.from)))) ok(`${p.id}: a drive there and one back for each home he had with a car on a day he was there`, out.length >= 1 && out.length === back.length && out.every(r => back.some(b => b.toPlace === r.fromPlace)), `${out.map(r => r.id).join(', ')}; ${back.map(r => r.id).join(', ')}`);
+  else ok(`${p.id}: he had no car on any day he was there, and no drive there or back is in the world`, !out.length && !back.length, `${p.times.map(t => t.from).join(', ')}; ${[...out, ...back].map(r => r.id).join(', ') || 'none'}`);   // (2015: others drove)
   for (const r of back) {                                                        // he comes in at the road's speed: a red he could not stop for would be driven through
     const J = rd(`./world/routes/${r.id}.json`), x = J.pts[0] / 1000, z = J.pts[1] / 1000, h = J.hd[0] / 1e5, ux = Math.cos(h), uz = Math.sin(h), bars = [];
     for (let i = Math.floor(x / 500) - 1; i <= Math.floor(x / 500) + 1; i++) for (let j = Math.floor(z / 500) - 1; j <= Math.floor(z / 500) + 1; j++) {
