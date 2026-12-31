@@ -148,7 +148,7 @@ def temple():
 def hoaphong():
     """tháp Hoà Phong: all that is left of a pagoda pulled down in 1886: brick, two square storeys and an eight-sided top"""
     g = Kit(lm=0)
-    with g.at(3754.0, G + .16, -921.6, ry=17):
+    with g.at(3751.94, G + .16, -920.83, ry=17):      # (2.2 m nearer the lake than the map has it: there its steps stood in the roadway, as wide as that is taken to be)
         g.box(-2.6, 0, -2.6, 2.6, .3, 2.6, 'm_stone'); [stop(g, [(x * 1.95, z * .75), (x * 1.95, z * 1.95), (x * .75, z * 1.95)], .7) for x in (-1, 1) for z in (-1, 1)]
         def low(g, L, i):
             with g.at(0, .3, 0): wall(g, L, 3.5, [hole(L / 2, 0, 1.4, 2.5, 'round')], .75, 'm_brick'); [g.box(x - .22, 0, 0, x + .22, 3.5, .1, 'm_brick') for x in (.22, L - .22)]; g.box(L / 2 - .7, 2.75, 0, L / 2 + .7, 3.2, .05, 'm_grey')

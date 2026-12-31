@@ -16,6 +16,7 @@
 
    asQuarter(quarter, city, base) → what a world's `sites` takes. */
 import * as THREE from 'three';
+import { land } from './relief.js';
 
 export const yearly = s => { const [y, m, d] = String(s).split('-').map(Number); return y + ((m || 7) - 1) / 12 + ((d || 15) - 1) / 372; };
 const unstep = r => { const o = new Array(r.length); let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { o[i] = x += r[i]; o[i + 1] = z += r[i + 1]; } return o; };
@@ -29,13 +30,16 @@ export function shorn([kind, wide, name, p], T, ring) {
 }
 
 export function asQuarter(Q, city, base) {
+  /* its own metres are those of the flat: all of it lies on one level (data/city/make/heights.py: its rings are plots), as high as the ground is there, and whatever asks it something asks in those metres */
+  const lift = () => land.rise(Q.at[0], Q.at[1]), W = Q.walk, walk = !W || !W.floor ? W : { ...W, floor: (x, z, y) => { const u = lift(), f = y === undefined || y === null ? W.floor(x, z) : W.floor(x, z, y - u); return f === null || f === undefined ? f : f + u; }, ...(W.shut ? { shut: (x, z, y, free) => W.shut(x, z, y - lift(), free) } : null) };
+  const solids = when => { const u = lift(); return u ? Q.solids(when).map(s => ({ ...s, y0: s.y0 + u, y1: s.y1 + u })) : Q.solids(when); };
   return {
-    id: Q.id, name: Q.name, at: Q.at, reach: 1e9, walk: Q.walk,
+    id: Q.id, name: Q.name, at: Q.at, reach: 1e9, walk,
     build({ scene, shared, ctx }) {
       let state = 'away', C = null, D = null, S = null, hour = ctx.hour, when = yearly(ctx.when ? ctx.when() : '2013-06-09'), laid = null, busy = null, met = false, near = false, turning = 0; const up = new Map(), box = Q.box;
       const off = (x, z) => Math.hypot(Math.max(box[0] - x, 0, x - box[2]), Math.max(box[1] - z, 0, z - box[3]));
       const stood = p => when >= (p.from ?? 0) && when < (p.to ?? 9999);
-      if (Q.solids) shared.solids.push(...Q.solids(when));
+      let stood_ = 0; const block = () => { if (Q.solids) { stood_ = lift(); shared.solids.length = 0; shared.solids.push(...solids(when)); } }; block();
       /** the ground as it was then */
       function ground() {
         const squares = {}; let sign = ''; for (const [k, runs] of Object.entries(D.squares)) { const i = Math.max(0, runs.findIndex(r => when >= r[0] && when < r[1])); squares[k] = runs[i][2]; sign += i + ','; }
@@ -58,7 +62,7 @@ export function asQuarter(Q, city, base) {
       }
       function part(p) {
         const e = { p, object: null, gone: false }; up.set(p.id, e);
-        e.ready = (async () => { const o = await p.make({ THREE, C, D, S, when, hour }), g = o && (o.isObject3D ? o : o.group); if (!o) return; if (g) { if (!g.userData.lit) await C.dress(g); g.name = 'part ' + p.id; } if (e.gone) { away({ ...e, object: o }); return; } e.object = o; if (g) scene.add(g); if (p.setHour) p.setHour(hour, o); })().catch(err => { console.warn('part', p.id + ':', err && err.message || err); }).finally(() => { e.done = true; });
+        e.ready = (async () => { const o = await p.make({ THREE, C, D, S, when, hour }), g = o && (o.isObject3D ? o : o.group); if (!o) return; if (g) { if (!g.userData.lit) await C.dress(g); g.name = 'part ' + p.id; } if (e.gone) { away({ ...e, object: o }); return; } e.object = o; if (g) { g.position.y += lift(); if (!g.matrixAutoUpdate) g.updateMatrix(); scene.add(g); } if (p.setHour) p.setHour(hour, o); })().catch(err => { console.warn('part', p.id + ':', err && err.message || err); }).finally(() => { e.done = true; });
       }
       function away(e) { e.gone = true; if (up.get(e.p.id) === e) up.delete(e.p.id); const o = e.object, g = o && (o.isObject3D ? o : o.group); if (g) { g.removeFromParent(); g.traverse(q => { if (q.isMesh) q.geometry.dispose(); }); } }
       let eye = [1e9, 1e9], look = () => {
@@ -72,9 +76,9 @@ export function asQuarter(Q, city, base) {
         get waiting() { return near && (state !== 'here' || turning > 0 || Q.parts.some(p => stood(p) && Math.hypot(p.at[0] - eye[0], p.at[1] - eye[1]) < Math.min(p.far || 700, 260) && !(up.get(p.id) && (up.get(p.id).object || up.get(p.id).done)))); },
         settled: async () => { while (state !== 'here') await new Promise(r => setTimeout(r, 60)); for (;;) { look(); const l = [...up.values()].map(e => e.ready); await Promise.all(l); if (l.length === up.size) return; } },
         setHour(id) { hour = id; for (const e of up.values()) if (e.p.setHour && e.object) e.p.setHour(id, e.object); },
-        setWhen(d) { const w = yearly(d); if (w === when) return; when = w; if (C && state !== 'away') C.year = w; if (Q.solids) { shared.solids.length = 0; shared.solids.push(...Q.solids(when)); } if (state !== 'here') return; lay().catch(e => console.warn('quarter', Q.id, e)); look(); for (const e of up.values()) if (e.p.setWhen && e.object) e.p.setWhen(when, e.object); },
+        setWhen(d) { const w = yearly(d); if (w === when) return; when = w; if (C && state !== 'away') C.year = w; block(); if (state !== 'here') return; lay().catch(e => console.warn('quarter', Q.id, e)); look(); for (const e of up.values()) if (e.p.setWhen && e.object) e.p.setWhen(when, e.object); },
         animate(dt, clock, cam) {
-          if (!cam) return; const x = cam.position.x, z = cam.position.z, d = off(x, z); met = true; near = d < 60 && cam.position.y < 20; eye = [x, z];
+          if (!cam) return; if (lift() !== stood_) block(); const x = cam.position.x, z = cam.position.z, d = off(x, z); met = true; near = d < 60 && cam.position.y < 20; eye = [x, z];
           if (d < Q.reach && state === 'away') come().catch(e => { state = 'failed'; if (C) C.hold(Q.id, null); console.warn('quarter', Q.id + ':', e && e.message || e); }); else if (d > Q.reach + 200 && state === 'here') { state = 'away'; for (const e of [...up.values()]) away(e); laid = null; C.hosts.delete(Q.id); if (Q.leave) Q.leave(C); const alone = !C.hosts.size; if (alone) C.year = undefined; C.give(Q.id, null, alone ? { quarter: { age: { year: 0 } } } : null); }      // (no quarter near: the city as it was measured)
           if (state !== 'here') return; if (!last || Math.hypot(last[0] - x, last[1] - z) > 12 || clock - clock_ > 1) { last = [x, z]; clock_ = clock; look(); }
           for (const e of up.values()) if (e.p.tick && e.object) e.p.tick(dt, clock, cam, e.object, { C, D, S, when, hour });

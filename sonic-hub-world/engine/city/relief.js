@@ -7,7 +7,7 @@ import { PIECE, riser, unpackRelief } from './heights.js';
 export { riser };
 
 /** how high the ground lies now, for what is built apart from the streets (building.js, plot.js): the city says so as soon as it has read it */
-export const land = { rise: () => 0 };
+export const land = { rise: () => 0, known: false };
 /** relief.bin → what heights.js unpacks; null where a place has none */
 export async function readRelief(url) {
   const r = await take(url).catch(() => null); if (!r || !r.ok) return null;

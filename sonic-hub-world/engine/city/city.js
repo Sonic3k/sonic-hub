@@ -16,7 +16,7 @@ import { SHADE, leafShade } from './shade.js';
 import { yearly } from './quarter.js';
 import { RISE, land, readRelief, riser, riseUniforms } from './relief.js';
 import { ahead, take } from '../ahead.js';
-import { handed } from './handed.js';
+import { handed, openSquares } from './handed.js';
 
 const TS = 200, CELL = 20, CN = TS / CELL, GROUND = -13.4;
 const key = (i, j) => i + '_' + j;
@@ -67,7 +67,7 @@ function plain(img, { srgb = true, aniso = 4, repeat = false } = {}) { const t =
 export async function makeCity({ base, rules, resolve, hours, fronts = null, when = null, era = null, reach = 620, nearReach = 34, lamps = [], ghost = null, soft = [], drawn = null, relief = null, onError = e => console.warn('city:', e) }) {
   const group = new THREE.Group(); group.name = 'city'; group.matrixAutoUpdate = false;
   const json = f => take(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }), bytes = f => take(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); });
-  const [index, kit, high] = await Promise.all([json('index.json'), json('kit.json'), relief ? readRelief(base + relief) : null]), rise = land.rise = riser(high);      // (high: where the ground has heights of its own: relief.js)
+  const [index, kit, high] = await Promise.all([json('index.json'), json('kit.json'), relief ? readRelief(base + relief) : null]), rise = land.rise = riser(high); land.known = true;      // (high: where the ground has heights of its own: relief.js)
   const R = resolve(rules, kit);
 
   /* ── the Worker: it learns what it has to know while the pictures come ── */
@@ -116,7 +116,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
   const groundMat = (light, spill, shade, hole) => new THREE.ShaderMaterial({ name: 'city ground', glslVersion: THREE.GLSL3, fog: true, defines: { ...(shade ? { SHADE: 1 } : {}), ...(hole ? { HOLE: 1 } : {}) }, polygonOffset: !!hole, polygonOffsetFactor: 1, polygonOffsetUnits: 3, uniforms: { ...U, tLight: { value: light }, tSpill: { value: spill }, tShade: { value: shade }, tHole: { value: hole } }, vertexShader: V_TOP + /* glsl */`
     in vec4 nor; out vec3 vP, vN, vW; flat out float vLay; void main() { vP = position; vN = nor.xyz; vLay = floor(nor.w * 127.0 + 0.5); vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz;
       /* what lies on something else a hair's breadth higher (kerbstones 17 on the walk, dust 18, lines 10, mended squares 19 on the roadway, tiles 21 let into a walk) is drawn a little nearer to the eye than it is: where the ground is uneven the two follow it each in its own corners */
-      float over = vLay > 16.5 && vLay < 18.5 ? 0.010 : vLay == 10.0 || vLay == 19.0 || vLay == 21.0 ? 0.016 : 0.0; gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - min(0.02, over / max(0.4, cameraPosition.y - vW.y))), 1.0);
+      float over = vLay > 16.5 && vLay < 18.5 ? 0.017 : vLay == 10.0 || vLay == 19.0 || vLay == 21.0 ? 0.027 : 0.0; gl_Position = projectionMatrix * vec4(mvPosition.xyz * (1.0 - min(0.02, over / max(0.4, cameraPosition.y - vW.y))), 1.0);
       #include <fog_vertex>
     }`, fragmentShader: F_TOP + /* glsl */`
     uniform sampler2DArray tGround; uniform sampler2D tLight, tSpill, tShade; uniform float uTime; in vec3 vP, vN, vW; flat in float vLay; ${LIGHT}
@@ -140,12 +140,13 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
       if (vLay > 99.5) {                                                        // a canal of the town: black-green, thick, hardly a ripple; what it gives back is its own banks, and far along it a dull sky
         vec3 v = normalize(cameraPosition - vW); float rp = texture(tGround, vec3(vW.xz * vec2(0.31, 0.22) + vec2(uTime * 0.004, uTime * 0.002), 11.0)).r + texture(tGround, vec3(vW.zx * vec2(0.83, 0.57) - vec2(uTime * 0.003, 0.0), 11.0)).r - 1.0, scum = smoothstep(0.52, 0.80, 0.6 * texture(tGround, vec3(vW.xz * 0.11 + uTime * 0.0008, 11.0)).r + 0.4 * texture(tGround, vec3(vW.zx * 0.47, 11.0)).r);
         float f = 0.025 + 0.80 * pow(1.0 - clamp(v.y + rp * 0.030, 0.0, 1.0), 5.0), hz = v.y + rp * 0.03; vec3 sky = (uUp * 0.45 + (uN + uE + uS + uW) * 0.25) * uWhite * vec3(0.46, 0.47, 0.42); c = mix(vec3(0.026, 0.031, 0.016), vec3(0.052, 0.058, 0.030), scum) * L + mix(vec3(0.055, 0.062, 0.038) * L, sky, 0.62 * smoothstep(0.03, 0.30, hz)) * f;
-      } else if (vLay > 3.5 && vLay < 4.5) {                                   // water: green-grey where one looks down into it; farther off it mirrors, first the pale sky low over the houses, then the other bank with its trees
+      } else if ((vLay > 3.5 && vLay < 4.5) || (vLay > 97.5 && vLay < 98.5)) {      // water: green-grey where one looks down into it (the Red River, 98: red-brown with silt, duller and greyer in the dry months); farther off it mirrors, first the pale sky low over the houses, then the other bank with its trees
         vec3 v = cameraPosition - vW; float off = length(v), calm = 1.0 - 0.94 * smoothstep(12.0, 70.0, off), w = (sin(vW.x * 1.7 + uTime * 0.9 + sin(vW.z * 0.9 + uTime * 0.5) * 1.3) * 0.5 + sin(vW.z * 2.3 - uTime * 0.7 + vW.x * 0.6) * 0.5) * calm; v /= off;
         vec2 air = vec2(texture(tGround, vec3(vW.xz * vec2(0.017, 0.011) + uTime * 0.0012, 11.0)).r, texture(tGround, vec3(vW.zx * vec2(0.043, 0.029) - uTime * 0.0017, 11.0)).r) - 0.5, q = vW.xz + 3.0 * air;                  // (where a breath of wind lies on it)
         float rp = (texture(tGround, vec3(q * vec2(0.42, 0.27) + vec2(uTime * 0.016, uTime * 0.007), 11.0)).r + texture(tGround, vec3(q.yx * vec2(0.71, 1.13) + vec2(uTime * 0.012, -uTime * 0.021), 11.0)).r - 1.0) * calm;          // (the small ripples: a picture of nothing in particular, twice over itself, pushed about a little so that it never comes back in rows; far off they melt together)
         float f = 0.03 + 0.97 * pow(1.0 - clamp(v.y + w * 0.02 + rp * 0.07, 0.0, 1.0), 5.0), hz = v.y + w * 0.012 + rp * 0.075, open = max(smoothstep(0.012, 0.085, hz + 0.05 * (air.x + air.y)), smoothstep(90.0, 330.0, off));                                             // (water one sees three hundred metres off is a great lake's, and its bank a mere line)
-        vec3 far_ = vec3(0.058, 0.078, 0.052) * L, sky = (uUp * 0.6 + (uN + uE + uS + uW) * 0.25) * uWhite * vec3(0.50, 0.54, 0.52) * (1.0 + 0.8 * exp(-5.0 * max(hz, 0.0))); c = vec3(0.050, 0.086, 0.054) * L * (1.0 - f) + mix(far_, sky, open) * f * (0.96 + 0.08 * w);
+        vec3 body = vec3(0.050, 0.086, 0.054), far_ = vec3(0.058, 0.078, 0.052) * L; if (vLay > 97.5) { float silt = texture(tGround, vec3(q * vec2(0.013, 0.021) - uTime * vec2(0.0016, 0.0013), 11.0)).r + 0.5 * texture(tGround, vec3(q.yx * vec2(0.057, 0.041) - uTime * vec2(0.0031, 0.0037), 11.0)).r - 0.75; body = mix(vec3(0.225, 0.130, 0.068), vec3(0.158, 0.112, 0.070), uDry) * (1.0 + 0.45 * silt); far_ = mix(body * L, far_, 0.45); }
+        vec3 sky = (uUp * 0.6 + (uN + uE + uS + uW) * 0.25) * uWhite * vec3(0.50, 0.54, 0.52) * (1.0 + 0.8 * exp(-5.0 * max(hz, 0.0))); c = body * L * (1.0 - f) + mix(far_, sky, open) * f * (0.96 + 0.08 * w);
         if (uGlow > 0.0) { float a = atan(v.x, v.z) * 46.0 + w * 0.10, i = floor(a), h1 = fract(sin(i * 12.9898) * 43758.5453), h2 = fract(sin(i * 78.233) * 24634.6345), e = fract(a) - 0.5; c += mix(vec3(1.0, 0.62, 0.30), vec3(0.85, 0.92, 1.0), step(0.6, h2)) * step(0.55, h1) * exp(-e * e * 26.0) * smoothstep(0.004, 0.02, hz) * exp(-hz * (14.0 + 30.0 * h2)) * f * uGlow * uWhite * 0.9; }                // (and by night its lamps, drawn out)
       } else {
         float k = vLay; vec2 q = n.y > 0.5 ? vW.xz / 3.0 : vec2((vW.x + vW.z) / 3.0, vW.y / 3.0); if ((k > 15.5 && k < 16.5) || (k > 19.5 && n.y > 0.5)) { if (length(vN.xz) > 0.25) q = vec2(dot(vW.xz, run), dot(vW.xz, vec2(run.y, -run.x))) / 3.0; } else if (k > 29.5 && k < 30.5) q = vec2(dot(vW.xz, run), vW.y) / 3.0; else if (k > 16.5 && k < 17.5) q = vec2(dot(vW.xz, run), n.y > 0.5 ? dot(vW.xz, vec2(run.y, -run.x)) : vW.y) / 3.0;
@@ -184,7 +185,7 @@ export async function makeCity({ base, rules, resolve, hours, fronts = null, whe
     }` });
 
   /* ── the squares ── */
-  const tiles = new Map(), has = new Set(index.squares.map(([i, j]) => key(i, j)));
+  const tiles = new Map(), has = new Set(index.squares.map(([i, j]) => key(i, j))); for (const q of openSquares(R)) has.add(key(...q));      // (and those out on the water, which the map was not fetched for: work.js, bareSquare)
   const geo = (d, at) => { const q = new THREE.BufferGeometry(); for (const [nm, a, s, nrm] of at) q.setAttribute(nm, new THREE.BufferAttribute(a, s, nrm)); q.setIndex(new THREE.BufferAttribute(d.idx, 1)); return q; };
   const things = [];                                                             // (trees, poles: each { add(tile, items), drop(tile), tick(eye) })
   /** the light on a square's ground as whoever stands there has it: the trees' shade taken off (the ground's own picture has it finer) */
