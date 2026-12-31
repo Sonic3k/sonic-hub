@@ -27,11 +27,12 @@ const ATLAS = rd('../../atlas/atlas.json'), PLACES = ATLAS.places.filter(p => p.
 
 const browser = await launch();
 /** stands somewhere (y: on which floor, where it is not the ground's) and waits for the streets round it, their near shapes and their trees */
-/* (not while a building near him is still on its way either: the ground before its door is not free till then. A breath between the last steps: in it what stood near the place he was taken from is put away, or its shapes are counted here: 354 calls for 285 on Hàng Khay, come from Lê Thái Tổ) */
+/* (not while a building near him is still on its way either: the ground before its door is not free till then. Then breath after breath till nothing more comes or goes: in them what stood near the place he was taken from is put away, or its shapes are counted here: 344 calls and 1,302,000 triangles for 161 and 830,000 on Hàng Khay, come from Lê Thái Tổ on a machine with other work) */
 const stand = (page, x, z, a, y = null, r = 300) => page.evaluate(async ([x, z, a, y, r]) => {
   const W = window.__world, S = W.site('pho'), t = performance.now(); W.footTo(x, z, a, 2, y ?? undefined); let n = 0;
   for (; n < 3000; n++) { W.step(0.03); const C = S.city; if (C && n > 8 && C.settled(x, z, r) && C.things.length > 1 && !W.sites().some(q => q.live && q.live.state === 'coming') && ![...C.tiles.values()].some(T => [...T.cells.values()].some(c => !c.mesh && !c.none))) break; await new Promise(q => setTimeout(q, 10)); }
-  for (let i = 0; i < 12; i++) { W.step(0.1); if (i % 4 === 3) await new Promise(q => setTimeout(q, 40)); } W.renderOnce(); const f = W.foot(); return { ms: Math.round(performance.now() - t), n, f, feet: f.level, info: W.info(), free: W.zoneFree ? W.zoneFree(f.x, f.z) : null, name: document.getElementById('street').textContent };
+  const seen = () => { let k = 0; W.stage().scene.traverseVisible(o => { if (o.isMesh) k++; }); return k; };
+  for (let i = 0, was = -1, same = 0; i < 25 && same < 3; i++) { for (let k = 0; k < 4; k++) W.step(0.1); await new Promise(q => setTimeout(q, 40)); const k = seen(); same = k === was ? same + 1 : 0; was = k; } W.renderOnce(); const f = W.foot(); return { ms: Math.round(performance.now() - t), n, f, feet: f.level, info: W.info(), free: W.zoneFree ? W.zoneFree(f.x, f.z) : null, name: document.getElementById('street').textContent };
 }, [x, z, a, y, r]);
 
 /* ── a wide screen ── */
