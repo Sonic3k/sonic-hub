@@ -34,7 +34,8 @@ export default {
     const rings = id => { if (!air.has(id)) air.set(id, Promise.all(RINGS.map(n => picture(`${base}${n}-${id}.webp`, { repeat: false }).catch(() => null)))); return air.get(id); };
     const wear = id => rings(id).then(T => { if (gone || hour !== id) return; sky.setHour(id); sets[0].group.traverse(o => { if (o.isMesh && /^tent/.test(o.material.name)) o.visible = id === 'chieu'; });      /* (the blue canopy was put up after he had passed: 1545, 1601) */ for (const m of sets[1].mats) { const i = RINGS.indexOf(m.name); if (i >= 0 && T[i]) { m.map = T[i]; m.needsUpdate = true; } } });
     const all = id => Promise.all([...sets.map(s => s.setHour(id)), ...sets.map(s => s.built)]).then(() => wear(id));
-    const seen = all(hour).then(() => { if (gone) return; for (const s of sets) s.group.visible = true; stands = stale = true; }); seen.catch(e => { if (!gone) console.warn('the hill did not come:', e && e.message || e); });
+    const lit = async () => { for (let h = null; h !== hour;) { h = hour; await all(h); } };                      // (one who comes by a picture's moment changes the hour while the first is on its way: he waits for his own)
+    const seen = lit().then(() => { if (gone) return; for (const s of sets) s.group.visible = true; stands = stale = true; }); seen.catch(e => { if (!gone) console.warn('the hill did not come:', e && e.message || e); });
     return {
       loaded: seen, set: sets[0], sets, get waiting() { return !stands; }, get eye() { return eye; }, settled: () => seen, setYear() {}, setDate() {}, door() {},
       setHour(id) { if (id === hour) return; hour = id; all(id).then(() => { if (hour === id) stale = true; }, () => {}); },
