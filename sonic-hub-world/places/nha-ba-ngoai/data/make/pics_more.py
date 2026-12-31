@@ -1,6 +1,6 @@
 """python3 pics_more.py [name …] : the second set of pictures for phố Cầu Gỗ, drawn after the family's photographs of the very things (never cut from them): the iron of the doors, the rail and
 the windows, the stone floor of the nineties, the sofa's stitching, frets, calendars, rough walls. pics.py has the first set and the brushes used here"""
-import sys; from pics import *
+import sys; from pics import *; from house_stair import ARCH14
 rs = lambda n: np.random.default_rng(n)
 def spiral(c, x, y, r, a0, turns, s=1, inner=.12):
     """a curl that runs inward from the angle a0 at radius r; s: which way round. Gives back where it begins"""
@@ -30,15 +30,6 @@ def transom2(c, w, h):
         q = m + s * w * .255
         c.move_to(m + s * w * .035, h); c.curve_to(m + s * w * .06, h * .55, q - s * w * .10, h * .12, q, 3); c.curve_to(q + s * w * .12, h * .14, m + s * w * .47, h * .50, m + s * w * .485, h); c.stroke(); c.move_to(q, 0); c.line_to(q, h * .72); c.stroke()
         for z in (-1, 1): c.move_to(q, h * .74); c.curve_to(q + z * w * .035, h * .60, q + z * w * .125, h * .56, q + z * w * .115, h * .36); c.curve_to(q + z * w * .105, h * .20, q + z * w * .030, h * .22, q + z * w * .035, h * .36); c.curve_to(q + z * w * .040, h * .46, q + z * w * .080, h * .44, q + z * w * .072, h * .36); c.stroke()
-def baluster(c, w, h):
-    """one upright of the stair's rail, 22 by 53.6 cm, read off the photograph of 16/2/2013 laid flat: a flat bar, over it a lozenge, two pairs of curls back to back, a lozenge the other way up"""
-    M = w / .22; X, Y = lambda x: w / 2 + x * M, lambda y: y * M; c.set_line_cap(cairo.LINE_CAP_BUTT); c.set_line_width(.0175 * M); c.move_to(X(0), 0); c.line_to(X(0), h); c.stroke(); c.set_line_cap(cairo.LINE_CAP_ROUND); c.set_line_width(.0075 * M)
-    curl = [(.009, .188), (.013, .222), (.027, .250), (.049, .2645), (.075, .256), (.094, .234), (.101, .208), (.093, .187), (.076, .180), (.061, .187), (.053, .202), (.057, .217), (.068, .219), (.073, .210)]
-    def smooth(P):
-        P = [P[0]] + list(P) + [P[-1]]
-        for a_, b_, d_, e_ in zip(P, P[1:], P[2:], P[3:]): c.curve_to(b_[0] + (d_[0] - a_[0]) / 6, b_[1] + (d_[1] - a_[1]) / 6, d_[0] - (e_[0] - b_[0]) / 6, d_[1] - (e_[1] - b_[1]) / 6, d_[0], d_[1])
-    for s in (-1, 1):
-        for g in ((lambda y: y), (lambda y: .536 - y)): P = [(X(s * x), Y(g(y))) for x, y in curl]; c.move_to(X(s * .004), Y(g(.030))); c.line_to(X(s * .054), Y(g(.131))); c.curve_to(X(s * .040), Y(g(.158)), X(s * .014), Y(g(.164)), *P[0]); smooth(P); c.stroke()
 def spiral_(c, x, y, r, s, g):
     a0 = math.pi if s > 0 else 0; c.new_path(); spiral(c, x, y, r, a0, 1.15, s * g, .30); c.stroke()
 def grille2(c, w, h):
@@ -262,33 +253,49 @@ def dvd(c, W, H):
     g = cairo.LinearGradient(0, 0, 0, H); [g.add_color_stop_rgb(t, *hx(q)) for t, q in ((0, '#f4f6fb'), (.40, '#e6ecf8'), (.50, '#5f86e0'), (.66, '#1a34c8'), (1, '#0a16a0'))]; c.set_source(g); c.paint(); m = W * .46
     for i in range(7): c.save(); c.translate(m, H * .60); c.scale(1, .23); c.new_path(); c.arc(0, 0, W * (.045 + i * .062), 0, 7); c.restore(); c.set_source_rgba(1, 1, 1, .85 - i * .11); c.set_line_width(5 - i * .5); c.stroke()
     c.set_source_rgb(*hx('#1f3ac0')); c.move_to(m - W * .05, H * .60); c.curve_to(m - W * .01, H * .57, m - W * .006, H * .50, m, H * .47); c.curve_to(m + W * .006, H * .50, m + W * .01, H * .57, m + W * .05, H * .60); c.fill(); c.arc(m, H * .40, W * .010, 0, 7); c.fill(); c.set_source_rgb(*hx('#d9729a')); [(c.rectangle(m - W * .19 + i * W * .056, H * .19, W * .040, H * .085), c.fill()) for i in range(7)]; c.set_source_rgb(*hx('#8a92b8')); c.rectangle(W * .05, H * .055, W * .88, H * .022); c.fill()
-def stairdamp(y13=True):
-    """the plaster beside the pole of the first stair, 0.74 m along the wall from the pole to the corner, 1.55 to 3.00 m up: damp has turned it ochre down to a brown lip, it cracks and curls off, and along the pole it has broken away (16/2/2013); three years before (y13=False) a stain, a few cracks and the corner gone black (1/1/2010). Where the lip, the cracks, the broken strip and the loose bits are was read off the two photographs laid flat; over 2.35 m the later one and over 2.65 m the earlier one shows nothing"""
-    Z0, WZ, Y1, HY = 9.207, .743, 3.0, 1.45; W, H = 532, 1038; Z, Y = np.meshgrid(Z0 + (np.arange(W) + .5) / W * WZ, Y1 - (np.arange(H) + .5) / H * HY); Z, Y = Z.astype(np.float32), Y.astype(np.float32); n = lambda s_, k: cloud(1100, s_, k)[:H, :W]; px = lambda P: np.stack([(np.array(P)[:, 0] - Z0) / WZ * W, (Y1 - np.array(P)[:, 1]) / HY * H], 1)
-    E = np.array([(9.20, 1.90), (9.25, 1.925), (9.30, 1.945), (9.35, 1.965), (9.43, 2.00), (9.50, 2.045), (9.60, 2.065), (9.64, 2.085), (9.66, 2.17), (9.70, 2.265), (9.80, 2.315), (9.87, 2.42), (9.95, 2.50)]); d = Y - np.interp(Z, E[:, 0], E[:, 1]).astype(np.float32) + n(26, 611) * .012 + n(9, 612) * .009 + n(3, 613) * .004
-    m = np.clip(d / (.022 if y13 else .10), 0, 1); m = m * m * (3 - 2 * m); fade = np.clip((2.86 - Y) / .50, 0, 1); al = m * fade * (.70 + .15 * n(24, 614) + .10 * n(7, 615)).clip(.15, .95) * (1 if y13 else .50); c = lambda r, g, b: np.array([b, g, r], np.float32); rgb = np.ones((H, W, 3), np.float32) * (c(156, 137, 88) if y13 else c(150, 146, 104)) + (n(5, 616) * 7 + n(1.5, 617) * 5)[..., None]
-    def lay(a_, col):
-        nonlocal rgb, al
-        t = (a_ / np.maximum(al + a_ - al * a_, 1e-4))[..., None]; rgb = rgb * (1 - t) + np.asarray(col, np.float32) * t; al = al + a_ - al * a_
-    near = np.clip((9.62 - Z) / .16, 0, 1) * m * fade
-    if y13: lay(np.exp(-((d - .012) / .013) ** 2) * (.42 + .22 * n(12, 618)).clip(0, .8) * np.clip((9.74 - Z) / .08, 0, 1), c(138, 110, 54))
-    lay(cv2.GaussianBlur((n(13, 619) * .8 + n(4, 620) * .55 > (1.02 if y13 else 1.35)).astype(np.float32), (0, 0), 1.6) * near * (.62 if y13 else .35), c(96, 82, 52)); g = rs(77); k = np.zeros((H, W), np.float32)
-    def crack(P, w):
-        P = np.array(P, float); t = np.linspace(0, len(P) - 1, 26 * len(P)); q = np.stack([np.interp(t, np.arange(len(P)), P[:, i]) for i in (0, 1)], 1); j = np.cumsum(g.normal(0, .0022, q.shape), 0); q = px(q + j - np.linspace(0, 1, len(t))[:, None] * j[-1])
-        for i in range(len(q) - 1): cv2.line(k, tuple(q[i].round().astype(int)), tuple(q[i + 1].round().astype(int)), 1., max(1, int(round(w * g.uniform(.5, 1.4)))), cv2.LINE_AA)
-    corner = ([(9.930, 2.32), (9.924, 2.44), (9.932, 2.56), (9.915, 2.66)], 7)
-    for P, w in ([([(9.29, 2.06), (9.32, 2.12), (9.30, 2.20), (9.34, 2.27)], 5), ([(9.34, 2.27), (9.39, 2.235), (9.44, 2.25), (9.49, 2.20), (9.47, 2.12)], 5), ([(9.38, 2.24), (9.40, 2.33), (9.45, 2.40), (9.43, 2.50)], 4), ([(9.49, 2.20), (9.55, 2.23), (9.60, 2.31), (9.66, 2.33)], 3), ([(9.30, 2.36), (9.36, 2.41), (9.35, 2.52)], 4), ([(9.52, 2.11), (9.57, 2.16), (9.55, 2.23)], 2), ([(9.31, 2.00), (9.36, 2.05), (9.42, 2.06)], 3), corner] if y13 else [([(9.33, 2.05), (9.35, 2.18), (9.33, 2.30)], 3), ([(9.42, 2.22), (9.45, 2.34), (9.43, 2.46)], 2), corner]): crack(P, w)
-    lay(cv2.GaussianBlur(k, (0, 0), 1.0).clip(0, 1) * .80 * (.8 + .3 * n(6, 621)).clip(.2, 1.1), c(58, 50, 38)); q = np.exp(-(((Z - 9.925) / .022) ** 2 + ((Y - 2.61) / .045) ** 2)); lay(cv2.GaussianBlur((q * (1 + .25 * n(9, 622)) > .42).astype(np.float32), (0, 0), 1.6) * .82, c(44, 42, 36))
-    def shape(P, rough=0.):
-        a_ = np.zeros((H, W), np.uint8); cv2.fillPoly(a_, [px(P).round().astype(np.int32)], 1); a_ = a_.astype(np.float32)
-        if rough: yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); a_ = cv2.remap(a_, xx + n(7, 631) * rough + n(2, 632) * rough * .4, yy + n(7, 633) * rough + n(2, 634) * rough * .4, cv2.INTER_LINEAR)
-        return a_
-    def loose(b, col=(206, 197, 170)): b = cv2.GaussianBlur(b.astype(np.float32), (0, 0), 1.0); sh = np.clip(cv2.GaussianBlur(np.roll(b, (6, 4), (0, 1)), (0, 0), 2.2) - b, 0, 1); lay(sh * .55, c(70, 60, 42)); lay(b.clip(0, 1) * .84, c(*col) + (n(3, 625) * 7 + n(14, 626) * 9)[..., None])
-    if y13:
-        loose((n(11, 623) * .70 + n(3.5, 624) * .50 + cv2.GaussianBlur(k, (0, 0), 7) * 3.2 + near * .3 > 2.02) & (near > .1)); [loose(shape(P)) for P in ([(9.395, 2.205), (9.43, 2.225), (9.465, 2.215), (9.455, 2.185), (9.41, 2.180)], [(9.612, 2.185), (9.640, 2.180), (9.643, 2.115), (9.630, 2.085), (9.614, 2.120)], [(9.50, 2.30), (9.535, 2.335), (9.55, 2.30), (9.525, 2.275)])]
-        # along the pole: a strip four fingers high and wide of nothing but the dark behind the plaster, its torn edge pale above and below it
-        torn = [[(9.20, 2.215), (9.262, 2.225), (9.258, 2.165), (9.20, 2.17)], [(9.20, 1.985), (9.268, 1.965), (9.266, 1.90), (9.247, 1.84), (9.262, 1.77), (9.256, 1.70), (9.236, 1.655), (9.20, 1.64)]]; [loose(shape(P, 4.), (216, 211, 198)) for P in torn]; lay(cv2.GaussianBlur(shape([(9.20, 2.185), (9.250, 2.180), (9.277, 2.13), (9.276, 2.04), (9.272, 1.975), (9.232, 1.955), (9.20, 1.965)], 3.), (0, 0), .9) * .94, c(40, 34, 30) + (n(6, 635) * 5)[..., None])
-    a = np.zeros((H, W, 4), np.uint8); a[..., :3] = rgb.clip(0, 255).astype(np.uint8); a[..., 3] = (np.clip(al, 0, 1) * 255).astype(np.uint8); save('stairdamp' if y13 else 'stairdamp10', cv2.resize(a, (372, 726), interpolation=cv2.INTER_AREA), 80)
+def paleboard(c, w, h):
+    """the board that hung over the upper landing of the first stair on May 2014: a sheet of sky blue that pales downward, broader and narrower bands in it"""
+    g = cairo.LinearGradient(0, 0, w * .10, h); [g.add_color_stop_rgb(t, *hx(q)) for t, q in ((0, '#5f9aa8'), (.35, '#8fb8c4'), (.62, '#c4d6dc'), (1, '#e4e9ea'))]; c.set_source(g); c.paint()
+    for x, b, q, o in ((0, .10, '#dfe8ea', .35), (.10, .05, '#a9c8d0', .5), (.155, .012, '#3f7f92', .35), (.24, .10, '#4a8a9c', .25), (.70, .16, '#2f6f84', .35), (.90, .10, '#7fb0bc', .3)): l = cairo.LinearGradient(0, 0, 0, h); r_, g_, b_ = hx(q); l.add_color_stop_rgba(0, r_, g_, b_, o); l.add_color_stop_rgba(1, r_, g_, b_, 0); c.set_source(l); c.rectangle(x * w, 0, b * w, h); c.fill()
+def redboard(c, w, h):
+    """the red and gold board over it, as calendars for the new year hang on: within a scalloped gold line ingots, coins, peaches and clouds (what is on the real one in their place is not drawn)"""
+    c.set_source_rgb(*hx('#b3201c')); c.paint(); g = rs(214); gold = hx('#e3b44a')
+    def edge(q): P = [((.5 + (x - .5) * q) * w, (.5 - (y - .5) * (1 - (1 - q) * w / h)) * h) for x, y in ARCH14]; c.new_path(); [c.line_to(*v) for v in P]; c.close_path()
+    c.set_line_join(cairo.LINE_JOIN_ROUND); c.set_source_rgb(*gold); c.set_line_width(26); edge(1); c.stroke(); c.set_line_width(3); edge(.90); c.stroke()
+    def cloud_(x, y, r, col):
+        c.set_source_rgb(*hx(col)); [(c.arc(x + dx * r, y + dy * r, q * r, 0, 7), c.fill()) for dx, dy, q in ((0, 0, .7), (.8, .1, .55), (-.8, .15, .5), (.35, -.45, .5), (-.35, -.4, .45))]; c.set_source_rgb(*gold); c.set_line_width(2.4); spiral(c, x, y, r * .55, 0, 1.3); c.stroke()
+    [cloud_(x * w, y * h, r * w, q) for x, y, r, q in ((.20, .24, .075, '#3f86a8'), (.80, .22, .080, '#e8dcc0'), (.17, .70, .060, '#e8dcc0'), (.84, .66, .066, '#3f86a8'))]
+    for i in range(26): x, y = w * g.uniform(.24, .76), h * g.uniform(.60, .84); r = w * .040; c.save(); c.translate(x, y); c.new_path(); c.move_to(-r, -r * .2); c.curve_to(-r * .7, r * .8, r * .7, r * .8, r, -r * .2); c.curve_to(r * .5, r * .1, -r * .5, r * .1, -r, -r * .2); c.set_source_rgb(*hx(('#f0c85a', '#d99a2c', '#f7de8a')[i % 3])); c.fill(); c.arc(0, -r * .06, r * .42, math.pi, 0); c.fill(); c.restore()
+    for x, y, r in ((.40, .47, .085), (.60, .47, .085), (.50, .38, .095)): c.set_source_rgb(*hx('#4f8a3a')); [(c.save(), c.translate(x * w, y * h + r * w * .5), c.rotate(a), c.scale(1, .36), c.arc(r * w * .9, 0, r * w * .7, 0, 7), c.restore(), c.fill()) for a in (-.3, 3.4)]; q = cairo.RadialGradient(x * w - r * w * .3, y * h - r * w * .3, 2, x * w, y * h, r * w); q.add_color_stop_rgb(0, *hx('#fbe6d0')); q.add_color_stop_rgb(1, *hx('#e0607a')); c.set_source(q); c.arc(x * w, y * h, r * w, 0, 7); c.fill()
+    for x in (.30, .5, .70): c.set_source_rgb(*gold); c.arc(x * w, h * .185, w * .035, 0, 7); c.fill(); c.set_source_rgb(*hx('#b3201c')); c.rectangle(x * w - w * .009, h * .185 - w * .009, w * .018, w * .018); c.fill()
+def leafsheet(c, w, h):
+    """the sheet tied to the rail at the head of the stair (May 2014): white, leaves of a dull olive green, a few flowers drawn in thin grey lines"""
+    c.set_source_rgb(*hx('#dcdde0')); c.paint(); q = cairo.LinearGradient(0, 0, w, h); q.add_color_stop_rgba(0, .55, .56, .60, .16); q.add_color_stop_rgba(.5, 1, 1, 1, .12); q.add_color_stop_rgba(1, .55, .56, .60, .10); c.set_source(q); c.paint(); g = rs(431)
+    def leaf(x, y, r, k, a):
+        t = np.linspace(0, 2 * math.pi, 60, endpoint=False); u = r * (1 + .13 * np.sin(2 * t + a) + .09 * np.sin(3 * t + 2 * a) + .04 * np.sin(5 * t)); c.save(); c.translate(x * w, y * h); c.rotate(a); c.scale(w, w * k); c.new_path(); [c.line_to(b * math.cos(v), b * math.sin(v)) for b, v in zip(u, t)]; c.close_path(); c.restore()
+        q = cairo.RadialGradient(x * w, y * h, 1, x * w, y * h, r * w * 1.15); q.add_color_stop_rgb(0, *hx('#a3a05a')); q.add_color_stop_rgb(1, *hx('#7f8038')); c.set_source(q); c.fill(); c.set_source_rgba(.75, .74, .52, .5); c.set_line_width(1.6); [(c.move_to(x * w, y * h), c.line_to((x + r * .72 * math.cos(v)) * w, y * h + r * k * .72 * math.sin(v) * w), c.stroke()) for v in np.arange(7) * .9 + a]
+    def bloom(x, y, r, n, foot):
+        c.set_source_rgba(.52, .53, .50, .55); c.set_line_width(1.7)
+        for i in range(n): a = 2 * math.pi * i / n + .2; c.save(); c.translate(x * w, y * h); c.rotate(a); c.new_path(); c.move_to(r * w * .16, 0); c.curve_to(r * w * .4, -r * w * .42, r * w * .95, -r * w * .34, r * w, 0); c.curve_to(r * w * .95, r * w * .34, r * w * .4, r * w * .42, r * w * .16, 0); c.stroke(); c.restore()
+        c.set_source_rgba(.70, .60, .22, .8); c.arc(x * w, y * h, r * w * .10, 0, 7); c.fill(); c.set_source_rgba(.50, .54, .44, .55); c.set_line_width(2.2); c.move_to(x * w, (y + .02) * h); c.curve_to((x - .03) * w, (y + .12) * h, foot * w, .85 * h, foot * w, h); c.stroke()
+    bloom(.285, .775, .098, 7, .19); bloom(.275, .59, .085, 8, .11); bloom(.13, .52, .050, 6, .115); bloom(.80, .60, .090, 7, .70); bloom(.62, .33, .070, 8, .60); leaf(.235, .235, .185, .80, .5); leaf(.565, .845, .066, .74, .3); leaf(.455, .935, .080, .66, -.5); leaf(.80, .17, .125, .82, 2.1); leaf(.93, .42, .055, .8, 1.2)
+    c.set_source_rgb(*hx('#7d2430')); c.rectangle(.205 * w, .955 * h, .065 * w, .016 * h); c.fill()
+def boards14(c, w, h):
+    for f, a, b in ((paleboard, 0, 660), (redboard, 660, 1100), (leafsheet, 1100, 1500)): c.save(); c.translate(w * a / 1500, 0); c.rectangle(0, 0, w * (b - a) / 1500, h); c.clip(); f(c, w * (b - a) / 1500, h); c.restore()
+def railwood():
+    """the wood of the stair's hand rail and posts: dark brown with a breath of red, long fine streaks, worn a little paler here and there (6/7/2014, May 2014)"""
+    H, W = 256, 512; n = lambda sx, sy, k: (lambda g: g / g.std())(cv2.GaussianBlur(np.tile(rs(k).normal(0, 1, (H, W)).astype(np.float32), (3, 3)), (0, 0), sigmaX=sx, sigmaY=sy)[H:2 * H, W:2 * W]); a = n(60, 1.1, 81) * .9 + n(110, 4, 82) * 1.0 + n(14, .8, 83) * .45 + n(40, 14, 84) * .6
+    c = np.array([32, 38, 49], np.float32) * (1 + .11 * a[..., None]) + np.array([-1, .5, 3], np.float32) * n(70, 9, 85)[..., None]; save('railwood', c.clip(4, 190).astype(np.uint8), 84)
+def stepfront():
+    """the front of the lowest step, 0.97 m by 12 cm, under its band of stone (6/7/2014): white plaster gone grey and green, broken away in places down to the cement, a dirty line along the floor"""
+    H, W = 128, 1024; Y = np.linspace(0, 1, H, dtype=np.float32)[:, None]; n = lambda s_, k: cloud(1100, s_, k)[:H, :W]; a = np.ones((H, W, 3), np.float32) * np.array([196, 206, 206], np.float32); lay = lambda w, c: a * (1 - w[..., None]) + np.array(c, np.float32) * w[..., None]
+    a = lay(np.clip(.30 + .22 * n(46, 901) + .10 * n(12, 902), 0, .75), (150, 166, 164)); a = lay(np.clip((n(22, 903) * .8 + n(6, 904) * .5 + (Y - .45) * 1.5 - .95) / .5, 0, 1) * .62, (112, 126, 130)); a = lay(np.clip((n(9, 905) * .8 + n(3, 906) * .4 - 1.75) / .3, 0, 1) * .7, (88, 98, 102)); a = lay(np.clip((Y - .90) / .10, 0, 1) * (.55 + .2 * n(14, 907)).clip(0, .9), (60, 68, 70)); a = lay(np.clip((.07 - Y) / .07, 0, 1) * .5, (96, 106, 108)); a += (n(1.2, 908) * 5)[..., None]; save('stepfront', a.clip(0, 255).astype(np.uint8), 82)
+def oldmat(c, w, h):
+    """the worn mat under the stair (6/7/2014): sand and brown, broad leaves that curl into one another"""
+    c.set_source_rgb(*hx('#a48a5e')); c.paint(); g = rs(706)
+    for i in range(150):
+        x, y, r, a = g.uniform(0, w), g.uniform(0, h), g.uniform(.05, .11) * w * 1.6, g.uniform(0, 6.28); c.save(); c.translate(x, y); c.rotate(a); c.new_path(); c.move_to(-r, 0); c.curve_to(-r * .4, -r * .62, r * .5, -r * .55, r, 0); c.curve_to(r * .4, r * .10, -r * .3, r * .22, -r, 0); c.set_source_rgba(*hx(('#5e4326', '#cdb98e', '#7d5f36', '#3f2c1a')[i % 4]), .82); c.fill(); c.restore()
+    c.set_source_rgba(*hx('#4a3a26'), .8); c.set_line_width(w * .035); c.rectangle(w * .03, w * .03, w * .94, h - w * .06); c.stroke()
 def stitched(kind):
     """a small picture worked in cross stitch, four of them in red mounts hung over the bench in 2009: a vase, a pot, a bowl, a jar, each with its flowers, a pink scroll under it"""
     n = (56, 84); c_ = np.zeros((n[1], n[0], 3), np.uint8); c_[:] = (232, 236, 238); g = rs(40 + kind); V = [('#7a5a8f', '#c49ad0'), ('#a8483a', '#d98a6a'), ('#3f7a8a', '#8fc0c8'), ('#c49a3a', '#ecd08a')][kind]; bgr = lambda h: tuple(int(v * 255) for v in hx(h)[::-1])
@@ -306,6 +313,6 @@ def stitched(kind):
 def rug():
     """the mat of dark green leaves and the towels: a plain weave to be tinted"""
     S = 256; n = cloud(S, 1.3, 131); save('terry', (np.full((S, S, 3), 214, np.float32) + n[..., None] * 14).clip(0, 255).astype(np.uint8), 82)
-ALL = dict(iron=lambda: (iron('doorscroll', 320, 800, '#e9e7dc', doorscroll2, 6), iron('transom', 480, 320, '#e9e7dc', transom2, 6.5), iron('baluster', 352, 858, '#ece2c4', baluster, 12), iron('grille', 1040, 900, '#ece8dc', grille2, 9), iron('ventiron', 1024, 384, '#ffffff', ventiron, 7), iron('keyfrieze', 1024, 176, '#ffffff', keyfrieze, 13), iron('bracket', 512, 256, '#ffffff', bracket, 14)),
- stone=lambda: (stonefloor(), roughcast(), speckled(), granito()), damp=lambda: (stairdamp(), stairdamp(False)), cloth=lambda: rug(), clay=lambda: (crackle(), bluewhite()), tiles=lambda: (tiles('creamtile40', 3, 1023, ['#dcdad0', '#d9d7cd', '#dedcd3'], '#b5b0a4', 5, 1.6, 2, 1.2), yardtile(), yardcement(), roofred(), parapet(), sheet('shutters', 640, 400, shutters, 84), sheet('shutters_open', 640, 400, lambda c, w, h: shutters(c, w, h, True), 84), tilework('fig_brown', '#b18f4e', '#a98544', '#4f3820', '#dfd0a2', 4), lichen()), sheets=lambda: ([stitched(i) for i in range(4)], sheet('dvd', 640, 380, dvd, 88), [save(n, grain(cv2.GaussianBlur(arr((lambda q: (f(q[1], w, h), q[0])[1])(surf(w, h))), (0, 0), b), 5, 1.1, 7), 84) for n, f, w, h, b in (('collage', collage2, 1180, 720, 2.1), ('pairframe', pairframe, 480, 340, 1.9), ('portrait', portrait, 240, 330, 1.7))], sheet('rockart', 480, 290, rockart), sheet('sketch', 300, 330, sketch), sheet('lotus', 320, 760, lotus), sheet('bonsai', 340, 860, bonsai), sheet('bankcal', 360, 520, bankcal), sheet('officecal', 480, 460, officecal)))
+ALL = dict(iron=lambda: (iron('doorscroll', 320, 800, '#e9e7dc', doorscroll2, 6), iron('transom', 480, 320, '#e9e7dc', transom2, 6.5), iron('grille', 1040, 900, '#ece8dc', grille2, 9), iron('ventiron', 1024, 384, '#ffffff', ventiron, 7), iron('keyfrieze', 1024, 176, '#ffffff', keyfrieze, 13), iron('bracket', 512, 256, '#ffffff', bracket, 14)),
+ stone=lambda: (stonefloor(), roughcast(), speckled(), granito()), stair=lambda: (sheet('boards14', 1500, 450, boards14, 83), sheet('oldmat', 420, 1500, oldmat, 78), railwood(), stepfront()), cloth=lambda: rug(), clay=lambda: (crackle(), bluewhite()), tiles=lambda: (tiles('creamtile40', 3, 1023, ['#dcdad0', '#d9d7cd', '#dedcd3'], '#b5b0a4', 5, 1.6, 2, 1.2), yardtile(), yardcement(), roofred(), parapet(), sheet('shutters', 640, 400, shutters, 84), sheet('shutters_open', 640, 400, lambda c, w, h: shutters(c, w, h, True), 84), tilework('fig_brown', '#b18f4e', '#a98544', '#4f3820', '#dfd0a2', 4), lichen()), sheets=lambda: ([stitched(i) for i in range(4)], sheet('dvd', 640, 380, dvd, 88), [save(n, grain(cv2.GaussianBlur(arr((lambda q: (f(q[1], w, h), q[0])[1])(surf(w, h))), (0, 0), b), 5, 1.1, 7), 84) for n, f, w, h, b in (('collage', collage2, 1180, 720, 2.1), ('pairframe', pairframe, 480, 340, 1.9), ('portrait', portrait, 240, 330, 1.7))], sheet('rockart', 480, 290, rockart), sheet('sketch', 300, 330, sketch), sheet('lotus', 320, 760, lotus), sheet('bonsai', 340, 860, bonsai), sheet('bankcal', 360, 520, bankcal), sheet('officecal', 480, 460, officecal)))
 if __name__ == '__main__': [ALL[n]() for n in (sys.argv[1:] or ALL)]; print(sorted(f for f in os.listdir(OUT) if os.path.getmtime(f'{OUT}/{f}') > __import__('time').time() - 90))

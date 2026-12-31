@@ -21,23 +21,25 @@ same places and laid over the pictures: edges of the room fall within a few cent
   floor tiles of 2010 lie a degree askew to the doors. (Seen by itself in the corner by the doors in 1995, 2002 and 2014, at the pilaster in 2012, and along the joints of the floor in 2010.) 8.07 m deep, 3.05 m to the foot
   of its cornice (the measure is a floor tile of 40 cm). Its doors are 2.44 m wide with their frame, the leaves
   2.36 m high under a row of lights; the opening at its back is 0.84 m wide and goes up to the cornice; the garden on the wall is 3.19 m long and 2.37 m high, its foot 0.49 m from the floor and its near edge 0.89 m
-  past the pilaster. Pilasters stand out of both side walls, 22 cm wide, their near edge 3.67 m from the doors. The wall cut down in 2009 has its steps at 1.34, 1.74 and 2.14 m.
+  past the pilaster. Pilasters stand out of both side walls, 22 cm wide, their near edge 3.67 m from the doors. The wall cut down in 2009 has its steps at 1.32, 1.72 and 2.11 m.
 - **The dining room**: twelve pictures of dinners (9 and 16/2/2013, 16/2/2014) solved together against its wall tiles of 25 × 40 cm: 4.92 m long, 3.15 m wide at the tiled wall and 3.56 m at the window, for its east
   wall stands askew. Each wall was then laid flat with a grid of metres on it and drawn from that. How wide each dish on its table is was read off circles laid through the rims: an eating bowl
   12 cm, the bowls of bamboo shoots 17, the plates 17 to 21, the bowl of lettuce 20.
 - **The same table on 1/1/2017**: two pictures from its southern end, four seconds apart. The telephone wrote into each which way was down and what lens it has, so only its place had to be found (the table's edges and the pier in the
   west wall give it to a centimetre or two). The table stood 30 cm nearer the window than in 2013 and a degree and a half askew; some thirty dishes, bowls and cups are where one or both pictures have them, agreeing to a centimetre.
-- **The stair and the hall**: two pictures look at the stair from two places, 1/1/2010 from the middle of the long room and 16/2/2013 from beside its western wall. (Until 31 December 2026 the page went by each alone: it had the
-  flights 65 cm wide, winders between them, and the wall behind them 1.2 m too near.) They were solved together with the three of 19/10/2004, which look down the hall, and one of 9/2/2013 out of the dining room: six cameras, some
-  fifty measures, most of the marks within two pixels, the worst of them ten off; between the two pictures of the stair two centimetres of height are left over, and were shared out. The wall with the small iron vent, the beam over the
-  way through and the pilaster that carries it stand in one plane, 2.86 m behind the long room's back wall (give or take 8 cm); the hall's western wall, left free to go where it liked, came out in one line with the long room's.
-  The two long flights are about a metre wide with a well of 70 cm between them. Nine steps go up east to a landing, three higher ones (21 cm) south along the eastern wall to another, seven back west. The outline of two of those three
-  is on the wall in the picture of 2013; that of 2010 has the noses of all three beside the pole, and no more above them. How many the last flight has follows from its slope and from the floor above, 3.65 m up; the undersides hang as
-  deep as both pictures have them. Toward the well these steps and the last flight show one plain plastered face, no end of a tread in it as far up as the pictures reach, 25 cm and more over the steps: a low wall. It begins at a round
-  pole of dark wood, six centimetres thick; the iron rail hangs outside the first flight, six centimetres behind the pole, and ends on that wall. The plaster beside the pole, stained in 2010, brown and broken away in 2013, was drawn
-  from both pictures laid flat; so was the rail, one pattern all along (a lozenge, two pairs of curls, a lozenge, an upright every 25 cm, every third of them up to the wood), and the iron of the vent. The ceiling of the hall, seen in
-  2004, is at 3.47 m. The wall under the stair is 15 cm thick where it was cut.
-  From the long room to the dining room it is 4.25 m, give or take 10 cm (before: 3.86 m, sure to half a metre).
+- **The stair and the hall**: for this every photograph of the house was opened, and seven were found to show the stair: 1/1/2010 and 16/2/2013 over the low wall, May 2014 from the long room (the whole of the last flight, both posts at
+  the turns, the beams overhead), 6/7/2014 in the hall (its foot, and what stood under it), three of 19/10/2004 through the high window. Four smaller prints of 1998 to 2002 have the same rail in that window: it is one and the same stair in
+  every phase. (Until the last day of 2026 the page went by the first two alone and had read them wrong: a closed plastered wall where the iron runs on, a round pole with a ball where the hand rail bends down into a post, a patch of damp
+  plaster where the iron of the short flight is seen from its end.) These seven and a second one of 6/7/2014 were solved together, eight cameras and the edges of walls, steps, strings, rails, vent, beams and tiles: most of the marks come
+  out within two pixels, the worst some ten off. Drawn from where each photograph was taken, the finished stair lies on it to within a hand's breadth everywhere and mostly to a finger's.
+  Eight steps go up east to a landing at 1.65 m (the lowest is broad, 22 cm high, its front plaster under a band of stone), three of 23 cm south along the eastern wall to another at 2.35 m, seven back west to the floor above, 3.79 m up.
+  Each flight ends toward the well in a string of plaster 8 cm thick and 55 cm high: its upper edge follows the noses of the steps, its lower one is the edge of the flight's underside. The rail stands on it: between two flat bars (on the
+  upper two flights one bar, and the string) an upright every 24 to 26 cm with strips of flat iron bent to a lozenge, two pairs of curls and a lozenge again; every third goes on up to the wood. The hand rail is a moulding 6 cm wide and 9 high,
+  round above, with a deep groove along its middle; at the foot and at both turns it is mitred and goes straight down as a post, and the rail from below runs into that post's side.
+  The well is wider to the east than the long room, behind the pier at the room's corner, and its eastern wall does not run square: 12 cm further out at the pier, 34 at the back (the ends of two steps on it, and the corner over the upper landing). The wall with the iron vent (five panes of louvred glass behind the iron) stands 2.8 m behind the long room's back wall; a beam runs from
+  there to the opening and carries the edge of the landing above, another crosses the corridor on a pilaster. The hall's ceiling is at 3.53 m, and so is that of the long room's half next to it since the works of 2009: the picture of
+  May 2014 shows it without a cornice, the opening 3.26 m high. The tiles of 2010 end in line with the foot of the first step; under the stair the old floor stayed.
+  From the long room to the dining room it is 4.25 m, give or take 10 cm. All this has the measure of the floor tiles (40 cm), which the eight pictures agree on to 4 cm in a metre.
 - **The yard**: three pictures of 5/2/2019 solved by the joints of its floor (tiles of 20 cm, checked by the height of the man who stands there): its north wall is 2.07 m from the passage to the corner; every pot
   stands where two of the pictures have it. That it is 2.6 m deep follows from where the pictures were taken from.
 - **The prints of the nineties**: four of 3/3/1996 solved together (the flowers, the box between them and the tea things on the low table are in two or three of them), one of 23/4/1995, one of 16/2/1999, two of 2002.
@@ -79,10 +81,12 @@ New Year 2012 and the flowers of February 2013. What stood in the very way of wh
 ## What is guessed
 
 - The passage: how long it is, its gate, meters and shoe rack. The yard before 2012.
-- The stair from the second floor to the third: no picture shows it, it is built on the lines of the one below; so are the rails round the landings. Before 2010 no more is seen of the stair than the hall beside it, and it is
-  drawn as it was later. How high the low wall on its inner side goes, the wood along the top of it and where the pole ends lie above the pictures. In 2018 the damp beside the pole is as it was in 2013.
-  The room behind the stair, whose small iron vent is in the picture of 1/1/2010, is guessed to be a washing room. What was put away under the stair on 16/2/2013 shows only above 1.1 m (a box of violet blue on
-  something sea green, a black bag, dark clothes): what carries it is guessed.
+- The stair from the second floor to the third: no picture shows it, it is built on the lines of the one below (six steps, three, seven); so are the rails round the landings, and what the first landing looks like from beneath.
+  Of the flight along the wall only what shows from the long room and over the first flight's rail is known: its iron is seen from its end. How many steps the last flight has follows from its slope and from where it ends.
+  The room behind the stair, whose small iron vent is in four pictures, is guessed to be a washing room. What was put away under the stair on 16/2/2013 shows only above 1.1 m (a box of violet blue on
+  something sea green, a black bag, dark clothes): what carries it is guessed. The white refrigerator beside it with its bags, the umbrella in its cover, the shoes on the old mat and the red cloth on the rail were there on 6/7/2014, the
+  chime in the opening, the two boards over the upper landing and the white sheet with leaves tied to the rail at the stair's head in May 2014: in that phase they stand together. (On the red board and the pendant of the chime there is an
+  ornament here in place of what is on the real ones; the sheet has none of its letters, and what is on it past the picture's upper edge is guessed.)
 - The dining room before 2010 but for three glimpses through two doorways (19/10/2004: the window, yellow-green walls, a pale blue refrigerator with a radio on it, a grey cupboard as high as one's hip with green jars, a flask and a blue bag on it, a plant in the window, a lamp upright on the pier). In the two phases before that the same room is a little plainer. Its table and chairs are those of 2013;
   the wall where the kitchen came to stand is left bare. (Until the end of December 2026 a kitchen stood here that nothing showed.)
 - The long room after February 2015: no picture. What the frames of 2014 show, and the pot and the stand of that year's kumquat, are not to be made out. Of the four leaves of its doors some pictures have all shut,
@@ -113,7 +117,7 @@ the children's television are drawn by the files `pics*.py`.
 
 In `data/make/`:
 
-- `house_make.py`: walls, the stair, the yard, what goes where. `house_long.py`, `house_nineties.py`: what stands in the long room from 2004 on, and in 1996 and 2002. `house_dining.py`: the dining room.
+- `house_make.py`: walls, the hall, the yard, what goes where. `house_stair.py`: the stair. `house_long.py`, `house_nineties.py`: what stands in the long room from 2004 on, and in 1996 and 2002. `house_dining.py`: the dining room.
   `house_upstairs.py`: the rooms of the two floors above and the balcony. `house_terrace.py`: the garden and the roofs round it.
 - Things that were measured one by one: `house_set.py` (the carved seats, the mirror, the television and what goes with them), `house_tables.py` (the low table on three days), `house_feast13.py` (the dinner of 9/2/2013), `house_ny17.py` (the table of 1/1/2017),
   `house_flowers96.py`, `house_flowers.py` (the flowers of 1996, 2008, 2013 and 2014), `house_tet.py` (the wild peach of 2012), `house_yard19.py` (the pots of 2019), `house_gran03.py`, `house_gran18.py` (the grandmother's

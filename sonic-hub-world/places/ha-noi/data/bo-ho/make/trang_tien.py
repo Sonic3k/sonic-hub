@@ -85,7 +85,7 @@ def books():
 def lamps():
     """the street's lamps of green cast iron, two lanterns on scrolls: there in 2014, taken to have come in 2010"""
     g = Kit(lm=0); col = 'p#1f4a3c'; d = (B0 - A0) / length(A0, B0)
-    for a, o in ((-3, 3.2), (15.5, 4.1), (43, 3.7), (66, 3.4), (4, 12.9), (24, 12.7), (46.5, 12.3), (68, 12.1)):
+    for a, o in ((.7, 3.2), (15.5, 4.1), (43, 3.7), (66, 3.4), (4, 12.9), (24, 12.7), (46.5, 12.3), (68, 12.1)):
         x, z = A0 + d * a + OUT * o
         with times(g, '2010-01-01', None, 'lamps'), g.at(x, G + .13, z, ry=math.degrees(math.atan2(-d[1], d[0]))):
             g.lathe([(.24, 0), (.24, .12), (.17, .2), (.19, .55), (.12, .72), (.09, 1.0), (.12, 1.05), (.075, 1.15), (.06, 3.1), (.10, 3.18), (.05, 3.3), (.045, 4.35), (.08, 4.42), (.02, 4.75)], col, 10)

@@ -5,7 +5,7 @@ the west one at the tiles, 3.56 at the window; the counter and the cupboards run
 Before 2010 there are only three glimpses, through two doorways, of 19/10/2004: the same window, yellow-green walls, a pale blue refrigerator in the corner by it, a low cupboard with jars of green glass and a thermos. Nothing is put where they show nothing but the table with its chairs, which are those of 2013."""
 from house_things import *; from house_feast13 import evening13; from house_ny17 import newyear; from house_flowers import leaflet
 ZN, ZS, XW, XE0, XE1, CEIL, TH_ = 10.5, 15.417, -1.68, 1.466, 1.88, 3.22, .24
-WIN, BACK, DOOR = (-1.219, .38, .92, 2.30), (.672, 1.737, 0, 2.40), (-1.61, -.58, 0, 2.37)
+WIN, BACK, DOOR = (-1.219, .38, .92, 2.30), (.672, 1.737, 0, 2.40), (-1.635, -.605, 0, 2.37)
 SLANT = math.degrees(math.atan2(XE1 - XE0, ZS - ZN)); xe = lambda z: XE0 + (XE1 - XE0) * (z - ZN) / (ZS - ZN)
 M.update(walltile=dict(map='walltile', color='#ffffff', tile=[1., 1.2], rough=.13), finemesh=dict(map='finemesh', color='#ffffff', tile=[.128, .128], rough=.9, two=True, alpha='blend'), paneiron=cut('paneiron'), rosewall=dict(map='rosewall', color='#ffffff', tile=[2.5, 1.56], rough=.95), badge=pic('badge', .3), melonsheet=pic('melonsheet', .25),
  granit2=dict(map='speckled', color='#fff6ea', tile=[.5, .5], rough=.14), tablew=dict(map='mahogany', color='#d8c4c0', tile=[1.2, .6], rough=.20), chairw=dict(map='mahogany', color='#c4aeb0', tile=[1.2, .6], rough=.30), pine2=dict(map='pine', color='#ffe4ba', tile=[1.0, .5], rough=.30), sack=dict(color='#ffffff', rough=.22, opacity=.30, two=True, gflag=2, shine=1), tea=dict(color='#ffffff', rough=.06, opacity=.80, two=True, gflag=2, shine=1))

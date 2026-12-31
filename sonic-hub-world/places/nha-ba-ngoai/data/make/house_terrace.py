@@ -148,14 +148,14 @@ def roofs(k, p):
     import house_make as D
     with D.on_roof(k): neighbours(k, p, D.ROOF)
     # the outer faces of the top floor (the small room and the stair), the roof of the long bedroom before its window
-    W, UH, TH, TP, n0 = D.W, D.UH, D.TH, D.TP, D.LITTLE[1] - .18; z1 = D.GRAN[1]
-    for s, f in ((-1, 'W'), (1, 'E')): face(k, f, s * (W + .14), n0, z1 + .02, 'cast#cdbf9c', y0=TP - .6, y1=TH + .42, lm=8)
-    face(k, 'N', n0, -W - .14, W + .14, 'cast#cdbf9c', [D.WN], y0=UH + .2, y1=TH + .42, lm=10); floor(k, (-W - .14, D.YARD[3], W + .14, n0), 'yardcement', UH + .22, lm=10)
+    W, UH, TH, TP, n0 = D.W, D.UH, D.TH, D.TP, D.LITTLE[1] - .18; z1 = D.GRAN[1]; xe = D.ST.XS + .14                  # (the stair reaches further east than the rooms)
+    for x, f in ((-W - .14, 'W'), (xe, 'E')): face(k, f, x, n0, z1 + .02, 'cast#cdbf9c', y0=TP - .6, y1=TH + .42, lm=8)
+    face(k, 'N', n0, -W - .14, xe, 'cast#cdbf9c', [D.WN], y0=UH + .2, y1=TH + .42, lm=10); floor(k, (-W - .14, D.YARD[3], W + .14, n0), 'yardcement', UH + .22, lm=10)
     # shells
-    r_ = D.ROOFLIGHT; top = TH + .125; E = 1.80; X = 2.14; g = D.DEND + .22; sh = lambda *q: k.box(*q, 'shell', lm=0); zs = z1 + .02
+    r_ = D.ROOFLIGHT; top = TH + .125; E = xe; X = 2.14; g = D.DEND + .22; sh = lambda *q: k.box(*q, 'shell', lm=0); zs = z1 + .02
     [sh(*q) for q in ((-E, top, n0, r_[0], top + .03, zs), (r_[2], top, n0, E, top + .03, zs), (r_[0], top, n0, r_[2], top + .03, r_[1]), (r_[0], top, r_[3], r_[2], top + .03, zs), (-E, UH + .12, -.16, E, UH + .15, n0 + .02))]
     # (round the ground floor and the first: before and behind the line where the dining room widens; round the top of the house)
-    for a, b, y0, y1, c, d in ((-9.0, -.16, -.4, D.SKY + .1, -E, E), (-.16, HALL_(D), -.4, UH + .12, -E, E), (HALL_(D), g, -.4, UH + .12, -E, X), (n0 + .02, z1 - .03, TP - .62, TH + .12, -W - .12, W + .12)):
+    for a, b, y0, y1, c, d in ((-9.0, -.16, -.4, D.SKY + .1, -E, E), (-.16, HALL_(D), -.4, UH + .12, -E, E), (HALL_(D), g, -.4, UH + .12, -E, X), (n0 + .02, z1 - .03, TP - .62, TH + .12, -W - .12, xe - .02)):
         sh(c - .02, y0, a, c, y1, b); sh(d, y0, a, d + .02, y1, b)
 HALL_ = lambda D: D.HALL[3] - .1
 def neighbours(k, p, D):

@@ -10,9 +10,10 @@ import { TUNNEL, WORKS } from './khu/thong-nhat/kim-lien.js';
 import { CUT, OPEN } from './khu/thong-nhat/pho-moi.js';
 import { P, LIFT, FLOOR } from './khu/ga/nen.js';
 import { PHO } from './khu/pho.js';
-import fs from 'fs';
+import fs from 'fs'; import { gunzipSync } from 'zlib'; import { riser, unpackRelief } from '../../engine/city/heights.js';
 
 const here = f => new URL(f, import.meta.url), json = f => JSON.parse(fs.readFileSync(here(f))), CEIL = { wide: { calls: 260, tris: 1.0e6 }, phone: { calls: 230, tris: 0.7e6 } };
+const rise = (b => riser(unpackRelief(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))))(gunzipSync(fs.readFileSync(here('world/city/relief.bin'))));      // (either quarter lies on one level, not that of the flat it was made for: heights are counted from there)
 const results = []; const ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const PLACES = json('../../atlas/atlas.json').places.filter(p => ['cong-vien-thong-nhat', 'ho-thien-quang', 'ham-kim-lien', 'ga-ha-noi'].includes(p.id));
 
@@ -36,11 +37,11 @@ const stand = (page, x, z, a, day, hour) => page.evaluate(async ([x, z, a, day, 
   for (let n = 0; n < 900; n++) { W.step(0.03); await nap(8); if (n > 4 && still()) break; } return bad;
 }, [x, z, a, day || '', hour || '']);
 /** he walks from point to point with the key held → where he got to, how high his feet stood */
-const walk = (page, pts) => page.evaluate(async pts => {
+const walk = async (page, pts) => (await page.evaluate(async pts => {
   const W = window.__world, k = W.walker(), key = t => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true })), out = [];
   for (const [x, z] of pts) { let d = 1e9, high = -9, still = 0, was = null; for (let n = 0; n < 3000; n++) { const p = k.at(); d = Math.hypot(x - p[0], z - p[2]); if (d < 0.6) break; if (was && Math.hypot(p[0] - was[0], p[2] - was[2]) < 0.004) { if (++still > 60) break; } else still = 0; was = [...p]; if (n % 6 === 0) { key('keyup'); k.setPose(p[0], p[1], p[2], Math.atan2(x - p[0], -(z - p[2])) * 180 / Math.PI, -5); key('keydown'); } W.step(0.05); high = Math.max(high, k.feet + 13.4); if (n % 80 === 0) await new Promise(r => setTimeout(r, 0)); } key('keyup'); W.step(0.02); out.push({ d: +d.toFixed(2), feet: +(k.feet + 13.4).toFixed(2), high: +high.toFixed(2) }); if (d > 0.8) break; }
   return out;
-}, pts);
+}, pts)).map((q, i) => ({ d: q.d, feet: +(q.feet - rise(...pts[i])).toFixed(2), high: +(q.high - rise(...pts[i])).toFixed(2) }));
 const errors = logs => [...new Set(logs)].filter(l => !/DevTools|GPU stall|swiftshader/i.test(l)), spot = (p, s) => PLACES.find(q => q.id === p).spots.find(q => q.id === s).foot;
 
 /* ── a wide screen ── */
@@ -54,7 +55,7 @@ const errors = logs => [...new Set(logs)].filter(l => !/DevTools|GPU stall|swift
 
   /* the station */
   await stand(page, ...spot('ga-ha-noi', 'truoc-cua')); w = await walk(page, [P(0, 14), P(0, 4), P(0, -8)]); ok('from the station\'s yard through the doors into the hall', w.length === 3 && w.every(q => q.d < 0.7) && Math.abs(w[2].feet - FLOOR) < 0.06, w.map(q => q.feet).join(' '));
-  const deck = async day => { await stand(page, ...P(20, -44), 154, day); return page.evaluate(() => +(window.__world.walker().feet + 13.4).toFixed(2)); }, low = await deck('2013-06-09'), high = await deck('2016-06-15'); ok('the platforms were raised in the autumn of 2014', high - low > 0.45, `${low} m, then ${high} m`);
+  const deck = async day => { await stand(page, ...P(20, -44), 154, day); return +(await page.evaluate(() => window.__world.walker().feet + 13.4) - rise(...P(20, -44))).toFixed(2); }, low = await deck('2013-06-09'), high = await deck('2016-06-15'); ok('the platforms were raised in the autumn of 2014', high - low > 0.45, `${low} m, then ${high} m`);
 
   /* what was not there yet */
   const seen = {}; for (const day of ['2001-06-15', '2006-10-15', '2013-06-09', '2017-07-28', '2018-06-15']) {
