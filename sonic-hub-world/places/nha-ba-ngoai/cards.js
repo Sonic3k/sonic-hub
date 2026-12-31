@@ -29,7 +29,7 @@ const C = {
   'xe': ph => ['Xe máy', [p(ph === 'd2008' ? 'Chiếc xe số màu xanh sọc cam dựng trước bức tranh. Có tấm ảnh em bé đội mũ bảo hiểm ngồi trên xe.' : ph === 'e2010' ? 'Chiếc xe màu ghi trắng dắt qua sân, dựng sát tường gần cửa.' : 'Chiếc xe xanh dắt qua sân, dựng sát tường gần cửa.'), p('Không ghi biển số.', 'dim')]],
   'cay-tet': ph => ph === 'b1999' ? ['Cây cảnh Tết', [p('Cây thế nhỏ trong chậu sứ xanh trắng đặt cạnh cột tường, cành trơ vừa nhú nụ.'), p('Từng cành vẽ theo ảnh mùng 1 Tết 16/2/1999.', 'dim')]] : ['Cây đào rừng', [p('Cây đào rừng mốc trắng gần như chưa nở, cành lớn vươn ngang trước cửa, quấn dây kim tuyến, treo nơ đỏ, đèn lồng nhỏ và tấm thiệp chúc Tết. Chậu men phủ vải đỏ, đứng trên ghế trải sa tanh vàng. Bên cạnh dựng chiếc xe đạp giỏ lưới đen.'), p('Các cành lớn dựng theo ảnh mùng 1 Tết 23/1/2012 chụp từ hai phía. Cành nhỏ là tự vẽ thêm. Chiếc xe đạp chỉ thấy bánh trước với cái giỏ, phần còn lại là đoán.', 'dim')]],
   'tivi': ph => ['Tivi', [p({ e2010: 'Tivi vỏ bạc màn hình dày kê trên tủ gỗ dài, ngay chân cầu thang.', f2013: 'Vẫn chiếc tivi vỏ bạc, ba bình hoa bày quanh: loa kèn, hồng nhỏ trong quả cầu tím và bó hồng đỏ.' }[ph] || 'Vẫn chiếc tivi vỏ bạc trên tủ gỗ dài, bên cạnh là bình men rạn.'), p({ e2010: 'Mảng tường cắt bậc phía sau có từ đợt sửa nhà cuối 2009.', f2013: 'Hoa theo ảnh ngày 16/2/2013.' }[ph] || 'Theo ảnh năm 2013. Những năm sau có đổi tivi hay không thì không rõ.', 'dim')]],
-  'thang': ph => ['Cầu thang', [p(ph >= 'e' ? 'Đợt sửa nhà cuối 2009 cắt bức tường che thành ba bậc, từ phòng khách nhìn thấy cầu thang: bậc đá mài xám nhạt, lan can sắt uốn sơn kem, tay vịn gỗ sẫm.' + (ph === 'f2013' ? ' Cạnh cột gỗ, vữa tường ẩm vàng và bong từng mảng.' : '') : 'Cầu thang nằm sau bức tường cuối phòng, chỉ thấy qua ô thoáng trên cao.'), p(ph >= 'e' ? 'Đo chồng hai tấm ảnh ngày 1/1/2010 và 16/2/2013: hai vế rộng chừng một mét, ở giữa là đoạn bậc ngắn dọc tường nối hai chiếu nghỉ. Cầu thang từ tầng 2 lên tầng 3 không có ảnh, dựng y như đoạn dưới.' : 'Lan can và bậc thang vẽ theo ảnh từ năm 2010; trước đó không có ảnh.', 'dim')]],
+  'thang': ph => ['Cầu thang', [p(ph >= 'e' ? 'Đợt sửa nhà cuối 2009 cắt bức tường che thành ba bậc, từ phòng khách nhìn thấy cầu thang: tám bậc lên chiếu nghỉ, ba bậc ngắn dọc tường, bảy bậc quay lại lên tầng 2. Bậc đá mài, lan can sắt uốn sơn kem chạy suốt cả ba vế, tay vịn gỗ sẫm tới mỗi góc lại bẻ xuống thành cột.' + (ph === 'f2013' ? ' Dưới gầm để chiếc tủ lạnh trắng với mấy túi đồ, cái ô treo trên móc.' : '') : 'Cầu thang nằm sau bức tường cuối phòng, chỉ thấy qua ô thoáng trên cao.'), p(ph >= 'e' ? 'Đo chồng bốn tấm ảnh năm 2010, 2013 và 2014, cùng ba tấm năm 2004 thấy cầu thang qua ô thoáng. Từ tầng 2 lên tầng 3 không có ảnh, dựng theo lối đoạn dưới.' : 'Mấy tấm ảnh từ 1998 tới 2004 có đúng tay vịn và lan can này sau ô thoáng. Phần khuất sau tường vẽ theo ảnh từ năm 2010 tới 2014.', 'dim')]],
   'phong-an': ph => ['Phòng ăn', ph >= 'e' ? [p('Phòng trong cùng là phòng ăn, một bên tường kê bếp. Bàn gỗ sẫm với ghế lưng nan kê giữa phòng, hàng ghế nữa sát tường. Cửa sổ song sắt trông ra bức tường hồng nhà bên, cánh cửa bên cạnh mở ra khoảng hở phía sau.'), p('Đo từ mười hai tấm ảnh các bữa cơm Tết 9/2 và 16/2/2013, 16/2/2014, lấy viên gạch ốp 25 × 40 cm làm thước.' + { e2010: ' Khay ấm chén với đĩa quả trên bàn là đoán.', f2013: ' Trên bàn là bữa cơm tối 30 Tết 9/2/2013, từng đĩa đặt theo hai tấm ảnh chụp từ hai đầu bàn.', g2018: ' Trên bàn là bữa trưa 1/1/2017: hai con cá nướng giấy bạc, cánh gà nướng, khoai chiên, bát canh lớn. Từng đĩa đặt theo hai tấm ảnh chụp hôm đó.' }[ph], 'dim')]
     : [p(ph === 'c2004' ? 'Phòng trong cùng là phòng ăn: tường xanh vàng nhạt, bàn gỗ sẫm, tủ lạnh xanh nhạt trên để chiếc đài, tủ xám bày lọ thủy tinh xanh với phích nước.' : 'Phòng trong cùng là phòng ăn: tường xanh vàng nhạt, bàn gỗ sẫm, tủ lạnh xanh nhạt cạnh cửa sổ, tủ thấp để lọ thủy tinh xanh với phích nước.'), p('Trước năm 2010 chỉ có ba tấm ảnh ngày 19/10/2004 chụp thoáng qua cửa thấy phòng này. Bàn ghế lấy theo ảnh 2013. Mảng tường phía bếp không ảnh nào thấy nên để trống.', 'dim')]],
   'bep': () => ['Bếp trong phòng ăn', [p('Tủ gỗ thông trên và dưới, mặt đá, tường ốp gạch trắng khổ lớn; bếp ga, lò vi sóng, tủ lạnh màu ghi trên để chiếc chậu inox.'), p('Đo từ ảnh các bữa cơm Tết 2013 và 2014.', 'dim')]],
@@ -52,7 +52,7 @@ export function card(id, { phase } = {}) { const c = C[id]; if (!c) return null;
 export const notes = {
   title: 'Chỗ nào là thật, chỗ nào là đoán',
   body: [
-    p('Nhà dựng theo ảnh gia đình. Với mỗi tấm, tìm chỗ đứng của máy ảnh trước, rồi đo tường, cửa và đồ đạc qua tấm ảnh đó. Phòng khách sâu 8,07 m, tới chân gờ trần 3,05 m, và không vuông: rộng 2,90 m ở cửa, 2,79 m ở cột tường, khoảng 3 m ở cuối phòng. Phòng ăn dài 4,9 m. Hành lang và cầu thang đo từ sáu tấm ảnh tính cùng lúc: từ phòng khách vào tới phòng ăn là 4,25 m, sai chừng 10 cm. Chỗ của đồ đạc sai chừng 10 cm, theo ảnh in những năm 90 thì chừng 15 cm.'),
+    p('Nhà dựng theo ảnh gia đình. Với mỗi tấm, tìm chỗ đứng của máy ảnh trước, rồi đo tường, cửa và đồ đạc qua tấm ảnh đó. Phòng khách sâu 8,07 m, tới chân gờ trần 3,05 m, và không vuông: rộng 2,90 m ở cửa, 2,79 m ở cột tường, khoảng 3 m ở cuối phòng. Phòng ăn dài 4,9 m. Hành lang và cầu thang đo từ tám tấm ảnh tính cùng lúc: từ phòng khách vào tới phòng ăn là 4,25 m, sai chừng 10 cm. Chỗ của đồ đạc sai chừng 10 cm, theo ảnh in những năm 90 thì chừng 15 cm.'),
     p('Đồ đạc, nền nhà, màu tường bày theo từng thời:'),
     ['ul', [
       '1993–1997: theo bốn tấm ảnh chiều 3/3/1996.',
@@ -60,14 +60,14 @@ export const notes = {
       '2004–2007: cuối phòng theo ảnh 19/10/2004, bộ ghế gỗ theo ảnh năm 2005.',
       '2008–2009: theo ảnh 24/2 và 15/4/2008, 14/2/2009.',
       '1–10/2010: sau đợt sửa nhà, theo ảnh 1/1 và 11/4/2010.',
-      '11/2010–2014: nền gạch trắng, theo ảnh Tết 2012 và tháng 2/2013.',
+      '11/2010–2014: nền gạch trắng, theo ảnh Tết 2012 và tháng 2/2013; chỗ cầu thang thêm ảnh tháng 5 và tháng 7/2014.',
       '2015–2018: sân theo ảnh 5/2/2019, phòng ngủ dài theo ảnh 3/1/2016, phòng bà ngoại theo ảnh 15/2/2018. Phòng khách theo những tấm ảnh cuối cùng: tháng 8 và tháng 9/2013, Tết 2014, 21/2/2015.',
     ]],
     p('Hai tầng trên xếp theo lời kể: tầng 2 rẽ trái là phòng bà ngoại, rẽ phải là phòng ngủ dài; tầng 3 rẽ trái là sân vườn, rẽ phải là một phòng ngủ nhỏ. Kích thước hai phòng tầng 2 tính từ ảnh năm 2003, 2016 và 2018.'),
     p('Những chỗ còn đoán:'),
     ['ul', [
       'Căn phòng sau cầu thang: không có ảnh, đoán là chỗ giặt.',
-      'Chiều dài lối vào; sân trước năm 2012; cầu thang từ tầng 2 lên tầng 3; tường lửng phía trong cầu thang cao tới đâu.',
+      'Chiều dài lối vào; sân trước năm 2012; cầu thang từ tầng 2 lên tầng 3, lan can quanh hai đầu cầu thang.',
       'Phòng ăn trước năm 2004, và mảng tường phía bếp trước năm 2010.',
       'Phòng khách sau tháng 2/2015: không có ảnh.',
       'Tầng 2 ngoài các năm 2003, 2016 và 2018: bày theo những ảnh gần nhất. Nửa phòng ngủ dài phía cầu thang và bề sâu ban công không có trong ảnh.',
@@ -75,7 +75,7 @@ export const notes = {
       'Ngày đổi từ thời này sang thời kia: chỉ biết nằm giữa hai tấm ảnh gần nhau nhất.',
       'Nắng sáng và đèn tối: tính theo hướng nhà và chỗ treo đèn, không có ảnh chụp đúng giờ.',
     ]],
-    p('Một phòng có thể gộp đồ của mấy lần chụp trong cùng một thời, như cây đào Tết 2012 với hoa tháng 2/2013. Bốn cánh cửa ra sân có tấm ảnh thì khép, có tấm thì mở; ở đây để mở một bên cho dễ đi.'),
+    p('Một phòng có thể gộp đồ của mấy lần chụp trong cùng một thời, như cây đào Tết 2012 với hoa tháng 2/2013, hay đồ để dưới gầm cầu thang tháng 2/2013 với chiếc tủ lạnh tháng 7/2014. Bốn cánh cửa ra sân có tấm ảnh thì khép, có tấm thì mở; ở đây để mở một bên cho dễ đi.'),
     p('Tranh, lịch, khung ảnh trên tường đều vẽ lại, không có tên và mặt người.', 'dim'),
   ],
 };

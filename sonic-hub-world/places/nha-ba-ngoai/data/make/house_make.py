@@ -2,20 +2,20 @@
 Metres; x east, y up, z away from the street; 0, 0, 0: the middle of the long room's front wall, inside, on the floor (its -z is 5° east of north).
 What the photographs give (the places the cameras stood in, the lenses and the rooms solved together from the edges they show; the measure is that of a floor tile, 40 cm, and of a wall tile, 25 x 40 cm):
 the long room is 8.07 m deep and, its western wall being no straight one, 2.90 m wide at the doors, 2.79 m at the pilasters and 3.0 m at the back (house_things.py: WESTWALL), 3.05 m to the foot of its cornice, the opening at its back 0.84 m, the front doors 2.44 m wide with their frame, their leaves 2.36 m high under a row of lights; the stair
-climbs nine steps east, three south, seven back west round a well (the_stairs); the dining room (house_dining.py) is 3.14 m wide at its tiled wall, 3.53 m at its window, 4.9 m deep. The corridor between them is known to a hand's breadth.
+climbs eight steps east, three south, seven back west round a well (house_stair.py); the dining room (house_dining.py) is 3.14 m wide at its tiled wall, 3.53 m at its window, 4.9 m deep. The corridor between them is known to a hand's breadth.
 The yard is measured from three pictures of February 2019 by the joints of its floor. The passage is drawn from pictures that show pieces of it, its length guessed.
 A phase: a1995 b1999 c2004 d2008 e2010 f2013 g2018. What stands in the long room, phase by phase: house_long.py, house_nineties.py; the pieces themselves: house_set.py, house_tables.py, house_flowers.py, house_flowers96.py, house_tet.py, house_things.py;
 the pots of the yard: house_yard19.py; the pictures they wear: pics*.py, garden_wall.py."""
 import sys, os; sys.path.insert(0, os.environ.get('VBMAKE', '/home/claude/vb/make'))
 from types import SimpleNamespace as NS
-from house_things import *; from house_terrace import terrace, roofs; from house_upstairs import upstairs, balcony; from house_dining import the_dining; from house_long import furnish as the_furniture; from house_yard19 import *
+from house_things import *; import house_stair as ST; from house_terrace import terrace, roofs; from house_upstairs import upstairs, balcony; from house_dining import the_dining; from house_long import furnish as the_furniture; from house_yard19 import *
 _floor = floor
 def floor(k, r, mat, y=0, holes=(), lm=64, **o): _floor(k, r, mat, y, holes, lm, **o)          # (what stands on it throws its shade there: written down finer than the walls)
 W, L, H, BE = 1.505, 8.07, 3.25, 3.05; T, THIN, SLAB = .24, .147, .17; PH = ['a1995', 'b1999', 'c2004', 'd2008', 'e2010', 'f2013', 'g2018']
-UP, UH, TP, TH = 3.65, 6.48, 6.65, 9.28                                                      # the first floor and its ceiling, the top floor and its ceiling
-HALL = (-W, L + T, W, 12.33); BATH = (-.38, 10.93, W, 12.21); DX, DZ = .225, 2.07; DEND = 17.487        # the stair and the corridor; the small room behind the stair; the dining room's own measures (house_dining.py) stand so much east and south; its window wall
-KD = (-1.385, -.355, 0, 2.39)                                                               # the door to the dining room
-DR = (-1.14, 1.234, 0, 2.92); LEAF = 2.37; OPEN = (-1.345, -.500, 0, BE); VENT = (.103, .840, 2.575, 3.045); GARDEN = (4.67, 7.86, .49, 2.86); VENT2 = (-.14, .74, 1.975, 2.305)
+UP, UH, TP, TH = 3.79, 6.62, 6.79, 9.42; H2 = 3.533                                                      # the first floor and its ceiling, the top floor and its ceiling; the ceiling of the stair's hall and, since the works of 2009, of the long room's half next to it
+HALL = (-W, L + T, W, 12.33); BATH = (ST.BX, ST.ZS, W, 12.21); DX, DZ = .225, 2.07; DEND = 17.487        # the stair and the corridor; the small room behind the stair; the dining room's own measures (house_dining.py) stand so much east and south; its window wall
+KD = (-1.41, -.38, 0, 2.39)                                                               # the door to the dining room
+DR = (-1.14, 1.234, 0, 2.92); LEAF = 2.37; OPEN = (-1.345, -.500, 0, BE); VENT = (.103, .840, 2.575, 3.045); GARDEN = (4.67, 7.86, .49, 2.86); VENT2 = (-.20, .68, 1.970, 2.300)
 # The two bedrooms toward the street were solved against a width of 3.36 m, before the joints of the floor said 3.01: they keep those numbers, everything in them drawn that much smaller; the yard and the passage too.
 Q = W / 1.68; q_ = lambda r: (r[0] * Q, r[1] * Q, UP + r[2] * Q, UP + r[3] * Q)
 _DB, _WB, _DL = (-1.43, -.37, .06, 2.42), (.12, 1.21, 1.03, 2.50), (-1.060, -.167, 0, 2.50); DB, WB, DL = q_(_DB), q_(_WB), q_(_DL)      # the door to the balcony, the window beside it, the door to the stair
@@ -36,10 +36,10 @@ wood = lambda m, c, r=.24: dict(map=m, color=c, tile=[1.2, .6], rough=r)
 M.update(plants.MATS)
 M.update({'pt': dict(color='#ffffff', nmap='paint_n', tile=[.6, .6], rough=.84, nk=.35), 'lime': dict(map='limewash', nmap='paint_n', color='#ffffff', tile=[2.6, 2.6], rough=.9, nk=.3), 'cast': dict(map='roughcast', nmap='roughcast_n', color='#ffffff', tile=[1.7, 1.7], rough=.95, nk=1.), 'stonefl': dict(map='stonefloor', color='#ffffff', tile=[1.2, 1.2], rough=.30), 'cream40': dict(map='creamtile40', color='#ffffff', tile=[1.2, 1.2], rough=.15),
  'figg': dict(map='fig_green', color='#ffffff', tile=[.4, .4], rough=.30), 'figb': dict(map='fig_brown', color='#ffffff', tile=[.4, .4], rough=.30), 'garden': pic('garden', .34), 'mould': pic('mould', .95), 'lace': pic('lace', .7), 'laceplain': pic('laceplain', .7), 'doily': cut('doily', r=.9), 'bedcloth': dict(map='bedcloth', color='#ffffff', tile=[1.3, 1.3], rough=.95), 'greenfl': dict(M['greenfl'], tile=[.9, .9]) if 'greenfl' in M else dict(color='#8fa08a', rough=.95), 'pearl': dict(map='pearl', color='#ffffff', tile=[.50, .50], rough=.07),
- 'doorscroll': cut('doorscroll'), 'transom': cut('transom'), 'baluster': cut('baluster'), 'granito': dict(map='granito', color='#ffffff', tile=[.6, .6], rough=.42), 'tabletop': dict(color='#3d2020', rough=.55), 'grille': cut('grille'), 'grilledark': cut('grille', '#2f2a28'), 'ventiron': cut('ventiron', '#b4b6a4'), 'fret': cut('fret', '#6a4a42', .3), 'altarfret': cut('altarfret', '#4a322e', .26), 'keyfrieze': cut('keyfrieze', '#4a322e', .26), 'bracket': cut('bracket', '#4a322e', .26), 'flaking': dict(cut('flaking', r=.95), two=False), 'flaked13': dict(cut('flaked13', r=.95), two=False), **{n: dict(map=n, color='#ffffff', tile=[1, 1], clamp=True, rough=.95, alpha='blend', offset=1) for n in ('stairdamp', 'stairdamp10')}, 'collage': pic('collage', .2), 'pairframe': pic('pairframe', .2), 'rockart': pic('rockart', .3), 'sketch': pic('sketch', .3), 'yardlime': dict(map='yardlime', nmap='roughcast_n', color='#ffffff', tile=[2.6, 2.6], rough=.95, nk=.45), 'damp09': dict(map='damp09', color='#ffffff', tile=[1, 1], clamp=True, rough=.95, alpha='blend', offset=1), 'yardcement': dict(map='yardcement', color='#ffffff', nmap='concrete_n', tile=[2., 2.], rough=.88, nk=.4), 'yardtile': dict(map='yardtile', color='#ffffff', tile=[1., 1.], rough=.42), 
+ 'doorscroll': cut('doorscroll'), 'transom': cut('transom'), 'boards14': pic('boards14', .42), 'oldmat': pic('oldmat', .9), 'stepfront': pic('stepfront', .92), 'granito': dict(map='granito', color='#e8e4d9', tile=[.6, .6], rough=.42), 'tabletop': dict(color='#3d2020', rough=.55), 'grille': cut('grille'), 'grilledark': cut('grille', '#2f2a28'), 'ventiron': cut('ventiron', '#b4b6a4'), 'fret': cut('fret', '#6a4a42', .3), 'altarfret': cut('altarfret', '#4a322e', .26), 'keyfrieze': cut('keyfrieze', '#4a322e', .26), 'bracket': cut('bracket', '#4a322e', .26), 'flaking': dict(cut('flaking', r=.95), two=False), 'flaked13': dict(cut('flaked13', r=.95), two=False), 'collage': pic('collage', .2), 'pairframe': pic('pairframe', .2), 'rockart': pic('rockart', .3), 'sketch': pic('sketch', .3), 'yardlime': dict(map='yardlime', nmap='roughcast_n', color='#ffffff', tile=[2.6, 2.6], rough=.95, nk=.45), 'damp09': dict(map='damp09', color='#ffffff', tile=[1, 1], clamp=True, rough=.95, alpha='blend', offset=1), 'yardcement': dict(map='yardcement', color='#ffffff', nmap='concrete_n', tile=[2., 2.], rough=.88, nk=.4), 'yardtile': dict(map='yardtile', color='#ffffff', tile=[1., 1.], rough=.42), 
  **{n: pic(n, .4) for n in ('lotus', 'bonsai', 'bankcal', 'bankcal08', 'officecal', 'tetcard')}, 'stoolweave': dict(map='stoolweave', color='#ffffff', tile=[1, 1], clamp=True, rough=.42), 'vinylred': dict(map='vinylred', color='#ffffff', tile=[.11, .11], rough=.30), 'oldchrome': dict(color='#8f8468', rough=.30, metal=.75), **{f'stitch_{i}': pic(f'stitch_{i}', .35) for i in range(4)},
  'win98': dict(map='win98', color='#000000', emap='win98', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.15), 'dvd': dict(map='dvd', color='#000000', emap='dvd', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.12),
- 'doorw': dict(wood('redwood', '#84a2bc', .30), shine=.8), 'blondw': wood('pine', '#ffeccc', .34), 'sofaw': dict(wood('sofa', '#83adff', .24), shine=.65), 'blackw': dict(wood('sofa', '#6f9bf4', .22), shine=.7), 'darkw': dict(wood('sofa', '#6488d8', .28), shine=.7), 'brownw': wood('mahogany', '#ffffff', .30), 'redbox': wood('redwood', '#d8b0a0', .28), 'pinew': wood('pine', '#ffc886', .34), 
+ 'doorw': dict(wood('redwood', '#84a2bc', .30), shine=.8), 'railw': dict(wood('railwood', '#ffffff', .36), shine=.6), 'blondw': wood('pine', '#ffeccc', .34), 'sofaw': dict(wood('sofa', '#83adff', .24), shine=.65), 'blackw': dict(wood('sofa', '#6f9bf4', .22), shine=.7), 'darkw': dict(wood('sofa', '#6488d8', .28), shine=.7), 'brownw': wood('mahogany', '#ffffff', .30), 'redbox': wood('redwood', '#d8b0a0', .28), 'pinew': wood('pine', '#ffc886', .34), 
  'navy': dict(map='sofacloth', color='#ffffff', nmap='weave_n', tile=[.6, .6], rough=.95, nk=.5), 'sofaback': dict(map='sofaback', color='#ffffff', nmap='weave_n', tile=[1, 1], clamp=True, rough=.95), 'terry': dict(map='terry', color='#ffffff', tile=[.12, .12], rough=1.), 'silk': dict(color='#ffffff', rough=.42, two=True), 'tinsel': dict(color='#ffffff', rough=.16, metal=.8, two=True), 'foil': dict(color='#ffffff', rough=.20, metal=.30, two=True), 'cello': dict(color='#f2f4f6', rough=.06, opacity=.16, two=True, gflag=2, shine=1), 'cellolit': dict(color='#f8fafc', rough=.10, opacity=.55, two=True, shade=True, thin=.5), 'bag': dict(color='#e6e9ea', rough=.35, opacity=.62, two=True, shade=True, thin=.6), 'clearbag': dict(color='#cfd8d4', rough=.14, opacity=.34, two=True, shade=True, thin=.8, shine=1),
  'lichen': dict(map='lichen', color='#ffffff', tile=[.24, .24], rough=.95), 'crackle': dict(map='crackle', color='#ffffff', tile=[.46, .23], rough=.18), 'bluewhite': dict(map='bluewhite', color='#ffffff', tile=[.62, .31], rough=.12), 'speckled': dict(map='speckled', color='#ffffff', tile=[.5, .5], rough=.16), 'pumice': dict(map='pumice', color='#ffffff', tile=[.30, .30], rough=.98), 'pond': dict(color='#20281f', rough=.05),
  'frost': dict(color='#dfe8e6', rough=.35, opacity=.72, two=True, shade=True, thin=.62), 'dull': dict(map='concrete', nmap='concrete_n', color='#c9c4ba', tile=[1.6, 1.6], rough=.95, nk=.7), 'weave': dict(map='cloth', color='#ffffff', tile=[.12, .12], rough=.95), 'glassjar': dict(color='#a9bcc0', rough=.05, opacity=.17, two=True, gflag=2, shine=1)})
@@ -52,18 +52,21 @@ def jointed(x, z, s=.3965, turn=.0201):
     """where the joints of the floor of 2010 lie: tiles of 40 cm (in the scale of the plan), their rows running a little to the east as they go back; one joint passes 38 cm east of the middle of the doors, one lies 2.85 m from them"""
     return ((x - .381 - turn * z) * math.cos(turn) * .4 / s, -(z - 2.849 + turn * (x - .381)) * .4 / s)
 def the_shell(k, p):
-    wall = PAINT[p]; fl = 'cream40' if new(p) else 'stonefl'; z0, z1, d = PIL; gone = p in ('c2004', 'd2008')
+    wall = PAINT[p]; fl = 'cream40' if new(p) else 'stonefl'; z0, z1, d = PIL; gone = p in ('c2004', 'd2008'); hi = H2 if stair(p) else H          # (since the wall under the stair was cut down the half of the room next to it has no cornice; its ceiling and its beams run on level into the hall: May 2014)
     flatpoly(k, [(W, 0), (W, L), (wx(L), L), (wx(z1), z1), (FACE, z1), (FACE, z0), (wx(z0), z0), (wx(0), 0)], 0, fl, 64, True, jointed if new(p) else None); rings = [[(wx(0), 0), (W, 0), (W, z0 + .04), (wx(z0), z0 + .04)], [(wx(z1), z1 - .04), (W, z1 - .04), (W, L - .22), (wx(L - .22), L - .22)]]
+    if stair(p): flatpoly(k, [(wx(z1), z1 - .04), (W, z1 - .04), (W, L), (wx(L), L)], H2, 'pt#f1efe6', 24, False); rings = rings[:1]
     for c in rings: flatpoly(k, inset(c, .215), H, 'pt#f1efe6', 24, False)                    # (the ceiling as far as it shows between the cornices)
-    top = H - .19; face(k, 'S', 0, -W, W, wall, [DR], y1=top); reveal(k, 'x', -.2, 0, DR, wall)
-    face(k, 'W', W, 0, z0, wall, y1=top); face(k, 'W', W, z1, L, wall, y1=top)
-    for a, b in ((z0, 0), (L, z1)): u = np.array([wx(b) - wx(a), 0, b - a]); n = np.linalg.norm(u); k.panel((wx(a), 0, a), u / n, (0, 1, 0), n, top, wall)
+    top = H - .19; low = hi if stair(p) else top; face(k, 'S', 0, -W, W, wall, [DR], y1=top); reveal(k, 'x', -.2, 0, DR, wall)
+    face(k, 'W', W, 0, z0, wall, y1=top); face(k, 'W', W, z1, L, wall, y1=low)
+    for a, b in ((z0, 0), (L, z1)): u = np.array([wx(b) - wx(a), 0, b - a]); n = np.linalg.norm(u); k.panel((wx(a), 0, a), u / n, (0, 1, 0), n, top if b == 0 else low, wall)
     for side, x, a, b in (('W', W - d, W - d, W), ('E', FACE, None, FACE)): face(k, side, x, z0, z1, wall, y1=top, lm=30); face(k, 'N', z0, wx(z0) if a is None else a, b, wall, y1=top, lm=30); face(k, 'S', z1, wx(z1) if a is None else a, b, wall, y1=top, lm=30)
     k.solid((W - d, 0, z0), (W, H, z1)); k.solid((-W, 0, z0), (FACE, H, z1)); [k.solid((-W, 0, a), (max(wx(a), wx(b)), H, b)) for q in ((0, 1.2, 2.4, z0), (z1, 4.8, 5.7, 6.6, 7.4)) for a, b in zip(q[:-1], q[1:])]
-    for a, b in ((z0 + .04, z1 - .04), (L - .22, L)): k.box(-W, BE, a, W, H, b, PLASTER, skip='xXY')
-    k.box(-W - .2, H + .004, -.16, W + .2, UP - .004, L + (T if stair(p) else THIN) - .04, 'dull', lm=2)                    # the slab itself (nothing shines through it)
+    k.box(-W, BE, z0 + .04, W, H, z1 - .04, PLASTER, skip='xXY')
+    if stair(p): face(k, 'S', z1 - .04, -W, W, PLASTER, y0=H, y1=H2, lm=30); face(k, 'W', W, z1 - .042, z1 + .002, wall, y0=top - .01, y1=H2, lm=0); face(k, 'E', wx(z1), z1 - .042, z1 + .002, wall, y0=top - .01, y1=H2, lm=0); k.box(-W - .2, H2 + .004, z0 + .08, W + .2, UP - .004, L + T - .04, 'dull', lm=2)
+    else: k.box(-W, BE, L - .22, W, H, L, PLASTER, skip='xXY')
+    k.box(-W - .2, H + .004, -.16, W + .2, UP - .004, z0 + .10 if stair(p) else L + THIN - .04, 'dull', lm=2)                    # the slab itself (nothing shines through it)
     for c in rings: cornice4(k, c, H)
-    if stair(p): stepped(k, wall); face(k, 'N', L, -W, OPEN[0], wall, y1=BE); face(k, 'S', L + T, -W, OPEN[0], wall, y1=BE); face(k, 'E', OPEN[0], L, L + T, wall, y1=BE); k.box(-W, BE, L, W, H + .002, L + T, wall, skip='xXzY', lm=30)
+    if stair(p): stepped(k, wall); face(k, 'N', L, -W, OPEN[0], wall, y1=H2); face(k, 'S', L + T, -W, OPEN[0], wall, y1=H2); face(k, 'E', OPEN[0], L, L + T, wall, y1=HEADROOM); k.box(OPEN[0], HEADROOM, L, W, H2, L + T, wall, skip='xXY', lm=30); face(k, 'W', W, L, L + T, wall, y1=HEADROOM)
     else: face(k, 'N', L, -W, W, wall, [OPEN, VENT], y1=BE); face(k, 'E', OPEN[0], L, L + T, wall, y1=BE); face(k, 'W', OPEN[1], L, L + THIN, wall, y1=BE); ceil(k, (OPEN[0], L, OPEN[1], L + THIN), wall, BE); reveal(k, 'x', L, L + THIN, VENT, wall); vent(k); k.solid((OPEN[1], 0, L), (W, H, L + THIN))
     k.solid((-W, 0, L), (OPEN[0], H, L + T))
     if new(p):                                                                            # the skirting of 2010: grey-brown tile
@@ -86,10 +89,10 @@ def the_shell(k, p):
             k.cyl((W - .025, 0, L - .025), (W - .025, BE, L - .025), .012, 'pl#dcdccc', n=8); k.box(W - .05, 1.92, L - .055, W - .004, 1.96, L - .004, 'rust', lm=0)
     frontdoors(k, DR, LEAF, west=stair(p), ajar=p == 'f2013')                                                # (since the sofa set stands by the eastern wall one comes in by the western pair: 14/11/2010)
     # what is electric on the walls
-    with onwest(k, L - .12): conduit(k, 1.62 if not stair(p) else 1.90, BE, sock=not stair(p))
+    with onwest(k, L - .12): conduit(k, 1.62 if not stair(p) else 1.90, BE if not stair(p) else H2, sock=not stair(p))
     with onwest(k, 1.05): conduit(k, 1.92, BE - .02, sock=False)
     if stair(p):
-        with east(k, W, 7.74): conduit(k, 1.16, BE)
+        with east(k, W, 7.74): conduit(k, 1.16, H2)
         k.tube([tuple(q) for q in cr([(W - .02, 1.12, 7.74), (W - .07, 1.02, 7.82), (W - .16, .82, 7.94), (W - .28, .70, 7.98)], 4)], .003, 'black', n=5)
     else:
         with east(k, W, .62): conduit(k, 1.50, BE)
@@ -99,123 +102,93 @@ def vent(k):
     curl = lambda x, y, r, sx, sy: [(x + sx * r * (1 - t / 9.5) * math.cos(t), y + sy * r * (1 - t / 9.5) * math.sin(t), z) for t in np.linspace(0, 6.6, 15)]
     for sx in (-1, 1):
         for sy, h in ((1, 2.8), (-1, 2.8)): k.tube([(.226 + sx * .010, 2.821 + sy * .012, z)] + curl(.226 + sx * .036, 2.821 + sy * .058, .030, -sx, sy), .0042, 'rust', n=4, caps=False); k.tube([(.226 + sx * .008, 2.821 + sy * .100, z)] + curl(.226 + sx * .030, 2.821 + sy * .132, .023, -sx, -sy), .0038, 'rust', n=4, caps=False)
+HEADROOM = 3.264                                                                            # how high the opening is since then
 def stepped(k, wall):
     """since the end of 2009: the wall under the stair cut down to three steps"""
-    e = -.467; X = [e, .198, .864, W]; Y = [1.34, 1.74, 2.14]
+    e = -.452; X = [e, .213, .861, W]; Y = [1.322, 1.717, 2.110]
     for i in range(3):
         x0, x1, y = X[i], X[i + 1], Y[i]; face(k, 'N', L, x0, x1, wall, y1=y); face(k, 'S', L + THIN, x0, x1, wall, y1=y); k.box(x0, y - .001, L, x1, y, L + THIN, wall, skip='y'); face(k, 'W', x0, L, L + THIN, wall, y0=0 if not i else Y[i - 1], y1=y)
     k.solid((e, 0, L), (W, H, L + THIN))
 # ── behind it: the stair, the corridor, the way to the dining room ──
-# The stair stands in two photographs taken from two places, 1/1/2010 and 16/2/2013, and was solved from both together: nine steps east to a landing, three south along the eastern wall to another, seven back west. The two long
-# flights are a metre wide with a well of 70 cm between them; behind the second is the wall with the small iron vent. The next storey is built on the same lines, six steps, three, seven (guessed: no picture shows it).
-# XM: the inner side of the steps along the wall, where the first flight ends and the last begins; RA, RM, RB: how deep a step of each; ZA, ZB: the sides of the two long flights; ZR: the three steps between them (their
-# outline shows on the eastern wall in 2013); POST: the round pole where the low wall begins; the iron rail hangs outside the first flight, 6 cm behind it, and ends on that wall;
-# HIGH, NEXT: how high a step of each flight is (those along the wall are the highest: their noses show in 2010 behind the post, two of them in 2013); S0: where the lowest step stands; TOP: where one steps out on both floors,
-# and where the next flight begins; UPX: how far the landings reach to the east past the stair
-XM, RA, RM, RB = .99, .195, .236, .185; ZA, ZB, ZR = (L + THIN, 9.22), (9.95, BATH[1]), [9.144 + RM * i for i in range(3)]; POST = (.983, 9.187); HIGH, NEXT = (1.68 / 9, .637 / 3, (UP - 2.317) / 7), ((TP - UP) / 16,) * 3; S0 = XM - 8 * RA; TOP = XM - 6 * RB; UPX = .05
+# (the stair itself, its measures and what they come from: house_stair.py.) HEAD: where one steps out of it on both floors; UPX: how far the landings upstairs reach to the east past the stair
+HEAD, UPX = ST.HEAD, .05
 def reveal2(k, r, y0, y1, mat): x0, z0, x1, z1 = r; face(k, 'S', z0, x0, x1, mat, y0=y0, y1=y1, lm=30); face(k, 'N', z1, x0, x1, mat, y0=y0, y1=y1, lm=30); face(k, 'E', x0, z0, z1, mat, y0=y0, y1=y1, lm=30); face(k, 'W', x1, z0, z1, mat, y0=y0, y1=y1, lm=30)
-IRON = 'mt#e6dcc0'
-def rail(k, a, b, at_, posts=2):
-    """the stair's rail from a to b along the noses of the steps: two bars of cream iron, uprights of one pattern at the distances given (at every third the bar goes on up to the wood), a hand rail of dark wood with a groove along it"""
-    a, b = np.array(a, float), np.array(b, float); d = b - a; h = math.hypot(d[0], d[2]); up = lambda y: np.array([0, y, 0])
-    for y in (-.008, .527): beam(k, a + up(y), b + up(y), .015, .021, IRON, lm=0)
-    q = nrm(d) * .003; beam(k, a - q + up(.750), b + q + up(.750), .060, .046, 'doorw', r=.017, lm=0); beam(k, a - q + up(.719), b + q + up(.719), .046, .020, 'doorw', lm=0); beam(k, a - q + up(.689), b + q + up(.689), .054, .032, 'doorw', r=.011, lm=0)
-    for i, t in enumerate(at_):
-        with k.at(*(a + d * t / h), ry=math.degrees(math.atan2(-d[2], d[0]))):
-            pq(k, -.11, -.016, .11, .530, 0, 'baluster', lm=0)
-            if i % 3 == posts: k.tube([(0, y, 0) for y in (.530, .545, .575, .605, .635, .655, .690)], .0095, IRON, n=4)      # (its corners in the open, not in the wood and the bar: they carry its light)
-def newel(k, x, z, y0, y1): k.cyl((x, y0, z), (x, y1, z), .0305, 'doorw', n=18); k.ball(x, y1 + .018, z, .040, 'doorw', 16, 10, .8)      # (a round pole six centimetres thick: 2010, 2013)
-def cap(k, C, up, mat, lm):
-    """one flat side of what extrude() would pull out of the outline C, the upper or the lower: where bodies meet, only what shows of it"""
-    import mapbox_earcut as E
-    p = np.asarray(C, float); n = len(p); T = E.triangulate_float64(p, np.array([n], np.uint32)).reshape(-1, 3).astype(int); P = np.stack([p[:, 0], np.zeros(n), p[:, 1]], 1); s = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])[:, 1]; T[(s > 0) != up] = T[(s > 0) != up][:, ::-1]; k.add(P, np.tile([0, 1 if up else -1, 0], (n, 1)), p, T, mat, p, lm)
-def storey(k, y, h, n, ra, under, stone):
-    """from one floor up to the next: n steps east, each as deep as ra, three south, seven west, a step of each flight as high as h says; bodies as thick as the pictures show them, treads of pale stone with round noses over them.
-    The first flight is open to the well behind a rail of iron. From the post on both pictures have a plain plastered face there, up as far as they reach, 25 cm and more over the treads: a low wall with the wood on it (how high it is, is guessed)"""
-    r, rm, rb = h; s = XM - (n - 1) * ra; ya, yb = y + n * r, y + n * r + 3 * rm; yc = yb + 7 * rb; x1 = W; low = y if y == 0 else y - SLAB; ln = lambda x: y + r + (x - s) * r / ra; lm_ = lambda z: ya + rm + (z - ZR[0]) * rm / RM; lb = lambda x: yb + rb + (XM - x) * rb / RB
-    THK, UPST = .07, .68; z0, zp = POST[1] + .020, ZB[0]
-    # the bodies: the first flight seen from the south
-    P = [(s, y)]
-    for i in range(n - 1): P += [(s + i * ra, y + (i + 1) * r), (s + (i + 1) * ra, y + (i + 1) * r)]
-    f = ya - .58; xk = XM - (f - low) * ra / r; P += [(XM, f), (xk, low)] + ([(s, low)] if y else [])
-    with k.at(0, 0, ZA[1], rx=-90): k.extrude(P, 0, ZA[1] - ZA[0], under, lm=30, top=False, bottom=True)
-    # the steps along the wall: what is under them, and their side toward the well with the low wall on it, one face from its lower edge to the wood (that edge is in both pictures)
-    g = yb - .137; e = yb + rb - .389; zl = lambda v: ZR[0] + (v - ya - rm + .682) * RM / rm; T0, T1, T2 = lm_(z0) + UPST, yb + UPST, lb(XM) + UPST; P = [(ZA[0], ya), (ZR[0], ya)]; at_x, at_z = (lambda x: k.at(x, 0, 0, ry=-90, rx=-90)), (lambda z: k.at(0, 0, z, rx=-90))
-    for i in range(3): P += [(ZR[i], ya + (i + 1) * rm)] + ([(ZR[i + 1], ya + (i + 1) * rm)] if i < 2 else [])
-    with at_x(XM): k.extrude(P + [(ZB[1], yb), (ZB[1], g), (zl(g), g), (zl(f), f), (ZA[0], f)], 0, x1 - XM, under, lm=30, top=False); cap(k, [(ZR[0], ya - r), (ZR[0], ya + rm), (z0, ya + rm), (z0, T0), (ZR[2], T1), (zp, T1), (zp, e), (zl(e), e), (ZA[1], ya + rm - .682 + (ZA[1] - ZR[0]) * rm / RM), (ZA[1], ya - r)], False, under, 40)
-    with at_x(XM + THK): cap(k, [(z0, ya + rm - .03), (z0, T0), (ZR[2], T1), (zp, T1), (zp, yb - .03), (ZR[2], yb - .03), (ZR[2], yb - rm - .03), (ZR[1], yb - rm - .03), (ZR[1], ya + rm - .03)], True, under, 30)
-    face(k, 'N', z0, XM, XM + THK, under, y0=ya + rm, y1=T0, lm=30); zg = zl(g)
-    for (za, a), (zc, c) in (((z0, T0), (ZR[2], T1)), ((ZR[2], T1), (zp, T1))): k.quad((XM, a, za), (XM, c, zc), (XM + THK, c, zc), (XM + THK, a, za), under, lm=0)
-    k.quad((XM, g - .001, zg), (x1, g - .17, zg), (x1, g - .17, ZB[1]), (XM, g - .001, ZB[1]), under, lm=30); k.quad((x1, g - .17, zg), (XM, g - .001, zg), (XM + .01, g, zg), (x1, g, zg), under, lm=30)      # (under the second landing it falls to the east: 2010, 2013)
-    # the last flight, its side toward the well from the north
-    xe_ = XM - (yc - SLAB - e) * RB / rb; P = [(XM, yb), (XM, yb + rb)]; Q = [(XM + THK, yb - .03), (XM, yb - .03)]
-    for i in range(1, 7): P += [(XM - i * RB, yb + i * rb), (XM - i * RB, yb + (i + 1) * rb if i < 6 else yc - SLAB)]; Q += [(XM - (i - 1) * RB, yb + i * rb - .03), (XM - i * RB, yb + i * rb - .03)]
-    with at_z(ZB[1]): k.extrude(P + [(xe_, yc - SLAB), (XM, e)], 0, ZB[1] - zp, under, lm=30, top=False, bottom=y > 0)
-    with at_z(zp): cap(k, [(XM, e), (XM, T2), (TOP, yc + UPST), (TOP, yc - SLAB), (xe_, yc - SLAB)], True, under, 40)
-    with at_z(zp + THK): cap(k, Q + [(TOP, yc + UPST), (XM, T2), (XM + THK, T2)], False, under, 30)
-    face(k, 'W', TOP, zp, zp + THK, under, y0=yc, y1=yc + UPST, lm=30); face(k, 'E', XM + THK, zp, zp + THK, under, y0=yb, y1=T2, lm=30); k.quad((TOP, yc + UPST, zp + THK), (XM, T2, zp + THK), (XM, T2, zp), (TOP, yc + UPST, zp), under, lm=0)
-    # treads and risers of ground stone
-    t = lambda x0, z0_, x1_, z1, h_: k.box(x0, h_ - .040, z0_, x1_, h_ + .002, z1, stone, r=.010, lm=30); b = lambda x0, y0, z0_, x1_, y1, z1, sk: k.box(x0, y0 + .002, z0_, x1_, y1 - .040, z1, stone, skip=sk, lm=30)
-    for i in range(n - 1): x = s + i * ra; t(x - .024, ZA[0] - .012, x + ra + .012, ZA[1] + .016, y + (i + 1) * r); b(x - .004, y + i * r, ZA[0], x, y + (i + 1) * r, ZA[1], 'XyYz')
-    b(XM - .004, ya - r, ZA[0], XM, ya, ZR[0], 'XyYz'); t(XM - .024, ZA[0] - .012, x1 + .012, ZR[0] + .012, ya)
-    for i in range(3): z = ZR[i]; h_ = ya + (i + 1) * rm; b(XM, h_ - rm, z - .004, x1, h_, z, 'XyYZ'); t(XM - .003 if i == 0 else XM + .05, z - .022, x1 + .012, min(ZR[i + 1] + .012, z0 + .02 if i == 0 else 99) if i < 2 else ZB[1] + .012, h_)
-    t(XM + .05, z0 - .02, x1 + .012, ZR[1] + .012, ya + rm)
-    for i in range(7):
-        x = XM - i * RB; h_ = yb + (i + 1) * rb; b(x, h_ - rb, zp + THK - .01, x + .004, h_, ZB[1], 'xyYzZ')
-        if i < 6: t(x - RB - .012, zp + THK - .02, x + .024, ZB[1] + .012, h_)
-    # posts and rails: iron along the first flight's open side, wood on the low wall
-    zr = ZA[1] + .025; rail(k, (s + .05, ln(s + .05), zr), (XM - .002, ln(XM - .002), zr), [XM - .108 - .25 * i - s - .05 for i in range(n) if XM - .108 - .25 * i > s + .16])
-    for i in range(n): x = XM - .108 - .25 * i; k.box(x - .007, ln(x) - .055, ZA[1] - .01, x + .007, ln(x) - .041, zr + .006, IRON, lm=0) if x > s + .16 else 0; k.box(x - .007, ln(x) - .055, zr - .007, x + .007, ln(x) - .008, zr + .007, IRON, lm=0) if x > s + .16 else 0
-    def wood(a, b): a, b = np.array(a, float), np.array(b, float); q = nrm(b - a) * .012; beam(k, a - q + [0, .058, 0], b + q + [0, .058, 0], .086, .046, 'doorw', r=.017, lm=0); beam(k, a - q + [0, .017, 0], b + q + [0, .017, 0], .076, .034, 'doorw', r=.010, lm=0)
-    xm, zb = XM + THK / 2, zp + THK / 2; wood((xm, lm_(z0) + UPST, z0), (xm, yb + UPST, ZR[2])); wood((xm, yb + UPST, ZR[2]), (xm, yb + UPST, zp - .01)); wood((XM - .02, lb(XM - .02) + UPST, zb), (TOP + .05, lb(TOP + .05) + UPST, zb)); k.box(XM - .012, yb + UPST - .02, zp - .012, XM + THK + .012, lb(XM) + UPST + .10, zp + THK + .012, 'doorw', r=.012, grain='y')
-    newel(k, s + .02, zr, y, ln(s) + .83); newel(k, *POST, ya - r - .02, lm_(POST[1]) + .84); newel(k, TOP + .02, zb, yc - SLAB + .02, yc + .92)
-    # what one cannot walk through: the rail and the low wall, step by step; what is too low to walk under
-    for i in range(n - 1): k.solid((s + i * ra, low, ZA[1]), (s + (i + 1) * ra, y + (i + 1) * r + .9, ZA[1] + .06))
-    for a, c, v in ((POST[1] - .03, ZR[1], ya + rm), (ZR[1], ZR[2], ya + 2 * rm), (ZR[2], zp + THK, yb)): k.solid((XM - .01, max(low, lm_(a) - .71), a), (XM + THK, v + .9, c))
-    for i in range(6): k.solid((XM - (i + 1) * RB, lb(XM - i * RB) - .40, zp), (XM - i * RB, yb + (i + 1) * rb + .9, zp + THK))
 def the_stairs(k, p):
-    """the well of the stair from the ground to the top floor, the corridor beside and behind it; what lies behind the wall with the vent is guessed: a washing room"""
-    wall = PAINT[p] if stair(p) else 'pt#d9d6c6'; above = 'pt#ede6d2'; x0, z0, x1, z1 = HALL; fl = 'cream40' if new(p) else 'figb'; m = 'granito'; under = 'pt#dfe0d6' if not new(p) else 'pt#e9ebe6'; bx, bz = BATH[:2]; cl = UP - SLAB
-    floor(k, (x0, L, x1, bz), fl); floor(k, (x0, bz, bx, z1), fl); dz = KD; vt = VENT2
+    """the hall with the stair from the ground to the top floor, the corridor beside and behind it; what lies behind the wall with the vent is guessed: a washing room"""
+    wall = PAINT[p] if stair(p) else 'pt#d9d6c6'; above = 'pt#ede6d2'; x0, z0, _, z1 = HALL; xs = ST.XS; fl = 'cream40' if new(p) else 'figb'; m = 'granito'; under = 'pt#dfe0d6' if not new(p) else 'pt#e9ebe6'; bx, bz = BATH[:2]; cl = H2; sn, ss = ST.S1; b0, b1 = ST.BEAM; low, top = ST.storeys(UP, TP); dz = KD; vt = VENT2; q0, q1 = 10.62, 10.85; px = -1.314
+    if new(p): floor(k, (x0, L, low['X'][0] + .015, bz), fl); floor(k, (low['X'][0] + .015, L, xs, bz), 'figb')      # (the tiles of 2010 end in line with the foot of the first step; under the stair the old floor stayed: 6/7/2014)
+    else: floor(k, (x0, L, xs, bz), fl)
+    floor(k, (x0, bz, bx, z1), fl)
     k.quad((-1.7, -.012, 17.5), (2.2, -.012, 17.5), (2.2, -.012, .02), (-1.7, -.012, .02), 'mt#86837a', None, 0)                    # (under all the floors: what shows in the hair's breadth between a floor and the foot of a wall)
-    face(k, 'E', x0, L, z1, wall, y0=0, y1=UP); face(k, 'E', x0, z0, z1, above, y0=UP, y1=TH); face(k, 'W', x1, L, bz, wall, y0=0, y1=UP); face(k, 'W', x1, z0, bz, above, y0=UP, y1=TH)
-    face(k, 'N', bz, bx, x1, wall, [vt] if stair(p) else [], y0=0, y1=UP); face(k, 'N', bz, TOP, x1, above, y0=UP, y1=TH); face(k, 'W', TOP, bz, bz + .10, above, y0=UP, y1=TH, lm=30); face(k, 'S', bz + .10, TOP, UPX, above, y0=UP, y1=TH, lm=30); wd = (z1 - 1.18, z1 - .48, 0, 1.98); face(k, 'W', bx, bz, z1, wall, [wd], y0=0, y1=UP); face(k, 'W', UPX, bz, z1, above, y0=UP, y1=TH)
-    floor(k, (dz[0], z1, dz[1], GRAN[1]), 'cream40' if new(p) else 'figb', .001, lm=40); k.box(x0 - .1, -.06, z1 - .02, x1, -.01, GRAN[1] + .02, 'dull', lm=0)
+    face(k, 'E', x0, L, z1, wall, y0=0, y1=UP); face(k, 'E', x0, z0, z1, above, y0=UP, y1=TH); zn = z0 if stair(p) else L + THIN; ds = xs - ST.EAST(zn); ls = math.hypot(ds, bz - zn); k.panel((ST.EAST(zn), 0, zn), (ds / ls, 0, (bz - zn) / ls), (0, 1, 0), ls, TH, wall, lm=68)      # (the well's eastern wall runs at a slant)
+    face(k, 'N', bz, bx, xs + .008, wall, ([vt] if stair(p) else []) + [(bx - .1, HEAD, UP, TH + .1)], y0=0, y1=TH, lm=68); face(k, 'W', HEAD, bz, bz + .10, above, y0=UP, y1=TH, lm=30); face(k, 'S', bz + .10, HEAD, UPX, above, y0=UP, y1=TH, lm=30); wd = (z1 - 1.18, z1 - .48, 0, 1.98); face(k, 'W', bx, bz, z1, wall, [wd], y0=0, y1=UP); face(k, 'W', UPX, bz, z1, above, y0=UP, y1=TH)
+    floor(k, (dz[0], z1, dz[1], GRAN[1]), 'cream40' if new(p) else 'figb', .001, lm=40); k.box(x0 - .1, -.06, z1 - .02, W, -.01, GRAN[1] + .02, 'dull', lm=0)
     face(k, 'S', z1, bx, dz[1] + .02, wall, y0=0, y1=dz[3], lm=0); face(k, 'N', z1, x0, bx, wall, [(dz[0], bx, 0, dz[3])], y0=0, y1=UP); face(k, 'N', z1, x0, UPX, above, [DG, DT], y0=UP, y1=TH)
     if p < 'd': k.box(dz[0] - .05, dz[3], z1 - .012, bx, 3.19, z1 - .001, 'pt#c9ae84', lm=30)                                      # (a board the colour of sand over that door: 19/10/2004)
-    reveal(k, 'x', z1, GRAN[1], dz, wall); ceil(k, (x0, z0, x1, bz), 'pt#efece2', TH, [ROOFLIGHT]); ceil(k, (x0, bz, UPX, z1), 'pt#efece2', TH); r_ = ROOFLIGHT; k.quad((r_[0], TH + .12, r_[1]), (r_[2], TH + .12, r_[1]), (r_[2], TH + .12, r_[3]), (r_[0], TH + .12, r_[3]), 'glass', lm=0); reveal2(k, r_, TH, TH + .12, 'pt#efece2')
-    if stair(p): reveal(k, 'x', bz, bz + .12, vt, wall); pq(k, vt[1], vt[2], vt[0], vt[3], bz + .05, 'ventiron', lm=0); k.quad((vt[1], vt[2], bz + .119), (vt[0], vt[2], bz + .119), (vt[0], vt[3], bz + .119), (vt[1], vt[3], bz + .119), 'mt#0d0e0d', lm=0); face(k, 'S', z0, x0, x1, wall, y0=H, y1=UP)
-    else: zt = L + THIN; face(k, 'S', zt, OPEN[1], x1, wall, [VENT], y0=0, y1=UP); face(k, 'S', zt, OPEN[0], OPEN[1], wall, y0=BE, y1=UP); face(k, 'S', z0, x0, OPEN[0], wall, y0=0, y1=UP); face(k, 'E', OPEN[0], zt, z0, wall, y0=BE, y1=UP); ceil(k, (OPEN[0], zt, x1, z0), above, UP, lm=30)      # (the wall under the stair is half a brick thick, the pier beside the way through a whole one)
-    face(k, 'S', z0, x0, x1, above, [DL, DN], y0=UP, y1=TH)
-    # over the way in, in line with the wall behind the stair: a beam on a pilaster (2004, 2010, 2013); the door of the washing room is guessed
-    b1 = bz + .15; px = -1.328; face(k, 'N', bz, px, bx, wall, y0=3.205, y1=cl, lm=30); face(k, 'S', b1, x0, bx, wall, y0=3.205, y1=cl, lm=30); k.box(px, 3.203, bz, bx, 3.205, b1, wall, skip='xXY', lm=30); face(k, 'E', px, bz, b1, wall, y0=0, y1=cl, lm=34); face(k, 'N', bz, x0, px, wall, y0=0, y1=cl, lm=34); face(k, 'S', b1, x0, px, wall, y0=0, y1=3.205, lm=34); k.solid((x0, 0, bz), (px, cl, b1))
-    with k.at(bx + .045, 0, wd[1], ry=90): k.box(0, 0, -.06, .035, 1.98, .045, 'pl#d9dcd8', r=.003); k.box(.665, 0, -.06, .70, 1.98, .045, 'pl#d9dcd8', r=.003); k.box(0, 1.945, -.06, .70, 1.98, .045, 'pl#d9dcd8', r=.003); k.box(.035, .02, -.02, .665, 1.945, .01, 'pl#c9d2d0', r=.004); [k.box(.10, a, .01, .60, b, .016, 'pl#dfe4e2', r=.004, lm=0) for a, b in ((.12, .82), (.94, 1.84))]; k.ball(.62, .98, .035, .024, 'steelm', 12, 8)
-    k.solid((bx, 0, bz), (x1, cl, z1))
-    storey(k, 0, HIGH, 9, RA, wall, m); storey(k, UP, NEXT, 6, (XM - TOP) / 5, 'pt#e4dfcf' if not new(p) else 'pt#e9ebe6', m)
-    if p[0] in 'efg':      # the damp plaster between the post and the corner (1/1/2010, 16/2/2013)
-        za = POST[1] + .021; Q_ = lambda z, y: ((XM - .0012, y, z), [(z - 9.207) / .743, (y - 1.55) / 1.45]); top_ = lambda z: min(1.68 + HIGH[1] + (z - ZR[0]) * HIGH[1] / RM, 2.317) + .676
-        for a, c in ((za, ZR[2]), (ZR[2], ZB[0] - .001)): q = [Q_(a, 1.56 + (a - za) * .52), Q_(c, 1.56 + (c - za) * .52), Q_(c, top_(c)), Q_(a, top_(a))]; k.quad(*[v[0] for v in q], 'stairdamp10' if p[0] == 'e' else 'stairdamp', [v[1] for v in q], 30)
-    # the two landings at the head of the flights, and what lies past them before the grandmother's door and the garden's
-    for y, t in ((UP, 'figg'), (TP, 'figb')):
-        k.box(x0, y - SLAB, z0 - T, TOP, y - .004, bz, under, skip='xzZY'); k.box(x0, y - SLAB, bz, bx if y == UP else UPX, y - .004, z1, under, skip='xzZY'); k.box(TOP - .02, y - SLAB - .02, z0, TOP + .012, y, bz, m, r=.006, lm=30); floor(k, (x0, z0 - T, TOP, bz), t, y, lm=50); floor(k, (x0, bz, UPX, GRAN[1]), t, y, lm=50)
-    # rails that guard the landings beside the well: as far as the next flight's rail; on the top floor all along
-    zb = ZB[0] + .035
-    for y, a in ((UP, ZA[1] + .03), (TP, z0 + .02)):
-        rail(k, (TOP + .02, y + .12, zb - .03), (TOP + .02, y + .12, a + .03), [.14 + .245 * i for i in range(2 if y == UP else 6)], 0); k.solid((TOP - .02, y, a), (TOP + .05, y + 1.1, zb + .03))
-    newel(k, TOP + .02, z0 + .035, TP - .02, TP + .92)
-    k.solid((S0 + .52, 0, ZA[0]), (XM, .4, ZA[1])); k.solid((XM, 0, ZA[0]), (x1, 1.0, bz)); k.solid((.74, 0, ZB[0]), (XM, 1.0, bz)); [k.solid((UPX, y, bz), (x1, y + 2.4, z1)) for y in (UP, TP)]; [k.solid((TOP, y, bz), (UPX, y + 2.4, bz + .10)) for y in (UP, TP)]
-    with k.at(-.97, cl, 10.14):
-        if new(p): k.lathe([(.001, -.055), (.05, -.050), (.085, -.030), (.095, -.012), (.10, -.010), (.10, 0)], 'gl#e6e8e6', 24)
-        else: k.lathe([(.001, -.036), (.028, -.034), (.040, -.018), (.052, -.010), (.055, 0)], 'gl#b8902e', 20); k.tube([(0, -.030, .020), (.012, -.050, .060)], .016, 'pl#e9e6da', n=10); k.tube([(.012, -.050, .060), (.030, -.082, .120), (.044, -.106, .165)], [.013, .0125, .008], 'pl#f4f3ec', n=10)      # (a holder with its white lamp aslant: 19/10/2004)
-    k.tube([(-.97, cl - .006, 10.05), (-.97, cl - .006, 8.46), (x0 + .02, cl - .006, 8.46)], .008, 'pl#d2d2c6', n=5)
+    reveal(k, 'x', z1, GRAN[1], dz, wall); ceil(k, (x0, z0, xs, bz), 'pt#efece2', TH, [ROOFLIGHT]); ceil(k, (x0, bz, UPX, z1), 'pt#efece2', TH); r_ = ROOFLIGHT; k.quad((r_[0], TH + .12, r_[1]), (r_[2], TH + .12, r_[1]), (r_[2], TH + .12, r_[3]), (r_[0], TH + .12, r_[3]), 'glass', lm=0); reveal2(k, r_, TH, TH + .12, 'pt#efece2')
+    if stair(p): reveal(k, 'x', bz, bz + .12, vt, wall); pq(k, vt[1], vt[2], vt[0], vt[3], bz + .012, 'ventiron', lm=0); ST.louvres(k, vt, bz + .040); face(k, 'S', z0, W, ST.EAST(z0) + .008, wall, y0=0, y1=UP, lm=60); face(k, 'S', z0, x0, W, wall, y0=H2, y1=UP, lm=30)
+    else: zt = L + THIN; face(k, 'S', zt, OPEN[1], ST.EAST(zt) + .008, wall, [VENT], y0=0, y1=UP); face(k, 'S', zt, OPEN[0], OPEN[1], wall, y0=BE, y1=UP); face(k, 'S', z0, x0, OPEN[0], wall, y0=0, y1=UP); face(k, 'E', OPEN[0], zt, z0, wall, y0=BE, y1=UP); ceil(k, (OPEN[0], zt, ST.EAST(z0), z0), above, UP, lm=30)      # (the wall under the stair is half a brick thick, the pier beside the way through a whole one)
+    face(k, 'S', z0, x0, ST.EAST(z0) + .008, above, [DL, DN], y0=UP, y1=TH)
+    # the beams of the hall: one from the long room to the end of the wall behind the stair, it carries the edge of the landing above; one across the corridor on a pilaster (2004, 2010, 2013, May 2014); the door of the washing room is guessed
+    k.box(b0, 3.307, z0, b1, UP - .032, bz, wall, skip='xYzZ', lm=30); face(k, 'W', b0, z0, bz, wall, y0=3.307, y1=cl, lm=30); k.box(x0, 3.27, q0, b0, cl, q1, wall, skip='xY', lm=30); k.box(x0, 0, q0, px, 3.27, q1, wall, skip='xyY', lm=34); k.solid((x0, 0, q0), (px, cl, q1))
+    if new(p):                                                                            # the brown tiles along the foot of the western wall and round the pilaster (6/7/2014)
+        g = 'gl#8f8778'; h = .10; k.box(x0, 0, L + T, x0 + .010, h, q0, g, skip='xyzZ', lm=0); k.box(x0, 0, q0 - .010, px, h, q0, g, skip='xyZX', lm=0); k.box(px, 0, q0 - .010, px + .010, h, q1, g, skip='xy', lm=0); k.box(x0, 0, q1, x0 + .010, h, z1, g, skip='xyzZ', lm=0)
+    leaf = 'pl#a7a68c' if new(p) else 'pl#c9d2d0'
+    with k.at(bx + .045, 0, wd[1], ry=90): k.box(0, 0, -.06, .035, 1.98, .045, 'pl#e4e5de', r=.003); k.box(.665, 0, -.06, .70, 1.98, .045, 'pl#e4e5de', r=.003); k.box(0, 1.945, -.06, .70, 1.98, .045, 'pl#e4e5de', r=.003); k.box(.035, .02, -.02, .665, 1.945, .01, leaf, r=.004); [k.box(.10, a, .01, .60, b, .016, leaf, r=.004, lm=0) for a, b in ((.12, .82), (.94, 1.84))]; k.ball(.62, .98, .035, .024, 'steelm', 12, 8); k.box(.004, 0, -.062, .696, .024, .046, 'granito', r=.004, lm=0)
+    k.solid((bx, 0, bz), (xs, cl, z1))
+    # the stair, two storeys of it
+    foot = -.30; l = ST.storey(k, low, wall, m, foot0=foot, low=True); ST.rails(k, low, l, True, foot); up_ = 'pt#e4dfcf' if not new(p) else 'pt#e9ebe6'; l = ST.storey(k, top, up_, m, H1=.396, H2=(UP + .75, .74), H3=.45); ST.rails(k, top, l, False, HEAD - .041)
+    # the two landings at its head, and what lies past them before the grandmother's door and the garden's; the red edge over the beam shows in 2014
+    ceil(k, (x0, z0, b0, q0), under, cl); ceil(k, (x0, q1, bx, z1), under, cl)
+    for y, t in ((UP, 'figg'), (TP, 'figb')): floor(k, (x0, z0 - T, HEAD, bz), t, y, lm=50); floor(k, (x0, bz, UPX, GRAN[1]), t, y, lm=50); k.box(b1, y - .032, sn if y == UP else z0, HEAD, y + .001, bz, 'gl#6b3429', r=.006, skip='xzZ', lm=30)
+    floor(k, (HEAD, z0 - T, top['X'][0] + .02, sn), 'figg', UP, lm=50); k.box(HEAD - .006, UP - .032, sn, top['X'][0] + .02, UP + .001, ss + .001, 'gl#6b3429', r=.006, skip='xXz', lm=30); k.box(x0, TP - SLAB, z0 - T, b0, TP - .004, bz, under, skip='xXzZY'); k.box(b0, TP - .37, z0, b1, TP - .032, bz, up_, skip='YzZ', lm=30); k.box(x0, TP - SLAB, bz, UPX, TP - .004, z1, under, skip='xzZY')
+    # rails that guard the landings beside the well: as far as the next flight's first post; on the top floor all along
+    ST.guard(k, UP, 9.927, 9.18, .84, n=3); ST.guard(k, TP, 9.927, z0, .84, n=6)
+    # what one cannot walk through: the rails and the strings, step by step; what is too low to walk under
+    for S, y in ((low, 0), (top, UP)):
+        X, A, B, C = S['X'], S['A'], S['B'], S['C']; k.solid((foot - .05 if not y else HEAD - .09, y, sn), (X[1], A[0] + .95, ss)); [k.solid((X[i], max(y, A[i] - .6), sn), (X[i + 1], A[i] + .95, ss)) for i in range(1, len(X) - 1)]
+        k.solid((ST.SM[0] - .03, A[-1] - .7, sn), (ST.SM[1], B[0] + .95, ST.ZR[1])); k.solid((ST.SM[0] - .03, B[0] - .5, ST.ZR[1]), (ST.SM[1] + .01, B[2] + .95, ST.S3[1])); [k.solid((ST.X3[i + 1], C[i] - .62, ST.S3[0]), (ST.X3[i], C[i] + .95, ST.S3[1])) for i in range(6)]
+    k.solid((low['X'][2], 0, ST.ZN), (low['X'][-1], .4, ss)); k.solid((ST.SM[0], 0, ST.ZN), (xs, 1.0, 10.05)); [k.solid((UPX, y, bz), (xs, y + 2.4, z1)) for y in (UP, TP)]; [k.solid((HEAD, y, bz), (UPX, y + 2.4, bz + .10)) for y in (UP, TP)]
+    with k.at(-.93, 0, 9.6): ST.ceilinglamp(k, cl)
+    k.tube([(-.93, cl - .006, 9.52), (-.93, cl - .006, 8.46), (x0 + .02, cl - .006, 8.46)], .008, 'pl#d2d2c6', n=5)
     with west(k, x0, 9.62): conduit(k, 1.56, cl)
     zp = z1 - .06
-    if p == 'e2010': k.cyl((x1 - .030, 2.106, 9.395), (x1 - .030, cl, 9.395), .015, 'pl#cdd6c0', n=12)      # (a pipe down the wall beside the steps: 1/1/2010, in 2013 it is gone)
+    if stair(p):                                                                          # up the corner over the upper landing an open joint, beside it a flat strip that hides a wire (1/1/2010); later two of them (May 2014)
+        y0, y1 = low['B'][2], top['B'][2] - .19; [k.box(xs - a, y0, bz - .013, xs - b, y1, bz, 'mt#cdcfc5', skip='yYZ', lm=30) for a, b in ((.044, .016), *(((.078, .053),) if p > 'f' else ()))]; [k.quad((xs - b, y0, bz - .0015), (xs - a, y0, bz - .0015), (xs - a, y1, bz - .0015), (xs - b, y1, bz - .0015), 'mt#' + c, lm=30) for a, b, c in ((.016, 0, '2f2b27'), (.053, .044, '4a453e'))]
     if p[0] == 'e': k.tube([(-1.470, 0, zp), (-1.463, .90, zp - .01), (-1.452, 1.86, zp - .02), (-1.440, 2.42, zp - .03), (-1.420, 2.52, zp - .03), (-1.395, 2.68, zp - .03), (-1.385, 2.82, zp - .03)], [.009, .010, .010, .013, .034, .046, .024], 'mt#3a2a22', n=9)       # a pole stood by the dining room's door, its thick end up (1/1/2010)
     if p[0] > 'e': k.tube([(-1.400, 0, 11.98), (-1.425, .9, 11.64), (-1.450, 1.75, 11.32), (-1.462, 2.10, 11.19), (-1.466, 2.24, 11.14), (-1.468, 2.34, 11.11)], [.009, .010, .010, .013, .026, .022], 'mt#3a2a22', n=9)       # … and later leaned into the corner of the pilaster (2012, 2013)
     if new(p):
         with k.at(-1.322, 0, 11.56): roundtop(k)
-    if p == 'f2013': undertable(k)
+    if p == 'f2013': undertable(k); stairs14(k, low)
+def stairs14(k, low):
+    """what the two photographs of 2014 show on and about the stair: a chime that hung in the opening, a pale blue board with a red one over it on the wall above the upper landing (May 2014); under the last flight a white refrigerator with bags on it, an umbrella in its cover on a hook, shoes on an old mat, a red cloth on the lower bar of the rail (6/7/2014)"""
+    x, z = .59, 8.19; g = 'gl#d9b25a'; k.tube([(x, HEADROOM, z), (x, 3.165, z)], .0014, 'mt#5a5248', n=3); [k.tube([(x, 3.165, z), (x + .036 * math.cos(a), 3.092, z + .036 * math.sin(a))], .0010, 'mt#5a5248', n=3) for a in (.4, 2.5, 4.6)]
+    with k.at(x, 0, z): k.lathe([(.001, 3.080), (.040, 3.080), (.043, 3.084), (.043, 3.090), (.040, 3.094), (.001, 3.094)], 'mt#9a5a34', 22); [(k.cyl((.031 * math.cos(a), 3.046 - i * .013, .031 * math.sin(a)), (.031 * math.cos(a), 2.800 + (i % 3) * .034, .031 * math.sin(a)), .0058, g, n=7), k.tube([(.031 * math.cos(a), 3.081, .031 * math.sin(a)), (.031 * math.cos(a), 3.045 - i * .013, .031 * math.sin(a))], .0008, 'mt#5a5248', n=3)) for i, a in enumerate(np.arange(5) * 1.2566 + .3)]
+    with k.at(x, 0, z): k.lathe([(.001, 2.916), (.018, 2.916), (.019, 2.922), (.018, 2.928), (.001, 2.928)], 'mt#a8442c', 14); k.tube([(0, 3.080, 0), (0, 2.590, 0)], .0009, 'mt#5a5248', n=3)
+    with k.at(x, 2.556, z, ry=28, rx=90): t = np.arange(40) * math.pi / 20; r_ = .0345 * (1 + .085 * np.cos(4 * t) + .035 * np.cos(8 * t)); ring = lambda q, y: np.stack([r_ * q * np.cos(t), np.full(40, y), r_ * q * np.sin(t)], 1); k.net(np.stack([np.concatenate([v, v[:1]]) for v in (ring(1, .0035), ring(1, -.0035))]), g, lm=0, two=True); [([k.add(np.concatenate([[(0, y, 0)], ring(q, y)]), [(0, s, 0)] * 41, np.zeros((41, 2)), [[0, 1 + j, 1 + (j + 1) % 40][::-s] for j in range(40)], c) for q, y, c in ((1, s * .0035, g), (.84, s * .0040, 'gl#c8281e'))], [k.disc(r, s * .0046, g, 7, s > 0) if a is None else k.add([(.016 * math.cos(a) + .006 * math.cos(b), s * .0046, .016 * math.sin(a) + .006 * math.sin(b)) for b in np.arange(6) * 1.0472], [(0, s, 0)] * 6, np.zeros((6, 2)), [[0, j, j + 1] for j in range(1, 5)], g) for r, a in ((.009, None), *((0, a) for a in np.arange(5) * 1.2566))]) for s in (1, -1)]
+    with k.at(1.332, 0, ST.ZS, ry=180):
+        k.tube([(-.085, 3.352, .022), (-.022, 3.466, .006), (.040, 3.352, .022)], .0016, 'mt#5a5248', n=3); k.ball(-.022, 3.466, .006, .005, 'steelm', 7, 5); k.box(-.369, 2.898, .003, .353, 3.349, .018, 'mt#2c2a28', skip='zZ', lm=0); k.quad((-.369, 2.898, .018), (.353, 2.898, .018), (.353, 3.349, .018), (-.369, 3.349, .018), 'boards14', [[.002, .004], [.438, .004], [.438, .996], [.002, .996]], 40)
+        P = np.array([(.5, .5), *ST.ARCH14]); n = len(P); q = P[:, 0], P[:, 1]; k.add(np.stack([-.211 + .373 * q[0], 3.022 + .336 * q[1], np.full(n, .024)], 1), [(0, 0, 1)] * n, np.stack([(662 + 436 * q[0]) / 1500, .004 + .992 * q[1]], 1), [[0, i, i % (n - 1) + 1] for i in range(1, n)], 'boards14', np.stack([.373 * q[0], .336 * q[1]], 1), 40)
+    g3 = (UP - 2.345) / 7 / .204; l = math.hypot(1, g3); al, pe = np.array([-1, g3, 0]) / l, np.array([g3, 1, 0]) / l; o = np.array([.106, 3.531, ST.S3[0] + .001]); q = [o, o + .44 * al, o + .44 * al + .468 * pe, o + .468 * pe]      # a white sheet with leaves, tied before the rail where it reaches the landing
+    k.quad(*q, 'boards14', [[1102 / 1500, .004], [1498 / 1500, .004], [1498 / 1500, .996], [1102 / 1500, .996]], 40); k.quad(*[v + (0, 0, .003) for v in (q[1], q[0], q[3], q[2])], 'pa#d8d9d6', lm=0)
+    # under the last flight
+    w = 'pl#e9ebe6'
+    with k.at(.285, 0, 10.605, ry=8): k.box(-.25, .02, -.225, .25, .872, .225, w, r=.014, lm=30); k.box(-.246, .60, .226, .246, .604, .228, 'mt#8a8c88', lm=0); k.box(-.25, 0, -.21, .25, .022, .21, 'mt#4a4c4a', lm=0); k.solid((-.26, 0, -.24), (.26, .95, .24))
+    beam(k, (.38, 1.335, 10.72), (-.115, 1.212, 10.72), .050, .046, 'pa#e4e0d2'); beam(k, (.38, 1.290, 10.72), (-.110, 1.166, 10.72), .046, .040, 'pa#d6d2c2')
+    c = 'bag#e9ecea'; [TO.ell(k, o, r, m_, 12, 7) for o, r, m_ in (((.36, .985, 10.62), (.26, .115, .19), c), ((.10, .965, 10.58), (.17, .095, .15), c), ((.34, .965, 10.63), (.23, .085, .15), 'cl#cfd0cb'), ((.11, .945, 10.60), (.13, .065, .11), 'cl#d6d7d2'), ((-.012, .892, 10.50), (.062, .070, .060), 'pl#d8b53a'), ((.085, .912, 10.47), (.10, .045, .070), 'pl#b99f4e'))]
+    with k.at(.43, 1.085, 10.52): k.lathe([(.118, .0), (.121, .045), (.112, .095), (.085, .135), (.045, .158), (.001, .164)], 'gl#141416', 16); k.lathe([(.119, .004), (.123, .010), (.123, .024), (.119, .030)], 'gl#e2b81e', 16); TO.ell(k, (-.115, .012, -.02), (.060, .010, .070), 'gl#17171a', 10, 4)
+    with k.at(-.083, 0, ST.ZS): k.ball(0, 1.172, -.012, .008, 'steelm', 8, 6); k.tube([tuple(q) for q in cr([(0, 1.168, -.018), (.035, 1.02, -.030), (.042, .90, -.036), (.058, .73, -.040)], 5)], .011, 'cl#18181a', n=7); u, v = np.meshgrid([0, .08, .25, .5, .8, .96, 1], np.linspace(0, 2 * math.pi, 11)); r_ = np.interp(u, [0, .1, .35, .8, .97, 1], [.018, .040, .052, .050, .034, .004]); k.net(np.stack([.056 - .016 * u + r_ * np.cos(v), .745 - .515 * u, -.052 + r_ * .72 * np.sin(v)], 2)[::-1], 'cl#5d5f60', lm=0)
+    with k.at(-.083, 0, ST.ZS): u, v = np.meshgrid([0, .1, .3, .55, .8, 1], np.linspace(0, 2 * math.pi, 15)); r_ = np.interp(u, [0, .12, .45, .8, 1], [.010, .030, .068, .080, .055]); k.net(np.stack([-.040 - .03 * u + (r_ + .005 * np.sin(5 * v)) * np.cos(v), 1.165 - .345 * u, -.055 + r_ * .55 * np.sin(v)], 2)[::-1], 'bag#b9c2cc', lm=0, two=True)
+    y = .004; k.quad((-.43, y, 10.84), (.02, y, 10.84), (.02, y, 9.235), (-.43, y, 9.235), 'oldmat', [[0, 0], [1, 0], [1, 1], [0, 1]], 40)
+    for sx, sz, a, c in ((-.10, 10.30, 58, '1f2733'), (-.215, 10.22, 46, '1f2733'), (-.30, 10.60, 80, '2c5a66'), (-.31, 10.72, 96, '2c5a66'), (-.335, 9.50, 20, '3a2a22')): shoe14(k, sx, y, sz, a, c)
+    P = []; xq = np.linspace(-.215, .30, 14)
+    for v in np.linspace(0, 1, 6): P.append([(q, 1.111 + .952 * (q - .4) + .008 - v * (.135 + .018 * math.sin(q * 31)), 9.128 - .010 * math.sin(q * 38 + v * 3) - .020 * v * (1 - v)) for q in xq])
+    k.net(np.array(P), 'cl#8e1f2c', lm=0, two=True)
+    with k.at(-.615, .002, 11.34): [k.box(-.135, 0, -.27 + .06 * i, .135, .006, -.21 + .06 * i, ('cl#2a2224', 'cl#8a2f30', 'cl#b0a496')[(i * 2) % 3], lm=0) for i in range(9)]
+def shoe14(k, x, y, z, a, c):
+    """a sports shoe, plain, its toe to -z"""
+    with k.at(x, y, z, ry=a):
+        t = np.array([-.135, -.112, -.080, -.035, .010, .065, .105, .125]); w = np.array([.012, .032, .044, .042, .035, .036, .033, .018]); h = np.array([.030, .045, .060, .078, .092, .097, .096, .080]); v = np.linspace(0, math.pi, 7); k.net(np.stack([np.outer(np.cos(v), w), .018 + np.outer(np.sin(v), h - .018), np.tile(t, (7, 1))], 2)[::-1], 'cl#' + c, lm=0); k.net(np.stack([np.outer([-1, 1], w * 1.10), np.full((2, 8), .022), np.tile(t * 1.03, (2, 1))], 2), 'pl#e4e2da', lm=0); [k.net(np.stack([np.stack([s * w * 1.10] * 2), np.stack([np.full(8, .0), np.full(8, .022)][::-s]), np.stack([t * 1.03] * 2)], 2), 'pl#e4e2da', lm=0) for s in (-1, 1)]; TO.ell(k, (0, .088, .070), (.022, .008, .034), 'mt#101214', 8, 4)
 def undertable(k):
     """what was put away under the stair on 16/2/2013, as far as it shows over the low wall: a box of violet blue on a chest of sea green, a black bag on it, dark clothes behind; below that height it is guessed"""
     with k.at(.80, 0, 10.62):
@@ -223,8 +196,8 @@ def undertable(k):
         k.box(-.255, 1.10, -.19, .265, 1.355, .19, 'pl#4b4a86', r=.018, lm=24); k.box(-.268, 1.335, -.203, .278, 1.375, .203, 'pl#5a5996', r=.010, lm=0)
         P = [((-.02, 1.435, 0), (.215, .075, .15)), ((.13, 1.445, .02), (.13, .085, .13)), ((-.17, 1.42, -.03), (.11, .055, .12))]; [TO.ell(k, c, r, 'pl#17171a', 18, 11) for c, r in P]
         k.solid((-.28, 0, -.23), (.28, 1.55, .22))
-    with k.at(1.22, 0, 9.83):
-        k.box(-.20, 0, -.14, .20, 1.02, .16, 'pa#6a5644', r=.006, lm=20); [k.box(-.19 + .012 * (i % 3), 1.02 + i * .062, -.15 + .01 * (i % 2), .19 - .014 * ((i + 1) % 3), 1.078 + i * .062, .15, 'cl#' + c, r=.022, lm=0) for i, c in enumerate(('1d2230', '23262e', '15161b', '20253a', '191a20', '262a36', '14151a'))]
+    with k.at(1.27, 0, 9.83):
+        k.box(-.20, 0, -.14, .20, 1.08, .16, 'pa#6a5644', r=.006, lm=20); [k.box(-.19 + .012 * (i % 3), 1.08 + i * .062, -.15 + .01 * (i % 2), .19 - .014 * ((i + 1) % 3), 1.138 + i * .062, .15, 'cl#' + c, r=.022, lm=0) for i, c in enumerate(('1d2230', '23262e', '15161b', '20253a', '191a20', '262a36', '14151a'))]
 def roundtop(k):
     """the round table folded, put away against the pilaster on its half closed legs: a dark red top 94 cm wide, legs of light brown wood (9/2/2013, seen from the dining room)"""
     with k.at(0, .80, 0, rz=-90): k.lathe([(.001, 0), (.455, 0), (.470, .007), (.470, .020), (.456, .026), (.001, .026)], 'tabletop', 44)
@@ -363,7 +336,7 @@ def figure(k, c, seated):
     else: TO.ell(k, (0, .030, 0), (.013, .032, .011), m, 9, 7); k.ball(0, .070, 0, .010, 'gl#e0c49a', 9, 7); k.lathe([(.022, .072), (.001, .086)], 'mt#8a6a34', 12); k.tube([(.010, .045, .010), (.030, .070, .040), (.050, .085, .075)], .0012, 'mt#6a5a3a', n=3)
 for _n in ('tubeu', 'tubev'): M[_n] = dict(color='#ffffff', rough=.5, emi=(1, 1, 1), lamp=_n)
 M['daylight'] = dict(color='#ffffff', rough=1., emi=(1., .97, .9), lamp='day'); M['portrait'] = pic('portrait', .3)
-def furnish(k, p): the_furniture(k, p, L, H, BE)
+def furnish(k, p): the_furniture(k, p, L, H, BE, H2 if stair(p) else H)
 class Once(Kit):
     """what lets light through (leaves, petals, thin plastic) and is drawn from both sides needs no second copy, back to back with the first; cloth does, for its two sides are lit each by its own; where a net is drawn together to a point the light falls as on the ring next to it (its own
     slope there is nothing, and it would be black); triangles that have shrunk to a line are left out"""
@@ -387,10 +360,10 @@ def house(p, parts=None):
         with in_front(k): the_front(k, p); balcony(k, p, FRONTAL)
     [f_(k, p) for f_ in (parts or (the_shell, furnish, the_stairs, dining, upstairs, front, greens, terrace, roofs))]
     wall = lambda x0, z0, x1, z1, y0, y1, *gaps: [k.solids.append([*a, *b]) for a, b in ([((x0, y0, z0), (x1, y1, z1))] if not gaps else [((u, y0, z0), (v, y1, z1)) for u, v in zip([x0] + [g[1] for g in gaps], [g[0] for g in gaps] + [x1]) if v > u + .01])]
-    wall(-W - .3, 0, -W, DEND + .3, 0, H); wall(W, 0, W + .3, GRAN[1], 0, H); wall(-W, -.2, W, 0, 0, H, DR); wall(YARD[2], -3.0, YARD[2] + .3, 0, 0, 3); wall(YARD[0] - .3, PASS[1], YARD[0], 0, 0, 3); wall(PASS[2], PASS[1], 2.2, YARD[1], 0, 3)
+    wall(-W - .3, 0, -W, DEND + .3, 0, H); wall(W, 0, W + .3, HALL[1], 0, H); wall(W, BATH[1], W + .3, GRAN[1], 0, H); [wall(ST.EAST(b), a, ST.XS + .3, b, 0, TH) for a, b in zip(np.linspace(HALL[1], BATH[1], 6)[:-1], np.linspace(HALL[1], BATH[1], 6)[1:])]; wall(-W, -.2, W, 0, 0, H, DR); wall(YARD[2], -3.0, YARD[2] + .3, 0, 0, 3); wall(YARD[0] - .3, PASS[1], YARD[0], 0, 0, 3); wall(PASS[2], PASS[1], 2.2, YARD[1], 0, 3)
     # above: the sides of the house, the walls across it with their doors
     for s_ in (-1, 1):
-        a, b = sorted((s_ * W, s_ * (W + .3))); wall(a, -.2, b, HALL[3], UP, UH); wall(a, LITTLE[1] - .2, b, HALL[3], TP, TP + 1.6)
+        a, b = sorted((s_ * W, s_ * (W + .3))); [(wall(a, max(q, -.2), b, r, UP, UH), wall(a, max(q, LITTLE[1] - .2), b, r, TP, TP + 1.6)) for q, r in (((-9, HALL[3]),) if s_ < 0 else ((-9, HALL[1]), (BATH[1], HALL[3])))]
     wall(GRAN[0] - .3, HALL[3], GRAN[0], GRAN[3], UP, TP + 1.6); wall(GRAN[2], HALL[3], GRAN[2] + .3, GRAN[3], UP, TP + 1.6)
     wall(-W, -.2, W, 0, UP, UH); wall(-W, L, W, L + T, UP, UH, DL); wall(-W, HALL[3], GRAN[2], GRAN[1], UP, UH, DG); wall(GRAN[0], GRAN[3], GRAN[2], GRAN[3] + .2, UP, UH); wall(-W, LITTLE[1] - .2, W, LITTLE[1], TP, TH); wall(-W, L, W, L + T, TP, TH, DN); wall(-W, HALL[3], GRAN[2], GRAN[1], TP, TH, DT)
     return k

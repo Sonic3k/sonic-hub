@@ -2,7 +2,7 @@
 a thing's place is good to about 10 cm, its size to 2 or 3. The frame is that of house_make.py. What no photograph shows is left out or said to be a guess."""
 from house_nineties import *; from house_flowers import *; from house_tables import *; from house_tet import wildpeach; import house_gran18 as E18
 M.update(crochet=dict(map='crochet', color='#ffffff', tile=[.14, .14], rough=.95), giltlit=dict(color='#e6b830', rough=.20, metal=.25)); M.update({n: pic(n, .30) for n in ('tall14_0', 'tall14_1', 'board14')}); M.update(tvshow=dict(map='tvshow', color='#000000', emap='tvshow', emi=(1, 1, 1), lamp='screen', tile=[1, 1], clamp=True, rough=.12), matred=pic('matred', .97), matgreen=pic('matgreen', .97), damask=pic('damask', .8), cranes=pic('cranes', .3), stains=dict(map='stains', color='#ffffff', tile=[1, 1], clamp=True, rough=.95, alpha='blend'))
-def furnish(k, p, L, H, BE):
+def furnish(k, p, L, H, BE, HS):
     at = k.at
     mirrorat(k, XE, *((1.815, .764) if p >= 'e' else (1.738, .779)))                          # it hung there all the years; a hand further to the south since the works of 2009
     for z, on in ((1.75, 'tube'), (6.15, 'tubeb')):
@@ -10,7 +10,7 @@ def furnish(k, p, L, H, BE):
     with onwest(k, .565, 1.31): intercom(k, p >= 'c')
     if p >= 'c':
         for x, z, n in ((.02, 1.85, 'quat1'), (.12, 6.25, 'quat2')):
-            with at(x, H, z): fan(k, n)
+            with at(x, HS if z > 4 else H, z): fan(k, n, d=.075 + (HS - H if z > 4 else 0))                 # (HS: the ceiling of the half next to the stair, higher since 2009; the blades stayed where they were)
     {'a1995': f1995, 'b1999': f1999, 'c2004': f2004, 'd2008': f2008, 'e2010': f2010, 'f2013': f2013, 'g2018': f2018}[p](k, L)
 def whitetable(k, w, d, legs='me#a9adb0'):
     k.box(-w / 2, .700, -d / 2, w / 2, .735, d / 2, 'pl#f0eee8', r=.006); k.box(-w / 2 + .04, .62, -d / 2 + .04, w / 2 - .04, .70, d / 2 - .04, 'pl#d8d5cc'); [k.box(x - .02, 0, z - .02, x + .02, .62, z + .02, legs, r=.003) for x in (-w / 2 + .06, w / 2 - .06) for z in (-d / 2 + .06, d / 2 - .06)]; k.solid((-w / 2, 0, -d / 2), (w / 2, .735, d / 2))
