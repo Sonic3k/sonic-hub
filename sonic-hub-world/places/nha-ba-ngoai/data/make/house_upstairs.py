@@ -319,7 +319,7 @@ def heads(k, p, D):
     """the landing with the black wardrobe beside the way from door to door (2003); above it the landing between the garden and the small room"""
     x0, z0, x1, z1 = D.HALL; y = D.UP
     with west(k, x0 + .01, z1 - .65, y): E03.wardrobe03(k)
-    with north(k, -.26, z0, y + 2.60): k.box(-.17, 0, 0, .17, .10, .010, 'pl#1b1917', lm=0); [k.box(-.165, .012 + i * .018, .010, .165, .020 + i * .018, .018, 'mt#4a4640', lm=0) for i in range(5)]
+    with north(k, -.62, z0, y + 2.60): k.box(-.17, 0, 0, .17, .10, .010, 'pl#1b1917', lm=0); [k.box(-.165, .012 + i * .018, .010, .165, .020 + i * .018, .018, 'mt#4a4640', lm=0) for i in range(5)]
     with north(k, -1.22, z0, y + 1.32): k.box(-.045, 0, 0, .045, .09, .022, 'pl#e2dfd2', r=.005, lm=0); k.box(-.012, .030, .022, .012, .060, .030, 'pl#cfcab8', lm=0)
     with east(k, D.UPX, 11.63, y + 2.36): tubelamp(k, .62, on='tubev')
     with east(k, D.UPX, 11.63, D.TP + 2.10): tubelamp(k, .62, on='tubev')

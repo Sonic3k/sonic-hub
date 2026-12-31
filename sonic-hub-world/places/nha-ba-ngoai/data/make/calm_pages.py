@@ -5,6 +5,7 @@ Here every texel may move by a few steps from what was saved (LIM; more where th
 and the page as a whole two and a half times what it did."""
 import sys, os, gzip, json, struct, ctypes, subprocess, tempfile, numpy as np, cv2; from PIL import Image
 LIM, EDGE, ROUNDS, HUE = (3.0, 4.5), 6.0, 300, 2.0                 # (LIM: in ordinary light, and under a lamp)
+SOFTER = {'g2018': ((3.6, 5.0), 3.0)}                              # (the fullest phase: a little more, so that what is to be loaded for it stays under 3.5 MB)
 C = r'''
 #include <math.h>
 #include <stdlib.h>
@@ -43,10 +44,10 @@ def charts(f, W, H):
 if __name__ == '__main__':
     src, out, phases, hours = sys.argv[1], sys.argv[2], sys.argv[3].split(','), sys.argv[4].split(','); lib = helper(); p = lambda a: a.ctypes.data_as(ctypes.c_void_p)
     for ph in phases:
-        ids = None
+        ids = None; LIM_, HUE_ = SOFTER.get(ph, (LIM, HUE))
         for h in hours:
             f = f'{src}/{ph}-{h}.webp'; a = np.array(Image.open(f).convert('RGB')).astype(np.float32); ids = charts(f'{src}/{ph}.glow', a.shape[1], a.shape[0]) if ids is None else ids; s = a.copy(); w0 = os.path.getsize(f)
-            L = LIM[0] + (LIM[1] - LIM[0]) * np.clip((a[..., 1] - 158) / 27, 0, 1); go = lambda x, was, lim, edge, n: lib.calm(p(x), p(was), p(ids), p(lim), a.shape[1], a.shape[0], ctypes.c_float(edge), n); go(s, a, L.astype(np.float32), EDGE, ROUNDS)
-            c = np.stack([s[..., 0] - s[..., 1], s[..., 2] - s[..., 1], 0 * s[..., 0]], 2).astype(np.float32); u = c.copy(); go(u, c, np.full(L.shape, HUE, np.float32), 9.0, 150); g = np.round(s[..., 1]); u = np.round(u)
+            L = LIM_[0] + (LIM_[1] - LIM_[0]) * np.clip((a[..., 1] - 158) / 27, 0, 1); go = lambda x, was, lim, edge, n: lib.calm(p(x), p(was), p(ids), p(lim), a.shape[1], a.shape[0], ctypes.c_float(edge), n); go(s, a, L.astype(np.float32), EDGE, ROUNDS)
+            c = np.stack([s[..., 0] - s[..., 1], s[..., 2] - s[..., 1], 0 * s[..., 0]], 2).astype(np.float32); u = c.copy(); go(u, c, np.full(L.shape, HUE_, np.float32), 9.0, 150); g = np.round(s[..., 1]); u = np.round(u)
             out_ = np.stack([g + u[..., 0], g, g + u[..., 1]], 2).clip(0, 255).astype(np.uint8); Image.fromarray(out_).save(f'{out}/{ph}-{h}.webp', 'WEBP', lossless=True, quality=100, method=6)
             print(ph, h, f"{ids.max()} charts, moved by {np.abs(out_ - a).mean():.2f} steps, {w0 / 1e3:.0f} → {os.path.getsize(f'{out}/{ph}-{h}.webp') / 1e3:.0f} kB", flush=True)
