@@ -56,19 +56,19 @@ export function room(x, y, z) {
 export const between = (x, y, z) => (z > 8.2 && z < 12.45 && y > UP + 1.75 && y < TOP + 1.2 ? ['dau-thang', 'dau-thang-3', Math.min(1, (y - UP - 1.75) / 1.9)] : null);
 /* the parts of the house, by number, and which of them can be seen from each room: what cannot is not drawn.
    0 the passage · 1 the yard, the balcony · 2 the long room · 3 the stair · 4 the dining room · 5 the first landing · 6 the long bedroom · 7 the grandmother's room · 8 the top landing · 9 the small bedroom
-   10 the garden and the roofs round it · 11 the well behind the dining room · 12 the half of the long room toward the doors, which from the head of the stair is out of sight
+   10 the garden and the roofs round it · 11 the well behind the dining room (−1: its far wall, which through the window one sees from the other end of the house, is always drawn) · 12 the half of the long room toward the doors, which from the head of the stair is out of sight
    13 what stands in the long bedroom below the sill of its window, out of sight from the yard · 14 what stands on the dining table, a hand high and fifteen metres off when one is in the yard
    15 · 16 of 12 and 2 what lies too far east and too low to be seen from the dining room: through the two doorways between them one looks along the western wall, and since 2009 over the wall under the stair as well */
 export function part(x, z, y) {
-  if (z < -2.82) return y < 3 ? 0 : 1; if (z < -0.1) return 1; if (z > 17.72 && y < 6.63) return 11;
+  if (z < -2.82) return y < 3 ? 0 : 1; if (z < -0.1) return 1; if (z > 17.72 && y < 6.63) return z > 18.7 && y < 3.2 ? -1 : 11;
   if (x < -1.75 || x > (z > 12.4 ? 2.18 : 1.75) || z > 17.9) return 10; const level = y < 3.58 ? 0 : y < 6.55 ? 1 : 2;
   if (level === 0 && y > 0.752 && y < 1.1 && x > -0.70 && x < 0.18 && z > 14.8 && z < 16.6) return 14;
-  if ((level === 1 && z > 10.8 && z < 11.1 && x > 0) || (level === 0 && z > 8.03 && z < 8.35)) return 3;                              // (the wall beside the well, of which one sees a hand's breadth from the doors; the wall under the stair)
+  if ((level > 0 && z > 8.2 && z < 11.1 && (z > 10.8 ? x > 0 : x > 1.49 || (z > 9.93 && z < 10.03 && y < 4.1 && x > -0.14))) || (level === 0 && z > 8.03 && z < 8.35)) return 3;      // (the walls round the well and the low wall of the last flight, of which one sees a hand's breadth from the doors; the wall under the stair)
   const east = y < 1 && x > -0.42 + 0.23 * (8.07 - z);
   return z < 8.2 ? [z < 5.2 ? (east ? 15 : 12) : east ? 16 : 2, y < UP + 1.25 ? 13 : 6, z < 5.05 ? 10 : 9][level] : z < 12.45 ? [3, 5, 8][level] : [4, 7, 10][level];
 }
 const SEES = {
-  'loi-vao, ngoài': [0, 1, 2, 3, 4, 12, 15, 16], 'loi-vao': [0, 1, 2, 3, 4, 6, 12, 15, 16], 'san': [0, 1, 2, 3, 4, 6, 11, 12, 15, 16], 'truoc': [0, 1, 2, 3, 4, 11, 12, 14, 15, 16], 'sau': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16], 'thang': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16], 'thang, trên': [0, 1, 2, 3, 5, 6, 7, 8, 11, 12, 13, 15, 16], 'phong-an': [0, 1, 2, 3, 4, 5, 11, 12, 14],
+  'loi-vao, ngoài': [0, 1, 2, 3, 4, 12, 15, 16], 'loi-vao': [0, 1, 2, 3, 4, 6, 12, 15, 16], 'san': [0, 1, 2, 3, 4, 6, 11, 12, 15, 16], 'truoc': [0, 1, 2, 3, 4, 11, 12, 14, 15, 16], 'sau': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16], 'thang': [0, 1, 2, 3, 4, 5, 8, 11, 12, 14, 15, 16], 'thang, trên': [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16], 'phong-an': [0, 1, 2, 3, 4, 5, 11, 12, 14],
   'dau-thang': [1, 2, 3, 5, 6, 7, 8, 10, 11, 13, 16], 'dau-thang, trên': [3, 5, 6, 7, 8, 9, 10, 11, 13], 'phong-dai': [1, 3, 5, 6, 7, 8, 10, 11, 13], 'phong-ba': [1, 2, 3, 5, 6, 7, 8, 10, 11, 13],
   'dau-thang-3': [1, 3, 5, 6, 7, 8, 9, 10, 11, 13], 'phong-nho': [1, 3, 5, 8, 9, 10, 11], 'san-vuon': [1, 3, 5, 8, 9, 10, 11],
 };
