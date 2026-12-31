@@ -770,6 +770,20 @@ load, and what a frame may cost is checked.
   (`TREE_KIND` where a place knows it); a far tree is a dome of a few big sprays of the same leaves (26 cards, 14
   beyond 140 m), and within 105 m of the eye each is taken into a pool of its kind and drawn in full (a palm gets
   its head of leaves) — some 40 k triangles and four draw calls at most.
+- **The streets' trees are grown** (`woods: true` in a world's `place.js`). `places/south-bay/data/woods.py` grows each of the
+  thirteen kinds and both palms once: limbs that reach for the air they can have (`places/getty-villa/data/trees.py`), leaves on
+  boughs painted leaf by leaf, each corner as light as the sky over it lets it be; its size is one crown's reach and the kind's own
+  height, so a square's list of trees means what it meant. `python3 woods.py <folder>` writes `woods.webp` (the boughs), `woods.bin`
+  (the shapes), `fars.webp` and `farn.webp` (each kind from far as one picture, and which way every dot of it looks); the four lie
+  beside the tiles. The two sheets carry their smaller copies with them, each with its spray's cover kept (`chained`). `engine/world/woods.js`
+  reads them; `tiles.js` draws a tree whole within 46 m, plain to 105 m, and from there on as its picture turned to the eye: every
+  tree and palm's head of a square in one draw call. A tree set by hand (`treeAt`, `palmAt`) is one of these too where a world has
+  them (`GROWN`, `dressed` in `engine/plants.js`). How dark and how grey leaves are beside a road by day is held to two of his own
+  pictures (IMG_0918 in the sun, IMG_7080 under cloud); in the drawn look they are as green as one draws them.
+- **The cars' bodies** (`engine/world/carloft.js`): a skin over stations along the car (width, underside with an arch over each wheel,
+  shoulder, roof), the windows, lamps and grille laid on it; four kinds, no make's. Within 42 m some 3,200 triangles, beyond some 430.
+  What a point is (`paint`: 1 paint, −1 glass and lamps, 0 tyres and trim) says how it mirrors the sky. Under each lies the dark that no
+  light reaches (`fleet.js` `shade`).
 - **Sites.** A place built by hand stands in a world whole, in a group of its own (`sites` in the world's
   `place.js`): the hotel of El Segundo with its lots, its buildings and the shops next door; and the parking
   structure at 940 N Nash St where the drive to work ends (`places/south-bay/garage.js` from the plan in

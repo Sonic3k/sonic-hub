@@ -134,6 +134,8 @@ export function plantCover() { const chain = plantAtlas().mipmaps; return Object
 /** the one material every plant wears */
 export function plantMaterial() { return material || (material = leavesOf(plantAtlas())); }
 /** a material of cards cut out by a sheet's alpha and lit as one crown. through: what light comes through them; back: how the crown's far side looks (its light × this) */
+/** (in a drawn look, engine/look.js, leaves are as green as one draws them: k times as far from grey as a photograph has them) */
+export const DRAWN = k => `\n#ifdef TOON\n\tdiffuseColor.rgb = max( mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, ${k.toFixed(2)} ), 0.0 );\n#endif`;
 function leavesOf(map, o = {}) {
   const material = new THREE.MeshStandardMaterial({ map, vertexColors: true, alphaTest: CUT, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.86, emissive: o.through || '#e6ecc0', emissiveIntensity: o.glow ?? 0.1 }), back = (o.back || [0.4, 0.5, 0.27]).map(v => v.toFixed(3)).join(', ');
   material.onBeforeCompile = s => {
@@ -155,13 +157,13 @@ function leavesOf(map, o = {}) {
       // both sides of a card are lit by the crown's dome. And the leaves on the crown's far side — the dome there turns
       // away from the eye — are seen through the crown: what comes through is less, and yellower (with no lump inside to
       // hide them they would stand round a tree as a pale rim against the sun)
-      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\n\tvec3 normal = normalize( vNormal );\n\tvec3 nonPerturbedNormal = normal;\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ' + back + ' ), smoothstep( 0.2, -0.6, dot( normal, normalize( vViewPosition ) ) ) );')
+      .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0;\n\tvec3 normal = normalize( vNormal );\n\tvec3 nonPerturbedNormal = normal;\n\tdiffuseColor.rgb *= mix( vec3( 1.0 ), vec3( ' + back + ' ), smoothstep( 0.2, -0.6, dot( normal, normalize( vViewPosition ) ) ) );' + (o.drawn ? DRAWN(o.drawn) : ''))
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance *= diffuseColor.rgb;')   // the light that comes through a leaf has the leaf's colour
       // no mirror of the sky in the leaves: a card whose dome normal turns from the eye is "seen at a glancing angle" to
       // the shader, and would wear the sky's sheen — pale grey sprays at the back of every crown, against the light
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n\treflectedLight.indirectSpecular = vec3( 0.0 );\n\treflectedLight.directSpecular *= 0.3;');
   };
-  material.userData.plants = true; material.customProgramCacheKey = () => 'leaves ' + back;
+  material.userData.plants = true; material.customProgramCacheKey = () => 'leaves ' + back + (o.drawn || '');
   return material;
 }
 
@@ -542,7 +544,10 @@ const placed = (A, o) => { const g = A.geometry(); if (o.ry) g.rotateY(o.ry); if
 const tintOf = (o, base) => (o.tint ? mul(lin(o.tint), o.gain ?? 1.45) : base);
 /** a tree standing at o.at ([x, y, z]), in metres. kind 'round' | 'fig' | 'gum'; h its height, r its crown's radius;
     tint: the colour of its leaves (as the old plain crowns had it: made lighter here, the leaves' own shade does the rest) */
+/** a world whose trees are grown beforehand (engine/world/woods.js) sets them here: then a tree or a fan palm set by hand is one of those too. Its shape wears another sheet, so mergePlants keeps these apart (userData.grown of what it returns) and `dressed` hangs them beside the rest */
+export const GROWN = { woods: null };
 export function treeAt(kind, o) {
+  if (GROWN.woods) return GROWN.woods.tree(kind, o, o.tint ? lin(o.tint).map((v, i) => v * (o.gain ?? 1.45) / (TINT[kind] || TINT.round)[i]) : null);
   const A = Acc(), seed = o.seed ?? 1, r = o.r, h = o.h;
   if (kind === 'gum') gum(A, { h, r, tint: tintOf(o, TINT.gum), bark: o.bark ? lin(o.bark) : BARK.gum, seed, sway: r * 1.2 });
   else if (kind === 'weeping') gum(A, { h, r, tint: tintOf(o, TINT.weeping), bark: o.bark ? lin(o.bark) : BARK.round, seed, sway: r * 1.2 });   // (run 5)
@@ -617,6 +622,7 @@ export function oliveAt(o) {
 }
 /** a Mexican fan palm standing at o.at: h tall, leaning `lean` radians towards +x before it is turned */
 export function palmAt(o) {
+  if (GROWN.woods) return GROWN.woods.fan(o);
   const A = Acc(), seed = o.seed ?? 1, h = o.h, n = Math.max(3, Math.round(h / 1.4)), lean = o.lean || 0, top = [Math.sin(lean) * h, Math.cos(lean) * h, 0];
   for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, ra = 0.25 - 0.08 * a, rb = 0.25 - 0.08 * b; A.tube(mul(top, a), mul(top, b), ra, rb, 8, 'ring', mul(BARK.palm, 0.8 + 0.2 * a), mul(BARK.palm, 0.8 + 0.2 * b), a * 0.3, b * 0.3); }
   const head = Acc(); fanHead(head, { seed, tint: tintOf(o, TINT.frond), dead: TINT.dead, sway: 2.4, s: o.s || 1 });
@@ -712,7 +718,8 @@ export function hedgeBox(o) {
   return placed(A, { at: o.at });
 }
 /** several plants' geometries as one */
-export function mergePlants(list) {
+export function mergePlants(all) {
+  const list = [], own = []; for (const g of all) { if (g.userData.woods) own.push(g); else { list.push(g); if (g.userData.grown) own.push(g.userData.grown); } }
   let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), sw = new Float32Array(nv), idx = new Uint32Array(ni); let vo = 0, io = 0;
   for (const g of list) {
@@ -721,7 +728,15 @@ export function mergePlants(list) {
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  out.setAttribute('color', new THREE.BufferAttribute(col, 3)); out.setAttribute('sway', new THREE.BufferAttribute(sw, 1)); out.setIndex(new THREE.BufferAttribute(idx, 1)); return out;
+  out.setAttribute('color', new THREE.BufferAttribute(col, 3)); out.setAttribute('sway', new THREE.BufferAttribute(sw, 1)); out.setIndex(new THREE.BufferAttribute(idx, 1));
+  if (own.length) { for (const g of own) g.userData.woods = false; out.userData.grown = mergePlants(own); out.userData.grown.userData.woods = true; } return out;
+}
+/** what a plant's shape is drawn with: its own sheet when it was grown beforehand */
+export const wears = g => (g.userData.woods ? GROWN.woods.material : plantMaterial());
+/** the trees grown beforehand among what a site has built, each lot hung on the mesh it was merged with (seen when that is seen) */
+export function dressed(group) {
+  if (!GROWN.woods) return; const L = []; group.traverse(m => { if (m.isMesh && m.geometry.userData.grown) L.push(m); });
+  for (const m of L) { const t = new THREE.Mesh(m.geometry.userData.grown, GROWN.woods.material); m.geometry.userData.grown = null; t.name = (m.name || 'plants') + ' grown'; t.castShadow = m.castShadow; t.receiveShadow = false; t.matrixAutoUpdate = false; t.updateMatrix(); t.matrixWorldNeedsUpdate = true; m.add(t); }
 }
 /* (columbia-park) the pieces a place takes to grow its own trees of the same leaves and light: the builder, where it is set down, a sheet of sprays that keeps its cover from far, the material */
 export { Acc, placed, sheetOf, mipChain, leavesOf };
