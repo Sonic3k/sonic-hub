@@ -22,6 +22,8 @@ function reckon(B) {
 const shape = kept(reckon);
 /** what of it hangs over the ground: outlines and how high their undersides lie */
 const hangs = B => { const { P, Y, west, east } = shape(B), o = [{ r: [P(B.from, -HALF), P(B.to, -HALF), P(B.to, HALF), P(B.from, HALF)], y: Y - DEEP }]; for (const f of [west, east]) for (let i = 0; i + 3 < f.steps.length; i += 6) { const [s, y] = f.steps[i], e = f.steps[Math.min(f.steps.length - 1, i + 6)][0]; o.push({ r: [P(f.a, s), P(f.b, s), P(f.b, e), P(f.a, e)], y: y - 0.6 }); } return o; };
+/** where its columns stand along it: by either kerb, and one at either end where that is not close by */
+const columns = B => [...B.posts, B.from + 0.7, B.to - 0.7].filter(v => !(v < B.posts[0] - 0.1 && B.posts[0] - v < 2.6 || v > B.posts[1] + 0.1 && v - B.posts[1] < 2));
 async function make(B, city) {
   const S = await sheet(city), K = kit(S), p = K.p, H = shape(B), { P, Y } = H, at = (v, s, y) => { const q = P(v, s); return [q[0], y, q[1]]; }, steel = t => p.wear('steel', t), v0 = B.from, v1 = B.to, n = Math.round((v1 - v0) / 2), V = Array.from({ length: n + 1 }, (_, i) => v0 + (v1 - v0) * i / n);
   K.strip([v0, v1].map(v => ({ l: P(v, -HALF), r: P(v, HALF), y: Y })), 0.08, { top: ['washed', '#7b7a79', { wide: 1.5 }], side: ['steel', PALE], under: ['steel', '#a9afac', { room: 0.24 }], ends: true });
@@ -36,7 +38,7 @@ async function make(B, city) {
     const q = P(f.m, f.mid[0] + REST / 2); K.column(q[0], q[1], f.mid[1] - 0.2, 0.17, null, ['steel', '#b9c1c2'], 12); steel('#b0b6b3'); K.bar(at(a, f.mid[0] + REST / 2, f.mid[1] - 0.26), at(b, f.mid[0] + REST / 2, f.mid[1] - 0.26), 0.2, 0.22);
   }
   // what holds it: a round column by either kerb and one at either end, a head across under the girders
-  for (const v of [...B.posts, v0 + 0.7, v1 - 0.7]) { if (v < B.posts[0] - 0.1 && B.posts[0] - v < 2.6 || v > B.posts[1] + 0.1 && v - B.posts[1] < 2) continue; const q = P(v, 0), g = ground(...q); K.column(q[0], q[1], Y - DEEP - 0.05, 0.26, null, ['steel', '#b9c1c2'], 16); K.column(q[0], q[1], g + 0.42, 0.45, null, ['concrete', '#b8b3a6'], 16); p.wear('concrete', '#c4bfb2').turn(q[0], q[1], [[0.45, g + 0.42], [0.26, g + 0.46]], 16); steel('#c2c8c5'); K.bar(at(v, -HALF + 0.1, Y - DEEP - 0.12), at(v, HALF - 0.1, Y - DEEP - 0.12), 0.42, 0.24); }
+  for (const v of columns(B)) { const q = P(v, 0), g = ground(...q); K.column(q[0], q[1], Y - DEEP - 0.05, 0.26, null, ['steel', '#b9c1c2'], 16); K.column(q[0], q[1], g + 0.42, 0.45, null, ['concrete', '#b8b3a6'], 16); p.wear('concrete', '#c4bfb2').turn(q[0], q[1], [[0.45, g + 0.42], [0.26, g + 0.46]], 16); steel('#c2c8c5'); K.bar(at(v, -HALF + 0.1, Y - DEEP - 0.12), at(v, HALF - 0.1, Y - DEEP - 0.12), 0.42, 0.24); }
   return both(await K.done('footbridge'), shade(city, hangs(B), 0.7));
 }
 const box = (q, r, y0, y1) => ({ x0: q[0] - r, y0: G + y0, z0: q[1] - r, x1: q[0] + r, y1: G + y1, z1: q[1] + r });
@@ -52,6 +54,6 @@ const floor = B => (x, z, y) => { const H = shape(B), feet = y === undefined || 
 const piece = pts => ({ rings: [pts.flat()], box: [Math.min(...pts.map(q => q[0])), Math.min(...pts.map(q => q[1])), Math.max(...pts.map(q => q[0])), Math.max(...pts.map(q => q[1]))] });
 const plain = (B, v, s) => [B.at[0] + B.u[0] * v - B.u[1] * s, B.at[1] + B.u[1] * v + B.u[0] * s], RUN = 14.6;      // (the flights' ground as far as the longest reaches: heights are not known yet when this is asked)
 /* what of it stands on the walks: the columns, the lower two thirds of either flight */
-const feet = B => () => [...B.posts.map(v => [[v - 0.45, -0.45], [v + 0.45, -0.45], [v + 0.45, 0.45], [v - 0.45, 0.45]]), ...[B.west, B.east].map(([a, b]) => [[a - 0.1, 7], [b + 0.1, 7], [b + 0.1, 14], [a - 0.1, 14]])].map(p => p.flatMap(([v, s]) => plain(B, v, s)));
+const feet = B => () => [...columns(B).map(v => [[v - 0.45, -0.45], [v + 0.45, -0.45], [v + 0.45, 0.45], [v - 0.45, 0.45]]), ...[B.west, B.east].map(([a, b]) => [[a - 0.1, 7], [b + 0.1, 7], [b + 0.1, 14], [a - 0.1, 14]])].map(p => p.flatMap(([v, s]) => plain(B, v, s)));
 export const CAU_BO_HANH = TWO.map(B => [B, floor(B)]).map(([B, on_]) => ({ id: B.id, along: B.u, flights: [B.west, B.east], name: 'Cầu đi bộ', at: B.at, reach: 460, level: 0, from: '2011-01-01', make: ({ city }) => make(B, city), setHour: lit, solids: solids(B), feet: feet(B), hangs: () => hangs(B), walk: { area: [piece([plain(B, B.from, -HALF), plain(B, B.to, -HALF), plain(B, B.to, HALF), plain(B, B.from, HALF)]), ...[B.west, B.east].map(([a, b]) => ({ box: piece([plain(B, a, HALF), plain(B, b, HALF), plain(B, b, RUN), plain(B, a, RUN)]).box, has: (x, z) => on_(x, z) !== null }))], over: true, floor: on_, speed: 1.4, tapRange: 20 } }));
 

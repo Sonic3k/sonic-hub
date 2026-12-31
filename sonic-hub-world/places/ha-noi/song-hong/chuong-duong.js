@@ -16,6 +16,8 @@ const rows = R => { const m = R[0], y0 = ground((m[0] + m[2]) / 2, (m[1] + m[3])
 const turned = R => { const [a, b] = [R[0], R[4]]; return (b.l[0] - a.l[0]) * (a.r[1] - a.l[1]) - (b.l[1] - a.l[1]) * (a.r[0] - a.l[0]) > 0 ? R : R.map(q => ({ ...q, l: q.r, r: q.l })); };
 const ROAD = ['washed', '#8a8a8b', { wide: 1.6 }], PALE = ['concrete', '#cfcbbe'], SOLID = 3.3, SOFFIT = ['concrete', '#b1ada2', { room: 0.27 }];      // (an underside has what light the streets throw back: the same everywhere)
 
+/** the columns under a ramp, [x, z, how high]: two side by side at every fourth of its rows, one alone where the other would stand in the street that turns in under it */
+const LONE = { 'tay-pho 11': 0.24, 'dong-pho 11': 0.76 }, legs = id => { const top = turned(rows(RAMPS[id])).filter(q => q.y - q.g > SOLID - 0.6); return top.flatMap((q, i) => (i % 4 !== 3 || i > top.length - 3 ? [] : (LONE[`${id} ${i}`] ? [LONE[`${id} ${i}`]] : [0.24, 0.76]).map(f => [q.l[0] + (q.r[0] - q.l[0]) * f, q.l[1] + (q.r[1] - q.l[1]) * f, q.y - 0.9]))); };
 /** what of the ring and its ramps hangs over the ground: outlines and how high their undersides lie */
 const hangs = () => { const o = [{ r: pairs(RING.out), y: Y - 1.05, hole: pairs(RING.hole) }]; for (const id in RAMPS) o.push(...pieces(turned(rows(RAMPS[id])).filter(q => q.y - q.g > 0.6), 0.95)); return o; };
 /** the ring and its ramps, one mesh */
@@ -32,7 +34,7 @@ async function ring(city) {
     // below: a wall to either side as long as it is low, then columns
     p.wear('concrete', '#a9a598'); for (let i = 0; i + 1 < low.length; i++) { const a = low[i], b = low[i + 1], w = (c, d) => { const g0 = ground(...c) - 0.3, g1 = ground(...d) - 0.3; return [[c[0], g0, c[1]], [d[0], g1, d[1]]]; }; { const [s, t] = w(a.r, b.r); p.quad(s, t, [t[0], b.y, t[2]], [s[0], a.y, s[2]]); } { const [s, t] = w(b.l, a.l); p.quad(s, t, [t[0], a.y, t[2]], [s[0], b.y, s[2]]); } }
     { const q = low[low.length - 1]; p.wear('concrete', '#98958a', { sky: 0.4, sun: 0.1 }).quad([q.r[0], q.g - 0.3, q.r[1]], [q.l[0], q.g - 0.3, q.l[1]], [q.l[0], q.y - 0.9, q.l[1]], [q.r[0], q.y - 0.9, q.r[1]]); }
-    top.forEach((q, i) => { if (i % 4 !== 3 || i > top.length - 3) return; for (const f of [0.24, 0.76]) K.column(q.l[0] + (q.r[0] - q.l[0]) * f, q.l[1] + (q.r[1] - q.l[1]) * f, q.y - 0.9, 0.5); });
+    for (const [x, z, y] of legs(id)) K.column(x, z, y, 0.5);
     K.parapet(R.map(q => [q.l[0], q.y, q.l[1]]), 0.92, 0.26, PALE); K.parapet(R.map(q => [q.r[0], q.y, q.r[1]]), 0.92, -0.26, PALE);
     p.wear('plain', '#e9e7df', { sky: 0.95 }); for (const f of [0.055, 0.945]) for (let i = 0; i + 1 < R.length; i++) { const m = (q, g) => [q.l[0] + (q.r[0] - q.l[0]) * g, q.y + 0.012, q.l[1] + (q.r[1] - q.l[1]) * g], a = R[i], b = R[i + 1], h = 0.008; p.quad(m(a, f + h), m(b, f + h), m(b, f - h), m(a, f - h)); }
   }
@@ -79,11 +81,11 @@ async function bridge(city) {
 /** what stops whoever walks below: columns, piers, the ramps' walls (boxes square to the map: many small ones along a line) */
 const box = (x, z, r, y0, y1) => ({ x0: x - r, y0: -13.4 + y0, z0: z - r, x1: x + r, y1: -13.4 + y1, z1: z + r });
 const solids = once(() => {
-  const o = []; for (const [x, z] of COLUMNS) o.push(box(x, z, 0.6, ground(x, z) - 0.5, Y));
+  const o = []; for (const [x, z] of COLUMNS) o.push(box(x, z, 0.6, ground(x, z) - 0.5, Y)); for (const id in RAMPS) for (const [x, z, y] of legs(id)) o.push(box(x, z, 0.48, ground(x, z) - 0.5, y));
   for (const id in RAMPS) { const R = rows(RAMPS[id]), low = R.filter(q => q.y - q.g <= SOLID && q.y - q.g > 0.25), end = low[low.length - 1]; for (const e of ['l', 'r']) for (const [x, z] of along(low.map(q => q[e]), 0.9)) o.push(box(x, z, 0.5, ground(x, z) - 0.5, ground(x, z) + 4)); if (end) for (const [x, z] of along([end.l, end.r], 0.9)) o.push(box(x, z, 0.5, end.g - 0.5, end.g + 4)); }
   for (const t of NEAR) for (const s of [-6, 0, 6]) { const c = at(t, s); o.push(box(c[0], c[2], 0.6, ground(c[0], c[2]) - 0.5, 7)); } return o;
 });
-const about = (x, z, r) => [x - r, z - r, x + r, z - r, x + r, z + r, x - r, z + r], feet = () => COLUMNS.map(([x, z]) => about(x, z, 0.62)), piers = () => { const o = []; for (const t of NEAR) for (const s of [-6, 0, 6]) { const c = at(t, s); o.push(about(c[0], c[2], 0.6)); } return o; };
+const about = (x, z, r) => [x - r, z - r, x + r, z - r, x + r, z + r, x - r, z + r], feet = () => [...COLUMNS.map(([x, z]) => about(x, z, 0.62)), ...Object.keys(RAMPS).flatMap(id => legs(id).map(([x, z]) => about(x, z, 0.5)))], piers = () => { const o = []; for (const t of NEAR) for (const s of [-6, 0, 6]) { const c = at(t, s); o.push(about(c[0], c[2], 0.6)); } return o; };
 const dummy = nowhere(A);
 export const CHUONG_DUONG = [
   { id: 'vong-xuyen-chuong-duong', name: 'Vòng xuyến Chương Dương', at: [3422, -1870], reach: 900, level: 0, make: ({ city }) => ring(city), setHour: lit, solids, feet, hangs, walk: dummy },

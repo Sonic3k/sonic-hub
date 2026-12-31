@@ -1,5 +1,4 @@
 // Where checks-above.mjs looks, and what may stand in a roadway there.
-import { SONG_HONG } from './song-hong/index.js'; import { CAU_BO_HANH } from './buildings/cau-bo-hanh.js';
 /** the spots over which it looks: [x, z, the street and how far along it]; 84 metres of ground each */
 export const STATIONS = [
   [1302.6, -1585.7, 'phan-dinh-phung 20'], [1469.2, -1635.9, 'phan-dinh-phung 194'], [1635.9, -1685.7, 'phan-dinh-phung 368'], [1802.1, -1737.1, 'phan-dinh-phung 542'], [1968.9, -1786.6, 'phan-dinh-phung 716'],
@@ -56,15 +55,13 @@ export const STATIONS = [
   [2434, -2180, 'Hàng Than'], [3400, -1146, 'Lê Thái Tổ'],
   [3276, 759, 'the park, west'], [3458, 1130, 'the park, south-west'], [3737, 467, 'the park, east'], [3225, 545, 'the circus'],
 ];
-/** what hangs over the streets, as it is seen from above (what of it stands on the ground: checks-song-hong.mjs) */
-const OVER = [...SONG_HONG, ...CAU_BO_HANH].flatMap(B => (B.hangs ? B.hangs().map(h => h.r.flat()) : []));
 /** what is right where it is, though it stands over what counts as roadway. in: circles [x, z, r] or rings [x, z, x, z, …]; from, to: days; only: which of the four complaints; high: no higher than so many metres.
     Nothing gets a line here because the check complains of it, but only when a picture or a measure says that it stood there; and the line says which thing it is */
 const STANDS = ['stands on a roadway'], ASPHALT = ['asphalt level on a walk'], NOTHING = ['no ground at all'];
 export const RIGHT = [
-  { what: 'the ring and the bridges by the river, the railway over its five streets, the footbridges over Giảng Võ', only: STANDS, in: OVER },
-  { what: 'the four ramps of the ring by Chương Dương bridge, where they rise out of the roadway', only: ['stands on a roadway', 'raised ground on a roadway'], high: 1, in: [[3304, -1954, 15], [3279, -1937, 13], [3542, -1797, 13], [3530, -1771, 14]] },
+  { what: 'the four ramps of the ring by Chương Dương bridge, where they rise out of the roadway', only: ['stands on a roadway', 'raised ground on a roadway'], high: 1.6, in: [[3304, -1954, 15], [3279, -1937, 13], [3547, -1793.5, 15], [3530, -1771, 14]] },
   { what: 'the fountain in the middle of Đông Kinh Nghĩa Thục', in: [[3299.3, -1385.4, 12]] },
+  { what: 'the round bed with its rim in the middle of the square before the opera (seen from the air, 13/6/2013), the cars go round it', high: 0.6, in: [[4207.8, -904.5, 6.5]] },
   { what: 'gates and their leaves across a way in, and the walls that end at them: Đội Cấn 150, 184 and 194; Hoàng Diệu 1006, with the guard\'s parasol; Nam Cao 136; Trần Huy Liệu 310; Vạn Bảo 20; the embassy beside it', only: STANDS, in: [[150.6, -176.4, 4], [184.6, -191.7, 1.5], [186.1, -207.8, 1.5], [2109.9, -787.9, 1.8], [666, 294.1, 2], [695.4, 366.5, 2], [202, 331.5, 4.5], [225, 315.7, 2]] },
   { what: 'the last hand\'s breadth of a wall or of pots at the mouth of a lane: ngách 294/2, ngõ 210', only: STANDS, in: [[488.8, -28.2, 1], [339, -206.3, 1.2], [347.4, -210.2, 1], [368.1, -219.5, 1]] },
   { what: 'what a way ends at: the back of the estate at the end of the lane west of it, the railing of the park beside its gate on Nguyễn Đình Chiểu, the counters of the shops that open on the railway', only: STANDS, in: [[-108.1, 0, 3], [3737.5, 467.2, 2.5], [3203.4, 737.4, 2.5]] },

@@ -23,4 +23,7 @@ halt 2000-2018 -15.15:71.29
 path 4.5 -10.24:54.6 -25:59.57 -39.7:64.61
 
 # where two texts, or a text and the map's own ground, meet: no tongue of walk in the roadway, no slot of asphalt in a walk (looked at on the picture from the air of 13/6/2013)
+area walk -150.6:-3.94 -110.71:-3.92 -110.73:-0.76 -150.6:-0.73
+area walk -153.43:-4.7 -150.6:-3.94 -150.45:-0.32 -153.6:-0.81
+area road -153.38:-9.09 -149.45:-8.61 -130.54:-7.24 -119.61:-8.07 -119.71:-8.64 -124.73:-8.86 -130.51:-9.23 -147.75:-10.16
 area walk -75.97:-1.36 -74.62:1.03 -82.06:0.88 -86.28:0.51 -86.23:-0.06 -81.66:-0.36 -77.66:-0.73

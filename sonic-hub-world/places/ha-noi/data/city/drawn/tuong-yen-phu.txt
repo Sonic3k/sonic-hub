@@ -23,5 +23,5 @@ lamps arm 1469.62:1.9 1503.62:1.9 1537.62:1.9
 lamps arm 1584.94:1.9 1618.94:1.9
 
 # where two texts, or a text and the map's own ground, meet: no tongue of walk in the roadway, no slot of asphalt in a walk (looked at on the picture from the air of 13/6/2013)
-area alley 766.71:-0.66 768.68:-1.05 768.99:2.25 767.42:1.92
-area alley 789.57:-0.32 792.03:-0.72 792.63:2.83 790.09:2.83
+area walk 766.71:-0.66 768.68:-1.05 768.99:2.25 767.42:1.92
+area walk 790.32:-0.65 792.1:-0.93 792.61:2.13 790.6:2.24
