@@ -33,3 +33,16 @@ His own pictures of that afternoon, looked at only: none is in the repo, in a te
 - Where he stood: IMG_6737 is solved against the lanes of Imperial Highway and the towers of Century Boulevard: eye 15.0 to 15.5 m over the road, a metre behind the glass, 11 degrees west of north. The rest by the windows' grid (30 bays of 1.83 m) and the plan on the easel, set right on the tower's inside (57.3 by 31.1 m), good to about half a metre.
 - The floor: `att-office.json`, `data/att/office.py`; its light for the three hours: `data/att/office_bake.py`. The yard: `att-yard.json`, the walk: `att-walk.json`. The sky of that day: `weather.json`.
 - GUESSED: that it is the fourth floor (by the eye's height); which door and which lift; the rooms no picture shows, what stands by the east and north glass; the height of the palms, single lamps, pots, tables; the morning's sky; which plane stands where.
+
+# His Camry, the trees along the streets, the roofs
+
+| What | From |
+|---|---|
+| his Camry seen from outside (`engine/world/carbody.js`) | six photographs of its album (front, back, one side, three corners) solved together: thirty points of the body, each in two to four of them, misses of two dots in 1200. Length between the axles and height: the maker's |
+| how dark and how grey leaves are beside a road by day (`data/woods.py`) | IMG_0918 (30/8/2015, in the sun), IMG_7080 (29/12/2022, under cloud) |
+| where a tree stands, how high and how wide it is; how high a house is and which way its roof falls | the laser survey of 2016 (U.S. Geological Survey, public domain): `data/laser.py`, `data/laser_seen.json.gz` |
+
+- The photographs are looked at only: none is in the repo, in a texture or on the page. No badge, no name, no letters on the car; its plates are blank.
+- GUESSED: the Camry's right side (the left one's mirror), its underside, what the dark glass hides; how glossy its paint is.
+- GUESSED: each tree's own shape. A kind of tree is grown once and turned, made taller or wider for each place it stands in; which kind it is comes from its height, its width and its crown in the aerial picture.
+- GUESSED: what a roof is covered with (shingles, clay tiles where its colour is burnt clay, gravel on a flat one) and how a wall is weathered. The other cars are plain bodies of four kinds, no make's.

@@ -121,8 +121,8 @@ function groundSheet() {
 function grained(m) {
   m.onBeforeCompile = sh => {
     sh.uniforms.uSod = { value: groundSheet() };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSod;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSod = vec3( position.x, normal.y, position.z );');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSod; varying vec3 vSod;').replace('#include <color_fragment>', `#include <color_fragment>
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSod, vRoof;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSod = vec3( position.x, normal.y, position.z ); vRoof = vec3( normal.x, position.y, normal.z );');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSod; varying vec3 vSod, vRoof;\nfloat hash_( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }').replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec3 c = diffuseColor.rgb, fine = texture2D( uSod, vSod.xz * ( 263.0 / 500.0 ) ).rgb, mid = texture2D( uSod, vSod.zx * ( 68.0 / 500.0 ) + 0.37 ).rgb, wide = texture2D( uSod, vSod.xz * ( 16.0 / 500.0 ) + 0.11 ).rgb;
     float g = max( c.g, 1e-4 ), dull = ( c.g - c.b ) / g, red = c.r / g, up = smoothstep( 0.55, 0.8, vSod.y );
@@ -133,9 +133,53 @@ function grained(m) {
       up *= 0.45;
     #endif
     diffuseColor.rgb = mix( c, t, up );
+    /* (31/12/2026) a roof: what slopes, over a man's head. Shingles, course over course, each a little lighter or darker than the next and the butt of the one above throwing its line on it; where the colour is burnt clay, rows of half-round tiles.
+       Gravel and old rain on a flat one. All of it gone before a course is as thin as a dot of the screen */
+    float ny = clamp( vSod.y, 0.0, 1.0 ), run = sqrt( max( 1.0 - ny * ny, 1e-4 ) );
+    if ( vRoof.y > 2.1 && ny > 0.3 ) {
+      float weather = 0.84 + 0.32 * wide.b;
+      if ( ny < 0.988 ) {
+        float v = vRoof.y / run, u = dot( vSod.xz, normalize( vec2( -vRoof.z, vRoof.x ) ) ), px = max( fwidth( v ), fwidth( u ) ), clay = smoothstep( 1.9, 2.4, red );
+        float r = v / 0.145, row = floor( r ), f = r - row, w = 0.24 + 0.16 * hash_( vec2( row, 3.0 ) ), k = floor( ( u + hash_( vec2( row, 7.0 ) ) ) / w ), near_ = 1.0 - smoothstep( 0.035, 0.11, px );
+        float shingle = mix( 1.0, ( 0.80 + 0.40 * hash_( vec2( row, k ) ) ) * mix( 1.0, 0.55, smoothstep( 0.80, 0.95, f ) ), near_ );
+        float q = fract( u / 0.23 ), rv = v / 0.36, rf = fract( rv ), tile = mix( 0.80, ( 0.42 + 0.72 * pow( sin( q * 3.14159 ), 0.6 ) ) * ( 0.86 + 0.28 * hash_( vec2( floor( rv ), floor( u / 0.23 ) ) ) ) * mix( 1.0, 0.6, smoothstep( 0.88, 0.97, rf ) ), 1.0 - smoothstep( 0.05, 0.14, px ) );
+        #ifdef TOON
+          shingle = mix( 1.0, shingle, 0.55 ); tile = mix( 0.88, tile, 0.6 );
+        #endif
+        diffuseColor.rgb = c * weather * mix( shingle, tile, clay );
+      } else diffuseColor.rgb = c * weather * ( 0.86 + 0.28 * fine.g );
+    } else if ( ny < 0.3 && vRoof.y < 3.2 && red > 1.3 && dull > 0.38 ) {
+      /* what stands upright and has the colour of wood: a fence of boards, a hand's breadth each, no two weathered alike */
+      float u = dot( vSod.xz, normalize( vec2( -vRoof.z, vRoof.x ) + 1e-5 ) ), px = fwidth( u ), b = u / 0.145, f = fract( b ), n_ = hash_( vec2( floor( b ), 5.0 ) );
+      float vein = texture2D( uSod, vec2( u * 1.7 + n_ * 3.0, vRoof.y * 0.11 + n_ ) ).g;
+      float d = ( 0.72 + 0.5 * n_ ) * ( 0.74 + 0.52 * vein ) * mix( 1.0, 0.30, smoothstep( 0.45, 0.5, abs( f - 0.5 ) ) ) * ( 1.0 - 0.28 * ( 1.0 - smoothstep( 0.0, 0.5, vRoof.y ) ) );
+      #ifdef TOON
+        d = mix( 1.0, d, 0.6 );
+      #endif
+      diffuseColor.rgb = c * mix( 0.93, d, 1.0 - smoothstep( 0.03, 0.10, px ) );
+    }
   }`);
   };
   m.customProgramCacheKey = () => 'grained'; return m;
+}
+
+/** a wall in the open: darker at its foot, where the ground takes the sky from it and the rain splashes up; its paint uneven by a hand's breadth here and a room's there */
+function weathered(m) {
+  const was = m.onBeforeCompile, own = was !== THREE.Material.prototype.onBeforeCompile ? was : null, key = own ? m.customProgramCacheKey() : '';
+  m.onBeforeCompile = (sh, r) => {
+    if (own) own.call(m, sh, r); sh.uniforms.uSod = { value: groundSheet() };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWall;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvWall = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSod; varying vec3 vWall;').replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    float along = vWall.x + vWall.z, wide = texture2D( uSod, vec2( along * 0.031, vWall.y * 0.055 ) ).b, mid = texture2D( uSod, vec2( along * 0.17 + 0.3, vWall.y * 0.10 ) ).b, foot = 1.0 - smoothstep( 0.0, 1.0 + 0.5 * mid, vWall.y );
+    float d = ( 0.90 + 0.12 * wide + 0.08 * mid ) * ( 1.0 - 0.26 * foot * foot );
+    #ifdef TOON
+      d = mix( 1.0, d, 0.5 );
+    #endif
+    diffuseColor.rgb *= d;
+  }`);
+  };
+  m.customProgramCacheKey = () => key + ' weathered'; return m;
 }
 
 /* ── the things that stand along a street, one geometry each (drawn many times over) ── */
@@ -215,7 +259,7 @@ export function setupTiles(scene, o) {
     wire: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, transparent: true, depthWrite: false }),      // the wires between the poles: told apart so that they stay lines however far they hang (below; in a drawn look, engine/look.js: thin)
     marks: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     conc: Object.assign(o.walk.clone(), { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 1 }),   // (w41: where a deck of concrete and one of asphalt overlap by a hand at one height, the asphalt is seen, not now the one and now the other)
-    walls: new THREE.MeshStandardMaterial({ vertexColors: true, map: sheet, emissiveMap: sheetLit, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.86 }),
+    walls: (m => (o.grain ? weathered(m) : m))(new THREE.MeshStandardMaterial({ vertexColors: true, map: sheet, emissiveMap: sheetLit, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.86 })),
     tree: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
     palm: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }),
     lamp: new THREE.MeshBasicMaterial({ toneMapped: false }),
