@@ -1,4 +1,5 @@
 // Where checks-above.mjs looks, and what may stand in a roadway there.
+import { SONG_HONG } from './song-hong/index.js'; import { CAU_BO_HANH } from './buildings/cau-bo-hanh.js';
 /** the spots over which it looks: [x, z, the street and how far along it]; 84 metres of ground each */
 export const STATIONS = [
   [1302.6, -1585.7, 'phan-dinh-phung 20'], [1469.2, -1635.9, 'phan-dinh-phung 194'], [1635.9, -1685.7, 'phan-dinh-phung 368'], [1802.1, -1737.1, 'phan-dinh-phung 542'], [1968.9, -1786.6, 'phan-dinh-phung 716'],
@@ -38,12 +39,30 @@ export const STATIONS = [
   [1406.1, -2617.8, 'Yên Phụ'], [1702.9, -2507.2, 'Yên Phụ'], [2000.7, -2402.4, 'Yên Phụ'], [906.6, -957.4, 'Ngọc Hà'], [1241, -800, 'Ngọc Hà 2'], [1130, -959, 'Ngọc Hà 3'],
   [2980.5, 408, 'the railway at Khâm Thiên'], [3206, 739, 'the railway 739'], [3431, 1188, 'the railway 1188'], [3554, 1434, 'the railway 1434'], [3582, 1489, 'the railway at Kim Liên'],
   [3607, 1540, 'the railway 1540'], [3634, 1595, 'the railway 1595'], [3753, 1836, 'the railway 1836'], [2562.6, -471.8, 'the railway north of the station'], [318.5, 331.3, 'kim-ma 1083, the low court'],
+  [2949.4, -2110.5, 'tran-nhat-duat 60'], [3045.1, -2051.6, 'tran-nhat-duat 170'], [3153.9, -2001.9, 'tran-nhat-duat 290'], [3255.6, -1960.4, 'tran-nhat-duat 400'], [3315.8, -1927.2, 'tran-nhat-duat 470'],
+  [3375, -1891.4, 'tran-nhat-duat 540'], [3424.2, -1858.1, 'tran-nhat-duat 600'], [3488.8, -1811.1, 'tran-nhat-duat 680'], [3581, -1749.1, 'tran-quang-khai 40'], [3690.7, -1662.2, 'tran-quang-khai 180'],
+  [3792.5, -1581.4, 'tran-quang-khai 310'], [3863, -1525.4, 'tran-quang-khai 400'], [3972.5, -1438.3, 'tran-quang-khai 540'], [4019.7, -1400.9, 'tran-quang-khai 600'],
+  [4099.4, -1340.3, 'tran-quang-khai 700'], [4198.4, -1270.4, 'tran-quang-khai 820'], [4318.3, -1197.4, 'tran-quang-khai 960'], [4430.4, -1131.5, 'tran-quang-khai 1090'],
+  [4484.9, -1094.9, 'tran-khanh-du 40'], [4535.8, -1048.2, 'tran-khanh-du 110'], [4607.2, -978.6, 'tran-khanh-du 210'], [4692.9, -894.7, 'tran-khanh-du 330'], [4771.2, -817.9, 'tran-khanh-du 440'],
+  [1407.9, -2655.2, 'tuong-yen-phu 60'], [1593.8, -2581.5, 'tuong-yen-phu 260'], [1779.6, -2507.2, 'tuong-yen-phu 460'], [1970.2, -2445.5, 'tuong-yen-phu 660'], [2088.3, -2421.8, 'tuong-yen-phu 780'],
+  [2264.2, -2388, 'tuong-yen-phu 960'], [2428.9, -2316.1, 'tuong-yen-phu 1140'], [2598.8, -2255.7, 'tuong-yen-phu 1320'], [2734.1, -2222.8, 'tuong-yen-phu 1460'], [2846.3, -2182.5, 'tuong-yen-phu 1580'],
+  [2248.6, -2344.1, 'yen-phu 60'], [2703.9, -2028.8, 'cau-can 60'], [2626.3, -1937.5, 'cau-can 180'], [2558.4, -1849.4, 'cau-can 292'], [2532.1, -1750.3, 'cau-can 400'], [2539, -1671.9, 'cau-can 480'],
+  [2577.1, -1537.9, 'cau-can 620'], [2624.5, -1385, 'cau-can 780'], [2675.1, -1212.5, 'cau-can 960'], [2720.1, -1059.1, 'cau-can 1120'], [-1683.8, -693.2, 'buoi 60'], [-1612.8, -587.9, 'buoi 190'],
+  [-1545, -465.8, 'buoi 330'], [-1462.5, -295.4, 'buoi 520'], [-1324.1, -180.7, 'buoi 700'], [-1197.2, -27.7, 'buoi 900'], [-1106, 127.3, 'buoi 1080'], [-1085.5, 283.2, 'buoi 1240'],
+  [-1095.9, 442.6, 'buoi 1400'], [-1080.1, 567.3, 'buoi 1530'], [-1093.1, 620, 'buoi-nam 40'], [-1111.3, 757.8, 'buoi-nam 180'], [-1122.2, 897.2, 'buoi-nam 320'], [-1132.6, 1036, 'buoi-nam 460'],
+  [-1157.8, 1128.5, 'buoi-nam 556'], [-1553.2, -420.1, 'buoi-ven-song 200'], [-1401.9, -139.6, 'buoi-ven-song 520'], [-1161.2, 145.4, 'buoi-ven-song 900'], [-1109.8, 433.1, 'buoi-ven-song 1200'],
+  [-1142, 791.4, 'buoi-ven-song 1560'], [-1184, 1027.3, 'buoi-ven-song 1800'], [3268, -1412, 'the head of the lake'], [3226, -1360, 'Hàng Gai'], [3115, -1212, 'Hàng Bông, Hàng Gai, Hàng Trống'],
+  [3010, -1050, 'Hàng Bông'], [3250, -1130, 'Hàng Trống'], [3117, -1556, 'Hàng Đào, Hàng Ngang'], [2862, -1775, 'Hàng Đường, Hàng Chiếu'], [2700, -1530, 'Hàng Vải'], [3165, -1412, 'Lương Văn Can'],
+  [2434, -2180, 'Hàng Than'], [3400, -1146, 'Lê Thái Tổ'],
   [3276, 759, 'the park, west'], [3458, 1130, 'the park, south-west'], [3737, 467, 'the park, east'], [3225, 545, 'the circus'],
 ];
+/** what hangs over the streets, as it is seen from above (what of it stands on the ground: checks-song-hong.mjs) */
+const OVER = [...SONG_HONG, ...CAU_BO_HANH].flatMap(B => (B.hangs ? B.hangs().map(h => h.r.flat()) : []));
 /** what is right where it is, though it stands over what counts as roadway. in: circles [x, z, r] or rings [x, z, x, z, …]; from, to: days; only: which of the four complaints; high: no higher than so many metres.
     Nothing gets a line here because the check complains of it, but only when a picture or a measure says that it stood there; and the line says which thing it is */
 const STANDS = ['stands on a roadway'], ASPHALT = ['asphalt level on a walk'], NOTHING = ['no ground at all'];
 export const RIGHT = [
+  { what: 'the ring and the bridges by the river, the railway over its five streets, the footbridges over Giảng Võ', only: STANDS, in: OVER },
   { what: 'gates and their leaves across a way in, and the walls that end at them: Đội Cấn 150, 184 and 194; Hoàng Diệu 1006, with the guard\'s parasol; Nam Cao 136; Trần Huy Liệu 310; Vạn Bảo 20; the embassy beside it', only: STANDS, in: [[150.6, -176.4, 4], [184.6, -191.7, 1.5], [186.1, -207.8, 1.5], [2109.9, -787.9, 1.8], [666, 294.1, 2], [695.4, 366.5, 2], [202, 331.5, 4.5], [225, 315.7, 2]] },
   { what: 'the last hand\'s breadth of a wall or of pots at the mouth of a lane: ngách 294/2, ngõ 210', only: STANDS, in: [[488.8, -28.2, 1], [339, -206.3, 1.2], [347.4, -210.2, 1], [368.1, -219.5, 1]] },
   { what: 'what a way ends at: the back of the estate at the end of the lane west of it, the railing of the park beside its gate on Nguyễn Đình Chiểu, the counters of the shops that open on the railway', only: STANDS, in: [[-108.1, 0, 3], [3737.5, 467.2, 2.5], [3203.4, 737.4, 2.5]] },

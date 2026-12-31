@@ -1,0 +1,6 @@
+# the wall that holds Đường Yên Phụ, on the dyke, above the lane at its foot, from below Phố Hàng Bún (s 3) to Phố Hàng Than (s 113). Left is the dyke with the road's walk, right the lane and the houses, some 2 m lower
+# Seen: all-round pictures that others took from a car on 16/10/2014 and a bike on 12/6/2020: rough stone, a coping of the same a foot over the walk, the houses' ground floors below it; from the air on 13/6/2013: where it runs. By and by the coping went: in 2020 the walk ends in an edge.
+# The street itself is the map's; only the wall is written down. HOW SURE: its line ± 1 m (it stands a stride and a half from the lane as the city lays it); how high: heights.py
+step .6-3 @0 h=0 w=.02
+step 3-112.9 @0 h=.34 w=.4
+step 112.9-115.4 @0 h=0 w=.02

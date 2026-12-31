@@ -77,9 +77,9 @@ export function setupFoot(o) {
     return { id: h.id, src: h, pos: h.pos, r: h.r ?? 0.3, s, v: new THREE.Vector3(h.pos[0], h.pos[1], h.pos[2]), ...more };
   };
   /* a place may move one of its dots, or put it away, when the year changes: it writes `pos` or `off` on the one it handed in */
-  const follow = d => { if (d.src.pos !== d.pos) { d.pos = d.src.pos; d.v.set(...d.pos); d.s.position.set(...d.pos); } return !d.src.off; };
+  const follow = d => { const up = d.lies ? rise(d.src.pos[0], d.src.pos[2]) : 0; if (d.src.pos !== d.pos || up !== (d.up || 0)) { d.pos = d.src.pos; d.up = up; d.v.set(d.pos[0], d.pos[1] + up, d.pos[2]); d.s.position.copy(d.v); } return !d.src.off; };      // (lies: a door in the street: its height is told over the flat, the ground there may lie higher or lower)
   const outDots = new THREE.Group(); outDots.name = 'foot dots'; outDots.visible = false; scene.add(outDots);
-  const doorDots = interiors.map(it => dot({ id: 'door:' + it.id, pos: it.door, r: 0.5 }, { door: it }));
+  const doorDots = interiors.map(it => dot({ id: 'door:' + it.id, pos: it.door, r: 0.5 }, { door: it, lies: true }));
   const siteDots = [];
   for (const s of sites) if (s.live) for (const h of (s.ctx && s.ctx.hot) || []) if (!/^door:/.test(h.id) && (h.to || typeof s.live.card === 'function')) siteDots.push(dot(h, { site: s }));   // (a site whose dots open nothing here shows none)
   for (const d of [...doorDots, ...siteDots]) outDots.add(d.s);
@@ -125,7 +125,7 @@ export function setupFoot(o) {
   /** the site he may walk round at (x, z) — also when he stands just beside its area — and the point to stand at */
   function walkAt(x, z, y = 0) {
     let best = null, last = null;
-    for (const s of sites) { if (!s.walk || !s.walk.area || !s.walk.area.length || (s.walk.apart != null && Math.abs(y - s.walk.apart) > 1.5)) continue; const n = nearestIn(s.walk.area, x, z); if (s.walk.apart != null) { if (n.d < 4) return { site: s, x: n.x, z: n.z, zone: false }; continue; } if (n.d > 0.3 && zone && zone.free(x, z) && s.walk.area.some(a => a.has)) continue; const own = s.at ? Math.hypot(x - s.at[0], z - s.at[1]) : 1e9; if (n.d < 4 && (!best || n.d < best.n.d || (n.d === best.n.d && s.kerb && best.site.kerb && own < best.own))) best = { site: s, n, own }; else if (n.d <= 6 && (!last || n.d < last.n.d) && s.walk.area.some(a => a.has)) last = { site: s, n, own }; }      // (a building with a net of its own, he on the open pavement before its fence: the pavement has him; two kerbs the bake found whose pieces of walk lie over one another — Sushi Sumo's and R&B Tea's, in one block —: the one whose own point he is nearer to)
+    for (const s of sites) { if (!s.walk || !s.walk.area || !s.walk.area.length || (s.walk.apart != null && Math.abs(y - s.walk.apart) > 1.5)) continue; if (s.walk.over && !(y > 2) && zone && zone.free(x, z)) continue; const n = nearestIn(s.walk.area, x, z); if (s.walk.apart != null) { if (n.d < 4) return { site: s, x: n.x, z: n.z, zone: false }; continue; } if (n.d > 0.3 && zone && zone.free(x, z) && s.walk.area.some(a => a.has)) continue; const own = s.at ? Math.hypot(x - s.at[0], z - s.at[1]) : 1e9; if (n.d < 4 && (!best || n.d < best.n.d || (n.d === best.n.d && s.kerb && best.site.kerb && own < best.own))) best = { site: s, n, own }; else if (n.d <= 6 && (!last || n.d < last.n.d) && s.walk.area.some(a => a.has)) last = { site: s, n, own }; }      // (a building with a net of its own, he on the open pavement before its fence: the pavement has him; two kerbs the bake found whose pieces of walk lie over one another — Sushi Sumo's and R&B Tea's, in one block —: the one whose own point he is nearer to)
     if (!best && zone && zone.free(x, z)) return { site: null, x, z, zone: true };   // (run 10: out in the walk zone, on ground a person may stand on — a site's area within 4 m still takes him, as before)
     if (!best && zone && zone.nearest) { const n = zone.nearest(x, z); if (n && !(last && last.n.d <= Math.hypot(n[0] - x, n[1] - z))) return { site: null, x: n[0], z: n[1], zone: true }; }              // (a spot that came to lie against a wall: the open ground beside it)
     best = best || last;                                                          // (he stood in a class-room of the old school when the year turned, and a deeper house without a way in stands there now: its gallery, farther than a step beside)
@@ -137,7 +137,8 @@ export function setupFoot(o) {
   if (zone) for (const s of sites) if (s.walk && s.walk.apart == null && s.walk.area && s.walk.area.length) for (const a of s.walk.area) { const b = Array.isArray(a) ? a : a.has || zone.own ? a.box : null, q = b && zone.at((b[0] + b[2]) / 2, (b[1] + b[3]) / 2); if (q) { zoneSites.push(Object.assign(s, { zoneId: q.id })); break; } }   // (A2: which of the zones a site joins)
   const sitesOf = id => zoneSites.filter(s => s.zoneId === id);
   let zid = null;                                                                // the zone he is in
-  const siteAt = (x, z) => { for (const s of zoneSites) for (const a of s.walk.area) if (inPiece(a, x, z)) return s; return null; };
+  /** … which holds the spot, for whoever's feet are at y (not given: as high as one can stand there). `over`: a site that hangs over the zone's ground (a footbridge): whoever is under it is in the street */
+  const siteAt = (x, z, y) => { for (const s of zoneSites) for (const a of s.walk.area) if (inPiece(a, x, z) && !(s.walk.over && (s.walk.floor(x, z, y) ?? null) === null)) return s; return null; };
   const drawnSites = new Set();
   /** a hand-built site with no walk of its own that stands in a zone (`stands`: the two towers, and before them a building site or a garden, by the day): what it draws there on this day stops him */
   const standing = zone && !zone.own ? sites.filter(s => s.stands && !s.walk) : [], standAgain = id => { for (const s of standing) { const z = zone.at(...s.at); if (z && z.id === id && s.group) o.solids.addSite(s.group, () => false, s.id); } };
@@ -148,8 +149,8 @@ export function setupFoot(o) {
   const ownSolids = s => !s.shared ? [] : !o.solids || (zone && zone.own) ? s.shared.solids : s.ownSolids || (s.ownSolids = s.shared.solids.filter(q => q.core || s.walk.area.some(a => { const b = Array.isArray(a) ? a : a.box; return !b || (q.x1 > b[0] - 0.2 && q.x0 < b[2] + 0.2 && q.z1 > b[1] - 0.2 && q.z0 < b[3] + 0.2); })));
   const zoneOf = () => ({
     solids: sitesOf(zid).flatMap(ownSolids), extra: carSolids(), tapRange: 30, turned: o.solids || null,                         // (A1: and what the tiles draw, engine/world/solids.js)
-    inside: (x, z) => { const s = siteAt(x, z); if (s) return !(s.walk.shut && s.walk.shut(x, z, nav.feet, zone.free)); return ((!zone.own || nav.feet < zone.ground + 0.6 || !!(zone.raised && zone.raised(x, z))) && zone.free(x, z, nav.feet)); },                // (shut: a site laid into the zone's own ground, engine/city/quarter.js, leaves shut what is shut there; own: the zone lies at the foot of a site of many floors: nobody walks out into it from up there; raised: ground of the zone's that has floors of its own)
-    floor: (x, z, y) => { const s = siteAt(x, z); return s ? (s.walk.floor ? s.walk.floor(x, z, y) : 0) : Math.max(zone.floor(x, z, y), (zone.own ? null : o.solids && o.solids.rise(x, z)) ?? -1e6); },
+    inside: (x, z) => { const s = siteAt(x, z, nav.feet); if (s) return !(s.walk.shut && s.walk.shut(x, z, nav.feet, zone.free)); return ((!zone.own || nav.feet < zone.ground + 0.6 || !!(zone.raised && zone.raised(x, z))) && zone.free(x, z, nav.feet)); },                // (shut: a site laid into the zone's own ground, engine/city/quarter.js, leaves shut what is shut there; own: the zone lies at the foot of a site of many floors: nobody walks out into it from up there; raised: ground of the zone's that has floors of its own)
+    floor: (x, z, y) => { const s = siteAt(x, z, y); return s ? (s.walk.floor ? s.walk.floor(x, z, y) : 0) : Math.max(zone.floor(x, z, y), (zone.own ? null : o.solids && o.solids.rise(x, z)) ?? -1e6); },
   });
   function lens() {
     cam.aspect = aspect;
@@ -185,7 +186,7 @@ export function setupFoot(o) {
   }
   /** the zone's ground changed (a building that brings its own came to stand, or went): he stands where he was put, on that floor, if he has not walked since; else, if he stands in something now, beside it */
   function settle() {
-    if (mode !== 'foot' || !out || (!out.zone && out.site)) return; const p = nav.pos; if (siteAt(p.x, p.z)) return;
+    if (mode !== 'foot' || !out || (!out.zone && out.site)) return; const p = nav.pos; if (siteAt(p.x, p.z, nav.feet)) return;
     if (put && put.at && Math.hypot(p.x - put.at[0], p.z - put.at[1]) < 0.3) return standAt(put.x, put.z, nav.heading, nav.pitch, put.ground);
     if (!out.zone) return;
     if (!zone.free(p.x, p.z, nav.feet)) { const w = walkAt(p.x, p.z); if (w) nav.setPose(w.x, zone.floor(w.x, w.z, nav.feet) + EYE, w.z, nav.heading, nav.pitch); }
@@ -332,8 +333,8 @@ export function setupFoot(o) {
   let pushed = 0;
   function through(dt) {
     if (swapping) return;
-    const at = g => g && nav.pos.x >= g[0] && nav.pos.x <= g[2] && nav.pos.z >= g[1] && nav.pos.z <= g[3] && Math.abs((((nav.heading - g[4]) % 360) + 540) % 360 - 180) < 55 && Math.abs(nav.feet - (g[5] || 0)) < 0.6;
-    const it = mode === 'inside' ? (at(here.place.gate) ? here.it : null) : interiors.find(i => i.gate && open(i) && at(i.gate));
+    const at = (g, up = 0) => g && nav.pos.x >= g[0] && nav.pos.x <= g[2] && nav.pos.z >= g[1] && nav.pos.z <= g[3] && Math.abs((((nav.heading - g[4]) % 360) + 540) % 360 - 180) < 55 && Math.abs(nav.feet - (g[5] || 0) - up) < 0.6;
+    const it = mode === 'inside' ? (at(here.place.gate) ? here.it : null) : interiors.find(i => i.gate && open(i) && at(i.gate, rise(nav.pos.x, nav.pos.z)));
     pushed = it && nav.busy && nav.walking ? pushed + dt : 0;
     if (pushed > 0.2) { pushed = 0; if (mode === 'inside') leave(); else enter(it.id); }
   }
@@ -353,7 +354,7 @@ export function setupFoot(o) {
     if (!mode) return;
     if (zone && zone.turn && zone.turn() !== turned) { turned = zone.turn(); settle(); }
     if (put && put.ground && !put.on) {                                              // (he was put on an upper floor of a building whose own net was still to come, and stood on the city's ground till now: up he goes, if he has not walked since)
-      const s = siteAt(nav.pos.x, nav.pos.z); if (s && s.walk.floor) { put.on = true; if (Math.hypot(nav.pos.x - put.at[0], nav.pos.z - put.at[1]) < 0.3 && Math.abs(s.walk.floor(nav.pos.x, nav.pos.z, put.ground + rise(nav.pos.x, nav.pos.z)) - nav.feet) > 0.3) standAt(put.x, put.z, nav.heading, nav.pitch, put.ground); }
+      const s = siteAt(nav.pos.x, nav.pos.z, nav.feet); if (s && s.walk.floor) { put.on = true; if (Math.hypot(nav.pos.x - put.at[0], nav.pos.z - put.at[1]) < 0.3 && Math.abs(s.walk.floor(nav.pos.x, nav.pos.z, put.ground + rise(nav.pos.x, nav.pos.z)) - nav.feet) > 0.3) standAt(put.x, put.z, nav.heading, nav.pitch, put.ground); }
     }
     const bx = nav.pos.x, bz = nav.pos.z;
     if (mode === 'foot' && out.walk && o.others) { const near = o.others(nav.pos.x, nav.pos.z); if (near.length || out.met) nav.setExtra([...carSolids(), ...near.flatMap(boxes)]); out.met = near.length; }   // (A3: a moving car is as solid as one that stands)
@@ -384,8 +385,8 @@ export function setupFoot(o) {
     line() {
       if (mode === 'inside') return [here.it.name || here.place.meta.title, here.phase ? `${here.phase.name} · chấm sáng ở cửa là lối ra` : 'Chấm sáng ở cửa là lối ra'];
       const said = s => (s && ((s.walk && s.walk.nameAt ? s.walk.nameAt(nav.feet) : s.name) || (o.nameOf && o.nameOf(s)))) || null;   // (a site's name; one without its own: the atlas's for the place there)
-      if (mode === 'foot' && out.zone) out.last = siteAt(nav.pos.x, nav.pos.z) || out.last;                         // (between sites: the last he was in — the conductor, 22/12)
-      if (mode === 'foot') return [(out.zone && (said(siteAt(nav.pos.x, nav.pos.z)) || (zone.nameAt && zone.nameAt(nav.pos.x, nav.pos.z)))) || said(out.last) || said(out.site), out.walk ? (nav.riding ? `${(o.scooter && o.scooter() || {}).name || 'Scooter'} · bấm vào chỗ muốn tới` : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line; a zone that names its own ground says that first)
+      if (mode === 'foot' && out.zone) out.last = siteAt(nav.pos.x, nav.pos.z, nav.feet) || out.last;                         // (between sites: the last he was in — the conductor, 22/12)
+      if (mode === 'foot') return [(out.zone && (said(siteAt(nav.pos.x, nav.pos.z, nav.feet)) || (zone.nameAt && zone.nameAt(nav.pos.x, nav.pos.z)))) || said(out.last) || said(out.site), out.walk ? (nav.riding ? `${(o.scooter && o.scooter() || {}).name || 'Scooter'} · bấm vào chỗ muốn tới` : 'Đi bộ · bấm vào chỗ muốn tới') : 'Đứng cạnh xe · kéo để nhìn quanh'];   // (run 10: his words, one short line; a zone that names its own ground says that first)
       return [null, ''];
     },
     doorsNear(x, z, r = DOOR_REACH) { return interiors.filter(it => open(it) && Math.hypot(it.door[0] - x, it.door[2] - z) < r); },

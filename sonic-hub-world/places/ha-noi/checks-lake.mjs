@@ -4,10 +4,11 @@
 // streets were given to those on foot nobody drives there and people stroll, what a frame costs.
 // Run from the module's folder after a build: node places/ha-noi/checks-lake.mjs
 import { launch, open as openPage } from '../../tools/lib.mjs';
-import fs from 'fs';
+import fs from 'fs'; import { gunzipSync } from 'zlib'; import { riser, unpackRelief } from '../../engine/city/heights.js';
 
 const here = f => new URL(f, import.meta.url), rd = f => JSON.parse(fs.readFileSync(here(f)));
-const ATLAS = rd('../../atlas/atlas.json'), CEIL = { calls: 310, tris: 1.05e6 }, results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
+const rise = (b => riser(unpackRelief(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))))(gunzipSync(fs.readFileSync(here('world/city/relief.bin'))));
+const ATLAS = rd('../../atlas/atlas.json'), CEIL = { calls: 310, tris: 1.28e6 }, results = [], ok = (name, cond, extra = '') => { results.push(!!cond); console.log(cond ? 'PASS' : 'FAIL', '·', name, extra ? '— ' + extra : ''); };
 const place = id => ATLAS.places.find(p => p.id === id), LAKE = ['ho-guom', 'dong-kinh-nghia-thuc', 'pho-quanh-ho', 'kem-trang-tien', 'cung-thieu-nhi', 'nha-ba-ngoai'].map(place);
 const browser = await launch(), open = (vp, mobile, query) => openPage(browser, { ...vp, mobile, place: 'ha-noi', query });
 /** lets the city be made round him */
@@ -31,7 +32,7 @@ const walk = (page, pts) => page.evaluate(async pts => {
   for (const p of LAKE) for (const s of p.spots) {
     const r = await page.evaluate(([f, day]) => { const W = window.__world; W.setWhen(day); W.footTo(f[0], f[1], f[2], -4, f[3] == null ? undefined : f[3] + 1.52); W.step(0.03); const q = W.foot(); return { x: q.x, z: q.z, feet: q.feet, walk: q.walk }; }, [s.foot, '2009-06-09']);
     await stand(page); const i = await page.evaluate(() => { const W = window.__world; W.renderOnce(); return { ...W.info(), feet: W.foot().feet }; });
-    if (Math.hypot(r.x - s.foot[0], r.z - s.foot[1]) > 0.3 || Math.abs(i.feet - (s.foot[3] ?? -13.27)) > 0.35) bad.push([s.id, r.x, r.z, i.feet]);
+    if (Math.hypot(r.x - s.foot[0], r.z - s.foot[1]) > 0.3 || Math.abs(i.feet - rise(r.x, r.z) - (s.foot[3] ?? -13.27)) > 0.35) bad.push([s.id, r.x, r.z, i.feet - rise(r.x, r.z)]);      // (the spots are written down over the flat; the streets round the lake climb: world/city/relief.bin)
     if (i.calls > worst.calls) { worst.calls = i.calls; worst.at = p.id + '/' + s.id; } worst.tris = Math.max(worst.tris, i.tris);
   }
   ok('every spot round the lake stands on ground he may walk, at its height', !bad.length, JSON.stringify(bad));
