@@ -3,7 +3,7 @@
 //   node tools/city-ground.mjs 2011-06-09 x,z [x,z …]        (metres of the region) → sort of ground, how high
 // DRAWN=<file>: another drawn.json in place of the repo's (a trial of data/city/make/drawn.py)
 import fs from 'fs'; import path from 'path'; import zlib from 'zlib'; import { fileURLToPath, pathToFileURL } from 'url';
-import { footing } from '../engine/city/foot.js'; import { shorn } from '../engine/city/quarter.js';
+import { footing } from '../engine/city/foot.js'; import { shorn } from '../engine/city/quarter.js'; import { openSquares } from '../engine/city/handed.js';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), GROUND = -13.4, TS = 200, U5 = 0.05;      // (GROUND: the city's street level in the region's heights, as the Worker lays it)
 export const SORT = { none: 0, road: 1, lane: 2, walk: 3, belt: 4, green: 5, square: 6, kerb: 7, water: 8, yard: 9, rails: 10, own: 11, house: 12, houseOnRoad: 13, houseOnLane: 14 };
 /** which sort of ground: by how high it lies and which picture it wears (work.js: RISE, LAWN, groundOf). yard: the earth under all */
@@ -11,7 +11,8 @@ const sortOf = (y, lay) => (lay === 17 ? 'kerb' : y < -0.02 ? (y < -0.5 ? 'water
 const yearly = s => { const [y, m, d] = String(s).split('-').map(Number); return y + ((m || 7) - 1) / 12 + ((d || 15) - 1) / 372; };
 const unstep = r => { const o = new Array(r.length); let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { o[i] = x += r[i]; o[i + 1] = z += r[i + 1]; } return o; };
 
-/** the city of a place: { W the Worker's own functions, when(day), square(i, j): one with the ways as its buildings and quarters have them that day, setOut(): what its quarters set out that day, squares: [[i, j], …], drawn: drawn.json, kit, base } */
+/** the city of a place: { W the Worker's own functions, when(day), square(i, j): one with the ways as its buildings and quarters have them that day, setOut(): what its quarters set out that day, squares: [[i, j], …], drawn: drawn.json, kit, base,
+    lift(relief): from here on the ground has these heights (engine/city/heights.js: unpackRelief) — before the first square is asked for; without it all lies flat } */
 export async function cityOf(place = 'ha-noi') {
   const at = f => import(pathToFileURL(path.join(ROOT, f)).href), P = `places/${place}/`;
   const [{ cityWork }, { ears }, { RULES, resolve }, { ROWS }, { FRONTS, LAID, DIVIDED }, { PHO }, { FILL }, { HOURS }, B_, K_] = await Promise.all(['engine/city/work.js', 'engine/city/ears.js', ...['rules.js', 'rows.js', 'fronts.js', 'khu/pho.js', 'fill.js', 'hours.js', 'buildings/index.js', 'khu/index.js'].map(f => P + f)].map(at));
@@ -20,7 +21,7 @@ export async function cityOf(place = 'ha-noi') {
   const file = f => (f === 'drawn.json' && process.env.DRAWN ? process.env.DRAWN : base + f), json = f => JSON.parse(fs.readFileSync(file(f))), index = json('index.json'), kit = json('kit.json'), R = resolve({ ...RULES, rows: ROWS, fronts: [...FRONTS, ...PHO], more: FILL, laid: LAID, divided: DIVIDED, keep: [], most: 170 }, kit);
   const src = cityWork.toString(), at_ = '  return {\n    async init(m) {'; if (!src.includes(at_)) throw new Error('tools/city-ground.mjs: the Worker (engine/city/work.js) hands out its functions otherwise than this knows');
   const W = (0, eval)('(' + src.replace(at_, '  return {\n    numbers, high, known, lay, roadsOf, taken: (cx, cz, X, Z, t) => plots.length > 0 && taken(cx, cz, X, Z, t),\n    async init(m) {') + ')')(ears()), suns = ['sang', 'chieu'].map(h => (HOURS[h] && HOURS[h].sun ? HOURS[h].sun.dir : [0, -1, 0]));
-  await W.init({ do: 'init', base, kit, rules: R, suns, lamps: [], ghost: json('ghost.json'), soft: [], fronts: json('fronts.json'), drawn: buf(file('drawn.json')), relief: null, near: buf(file('kit.bin')), index: { blocks: index.blocks } }); await W.grounds({ n: 46 });
+  const again = { do: 'init', base, kit, rules: R, suns, index: { blocks: index.blocks } }; await W.init({ ...again, lamps: [], ghost: json('ghost.json'), soft: [], fronts: json('fronts.json'), drawn: buf(file('drawn.json')), relief: null, near: buf(file('kit.bin')) }); await W.grounds({ n: 46 });
   const QS = K_.QUARTERS || K_.KHU || K_.default || [], quarters = (Array.isArray(QS) ? QS : Object.values(QS)).filter(q => q && q.file).map(Q => {
     const f = path.join(ROOT, P, 'world', Q.file); if (!fs.existsSync(f)) return null; const D = JSON.parse(fs.readFileSync(f));
     for (const runs of Object.values(D.squares)) for (const r of runs) for (const l of r[2]) for (let i = l[0] === 9 && l.length === 7 && l[3] > 1 ? 6 : 5; i < l.length; i++) l[i] = unstep(l[i]); return { Q, D };
@@ -37,6 +38,7 @@ export async function cityOf(place = 'ha-noi') {
       const squares = {}; for (const [k, runs] of Object.entries(D.squares)) squares[k] = runs[Math.max(0, runs.findIndex(r => w >= r[0] && w < r[1]))][2]; const more = Q.lay ? Q.lay(D, w, {}) : {}, trees = []; if (more.noWay) bent.push((q, T) => shorn(q, T, more.noWay)); for (let i = 0; i < D.trees.length; i += 7) if (w >= D.trees[i + 5] && w < D.trees[i + 6]) trees.push(...D.trees.slice(i, i + 5));
       for (const r of D.rings) plots.push({ id: Q.id, ring: r, open: true }); for (const r of more.plots || []) plots.push({ id: Q.id, ring: r }); await W.ground({ do: 'ground', id: Q.id, rings: D.rings, plots: more.plots || [], squares, trees, lamps: more.lamps || [], net: more.net || [], masses: more.masses || [] });
     }
+    W.works = B_.BUILDINGS.filter(B => B.feet && !(B.from && day < B.from) && !(B.to && day > B.to + '~')).flatMap(B => B.feet().map(r => { const X = r.filter((_, q) => !(q % 2)), Z = r.filter((_, q) => q % 2); return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z), r]; }));      // (what stands on the streets that day without a plot of its own: a flood wall, columns, the foot of a stair)
     await W.plots({ do: 'plots', plots }); return plots;
   }
   const square = async (i, j) => { const r = await W.square({ i, j }); if (r) for (const f of bent) r.ways = r.ways.map(q => { const o = f(q, { i, j }); return o === false ? [q[0] | 8, q[1], '', q[3]] : o || q; }); return r; };      // (city.js: mended)
@@ -47,7 +49,7 @@ export async function cityOf(place = 'ha-noi') {
     for (const [u, v] of [[a, b], [b, c], [c, a]]) for (const f of [0, 0.5]) { const y = P[u + 1] + (P[v + 1] - P[u + 1]) * f; if (y > G + 1.3) continue; const x = P[u] + (P[v] - P[u]) * f, z = P[u + 2] + (P[v + 2] - P[u + 2]) * f; S.set(Math.round(x * 10) * 4096 + Math.round(z * 10), [x, z]); } } return [...S.values()]; };
   /** which part of a front (its name in the kit) comes to a spot of a square, or none */
   const whose = async (i, j, x, z) => { const q = await W.lay(i, j); let best = 9, n = ''; for (const f of q ? q.pl.F : []) { if (f.flat || f.y0 > 1) continue; const a = (x - f.x) * f.ux + (z - f.z) * f.uz, b = Math.abs((x - f.x) * f.nx + (z - f.z) * f.nz); if (a > -0.4 && a < f.w + 0.4 && b < Math.min(best, 3)) { best = b; n = kit.mods[f.m].n; } } return n; };
-  return { W, when, setOut, fronted, whose, square, squares: index.squares.map(q => q.slice(0, 2)), drawn: json('drawn.json'), kit, base };
+  return { W, when, setOut, fronted, whose, square, squares: [...index.squares.map(q => q.slice(0, 2)), ...openSquares(R)], drawn: json('drawn.json'), kit, base, lift: relief => W.init({ ...again, relief }) };
 }
 /** the ground of a square from above: (x, z) → [sort, how high] of what lies uppermost there; 'own': a building's own ground, which is not the city's */
 export function groundAt(g) {
@@ -112,7 +114,8 @@ export function unlit(g, sort, x, z, a) {
 /** the houses that stand in a square on the day shown, each its corners in the square's metres: those that the page draws (one that lies where a building or a quarter brings its own is left out there, and so it is here) */
 export async function housesIn(W, i, j) {
   const t = await W.numbers(i, j), R = []; if (!t) return R; const one = W.known(t); let a = 0;
-  for (let k = 0; k < t.hn.length; k++) { const n = t.hn[k], r = Array.from(t.hp.subarray(2 * a, 2 * (a + n)), v => v / 100), X = r.filter((_, q) => !(q % 2)), Z = r.filter((_, q) => q % 2), mid = l => l.reduce((u, v) => u + v, 0) / n; if ((one ? one.H[k] : W.high(t, k, a)) && ((t.cut && t.cut[k]) || !W.taken(mid(X) + i * TS, mid(Z) + j * TS, X, Z, t))) R.push(r); a += n; } return R;
+  for (let k = 0; k < t.hn.length; k++) { const n = t.hn[k], r = Array.from(t.hp.subarray(2 * a, 2 * (a + n)), v => v / 100), X = r.filter((_, q) => !(q % 2)), Z = r.filter((_, q) => q % 2), mid = l => l.reduce((u, v) => u + v, 0) / n; if ((one ? one.H[k] : W.high(t, k, a)) && ((t.cut && t.cut[k]) || !W.taken(mid(X) + i * TS, mid(Z) + j * TS, X, Z, t))) R.push(r); a += n; }
+  for (const [x0, z0, x1, z1, r] of W.works || []) if (x1 > i * TS && x0 < (i + 1) * TS && z1 > j * TS && z0 < (j + 1) * TS) R.push(r.map((v, q) => v - (q % 2 ? j : i) * TS)); return R;
 }
 /** its walls and fences: [what (a shape of the kit; 'map': one the city guessed), points in the square's metres] */
 export async function wallsIn(W, i, j, kit) { const t = await W.numbers(i, j), R = []; if (!t) return R; let a = 0; for (let k = 0; k < t.fn.length; k++) { const n = t.fn[k], w = t.fx && t.fx[k] >= 0 ? t.wy[t.fx[k]] : null; R.push([w ? (kit.mods[w.m] || {}).n || 'wall' : 'map', Array.from(t.fp.subarray(2 * a, 2 * (a + n)), v => v / 100)]); a += n; } return R; }

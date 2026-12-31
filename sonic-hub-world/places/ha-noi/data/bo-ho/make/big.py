@@ -82,8 +82,8 @@ def opera():
         with g.at(L / 2, 17.6, -17): w = m / 2 + .6; hip(g, 2 * w, 24, 0, 8.2, rw=6, up=0, mat='m_slate', sof='m_slate', rib='m_iron', curl=0, bend=.8, nu=6, nv=5, rr=.1)
         with g.at(L / 2, 21.0, -61): hip(g, L - 7, 30, 0, 6.5, rw=14, up=0, mat='m_slate', sof='m_slate', rib='m_iron', curl=0, bend=1., nu=6, nv=3, rr=.1)
         g.cyl((L / 2, 17.6, -.8), (L / 2, 25.5, -.8), .06, 'm_white', n=6); g.quad((L / 2 + .06, 23.6, -.8), (L / 2 + 2.6, 23.7, -.6), (L / 2 + 2.6, 25.4, -.6), (L / 2 + .06, 25.3, -.8), 'm_flag', uv=[[0, 0], [1, 0], [1, 1], [0, 1]], two=True)
-    with g.at(4206, G, -909.4):                                                                  # the round bed before its steps
-        g.lathe([(7.2, 0), (7.2, .5), (6.8, .5), (6.7, .35)], 'm_white', 40, sharp=(1, 2)); g.disc(6.8, .42, 'g_bed', 40)
+    with g.at(4207.8, G, -904.5):                                                                # the round bed before its steps: eleven metres across, where the picture from the air of 13/6/2013 has it
+        g.lathe([(5.6, 0), (5.6, .5), (5.2, .5), (5.1, .35)], 'm_white', 40, sharp=(1, 2)); g.disc(5.2, .42, 'g_bed', 40); stop(g, [(5.4 * math.cos(t), 5.4 * math.sin(t)) for t in np.arange(30) * math.pi / 15], .6, closed=True, y1=1.2)
     return g
 def statue():
     """the garden's square before the statue of Lý Thái Tổ, since 7/10/2004: two flights of low steps, a parapet with lions, the king in bronze on his stone; the eight-sided bandstand stands much longer"""

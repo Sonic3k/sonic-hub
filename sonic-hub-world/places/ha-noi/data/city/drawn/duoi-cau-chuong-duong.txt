@@ -1,0 +1,11 @@
+# what lies under Chương Dương bridge, from the ring (s 0 is 20 m before the wall) out over the river to the far bank, in the same way
+# HOW SURE: the banks as the map has them. Hồng Hà (before s 11), Phúc Tân (s 41 to 57) and the dyke road of the far bank keep the map's ground
+
+lay void 11:-11.8:11.8 20:-11.8:11.8 41:-11.8:11.8
+lay void 57:-11.8:11.8 100:-11.8:11.8 180:-11.8:11.8 260:-11.8:11.8 340:-11.8:11.8 420:-11.8:11.8 500:-11.8:11.8 580:-11.8:11.8 660:-11.8:11.8 740:-11.8:11.8 820:-11.8:11.8 900:-11.8:11.8 980:-11.8:11.8 1060:-11.8:11.8 1140:-11.8:11.8 1174:-11.8:11.8
+lay river 399:-12.6:12.6 419:-12.6:12.6
+lay river 595:-12.6:12.6 660:-12.6:12.6 740:-12.6:12.6 820:-12.6:12.6 900:-12.6:12.6 980:-12.6:12.6 1060:-12.6:12.6 1098:-12.6:12.6
+lay green 203:-11.8:11.8 260:-11.8:11.8 332:-11.8:11.8
+
+# where the far bank runs aslant under it
+area river 1090.06:12.57 1098.05:12.58 1108.56:-12.62 1090.06:-12.63
