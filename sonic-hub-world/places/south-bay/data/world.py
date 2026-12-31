@@ -878,13 +878,16 @@ def build(W, bounds):
         r['struct'] = r['cls'] == 'motorway' or up or laid_; r['hp'] = hp if up else (hp or [(0.0, 0.0), (r['cl'][-1], 0.0)]) if laid_ else None
         r['bridge'] = r['struct']                                                # (the streets' layout passes over structures as it passed over bridges)
     on_ground = {n for r in roads if not r['struct'] for n in r['nd']}            # a deck that ends at a way on the ground comes down to it there, over GROUND_FADE: no step
-    for r in roads:
-        if not r.get('hp') or r['cls'] == 'motorway': continue
-        L = r['cl'][-1]; h0 = HT.height(r['hp'], 0.0) if r['nd'][0] in on_ground else 0.0; h1 = HT.height(r['hp'], L) if r['nd'][-1] in on_ground else 0.0
-        if off_(h0) > 0.02 or off_(h1) > 0.02:
-            ds = sorted({d for d, _ in r['hp']} | {float(k) for k in range(int(L) + 1) if k < GROUND_FADE or k > L - GROUND_FADE} | {L})
-            r['hp'] = [(d, toward0(HT.height(r['hp'], d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE), HT.height(r['hp'], d))) for d in ds]; HAUDIT['heights: decks brought down to the way on the ground they end at'] += 1
+    def come_down():
+        for r in roads:
+            if not r.get('hp') or r['cls'] == 'motorway': continue
+            L = r['cl'][-1]; h0 = HT.height(r['hp'], 0.0) if r['nd'][0] in on_ground else 0.0; h1 = HT.height(r['hp'], L) if r['nd'][-1] in on_ground else 0.0
+            if off_(h0) > 0.02 or off_(h1) > 0.02:
+                ds = sorted({d for d, _ in r['hp']} | {float(k) for k in range(int(L) + 1) if k < GROUND_FADE or k > L - GROUND_FADE} | {L})
+                r['hp'] = [(d, toward0(HT.height(r['hp'], d) - h0 * max(0.0, 1 - d / GROUND_FADE) - h1 * max(0.0, 1 - (L - d) / GROUND_FADE), HT.height(r['hp'], d))) for d in ds]; HAUDIT['heights: decks brought down to the way on the ground they end at'] += 1
+    come_down()
     HAUDIT.update(one_level(roads))
+    come_down()                                                                    # (31/12/2026: and once more: a loop laid level with the one beside it, still 34 cm up, ended over the street it goes on as: the exit to El Segundo Boulevard, (2035, 769))
     # (w28) a ramp that comes down to the ground and lies a hand under it for a while (the measured heights' own slack: −0.07 m by
     # (2020, 743), the exit to El Segundo Blvd) lies ON it: left below, the ground was opened over it like a cut's and walls stood in the
     # street. Only a dip that ends within the way (a cut going on into the next way is a cut), and none in a tunnel
@@ -1936,7 +1939,7 @@ def build(W, bounds):
                 Wd_, ta_, tb_ = int(round(wl * 10)) + int(round(wr * 10)), min(255, int(round(TL[k] * 10))), min(255, int(round(TR[k] * 10)))
                 if ta_ + tb_ > Wd_ - 1: crossed.add(k)
                 a_, b_ = never_past(Wd_, ta_, tb_, 'deck')
-                FW[k] = a_ << 8 | b_ << 16 | a_ << 32 | b_ << 40 | (1 << 31 if r['tg'].get('dive') and not r['cls'].endswith('_link') and not fl[k] >> 24 & 1 else 0)   # (w47: a street in its own open cut: the strip between its two directions has a barrier at either side; in the tunnel each has its wall)
+                FW[k] = a_ << 8 | b_ << 16 | a_ << 32 | b_ << 40 | (1 << 31 if r['tg'].get('dive') and r['tg']['dive'] != 'own' and not r['cls'].endswith('_link') and not fl[k] >> 24 & 1 else 0) | (RAIL_L if r['tg'].get('dive') and not r['cls'].endswith('_link') else 0)   # (31/12/2026: not where a street of two directions on one floor goes down — W 120th Street under I-405: painted lines between them) (1/1/2027: either way each direction's left line is drawn though that side is open, RAIL_L: Sepulveda's two yellow lines beside its barrier shine in the laser's own brightness, at x −109.6 and −106.9) (w47: a street in its own open cut: the strip between its two directions has a barrier at either side; in the tunnel each has its wall)
         # (xsec4) a row whose deck edges, drawn in, would pass each other lies wholly beyond the line it is drawn in to (in
         # the other deck): it is left out (bit 3), as terminal_sides leaves out a row wholly within, and it takes its
         # nearest drawn row's edges — the segment from it to a row that is drawn is then that row's width, square (held
@@ -5889,6 +5892,12 @@ def slopes_in_cuts(tiles, pieces, A):
     def goes_on(ij2, fi2, row):
         e = tiles[ij2]['f'][fi2]; m = (len(e) - 6) // 4; E_ = [(ij2[0] * T + e[6 + 4 * q] / 10, ij2[1] * T + e[7 + 4 * q] / 10) for q in (0, m - 1)]
         return min(math.hypot(a_[0] - b_[0], a_[1] - b_[1]) for a_ in E_ for b_ in (row[0], row[-1])) < 1.0
+    BEHIND = []                                                                    # (31/12/2026) between two ramps, behind the head wall their paved floor ends at (freeway.json `beds`, `head`), the ground stands level between their walls: a slope began there and came out through the head wall
+    for q in json.load(open(os.path.join(HERE, 'freeway.json')))['beds']['rows']:
+        if not q.get('head'): continue
+        (hx0, hz0), (hx1, hz1) = q['head']; hl = math.hypot(hx1 - hx0, hz1 - hz0); nx, nz = -(hz1 - hz0) / hl, (hx1 - hx0) / hl
+        if bed_side(q, hx0 + nx, hz0 + nz) > 0: nx, nz = -nx, -nz
+        BEHIND.append(SPolygon([(hx0, hz0), (hx1, hz1), (hx1 + nx * 20, hz1 + nz * 20), (hx0 + nx * 20, hz0 + nz * 20)]).buffer(0))
     for (ij, fi, row), (_, S, portals) in zip(pieces, PL):
         f = tiles[ij]['f'][fi]; n = len(row)
         more = across(row, S)
@@ -5902,8 +5911,8 @@ def slopes_in_cuts(tiles, pieces, A):
                 e0 = max(0.0, -d0) * SLOPE_RUN + 0.5; e1 = max(0.0, -d1) * SLOPE_RUN + 0.5
                 g = SPolygon([(x0 + sgn * rx0 * (w0 + 0.3), z0 + sgn * rz0 * (w0 + 0.3)), (x1 + sgn * rx1 * (w1 + 0.3), z1 + sgn * rz1 * (w1 + 0.3)), (x1 + sgn * rx1 * (w1 + e1), z1 + sgn * rz1 * (w1 + e1)), (x0 + sgn * rx0 * (w0 + e0), z0 + sgn * rz0 * (w0 + e0))]).buffer(0)
                 if g.is_empty: continue
-                hit = False
-                if dtree is not None:
+                hit = any(h_.intersection(g).area > 1.0 for h_ in BEHIND)
+                if dtree is not None and not hit:
                     for q in dtree.query(g, predicate='intersects'):
                         if (dk[q][0], dk[q][1]) != (ij, fi) and dk[q][2].intersection(g).area > (1.5 if goes_on(dk[q][0], dk[q][1], row) else 0.05): hit = True; break   # (w45: the deck that goes on from this one's end lies in the corner of the last piece's footprint: a wall stood there two metres long, its wing across the slope)
                 if not hit:
@@ -5969,7 +5978,7 @@ def heads_in_cuts(tiles, beds, pieces, A):
         (x0, z0, d0, *_), (x1, z1, d1, *_) = segs[q]; L2 = (x1 - x0) ** 2 + (z1 - z0) ** 2 or 1e-9; t = max(0.0, min(1.0, ((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / L2)); return d0 + (d1 - d0) * t
     B = shapely.union_all([g.buffer(0.04, join_style=2) for g in beds])
     W = [SPolygon([(a[0] + s_ * a[4] * a[w_], a[1] + s_ * a[5] * a[w_]), (b[0] + s_ * b[4] * b[w_], b[1] + s_ * b[5] * b[w_]), (b[0] + s_ * b[4] * (b[w_] + WALL_T), b[1] + s_ * b[5] * (b[w_] + WALL_T)), (a[0] + s_ * a[4] * (a[w_] + WALL_T), a[1] + s_ * a[5] * (a[w_] + WALL_T))]).buffer(0) for a, b in segs for bit, s_, w_ in ((1, -1, 6), (2, 1, 7)) if a[3] & b[3] & bit]; walls = STRtree(W) if W else None
-    past = lambda x, z: 0.0 if walls is not None and len(walls.query(SPoint(x, z).buffer(0.12), predicate='intersects')) else 0.12      # (w46: at an end where the deck has its own wall the face stops in that wall: it stood out of it over the deck, and was seen from behind)
+    past = lambda x, z: 0.05 if walls is not None and len(walls.query(SPoint(x, z).buffer(0.12), predicate='intersects')) else 0.12      # (w46: at an end where the deck has its own wall the face stops in that wall: it stood out of it over the deck, and was seen from behind; 31/12/2026: five centimetres on, the corner itself: short of it the sky showed in a hair)
     for poly in getattr(B, 'geoms', [B]):
         P_ = list(shapely.geometry.polygon.orient(poly.simplify(0.1), 1.0).exterior.coords)
         for (ax, az), (bx, bz) in zip(P_, P_[1:]):
@@ -5988,7 +5997,7 @@ def heads_in_cuts(tiles, beds, pieces, A):
                 a, b = h0 + (h1 - h0) * s0 / L_, h0 + (h1 - h0) * s1 / L_
                 if min(a, b) > -0.1: continue
                 s0, s1 = s0 - past(ax + ux * s0, az + uz * s0), s1 + past(ax + ux * s1, az + uz * s1)       # (w46: the tenth of a metre by the deck's own edge)
-                x0, z0, x1, z1 = ax + ux * s0, az + uz * s0, ax + ux * s1, az + uz * s1; ij = (int((x0 + x1) / 2 // T), int((z0 + z1) / 2 // T))
+                x0, z0, x1, z1 = ax + ux * s0 - uz * 0.04, az + uz * s0 + ux * 0.04, ax + ux * s1 - uz * 0.04, az + uz * s1 + ux * 0.04; ij = (int((x0 + x1) / 2 // T), int((z0 + z1) / 2 // T))       # (31/12/2026: four centimetres in, where the bed itself ends (B is that much wider): the deck's own wall stood out past it by them, seen from behind)
                 if ij in tiles: tiles[ij].setdefault('fw', []).extend(int(round(v * 100)) for v in (x0 - ij[0] * T, z0 - ij[1] * T, a, x1 - ij[0] * T, z1 - ij[1] * T, b)); A['an open cut: ends of a bed closed against the ground, m'] += s1 - s0
 
 
@@ -6050,7 +6059,12 @@ def beds_in_cuts(tiles, pieces, A, reach=6.5):
             for bit, s, w0, w1 in ((1, -1, wl0, wl1), (2, 1, wr0, wr1)):
                 if f0 & f1 & bit: continue
                 mx, mz = (x0 + x1) / 2 + s * (rx0 + rx1) / 2 * ((w0 + w1) / 2 + 0.3), (z0 + z1) / 2 + s * (rz0 + rz1) / 2 * ((w0 + w1) / 2 + 0.3); p = SPoint(mx, mz)
-                if any(decks[q][:2] != (ij, fi) for q in T_.query(p, predicate='intersects')): continue
+                on_ = [q for q in T_.query(p, predicate='intersects') if decks[q][:2] != (ij, fi)]; near_h = lambda q: abs((H_[segs[q]][0][2] + H_[segs[q]][1][2]) / 2 - (d0 + d1) / 2) < 0.6
+                if on_:                                                               # (31/12/2026) another deck a hand's breadth away at the same height: a slit between the two, narrower than a bed was looked for — it is laid too (W 120th Street's two directions, 0.2 m apart: the sky showed between them)
+                    p = SPoint((x0 + x1) / 2 + s * (rx0 + rx1) / 2 * ((w0 + w1) / 2 + 0.07), (z0 + z1) / 2 + s * (rz0 + rz1) / 2 * ((w0 + w1) / 2 + 0.07))
+                    if not any(near_h(q) for q in on_) or any(decks[q][:2] != (ij, fi) for q in T_.query(p, predicate='intersects')): continue
+                e_ = SPoint((x0 + x1) / 2 + s * (rx0 + rx1) / 2 * ((w0 + w1) / 2 + 0.02), (z0 + z1) / 2 + s * (rz0 + rz1) / 2 * ((w0 + w1) / 2 + 0.02))   # (31/12/2026) this side's edge lies on another deck of the same floor whose own edge is a few centimetres further out: that one's side says what is beyond — with no bed found against THIS edge the segment got a wall, a slab four metres long and three high alone in the middle of Sepulveda Boulevard's cut
+                if any(decks[q][:2] != (ij, fi) and near_h(q) for q in T_.query(e_, predicate='intersects')): A['an open cut: sides that lie on another deck of the same floor, segments'] += 1; continue
                 if W_ is not None and len(W_.query(p, predicate='intersects')): continue        # (w46: a fork's own paved wedge lies there already: the two, a few centimetres apart, showed through one another in rags)
                 far_row = next((q for q in far if math.hypot(q['at'][0] - mx, q['at'][1] - mz) < q['r']), None); reach_, dh = (far_row['reach'], far_row['dh']) if far_row else (reach, 1.2)
                 E = [(x0 + s * rx0 * w0, z0 + s * rz0 * w0), (x1 + s * rx1 * w1, z1 + s * rz1 * w1), (x1 + s * rx1 * (w1 + reach_), z1 + s * rz1 * (w1 + reach_)), (x0 + s * rx0 * (w0 + reach_), z0 + s * rz0 * (w0 + reach_))]
@@ -6071,14 +6085,14 @@ def beds_in_cuts(tiles, pieces, A, reach=6.5):
                         if ij_ not in tiles: continue
                         fp = tiles[ij_].setdefault('fp', []); kd = 3 if far_row and far_row.get('surface') == 'concrete' else 2; r_ = next((v for v in fp if v[0] == kd), None)
                         if r_ is None: r_ = [kd]; fp.append(r_)
-                        by = shapely_union([decks[q][2] for q in T_.query(g.buffer(1.0), predicate='intersects') if abs((H_[segs[q]][0][2] + H_[segs[q]][1][2]) / 2 - (d0 + d1) / 2) < dh + 0.6]); w_ = shapely_union([g, g.buffer(0.8, join_style=2).intersection(by).buffer(0.01, join_style=2)])   # (w46: it lies two centimetres lower than they do: where it ended at their edge one saw the sky through that step, a blue thread along the far one's edge. It runs on 0.8 m under them)
-                        for t in [t for w1_ in getattr(w_, 'geoms', [w_]) if w1_.geom_type == 'Polygon' and w1_.intersects(g) for t in shapely.constrained_delaunay_triangles(w1_).geoms]:
+                        by = shapely_union([decks[q][2] for q in T_.query(g.buffer(1.0), predicate='intersects') if abs((H_[segs[q]][0][2] + H_[segs[q]][1][2]) / 2 - (d0 + d1) / 2) < dh + 0.6]); w_ = shapely.geometry.MultiPolygon([q_ for p_ in (g.buffer(0.01, join_style=2), g.buffer(0.8, join_style=2).intersection(by).difference(g).buffer(0.01, join_style=2)) for q_ in getattr(p_, 'geoms', [p_]) if q_.geom_type == 'Polygon'])   # (w46: it lies two centimetres lower than they do: where it ended at their edge one saw the sky through that step, a blue thread along the far one's edge. It runs on 0.8 m under them)
+                        for t in [t for w1_ in getattr(w_, 'geoms', [w_]) if w1_.geom_type == 'Polygon' and w1_.intersects(g) for t in shapely.constrained_delaunay_triangles(w1_).geoms]:   # (31/12/2026: what goes under a deck is laid by itself, at that deck's own slope: one triangle from the one deck's edge to 0.8 m under the other's came out of it where the floor lies aslant between the two, and flickered)
                             P = list(t.exterior.coords)[:3]
                             if (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) - (P[1][1] - P[0][1]) * (P[2][0] - P[0][0]) < 0: P[1], P[2] = P[2], P[1]
                             Q = [(int(round((x - ij_[0] * T) * 100)), int(round((z - ij_[1] * T) * 100))) for x, z in P]
                             if abs((Q[1][0] - Q[0][0]) * (Q[2][1] - Q[0][1]) - (Q[1][1] - Q[0][1]) * (Q[2][0] - Q[0][0])) < 8: continue      # (less than four square centimetres of it)
                             for (x, z), (qx, qz) in zip(P, Q): r_ += [qx, qz, int(round(height(x, z, (d0 + d1) / 2) * 100))]
-                else:
+                elif not on_:
                     f = tiles[ij]['f'][fi]; f[9 + 4 * k] |= bit; f[13 + 4 * k] |= bit; A["an open cut's side given its wall, m"] += math.hypot(x1 - x0, z1 - z0)
     return out
 
@@ -6102,7 +6116,9 @@ def ground_with_cuts(tiles, roads):
             cov = (f0 >> 24) & 1 and (f1 >> 24) & 1
             L = (wl0 + (WALL_T if f0 & f1 & 1 else 0), wl1 + (WALL_T if f0 & f1 & 1 else 0)); R = (wr0 + (WALL_T if f0 & f1 & 2 else 0), wr1 + (WALL_T if f0 & f1 & 2 else 0))
             g = SPolygon([(x0 - rx0 * L[0], z0 - rz0 * L[0]), (x1 - rx1 * L[1], z1 - rz1 * L[1]), (x1 + rx1 * R[1], z1 + rz1 * R[1]), (x0 + rx0 * R[0], z0 + rz0 * R[0])]).buffer(0)
-            if not cov and min(d0, d1) < -0.05: polys.append(g); floors.append((g, min(d0, d1)))
+            if not cov and min(d0, d1) < -0.05:                                    # (31/12/2026) a side that is a planted slope has no wall: opened WALL_T wide where the cut begins, less than 0.2 m deep, the slope covered less than that and one saw the sky through a slit
+                L_, R_ = ((0.0, 0.0) if (f0 >> 48) & 1 else (L[0] - wl0, L[1] - wl1)), ((0.0, 0.0) if (f0 >> 49) & 1 else (R[0] - wr0, R[1] - wr1))
+                polys.append(SPolygon([(x0 - rx0 * (wl0 + L_[0]), z0 - rz0 * (wl0 + L_[0])), (x1 - rx1 * (wl1 + L_[1]), z1 - rz1 * (wl1 + L_[1])), (x1 + rx1 * (wr1 + R_[1]), z1 + rz1 * (wr1 + R_[1])), (x0 + rx0 * (wr0 + R_[0]), z0 + rz0 * (wr0 + R_[0]))]).buffer(0)); floors.append((g, min(d0, d1)))
             if cov:                                                                # (B1: at a tunnel's mouth the opening goes LIP in under the cover — the page's coping lies over it)
                 l_ = math.hypot(x1 - x0, z1 - z0) or 1.0; ux_, uz_ = (x1 - x0) / l_ * LIP, (z1 - z0) / l_ * LIP
                 for on_, x, z, rx, rz, a_, b_, s_ in (((f0 >> 25) & 1, x0, z0, rx0, rz0, L[0], R[0], 1), ((f1 >> 25) & 1, x1, z1, rx1, rz1, L[1], R[1], -1)):
@@ -6151,7 +6167,7 @@ def ground_with_cuts(tiles, roads):
             for v in t.get(k, []):
                 P = pts(v, 2, sc, ox, oz); g = SLine(P) if len(P) >= 2 else None
                 if g is None or g.intersection(Ft).length < 0.1: new.append(v); continue
-                A['surface given way to an open cut: %s m' % k] += g.intersection(Ft).length; rest = g.difference(F.buffer(0.1))
+                A['surface given way to an open cut: %s m' % k] += g.intersection(Ft).length; rest = g.difference(F.buffer(0.1 if k == 'm' else 0.1 + min(3.0, v[0] / 10)))   # (a ribbon ends half its width short of the edge: at its very edge the end of one that comes to it slantwise hung over)
                 for q in getattr(rest, 'geoms', None) or [rest]:
                     if q.length > 0.3: new.append(list(v[:2]) + [int(round(c)) for x, z in q.coords for c in ((x - ox) * sc, (z - oz) * sc)])
             if k in t: t[k] = new
