@@ -1,7 +1,7 @@
 """python3 bake.py <hours> <spp first> <spp second> <out folder> [--shapes] [--page=2048] [--scale=1]: the garden's shapes and its light at each hour.
 The tracer: places/van-bao-507/data/rt (or where GLOW_RT says it was built); the kit and the packer: places/south-bay/data/att. Pictures first: python3 tex.py <out folder>"""
 import sys, os, json, time; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path.join(HERE, '../../south-bay/data/att')]
-import numpy as np; from glowpack import *; import getty, mats, light
+import numpy as np; from glowpack import *; import getty, mats, light; from plan import WALK_Y, XC, XW, ZN, ZS, B, COL_H, cz
 F = [a for a in sys.argv[1:] if a[:2] == '--']; A = [a for a in sys.argv[1:] if a[:2] != '--']; opt = lambda n, d: type(d)(next((f.split('=')[1] for f in F if f.startswith(f'--{n}=')), d)); hs, a, b, out = A[0].split(','), int(A[1]), int(A[2]), A[3]
 LEAFY = ('twig', 'herb', 'grape', 'shoot', 'frond', 'fan', 'mass', 'stand', 'stands', 'standh'); OVER = ('over8', 'over6', 'coffer', 'flower')
 def calm(pl, im, V, k=.78):
@@ -16,9 +16,13 @@ def both(pl, V, spp, seed):
 def tidy(im, top):
     """the page in whole steps of its code (glowpack.py): green in its own, red and blue as so many steps from it, so that a picture packed without loss stays small where the colour of the light changes slowly"""
     c = code(im, top) * 255; g = np.round(c[..., 1]); q = np.stack([g + np.round(c[..., 0] - c[..., 1]), g, g + np.round(c[..., 2] - c[..., 1])], -1).clip(0, 255) / 255; return (2 ** (q * RANGE) - 1) / (2 ** RANGE - 1) * top
-t0 = time.time(); g = getty.made(); m = g.done(); os.makedirs(out, exist_ok=True); base = f'{out}/vuon'; pl = Place(m, mats.M, out, opt('page', 2048), 4096, opt('scale', 1.))
+def walks(C, m):
+    """which long walk's red floor a triangle lies in: it shines, and shows the columns, the painted wall and the light between them (0644, 0645): each walk has a picture of its own to shine with"""
+    names = list(m['mats']); red = (m['M'] == names.index('redfloor')) & (np.abs(C[:, 1] - WALK_Y) < .06) & (np.abs(C[:, 0]) > XC - .5) & (C[:, 2] > ZN - .2) & (C[:, 2] < ZS + .6); return np.where(red, np.where(C[:, 0] < 0, 1, 2), 0)
+walks.names = ['', 'tay', 'dong']; ROOMS = [dict(id='', eye=[0, 1.6, -20.], lo=[-20.5, -.6, -50.], hi=[20.5, 14., 53.])] + [dict(id=n, eye=[s * 16.6, WALK_Y + .95, cz(11) + B / 2], lo=[min(s * XC, s * XW), WALK_Y, ZN - 4.], hi=[max(s * XC, s * XW), WALK_Y + COL_H + .55, ZS + .6], step=[2, B]) for n, s in (('tay', -1), ('dong', 1))]          # (the same bay after bay: engine/glow.js, uStep)
+t0 = time.time(); g = getty.made(); m = g.done(); os.makedirs(out, exist_ok=True); base = f'{out}/vuon'; pl = Place(m, mats.M, out, opt('page', 2048), 4096, opt('scale', 1.), zone=walks)
 json.dump([[round(float(v), 3) for v in q] for q in m['solids']], open(f'{out}/solids.json', 'w')); print(len(m['solids']), 'solids')
-pl.shapes(base + '.glow', [dict(id='', eye=[0, 1.6, -20.], lo=[-20.5, -.6, -50.], hi=[20.5, 14., 53.])], dict())
+pl.shapes(base + '.glow', ROOMS, dict())
 if '--shapes' in F: sys.exit()
 for h in hs:
     t = time.time(); q = light.hour(h); pl.scene(q['sun'], q['sky'], light.lamps(m, h), (), .5); im, V = pl.light(a, max(opt('least', 16), a), 5)

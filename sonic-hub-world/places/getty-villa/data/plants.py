@@ -60,11 +60,37 @@ def crown(g, r, c, R, n, size, uv, mat='twig', low=-.55, hollow=.55, up=.35):
         d = unit(r.normal(0, 1, 3)); 
         if d[1] < low: d[1] = low; d = unit(d)
         q = hollow + (1 - hollow) * r.random() ** .7; p = c + d * R * q; o = unit(d + [0, up, 0] + r.normal(0, .28, 3)); s = size * (.8 + .4 * r.random()); a = unit(np.cross(o, r.normal(0, 1, 3))); card(g, p, a * s * .5, o * s * .5, mat, uv, bend=.12, out=d / R * R.mean() + [0, .30, 0])
+def grown(g, r, at, stems, heads, n, half, uv, mat='twig', bark='bark', foot=.055, step=.10, least=.011, up=.05, lift=.25, along=.5, out=.6, loose=.28, tall=1., sides=(9, 6, 4), fill=46, C=None, R=None):
+    """a tree or a bush that has grown: its limbs reach for the air it has (trees.py: grow) from its stems on to its heads of leaves ((middle, half its size) …), and n boughs' ends stand evenly among these, each on the limb nearest it; between the heads one sees through. at: where its foot is"""
+    from scipy.spatial import cKDTree; import trees as TR
+    at = np.array(at, float); A = np.concatenate([TR.egg(r, max(12, int(fill * (np.mean(q) / .3) ** 2)), c, q, top=.15) for c, q in heads]); lo = min(c[1] - q[1] * .9 for c, q in heads); A = A[A[:, 1] > lo]; P0, par0 = [], []
+    for S in stems:
+        S = dense(S, step); k = len(P0)
+        for i, p in enumerate(S): P0.append(p); par0.append(-1 if (k == 0 and i == 0) else 0 if i == 0 else k + i - 1)
+    P, par = TR.grow(r, P0, A[r.random(len(A)) < .5], step, 9., step * 1.35, up=up, wob=.14, most=120, par=par0); rad = TR.thick(P, par, foot, .004, 2.3); kids = [[] for _ in P]; [kids[p].append(i) for i, p in enumerate(par) if p >= 0]; todo = [(0, -1)]
+    while todo:                                                                                       # the wood: the thickest way on from every fork, then each that leaves it
+        i, frm = todo.pop(); L = [frm, i] if frm >= 0 else [i]
+        while kids[L[-1]]:
+            K = sorted(kids[L[-1]], key=lambda k: -rad[k]); todo += [(k, L[-1]) for k in K[1:] if rad[k] >= least]
+            if rad[K[0]] < least * .5: break
+            L.append(K[0])
+        if len(L) < 3: continue
+        q = rad[L]; q[0] = min(q[0], q[1] * 1.2) if frm >= 0 else q[0] * 1.25; s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[L], axis=0), axis=1))]); k = np.unique(np.searchsorted(s, np.linspace(0, s[-1], max(3, min(12, int(s[-1] / .22) + 2)))).clip(0, len(L) - 1)); len(k) > 1 and g.tube(P[L][k] + at, [float(v) for v in q[k]], bark, n=sides[0] if q[0] > .035 else sides[1] if q[0] > .016 else sides[2], caps=False)
+    M = A[r.permutation(len(A))[:n]].copy()
+    for _ in range(6): i = cKDTree(M).query(A)[1]; c = np.zeros_like(M); w = np.zeros(len(M)); np.add.at(c, i, A); np.add.at(w, i, 1); k = w > 0; M[k] = c[k] / w[k][:, None]
+    W = cKDTree(P); d, i = W.query(M); C = np.mean([c for c, _ in heads], 0) if C is None else np.array(C, float); near = cKDTree([c for c, _ in heads]); hc = np.array([c for c, _ in heads]); hr = np.array([q for _, q in heads]); j = near.query(M)[1]
+    for m, w, k in zip(M, P[i], j):
+        o = unit(m - C + 1e-6); hw = half * (.8 + .45 * r.random()); ey = unit(unit(m - w + 1e-6) * along + o * out + [0, lift, 0] + r.normal(0, loose, 3)); f = unit(o + r.normal(0, .6, 3) + [0, .25, 0]); ex = unit(np.cross(ey, f)); nc = unit((m - hc[k]) / hr[k]); card(g, m + at, ex * hw, ey * hw * tall, mat, uv if not isinstance(uv, list) else uv[int(r.integers(len(uv)))], bend=.12, out=nc * .5 + o * .5 + [0, .30, 0])
+    return P + at, rad
+def heads_on(r, n, C, R, size, lo=-.6, flat=.8, inner=.2):
+    """n heads of leaves over a crown, from its top down"""
+    O = []
+    for i in range(n): y = 1 - (i + .5) / n * (1 - lo); q = math.sqrt(max(0, 1 - y * y)); a = i * 2.39996 + r.normal(0, .3); s = size * (.70 + .60 * r.random()); k = (.84 + .14 * r.random()) if r.random() > inner else .42 + .2 * r.random(); O.append((np.array([C[0] + math.cos(a) * q * max(.05, R[0] - s) * k, C[1] + y * max(.05, R[1] - s * flat) * k, C[2] + math.sin(a) * q * max(.05, R[2] - s) * k]), np.array([s, s * flat, s])))
+    return O
 def laurel(g, r, x, z, h=3.15, R=(1.12, .86, 1.12), y=0., stem=1.62, n=250):
     """a bay laurel on a bare grey stem, its head a flattened ball"""
-    t = .055; bend = r.normal(0, .03, 2); top = np.array([x + bend[0], y + stem, z + bend[1]]); g.tube([[x, y - .02, z], [x + bend[0] * .2, y + .08, z], [x + bend[0] * .6, y + stem * .6, z + bend[1] * .5], top], [t * 1.5, t * 1.08, t, t * .95], 'bark', n=9, caps=False); c = np.array([x, y + h - R[1], z])
-    for i in range(7): a = i * .9 + r.random() * .5; o = np.array([math.cos(a), 0, math.sin(a)]); e = c + o * R[0] * (.55 + .2 * r.random()) + [0, R[1] * (.1 + .5 * r.random()), 0]; g.tube([top - [0, .05, 0], (top + e) / 2 + [0, .12, 0], e], [t * .55, t * .36, .010], 'bark', n=6, caps=False)
-    crown(g, r, c, R, n, .50, TW['laurel'], low=-.50); g.solid([x - .09, y, z - .09], [x + .09, y + 2, z + .09])
+    b = r.normal(0, .035, 4); S = [[0, -.02, 0], [b[0], stem * .35, b[1]], [b[2], stem * .75, b[3]], [b[2] * 1.2, stem, b[3] * 1.2]]; c = np.array([b[2], h - R[1], b[3]])
+    grown(g, r, (x, y, z), [S], heads_on(r, 26 if n > 150 else 14, c, R, .34, lo=-.72), int(n * .92), .205, TW['laurel'], foot=.066, up=.10, lift=.20); g.solid([x - .09, y, z - .09], [x + .09, y + 2, z + .09])
 def dome(g, r, x, z, R=(1.50, 1.80, 1.68), low=1.15):
     """a clipped tree like half a ball on a short crooked trunk, a bright green (0610, 0646)"""
     for a, q in ((.5, .42), (2.7, .55), (4.4, .36)): o = np.array([math.cos(a), 0, math.sin(a)]); g.tube([[x + o[0] * .05, -.02, z + o[2] * .05], [x + o[0] * .10, .55, z + o[2] * .12], [x + o[0] * R[0] * q * .6, low + .15, z + o[2] * R[2] * q * .6], [x + o[0] * R[0] * q, low + R[1] * .55, z + o[2] * R[2] * q]], [.125, .095, .070, .020], 'barkd', n=8, caps=False)
@@ -73,27 +99,28 @@ def oleander(g, r, x, z, R=.75, h=1.25, y=0., n=150, uv='oleander', ring=True):
     """a bush of many stems out of one foot, its heads in flower; it stands in a ring of clay"""
     if ring:
         with g.at(x, y, z): g.lathe([(.31, -.02), (.31, .10), (.285, .125), (.25, .10), (.24, .03)], 'terracotta', 24, 0); g.disc(.245, .05, 'soil', 20)
-    for i in range(16): a = i * 2.4; o = np.array([math.cos(a), 0, math.sin(a)]); q = .25 + .7 * r.random(); g.tube([[x + o[0] * .06, y, z + o[2] * .06], [x + o[0] * R * q * .45, y + h * .4, z + o[2] * R * q * .45], [x + o[0] * R * q * .9, y + h * .75, z + o[2] * R * q * .9]], [.014, .010, .005], 'barkd', n=4, caps=False)
-    for i in range(n): a = r.random() * 6.283; q = r.random() ** .55; o = np.array([math.cos(a), 0, math.sin(a)]); b = .30 + .62 * r.random() * (1 - .45 * q ** 2); p = np.array([x, y + h * b, z]) + o * R * q; d = unit(o * (.25 + .8 * q) + [0, 1., 0] + r.normal(0, .16, 3)); s = .44 * (.8 + .4 * r.random()); k = unit(np.cross(d, r.normal(0, 1, 3))); card(g, p + d * s * .3, k * s * .5, d * s * .5, 'twig', TW[uv if uv != 'oleander' else 'nerium' if i % 2 else 'nerium2'], bend=.10, out=o * q + [0, .25 + 1.2 * (b - .30), 0])
-    if uv == 'oleander':                                                                          # (its heads of flowers stand out of the leaves all over its upper half, each by itself: 0579, 0608)
-        for i in range(int(64 * (R / .5) ** 2)):
-            a = i * 2.39996 + r.normal(0, .3); q = min(1., .12 + .92 * math.sqrt((i + .5) / (64 * (R / .5) ** 2))); o = np.array([math.cos(a), 0, math.sin(a)]); d = unit(o * q * 1.1 + [0, 1.05 - .75 * q ** 2, 0] + r.normal(0, .16, 3)); p = np.array([x, y + h * (.52 + .50 * math.sqrt(max(0, 1 - q * q * .92))), z]) + o * (R * q + .17); s = .165 * (.8 + .4 * r.random()); w = unit(np.cross([0, 1, 0], d) + r.normal(0, .12, 3)); u = np.cross(d, w); card(g, p, w * s * .5, u * s * .5, 'twig', TW['head'], bend=.18, out=d + [0, .5, 0])          # (it looks outward, as the heads do)
+    if uv == 'oleander':                                                                          # (many straight shoots out of one foot, dark long leaves all up them, open between: 0577 to 0580, 0608)
+        S, H = [], []
+        for i in range(13):
+            a = i * 2.39996 + r.normal(0, .2); q = math.sqrt((i + .5) / 13) * .86; o = np.array([math.cos(a), 0, math.sin(a)]); e = o * R * q + [0, h * (.74 - .26 * q ** 2 + .07 * r.normal()), 0]; S.append([o * .05, o * R * q * .40 + [0, h * .34, 0], e * [.86, .80, .86]]); H.append((e, np.array([.30, .36, .30]) * R / .5 * .74))
+            i % 3 == 0 and H.append((o * R * q * .62 + [0, h * .34, 0], np.array([.24, .22, .24]) * R / .5 * .8))
+        with g.tinted(.60, .66, .62): grown(g, r, (x, y, z), S, H, n, .150, [TW['nerium'], TW['nerium2']], bark='barkd', foot=.020, step=.07, least=.006, up=.35, lift=.85, along=.75, out=.35, loose=.22, tall=1.35, sides=(6, 4, 3), fill=60, C=(0, h * .30, 0))
+    else:
+        for i in range(16): a = i * 2.4; o = np.array([math.cos(a), 0, math.sin(a)]); q = .25 + .7 * r.random(); g.tube([[x + o[0] * .06, y, z + o[2] * .06], [x + o[0] * R * q * .45, y + h * .4, z + o[2] * R * q * .45], [x + o[0] * R * q * .9, y + h * .75, z + o[2] * R * q * .9]], [.014, .010, .005], 'barkd', n=4, caps=False)
+        for i in range(n): a = r.random() * 6.283; q = r.random() ** .55; o = np.array([math.cos(a), 0, math.sin(a)]); b = .30 + .62 * r.random() * (1 - .45 * q ** 2); p = np.array([x, y + h * b, z]) + o * R * q; d = unit(o * (.25 + .8 * q) + [0, 1., 0] + r.normal(0, .16, 3)); s = .44 * (.8 + .4 * r.random()); k = unit(np.cross(d, r.normal(0, 1, 3))); card(g, p + d * s * .3, k * s * .5, d * s * .5, 'twig', TW[uv if uv != 'oleander' else 'nerium' if i % 2 else 'nerium2'], bend=.10, out=o * q + [0, .25 + 1.2 * (b - .30), 0])
+    if uv == 'oleander':                                                                          # (its heads of flowers stand at the shoots' ends, out of the leaves, each by itself: 0579, 0608)
+        for e, q in H:
+            if e[1] < h * .36: continue
+            for i in range(8):
+                d = unit(unit(e * [1, 0, 1] + 1e-6) * (.25 + .55 * r.random()) + [0, 1., 0] + r.normal(0, .42, 3)); p = np.array([x, y, z]) + e + d * q * .98; s = .185 * (.8 + .4 * r.random()); w = unit(np.cross([0, 1, 0], d) + r.normal(0, .12, 3)); u = np.cross(d, w); card(g, p, w * s * .5, u * s * .5, 'twig', TW['head'], bend=.18, out=d + [0, .5, 0])
     g.solid([x - R * .6, y, z - R * .6], [x + R * .6, y + h, z + R * .6])
 def pomegranate(g, r, x, z, h=2.5, R=(1.35, .85, 1.35), y=0., n=260, thick=1.):
     """an old pomegranate: a few crooked stems, a loose light green head, some fruit"""
-    c = np.array([x, y + h - R[1], z])
-    if thick < 1.5:
-        for i in range(6): a = i * 1.05 + r.random() * .4; o = np.array([math.cos(a), 0, math.sin(a)]); g.tube([[x + o[0] * .10, y, z + o[2] * .10], [x + o[0] * .30 + r.normal(0, .05), y + .55, z + o[2] * .30], [x + o[0] * .55, y + 1.05, z + o[2] * .55 + r.normal(0, .06)], [x + o[0] * R[0] * .72, y + h * .72, z + o[2] * R[0] * .72]], [.055, .045, .034, .010], 'bark', n=7, caps=False)
-        crown(g, r, c, R, n, .46, TW['pome'], low=-.42, hollow=.35, up=.55); [g.ball(*(c + unit(r.normal(0, 1, 3) * (1, .5, 1)) * np.array(R) * (.96 + .08 * r.random())), .045, 'fruit', 8, 6) for _ in range(11)]
-    else:                                                                                           # (the old one before the house: three thick stems out of one foot, none of them straight, limbs that part from them, a wide head of loose tufts with air between, fruit all over it: 0579, 0596, 0597)
-        S = []
-        for a, q in ((.5, .60), (2.5, .48), (4.4, .64)):
-            o = np.array([math.cos(a), 0, math.sin(a)]); w = np.array([-o[2], 0, o[0]]); b0 = r.random() * 6.3; f = lambda t, o=o, w=w, q=q, b0=b0: np.array([x, y, z]) + o * (.16 + R[0] * q * t ** 1.1) + w * .20 * math.sin(b0 + t * 5.6) * min(1, t * 3) + [0, h * .66 * t ** .85, 0]
-            S.append(f); g.tube([f(t) for t in np.linspace(0, 1, 8)], [.150, .118, .104, .090, .072, .052, .034, .014], 'barkp', n=9, caps=False)
-        K = [(np.array([q * R[0] * math.cos(a), v * R[1], q * R[2] * math.sin(a)]) + c, np.array(R) * (k, .50, k)) for a, q, v, k in [(i * 2.4, .66 * math.sqrt((i + .5) / 11), .50 - .62 * (i + .5) / 11, .44) for i in range(11)] + [(i * .785 + .3, .74, -.28 + .16 * (i % 2), .34 + .05 * (i % 3)) for i in range(8)]]
-        for p, k in K:
-            crown(g, r, p + r.normal(0, .07, 3), k * (.92 + .2 * r.random()), n // len(K), .46, TW['pome'], low=-.55, hollow=.25, up=.55); d = min(((np.linalg.norm(f(t) - p), t, f) for f in S for t in (.45, .6, .75, .9)), key=lambda e: e[0]); b = d[2](d[1]); g.tube([b, (b + p) / 2 + [0, .10, 0] + r.normal(0, .08, 3), p], [.036, .022, .008], 'barkp', n=5, caps=False)
-            for _ in range(3): g.ball(*(p + unit(r.normal(0, 1, 3) * (1, .8, 1)) * k * .92), .045, 'fruit', 8, 6)
+    k = 1. if thick < 1.5 else 1.75; S = []                                                         # (several stems out of one foot, none of them straight, limbs that part from them, a wide head of loose tufts with air between, fruit all over it: 0579, 0596, 0597, 0602)
+    for i, (a, q) in enumerate(((.5, .60), (2.5, .50), (4.4, .64)) if thick >= 1.5 else ((.4, .5), (1.9, .62), (3.3, .5), (4.9, .6))):
+        o = np.array([math.cos(a), 0, math.sin(a)]); w = np.array([-o[2], 0, o[0]]); b0 = r.random() * 6.3; S.append([np.array([0, -.02, 0]) + o * .10 * k * min(1, t * 6) + o * R[0] * q * .62 * t ** 1.3 + w * .11 * k * math.sin(b0 + t * 5.2) * min(1, t * 3) + [0, h * .46 * t, 0] for t in np.linspace(0, 1, 6)])
+    H = heads_on(r, 34 if thick >= 1.5 else 18, (0, h - R[1], 0), R, .22 * R[0], lo=-.62, flat=.72, inner=.12); P, rad = grown(g, r, (x, y, z), S, H, int(n * (.62 if thick >= 1.5 else .85)), .215, TW['pome'], bark='barkp', foot=.060 * k, step=.12, least=.010, up=.02, lift=.45, along=.6, out=.45, loose=.34, fill=40)
+    for i in r.integers(0, len(H), 46 if thick >= 1.5 else 14): c, q = H[i]; g.ball(*(np.array([x, y, z]) + c + unit(r.normal(0, 1, 3) * (1, .7, 1) - [0, .3, 0]) * q * .95), .045, 'fruit', 8, 6)
     g.solid([x - .35, y, z - .35], [x + .35, y + 1.5, z + .35])
 def tuft(g, r, x, z, kind, R=.35, h=.45, y=0., n=7):
     """a low plant: cards that cross at its foot"""

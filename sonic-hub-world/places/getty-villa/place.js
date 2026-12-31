@@ -23,23 +23,27 @@ export default {
   build({ scene, shared, ctx, renderer }) {
     shared.solids.push(...SOLIDS.map(([x0, y0, z0, x1, y1, z1]) => ({ x0, y0, z0, x1, y1, z1 })));
     film(renderer, true); WHITE.value.set(1, 1, 1); renderer.toneMappingExposure = 1;
-    let hour = ctx.hour, gone = false, stands = false, stale = false; const g = glow(filesOf(meta.id), 'vuon', { hour, quiet: true, cells: 36, least: 14000 }); scene.add(g.group);
+    let hour = ctx.hour, gone = false, stands = false, stale = false, todo = []; const shine = new Map(); const g = glow(filesOf(meta.id), 'vuon', { hour, quiet: true, cells: 36, least: 14000 }); scene.add(g.group);
     /* the eye opens a little under a roof, less when it looks out into the day */
     const LOOKS = P.EYE.map(([x, z, h, p, k]) => { const a = h * Math.PI / 180, e = p * Math.PI / 180; return [x, z, Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e), 0.62 * Math.log(k)]; });      // (six tenths of the way: a page is looked at beside its own dark and light, no print by itself)
     const d = new THREE.Vector3(), was = new THREE.Vector3(1e9, 0, 0), ease = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }; let eye = 1;
     function open(dt, cam) {
-      const { x, z } = cam.position; cam.getWorldDirection(d); const side = ease(13.9, 15.4, Math.abs(x)), porch = ease(45.0, 46.6, -z), out = side > porch ? -Math.sign(x) * d.x : d.z, roof = 1 + (hour === 'trua' ? 0.85 : 0.55) * Math.max(side, porch) * (1 - 0.6 * Math.max(0, out)); let k = roof;
+      const { x, z } = cam.position; cam.getWorldDirection(d); const side = ease(13.9, 15.4, Math.abs(x)), porch = ease(45.0, 46.6, -z), out = side > porch ? -Math.sign(x) * d.x : d.z, roof = 1 + (hour === 'trua' ? 0.85 : 0.32) * Math.max(side, porch) * (1 - 0.6 * Math.max(0, out)); let k = roof;
       if (hour === 'sang' && side < 1) {                        // (and among the leaves, as his camera did where he stood)
         let w = 0.30, s = w * Math.log(roof); for (const [a, b, i, j, l, q] of LOOKS) { const f = (1 - side) * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / 10 - (1 - d.x * i - d.y * j - d.z * l) / 0.22); w += f; s += f * q; } k = Math.exp(s / w);
       }
       eye = was.distanceTo(cam.position) > 0.8 ? k : eye * Math.pow(k / eye, 1 - Math.exp(-dt * 2.2)); was.copy(cam.position); renderer.toneMappingExposure = eye;
     }
+    /** what the floors shine with: the garden, and each long walk as it is seen from the middle of one of its bays; one picture a frame, the walk he stands nearest first */
+    function picture(id, cam) {
+      if (id === '' && cam && cam.position.x > 0) todo.reverse(); const t = g.mirror(renderer, scene, scene.children.filter(o => o.isSprite || (o.isMesh && o.renderOrder >= 19)), id); if (!t) return; g.wear(id, t.texture); if (shine.has(id)) shine.get(id).dispose(); shine.set(id, t);
+    }
     const seen = g.built.then(() => g.settled()).then(() => { if (gone) return; g.group.visible = stands = stale = true; }); seen.catch(e => { if (!gone) console.warn('the garden did not come:', e && e.message || e); });
     return {
       loaded: seen, set: g, get waiting() { return !stands; }, settled: () => seen, setYear() {}, setDate() {}, door() {},
       setHour(id) { if (id === hour) return; hour = id; g.setHour(id).then(() => { if (hour === id) stale = true; }, () => {}); },
-      animate(dt, clock, cam) { film(renderer, !scene.userData.look); if (!stands) return; g.tick(dt); if (cam) open(dt, cam); if (stale) { stale = false; g.mirror(renderer, scene, scene.children.filter(o => o.isSprite || (o.isMesh && o.renderOrder >= 19))); } },
-      dispose() { gone = true; film(renderer, false); g.dispose(); },
+      animate(dt, clock, cam) { film(renderer, !scene.userData.look); if (!stands) return; g.tick(dt); if (cam) open(dt, cam); if (stale) { stale = false; todo = ['', 'tay', 'dong']; } if (todo.length) picture(todo.shift(), cam); },
+      dispose() { gone = true; film(renderer, false); g.dispose(); for (const t of shine.values()) t.dispose(); },
     };
   },
 };

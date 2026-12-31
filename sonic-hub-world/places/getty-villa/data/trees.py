@@ -6,9 +6,9 @@ C3 = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
 def egg(r, n, c, R, top=.0):
     """points in an egg about c, more of them near its skin; top: how much of its lower half is left out"""
     d = r.normal(0, 1, (n * 3, 3)); d /= np.linalg.norm(d, axis=1)[:, None]; d = d[d[:, 1] > -1 + top * 1.2][:n]; return np.array(c) + d * np.array(R) * (r.random(len(d)) ** (1 / 2.6))[:, None]
-def grow(r, trunk, A, step, reach, kill, up=.0, wob=.12, most=260):
-    """nodes (x, y, z) and each one's parent: the trunk's, then what grows towards the points A"""
-    P = [list(p) for p in trunk]; par = [i - 1 for i in range(len(P))]; A = A.copy()
+def grow(r, trunk, A, step, reach, kill, up=.0, wob=.12, most=260, par=None):
+    """nodes (x, y, z) and each one's parent: the trunk's (one after the other, or as par says: several stems out of one foot), then what grows towards the points A"""
+    P = [list(p) for p in trunk]; par = [i - 1 for i in range(len(P))] if par is None else list(par); A = A.copy()
     for _ in range(most):
         if not len(A): break
         T = cKDTree(P); d, i = T.query(A); near = d < reach
@@ -220,7 +220,7 @@ def head(seed, W=384, H=384):
     """one head of an oleander in flower, a hand wide: its blossoms, some buds, the leaves it sits on"""
     r = np.random.default_rng(seed); L, F, c = [], [], np.array([0, .60, 0])
     for i in range(16): a = i * 2.39996; d = unit3(np.array([math.cos(a), -.10 + .75 * r.random(), .8 * math.sin(a)])); L.append(dict(p=np.array([0, .34, 0]) + d * .05, d=d, n=unit3(np.array([0, .8, .5]) + r.normal(0, .3, 3)), l=.42 * (.8 + .3 * r.random()), kind='lance', c=('#2e4617', '#668a35', '#b7cf74'), droop=.22, fold=.35, rib=.006, shade=.3))
-    for i in range(21): d = unit3(r.normal(0, 1, 3) * [1, .8, .7] + [0, .25, .5]); F.append(dict(p=c + d * [.30, .24, .16] * (.55 + .45 * r.random()), n=unit3(d * [1, 1, .4] + [0, .2, .9] + r.normal(0, .22, 3)), s=.135 * (.85 + .3 * r.random()), c=('#f293b4', '#ffe9f0'), eye='#c86a84'))
+    for i in range(21): d = unit3(r.normal(0, 1, 3) * [1, .8, .7] + [0, .25, .5]); F.append(dict(p=c + d * [.30, .24, .16] * (.55 + .45 * r.random()), n=unit3(d * [1, 1, .4] + [0, .2, .9] + r.normal(0, .22, 3)), s=.135 * (.85 + .3 * r.random()), c=('#ff7cab', '#ffdbe7'), eye='#c4577a'))
     return twigs(W, H, 2, [(np.array([[0, .01, 0], [0, .2, 0], [0, .5, 0]]), .016, '#6d6a48')], L, seed, F)
 def bunch(seed, c, W=384, H=384, n=13, l=.225, turn=.0, kind='vine', stalk='#7a6a48'):
     """a shoot of the vine (or ivy) as a sheet: leaves as big as a hand, those before over those behind; turn: how many are going yellow"""

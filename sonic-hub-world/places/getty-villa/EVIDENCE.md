@@ -29,7 +29,7 @@ Frame: metres in the garden's own axes, x to the right hand of one who looks up 
 | the hedges' gaps before the arbours, where one steps out to the rim | 0587–0591, 0612–0616 |
 | the round benches with a lion's leg at each end, their floor of triangles | 0581, 0579, 0602, 0605 |
 | the old pomegranates in fruit (3.9 m high, in a ring of clay) | 0579, 0582, 0596, 0598; those at the garden's foot: guessed |
-| oleanders in rings of clay, box and ivy balls, laurels on bare stems | 0578, 0579, 0594, 0610, 0646–0652; the laurels' places also by the survey |
+| oleanders in rings of clay, box and ivy balls, laurels on bare stems | 0578, 0579, 0594, 0610, 0646–0652; the laurels' places also by the survey. Laurels, pomegranates and oleanders are grown for this place (data/plants.py `grown`: several stems, limbs that reach for the air they can have, flowers at the shoots' ends), as high and as wide as these pictures show them |
 | four date palms in their stubs, two and two about the garden's middle | where: the survey's crowns and the trunks of 0594, 0610, 0620, 0647, 0650; how tall: 0578, 0594, 0646 |
 | the clipped tree like half a ball between the two palms of the east side | 0605, 0610, 0620, 0646 |
 | the arbours: white and dark red posts, grey beams, grapes, that summer's shoots standing up out of them; the outer post towards the house all in leaf | 0584–0589, 0592, 0602, 0610, 0620–0623 |
@@ -46,6 +46,7 @@ The bronzes are plain shapes of my own after what the pictures show of their pos
 - The back wall: a bay with a garland, then a bay with a window, in turn; its order of base, white panels, green key band and stones is what he saw; **the painting itself is drawn anew** in the Roman manner and is no copy of the mural on the spot.
   The windows' marble slabs are pierced in three ways that come round in turn: arches, crossed squares, scales. Seen at five of them (0596, 0712: arches; 0579, 0594: crosses; 0594: scales); that the turn goes on is a guess.
 - The walks' south ends: a railing across, behind it a painted wall with a latticed window (0644, 0712). How one goes down there to the south walk is in no picture: closed, as it looks.
+- The floor is polished: columns and sky stand in it (0644, 0645, 0712). Its mirror is taken once in one bay of each walk and stands in every bay (data/bake.py `walks`, engine/glow.js `step`).
 - The floor: brick-red with white marble bands and a running key of small stones, two dark lines that cross at the heart of every turn, 0.284 m a turn: drawn after the floors of 0639, 0645 and 0712 looked at from straight above.
   Every other field, from the north end on, has a square of white lines, a circle with a lozenge in it or a lozenge about a flower: 0712 and 0713 have the first and the third, 0645 the fifteenth, 0644 the seventeenth.
 - Lanterns by the columns in every fourth bay (0580, 0594, 0644, 0712, 0713); marble seats in the sixth and the sixteenth bay of the west walk (0580, 0594, 0644, 0645, 0712) and the eighth of the east one (0646); the east walk's second: guessed.
