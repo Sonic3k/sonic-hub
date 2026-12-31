@@ -1145,7 +1145,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
       Y.length >= 4 && bad.length === 0 && crossed.size === 0,
       `${Y.map(k => `${k.slice(25)}: ${A[k]}`).join(' · ')}; in the tiles ${crossed.size} X of two yellow lines${crossed.size ? ' at ' + [...crossed].slice(0, 8).join(' ') : ''} (of ${segs.length} pieces of yellow line)`);
   }
-  const { makeBuilder } = await import('../../engine/world/tilework.js'), build = makeBuilder();
+  const { builderOfText } = await import('../../engine/world/tilework.js'), build = builderOfText();   // (1/1/2027: as the page builds them, from the builder's text: a name of the module's own had the page leave 26 squares out while these passed)
   { const { flicker } = await import('../../tools/flicker.mjs'), { count, spots } = flicker(dir, build.build), low = Object.entries(count).filter(([k]) => k.startsWith('road+road at')), sum = low.reduce((s, [, v]) => s + v, 0);
     ok('no two pieces of paving on the ground lie open over one another at one height in two tones (they would flicker): streets, crossings, service ways and car parks over the whole map', sum <= 20, `${sum} m²${sum > 20 ? ': ' + spots.filter(q => q[1].startsWith('road+road at')).slice(0, 6).map(q => q.join(' ')).join(' · ') : ''}`);
     const deck = q => q.endsWith(' up') && !q.includes('plain'), high = Object.entries(count).filter(([k]) => deck(k)).reduce((s, [, v]) => s + v, 0);
@@ -1773,7 +1773,7 @@ if (process.env.PART === 'foot') {     // (PART=foot with ROUTES=none: the telep
     ok('paint: no deck line on another road\'s lanes and no edge line across a ramp\'s mouth; the terminals\' paint in the tiles, its flags read by the page as baked',
       ln === 0 && mo === 0 && fp > 1000 && flags > 100 && misread === 0,
       `lines on another road's lanes ${ln} m (before ${P['deck lines on another road\'s lanes, before the rule (m)']}), across a mouth ${mo} m (before ${P['edge lines across a ramp\'s mouth, before the rule (m)']}); ${P['terminals painted (channelizing lines and the neutral area)']} of ${P.terminals} terminals painted, ${Math.round(fp)} triangles; ${flags} points flagged, ${misread} misread`); }
-  { const { makeBuilder, deckBits } = await import('../../engine/world/tilework.js'), B = makeBuilder(), Ys = -0.02;
+  { const { builderOfText, deckBits } = await import('../../engine/world/tilework.js'), B = builderOfText(), Ys = -0.02;
     const near = (a, b) => Math.abs(a - b) < 2e-3, isC = (g, k, c) => near(g.col[3 * k], c[0]) && near(g.col[3 * k + 1], c[1]) && near(g.col[3 * k + 2], c[2]);
     const RAIL = B.CONC.rail, PIER = B.CONC.pier, UNDER = B.CONC.under, WALL = B.CONC.wall;   // (as tilework.js has them)
     const lowRail = [], lowSoffit = [], wallOn = []; let rails = 0, walls = 0, barriers = 0;
