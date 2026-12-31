@@ -8,10 +8,10 @@
              `follow` (metres): a place bigger than the box moves the box with the walker, in steps of that many metres
      lamps   { name: [x, y, z, reach] }                                    where the fittings are
      outdoor true: what shiny things reflect is the sky of the hour, not a painted room
-     hours   { id: { sky: { top, mid, horizon, ground, sun, glow, stars, clouds?: [cover, colour, shade], bands?: 0…1 (the long thin clouds low over the horizon; 1) }, sun: [colour, strength],
+     hours   { id: { sky: { top, mid, horizon, ground, sun, glow, stars, clouds?: [cover, colour, shade, how thick (0…1; 0.94), drawn out along and across (1, 1), which way (degrees)], bands?: 0…1 (the long thin clouds low over the horizon; 1) }, sun: [colour, strength],
                      hemi: [sky, ground, strength], room: [ceiling, wall, floor, window], env, exposure, fog?: [colour, near, far], dir?: the hour's own sun,
                      lamps: { name: [colour, strength] }, lit } }           lit: lamp shades and windows glow
-     at      id → an hour in place of the one named, or null: another weather. When it changes the place calls scene.userData.anew() */
+     at      id → an hour in place of the one named, or null: another weather (mirrors: true: what shines reflects its own sky, not the hour's). When it changes the place calls scene.userData.anew() */
 import * as THREE from 'three';
 
 /* Air between the eye and a thing. An hour's `fog` is [colour, from, to] in metres; where `from` is less than nothing it is a haze that thickens evenly from the eye on, so much a metre
@@ -37,7 +37,7 @@ vec3 hazeOf() {
 const SKY_VERT = `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`;
 const SKY_FRAG = `
 uniform vec3 uTop, uMid, uHorizon, uGround, uSun, uGlow; uniform vec3 uSunDir; uniform float uStars;
-uniform float uCloud; uniform vec3 uCloudCol, uCloudDark; uniform vec2 uWind; uniform float uOpen, uBands;
+uniform float uCloud; uniform vec3 uCloudCol, uCloudDark; uniform vec2 uWind; uniform float uOpen, uBands, uThin; uniform vec4 uPull;
 varying vec3 vDir;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -57,11 +57,11 @@ void main(){
   c = mix(c, c * 0.82 + uGlow * 0.22, band * smoothstep(0.62, 0.9, n) * 0.55 * uBands);
   // a deck of cloud overhead (the marine layer of a coastal morning), thinner toward the sun's side
   if (uCloud > 0.0 && t > -0.02) {
-    vec2 q = d.xz / (t + 0.14) * 1.35 + uWind;
+    vec2 q = d.xz / (t + 0.14) * 1.35; q = vec2(dot(q, uPull.xy), dot(q, uPull.zw)) + uWind;
     float m = fbm(q), cover = smoothstep(1.0 - uCloud, 1.0 - uCloud + 0.3, m) * smoothstep(-0.02, 0.16, t);
     float lit = 0.8 + 0.45 * pow(s, 3.0);
     vec3 cc = mix(uCloudDark, uCloudCol * lit, smoothstep(0.25, 0.85, fbm(q * 1.9 + 4.7)));
-    c = mix(c, cc, cover * 0.94);
+    c = mix(c, cc, cover * uThin);
   }
   if (uStars > 0.0) { vec2 g = floor(d.xz / max(t, 0.05) * 60.0); float h = hash(g); c += vec3(0.9, 0.95, 1.0) * step(0.9975, h) * uStars * smoothstep(0.1, 0.5, t); }
   gl_FragColor = vec4(c * uOpen, 1.0);
@@ -73,7 +73,7 @@ export function setupLight(renderer, scene, cfg) {
   const SUN_DIR = new THREE.Vector3(...cfg.sun).normalize();
   /* sky */
   const skyU = { uTop: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGround: { value: new THREE.Color() }, uSun: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSunDir: { value: SUN_DIR.clone().negate() }, uStars: { value: 0 },
-    uCloud: { value: 0 }, uCloudCol: { value: new THREE.Color('#ffffff') }, uCloudDark: { value: new THREE.Color('#888888') }, uWind: { value: new THREE.Vector2() }, uOpen: { value: 1 }, uBands: { value: 1 } };
+    uCloud: { value: 0 }, uCloudCol: { value: new THREE.Color('#ffffff') }, uCloudDark: { value: new THREE.Color('#888888') }, uWind: { value: new THREE.Vector2() }, uOpen: { value: 1 }, uBands: { value: 1 }, uThin: { value: 0.94 }, uPull: { value: new THREE.Vector4(1, 0, 0, 1) } };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({ uniforms: skyU, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, depthTest: true }));
   sky.name = 'sky'; sky.frustumCulled = false; sky.renderOrder = -10; sky.matrixAutoUpdate = false;
   scene.add(sky);
@@ -97,7 +97,7 @@ export function setupLight(renderer, scene, cfg) {
 
   /* what the shiny things reflect: a small painted room of ceiling, wall and floor, a bright window on the sun's side —
      or, out of doors, the sky of the hour over a grey ground */
-  const pm = new THREE.PMREMGenerator(renderer), held = [];                       // (held: what the hours' surroundings are kept in, to give back in dispose)
+  let pm = new THREE.PMREMGenerator(renderer); const held = [];                       // (held: what the hours' surroundings are kept in, to give back in dispose)
   const from = new THREE.Vector3(-SUN_DIR.x, 0, -SUN_DIR.z).normalize();
   const dome = (stops, extra, seg = [24, 12]) => {
     const s = new THREE.Scene();
@@ -126,6 +126,7 @@ export function setupLight(renderer, scene, cfg) {
   }, [32, 16]);
   const envs = {}; for (const [id, m] of Object.entries(cfg.hours)) envs[id] = cfg.outdoor ? skyEnvOf(m) : envOf(m.room);
   pm.dispose();
+  const others = new Map(), ownEnv = m => { if (!others.has(m)) { pm = new THREE.PMREMGenerator(renderer); others.set(m, skyEnvOf(m)); pm.dispose(); } return others.get(m); };   // (another weather's own sky in what shines: made when its day is first there)
 
   const state = { hour: Object.keys(cfg.hours)[0] }, haze = new THREE.Color(); let through = 1;
   function setHour(id) {
@@ -133,7 +134,7 @@ export function setupLight(renderer, scene, cfg) {
     state.hour = id; through = 1; skyU.uOpen.value = 1;
     skyU.uTop.value.set(m.sky.top); skyU.uMid.value.set(m.sky.mid); skyU.uHorizon.value.set(m.sky.horizon); skyU.uGround.value.set(m.sky.ground);
     skyU.uSun.value.set(m.sky.sun).multiplyScalar(6); skyU.uGlow.value.set(m.sky.glow); skyU.uStars.value = m.sky.stars; skyU.uBands.value = m.sky.bands ?? 1;
-    const cl = m.sky.clouds; skyU.uCloud.value = cl ? cl[0] : 0; if (cl) { skyU.uCloudCol.value.set(cl[1]); skyU.uCloudDark.value.set(cl[2]); }
+    const cl = m.sky.clouds; skyU.uCloud.value = cl ? cl[0] : 0; if (cl) { const a = (cl[6] ?? 0) * Math.PI / 180, u = 1 / (cl[4] ?? 1), v = 1 / (cl[5] ?? 1); skyU.uCloudCol.value.set(cl[1]); skyU.uCloudDark.value.set(cl[2]); skyU.uThin.value = cl[3] ?? 0.94; skyU.uPull.value.set(Math.cos(a) * u, Math.sin(a) * u, -Math.sin(a) * v, Math.cos(a) * v); }
     // (gain: how much brighter than its colours say — a place whose light is written down in a scale of its own, engine/glow.js)
     const gain = m.sky.gain ?? 1; if (gain !== 1) { for (const k of ['uTop', 'uMid', 'uHorizon', 'uGround', 'uSun', 'uGlow', 'uCloudCol', 'uCloudDark']) skyU[k].value.multiplyScalar(gain); skyU.uStars.value *= gain; }
     sun.color.set(m.sun[0]); sun.intensity = m.sun[1];
@@ -141,7 +142,7 @@ export function setupLight(renderer, scene, cfg) {
     SUN_DIR.set(...(m.dir || cfg.sun)).normalize(); skyU.uSunDir.value.copy(SUN_DIR).negate();
     sun.position.copy(c).addScaledVector(SUN_DIR, -back); sun.target.position.copy(c);
     hemi.color.set(m.hemi[0]); hemi.groundColor.set(m.hemi[1]); hemi.intensity = m.hemi[2];
-    scene.environment = envs[id]; scene.environmentIntensity = m.env;
+    scene.environment = m.mirrors && cfg.outdoor ? ownEnv(m) : envs[id]; scene.environmentIntensity = m.env;
     if (scene.fog) { const f = m.fog || ['#ffffff', 1e4, 2e4]; scene.fog.color.set(f[0]).multiplyScalar(gain); scene.fog.near = f[1]; scene.fog.far = f[2]; }
     renderer.toneMappingExposure = m.exposure;
     for (const k in lamps) { const v = m.lamps[k] || ['#ffffff', 0]; lamps[k].color.set(v[0]); lamps[k].intensity = v[1]; }

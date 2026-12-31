@@ -15,7 +15,8 @@
    On foot (engine: a site's walk): hueoi.json's walk.area; what is solid goes into shared.solids. */
 import * as THREE from 'three';
 import { canvasTex, rng, roofTex, stoneTex } from '../../engine/tex.js';
-import { X, concTex, stuccoTex } from '../esa-el-segundo-2015/mat.js';
+import { X, stuccoTex } from '../esa-el-segundo-2015/mat.js';
+import { slabTex } from './concrete.js';
 import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { asphalt } from '../../engine/world/asphalt.js';
@@ -118,8 +119,8 @@ export function buildHueOi({ scene, shared, ctx }) {
   const off = (m, f) => { m.polygonOffset = true; m.polygonOffsetFactor = f; m.polygonOffsetUnits = f; return m; };
   const asph = asphalt({ tone: 0.95, offset: -1 });
   const paintM = off(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), -4);
-  const concM = off(new THREE.MeshStandardMaterial({ map: concTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92 }), -2);
-  const walkM = off(new THREE.MeshStandardMaterial({ map: concTex('#cfc9bd', 4, true), vertexColors: true, roughness: 0.92 }), -3);
+  const concM = off(new THREE.MeshStandardMaterial({ map: slabTex('#d6d1c6', 4, false), vertexColors: true, roughness: 0.92 }), -2);
+  const walkM = off(new THREE.MeshStandardMaterial({ map: slabTex('#cfc9bd', 4, true), vertexColors: true, roughness: 0.92 }), -3);
   const lawnM = off(X.lawn().clone(), -3), mulchM = off(X.mulch().clone(), -3);
   const stucco = new THREE.MeshStandardMaterial({ map: stuccoTex('#f2efe8', 6), vertexColors: true, roughness: 0.95 });
   const stoneM = new THREE.MeshStandardMaterial({ map: stoneTex(), vertexColors: true, roughness: 0.9 });

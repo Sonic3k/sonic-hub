@@ -19,6 +19,7 @@ import { canvasTex, rng } from '../../engine/tex.js';
 import { Acc } from '../../engine/world/sitekit.js';
 import { plantMaterial, treeAt, shrubAt, hedgeBox, palmAt, mergePlants } from '../../engine/plants.js';
 import A from './att.json';
+import { buildAttWalk } from './att-walk.js';
 
 const C = c => new THREE.Color(c), WHITE = C('#f3f2ee');
 
@@ -39,10 +40,21 @@ const wordsTex = (lines, ink, ground) => canvasTex(512, 512, (g, w, h) => {
   lines.forEach(([txt, y, size]) => { g.font = `600 ${size * h}px "Be Vietnam Pro", Arial, sans-serif`; const m = g.measureText(txt).width; g.save(); g.translate(w / 2, y * h); g.scale(Math.min(1, w * 0.86 / m), 1); g.fillText(txt, 0, 0); g.restore(); });
 }, { repeat: false });
 
+/** the ground floors' glass in its frames (`lit`: what shows through it after dark: a hall, its ceiling's lamps, its floor) · 7.3 by 4.5 m, laid by the world's own metres */
+const bayTex = lit => { const t = canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = lit ? '#000000' : '#ffffff'; g.fillRect(0, 0, w, h);
+  if (lit) {
+    const R = rng(19), wall = g.createLinearGradient(0, h * 0.14, 0, h * 0.8); wall.addColorStop(0, '#d8b988'); wall.addColorStop(1, '#7d6340'); g.fillStyle = '#4c3e2b'; g.fillRect(0, 0, w, h * 0.14); g.fillStyle = wall; g.fillRect(0, h * 0.14, w, h * 0.66); g.fillStyle = '#33271a'; g.fillRect(0, h * 0.8, w, h * 0.2);
+    for (let k = 0; k < 5; k++) { const x = (k + 0.5) / 5 * w; g.fillStyle = '#fff2d6'; g.fillRect(x - 9, h * 0.05, 18, 5); const b = g.createRadialGradient(x, h * 0.2, 0, x, h * 0.2, 34); b.addColorStop(0, 'rgba(255,236,200,0.75)'); b.addColorStop(1, 'rgba(255,236,200,0)'); g.fillStyle = b; g.fillRect(x - 34, h * 0.14, 68, 60); g.fillStyle = 'rgba(255,226,178,0.28)'; g.fillRect(x - 6, h * 0.81, 12, h * 0.17); }
+    for (let k = 0; k < 3; k++) { g.fillStyle = 'rgba(40,30,20,0.55)'; const x = R() * w; g.fillRect(x, h * (0.56 + R() * 0.08), 26 + R() * 34, h * 0.22); }
+  }
+  g.fillStyle = lit ? '#000000' : '#2b3036'; for (let k = 0; k < 5; k++) g.fillRect(k / 5 * w, 0, 3, h); g.fillRect(0, h * (1 - 2.7 / 4.5), w, 3); g.fillRect(0, h - 5, w, 5);
+}, { aniso: 8 }); t.repeat.set(1 / 7.3, 1 / 4.5); return t; };
+
 export function buildAtt({ scene }) {
   const glassM = new THREE.MeshStandardMaterial({ map: glassTex(), roughness: 0.2, metalness: 0.62, envMapIntensity: 1.25 }),
     footM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), plainM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }),
-    darkM = new THREE.MeshStandardMaterial({ color: '#20262d', roughness: 0.15, metalness: 0.5 }), lampM = new THREE.MeshStandardMaterial({ color: '#f4f2ea', emissive: '#ffe2b0', emissiveIntensity: 0, roughness: 0.6 });
+    darkM = new THREE.MeshStandardMaterial({ color: '#56616c', roughness: 0.1, metalness: 1, map: bayTex(false), emissive: '#ffffff', emissiveMap: bayTex(true), emissiveIntensity: 0 }), lampM = new THREE.MeshStandardMaterial({ color: '#f4f2ea', emissive: '#ffe2b0', emissiveIntensity: 0, roughness: 0.6 });
   /* (a stage's meshes hang in a group of their own inside one more: the world shows and hides a site's near parts by their outer object — app.js `fine` — and the date by the inner) */
   let named = null;
   const parts = {}, stage = (id, far) => { const k = id + (far ? ' far' : ''); if (!parts[k]) { const o = new THREE.Group(), g = new THREE.Group(); o.name = (far ? 'att towers ' : 'att fine ') + id; o.add(g); scene.add(o); parts[k] = { id, g }; } return parts[k].g; };
@@ -63,6 +75,9 @@ export function buildAtt({ scene }) {
   }
   put(glass.mesh(glassM, 'att towers glass', false), 'att towers glass', false); put(cap.mesh(plainM, 'x'), 'att towers cap', false); put(foot.mesh(footM, 'x'), 'att towers feet', false); put(bays.mesh(darkM, 'x', false), 'att towers bays', false);
   const sheet = (tex, w, h, x, y, z, ry, name, o = {}) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, transparent: !!o.clear, alphaTest: o.clear ? 0.4 : 0, side: THREE.FrontSide })); m.position.set(x, y, z); m.rotation.y = ry; m.updateMatrix(); return put(m, name, false, o.at || scene); };
+
+  /* ── the walk between them and the parking structure: on every date ── */
+  const walk = buildAttWalk({ put, glassM: darkM }); scene.add(walk.night);
 
   /* ── what stands there on some dates: a group for each stage ── */
   const P = A.stages, plants = plantMaterial();
@@ -118,7 +133,7 @@ export function buildAtt({ scene }) {
       for (const { id, g } of Object.values(parts)) g.visible = !!on[id];
       footM.color.set(on.done ? P.done.foot : P.site.foot);
     },
-    setHour(id) { const n = id === 'toi'; named.emissiveIntensity = n ? 2.2 : 0; lampM.emissiveIntensity = n ? 1.8 : 0; },
+    setHour(id) { const n = id === 'toi'; named.emissiveIntensity = n ? 2.2 : 0; lampM.emissiveIntensity = n ? 1.8 : 0; darkM.emissiveIntensity = n ? 0.4 : 0; walk.setHour(id); },
     /** for the checks: what of the ground before the towers is shown */
     shown: () => [...new Set(Object.values(parts).filter(p => p.g.visible).map(p => p.id))].join(' '), towers: A.towers,
   };

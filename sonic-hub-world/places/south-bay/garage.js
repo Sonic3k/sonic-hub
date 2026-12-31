@@ -12,8 +12,8 @@
    here as one sloping floor that rises a level over its length — the usual way of a two-bay structure this long, and
    what the portal's signs suggest. Signs are plain lettering: no logo is drawn. */
 import * as THREE from 'three';
-import { canvasTex } from '../../engine/tex.js';
-import { concTex } from '../esa-el-segundo-2015/mat.js';
+import { canvasTex, rng } from '../../engine/tex.js';
+import { slabTex } from './concrete.js';
 import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
 import { plantMaterial, treeAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import G from './garage.json';
@@ -120,9 +120,19 @@ function lit(m) {
 }
 const hash = (a, b, c) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
 
+/** white paint on cast concrete: a fine grain, and clouds too wide and too faint to be seen as spots — a tile is 3.2 m and comes back 75 times along a face */
+const paintTex = () => canvasTex(256, 256, (g, w, h) => {
+  const R = rng(61), wrap = [-1, 0, 1]; g.fillStyle = '#dcdad3'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 26; i++) {
+    const x = R() * w, y = R() * h, r = 45 + R() * 70, c = i % 2 ? '255,255,250' : '92,86,76', a = (0.05 * R()).toFixed(3);
+    for (const dx of wrap) for (const dy of wrap) { const X = x + dx * w, Y = y + dy * h, q = g.createRadialGradient(X, Y, 0, X, Y, r); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(X - r, Y - r, 2 * r, 2 * r); }
+  }
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${i % 3 ? '62,58,50' : '255,255,252'},${(R() * 0.09).toFixed(3)})`; g.fillRect(R() * w, R() * h, 1 + R(), 1 + R() * 2); }
+});
+
 export function buildGarage({ scene, shared }) {
-  const tex = concTex('#c6c2b8', 4, true);
-  const shellMat = new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.9 });                      // what the weather sees
+  const tex = slabTex('#c6c2b8', 4, true);
+  const shellMat = new THREE.MeshStandardMaterial({ map: paintTex(), vertexColors: true, roughness: 0.9 });      // what the weather sees: painted white (Street View 12/2023; and as his window showed it, 29/4/2021: IMG_6727, 6742)
   const TUBES = '#fff1dc', insideMat = lit(new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: 0.92, emissive: TUBES }));   // what its own tubes light
   const flatMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const lineMat = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, emissive: TUBES, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));

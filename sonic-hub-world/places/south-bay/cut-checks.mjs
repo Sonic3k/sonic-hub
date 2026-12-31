@@ -88,7 +88,7 @@ for (const p of PL.filter(p => BK[p.id] && BK[p.id].door)) {
     const W = window.__world, f = W.foot(), h = Math.atan2(d[0] - f.x, f.z - d[2]) * 180 / Math.PI; W.footTo(f.x, f.z, h, 0); for (let k = 0; k < 10; k++) await new Promise(q => requestAnimationFrame(q));
     const q = W.walker().hot().find(x => x.id === 'door:' + scene) || null, s = W.walker().project(...d); W.panel(true, 'near'); const r = W.panelState().rows.find(x => x.here); W.panel(false);
     /* (what stands between his eye and the dot: a parked car's roof, a trunk; leaves and glass let it through) */
-    const T3 = W.stage().THREE, e = new T3.Vector3(...W.eye()), to = new T3.Vector3(...d).sub(e), far = to.length(), ray = new T3.Raycaster(e, to.normalize(), 0.3, far - 0.4), solid = [];
+    const T3 = W.stage().THREE, e = new T3.Vector3(...W.eye()), to = new T3.Vector3(...d).sub(e), far = to.length(), ray = new T3.Raycaster(e, to.normalize(), 0.3, far - 0.04), solid = [];
     W.scene().traverseVisible(o => { if (o.isMesh && ![].concat(o.material).some(m => m.alphaTest > 0 || m.transparent)) solid.push(o); }); const before = ray.intersectObjects(solid, false)[0];
     return { hides: before ? `${before.object.name || before.object.parent.name || before.object.type}, ${before.distance.toFixed(1)} m off` : null, dot: q && { pos: q.pos, shown: q.shown }, s, w: innerWidth, h: innerHeight, dist: Math.hypot(d[0] - f.x, d[2] - f.z), row: r ? r.buttons : null, id: r && r.id, car: W.myCar().visible };
   }, [i.scene, door]);

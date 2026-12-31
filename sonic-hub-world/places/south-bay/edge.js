@@ -13,7 +13,8 @@
    hedge the tiles have here are taken out by the years' layers (layers.js, `edge-*`). */
 import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
-import { X, concTex } from '../esa-el-segundo-2015/mat.js';
+import { X } from '../esa-el-segundo-2015/mat.js';
+import { slabTex } from './concrete.js';
 import { Acc } from '../../engine/world/sitekit.js';
 import { plantMaterial, oliveMaterial, oliveAt, treeAt, shrubAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import { part } from '../../engine/kit.js';
@@ -102,7 +103,7 @@ export function buildEdge({ scene, shared, ctx }) {
   const POST = [['#f0ece2', '#2f3a34'], ['#2a2d31', '#f0ece2'], ['#e8e4da', '#7a2f28'], ['#38543f', '#f0ece2'], ['#f0ece2', '#23262a']]; for (const b of [Q.boards.maple, Q.boards.douglas]) { let i = 0; b.keys = b.rows.map(r => r[2].map(w => name(w, ...POST[i++ % 5]))); }
   const sheet = nameSheet(names);
 
-  const paverM = over(new THREE.MeshStandardMaterial({ map: paverTex(), vertexColors: true, roughness: 0.94 }), -2), bandM = over(new THREE.MeshStandardMaterial({ map: concTex('#c9bfae', 9, false), vertexColors: true, roughness: 0.92 }), -4);
+  const paverM = over(new THREE.MeshStandardMaterial({ map: paverTex(), vertexColors: true, roughness: 0.94 }), -2), bandM = over(new THREE.MeshStandardMaterial({ map: slabTex('#c9bfae', 9, false), vertexColors: true, roughness: 0.92 }), -4);
   const plainM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), stoneM = new THREE.MeshStandardMaterial({ map: travertineTex(), vertexColors: true, roughness: 0.88 }), metalM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.35 });
   const glassM = new THREE.MeshStandardMaterial({ map: paneTex(false), emissiveMap: paneTex(true), emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.14, metalness: 0.4 }), clearM = new THREE.MeshStandardMaterial({ color: '#cfe3df', transparent: true, opacity: 0.26, roughness: 0.08, metalness: 0.2, depthWrite: false });
   const lampM = new THREE.MeshStandardMaterial({ color: '#f4f0e6', emissive: '#ffe2b2', emissiveIntensity: 0.12, roughness: 0.4 }), signM = new THREE.MeshStandardMaterial({ map: sheet.tex, emissiveMap: sheet.tex, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.6 }), letterM = new THREE.MeshStandardMaterial({ map: sheet.tex, transparent: true, alphaTest: 0.04, depthWrite: false, roughness: 0.6 });

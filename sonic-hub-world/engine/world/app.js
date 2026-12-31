@@ -14,6 +14,7 @@
      interiors [{ id, place, door: [x, y, z], out: [x, z, heading°], name? }] — the doors that lead into a place and back (foot.js)
      paving()  → { road, walk }: the materials the tiles' streets and sidewalks wear
      layers    [{ id, from, to, off, add }] — what of the ground stood there on some dates only (layers.js)
+     beyond?   { dir, reach?, air } — what stands farther off than the squares held: the city, the hills, the skylines (far.js)
      music     { api, prefer, fallback } for the head unit
      first?    (place he is set down at, or null) → addresses the page asks for at once, before anything is there to read them (engine/ahead.js)
      start     { route, hour } — the region's start: in the car at that route's beginning, when a car is his on the
@@ -32,6 +33,7 @@ import { setAniso } from '../tex.js';
 import { setupLight } from '../light.js';
 import { setupLook, LOOKS, PLAIN } from '../look.js';
 import { setupTiles, signalState, setYellows } from './tiles.js';
+import { setupFar } from './far.js';
 import { makeLayers } from './layers.js';
 import { setupDrive, readRoute } from './drive.js';
 import { buildCarBody } from './carbody.js';
@@ -43,7 +45,7 @@ import { makeTraffic, sightOf } from './traffic.js';
 import { carBody, carKindAt } from './cars.js';
 import { setupPanel } from './panel.js';
 import { setupYears } from './years.js';
-import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen, stageAt, spotsAt, farOff } from '../atlas.js';
+import { ATLAS, withBaked, walkRects, place as placeOf, placesOf, openAt, waysAt, wayOfKind, insideOpen, standable, headingToA, km, yearOf, yearsOf, firstDay, whenOf, atOf, dayForYear, startOf, sayWhen, stageAt, spotsAt, farOff, timeAt } from '../atlas.js';
 import { TAP_MS, heldMs } from '../nav.js';
 import { eraOf } from '../eras.js';
 import { API as API_DEFAULT } from '../hub.js';
@@ -144,6 +146,7 @@ async function start(world) {
   const layers = world.layers ? makeLayers(world.layers) : null;                // (the years' layers: what stood on some dates only)
   if (layers && zones && zones.unless) zones.unless((x, z) => layers.gone(x, z, when));
   const tiles = setupTiles(scene, { base: base + 'tiles/', index, layers, when, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, wet: !!world.weather, sparks: !!world.sparks, renderer, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
+  const far = world.beyond ? setupFar(scene, { base, beyond: { year: yearOf(when), ...world.beyond }, held: (i, j) => tiles.whole(i + '_' + j), small: Math.min(innerWidth, innerHeight) < 600 }) : null, gaze = new THREE.Vector3();   // (what stands beyond the squares held)
   const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
 
   /* (A3) the other cars, where the world's tiles hold its lanes (traffic.js drives them, fleet.js draws them). They keep clear of him:
@@ -260,7 +263,7 @@ async function start(world) {
 
   /* ── going somewhere (the panel, the address, the tools): straight there, or by a baked route from where he is ── */
   /** the spot to stand at, of those that are there then: the one asked for, else the one the time that holds then names, else on a date without a car the first one he walked to, else the first */
-  const pickSpot = (p, id) => { const l = spotsAt(p, when), of = q => l.find(s => s.id === q); return of(id) || of((p && stageAt(p, when) || {}).spot) || (!carNow() && l.find(s => !s.car)) || l[0] || p.spots[0]; };
+  const pickSpot = (p, id) => { const l = spotsAt(p, when), of = q => l.find(s => s.id === q); return of(id) || of((p && stageAt(p, when) || {}).spot) || of((p && timeAt(p, when) || {}).spot) || (!carNow() && l.find(s => !s.car)) || l[0] || p.spots[0]; };
   /** (A2) which floor a spot is on: its car's (a structure's third, the ground otherwise), or its own (a basement, on foot) */
   const spotY = sp => (sp.car && sp.car[3]) || sp.foot[3] || 0;
   /** he stands at a place's spot at once (inside a fade, or at the start): on foot, the car beside him when the moment has one */
@@ -328,7 +331,7 @@ async function start(world) {
     d = firstDay(d); if (d === when && !quiet) { panel.refresh(); return; }
     const hadCar = myCar.visible; when = d; document.documentElement.dataset.era = eraOf(year()).key; title();
     for (const s of sites) { if (s.live.setYear) s.live.setYear(year(), when); if (s.live.setWhen) s.live.setWhen(when); }             // (a site may show another year's face: a tower not yet built; or another day's: a feast, a street of flowers)
-    tiles.setWhen(when); walker.afresh(); if (world.weather && walker.mode !== 'inside' && weather() !== wet) worldHour();
+    tiles.setWhen(when); if (far) far.setYear(yearOf(when)); walker.afresh(); if (world.weather && walker.mode !== 'inside' && weather() !== wet) worldHour();
     if (walker.mode === 'inside') {                                              // an inside whose door is not there then lets him out
       const it = walker.it; if (it && !insideOpen(it, when)) walker.leave(); else walker.setWhen(when);
     } else if (!carNow()) {                                                       // no car his then: on foot where he is
@@ -435,6 +438,7 @@ async function start(world) {
     for (const m of lampMats) m.emissiveIntensity = lit ? m.userData.lamp.k : m.userData.lamp.day;
     for (const s of sites) if (s.live.setHour) s.live.setHour(id);
     walker.afresh();
+    if (far) { const m = (weather() || {}).sky || world.light.hours[id]; far.setHour(id, m, m.dir || world.light.sun); }
     night = lit; tiles.setNight(lit); wet = weather(); tiles.setWet(wetHere(), wet && wet.sheen); cabin.setWet(wet ? wet.wet : 0); lamps();
     cabin.setEnv(scene.environment, scene.environmentIntensity);
     renderer.shadowMap.needsUpdate = true;
@@ -455,7 +459,7 @@ async function start(world) {
   }
   /* for the tools: the world drawn as a plan — from straight above a place, north up, so many metres across; with `cut`,
      only what lies below that height (trees and roofs hide the street from above) */
-  let free = null; const freeCam = new THREE.PerspectiveCamera(55, 1, 0.3, 4000);   // for the tools too: the world seen from any point towards any other
+  let free = null; const freeCam = new THREE.PerspectiveCamera(55, 1, 0.3, Math.max(4000, world.far || 0));   // for the tools too: the world seen from any point towards any other
   let over = null; const topCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 3000), cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
 
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -565,7 +569,7 @@ async function start(world) {
     cabin.update(st, dt, sunCar, hr, held);
     if (walker.mode === 'foot') { walker.update(dt, clock); if (zones) zones.near(eyeWorld.x, eyeWorld.z, 300); }   // (a zone's ground is fetched when he is on foot by it: a drive past asks for none)
     pose(dt);
-    tiles.update(eyeWorld.x, eyeWorld.z, clock); if (traffic) others(dt); if (wet || world.sparks) gleam();
+    tiles.update(eyeWorld.x, eyeWorld.z, clock); if (far) { const by = !free && walker.mode === 'foot' ? walker.cam : camera; if (free) gaze.set(free.at[0] - free.eye[0], free.at[1] - free.eye[1], free.at[2] - free.eye[2]); else by.getWorldDirection(gaze); far.update(eyeWorld, gaze, by); } if (traffic) others(dt); if (wet || world.sparks) gleam();
     for (const sI of sites) {
       const d = Math.hypot(eyeWorld.x - sI.at[0], eyeWorld.z - sI.at[1]); sI.group.visible = d < sI.reach;
       if (sI.near) { const on = Math.hypot(eyeWorld.x - sI.near.at[0], eyeWorld.z - sI.near.at[1]) < sI.near.reach; if (on !== sI.fineOn) { sI.fineOn = on; for (const c of sI.fine) c.visible = on; renderer.shadowMap.needsUpdate = true; } }
@@ -584,8 +588,8 @@ async function start(world) {
     if (over) {
       const half = over.span / 2, fog = scene.fog; topCam.left = -half; topCam.right = half; topCam.top = half / camera.aspect; topCam.bottom = -half / camera.aspect; topCam.updateProjectionMatrix();
       topCam.up.set(0, 0, -1); topCam.position.set(over.x, 900, over.z); topCam.lookAt(over.x, 0, over.z);
-      scene.fog = null; cutPlane.constant = over.cut || 0; renderer.clippingPlanes = over.cut ? [cutPlane] : [];
-      renderer.clear(); renderer.render(scene, topCam); scene.fog = fog; renderer.clippingPlanes = []; return;
+      if (far) far.root.visible = false; scene.fog = null; cutPlane.constant = over.cut || 0; renderer.clippingPlanes = over.cut ? [cutPlane] : [];
+      renderer.clear(); renderer.render(scene, topCam); if (far) far.root.visible = true; scene.fog = fog; renderer.clippingPlanes = []; return;
     }
     if (walker.mode === 'foot' && !free) { walker.draw(); return; }
     if (free) { freeCam.aspect = camera.aspect; freeCam.fov = free.fov || 55; freeCam.updateProjectionMatrix(); freeCam.position.set(...free.eye); freeCam.lookAt(...free.at); renderer.clear(); renderer.render(scene, freeCam); return; }
@@ -684,6 +688,10 @@ async function start(world) {
     over: (x, z, span = 120, cut = 0) => { over = x == null ? null : { x, z, span, cut }; pose(0); },
     /** the day's own weather, if it has one ({ wet, sheen, sky }), and what burns now: { strips, sparks, wet } (engine/world/wet.js) */
     weather: () => wet, lit: () => tiles.lit(),
+    /** what stands beyond the squares held, as the last frame has it: { squares, boxes, trees, palms, lights } (far.js) */
+    beyond: () => (far ? { ...far.info(), parts: far.root.children.map(o => [o.name, o.visible, o.count ?? null]) } : null),
+    /** … for the checks: its root, and whether a square is held in full */
+    beyondRoot: () => (far ? far.root : null), heldSquare: (i, j) => tiles.whole(i + '_' + j),
     /** the world seen from a point towards another ([x, y, z] each); from() goes back to the car */
     from: (eye, at, fov) => { free = eye ? { eye, at, fov } : null; pose(0); },
     /** for a tool that takes the world's picture its own way (places/nang-huong/data/make/outlook.mjs: with how far everything is) */
