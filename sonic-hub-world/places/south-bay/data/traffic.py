@@ -483,17 +483,36 @@ def aside(ln, q):
     """→ (how far q begins to one side of where ln ends, how far on, how far apart), metres"""
     (x, z, _), h = ln.at(ln.L); a, b, _ = q.p[0]; return abs(-(a - x) * math.sin(h) + (b - z) * math.cos(h)), (a - x) * math.cos(h) + (b - z) * math.sin(h), math.hypot(a - x, b - z)
 
+class Oncoming:
+    """(1/1/2027) the streets' lanes as they lie, a point a metre: how many metres of a way straight on (the curve the page draws between two lanes, engine/world/traffic.js joins) lie on one that comes the other way"""
+    def __init__(s, L):
+        s.G = collections.defaultdict(list)
+        for q in L:
+            if q.cls > 2: continue
+            n = max(1, int(q.L))
+            for k in range(n + 1): (x, z, y), h = q.at(q.L * k / n); s.G[(int(x // 4), int(z // 4))].append((x, z, y, math.cos(h), math.sin(h)))
+    def on(s, a, b, back=0.0, fore=0.0):
+        """a's end drawn back, b's beginning drawn forward by so much"""
+        (x0, z0, y0), h0 = a.at(a.L - back); (x1, z1, y1), h1 = b.at(fore); d = math.hypot(x1 - x0, z1 - z0); n = max(2, int(d)); m = 0; c0, s0, c1, s1 = math.cos(h0), math.sin(h0), math.cos(h1), math.sin(h1); P = []
+        for k in range(n + 1):
+            t = k / n; w = 1 - t; u = (w * w * w, 3 * w * w * t, 3 * w * t * t, t * t * t); P.append((x0 * u[0] + (x0 + c0 * d / 3) * u[1] + (x1 - c1 * d / 3) * u[2] + x1 * u[3], z0 * u[0] + (z0 + s0 * d / 3) * u[1] + (z1 - s1 * d / 3) * u[2] + z1 * u[3]))
+        for k in range(1, n):
+            x, z = P[k]; h = math.atan2(P[k + 1][1] - P[k - 1][1], P[k + 1][0] - P[k - 1][0]); c, e = math.cos(h), math.sin(h); i, j = int(x // 4), int(z // 4)
+            m += any(c * ch + e * sh < -0.9 and abs(y - y0) < 2.5 and abs(-(u - x) * e + (v - z) * c) < 1.9 and abs((u - x) * c + (v - z) * e) < 0.8 for p in (-1, 0, 1) for q in (-1, 0, 1) for u, v, y, ch, sh in s.G.get((i + p, j + q), ()))
+        return m * d / n
+
 def through(L, stats, least=40.0):
     """(31/12/2026) a short piece between two of the map's cuts, no crossing at its end, that begins or ends beside the lane it goes with: taken out, what leads into it led on into what
     it leads into. Drawn back as far as so short a piece lets them, the two curves were steps: a lane's width aside in three metres, 376 such places on the map, and whoever drove there
     braked from 45 mph to a walk for it in the middle of the block"""
-    into = collections.defaultdict(list); gone = set()
+    into = collections.defaultdict(list); gone = set(); G = Oncoming(L)
     for ln in L:
         for q, _ in ln.next: into[id(q)].append(ln)
     for b in sorted((b for b in L if b.L < least and not b.J and b.kind == 0 and b.next), key=lambda b: b.L):
         A = into[id(b)]
         if not A or any(a is b for a in A) or any(q is b or q in A for q, _ in b.next) or any(abs(wrap(q.at(0.0)[1] - a.at(a.L)[1])) > BENDS for a in A for q, _ in b.next): continue
         if max([aside(a, b)[0] for a in A] + [aside(b, q)[0] for q, _ in b.next]) < 0.8: continue
+        if any(G.on(a, q) > 2.0 + G.on(a, b) + G.on(b, q) for a in A if a.cls < 3 for q, _ in b.next if q.cls < 3): stats['short pieces kept: the way without them lies on a lane that comes the other way'] += 1; continue   # (1/1/2027: two pockets to turn left from, back to back along the middle: led over to from the line before the crossing, the one's way ran through where the other's first car waits, and two stood nose to nose)
         for a in A:
             n = []
             for q, t in a.next:
@@ -507,7 +526,7 @@ def through(L, stats, least=40.0):
 def tapers(L, stats):
     """where a lane leads on to one side of itself, room for the curve: both drawn back — with no crossing between, each by half, and what the one is too short for the other gives; and past a
     crossing too narrow for it (twelve metres from lane to lane at most) the one beyond it: what ends at a line keeps its end"""
-    L = through(L, stats); back, fore = {}, {}; into = collections.defaultdict(list)
+    L = through(L, stats); back, fore = {}, {}; into = collections.defaultdict(list); G = Oncoming(L)
     room_ = lambda ln, q, d: 0.5 if d < 0.25 else max(4.0, 0.95 * max(ln.v, q.v) * math.sqrt(min(d, 4.0)))           # (so long that the lane's own speed is kept through the S)
     swing = lambda a, q: abs(wrap(q.at(0.0)[1] - a.at(a.L)[1]))
     for ln in L:
@@ -530,6 +549,10 @@ def tapers(L, stats):
             elif s_ > 0.8 and least < s_ - 0.5: b = low; f = min(2 * k - b, 0.8 * q.L)                                # (a lane that opens beside: from where it opens on, no sooner — what lies before it is a median's nose, or a kerb)
             elif s_ > 0.8 and q.came > 1: f = low; b = min(2 * k - f, 0.8 * ln.L)                                     # (one that ends in the one beside: over before it does)
             else: f = min(k, 0.45 * q.L); b = min(2 * k - f, 0.45 * ln.L); f = min(2 * k - b, 0.45 * q.L)
+            if ln.cls < 3 and q.cls < 3:                                             # (no further than it keeps clear of the lanes that come the other way)
+                for _ in range(4):
+                    if b + f < 9.0 or G.on(ln, q, b, f) < 1.5 + G.on(ln, q): break
+                    b *= 0.7; f *= 0.7; stats['lanes led over to one side: shorter, for those that come the other way'] += 1
             back[id(ln)] = max(back.get(id(ln), 0.0), b); fore[id(q)] = max(fore.get(id(q), 0.0), f); stats['lanes led over to one side past a crossing'] += bool(ln.J)
     for ln in L:
         a, b = fore.get(id(ln), 0.0), back.get(id(ln), 0.0)
