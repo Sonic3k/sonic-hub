@@ -2,7 +2,7 @@
    the frame's time (engine/world/tilework.js in a Worker), put in a mesh or two per material, and dropped again when
    the eye has gone 1.5 km on. What a square holds is worked out beforehand (a place's data/world.py). */
 import * as THREE from 'three';
-import { setupFleet, NEAR as CARS_NEAR } from './fleet.js';
+import { setupFleet, NEAR as CARS_NEAR, WHOLE as CARS_WHOLE } from './fleet.js';
 import { CAR_SHAPES, CAR_COLOURS, carKindAt, carBody, carDot, carMaterial } from './cars.js';
 export { CAR_COLOURS };
 export { carShape } from './plaincar.js';           // (Cebu's far cars)
@@ -121,8 +121,8 @@ function groundSheet() {
 function grained(m) {
   m.onBeforeCompile = sh => {
     sh.uniforms.uSod = { value: groundSheet() };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSod;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSod = vec3( position.x, normal.y, position.z );');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSod; varying vec3 vSod;').replace('#include <color_fragment>', `#include <color_fragment>
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSod, vRoof;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvSod = vec3( position.x, normal.y, position.z ); vRoof = vec3( normal.x, position.y, normal.z );');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSod; varying vec3 vSod, vRoof;\nfloat hash_( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }').replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec3 c = diffuseColor.rgb, fine = texture2D( uSod, vSod.xz * ( 263.0 / 500.0 ) ).rgb, mid = texture2D( uSod, vSod.zx * ( 68.0 / 500.0 ) + 0.37 ).rgb, wide = texture2D( uSod, vSod.xz * ( 16.0 / 500.0 ) + 0.11 ).rgb;
     float g = max( c.g, 1e-4 ), dull = ( c.g - c.b ) / g, red = c.r / g, up = smoothstep( 0.55, 0.8, vSod.y );
@@ -133,9 +133,53 @@ function grained(m) {
       up *= 0.45;
     #endif
     diffuseColor.rgb = mix( c, t, up );
+    /* (31/12/2026) a roof: what slopes, over a man's head. Shingles, course over course, each a little lighter or darker than the next and the butt of the one above throwing its line on it; where the colour is burnt clay, rows of half-round tiles.
+       Gravel and old rain on a flat one. All of it gone before a course is as thin as a dot of the screen */
+    float ny = clamp( vSod.y, 0.0, 1.0 ), run = sqrt( max( 1.0 - ny * ny, 1e-4 ) );
+    if ( vRoof.y > 2.1 && ny > 0.3 ) {
+      float weather = 0.84 + 0.32 * wide.b;
+      if ( ny < 0.988 ) {
+        float v = vRoof.y / run, u = dot( vSod.xz, normalize( vec2( -vRoof.z, vRoof.x ) ) ), px = max( fwidth( v ), fwidth( u ) ), clay = smoothstep( 1.9, 2.4, red );
+        float r = v / 0.145, row = floor( r ), f = r - row, w = 0.24 + 0.16 * hash_( vec2( row, 3.0 ) ), k = floor( ( u + hash_( vec2( row, 7.0 ) ) ) / w ), near_ = 1.0 - smoothstep( 0.035, 0.11, px );
+        float shingle = mix( 1.0, ( 0.80 + 0.40 * hash_( vec2( row, k ) ) ) * mix( 1.0, 0.55, smoothstep( 0.80, 0.95, f ) ), near_ );
+        float q = fract( u / 0.23 ), rv = v / 0.36, rf = fract( rv ), tile = mix( 0.80, ( 0.42 + 0.72 * pow( sin( q * 3.14159 ), 0.6 ) ) * ( 0.86 + 0.28 * hash_( vec2( floor( rv ), floor( u / 0.23 ) ) ) ) * mix( 1.0, 0.6, smoothstep( 0.88, 0.97, rf ) ), 1.0 - smoothstep( 0.05, 0.14, px ) );
+        #ifdef TOON
+          shingle = mix( 1.0, shingle, 0.55 ); tile = mix( 0.88, tile, 0.6 );
+        #endif
+        diffuseColor.rgb = c * weather * mix( shingle, tile, clay );
+      } else diffuseColor.rgb = c * weather * ( 0.86 + 0.28 * fine.g );
+    } else if ( ny < 0.3 && vRoof.y < 3.2 && red > 1.3 && dull > 0.38 ) {
+      /* what stands upright and has the colour of wood: a fence of boards, a hand's breadth each, no two weathered alike */
+      float u = dot( vSod.xz, normalize( vec2( -vRoof.z, vRoof.x ) + 1e-5 ) ), px = fwidth( u ), b = u / 0.145, f = fract( b ), n_ = hash_( vec2( floor( b ), 5.0 ) );
+      float vein = texture2D( uSod, vec2( u * 1.7 + n_ * 3.0, vRoof.y * 0.11 + n_ ) ).g;
+      float d = ( 0.72 + 0.5 * n_ ) * ( 0.74 + 0.52 * vein ) * mix( 1.0, 0.30, smoothstep( 0.45, 0.5, abs( f - 0.5 ) ) ) * ( 1.0 - 0.28 * ( 1.0 - smoothstep( 0.0, 0.5, vRoof.y ) ) );
+      #ifdef TOON
+        d = mix( 1.0, d, 0.6 );
+      #endif
+      diffuseColor.rgb = c * mix( 0.93, d, 1.0 - smoothstep( 0.03, 0.10, px ) );
+    }
   }`);
   };
   m.customProgramCacheKey = () => 'grained'; return m;
+}
+
+/** a wall in the open: darker at its foot, where the ground takes the sky from it and the rain splashes up; its paint uneven by a hand's breadth here and a room's there */
+function weathered(m) {
+  const was = m.onBeforeCompile, own = was !== THREE.Material.prototype.onBeforeCompile ? was : null, key = own ? m.customProgramCacheKey() : '';
+  m.onBeforeCompile = (sh, r) => {
+    if (own) own.call(m, sh, r); sh.uniforms.uSod = { value: groundSheet() };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWall;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvWall = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uSod; varying vec3 vWall;').replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    float along = vWall.x + vWall.z, wide = texture2D( uSod, vec2( along * 0.031, vWall.y * 0.055 ) ).b, mid = texture2D( uSod, vec2( along * 0.17 + 0.3, vWall.y * 0.10 ) ).b, foot = 1.0 - smoothstep( 0.0, 1.0 + 0.5 * mid, vWall.y );
+    float d = ( 0.90 + 0.12 * wide + 0.08 * mid ) * ( 1.0 - 0.26 * foot * foot );
+    #ifdef TOON
+      d = mix( 1.0, d, 0.5 );
+    #endif
+    diffuseColor.rgb *= d;
+  }`);
+  };
+  m.customProgramCacheKey = () => key + ' weathered'; return m;
 }
 
 /* ── the things that stand along a street, one geometry each (drawn many times over) ── */
@@ -156,11 +200,12 @@ function mergeGeos(list) {
   for (const g of list) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); col.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.BufferAttribute(col, 3)); return out;
 }
-function palmGeo() {
+function palmGeo(bare = false) {
   /* a Mexican fan palm: a thin trunk (one unit tall; the instance stretches it), a mop of fronds, a skirt of dead ones.
      Within NEAR a head of real leaves stands on the trunk (engine/plants.js) and this mop is inside it. */
   const bark = new THREE.Color('#7a6a55'), frond = new THREE.Color('#4a6628'), dead = new THREE.Color('#6f5a3e'), parts = [];
   parts.push(paint(new THREE.CylinderGeometry(0.17, 0.24, 1, 6, 1, true).translate(0, 0.5, 0), c => c.copy(bark)));
+  if (bare) return parts[0];                                                       // (woods.js: its head is a picture of its own)
   parts.push(paint(new THREE.SphereGeometry(0.34, 6, 4).scale(1, 0.07, 1).translate(0, 0.975, 0), c => c.copy(dead)));
   for (let i = 0; i < 9; i++) {
     const a = i / 9 * Math.PI * 2 + (i % 2) * 0.3, tilt = i % 3 === 0 ? 0.062 : i % 3 === 1 ? 0.018 : -0.035, L = 2.0, w = 0.46;
@@ -214,7 +259,7 @@ export function setupTiles(scene, o) {
     wire: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, transparent: true, depthWrite: false }),      // the wires between the poles: told apart so that they stay lines however far they hang (below; in a drawn look, engine/look.js: thin)
     marks: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     conc: Object.assign(o.walk.clone(), { vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 1 }),   // (w41: where a deck of concrete and one of asphalt overlap by a hand at one height, the asphalt is seen, not now the one and now the other)
-    walls: new THREE.MeshStandardMaterial({ vertexColors: true, map: sheet, emissiveMap: sheetLit, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.86 }),
+    walls: (m => (o.grain ? weathered(m) : m))(new THREE.MeshStandardMaterial({ vertexColors: true, map: sheet, emissiveMap: sheetLit, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.86 })),
     tree: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }),
     palm: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }),
     lamp: new THREE.MeshBasicMaterial({ toneMapped: false }),
@@ -229,7 +274,8 @@ export function setupTiles(scene, o) {
   };
   for (const k of ['road', 'marks']) M[k].userData.noCast = true;
   const LEAF = o.sparks ? Object.assign(plantMaterial().clone(), { onBeforeCompile: plantMaterial().onBeforeCompile, customProgramCacheKey: plantMaterial().customProgramCacheKey, userData: plantMaterial().userData }) : plantMaterial();
-  if (o.sparks) { for (const k of ['flat', 'conc', 'walls', 'tree', 'palm']) lamplit(M[k]); lamplit(LEAF, true); }                // (what stands by a street after dark takes its lamps' light)
+  const W = o.woods || null;                                                             // (the trees grown beforehand: woods.js; without them engine/plants.js's own)
+  if (o.sparks) { for (const k of ['flat', 'conc', 'walls', 'tree', 'palm']) lamplit(M[k]); lamplit(LEAF, true); if (W) lamplit(W.material, true); }                // (what stands by a street after dark takes its lamps' light)
   if (o.wet) { wetten(M.road); wetten(M.conc, 0.6); wetten(M.marks, 0.4); }              // (a world some of whose days are wet: setWet)
   /* a wire is 5 cm of nothing: less than a pixel from sixty metres, and what is thinner than a pixel is hit by some samples and missed by others: it broke into dots. So it is laid flat to the screen along its own way, never
      narrower than 1.4 pixels, and as much of it is seen as there truly is: a line that grows fainter with the distance, as a wire does against the sky */
@@ -249,7 +295,7 @@ export function setupTiles(scene, o) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vWhole;').replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vWhole;');
   };
   M.wire.userData.thin = 0.025;                                                        // (half a wire's thickness, as tilework.js draws it)
-  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), treeDot: treeFarUnit(8), palm: palmGeo(), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), pool: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
+  const G = { treeHi: treeFarUnit(26), treeLo: treeFarUnit(14), treeDot: treeFarUnit(8), palm: palmGeo(!!W), carLo: carBody(0, 2), carFar: carDot(), carMid: [0, 1, 2, 3].map(k => carBody(k, 1)), lamp: new THREE.CircleGeometry(0.108, 10), stop: new THREE.PlaneGeometry(0.76, 0.76), glow: new THREE.PlaneGeometry(0.62, 0.3).rotateX(Math.PI / 2), pool: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), tlamp: new THREE.BoxGeometry(1.2, 0.1, 0.22) };
   const TREE_TINT = ['#ffffff', '#e6f0d8', '#f2ead0', '#d8ecd8', '#fff4d6', '#e0e6c8', '#8d9a88', '#7f8a78'].map(c => new THREE.Color(c));   // (run 4: 6, 7 a row's dark glossy / dark crown — SEEN-9 B2's big street trees)
   /* Near the eye a tree is drawn leaf by leaf and a palm gets its head of leaves (engine/plants.js): one pool of
      instances for each kind, filled from the squares' own lists with what stands within NEAR metres; a tree taken into
@@ -265,7 +311,8 @@ export function setupTiles(scene, o) {
      and the cars. A trunk's thickness at his waist is read off the drawn shape itself: a tree's first two rings of points
      are its trunk's foot and top (a clipped shrub has none: its ball, two thirds of its crown) */
   const solids = makeSolids(), WAIST = 0.9;
-  const TRUNKS = [], trunkOf = i => (i in TRUNKS ? TRUNKS[i] : (TRUNKS[i] = readTrunk(i)));
+  // (1/1/2027: a grown tree's by the one of its kind's shapes it wears, `k` its number in the square — refreshWoods —: each leans its own way, up to a decimetre apart at a big tree's waist)
+  const TRUNKS = new Map(), trunkOf = (i, k) => { const q = W ? k % W.shapes(i) : 0, at = i + '.' + q; if (!TRUNKS.has(at)) TRUNKS.set(at, TREE_KINDS[i] === 'shrub' ? null : W ? W.trunk(i, q) : readTrunk(i)); return TRUNKS.get(at); };
   function readTrunk(i) {
     if (TREE_KINDS[i] === 'shrub') return null;
     const p = unitOf(i).attributes.position; let n = 1; while (Math.hypot(p.getX(n) - p.getX(0), p.getY(n) - p.getY(0), p.getZ(n) - p.getZ(0)) > 1e-5) n++; n++;   // (a ring ends on the point it began with)
@@ -277,17 +324,60 @@ export function setupTiles(scene, o) {
     const tr = d.trees, pa = d.palms, cr = d.cars, n0 = d.solid.length, a = new Float32Array(n0 + (tr.length / 6 + pa.length / 6 + cr.length / 4) * 10); a.set(d.solid); let o = n0;
     const put = (...v) => { a.set(v, o); o += 10; };
     for (let k = 0; k < tr.length; k += 6) {
-      const t = trunkOf((tr[k + 5] >> 4) & 15), s = tr[k + 2], c = Math.cos(tr[k + 3]), w = Math.sin(tr[k + 3]); if (!t) { put(7, tr[k], tr[k + 1], 1, 0, 0, 0, 0.66 * s, 0, 1.8 * s); continue; }
-      const f = Math.min(1, WAIST / Math.max(0.1, t[1][1] * s * tr[k + 4])), x = (t[0][0] + (t[1][0] - t[0][0]) * f) * s, z = (t[0][2] + (t[1][2] - t[0][2]) * f) * s;
-      put(7, tr[k] + x * c + z * w, tr[k + 1] - x * w + z * c, 1, 0, 0, 0, (t[0][3] + (t[1][3] - t[0][3]) * f) * s, 0, 3);
+      const t = trunkOf((tr[k + 5] >> 4) & 15, k / 6), s = tr[k + 2], c = Math.cos(tr[k + 3]), w = Math.sin(tr[k + 3]); if (!t) { const r = W ? W.bush(k / 6, s * tr[k + 4]) : 0.66; if (r) put(7, tr[k], tr[k + 1], 1, 0, 0, 0, r * s, 0, W ? 2 * s * tr[k + 4] : 1.8 * s); continue; }
+      /* (1/1/2027) from his shins to his shoulders, not at his waist alone: a big tree's trunk is a hand broader at the foot and leans; the circle that holds both */
+      const at = y => { const f = Math.min(1, y / Math.max(0.1, t[1][1] * s * tr[k + 4])); return [0, 2, 3].map(q => (t[0][q] + (t[1][q] - t[0][q]) * f) * s); }, a = at(0.36), b = at(1.5), d = Math.hypot(b[0] - a[0], b[1] - a[1]), R = Math.max(a[2], b[2], (d + a[2] + b[2]) / 2), m = d > 1e-6 ? Math.max(0, Math.min(1, (R - a[2]) / d)) : 0, x = a[0] + (b[0] - a[0]) * m, z = a[1] + (b[1] - a[1]) * m;
+      put(7, tr[k] + x * c + z * w, tr[k + 1] - x * w + z * c, 1, 0, 0, 0, R, 0, 3);
     }
-    for (let k = 0; k < pa.length; k += 6) { const l = Math.sin(pa[k + 4] * 0.08) * WAIST; put(8, pa[k] - l * Math.cos(pa[k + 3]), pa[k + 1] + l * Math.sin(pa[k + 3]), 1, 0, 0, 0, 0.235, 0, pa[k + 2]); }
+    for (let k = 0; k < pa.length; k += 6) { const l = Math.sin(pa[k + 4] * 0.08) * WAIST; put(8, pa[k] - l * Math.cos(pa[k + 3]), pa[k + 1] + l * Math.sin(pa[k + 3]), 1, 0, 0, 0, W ? Math.max(W.stem(0.36 / pa[k + 2]), W.stem(1.5 / pa[k + 2])) + Math.abs(l) * 0.63 : 0.235, 0, pa[k + 2]); }   // (as broad as it is drawn from his shins to his shoulders, and as far as it leans between them)
     for (let k = 0; k < cr.length; k += 4) { const [Ln, Wd, , , roof] = CAR_SHAPES[carKindAt(cr[k], cr[k + 1])]; put(6, cr[k], cr[k + 1], Math.cos(cr[k + 2]), Math.sin(cr[k + 2]), Ln / 2, Wd / 2, 0, 0, roof); }
-    return a;
+    return o === a.length ? a : a.slice(0, o);                                        // (a shrub lower than his shins stands in nobody's way)
+  }
+  /* (woods.js) whole within WHOLE metres, plain from there to NEAR: a pool for each shape there is, made when the first of it stands near */
+  const WHOLE = 46, woodPools = new Map();
+  function wood(key, geo, name) {
+    let p = woodPools.get(key); if (!p) { const m = new THREE.InstancedMesh(geo(), W.material, POOL); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = false; m.matrixAutoUpdate = false; m.name = name; root.add(m); woodPools.set(key, p = { m, n: 0 }); }
+    return p.n < POOL ? p : null;
+  }
+  /** where a palm's head stands and how large it is: dummy is set to it (x, z: where its square begins) */
+  function headAt(t, k, x, z) {
+    const pa = t.palmData, pk = Math.min(PALM_KINDS.length - 1, pa[6 * k + 5] | 0), wide = pa[6 * k + 5] % 1, s = wide ? wide * 4 / (pk ? 3.2 : 2.5) : 0.9 + ((k * 37) % 26) / 100;
+    t.palmAt(k); dummy.updateMatrix(); top.set(0, 1, 0).applyMatrix4(dummy.matrix); dummy.position.set(x + top.x, top.y, z + top.z); dummy.scale.set(s, s, s); dummy.rotation.set(0, pa[6 * k + 3] * 2.3, 0); dummy.updateMatrix(); return pk;
+  }
+  function refreshWoods(x, z) {
+    for (const p of woodPools.values()) p.n = 0; let nT = 0, nP = 0;
+    for (const t of tiles.values()) {
+      if (t.state !== 'live' || !t.trees) continue;
+      const ox = t.i * T, oz = t.j * T, close = Math.hypot(Math.max(ox - x, 0, x - ox - T), Math.max(oz - z, 0, z - oz - T)) < NEAR; if (!close && !t.hid) continue;
+      const tr = t.treeData, nt = tr.length / 6, pa = t.palmData || [], np = pa.length / 6, a = t.near = t.near || new Uint8Array(nt + np); let hid = false, moved = false;
+      for (let k = 0; k < nt; k++) {
+        const wx = ox + tr[6 * k], wz = oz + tr[6 * k + 1], d = close ? (wx - x) ** 2 + (wz - z) ** 2 : 1e9; let p = null;
+        if (d < NEAR * NEAR) {
+          const sp = (tr[6 * k + 5] >> 4) & 15, whole = d < WHOLE * WHOLE, w = whole ? k % W.shapes(sp) : 0;
+          p = wood(sp + (whole ? '.' + w : ' plain'), () => W.unit(sp, whole, w), 'near trees ' + TREE_KINDS[sp] + (whole ? w ? ' ' + w : '' : ' plain'));
+          if (p) { const s = tr[6 * k + 2]; dummy.position.set(wx, 0, wz); dummy.scale.set(s, s * tr[6 * k + 4], s); dummy.rotation.set(0, tr[6 * k + 3], 0); dummy.updateMatrix(); p.m.setMatrixAt(p.n, dummy.matrix); p.m.setColorAt(p.n, TREE_TINT[tr[6 * k + 5] & 15]); p.n++; nT++; hid = true; }
+        }
+        if (!!p !== !!a[k]) { a[k] = p ? 1 : 0; if (p) t.trees.setMatrixAt(k, ZERO); else { t.treeAt(k); dummy.updateMatrix(); t.trees.setMatrixAt(k, dummy.matrix); } moved = true; }
+      }
+      for (let k = 0; k < np; k++) {
+        const wx = ox + pa[6 * k], wz = oz + pa[6 * k + 1], d = close ? (wx - x) ** 2 + (wz - z) ** 2 : 1e9; let p = null;
+        if (d < NEAR * NEAR) {
+          const whole = d < WHOLE * WHOLE, pk = headAt(t, k, ox, oz); p = wood('palm' + pk + (whole ? '' : ' plain'), () => W.palm(pk, whole), 'near palms ' + PALM_KINDS[pk] + (whole ? '' : ' plain')); const q = p && wood('bole', () => W.bole, 'near boles');
+          if (p && q) { p.m.setMatrixAt(p.n++, dummy.matrix); t.palmAt(k); dummy.position.x += ox; dummy.position.z += oz; dummy.updateMatrix(); q.m.setMatrixAt(q.n++, dummy.matrix); nP++; hid = true; } else p = null;
+        }
+        if (!!p !== !!a[nt + k]) { a[nt + k] = p ? 1 : 0; if (p) { t.trees.setMatrixAt(nt + k, ZERO); t.palms.setMatrixAt(k, ZERO); } else { headAt(t, k, 0, 0); t.trees.setMatrixAt(nt + k, dummy.matrix); t.palmAt(k); dummy.updateMatrix(); t.palms.setMatrixAt(k, dummy.matrix); } moved = true; }
+      }
+      if (moved) { t.trees.instanceMatrix.needsUpdate = true; if (t.palms) t.palms.instanceMatrix.needsUpdate = true; } t.hid = hid;
+    }
+    for (const p of woodPools.values()) { p.m.count = p.n; p.m.visible = p.n > 0; p.m.instanceMatrix.needsUpdate = true; if (p.m.instanceColor) p.m.instanceColor.needsUpdate = true; }
+    nearAt.trees = nT; nearAt.palms = nP;
   }
   const nearAt = { x: 1e9, z: 1e9, dirty: false, trees: 0, palms: 0 }, top = new THREE.Vector3();
+  const FINE = 130;                                                                  // (1/1/2027) m: how far off a square may be for the small things of its houses (tilework.js `fine`: a balcony's pickets are a centimetre or two broad) to be drawn
+  const BLADE_FAR = 200;                                                                // (1/1/2027) m: a street's name on a mast arm is two points high from there on; each is a draw call of its own, and all of the squares held were drawn, ninety and more in a frame
   function refreshNear(x, z) {
-    nearAt.x = x; nearAt.z = z; nearAt.dirty = false; const n = TREE_KINDS.map(() => 0), np = PALM_KINDS.map(() => 0);
+    for (const t of tiles.values()) if (t.state === 'live' && t.blades) for (const m of t.blades) m.visible = Math.hypot(t.i * T + m.position.x - x, t.j * T + m.position.z - z) < BLADE_FAR;
+    nearAt.x = x; nearAt.z = z; nearAt.dirty = false; if (W) { refreshWoods(x, z); return; } const n = TREE_KINDS.map(() => 0), np = PALM_KINDS.map(() => 0);
     for (const t of tiles.values()) {
       if (t.state !== 'live') continue;
       const ox = t.i * T, oz = t.j * T, close = Math.hypot(Math.max(ox - x, 0, x - ox - T), Math.max(oz - z, 0, z - oz - T)) < NEAR;
@@ -307,7 +397,7 @@ export function setupTiles(scene, o) {
         for (let k = 0; k < npa; k++) {
           const wx = ox + pa[6 * k], wz = oz + pa[6 * k + 1], pk = Math.min(PALM_KINDS.length - 1, pa[6 * k + 5] | 0); if ((wx - x) ** 2 + (wz - z) ** 2 >= NEAR * NEAR || np[pk] >= POOL) continue;
           t.palmAt(k); dummy.updateMatrix(); top.set(0, 1, 0).applyMatrix4(dummy.matrix);                                // where its trunk ends
-          const s = 0.9 + ((k * 37) % 26) / 100; dummy.position.set(ox + top.x, top.y, oz + top.z); dummy.scale.set(s, s, s); dummy.rotation.set(0, pa[6 * k + 3] * 2.3, 0); dummy.updateMatrix();
+          const wide = pa[6 * k + 5] % 1, s = wide ? wide * 4 / (pk ? 3.2 : 2.5) : 0.9 + ((k * 37) % 26) / 100; dummy.position.set(ox + top.x, top.y, oz + top.z);   /* (wide: how far its fronds reach, measured) */ dummy.scale.set(s, s, s); dummy.rotation.set(0, pa[6 * k + 3] * 2.3, 0); dummy.updateMatrix();
           palmPool(pk).setMatrixAt(np[pk]++, dummy.matrix);
         }
       }
@@ -322,12 +412,14 @@ export function setupTiles(scene, o) {
      that the one plainest shape for all of them. Car by car, not square by square: a square near the eye holds three hundred, and all of them were drawn as the near ones are. */
   const fleet = setupFleet(root, M.car), carsAt = { x: 1e9, z: 1e9 }, CARS_MID = 90;
   function refreshCars(x, z) {
-    carsAt.x = x; carsAt.z = z; const list = [];
+    carsAt.x = x; carsAt.z = z; const list = [], by = [];
+    for (const t of tiles.values()) { if (t.state !== 'live' || !t.carData || !t.cars) continue; const ox = t.i * T - x, oz = t.j * T - z; if (Math.hypot(Math.max(ox, 0, -ox - T), Math.max(oz, 0, -oz - T)) < CARS_NEAR) for (let k = 0; k < t.carData.length; k += 4) { const e = Math.hypot(ox + t.carData[k], oz + t.carData[k + 1]); if (e < CARS_NEAR) by.push(e); } }
+    const whole = by.length > CARS_WHOLE ? by.sort((a, b) => a - b)[CARS_WHOLE] : CARS_NEAR;   // (so far out the nearest CARS_WHOLE of them stand)
     for (const t of tiles.values()) {
       if (t.state !== 'live' || !t.carData || !t.cars) continue; const ox = t.i * T, oz = t.j * T, close = Math.hypot(Math.max(ox - x, 0, x - ox - T), Math.max(oz - z, 0, z - oz - T)) < CARS_MID; if (!close && !t.carsMixed) continue;
       const cr = t.carData, sets = [t.cars, ...t.carsNear.filter(Boolean)], n = new Map(sets.map(m => [m, 0]));
       for (let k = 0; k < cr.length / 4; k++) {
-        const wx = ox + cr[4 * k], wz = oz + cr[4 * k + 1], e = close ? Math.hypot(wx - x, wz - z) : 1e9, kind = t.carKinds[k]; if (e < CARS_NEAR) { list.push({ x: wx, z: wz, a: cr[4 * k + 2], colour: cr[4 * k + 3], kind }); continue; }
+        const wx = ox + cr[4 * k], wz = oz + cr[4 * k + 1], e = close ? Math.hypot(wx - x, wz - z) : 1e9, kind = t.carKinds[k]; if (e < CARS_NEAR) { list.push({ x: wx, z: wz, a: cr[4 * k + 2], colour: cr[4 * k + 3], kind, whole: e < whole }); if (e < whole) continue; }
         const m = e < CARS_MID ? t.carsNear[kind] : t.cars, q = n.get(m); n.set(m, q + 1); t.carAt(k); dummy.updateMatrix(); m.setMatrixAt(q, dummy.matrix); m.setColorAt(q, CAR_TINT[cr[4 * k + 3] % CAR_TINT.length]);
       }
       for (const [m, q] of n) { m.count = q; m.visible = q > 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
@@ -461,7 +553,7 @@ export function setupTiles(scene, o) {
   }
   function raise(t) {
     const d = t.data, grp = new THREE.Group(); grp.position.set(t.i * T, 0, t.j * T); grp.name = `tile ${t.i} ${t.j}`; grp.matrixAutoUpdate = false; grp.updateMatrix();
-    const add = (key, mat, cast, recv, uv) => { if (!d[key].n) return null; const m = new THREE.Mesh(geoOf(d[key], uv), mat); m.castShadow = cast; m.receiveShadow = recv; m.matrixAutoUpdate = false; m.name = key; grp.add(m); t.bytes += d[key].pos.byteLength + d[key].nor.byteLength + d[key].col.byteLength + (d[key].uv ? d[key].uv.byteLength : 0); return m; };
+    const add = (key, mat, cast, recv, uv) => { if (!d[key].n) return null; const m = new THREE.Mesh(geoOf(d[key], uv), mat); m.castShadow = cast; m.receiveShadow = recv; m.matrixAutoUpdate = false; m.name = key; if (d[key].fine) { const g = new THREE.BufferGeometry(); for (const q in m.geometry.attributes) g.setAttribute(q, m.geometry.attributes[q]); g.boundingSphere = m.geometry.boundingSphere; g.setDrawRange(d[key].fine, Infinity); m.geometry.setDrawRange(0, d[key].fine); const f = new THREE.Mesh(g, mat); f.receiveShadow = recv; f.matrixAutoUpdate = false; f.visible = false; f.name = 'fine ' + key; grp.add(f); (t.fine || (t.fine = [])).push(f); } grp.add(m);   /* (the same numbers on the card, drawn in two pieces: the small things throw no shadow) */ t.bytes += d[key].pos.byteLength + d[key].nor.byteLength + d[key].col.byteLength + (d[key].uv ? d[key].uv.byteLength : 0); return m; };
     t.bytes = 0;
     add('plain', M.flat, true, true); t.road = add('road', M.road, false, true, true); t.marks = add('marks', M.marks, false, true);
     t.conc = add('conc', M.conc, true, true, true); if (o.wet) { pave(t.road, 0); pave(t.conc, 1); } add('walls', M.walls, true, true, true);
@@ -470,12 +562,19 @@ export function setupTiles(scene, o) {
     { const w = add('wires', M.wire, true, true); if (w) { w.geometry.setAttribute('wire', new THREE.BufferAttribute(d.wires.way, 4)); t.bytes += d.wires.way.byteLength; t.wires = w; } }
     const inst = (geo, mat, n, each, cast) => { if (!n) return null; const m = new THREE.InstancedMesh(geo, mat, n); for (let k = 0; k < n; k++) { each(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); } m.castShadow = cast; m.receiveShadow = false; m.matrixAutoUpdate = false; m.frustumCulled = true; m.computeBoundingSphere(); grp.add(m); return m; };
     const tr = d.trees, nt = tr.length / 6;                                        // each: x, z, its crown's radius, its turn, how squat it is, its tint (0…15) + 16 × its kind
-    t.treeAt = k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 15]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
-    t.trees = inst(G.treeLo, LEAF, nt, t.treeAt, true);
+    t.treeAt = W ? k => { const s = tr[6 * k + 2]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set((k * 7919) & 2 ? -s : s, s * tr[6 * k + 4], s); dummy.rotation.set(0, 0, 0); }          // (every other one the wrong way round, as in a glass)
+      : k => { const s = tr[6 * k + 2], B = BLOBS[(tr[6 * k + 5] >> 4) & 15]; dummy.position.set(tr[6 * k], 0, tr[6 * k + 1]); dummy.scale.set(s * B[0], s * tr[6 * k + 4] * B[1], s * B[2]); dummy.rotation.set(0, tr[6 * k + 3], 0); };
+    if (!W) t.trees = inst(G.treeLo, LEAF, nt, t.treeAt, true);
     if (t.trees) { for (let k = 0; k < nt; k++) t.trees.setColorAt(k, col.copy(TREE_TINT[tr[6 * k + 5] & 15]).multiply(FAR[(tr[6 * k + 5] >> 4) & 15])); t.trees.name = 'trees'; t.treeData = tr; }
     const pa = d.palms, np = pa.length / 6;                                         // each: x, z, its height, its turn, its lean, its kind (run 4: 0 fan, 1 queen)
     t.palmAt = k => { dummy.position.set(pa[6 * k], 0, pa[6 * k + 1]); dummy.scale.set(1, pa[6 * k + 2], 1); dummy.rotation.set(0, pa[6 * k + 3], pa[6 * k + 4] * 0.08); };
     t.palms = inst(G.palm, M.palm, np, t.palmAt, true);
+    if (W && nt + np) {                                                               // (its trees and its palms' heads, each a picture turned to the eye: one mesh)
+      const m = t.trees = W.cards(nt + np); t.treeData = tr; t.palmData = pa; m.name = 'trees'; m.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2.4, 0), 3.4);
+      for (let k = 0; k < nt; k++) { t.treeAt(k); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); m.setColorAt(k, TREE_TINT[tr[6 * k + 5] & 15]); m.kinds[k] = (tr[6 * k + 5] >> 4) & 15; }
+      for (let k = 0; k < np; k++) { m.kinds[nt + k] = TREE_KINDS.length + headAt(t, k, 0, 0); m.setMatrixAt(nt + k, dummy.matrix); m.setColorAt(nt + k, TREE_TINT[0]); }
+      m.computeBoundingSphere(); grp.add(m);
+    }
     if (t.palms) { t.palms.name = 'palms'; t.palmData = pa; }
     nearAt.dirty = true; if (zoned.has(t.i + '_' + t.j)) solids.set(t.i, t.j, solidsOf(d)); t.gates = d.gates; t.cuts = d.cuts;
     const cr = d.cars, nc = cr.length / 4, carAt = k => { dummy.position.set(cr[4 * k], 0, cr[4 * k + 1]); dummy.scale.set(1, 1, 1); dummy.rotation.set(0, -Math.PI / 2 - cr[4 * k + 2], 0); };
@@ -498,7 +597,7 @@ export function setupTiles(scene, o) {
       for (const back of [0, 1]) {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(b.w, 0.46), b.mat); m.name = 'street-name blade';
         m.position.set(bl[5 * k] + (back ? 0.02 : -0.02) * ux, bl[5 * k + 1], bl[5 * k + 2] + (back ? 0.02 : -0.02) * uz);
-        m.rotation.set(0, Math.atan2(-ux, -uz) + (back ? Math.PI : 0), 0); m.matrixAutoUpdate = false; m.updateMatrix(); grp.add(m);
+        m.rotation.set(0, Math.atan2(-ux, -uz) + (back ? Math.PI : 0), 0); m.matrixAutoUpdate = false; m.updateMatrix(); m.visible = false; grp.add(m); (t.blades || (t.blades = [])).push(m);
       }
     }
     if (d.fs && d.fs.length) { taking = []; freewaySigns(grp, d.fs); t.faces = taking; taking = null; }
@@ -615,11 +714,13 @@ export function setupTiles(scene, o) {
       const sig = Math.floor(now * 2);
       for (const t of tiles.values()) {
         if (t.state !== 'live') continue;
+        if (!own) { t.group.visible = Math.abs(t.i - ci) <= KEEP && Math.abs(t.j - cj) <= KEEP; if (!t.group.visible) continue; }   // (1/1/2027: held a square longer than it is asked for, so that a step back and forth over an edge brings nothing anew — but drawn as from a fresh start: what lies that far off is far.js's. Up to twenty-four squares more had been drawn after a drive than on arriving)
         const dx = Math.max(t.i * T - x, 0, x - (t.i + 1) * T), dz = Math.max(t.j * T - z, 0, z - (t.j + 1) * T), d = Math.hypot(dx, dz);
+        if (t.fine) for (const m of t.fine) m.visible = d < FINE;
         if (t.marks) t.marks.visible = d < Math.min(330, FLAT); if (t.wires) t.wires.visible = d < 440; if (t.green) t.green.visible = d < 520;   // (from there on a wire has thinned away, and a shrub on a freeway's bank is two points of the bank's own colour)
         if (FLAT < Infinity) { if (t.road) t.road.visible = d < FLAT; if (t.conc) t.conc.visible = d < FLAT; }
         if (t.glow) t.glow.visible = night && d < Math.min(300, 1.6 * FLAT); if (t.worn) t.worn.visible = d < Math.min(150, FLAT);
-        if (t.trees) { const g = d < 140 ? G.treeHi : d < 420 ? G.treeLo : G.treeDot;   /* (a crown four hundred metres off is some ten points wide) */ if (t.trees.geometry !== g) t.trees.geometry = g; }
+        if (t.trees && !W) { const g = d < 140 ? G.treeHi : d < 420 ? G.treeLo : G.treeDot;   /* (a crown four hundred metres off is some ten points wide) */ if (t.trees.geometry !== g) t.trees.geometry = g; }
         if (t.cars) { t.cars.visible = d < Math.min(620, 1.4 * FLAT) && t.cars.count > 0; const g = d < 160 ? G.carLo : G.carFar; if (t.cars.geometry !== g) t.cars.geometry = g; }
         if (t.heads) { t.heads.visible = d < 420; if (sig !== lastSig && d < 420) paintSignals(t); }
       }
@@ -656,10 +757,14 @@ export function setupTiles(scene, o) {
     gleam(x, z, low, cars) { if (night) lightsOn(x, z, low, cars); else { if (spark) spark.visible = false; if (shine) shine.mesh.visible = false; } },
     setNight(v) { night = v; M.walls.emissiveIntensity = v ? 0.5 : 0; for (const f of FACES.values()) f.mat.emissiveIntensity = v ? LIT : 0; for (const t of tiles.values()) { if (t.glow) t.glow.visible = v; if (t.shops) t.shops.visible = v; } },
     /** is that square there in full (far.js draws it otherwise) */
-    whole: key => { const t = tiles.get(key); return !!t && t.state === 'live'; },
+    whole: key => { const t = tiles.get(key); return !!t && t.state === 'live' && t.group.visible; },
     near: () => ({ trees: nearAt.trees, palms: nearAt.palms }),
     stats: () => ({ ...st, msAvg: st.built ? +(st.msSum / st.built).toFixed(1) : 0, waiting: ready.length, held: tiles.size, mb: +(st.bytes / 1048576).toFixed(1), worker: !!worker, signFaces: FACES.size, signFaceMB: +(faceBytes / 1048576).toFixed(2) }),
     materials: M, root, solids, treeShape: unitOf, fleet,
+    /** (for the checks) the trees of a square held, as the page sets them: x, z in it, how wide, how it is turned, how tall for its width, its tint + 16 × its kind */
+    treesOf: (i, j) => (tiles.get(i + '_' + j) || {}).treeData || null,
+    /** … and its palms: x, z, how high, how it is turned, how it leans, its kind */
+    palmsOf: (i, j) => (tiles.get(i + '_' + j) || {}).palmData || null,
     /** (A3) the lanes of the squares held: [[key, i, j, tr], …] (traffic.js) */
     lanes: () => { const out = []; for (const [key, t] of tiles) if (t.state === 'live' && t.tr) out.push([key, t.i, t.j, t.tr, t.tx]); return out; },
     /** (A1e) of the squares held: the gates drawn shut over a drive [{ x0, z0, x1, z1, kind }], and where a fence was cut at a way's edge [{ x, z, m, kind }] */

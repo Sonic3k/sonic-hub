@@ -1,6 +1,7 @@
 /* Turns one tile of a world (the data a place's data/world.py writes: 500 m of streets, buildings, lots) into the
    buffers its meshes are made of. NO IMPORTS AND NO OUTER NAMES: the page turns this function's source into a Worker,
-   so that a tile is built off the frame's own time; where a Worker cannot be had it is called directly.
+   so that a tile is built off the frame's own time; where a Worker cannot be had it is called directly. (An outer name works in
+   Node and fails in the page, tile by tile: the checks build the tiles from this function's text too, `builderOfText`.)
    Metres; x east, z south, y up; everything local to the tile's north-west corner. Colours are in linear light, and
    where a mesh wears a texture they multiply it (1 = the texture as it is). */
 /* a deck point's flags above bit 30 (world.py, round 7 freeway): JavaScript's bit operators see 32 bits only, so the
@@ -14,6 +15,8 @@ export function makeBuilder() {
   // (paint, round 7) the page turns this function's TEXT into a Worker: an outer name is not there — deckBits is defined
   // again inside (3fe60ea read it from the module: every tile with a deck failed in the page, "deckBits is not defined")
   const deckBits = v => ({ med: Math.floor(v / 2147483648) % 2, ll: (Math.floor(v / 4294967296) % 256) / 10, lr: (Math.floor(v / 1099511627776) % 256) / 10, slope: Math.floor(v / 281474976710656) % 4, nol: Math.floor(v / 2251799813685248) % 2, nor: Math.floor(v / 4503599627370496) % 2 });
+  /* how high each form of tree reaches, its row's radius being one (measured on engine/plants.js treeUnit, its topmost leaves left out; in the order of TREE_KINDS) */
+  const TREE_TALL = [2.3, 3.05, 5.45, 3.4, 4.3, 2.1, 5.0, 2.05, 3.34, 2.6, 3.2, 2.0, 2.0, 2.5, 2.5, 2.5];
   const T = 500;
   const lin = v => Math.pow(v / 255, 2.2), hex = s => [lin(parseInt(s.slice(1, 3), 16)), lin(parseInt(s.slice(3, 5), 16)), lin(parseInt(s.slice(5, 7), 16))];
   const hash = (a, b, c) => { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 1274126177)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
@@ -40,7 +43,8 @@ export function makeBuilder() {
   /* a face that is given no place on the concrete's picture wears a piece of it between two joints (until 29/12/2026 it was one point of it, the joint's own dark: every parapet, bridge's edge and underside was half as light as the concrete it is of) */
   const CLEAN = [0.06, 0.06, 0.94, 0.06, 0.94, 0.94, 0.06, 0.94];
   const CONC = { walk: [1, 1, 1], gutter: [0.8, 0.8, 0.8], apron: [0.9, 0.9, 0.89], deck: [0.6, 0.6, 0.59], pier: [0.55, 0.55, 0.56], fwy: [0.63, 0.63, 0.62], asph: [0.36, 0.36, 0.37], median: [0.62, 0.62, 0.61], earth: [0.42, 0.5, 0.3], metal: [0.42, 0.43, 0.44], rail: [0.62, 0.62, 0.61], girder: [0.72, 0.72, 0.71], under: [0.44, 0.45, 0.47], groove: [0.3, 0.3, 0.3], wall: [0.66, 0.66, 0.65], dark: [0.66 * 0.22, 0.66 * 0.22, 0.65 * 0.22] };   // (wall: grey concrete, as every retaining wall, abutment and cut wall SEEN.md A, B shows — no tan; round 7 freeway, was [0.7, 0.68, 0.64]) (dark: a tunnel's walls and ceiling — the wall's concrete × 0.45, GUESSED)   // multiply the sidewalk's concrete (#c6c2b8)
-  const BEDC = CONC.fwy.map(v => v * 0.86);
+  const MEDBACK = [0.607, 0.607, 0.6];                                                // (31/12/2026: a median barrier's back and ends, in shade a little: a parapet's upright faces are told by their colour)
+  const BEDC = [0.56, 0.54, 0.48];                                                  // (the paved floor between two ramps of a cut: 0.86 as light as the lanes beside it and a little tan, by the aerial picture at I-105 and I-405, read 31/12/2026)
   const FWYLANE = Object.assign([0.9, 0.9, 0.9], { road: true }), GORE = [[1.18, 1.18, 1.17], [1.6, 1.59, 1.56]];   // (w41: a lane of asphalt beside the freeway's concrete, 0.45 as light as it in the aerial picture; a gore's paving, 0.60 where it is painted and 0.82 beyond)
   /* (w41) how light a deck is, off the aerial picture (data/tones.py `tn.f`: hundredths of clean concrete): what is of asphalt as the streets' is (1.96 times its share), what is of concrete 0.58 of a walk's
      (his own picture of 25/4/2021 on the 110, IMG_7081, has a freeway's concrete 0.42 as light as its white lines; here 0.5: as a walk's, which is what the aerial picture says, the lines hardly showed on it) */
@@ -119,12 +123,15 @@ export function makeBuilder() {
   const solidBox = (kind, x, z, c, s, hl, hw, rad, y0, y1) => { if (ON && y0 < 1.6 && y1 > 0.28) SOLID.push(kind, x, z, c, s, hl, hw, rad, y0, y1); };
 
   /** a growing set of vertices: position, normal (bytes), colour, and uv where asked */
-  function Acc(withUv) {
-    let n = 0, cap = 2048, pos = new Float32Array(cap * 3), nor = new Int8Array(cap * 3), col = new Float32Array(cap * 3), uv = withUv ? new Float32Array(cap * 2) : null;
+  /* (1/1/2027) two: a mesh in two parts, what is put in while `fine` is set coming after all the rest: small things — a balcony's rails and pickets — that tiles.js draws from its nearest squares alone. `done` says where they begin (`fine`) */
+  function Acc(withUv, two) {
+    const F = two ? Acc(withUv) : null; let n = 0, cap = 2048, pos = new Float32Array(cap * 3), nor = new Int8Array(cap * 3), col = new Float32Array(cap * 3), uv = withUv ? new Float32Array(cap * 2) : null;
     const grow = () => { cap *= 2; const p = new Float32Array(cap * 3); p.set(pos); pos = p; const q = new Int8Array(cap * 3); q.set(nor); nor = q; const c = new Float32Array(cap * 3); c.set(col); col = c; if (uv) { const u = new Float32Array(cap * 2); u.set(uv); uv = u; } };
     const A = {
       get n() { return n; },
+      fine: false,
       v(x, y, z, nx, ny, nz, c, u, w) {
+        if (A.fine) { F.v(x, y, z, nx, ny, nz, c, u, w); return; }
         if (n === cap) grow();
         const i = 3 * n; pos[i] = x; pos[i + 1] = y; pos[i + 2] = z; nor[i] = Math.round(nx * 127); nor[i + 1] = Math.round(ny * 127); nor[i + 2] = Math.round(nz * 127);
         col[i] = c[0]; col[i + 1] = c[1]; col[i + 2] = c[2]; if (uv) { uv[2 * n] = u; uv[2 * n + 1] = w; } n++;
@@ -157,7 +164,8 @@ export function makeBuilder() {
           if (uz * vx - ux * vz >= 0) continue;                                          // (y of u × v: up)
           for (const [A_, k] of [[pos, 3], [col, 3], [nor, 3]].concat(uv ? [[uv, 2]] : [])) for (let c = 0; c < k; c++) { const a = (t + 1) * k + c, b = (t + 2) * k + c, s = A_[a]; A_[a] = A_[b]; A_[b] = s; }
         }
-        const o = { pos: pos.slice(0, n * 3), nor: nor.slice(0, n * 3), col: col.slice(0, n * 3), n }; if (uv) o.uv = uv.slice(0, n * 2); return o; },
+        const o = { pos: pos.slice(0, n * 3), nor: nor.slice(0, n * 3), col: col.slice(0, n * 3), n }; if (uv) o.uv = uv.slice(0, n * 2); if (!F || !F.n) return o;
+        const f = F.done(), join = (a, b) => { const q = new a.constructor(a.length + b.length); q.set(a); q.set(b, a.length); return q; }; for (const k of ['pos', 'nor', 'col', 'uv']) if (o[k]) o[k] = join(o[k], f[k]); o.fine = n; o.n = n + f.n; return o; },
     };
     return A;
   }
@@ -255,7 +263,7 @@ export function makeBuilder() {
   /** One tile → { tile: buffers and lists, transfer: their ArrayBuffers }. */
   function build(t, zone = false) {
     const t0 = now(), ox = t.i * T, oz = t.j * T;
-    const flat = Acc(false), road = Acc(true), marks = Acc(false), conc = Acc(true), walls = Acc(true), wires = Acc(false), wireWay = [], roofs = flat, metal = flat, shops = Acc(false), green = Acc(true), worn = Acc(true);   // (green, w28: the leaves of hedges and ivy walls, in the plants' own material) roofs, poles and the flat ground share one mesh; shops: what of a shop's front is lit after dark (tiles.js: drawn at night alone, over what is there)
+    const flat = Acc(false, true), road = Acc(true), marks = Acc(false), conc = Acc(true, true), walls = Acc(true), wires = Acc(false), wireWay = [], roofs = flat, metal = flat, shops = Acc(false), green = Acc(true), worn = Acc(true);   // (green, w28: the leaves of hedges and ivy walls, in the plants' own material) roofs, poles and the flat ground share one mesh; shops: what of a shop's front is lit after dark (tiles.js: drawn at night alone, over what is there)
     /* (w28) a SHRUB on a freeway's bank: a dark heart of leaves (the plants' sheet: its solid picture, the 6th square, once to each of its sides) with sprays standing all over it (the 2nd). x, y, z its foot, r how wide, h how high, C its colour */
     const shrub = (x, y0, z, r, h, C, seed, body = 1) => {   // (body: how much of its height the closed body takes; the sprays stand as high as ever)
       let q_ = (seed * 7919 + 17) >>> 0; const R = () => ((q_ = (Math.imul(q_, 1664525) + 1013904223) >>> 0) / 4294967296), N = 6, a0 = R() * 6.2832, uv = (k, u, v) => { const m = 3 / 512; return [((k % 4) + m + u * (1 - 2 * m)) / 4, (((k / 4) | 0) + m + (1 - v) * (1 - 2 * m)) / 2]; }, k0 = 0.85 + 0.3 * R(), ROUND = [0, 0.94, 0.1, 1, 0.06, 0.9, 0];
@@ -475,7 +483,7 @@ export function makeBuilder() {
         // (paint lies flat on its deck: a triangle that would stand steeper than 25° spans two decks at two heights — left out)
         const ux = q[k + 3] - q[k], uy = q[k + 5] - q[k + 2], uz = q[k + 4] - q[k + 1], vx = q[k + 6] - q[k], vy = q[k + 8] - q[k + 2], vz = q[k + 7] - q[k + 1];
         const ny = uz * vx - ux * vz, nn = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); if (nn < 1e-9 || Math.abs(ny) / nn < 0.9) continue;
-        for (const m of [0, 2, 1]) if (bed) conc.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street - 0.01, q[k + 3 * m + 1] / 100, 0, 1, 0, bed, 0, 0); else marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
+        for (const m of [0, 2, 1]) if (bed) { const x = q[k + 3 * m] / 100, z = q[k + 3 * m + 1] / 100, y = q[k + 3 * m + 2] / 100 + Y.street - 0.01; if (q[0] === 2) road.v(x, y, z, 0, 1, 0, FWYASPH[1], (x + ox) / 4, (z + oz) / 4); else conc.v(x, y, z, 0, 1, 0, bed, (x + ox) / 4.57, (z + oz) / 3.66); /* (31/12/2026: each has its place on its picture; at one point of the concrete's it was the joint's own dark, a black floor) */ } else marks.v(q[k + 3 * m] / 100, q[k + 3 * m + 2] / 100 + Y.street + 0.012 + 0.024, q[k + 3 * m + 1] / 100, 0, 1, 0, c, 0, 0);
       }
     }
     /* painted figures: arrows, the word STOP; the yellow pads at the corners (on the walk) */
@@ -653,6 +661,10 @@ export function makeBuilder() {
             const A = at(i, -WL[i]), B = at(j, -WL[j]), C = at(i, -WL[i] + 0.3), D = at(j, -WL[j] + 0.3), E = at(i, -WL[i] + 0.08), G = at(j, -WL[j] + 0.08), [fx, fz] = edgeWay(A, B, RX[i], RZ[i]);
             quad(conc, [C[0], H[i], C[1]], [D[0], H[j], D[1]], [G[0], H[j] + 0.81, G[1]], [E[0], H[i] + 0.81, E[1]], fx * 0.9, 0.42, fz * 0.9, CONC.median);
             quad(conc, [E[0], H[i] + 0.81, E[1]], [G[0], H[j] + 0.81, G[1]], [B[0], H[j] + 0.81, B[1]], [A[0], H[i] + 0.81, A[1]], 0, 1, 0, CONC.median);
+            if (kind === 1) {                                                          // (31/12/2026: a street's two directions in an open cut have a strip between them, not one middle: each barrier has its back, and an end where its run ends)
+              quad(conc, [A[0], H[i], A[1]], [B[0], H[j], B[1]], [B[0], H[j] + 0.81, B[1]], [A[0], H[i] + 0.81, A[1]], -fx, 0, -fz, MEDBACK);
+              if (!i || !MED[i - 1]) quad(conc, [A[0], H[i], A[1]], [C[0], H[i], C[1]], [E[0], H[i] + 0.81, E[1]], [A[0], H[i] + 0.81, A[1]], -RZ[i], 0, RX[i], MEDBACK);
+              if (j === n - 1 || !MED[j + 1]) quad(conc, [B[0], H[j], B[1]], [D[0], H[j], D[1]], [G[0], H[j] + 0.81, G[1]], [B[0], H[j] + 0.81, B[1]], RZ[j], 0, -RX[j], MEDBACK); }
           }
         }
         const nowall = b => (F[i] & b) && (F[j] & b);                               // (bits 6, 7: no wall on that side — its foot would stand on paving)
@@ -713,7 +725,7 @@ export function makeBuilder() {
             if (pb > 0.02 && (j === n - 1 ? false : !rail(j) || steelAt(j, bit))) quad(conc, [dx, H[j], dz], [gx, H[j] + pb, gz], [bx, H[j] + pb, bz], [bx, H[j], bz], RZ[j], 0, -RX[j], CONC.rail);
           }
           { const [ax, az] = at(i, o), [bx, bz] = at(j, oj);                         // (the fascia and the fill's wall at the deck's edge, as before — tested there for paving, walls_as_drawn; a rail outside the edge overhangs it)
-          if (sh) quad(conc, [cx, H[i], cz], [dx, H[j], dz], [bx + nx * 0.45, H[j], bz + nz * 0.45], [ax + nx * 0.45, H[i], az + nz * 0.45], 0, -1, 0, CONC.rail);   // (the rail's underside, over the edge)
+          if (sh && (pa > 0 || pb > 0)) quad(conc, [cx, H[i], cz], [dx, H[j], dz], [bx + nx * 0.45, H[j], bz + nz * 0.45], [ax + nx * 0.45, H[i], az + nz * 0.45], 0, -1, 0, CONC.rail);   // (the rail's underside, over the edge; 31/12/2026: where there is a rail — in a cut there is none, and this strip alone, level with the paving, threw a dark hatched band along it)
           if ((on || (close && !br)) && (br || !free) && (up(H[i]) || up(H[j]))) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, H[j] - 1.6, bz], [ax, H[i] - 1.6, az], fx, 0, fz, CONC.deck);   // its fascia
           if ((on || close) && !br && free && (D[i] > 0.005 || D[j] > 0.005)) quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, Math.min(Y.base, H[j]), bz], [ax, Math.min(Y.base, H[i]), az], fx, 0, fz, CONC.wall,   // (its foot no lower than its top: where the segment comes up out of a cut one end is below the base, and the face was a bow-tie, half of it inside out)
             [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, 0, S[i] / 3, 0]); }   // fill held by walls
@@ -734,6 +746,7 @@ export function makeBuilder() {
               const ei = Math.max(0, -D[i]) * 2.0, ej = Math.max(0, -D[j]) * 2.0, [px, pz] = at(i, o + s * ei), [qx, qz] = at(j, oj + s * ej), hl = Math.hypot(ei, D[i]) || 1;
               const tri = (P0, P1, P2) => { const u = [P1[0] - P0[0], P1[1] - P0[1], P1[2] - P0[2]], v = [P2[0] - P0[0], P2[1] - P0[1], P2[2] - P0[2]]; let N = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...N); if (l < 1e-6) return; if (N[1] < 0) N = N.map(q => -q); quad(flat, P0, P1, P2, P2, N[0] / l, N[1] / l, N[2] / l, BANKC[hash(Math.round(X[i] / 9), Math.round(Z[i] / 9), 61) % 3]); };   // (each triangle faces up, whatever the slope's two ends do: a segment that comes up out of the cut has no slope at one end)
               if (ei > 0.05 || ej > 0.05) { tri([ax, H[i], az], [bx, H[j], bz], [qx, GROUND, qz]); tri([ax, H[i], az], [qx, GROUND, qz], [px, GROUND, pz]); }
+              { const [p2, p3] = at(i, o + s * (ei + 0.45)), [q2, q3] = at(j, oj + s * (ej + 0.45)), g_ = GROUND - 0.35; tri([px, GROUND, pz], [qx, GROUND, qz], [q2, g_, q3]); tri([px, GROUND, pz], [q2, g_, q3], [p2, g_, p3]); }   // (31/12/2026) its top goes on for half a step, down under the ground: the ground's outline is kept to the decimetre, and where the cut begins it was opened wider than the slope is there — one saw the sky through the slit
               { // (w28) grown over with shrubs, as the aerial picture has every bank of the I-105's and I-405's ramps: one to some 6 m², clear of the guardrail
                 const Ls = Math.hypot(bx - ax, bz - az), up_ = Math.max(Math.hypot(ei, D[i]), Math.hypot(ej, D[j])), nu = Math.max(1, Math.round(Ls / 2.5)), nv = Math.max(1, Math.round(up_ / 2.4)); if (up_ > 1.6) for (let a = 0; a < nu; a++) for (let b = 0; b < nv; b++) { const h0 = hash(Math.round(ax * 10) + a * 37, Math.round(az * 10) + b * 53, 67), r1 = h0 % 997 / 997, r2 = (h0 >>> 10) % 991 / 991, r3 = (h0 >>> 20) % 983 / 983; if (r3 > 0.9) continue;
                   const u = (a + 0.15 + 0.7 * r1) / nu, v = Math.max(1.5 / up_, (b + 0.15 + 0.7 * r2) / nv), f_ = (P, Q, k) => P[k] + (Q[k] - P[k]) * u, A_ = [f_([ax, H[i], az], [bx, H[j], bz], 0), f_([ax, H[i], az], [bx, H[j], bz], 1), f_([ax, H[i], az], [bx, H[j], bz], 2)], B_ = [f_([px, GROUND, pz], [qx, GROUND, qz], 0), GROUND, f_([px, GROUND, pz], [qx, GROUND, qz], 2)], c = [0, 1, 2].map(k => A_[k] + (B_[k] - A_[k]) * v), r = 0.95 + 0.7 * r3 + 0.3 * r1; if (v > 0.99 || GROUND - A_[1] < 0.5) continue;
@@ -758,8 +771,8 @@ export function makeBuilder() {
             }
             // (B1) a wall that takes over from a planted slope, or gives way to one, reaches 0.3 m along it: right at the change the side of the cut was the slope's, half a metre further off than a wall may be
             if (!cov) { const ul = Math.hypot(bx - ax, bz - az) || 1, ex = (bx - ax) / ul * 0.3, ez = (bz - az) / ul * 0.3;
-              if (slopeSide(i - 1, bit)) quad(conc, [ax - ex - nx * 0.01, H[i], az - ez - nz * 0.01], [ax - nx * 0.01, H[i], az - nz * 0.01], [ax - nx * 0.01, top(i), az - nz * 0.01], [ax - ex - nx * 0.01, top(i), az - ez - nz * 0.01], -nx, 0, -nz, cw);
-              if (slopeSide(j, bit)) quad(conc, [bx - nx * 0.01, H[j], bz - nz * 0.01], [bx + ex - nx * 0.01, H[j], bz + ez - nz * 0.01], [bx + ex - nx * 0.01, top(j), bz + ez - nz * 0.01], [bx - nx * 0.01, top(j), bz - nz * 0.01], -nx, 0, -nz, cw); }   // (1 cm nearer the road than the slope's end, which lies in the same plane)
+              if (slopeSide(i - 1, bit)) quad(conc, [ax - ex - nx * 0.01, H[i], az - ez - nz * 0.01], [ax - nx * 0.01, H[i], az - nz * 0.01], [ax - nx * 0.01, top(i), az - nz * 0.01], [ax - ex - nx * 0.01, top(i), az - ez - nz * 0.01], -nx, 0, -nz, cw), quad(conc, [ax - ex - nx * 0.004, H[i], az - ez - nz * 0.004], [ax - nx * 0.004, H[i], az - nz * 0.004], [ax - nx * 0.004, top(i), az - nz * 0.004], [ax - ex - nx * 0.004, top(i), az - ez - nz * 0.004], nx, 0, nz, cw), quad(conc, [ax, H[i], az], [ax - nx * 0.01, H[i], az - nz * 0.01], [ax - nx * 0.01, top(i), az - nz * 0.01], [ax, top(i), az], ex / 0.3, 0, ez / 0.3, cw);
+              if (slopeSide(j, bit)) quad(conc, [bx - nx * 0.01, H[j], bz - nz * 0.01], [bx + ex - nx * 0.01, H[j], bz + ez - nz * 0.01], [bx + ex - nx * 0.01, top(j), bz + ez - nz * 0.01], [bx - nx * 0.01, top(j), bz - nz * 0.01], -nx, 0, -nz, cw), quad(conc, [bx - nx * 0.004, H[j], bz - nz * 0.004], [bx + ex - nx * 0.004, H[j], bz + ez - nz * 0.004], [bx + ex - nx * 0.004, top(j), bz + ez - nz * 0.004], [bx - nx * 0.004, top(j), bz - nz * 0.004], nx, 0, nz, cw), quad(conc, [bx, H[j], bz], [bx - nx * 0.01, H[j], bz - nz * 0.01], [bx - nx * 0.01, top(j), bz - nz * 0.01], [bx, top(j), bz], -ex / 0.3, 0, -ez / 0.3, cw); }   // (1 cm nearer the road than the slope's end, which lies in the same plane; 31/12/2026: and its back: over the slope, from round the bend, one looks at it from behind)
             quad(conc, [ax, H[i], az], [bx, H[j], bz], [bx, top(j), bz], [ax, top(i), az], -nx, 0, -nz, cw, [S[i] / 3, H[i] / 3, S[j] / 3, H[j] / 3, S[j] / 3, top(j) / 3, S[i] / 3, top(i) / 3]);
             if (cov) continue;
             const [cx, cz] = at(i, o + s * WALL_T), [dx, dz] = at(j, oj + s * WALL_T), [ex, ez] = at(i, o + s * 0.23), [gx, gz] = at(j, oj + s * 0.23);
@@ -828,6 +841,7 @@ export function makeBuilder() {
     for (let q = 0; q + 5 < (t.fw || []).length; q += 6) {
       const [x0, z0, h0, x1, z1, h1] = t.fw.slice(q, q + 6).map(v => v / 100), l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / l, nz = (x1 - x0) / l;
       quadX(conc, [x0, h0 - 1.6, z0], [x1, h1 - 1.6, z1], [x1, 0, z1], [x0, 0, z0], nx, 0, nz, CONC.wall, [0, h0 / 3, l / 3, h1 / 3, l / 3, 0, 0, 0]); { const bx = nx * 0.18, bz = nz * 0.18; quadX(conc, [x1 - bx, h1 - 1.6, z1 - bz], [x0 - bx, h0 - 1.6, z0 - bz], [x0 - bx, 0, z0 - bz], [x1 - bx, 0, z1 - bz], -nx, 0, -nz, CONC.wall, [l / 3, h1 / 3, 0, h0 / 3, 0, 0, l / 3, 0]); }   /* (w46: and its back: from the other carriageway one looks past the end of that one's wall at it) */ quadX(conc, [x0, 0, z0], [x1, 0, z1], [x1 - nx * 0.18, 0, z1 - nz * 0.18], [x0 - nx * 0.18, 0, z0 - nz * 0.18], 0, 1, 0, CONC.wall);
+      for (const [x, z, h, w] of [[x0, z0, h0, -1], [x1, z1, h1, 1]]) quadX(conc, [x, h - 1.6, z], [x - nx * 0.18, h - 1.6, z - nz * 0.18], [x - nx * 0.18, 0, z - nz * 0.18], [x, 0, z], (x1 - x0) / l * w, 0, (z1 - z0) / l * w, CONC.wall);   // (31/12/2026: and its two ends: beside a planted slope one looked in between its two faces)
     }
     /* a crash cushion in front of a rail that begins at height facing its traffic (world.py rails_on_outer_edges, the
        nose of a gore): sand barrels about 3 ft across and as high, yellow (Caltrans A81A's plain shape, GUESSED — the
@@ -1060,6 +1074,13 @@ export function makeBuilder() {
        a variation seeded by its map id (bx's seed). Without bx (an older bake) as before. */
     let nb = 0;
     const BX = t.bx || [], NM = t.nm || [];
+    /* (1/1/2027) whether a place lies within another of the buildings, one that reaches over y: since a big one stands in pieces, each as high as it was measured, the front of one may be another's back wall — no balcony, no door there */
+    let boxes = null;
+    const within = (self, [x, z], y) => {
+      if (!boxes) boxes = t.b.map(o => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let q = 2; q + 1 < o.length; q += 2) { a = Math.min(a, o[q]); c = Math.max(c, o[q]); b = Math.min(b, o[q + 1]); d = Math.max(d, o[q + 1]); } return [a / 10, b / 10, c / 10, d / 10, o[0] / 10]; });
+      for (let r = 0; r < boxes.length; r++) { const B = boxes[r]; if (r === self || B[4] <= y || x < B[0] || x > B[2] || z < B[1] || z > B[3]) continue; const o = t.b[r]; let c = false; for (let i = 2, j = o.length - 2; i + 1 < o.length; j = i, i += 2) { const zi = o[i + 1] / 10, zj = o[j + 1] / 10; if ((zi > z) !== (zj > z) && x < o[i] / 10 + (z - zi) / (zj - zi) * (o[j] - o[i]) / 10) c = !c; } if (c) return true; }
+      return false;
+    };
     for (let bi = 0; bi < (t.b || []).length; bi++) {
       const b = t.b[bi], X = BX[bi] || null;
       const h = b[0] / 10, kind = b[1], n = (b.length - 2) >> 1; if (n < 3) continue;
@@ -1099,6 +1120,7 @@ export function makeBuilder() {
       for (let k = 0; k < n; k++) {
         const m = (k + 1) % n, ax = P[2 * k], az = P[2 * k + 1], bx = P[2 * m], bz = P[2 * m + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
         const bays = Math.max(1, Math.round(L / S.bay)), u0 = run / 4, u1 = u0 + (L > S.bay * 0.8 ? bays : L / S.bay) / 4; run += bays;
+        { const q = Math.max(2, Math.ceil(L / 2.5)), ex = (bx - ax) / L, ez = (bz - az) / L; let j = 0; while (j < q && within(bi, [ax + ex * L * (j + 0.5) / q + ez * 0.12, az + ez * L * (j + 0.5) / q - ex * 0.12], h - 0.02)) j++; if (j === q) continue; }   // (1/1/2027: a wall another piece as high stands against from end to end)
         if (FRONT9) {
           const ck = kind === 1 && L > 12 ? c.map(v => v * (1 + ((((hh >>> (k % 16)) & 3) - 1.5) * 0.022))) : c;   // (a long block's walls in two or three tints of one family, as such blocks are painted)
           if (hb > 0.05) walls.wall(bx, bz, ax, az, 0, hb, ck.map(v => v * 0.9), u1, u0, vP0, vP1);
@@ -1138,10 +1160,11 @@ export function makeBuilder() {
       let rc;
       if (X && X[2] >= 0) { const k0 = 0.92 + ((hh >>> 4) % 12) / 100; rc = rgbLin(X[2]).map(v => v * k0); }
       else rc = kind === 0 ? [S.roof[0] * (0.8 + (hh % 5) * 0.1), S.roof[1] * (0.8 + (hh % 5) * 0.09), S.roof[2] * (0.8 + (hh % 5) * 0.08)] : S.roof;
-      const shape = X ? X[0] : (kind === 0 && n === 4 ? 1 : 0), pitch = X ? X[1] / 100 : 0.44;
+      const shape = X ? X[0] : (kind === 0 && n === 4 ? 1 : 0), pitch = X ? X[1] % 1000 / 100 : 0.44;
       const MK = X && X.length > 17 ? X[17] : 0;                                    // (run 4, sides) the front's make (frontage.py MAKE_BIT): bx[17], its numbers bx[18–23]
       let across = null;
       if ((MK & 512) && X[5] >= 0 && X[5] < n) { const e0 = X[5], e1 = (e0 + 1) % n; across = Math.atan2(P[2 * e1 + 1] - P[2 * e0 + 1], P[2 * e1] - P[2 * e0]) + Math.PI / 2; }   // (a ridge across the front: its gable end to the street)
+      else if (X && X[1] >= 1000) { let L = 0, a = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = P[2 * j] - P[2 * i], dz = P[2 * j + 1] - P[2 * i + 1], l = Math.hypot(dx, dz); if (l > L) { L = l; a = Math.atan2(dz, dx); } } across = a + Math.PI / 2; }   // (a ridge that runs across the longer side, as the laser survey saw it: data/laser.py)
       ROOF_SOLAR.on = !!(MK & 2097152); ROOF_SKIRT.v = X && X.length > 24 ? X[24] | 0 : 0;
       roofOn(P, n, h, shape, pitch, rc, c, X ? X[6] : hh, across, (MK & 16384) && X[22] > 0 ? X[22] / 10 : 0, (MK & 256) && shape && shape !== 5 && X[22] > 0 ? X[22] / 10 : 0, (MK & 262144) && shape === 5 && X[22] > 0 ? X[22] / 10 : 0, X && X[19] >= 0 ? rgbLin(X[19]) : null);
       ROOF_SOLAR.on = false;   // (run 5: a pitched roof's eave, X[22] dm out)
@@ -1168,7 +1191,7 @@ export function makeBuilder() {
         for (let q = 0; q < st; q++) { const [cx, cz] = at(s, 0.35 + (st - 1 - q) * 0.3 + 0.15); conc.box(cx, cz, a, 0.75, 0.15 + 0.15 * (st - 1 - q), 0, Math.max(0.12, (q + 1) * y / st), CONC.walk); }
         const [lx, lz] = at(s + 0.85, 0.08); metal.box(lx, lz, a, 0.08, 0.08, y + 1.75, y + 2.05, [0.9, 0.85, 0.7]);
       };
-      if (FRONT9 && kind === 1 && X[12] >= 0) doorAt(X[12] / 1000 * L, hb <= 1.3 ? hb : 0);   // a block's entry (the bake's place: its front's middle, GUESSED); (run 4) over a base of more than a half level — a garage storey — the door stands at the ground, no stair out to the kerb
+      if (FRONT9 && kind === 1 && X[12] >= 0 && !within(bi, at(X[12] / 1000 * L, 0.6), 1.2)) doorAt(X[12] / 1000 * L, hb <= 1.3 ? hb : 0);   // a block's entry (the bake's place: its front's middle, GUESSED); (run 4) over a base of more than a half level — a garage storey — the door stands at the ground, no stair out to the kerb
       if (kind === 0 || kind === 9) {
         const doors = kind === 9 ? Math.max(1, Math.round(L / 6.5)) : 1, garage = kind === 0 && (X[7] & 2) && L > 7;
         const gw = garage ? (L > 15 ? 4.9 : 2.75) : 0, gs = garage ? (side ? 0.9 : L - 0.9 - gw) : 0;
@@ -1183,10 +1206,11 @@ export function makeBuilder() {
           if (FRONT9) doorAt(s, hb); else { panel(s - 0.48, s + 0.48, 0, 2.1, 0.04, DOOR); panel(s - 0.6, s + 0.6, 2.1, 2.25, 0.05, TRIM); }
         }
       } else if (kind === 1 && (X[7] & 4) && floors > 0) {                              // balconies: a slab and a rail at each floor above the ground, every other bay or so
-        const nbays = Math.max(1, Math.floor(L / 4.2));
+        const nbays = Math.max(1, Math.floor(L / 4.2)); flat.fine = conc.fine = true;
         for (let f = 1; f <= floors; f++) for (let k = 0; k < nbays; k++) {
           if (((hh >>> (k % 13)) + f) % 3 === 0) continue;
           const s = (k + 0.5) * L / nbays, y = hb + g + (f - 1) * fh, [cx, cz] = at(s, 0.65), a = Math.atan2(uz, ux);
+          if (within(bi, [cx, cz], y + 0.6)) continue;
           conc.box(cx, cz, a, 1.3, 0.65, y - 0.05, y + 0.1, c);
           if (FRONT9 && X[16] !== 1) {                                             // (round 9, sides) rails that read as iron: a top and a bottom rail, pickets between (a row's `balcony: panels` keeps the solid panel)
             const bar = (s0, o0, s1, o1) => { const [x0, z0] = at(s0, o0), [x1, z1] = at(s1, o1); metal.wall(x0, z0, x1, z1, y + 0.1, y + 1.0, RAIL, 0, 1, 0, 1); metal.wall(x1, z1, x0, z0, y + 0.1, y + 1.0, RAIL, 0, 1, 0, 1); };   // (a picket: a flat bar seen from both sides, 4 triangles)
@@ -1199,9 +1223,10 @@ export function makeBuilder() {
           for (const e of [-1, 1]) { const [qx, qz] = at(s + e * 1.28, 0.65); metal.box(qx, qz, a + Math.PI / 2, 0.63, 0.025, y + 0.1, y + 1.05, PC); }
           }
         }
+        flat.fine = conc.fine = false;
       }
       // (round 9, sides) the front parts a building's row names (frontage.py PART_BIT; bx[7] bits 64 – 512), each cheap: boxes and panels
-      if (X[7] & 960) {
+      if (X[7] & 960 && !within(bi, at(L / 2, 0.6), 1.2)) {
         const ang = Math.atan2(uz, ux), gh = Math.min(g, 2.6);
         if (X[7] & 64) {                                                              // cars under the upper floor, open to the street: the ground floor's front a dark bay on posts under a beam
           panel(0.15, L - 0.15, 0, gh - 0.05, 0.02, CARPORT_DARK);
@@ -1819,8 +1844,8 @@ export function makeBuilder() {
     /* things along the streets */
     for (const p of t.p || []) {
       const x = p[1] / 10, z = p[2] / 10, l0 = lamps.length / 3, q0 = pools.length / 5;
-      if (p[0] === 0) { const hh = hash(p[1], p[2], 3); trees.push(x, z, p[4] / 10, (hh % 628) / 100, 0.85 + (hh >>> 9) % 30 / 100, (p.length > 5 ? p[5] : (hh >>> 16) % 6) + 16 * Math.min(15, Math.max(0, p[3] | 0))); }   // (run 4: p[5] a row's own tint — 6 a dark glossy crown, 7 a dark one)   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum … 8: engine/plants.js TREE_KINDS)
-      else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5, Math.max(0, p[3] | 0)); }   // (run 4: p[3] the palm's kind — 0 a fan palm, 1 a queen palm)
+      if (p[0] === 0) { const hh = hash(p[1], p[2], 3), kd = Math.min(15, Math.max(0, p[3] | 0)); trees.push(x, z, p[4] / 10, (hh % 628) / 100, p[6] ? Math.min(2.4, Math.max(kd === 12 ? 0.2 : 0.4, p[6] / p[4] / TREE_TALL[kd])) : 0.85 + (hh >>> 9) % 30 / 100, (p.length > 5 && p[5] >= 0 ? p[5] : (hh >>> 16) % 6) + 16 * kd); }   // (run 4: p[5] a row's own tint — 6 a dark glossy crown, 7 a dark one; -1 none · p[6] its height, dm, measured (data/laser.py): the form is drawn as much taller or squatter than it is wide)   // (a: its kind — 0 a fig, 1 a round-headed tree, 2 a gum … 8: engine/plants.js TREE_KINDS)
+      else if (p[0] === 1) { const hh = hash(p[1], p[2], 5); palms.push(x, z, p[4] / 10, (hh % 628) / 100, ((hh >>> 10) % 100) / 100 - 0.5, Math.max(0, p[3] | 0) + (p[5] ? Math.min(0.95, p[5] / 40) : 0)); }   // (run 4: p[3] the palm's kind — 0 a fan palm, 1 a queen palm · p[5] how wide its head is, dm to a side, measured (data/laser.py): a fraction of four metres, kept behind the kind's point)
       else if (p[0] === 2) {                                                          // a street light: a pole, an arm over the road, the lamp's box
         const a = p[3] * Math.PI / 180, ux = Math.cos(a), uz = Math.sin(a), kd = (p[4] | 0) % 4, cloth = (p[4] | 0) >> 2;   // (w28: which lamp it is, data/lamps.json: 0 one arm, 1 two arms in a median, 2 a post with two globes on a walk, 3 (w31) two arms, a long one and lower down a short one; + 4 a banner on it, teal, + 8 orange)
         const banner = (o, w, y0, y1) => { if (cloth) for (const e of [0.012, -0.012]) { const bx = x - uz * e, bz = z + ux * e, q = e > 0 ? [o, o + w] : [o + w, o]; flatW(bx + ux * q[0], bz + uz * q[0], bx + ux * q[1], bz + uz * q[1], y0, y1, CLOTH[cloth - 1]); } };
@@ -1918,3 +1943,5 @@ export function makeBuilder() {
   }
   return { build, T, CONC };                                                          // (CONC: for whoever has to know a face of concrete by its colour — places/south-bay/checks.mjs)
 }
+/** the builder as the page's Worker has it: from the function's text alone, nothing of this module round it */
+export const builderOfText = () => new Function(`return (${makeBuilder.toString()})()`)();

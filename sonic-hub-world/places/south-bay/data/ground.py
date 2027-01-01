@@ -3,7 +3,10 @@ bake (heights_sys.py). The world's streets lie flat at 0 (the ground's own slope
    · the model has the ground without its bridges: a way on fill, in a cut or on the ground is in it, a way on a bridge or in a tunnel is not
    · on a viaduct what is known is what Street View's camera says of its own height over the sea (SEEN below: the number in the address of the page), 1.5 m more than the road it stands on — so where the model has the road too
    · and where the two are WRONG metres apart on a way the map calls no bridge, the model has lost the road with the walls that hold it (the first on-ramp to I-105, 3 to 6 m up between two walls, is not in it): that way is taken as a bridge
-Run in an empty folder, which keeps the rasters:   python3 -I <repo>/…/data/ground.py <repo>/…/data"""
+Run in an empty folder, which keeps the rasters:   python3 -I <repo>/…/data/ground.py <repo>/…/data
+   · and since 31/12/2026 how high every bridge near his drives lies, ten metres by ten: the county's laser survey of 2016 (laser.py), whose points lie on the decks. It goes before what Street View's camera says, which came out up to two metres low, and before
+     any rule: the viaducts of I-105 lay two to five metres too low, the flyover to I-405 at 20.6 m where it is 24.6
+     python3 <repo>/…/data/ground.py laser <repo>/…/data <the survey cut into squares>      after the above, in the same folder: adds `laser` to deck_heights.json"""
 import glob, json, math, os, pickle, sys, time, urllib.parse, urllib.request, xml.etree.ElementTree as ET
 import numpy as np
 from PIL import Image
@@ -88,7 +91,57 @@ def base(W, WY):
             L = np.array(L); d2 = (L[:, 0] - x) ** 2 + (L[:, 1] - z) ** 2; w = np.exp(-d2 / 130.0 ** 2) + 1e-6; k = np.argsort(L[:, 2]); cw = np.cumsum(w[k]); out[r, c] = L[k, 2][np.searchsorted(cw, cw[-1] * 0.5)]
     m = np.isfinite(out); f = ndimage.gaussian_filter(np.where(m, out, 0.0), 2.0); g = ndimage.gaussian_filter(m.astype(float), 2.0); return np.where(g > 0.02, f / np.maximum(g, 1e-6), np.nan)
 
+def levels(P, tree, x, z, ux, uz, la=3.0, lx=3.2):
+    """the surfaces the laser found within la along and lx across of a point → [(height over the sea, points, the share of them the survey calls a bridge's deck)]"""
+    k = tree.query_ball_point((x, z), math.hypot(la, lx))
+    if len(k) < 6: return []
+    p = P[k]; dx, dz = p['x'] - x, p['z'] - z; m = (abs(dx * ux + dz * uz) < la) & (abs(-dx * uz + dz * ux) < lx); y, c = p['y'][m], p['c'][m]; o = np.argsort(y); y, c = y[o], c[o]
+    if len(y) < 6: return []
+    return [(float(np.median(y[g])), len(g), float((c[g] == 17).mean())) for g in np.split(np.arange(len(y)), np.nonzero(np.diff(y) > 0.3)[0] + 1) if len(g) >= 5 and y[g[-1]] - y[g[0]] < 1.2]
+def through(S, C):
+    """of the surfaces found at each step the way that runs on like a road: no steeper than 7.5 % (at a price), the least bent, the most points under it; none where nothing fits → a height a step, or None"""
+    T = []
+    for n in range(len(S)):
+        row = []
+        for a, b, c in [(None, 0, 0)] + list(C[n] or []):
+            best = (1e18, None, None)
+            for m, (pa, pc, _, last) in enumerate(T[-1]) if T else [(None, (None, 0.0, None, None))]:
+                cost = pc + (6.0 if a is None else -0.25 * min(b, 12) - (3.0 if c > 0.5 else 0.0))
+                if a is not None and last is not None:
+                    gap = (S[n][0] - last[0]) or 1.0; g = (a - last[1]) / gap; cost += max(0.0, abs(g) - 0.075) * 600 + (200 if abs(g) > 0.14 else 0) + (40 * abs(g - last[2]) if last[2] is not None else 0)
+                if cost < best[0]: best = (cost, m, last)
+            last = best[2]; row.append((a, best[0], best[1], last if a is None else (S[n][0], a, (a - last[1]) / max(1e-6, S[n][0] - last[0]) if last else None)))
+        T.append(row)
+    k, out = min(range(len(T[-1])), key=lambda q: T[-1][q][1]), [None] * len(S)
+    for n in range(len(S) - 1, -1, -1): out[n], k = T[n][k][0], T[n][k][2]
+    return out
+def laser(data, folder):
+    from scipy.spatial import cKDTree
+    W = raster(); WY = ways(data); B = base(W, WY); on = lambda tg, k: tg.get(k) not in (None, 'no'); T = 500
+    take = {w: along(p, 10.0) for w, (tg, p, _) in WY.items() if tg.get('highway') and tg['highway'] not in ('footway', 'path', 'steps', 'cycleway', 'service', 'pedestrian') and on(tg, 'bridge') and not on(tg, 'tunnel') and len(p) > 1}
+    by, C = {}, {}
+    for w, S in take.items():
+        for n, (d, x, z, ux, uz) in enumerate(S): by.setdefault((int(x // T), int(z // T)), []).append((w, n, x, z, ux, uz))
+    for (i, j), S in sorted(by.items()):
+        f = os.path.join(folder, '%d_%d.bin' % (i, j))
+        if not os.path.exists(f): continue
+        P = np.fromfile(f, [('x', 'f4'), ('z', 'f4'), ('y', 'f4'), ('c', 'u1'), ('r', 'u1'), ('n', 'u1'), ('i', 'u1')]); M = np.zeros((130, 130), bool)
+        for q in S: a, b = int((q[2] - i * T) // 4) + 2, int((q[3] - j * T) // 4) + 2; M[max(0, b - 2):b + 3, max(0, a - 2):a + 3] = True
+        u, v = ((P['x'] - i * T) // 4).astype(int) + 2, ((P['z'] - j * T) // 4).astype(int) + 2; ok = (u >= 0) & (v >= 0) & (u < 130) & (v < 130); ok[ok] = M[v[ok], u[ok]]; P = P[ok]
+        if len(P) < 20: continue
+        tree = cKDTree(np.column_stack([P['x'], P['z']]))
+        for w, n, x, z, ux, uz in S: C[(w, n)] = levels(P, tree, x, z, ux, uz)
+    out = {}
+    for w, S in sorted(take.items()):
+        c = [C.get((w, n)) for n in range(len(S))]
+        if not any(c): continue
+        q = [[round(S[n][0], 1), round(h - float(at(B, S[n][1], S[n][2], 40.0)), 2)] for n, h in enumerate(through(S, c)) if h is not None]; q = [v for v in q if math.isfinite(v[1])]
+        if len(q) >= 2 or len(S) < 4 and q: out[w] = q
+    f = os.path.join(data, 'deck_heights.json'); J = json.load(open(f)); J['laser'] = out; J['note'] = J['note'].split(' `laser`')[0] + ' `laser`: on a bridge near his drives, every ten metres, from the laser survey of Los Angeles County of 2016 (U.S. Geological Survey, public domain), less the same; it goes before `seen`'
+    json.dump(J, open(f, 'w'), separators=(',', ':')); print(len(out), 'bridges', sum(len(v) for v in out.values()), 'points')
+
 if __name__ == '__main__':
+    if sys.argv[1] == 'laser': laser(sys.argv[2], sys.argv[3]); sys.exit()
     data = sys.argv[1]; fetch(); W = raster(); WY = ways(data); B = base(W, WY); bs = lambda x, z: at(B, x, z, 40.0)
     fwy = {w: q for w, q in WY.items() if q[0].get('highway') in FWY and len(q[1]) > 1}; up = {w for w, (tg, _, _) in fwy.items() if not off(tg, 'bridge')}; READ = []
     def model():

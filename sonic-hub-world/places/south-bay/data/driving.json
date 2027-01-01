@@ -69,6 +69,8 @@
       "src": "guess: no picture of his says which way he took. Manhattan Beach Boulevard runs west to the sea, two streets from 15th Street; it leaves the baked ground at x 1000 (`edge_box`: the map fetched ends there, inside the great box)" },
     "redondo-pier": { "edge": "torrance", "edge_box": [2000.0, 5000.0, 8000.0, 10500.0],
       "src": "guess: no picture of his says which way he took. Torrance Boulevard runs west from Anza Avenue and ends at the pier; it leaves the baked ground at x 2000, as for Esplanade" },
+    "veterans-park": { "edge": "torrance", "edge_box": [2000.0, 5000.0, 8000.0, 10500.0],
+      "src": "guess: no picture of his says which way he took. Torrance Boulevard, as for the pier beside it (redondo-pier)" },
     "doris-way": { "edge": "anza-ave",
       "src": "guess: no picture of his says which way he took. Anza Avenue runs south from the house he lived in to the hillside streets where Doris Way is; it leaves the baked ground on the way" }
   },

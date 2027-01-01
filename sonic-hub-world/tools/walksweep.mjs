@@ -79,6 +79,16 @@ export const SWEEP = () => {
     for (let v = 0; v < g.length; v += 9) { const lo = Math.min(g[v + 1], g[v + 4], g[v + 7]), hi = Math.max(g[v + 1], g[v + 4], g[v + 7]); if (hi >= 0.36 && lo <= 1.5) F.add(g.subarray(v, v + 9), 'parked car'); }
     carShapes.set(kind, F.seal()); return F;
   }
+  /** the triangles of a grown tree's shape that start at its foot (its trunk as far as the first fork), or of a shrub all of its leaves' [height, how far out, how large] */
+  const stemsHeld = new Map();
+  function stemOf(grown, sp, which) {
+    const at = sp + '.' + which; if (stemsHeld.has(at)) return stemsHeld.get(at);
+    const g = grown.unit(sp, true, which), p = g.attributes.position.array, ix = g.index.array, out = []; let leaves = null;
+    if (sp === 12) { leaves = []; for (let k = 0; k < ix.length; k += 3) { const [a, b, c] = [0, 1, 2].map(q => p.subarray(3 * ix[k + q], 3 * ix[k + q] + 3)), u = [0, 1, 2].map(q => b[q] - a[q]), v = [0, 1, 2].map(q => c[q] - a[q]); const A = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 8; for (const e of [a, b, c, [0, 1, 2].map(q => (a[q] + b[q] + c[q]) / 3)]) leaves.push([e[1], Math.hypot(e[0], e[2]), A]); } leaves.sort((a, b) => a[1] - b[1]); }
+    else for (let k = 0; k < ix.length; k += 3) if ([0, 1, 2].some(q => p[3 * ix[k + q] + 1] < 0.012 && Math.hypot(p[3 * ix[k + q]], p[3 * ix[k + q] + 2]) < 0.2)) for (let q = 0; q < 3; q++) out.push(p[3 * ix[k + q]], p[3 * ix[k + q] + 1], p[3 * ix[k + q] + 2]);
+    const o = leaves ? { leaves } : Float64Array.from(out); stemsHeld.set(at, o); return o;
+  }
+  const half = (L, h) => { const M = L.filter(l => l[0] * h > 0.36 && l[0] * h < 1.5), all = M.reduce((a, l) => a + l[2], 0); let n = 0; for (const l of M) { n += l[2]; if (n >= all / 2) return l[1]; } return 0; };
   async function tileOf(i, j) {
     const k = i + '_' + j; if (held.has(k)) return held.get(k);
     const grp = W.scene().getObjectByName(`tile ${i} ${j}`); if (!grp) return null;
@@ -87,7 +97,7 @@ export const SWEEP = () => {
     for (const m of grp.children) {
       if (m.name === 'plain' || m.name === 'conc') takeMesh(F, m, '', 0.36, 1.5);
       else if (m.name === 'walls') takeMesh(F, m, 'building', 0.36, 1.5);
-      else if (m.name === 'palms') takeMesh(F, m, 'palm', 0.36, 1.5);
+      else if (m.name === 'palms' && !(W.woods && W.woods())) takeMesh(F, m, 'palm', 0.36, 1.5);
       else if (m.name === 'green') takeMesh(F, m, '', 0.36, 1.5, null, true);   // (w28: a hedge, an ivy wall, a shrub of leaves: its body; the loose sprays on it give way)
     }
     // a fence of bars is drawn by its posts and rails (its pickets only near a route): between them it is as closed as it looks,
@@ -99,7 +109,18 @@ export const SWEEP = () => {
       for (const r of near) { const P = [0, 2].map(e => [(r[e] - ax) * ux + (r[e + 1] - az) * uz, Math.abs(-(r[e] - ax) * uz + (r[e + 1] - az) * ux)]); if (P[0][1] > 0.04 || P[1][1] > 0.04) continue; const s0 = Math.max(0, Math.min(P[0][0], P[1][0])), s1 = Math.min(len, Math.max(P[0][0], P[1][0])); if (s1 - s0 > 0.01) on.push([s0, s1]); }
       on.sort((p, q) => p[0] - q[0]); const runs = []; for (const [s0, s1] of on) { const z = runs[runs.length - 1]; if (z && s0 < z[1] + 0.01) z[1] = Math.max(z[1], s1); else runs.push([s0, s1]); }
       for (const [s0, s1] of runs) { const x0 = i * T + ax + ux * s0, z0 = j * T + az + uz * s0, x1 = i * T + ax + ux * s1, z1 = j * T + az + uz * s1; F.add([x0, y0, z0, x1, y0, z1, x1, y1, z1], ''); F.add([x0, y0, z0, x1, y1, z1, x0, y1, z0], ''); } } }
-    for (const p of t.p || []) if (p[0] === 0) {                                     // a tree's trunk: the first ring's radius of its own drawn shape, on a square of that size
+    /* (1/1/2027) a tree grown beforehand (engine/world/woods.js), out of its own drawn shape, set down as the page sets it: its trunk from the foot to its first fork; of a shrub what half its leaves at his height lie within (its loose ones give way) */
+    const grown = W.woods && W.woods(), rows = grown && W.treesOf(i, j);
+    /* … and a palm's stem, wherever it is drawn just now (among the near ones his own square has none in its place) */
+    { const P = grown && W.palmsOf(i, j), g = P && P.length && grown.bole, p = g && g.attributes.position.array, ix = g && g.index.array, a = new Float64Array(9);
+      if (g) for (let k = 0; k < P.length; k += 6) { const x = i * T + P[k], z = j * T + P[k + 1], h = P[k + 2], c = Math.cos(P[k + 3]), w = Math.sin(P[k + 3]), cl = Math.cos(P[k + 4] * 0.08), sl = Math.sin(P[k + 4] * 0.08);
+        for (let v = 0; v < ix.length; v += 3) { let lo = 1e9, hi = -1e9; for (let q = 0; q < 3; q++) { const o = 3 * ix[v + q], X = p[o] * cl - p[o + 1] * h * sl, Y = p[o] * sl + p[o + 1] * h * cl, Z = p[o + 2]; a[3 * q] = x + X * c + Z * w; a[3 * q + 1] = Y; a[3 * q + 2] = z - X * w + Z * c; lo = Math.min(lo, Y); hi = Math.max(hi, Y); } if (hi > 0.36 && lo < 1.5) F.add(a, 'palm'); } } }
+    if (rows) for (let k = 0; k < rows.length; k += 6) {
+      const [px, pz, s, ry, tall, tk] = rows.slice(k, k + 6), sp = (tk >> 4) & 15, c = Math.cos(ry), w = Math.sin(ry), stem = stemOf(grown, sp, (k / 6) % grown.shapes(sp)), a = new Float64Array(9), x = i * T + px, z = j * T + pz;
+      if (stem.leaves) { const r = half(stem.leaves, s * tall) * s, n = 24; if (r) for (let v = 0; v < n; v++) { const a0 = v / n * 6.2832, a1 = (v + 1) / n * 6.2832, x0 = x + r * Math.cos(a0), z0 = z + r * Math.sin(a0), x1 = x + r * Math.cos(a1), z1 = z + r * Math.sin(a1); F.add([x0, 0, z0, x1, 0, z1, x1, 2, z1], 'tree trunk'); F.add([x0, 0, z0, x1, 2, z1, x0, 2, z0], 'tree trunk'); } continue; }
+      for (let v = 0; v < stem.length; v += 9) { for (let q = 0; q < 9; q += 3) { const X = stem[v + q] * s, Z = stem[v + q + 2] * s; a[q] = x + X * c + Z * w; a[q + 1] = stem[v + q + 1] * s * tall; a[q + 2] = z - X * w + Z * c; } F.add(a, 'tree trunk'); }
+    }
+    for (const p of t.p || []) if (p[0] === 0 && !rows) {                             // a tree's trunk: the first ring's radius of its own drawn shape, on a square of that size
       const sp = Math.min(12, Math.max(0, p[3] | 0)), g = W.treeShape(sp);
       if (!pools[sp]) { const q = g.attributes.position.array; let r = 0; if (sp === 12) r = 0.6; else for (let v = 0; v < 6; v++) r = Math.max(r, Math.hypot(q[3 * v], q[3 * v + 2])); pools[sp] = r; }
       const s = p[4] / 10, r = pools[sp] * s * 0.8, x = i * T + p[1] / 10, z = j * T + p[2] / 10, n = 8;
@@ -183,7 +204,7 @@ export const SWEEP = () => {
         if (s >= to) break;
         const round = time - mark.t > 8; if (still < 0.5 && !round) { if (Math.abs(lat) > 4) break; continue; }
         /* he stands: what is before him? */
-        const x = n[0], z = n[2], f = drawn(x + dx * 0.15, z + dz * 0.15, feet, 0.24), e = { x: +x.toFixed(2), z: +z.toFixed(2), what: f.what(), kind: 'drawn' };
+        const x = n[0], z = n[2], f = drawn(x + dx * 0.15, z + dz * 0.15, feet, 0.28) /* (1/1/2027: 0.24 till then. A house holds him by its outline widened square, a quarter metre: its corner, met with his shoulder, is up to 0.27 from there) */, e = { x: +x.toFixed(2), z: +z.toFixed(2), what: f.what(), kind: 'drawn' };
         /* (A3) one of the other cars before him, which is drawn too but not by the tiles: he waits till it is by; if it stands there for him, it is what stopped him */
         if (!e.what && W.traffic && W.traffic() && W.traffic().cars.some(c => { const a = x + dx * 0.15 - c.x, b = z + dz * 0.15 - c.z, ca = Math.cos(c.a), sa = Math.sin(c.a); return Math.abs(c.y - feet) < 2 && Math.hypot(Math.max(0, Math.abs(a * ca + b * sa) - c.half), Math.max(0, Math.abs(-a * sa + b * ca) - c.wide / 2)) < 0.45; })) {
           if (time - mark.t < 20) { still = 0; continue; } e.what = 'one of the other cars'; e.wedged = false; out.stops.push(e); break; }

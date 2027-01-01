@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { park } from './cars.js';
 import { M, canvasTex, rng, shade } from '../../engine/tex.js';
 import { X } from './mat.js';
-import { plantMaterial, treeAt, palmAt, shrubAt } from '../../engine/plants.js';
+import { plantMaterial, treeAt, palmAt, shrubAt, wears } from '../../engine/plants.js';
 
 const mats = new Map();
 const mat = (k, f) => { let m = mats.get(k); if (!m) mats.set(k, m = f()); return m; };
@@ -24,18 +24,18 @@ export const P = {
 export function tree(b, x, z, o = {}) {
   const R = rng(o.seed ?? ((x * 73 + z * 31) | 0)), h = o.h ?? 6 + R() * 2.5, r = o.r ?? 2.2 + R() * 1.0; R();
   const leaf = (o.leaves ?? P.leaves(['#4d6b30', '#577838', '#466428', '#5f7f3b'][(R() * 4) | 0], (R() * 9) | 0)).leaf;
-  b.geo(plantMaterial(), treeAt(o.kind || 'round', { h, r, tint: leaf, seed: 1 + ((R() * 97) | 0), at: [x, 0, z] }), { cast: o.cast });
+  const t = treeAt(o.kind || 'round', { h, r, tint: leaf, seed: 1 + ((R() * 97) | 0), at: [x, 0, z] }); b.geo(wears(t), t, { cast: o.cast });
 }
 /** an Indian laurel fig of Mariposa Ave: a dense dark dome much wider than tall on a short grey trunk that splits low
     (photographs 1783–1786), its underside a ceiling some 3.5 m up */
 export function ficus(b, x, z, o = {}) {
   const R = rng(o.seed ?? ((x * 37 + z * 11) | 0)), h = o.h ?? 8.2 + R() * 2, r = o.r ?? 5.2 + R() * 1.4;
-  b.geo(plantMaterial(), treeAt('fig', { h, r, seed: 1 + ((R() * 97) | 0), at: [x, 0, z] }));
+  const t = treeAt('fig', { h, r, seed: 1 + ((R() * 97) | 0), at: [x, 0, z] }); b.geo(wears(t), t);
 }
 /** a Mexican fan palm: a tall thin ringed trunk, a head of fan leaves, the dead ones hanging against the trunk */
 export function palm(b, x, z, o = {}) {
   const R = rng(o.seed ?? ((x * 13 + z * 7) | 0)), h = o.h ?? 12 + R() * 7, lean = (R() - 0.5) * 5;
-  b.geo(plantMaterial(), palmAt({ h, lean: lean * Math.PI / 180, seed: 1 + ((R() * 97) | 0), at: [x, 0, z] }));
+  const t = palmAt({ h, lean: lean * Math.PI / 180, seed: 1 + ((R() * 97) | 0), at: [x, 0, z] }); b.geo(wears(t), t);
 }
 /** a clipped ball of a shrub, r its radius, c the colour of its leaves */
 export function shrub(b, x, z, r = 0.6, c = '#46682c') {

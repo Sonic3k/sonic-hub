@@ -24,6 +24,7 @@ import heights as H
 
 FWY = H.FWY
 def kappa(r):                                                                     # 1/m: the sharpest crest or sag, a / v²
+    if r['tg'].get('dive') == 'own': return 1.0 / 225.0                            # (31/12/2026: a city street that goes down under a freeway, W 120th Street: 8 % within 18 m of the level, as the laser survey has it)
     v = 29.0 if r['cls'] in ('motorway', 'trunk') else 25.0 if r['cls'] == RAIL else 20.0 if r['cls'].endswith('_link') else 15.0   # (a track's 25 m/s: GUESSED, the Green Line's 55 mph)
     return 1.0 / (v * v)
 # the objective's weights (per metre of way): height 1 (×10 on a street not tagged a bridge: streets lie on the ground
@@ -51,7 +52,8 @@ SEEN, LOOK = {}, set()                                                          
 def _measured():
     f = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'deck_heights.json')
     if not os.path.exists(f): return {}
-    J = json.load(open(f)); return {w: ([tuple(q) for q in J['model'].get(w, [])], [tuple(q) for q in J['seen'].get(w, [])]) for w in set(J['model']) | set(J['seen'])}
+    J = json.load(open(f)); L = J.get('laser', {}) if os.environ.get('LASER') != '0' else {}
+    return {w: ([tuple(q) for q in (L.get(w) or J['model'].get(w, []))], [] if w in L else [tuple(q) for q in J['seen'].get(w, [])]) for w in set(J['model']) | set(J['seen']) | set(L)}   # (31/12/2026: the laser survey's decks go before a look at Street View's camera)
 NOSE = 7.0                                                                          # m (xsec): the travelled ways' edges this far apart at a terminal's physical nose (world.NOSE_GAP; HDM 504.2, "the 23-foot point")
 TIE_IN = set()                                                                     # samples tied before the gore: where the two travelled ways still overlap
 W_LINK = 0.01                                                                      # a ramp's height counts for little: between its foot and its freeway it climbs at one grade (the fewest changes of grade), not hugging the ground and then climbing at its gentle grade
@@ -132,6 +134,7 @@ def solve(roads, rails=(), report=None, _above=None):
     ground = set()
     for r in roads:
         if street(r): ground |= {n for n in r['nd'] if len(names[n]) > 1}
+        if r['tg'].get('dive') == 'own': ground |= {r['nd'][0], r['nd'][-1]}                 # (31/12/2026: a street that goes down under a freeway by itself, world.py dive_pairs: it leaves the ground and comes back to it where it was measured to)
     MAP_MEAS = _measured(); MEAS = dict(MAP_MEAS)                                  # (w25)
     for r in roads:                                                                # (w41: a way cut elsewhere than the map cuts it, world.py slide_node: what was measured along what it is made of)
         if not r.get('recut'): continue

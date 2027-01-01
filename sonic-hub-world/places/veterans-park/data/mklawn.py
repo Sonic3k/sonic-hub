@@ -1,0 +1,7 @@
+"""python3 mklawn.py <aerial picture> x0 z0 x1 z1: the lawn's colours metre by metre against its mean → lawn.npz (from the public-domain picture of the U.S. Department of Agriculture; the picture itself is not kept). Moved by hand onto the survey: 1.1 m east, .6 m south"""
+import sys, numpy as np, cv2; from PIL import Image
+f, B = sys.argv[1], list(map(float, sys.argv[2:6])); im = np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255; im = np.where(im <= .04045, im / 12.92, ((im + .055) / 1.055) ** 2.4); k = im.shape[1] / (B[2] - B[0]); x0, z0, nx, nz = -46, -66, 146, 170
+s = im.sum(2); green = (im[..., 1] > im[..., 2] * 1.25) & (s > .16) & (s < .62); w = cv2.erode(green.astype(np.uint8), np.ones((5, 5))).astype(np.float32); F = np.zeros((nz, nx, 3)); M = np.array([[k, 0, (x0 - 1.1 - B[0]) * k], [0, k, (z0 - .6 - B[1]) * k]], np.float32)
+a = cv2.GaussianBlur(im * w[..., None], (0, 0), k * .55); b = cv2.GaussianBlur(w, (0, 0), k * .55); A, W_ = (cv2.warpAffine(q, M, (nx, nz), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP) for q in (a, b)); F = A / np.maximum(W_, 1e-6)[..., None]; m = W_ > .08; mean = F[m].mean(0); F = np.where(m[..., None], F / mean, 1.)
+for _ in range(3): F = np.where(m[..., None], F, cv2.GaussianBlur(F.astype(np.float32), (0, 0), 2.5))
+F = 1 + (F - 1) * 1.15; F = F.clip(.62, 1.6); np.savez_compressed('lawn.npz', f=np.round(F * 100).astype(np.uint8), at=np.array([x0, z0])); print(m.mean(), mean, F.reshape(-1, 3).std(0))

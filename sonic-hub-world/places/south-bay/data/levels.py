@@ -76,6 +76,46 @@ def deck_levels(TT, n):
     n['decks: square metres still within 2.8 mm'] = sum(int((np.abs(d - (lev[p] - lev[q]) * s) < 0.0028).sum()) for p in order for q, d, s in near[p] if q in lev and look(p) != look(q)) // 2
 
 
+def feet(TT, P, G, tr, n):
+    """(31/12/2026) a ramp's foot lies on the ground over a street's own strip or a crossing, a finger's breadth from it in height (the entry from Normandie Avenue, (8860, 6808): nine square metres of it flickered; the Gardena Freeway's first
+    metres, brought down onto Vermont Avenue, (9626, 5560): ninety): the deck takes the level, of the four a deck can have, that leaves the least of it within three millimetres of what it lies on"""
+    for f, t in TT.items():
+        ox, oz = t['i'] * T, t['j'] * T
+        for q, e in enumerate(t.get('f', [])):
+            L = [(ox + e[6 + 4 * k] / 10, oz + e[7 + 4 * k] / 10, e[8 + 4 * k], e[9 + 4 * k]) for k in range((len(e) - 6) // 4)]; cost = [0.0] * 4; on = 0.0
+            for a, b in zip(L, L[1:]):
+                if not (-3 <= a[2] <= 4 and -3 <= b[2] <= 4) or (a[3] & b[3]) >> 3 & 1: continue
+                l = math.dist(a[:2], b[:2]) or 1.0; rx, rz = -(b[1] - a[1]) / l, (b[0] - a[0]) / l; o = lambda p, s: e[2 if s < 0 else 3] / 10 - (p[3] >> (8 if s < 0 else 16) & 255) / 10
+                g = Polygon([(a[0] - rx * o(a, -1), a[1] - rz * o(a, -1)), (b[0] - rx * o(b, -1), b[1] - rz * o(b, -1)), (b[0] + rx * o(b, 1), b[1] + rz * o(b, 1)), (a[0] + rx * o(a, 1), a[1] + rz * o(a, 1))]).buffer(0)
+                under = [(P[k][0], G[k].buffer(0).intersection(g).buffer(0), k) for k in tr.query(g) if P[k][0] in ('k', 'o')]; O = unary_union([h for c, h, _ in under if c == 'o' and h.area > 0]).buffer(0)
+                for c, h, k in under:
+                    if c == 'k': h = h.difference(O)                        # (a crossing's outline lies on the strips)
+                    if h.area < LEAST: continue
+                    lk = (TT[P[k][2]].get('tn') or {}).get('lk'); y = -0.0165 if c == 'o' else -0.02 - STEPS[0] * (lk[P[k][3]] if lk else 0); on += h.area
+                    for v in range(4): cost[v] += h.area * sum(abs((a[2] + (b[2] - a[2]) * s_ / 10) / 100 - 0.008 - STEPS[0] * v - y) < 0.0028 for s_ in range(11)) / 11
+            lf = t.setdefault('tn', {}).setdefault('lf', [0] * len(t['f'])) if on >= 1.0 else None
+            if lf is None or cost[lf[q]] < 1.0: continue
+            best = min(range(4), key=lambda v: (round(cost[v], 1), v))
+            if best != lf[q]: lf[q] = best; n["decks whose foot lies on a street, their level so chosen"] += 1
+    # two ramps side by side whose feet lie over one another (that entry and the exit beside it): of one paving and one tone, yet the lane of the one lies under the other's shoulder: one of them goes lower
+    F = []
+    for f, t in TT.items():
+        ox, oz = t['i'] * T, t['j'] * T
+        for q, e in enumerate(t.get('f', [])):
+            L = [(ox + e[6 + 4 * k] / 10, oz + e[7 + 4 * k] / 10, e[8 + 4 * k]) for k in range((len(e) - 6) // 4)]
+            for a, b in zip(L, L[1:]):
+                if a[2] == b[2] == 0 and e[1] & 2: l = math.dist(a[:2], b[:2]) or 1.0; rx, rz = -(b[1] - a[1]) / l, (b[0] - a[0]) / l; F.append((f, q, Polygon([(a[0] - rx * e[2] / 10, a[1] - rz * e[2] / 10), (b[0] - rx * e[2] / 10, b[1] - rz * e[2] / 10), (b[0] + rx * e[3] / 10, b[1] + rz * e[3] / 10), (a[0] + rx * e[3] / 10, a[1] + rz * e[3] / 10)]).buffer(0)))
+    if not F: return
+    tf = STRtree([g for _, _, g in F]); W = collections.Counter()
+    for i, (f, q, g) in enumerate(F):
+        for j in tf.query(g):
+            if j > i and F[j][:2] != (f, q): W[tuple(sorted(((f, q), F[j][:2])))] += g.intersection(F[j][2]).area
+    for ((f, q), (h, r)), area in W.most_common():
+        if area < 4.0: break
+        A, B = (TT[k].setdefault('tn', {}).setdefault('lf', [0] * len(TT[k]['f'])) for k in (f, h))
+        if A[q] == B[r] < 3: B[r] += 1; n["two ramps' feet over one another, one a level lower"] += 1
+
+
 def main(world):
     TT, P, G = {}, [], []
     for f in sorted(os.listdir(os.path.join(world, 'tiles'))):
@@ -135,7 +175,7 @@ def main(world):
     for turn in (0, 1):                                                      # (twice: decks brought to one tone no longer need a level each)
         for t in TT.values(): (t.get('tn') or {}).pop('lf', None)
         m = collections.Counter(); deck_levels(TT, m)
-    n.update(m); size = {}
+    feet(TT, P, G, tr, m); n.update(m); size = {}
     for f, t in TT.items():
         for c in ('lk', 'lr', 'la', 'lf'):
             if c in (t.get('tn') or {}): t['tn'][c] = ''.join(map(str, t['tn'][c]))

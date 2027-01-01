@@ -1,0 +1,10 @@
+/* Written by data/page.py from data/light.py. The sky over the park on 22/8/2021, smoke in the air: its colours at each height over the horizon, toward the sun, to its side and away from it, read off his pictures (IMG_7867 at 18:13;
+   7869, 7870, 7873, 7875, 7876, 7877 between 18:59 and 19:05); over 38 degrees nothing of his says, and it runs on. Laid down by engine/measuredsky.js as they are, without a curve. HAZE: how far off a thing has a third of its own colour left. */
+export const SUN = {"chieu":[273.7,15.3],"lan":[280.3,5.3]};
+export const HAZE = {"lan":760.0,"chieu":1350.0};
+export const SKY = {
+  chieu: { sun: SUN.chieu, side: 95, away: 50, disc: [0.32,"#fffaf0",60], glow: [["#eee8d2",21,0.5],["#faf5e3",9,0.7],["#ffffff",3.2,0.95]],
+    rows: { '-4': ['#b9b3a2', '#b3b7b6', '#aab2b9'], '0': ['#cfc6b0', '#c9cfd0', '#bec8d0'], '1': ['#d7cfba', '#d2d8da', '#c4d0da'], '2': ['#dfd6c0', '#d6dee2', '#c5d4e1'], '4': ['#e2dbc6', '#d3dfe8', '#c0d4e6'], '6': ['#e3dfcf', '#cbdcea', '#b8d0e8'], '9': ['#dcddd1', '#bfd5ea', '#adcae8'], '13': ['#d0d9d3', '#b0cce8', '#a0c1e6'], '18': ['#becdd1', '#a0c1e5', '#92b7e2'], '24': ['#b0c3cd', '#92b7e1', '#85addd'], '31': ['#a6bdcb', '#86addc', '#7aa4d7'], '40': ['#98b3c8', '#7aa3d5', '#709bd0'], '55': ['#85a5c4', '#6e99ce', '#6894cb'], '90': ['#6f96c4', '#6391ca', '#6391ca'] } },
+  lan: { sun: SUN.lan, side: 95, away: 50, disc: [0.3,"#ffd38c",5], glow: [["#eebb90",8.5,0.56],["#ffc987",3.5,0.66],["#ffdca2",1.3,0.92]],
+    rows: { '-4': ['#a99a94', '#c3aca4', '#b9b3b4'], '0': ['#baa79f', '#d3bdb4', '#c9c3c6'], '1': ['#c4b0a5', '#dccac4', '#cdc8ce'], '2': ['#cbb6a9', '#e2d3d0', '#cfccd6'], '4': ['#d9bfa9', '#e3dbe4', '#cfd0de'], '6': ['#e3cdb1', '#e2e2f2', '#ced4e3'], '9': ['#e5d8c3', '#d6e0f6', '#cddaea'], '13': ['#e2decf', '#c3d9f8', '#c5daf4'], '18': ['#d9dad6', '#aacdf6', '#b6d5f7'], '24': ['#cbd2d6', '#9dc3f0', '#a5c9f4'], '31': ['#bfcad4', '#93baeb', '#98bfed'], '40': ['#adbdcd', '#86afe2', '#8bb3e5'], '55': ['#95aec8', '#79a3d8', '#7ba6da'], '90': ['#7f9dc0', '#6b97d0', '#6b97d0'] } },
+};

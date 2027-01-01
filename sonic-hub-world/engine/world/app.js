@@ -33,6 +33,8 @@ import { setAniso } from '../tex.js';
 import { setupLight } from '../light.js';
 import { setupLook, LOOKS, PLAIN } from '../look.js';
 import { setupTiles, signalState, setYellows } from './tiles.js';
+import { openWoods } from './woods.js';
+import { GROWN, dressed } from '../plants.js';
 import { setupFar } from './far.js';
 import { makeLayers } from './layers.js';
 import { setupDrive, readRoute } from './drive.js';
@@ -74,6 +76,7 @@ async function start(world) {
     try { const r = await take(b + 'index.json'); if (r.ok) { index = await r.json(); base = b; break; } } catch { /* try the next */ }
   }
   if (!index) throw new Error('index.json: not found');
+  const woods = world.woods ? openWoods(base).catch(e => { console.warn('woods', e); return null; }) : null;          // (its trees, grown beforehand: asked for now, needed when the first square stands)
   setYellows(index.yellow);                                                       // (each signal's yellow, timed by the bake)
   // the spots the bake found for the places the atlas gives only a point (level 1): their kerb; he may walk on its piece of walk
   // (w41: none where the world's own piece of walk lies already: Emerald St, 14/12/2022, is a spot of the house on Anza and a place of its own, the same kerb)
@@ -128,6 +131,7 @@ async function start(world) {
     const up = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(turn * R)) / R; return up < -4 ? S.dark : turn > 0 && up < 22 ? S.low : by === S.dark ? S.low : by;
   };
   let night = false; const hourId = { v: askedAt ? hourFor(askedAt) : (world.start && world.start.hour) || meta.hours[0].id };
+  const grove = GROWN.woods = await woods;
   const sites = world.sites.map(s => {
     const group = new THREE.Group(); group.name = 'site ' + s.id; scene.add(group);
     const shared = { solids: [] };
@@ -135,7 +139,7 @@ async function start(world) {
       hot: [], spots: {}, clocks: [], hour: hourId.v, when: () => when, world: {},
       lampMat(c, k = 2, b = 0.9, day = 0) { const key = `${c}|${k}|${b}|${day}`; let m = lampCache.get(key); if (!m) { m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(b), emissive: c, emissiveIntensity: day, roughness: 0.6 }); m.userData.noCast = true; m.userData.lamp = { k, day }; lampCache.set(key, m); lampMats.push(m); } return m; },
     };
-    const live = s.build({ scene: group, shared, ctx, renderer }) || {};
+    const live = s.build({ scene: group, shared, ctx, renderer }) || {}; dressed(group);
     const fine = s.near ? group.children.filter(c => !s.near.far.test(c.name || '')) : [];   // what only shows from close by
     return { ...s, group, live, fine, shared, ctx };
   });
@@ -145,7 +149,7 @@ async function start(world) {
   const light = setupLight(renderer, scene, world.weather ? { ...world.light, at: id => (world.weather(when, id) || {}).sky || null } : world.light);
   const layers = world.layers ? makeLayers(world.layers) : null;                // (the years' layers: what stood on some dates only)
   if (layers && zones && zones.unless) zones.unless((x, z) => layers.gone(x, z, when));
-  const tiles = setupTiles(scene, { base: base + 'tiles/', index, layers, when, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, wet: !!world.weather, sparks: !!world.sparks, renderer, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
+  const tiles = setupTiles(scene, { base: base + 'tiles/', index, layers, when, zoneTiles: zones ? zones.tileKeys : [], flat: world.flat, wet: !!world.weather, sparks: !!world.sparks, renderer, woods: grove, ...world.paving(), onError: (k, e) => console.warn('tile', k, e) });
   const far = world.beyond ? setupFar(scene, { base, beyond: { year: yearOf(when), ...world.beyond }, held: (i, j) => tiles.whole(i + '_' + j), small: Math.min(innerWidth, innerHeight) < 600 }) : null, gaze = new THREE.Vector3();   // (what stands beyond the squares held)
   const look = setupLook(renderer, scene, camera);                               // another way of drawing the same world (engine/look.js; README: Looks)
 
@@ -673,13 +677,13 @@ async function start(world) {
     },
     renderer: () => renderer, scene: () => scene, camera: () => camera, cabin: () => cabin, drive: () => drive, signal: signalState, view: () => view,
     /** the plants: how many trees and palms are drawn leaf by leaf round the eye just now; the wind's clock; the leaf pictures' cover level by level */
-    near: () => tiles.near(), plantTime: () => plantTime.value, plantCover,
+    near: () => tiles.near(), plantTime: () => plantTime.value, plantCover, woods: () => GROWN.woods,
     /** on foot and through doors (foot.js). foot(): where he stands — { x, y, z, yaw, pitch, heading, feet, car, site, walk } — or null;
         footTo(x, z, heading°, pitch°): put him there (walking, if a site has an area there); walks(): the sites he may walk round
         [{ id, area, solids }]; doors(): the doors into places [{ id, door, out }]; enter(id, now) / leave(now) → a promise (now: without
         the fade); inside(): the place he is in { id, hour, pose, dots, builtMs… } or null; mode(): null | 'foot' | 'inside';
         walker(): { pose(), at() (not rounded), setPose(x, y, z, h, p), busy, feet, solids(), hot(), touch(id), card(), project(x, y, z), scene() } */
-    footTo: (x, z, h, p, y) => { walker.standAt(x, z, h, p, y); pose(0); }, walks: () => walker.walks(), walkSite: id => walker.walkSite(id), zone: id => walker.zone(id), zones: () => (zones ? zones.list.map(z => ({ id: z.id, loaded: !!z.loaded, box: z.box })) : []), loadZones: (...ids) => Promise.all(zones ? zones.list.filter(z => !ids.length || ids.includes(z.id)).map(z => zones.load(z.id)) : []), zoneFree: (x, z) => walker.zoneFree(x, z), zoneHas: (x, z) => walker.zoneHas(x, z), standable: (x, z) => walker.standable(x, z), tileSolids: () => tiles.solids, treeShape: i => tiles.treeShape(i), gates: () => tiles.gates(), cuts: () => tiles.cuts(), reach: (x, z, y) => walker.nav.reach(x, z, y), zoneFloor: (x, z) => walker.zoneFloor(x, z), doors: () => walker.doors(), mode: () => walker.mode,
+    footTo: (x, z, h, p, y) => { walker.standAt(x, z, h, p, y); pose(0); }, walks: () => walker.walks(), walkSite: id => walker.walkSite(id), zone: id => walker.zone(id), zones: () => (zones ? zones.list.map(z => ({ id: z.id, loaded: !!z.loaded, box: z.box })) : []), loadZones: (...ids) => Promise.all(zones ? zones.list.filter(z => !ids.length || ids.includes(z.id)).map(z => zones.load(z.id)) : []), zoneFree: (x, z) => walker.zoneFree(x, z), zoneHas: (x, z) => walker.zoneHas(x, z), standable: (x, z) => walker.standable(x, z), tileSolids: () => tiles.solids, treeShape: i => tiles.treeShape(i), treesOf: (i, j) => tiles.treesOf(i, j), palmsOf: (i, j) => tiles.palmsOf(i, j), gates: () => tiles.gates(), cuts: () => tiles.cuts(), reach: (x, z, y) => walker.nav.reach(x, z, y), zoneFloor: (x, z) => walker.zoneFloor(x, z), doors: () => walker.doors(), mode: () => walker.mode,
     enter: (id, now) => walker.enter(id, now), leave: now => walker.leave(now), inside: () => walker.inside(),
     walker: () => ({ pose: () => walker.nav.getPose(), at: () => [walker.nav.pos.x, walker.nav.pos.y, walker.nav.pos.z, walker.nav.heading, walker.nav.pitch], setPose: (...a) => walker.nav.setPose(...a), get busy() { return walker.nav.busy; }, get feet() { return walker.nav.feet; }, solids: () => walker.solids(), hot: () => walker.hot(), touch: id => walker.touch(id), card: () => walker.card(), project: (x, y, z) => walker.project(x, y, z), scene: () => walker.scene(), cam: walker.cam, radius: walker.BODY, eye: walker.EYE }),
     /** what a site built by hand gave back (its live object); sites(): all of them, { id, live } each */

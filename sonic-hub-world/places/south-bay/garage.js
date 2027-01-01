@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { canvasTex, rng } from '../../engine/tex.js';
 import { slabTex } from './concrete.js';
 import { carBody, carMaterial, CAR_COLOURS } from '../../engine/world/cars.js';
+import { shade, shadeMaterial, under_ } from '../../engine/world/fleet.js';
 import { plantMaterial, treeAt, hedgeBox, mergePlants } from '../../engine/plants.js';
 import G from './garage.json';
 
@@ -259,11 +260,25 @@ export function buildGarage({ scene, shared }) {
   setArms();
 
   /* the cars in the stalls: nose to the wall or to the guard, each on its own floor's slope */
-  const carMat = lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.25, emissive: TUBES }));
+  const carMat = lit(carMaterial({ emissive: TUBES }));
   const carShape = carBody(0, 1).clone();   /* (two hundred of them, seen from the aisle) */ carShape.setAttribute('day', new THREE.InstancedBufferAttribute(new Float32Array(parked.map(([x, , z]) => daylight(x, z))), 1));
   const cars = new THREE.InstancedMesh(carShape, carMat, parked.length); cars.name = 'garage cars'; cars.castShadow = false; cars.receiveShadow = true;
-  parked.forEach(([x, y, z, dir, tilt, c], i) => { dummy.position.set(x, y, z); dummy.rotation.set(0, dir < 0 ? 0 : Math.PI, dir < 0 ? tilt : -tilt); dummy.updateMatrix(); cars.setMatrixAt(i, dummy.matrix); cars.setColorAt(i, lin(CAR_COLOURS[c])); });   // (leaning with the floor: its east side the higher)
+  const stand = i => { const [x, y, z, dir, tilt] = parked[i]; dummy.position.set(x, y, z); dummy.rotation.set(0, dir < 0 ? 0 : Math.PI, dir < 0 ? tilt : -tilt); dummy.updateMatrix(); return dummy.matrix; };   // (leaning with the floor: its east side the higher)
+  const dark = new THREE.InstancedMesh(shade(), shadeMaterial(), parked.length), size = new THREE.Matrix4(); dark.name = 'garage cars shade'; dark.renderOrder = 1;          // (under each no light comes in)
+  parked.forEach((p, i) => { cars.setMatrixAt(i, stand(i)); cars.setColorAt(i, lin(CAR_COLOURS[p[5]])); dark.setMatrixAt(i, under_(size, 0).premultiply(stand(i))); });
+  dark.computeBoundingSphere();
   cars.computeBoundingSphere();
+  /* … and the fourteen nearest to him drawn whole, their wheels in their arches: picked anew when he has gone a step or two */
+  const NEAR = 14, wholeShape = carBody(0, 0).clone(), wholeDay = new THREE.InstancedBufferAttribute(new Float32Array(NEAR), 1); wholeShape.setAttribute('day', wholeDay);
+  const whole = new THREE.InstancedMesh(wholeShape, carMat, NEAR), AWAY = new THREE.Matrix4().makeScale(0, 0, 0), held = [], at_ = { x: 1e9, y: 0, z: 0 }; whole.name = 'garage cars near'; whole.count = 0; whole.frustumCulled = false; whole.castShadow = false; whole.receiveShadow = true;
+  for (let k = 0; k < NEAR; k++) whole.setColorAt(k, lin(CAR_COLOURS[0]));
+  const nearest = p => {
+    if (Math.hypot(p.x - at_.x, p.z - at_.z) < 1.2 && Math.abs(p.y - at_.y) < 1) return; at_.x = p.x; at_.y = p.y; at_.z = p.z;
+    const L = []; parked.forEach(([x, y, z], i) => { const d = Math.hypot(x - p.x, z - p.z); if (d < 24 && p.y > y - 0.6 && p.y < y + 2.8) L.push([d, i]); }); if (!L.length && !held.length) return;
+    L.sort((a, b) => a[0] - b[0]); L.length = Math.min(NEAR, L.length); for (const i of held) cars.setMatrixAt(i, stand(i)); held.length = 0;
+    L.forEach(([, i], k) => { whole.setMatrixAt(k, stand(i)); whole.setColorAt(k, lin(CAR_COLOURS[parked[i][5]])); wholeDay.array[k] = daylight(parked[i][0], parked[i][2]); cars.setMatrixAt(i, AWAY); held.push(i); });
+    whole.count = L.length; whole.instanceMatrix.needsUpdate = whole.instanceColor.needsUpdate = wholeDay.needsUpdate = cars.instanceMatrix.needsUpdate = true;
+  };
 
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   /* what a walker meets on its decks (A2: all of them, from the mouths on Nash up the runs to his stall on the third
@@ -273,7 +288,7 @@ export function buildGarage({ scene, shared }) {
     shared.solids.push(...walkSolids());
   }
   const parts = [shell.mesh(shellMat, 'garage shell'), inside.mesh(insideMat, 'garage shell decks'), flat.mesh(flatMat, 'garage shell glass', false),
-    fine.mesh(insideMat, 'garage inside'), marks.mesh(lineMat, 'garage inside lines', false), lamps.mesh(lampMat, 'garage inside lamps', false), signs, arms, cars, plants];
+    fine.mesh(insideMat, 'garage inside'), marks.mesh(lineMat, 'garage inside lines', false), lamps.mesh(lampMat, 'garage inside lamps', false), signs, arms, dark, cars, whole, plants];
   for (const m of parts) scene.add(m);
   return {
     /** the words over its mouths on that date (yellow bars to 5/2020, blue boards after) */
@@ -282,7 +297,7 @@ export function buildGarage({ scene, shared }) {
     /** the arm of a lane goes up when the car has drawn up to it and stood a moment (the card), and comes down again when
         the car is through (A2: for a car: a man on foot before it raises none) */
     animate(dt, clock, eye) {
-      const p = eye.position, still = dt > 0 && Math.hypot(p.x - was.x, p.z - was.z) < 0.4 * dt; was.x = p.x; was.z = p.z; let moved = false;
+      const p = eye.position; nearest(p); const still = dt > 0 && Math.hypot(p.x - was.x, p.z - was.z) < 0.4 * dt; was.x = p.x; was.z = p.z; let moved = false;
       lanes.forEach((z, i) => {
         const at = !eye.onFoot && p.y < 2.5 && Math.abs(p.z - z) < 1.7 && Math.abs(p.x - gx) < 4.4;
         armWait[i] = !at ? 0 : armWait[i] > 0.4 || still ? armWait[i] + dt : 0;         // (once it has opened for the car it stays open while the car passes)

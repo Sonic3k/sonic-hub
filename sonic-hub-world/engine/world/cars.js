@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeoms } from '../kit.js';
 import { CAR_SHAPES, CAR_COLOURS, carKindAt, kindOf } from './carsizes.js';
+import { loft, loftSize, loftLamps } from './carloft.js';
 export { CAR_SHAPES, CAR_COLOURS, carKindAt, kindOf };
 
 /* u runs along the car (+ toward the nose), y up. `top` is the outline from the front-bottom corner up over the car to
@@ -131,6 +132,11 @@ function plainParts(name, wheels) {
     its wheels at y 0: `color` its own colours (white where the paint goes), `paint` 1 there and 0 elsewhere */
 export function carBody(kind, lod = 0) {
   const key = kind + '_' + lod; if (RAW[key]) return RAW[key];
+  if (lod < 2) {                                                                       // (carloft.js: a skin over stations along the car; nose to −z here)
+    const G = loft(kind, lod === 0), [L, W, H] = loftSize(kind), [Ln, Wd, , , roof] = CAR_SHAPES[kind], sx = Wd / W, sz = Ln / L, sy = roof / H, n = G.own.length, p = new Float32Array(3 * n), m = new Float32Array(3 * n), side = Wd / 2 + 0.04;
+    for (let i = 0; i < n; i++) { p[3 * i] = Math.max(-side, Math.min(side, G.position[3 * i + 2] * sx)); p[3 * i + 1] = Math.max(0, G.position[3 * i + 1] * sy); p[3 * i + 2] = -G.position[3 * i] * sz; const a = G.normal[3 * i + 2] / sx, b = G.normal[3 * i + 1] / sy, c = -G.normal[3 * i] / sz, l = Math.hypot(a, b, c) || 1; m[3 * i] = a / l; m[3 * i + 1] = b / l; m[3 * i + 2] = c / l; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(m, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(G.color, 3)); g.setAttribute('paint', new THREE.Float32BufferAttribute(G.own, 1)); g.setIndex(G.index); return RAW[key] = g;
+  }
   const name = BODY_OF[kind], { B, geo } = lod === 0 ? bodyParts(name) : plainParts(name, lod === 1), [Ln, Wd, , , roof] = CAR_SHAPES[kind], sx = Wd / B.W, sz = Ln / B.L, sy = roof / (roofY(B) + 0.012), pos = [], nor = [], col = [], own = [];
   for (const k of ['paint', 'glass', 'trim']) {
     const g = geo[k], p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, ix = g.index;
@@ -154,16 +160,18 @@ export function carDot() {
 }
 /** where a car of this kind has its lamps: { hx, hy, hz, tx, ty, tz } (to one side; the other is its mirror) */
 export function lampsOf(kind) {
-  const B = BODIES[BODY_OF[kind]], [Ln, Wd, , , roof] = CAR_SHAPES[kind], sx = Wd / B.W, sz = Ln / B.L, sy = roof / (roofY(B) + 0.012);
-  return { hx: (B.W / 2 - 0.39) * sx, hy: B.head * sy, hz: (-faceU(B, B.head, 1) - 0.02) * sz, tx: (B.W / 2 - 0.3) * sx, ty: B.tail * sy, tz: (-faceU(B, B.tail, -1) + 0.02) * sz };
+  const l = loftLamps(kind), [L, W, H] = loftSize(kind), [Ln, Wd, , , roof] = CAR_SHAPES[kind], sx = Wd / W, sz = Ln / L, sy = roof / H; return { hx: l.hx * sx, hy: l.hy * sy, hz: l.hz * sz, tx: l.tx * sx, ty: l.ty * sy, tz: l.tz * sz };
 }
 /** the material they wear: a car's own colour tints its paint and nothing else (glass, tyres and lamps keep theirs) */
 export function carMaterial(more = {}) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.2, ...more });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.30, metalness: 0.2, ...more });
   m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float paint;').replace('#include <color_vertex>', `#include <color_vertex>
 #ifdef USE_INSTANCING_COLOR
-	vColor.xyz = color.xyz * mix( vec3( 1.0 ), instanceColor.xyz, paint );
-#endif`); };
-  m.customProgramCacheKey = () => 'car paint';
+	vColor.xyz = color.xyz * mix( vec3( 1.0 ), instanceColor.xyz, max( paint, 0.0 ) );
+#endif
+	vPaint = paint;`).replace('attribute float paint;', 'attribute float paint;\nvarying float vPaint;');
+    // (its glass and lamps mirror the sky as panes do, its paint as a waxed skin, its tyres not at all)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPaint;').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n\troughnessFactor = vPaint < -0.5 ? 0.06 : vPaint > 0.5 ? roughness : 0.82;').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n\tmetalnessFactor *= step( 0.5, vPaint );'); };
+  m.customProgramCacheKey = () => 'car paint 2';
   return m;
 }

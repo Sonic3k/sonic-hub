@@ -3,7 +3,7 @@
 forecourts, bare earth, lawns. The map says a lot is `retail`; that its ground is asphalt from the walk to the door, or a lawn with a drive across it, only a picture says. Until now all of it was one colour a square, that of a yard.
    · read <world>       after a bake, in the folder that keeps the pictures (canopy.py get: c_<i>_<j>.jpg near infrared, red, green; beside it, one folder up, kerbs.py's n_<i>_<j>.jpg red, green, blue): cover_seen.json.gz.
                         Half a metre a point, smoothed over 0.6 m: green where the near infrared outweighs the red; else earth where red outweighs blue; else pale (concrete) or dark (asphalt). What a tree, a roof, a car or a shade covers is taken
-                        for what lies nearest beside it. Only within REACH of a route's line, off the roadways, walks, decks and car parks the tiles have, not in a place built by hand (zones)
+                        for what lies nearest beside it. Only within REACH of a route's line and on the ground he can walk (canopy.py walks), off the roadways, walks, decks and car parks the tiles have, not in a place built by hand (zones)
                         (w46) and beside the freeways too, within BANKS of a route's line, on the level ground alone — not over an open cut, not under the slope of a bank, both of which wear their own: until 30/12/2026 the ground there was left
                         out whole, and a square of offices with a freeway through it was asphalt from the ramps to the walls, where the picture has bare earth, shrubs and a service road
    · <world>            into the tiles (`a`: + `ac`, how many of them are these), any number of times"""
@@ -112,7 +112,7 @@ def read(world):
     import cv2, numpy as np, canopy as CN
     tiles = {}
     for f in os.listdir(os.path.join(world, 'tiles')): t = json.load(open(os.path.join(world, 'tiles', f))); t['a'] = t['a'][:len(t['a']) - t['ac']] if t.get('ac') else t.get('a', []); tiles[(t['i'], t['j'])] = t
-    zones = [[(z['ring'][q], z['ring'][q + 1]) for q in range(0, len(z['ring']) - 1, 2)] for z in json.load(open(os.path.join(world, 'zones.json')))]; far, wide, close = CN.near(world, REACH), CN.near(world, BANKS), CN.near(world, 25.0); rs = os.path.join(HERE, 'roadside_seen.json'); banks = {tuple(c) for c in json.load(open(rs))['cells']} if os.path.exists(rs) else set()
+    zones = [[(z['ring'][q], z['ring'][q + 1]) for q in range(0, len(z['ring']) - 1, 2)] for z in json.load(open(os.path.join(world, 'zones.json')))]; far, wide, close = CN.near(world, REACH) | CN.walks(world, 20.0), CN.near(world, BANKS), CN.near(world, 25.0) | CN.walks(world, 0.0); rs = os.path.join(HERE, 'roadside_seen.json'); banks = {tuple(c) for c in json.load(open(rs))['cells']} if os.path.exists(rs) else set()
     out, A = [], collections.Counter()
     for i, j in sorted(CN.squares(world)):
         if (i, j) not in tiles or not os.path.exists('c_%d_%d.jpg' % (i, j)) or not os.path.exists(os.path.join('..', 'n_%d_%d.jpg' % (i, j))): A['squares left out'] += 1; continue

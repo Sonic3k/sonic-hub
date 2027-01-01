@@ -56,8 +56,10 @@ export const ROUTE = async ({ zone, from, to, via = [], ride = false, C = 0.25, 
   const seat = () => { if (ride && !W.foot().riding && !button.hidden) { button.click(); W.step(1e-6); } };
   for (let k = 1; k < pts.length; k++) {
     const p = pts[k], nx_ = pts[k + 1]; let best = 1e9, stale = 0;
+    /* (1/1/2027) on the scooter he turns into the next stretch 0.8 m short of the corner and keeps to that stretch from there: he looks four metres ahead on it, not to its far end sixty metres off (half a metre beside it all the way, he went round the wrong end of a bus shelter's wall on N Nash Street and stood in the corner behind it) */
+    const q0 = pts[k - 1], el = Math.hypot(p[0] - q0[0], p[1] - q0[1]) || 1, aim = a => { if (!ride || el < 6) return p; const t = Math.min(el, ((a[0] - q0[0]) * (p[0] - q0[0]) + (a[2] - q0[1]) * (p[1] - q0[1])) / el + 4); return [q0[0] + (p[0] - q0[0]) / el * t, q0[1] + (p[1] - q0[1]) / el * t]; };
     for (let n = 0; n < 60 * 400; n++) {
-      const a = W.walker().at(), d = Math.hypot(p[0] - a[0], p[1] - a[2]), h = Math.atan2(p[0] - a[0], -(p[1] - a[2])) * 180 / Math.PI, v = (W.foot().riding || {}).v || 0; if (d < (ride ? 0.8 : 0.3)) break;
+      const a = W.walker().at(), d = Math.hypot(p[0] - a[0], p[1] - a[2]), h = Math.atan2(aim(a)[0] - a[0], -(aim(a)[1] - a[2])) * 180 / Math.PI, v = (W.foot().riding || {}).v || 0; if (d < (ride ? 0.8 : 0.3)) break;
       if (d < best - 0.02) { best = d; stale = 0; } else if (++stale > 60 * 8) break;
       if (n === 0) { const r = v; W.walker().setPose(a[0], a[1], a[2], h, -4); void r; } else if (Math.abs(((h - a[3]) % 360 + 540) % 360 - 180) > 1.5) W.walker().setPose(a[0], a[1], a[2], h, -4);
       seat(); const turn = nx_ ? Math.abs(((Math.atan2(nx_[0] - p[0], -(nx_[1] - p[1])) * 180 / Math.PI - h) % 360 + 540) % 360 - 180) : 180, vEnd = turn > 60 ? 1.5 : turn > 25 ? 3 : 8, slow = ride && v > vEnd && d < (v * v - vEnd * vEnd) / 12 + 0.6;

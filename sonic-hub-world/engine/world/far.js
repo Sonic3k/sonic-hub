@@ -88,7 +88,7 @@ export function setupFar(scene, { base, beyond, held, small }) {
     for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) {
       const i = I * 4 + a, j = K * 4 + b, n = [u16(), u16(), u16(), u16()]; if (!(n[0] + n[1] + n[2] + n[3])) continue; const q = square(i, j, n), ox = i * T, oz = j * T;
       for (let k = 0; k < n[0]; k++) { const x = ox + u16() / 10, z = oz + u16() / 10, l = u8(), w = u8(), r = u8() / 256 * Math.PI, h = u8() / 2, wl = WL[u8()], rf = RF[u8()] || RF[0]; putBox(q, k, x, z, l, w, r, h, wl || PLAIN[mod(k * 7 + i + j * 3, PLAIN.length)], rf); }
-      for (let k = 0; k < n[1]; k++) { const x = ox + u16() / 10, z = oz + u16() / 10, r = u8() / 10, kd = u8(); putTree(q, k, x, z, r * (kd === 2 || kd === 3 ? 0.72 : 1), TALL[kd] / (kd === 2 || kd === 3 ? 0.72 : 1) || 1, LEAF[mod(k * 5 + i, LEAF.length)]); }
+      for (let k = 0; k < n[1]; k++) { const x = ox + u16() / 10, z = oz + u16() / 10, r = u8() / 10, kd = u8(); if (kd > 31) putTree(q, k, x, z, r, Math.max(0.4, (kd - 32) / 4 / (2.1 * r)), LEAF[mod(k * 5 + i, LEAF.length)]); else putTree(q, k, x, z, r * (kd === 2 || kd === 3 ? 0.72 : 1), TALL[kd] / (kd === 2 || kd === 3 ? 0.72 : 1) || 1, LEAF[mod(k * 5 + i, LEAF.length)]); }
       for (let k = 0; k < n[2]; k++) { const x = ox + u16() / 10, z = oz + u16() / 10, h = u8() / 10; u8(); putPalm(q, k, x, z, h); }
       for (let k = 0; k < n[3]; k++) { q.lamp[2 * k] = ox + u16() / 10; q.lamp[2 * k + 1] = oz + u16() / 10; }
     }

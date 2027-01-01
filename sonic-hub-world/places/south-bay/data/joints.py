@@ -13,7 +13,9 @@
    bores side by side end together (within TWIN of one another).
 4. A wall, a fence or a hedge of the map that runs along an open cut stood on its edge there; the edge drawn here lies a
    little elsewhere (its bank 1 : 2), and a piece of it hung over the bank. Such a piece is left out.
-Run again it finds next to nothing. (steps by name: middles, slits, mouths, hung.)
+5. A deck that ends over the way on the ground it goes on as (index.json `steps`: where, and how high) comes down to it over
+   its last FADE metres, and nothing closes that end.
+Run again it finds next to nothing. (steps by name: middles, slits, mouths, hung, ends.)
 """
 import sys, os, json, math, collections
 import shapely
@@ -177,4 +179,29 @@ def hung():
     print('pieces of a wall or a fence that hung over an open cut, left out:', n, seen[:20], flush=True)
 
 
-for step in ([globals()[k] for k in sys.argv[2:]] or (middles, slits, mouths, hung)): step()
+def ends():
+    """5: the decks' ends that index.json `steps` names, brought down to the ground"""
+    FADE, CLOSED = 12.0, 1 << 30; g = sys.argv[1] + '/index.json'; ix = json.load(open(g)); left = []; done = []
+    for x, z, up in ix.get('steps', []):
+        hit = False
+        for i, j in {(int((x + a) // T), int((z + b) // T)) for a in (-1, 1) for b in (-1, 1)}:
+            f = f'{W}{i}_{j}.json'
+            if not os.path.exists(f): continue
+            t = json.load(open(f)); was = hit
+            for e in t.get('f', []):
+                n = (len(e) - 6) // 4; at = lambda k: (i * T + e[6 + 4 * k] / 10, j * T + e[7 + 4 * k] / 10)
+                for ks in (range(n), range(n - 1, -1, -1)):
+                    if n < 2 or math.dist(at(ks[0]), (x, z)) > 0.3 or abs(e[8 + 4 * ks[0]] / 100 - up) > 0.02: continue
+                    s = 0.0; p = at(ks[0])
+                    for k in ks:
+                        s += math.dist(at(k), p); p = at(k)
+                        if s >= FADE: break
+                        e[8 + 4 * k] = max(0, int(round(e[8 + 4 * k] - 100 * up * (1 - s / FADE))))
+                    e[9 + 4 * ks[0]] &= ~CLOSED; hit = True
+            if hit and not was: json.dump(t, open(f, 'w'), separators=(',', ':'))
+        (done if hit else left).append([x, z, up])
+    if done or not left: ix['steps'] = left; ix['counts']['bridges: decks meeting the ground with a step over 5 cm'] = len(left); json.dump(ix, open(g, 'w'), separators=(',', ':'))
+    print('decks brought down to the way on the ground they end at:', done, 'left:', left, flush=True)
+
+
+for step in ([globals()[k] for k in sys.argv[2:]] or (middles, slits, mouths, hung, ends)): step()

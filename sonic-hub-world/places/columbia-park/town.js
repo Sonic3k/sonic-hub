@@ -31,7 +31,7 @@ export function buildTown(scene, day) {
   for (let E = -300; E < -160; E += 6.6) if (G() < 0.6) C.push([E, 214.6, 90, 0.0]);
   for (const s of [215, 292, 370]) for (let N = -150; N < 440; N += 7) if (G() < 0.35) C.push([s + (G() < 0.5 ? -3.6 : 3.6), N, 0, -1.05]);
   const mat = carMaterial(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), k3 = new THREE.Color(), by = new Map(), col = Array.isArray(CAR_COLOURS) ? CAR_COLOURS : ['#d9dad8', '#17191c', '#8f9498', '#5d6266', '#b9bcbe', '#7c1f22', '#1f3a5c', '#e6e5e0'];
-  C.forEach(([E, N, h, dy], i) => { const d = Math.hypot(E + 14, N + 90), kind = [0, 2, 1, 2, 0, 3, 0, 2][(G() * 8) | 0], lod = d < 46 ? 0 : d < 110 ? 1 : 2, key = kind * 4 + lod; if (!by.has(key)) by.set(key, []); by.get(key).push([E, (dy < -0.5 ? -1.1 : level(E, N)) + 0.03, N, h, col[(G() * col.length) | 0]]); });
+  C.forEach(([E, N, h, dy], i) => { const d = Math.hypot(E + 14, N + 90), kind = [0, 2, 1, 2, 0, 3, 0, 2][(G() * 8) | 0], lod = d < 26 ? 0 : d < 90 ? 1 : 2, key = kind * 4 + lod; if (!by.has(key)) by.set(key, []); by.get(key).push([E, (dy < -0.5 ? -1.1 : level(E, N)) + 0.03, N, h, col[(G() * col.length) | 0]]); });
   for (const [key, L] of by) { const o = new THREE.InstancedMesh(carBody(key >> 2, key & 3), mat, L.length); L.forEach(([E, y, N, h, t], i) => { o.setMatrixAt(i, m4.compose(new THREE.Vector3(E, y, -N), q.setFromAxisAngle(up, -h * Math.PI / 180), one)); o.setColorAt(i, k3.set(t)); }); o.name = 'cars ' + key; o.castShadow = (key & 3) === 0; o.receiveShadow = true; o.frustumCulled = false; scene.add(o); }
 
   /* the park's lamps: a brown post, a dark box of light on it */

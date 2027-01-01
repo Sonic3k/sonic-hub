@@ -565,7 +565,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
     CELL = 60.0; grid = collections.defaultdict(list)
     for ri, r in enumerate(roads):
         r['pair'] = False; r['med'] = []
-        if not r['oneway'] or r['bridge'] or not r['name'] or r['cls'] in NOKERB or r['cls'].endswith('_link'): continue
+        if not r['oneway'] or not r['name'] or r['cls'] in NOKERB or r['cls'].endswith('_link'): continue   # (31/12/2026: those on a deck or in a cut too: see below)
         for k, (a, b) in enumerate(zip(r['p'], r['p'][1:])):
             for gx in range(int(min(a[0], b[0]) // CELL), int(max(a[0], b[0]) // CELL) + 1):
                 for gz in range(int(min(a[1], b[1]) // CELL), int(max(a[1], b[1]) // CELL) + 1): grid[(gx, gz)].append((ri, k, a, b))
@@ -584,6 +584,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
                         dist, t = seg_dist((x, z), a, b); px, pz = a[0] + (b[0] - a[0]) * t - x, a[1] + (b[1] - a[1]) * t - z
                         if dist > 45 or px * ln[0] + pz * ln[1] < 0.7 * dist: continue    # … and lies to the left
                         if best is None or dist < best[0]: best = (dist, o['hw'], rj, o['cl'][kk] + t * math.hypot(b[0] - a[0], b[1] - a[1]))
+            if best and roads[best[2]]['bridge']: best = None; audit['m of a roadway beside the other one on a deck or in a cut: no raised median there'] += 4   # (its own rail or wall stands between the two. Left out of the search, the last point the other roadway has on the ground stood for it: the median beside Sepulveda Boulevard where the southbound side comes up out of the tunnel opened out to seven metres and lay over that side's inner lane, (-111, -1056))
             gap = best[0] - r['hw'] - best[1] if best else None
             r['med'].append((d, gap, best[2], best[3]) if best else (d, None, None, None)); seen += 1; got += best is not None
         r['pair'] = got >= max(2, 0.3 * seen)
@@ -1928,7 +1929,7 @@ def layout(W, roads, service, drives=(), median_w=None, islands=None, crosswalks
             if not j: continue
             ya, yb = j; ca, cb = sum(ya) / len(ya), sum(yb) / len(yb)
             if len(ya) != len(yb) and abs(ca - cb) < 0.3:
-                if len(ya) == 2: lead(r, e, 0.0, ca, (ya[1] - ya[0]) / 2); audit['middle lanes opening out of a double line'] += 1
+                if len(ya) == 2: lead(r, e, cb - ca, ca, (ya[1] - ya[0]) / 2); audit['middle lanes opening out of a double line'] += 1   # (31/12/2026: closing on the double line where that one lies, not on its own middle: 0.16 m of a step on Manhattan Beach Boulevard and on Anza Avenue)
                 continue
             a, b = min(((a, b) for a in ya for b in yb), key=lambda q: abs(q[0] - q[1]))
             lead(r, e, (b - a) / 2, 0.0, 0.0); audit['centre lines led across to the next way\'s'] += 1

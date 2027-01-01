@@ -11,5 +11,5 @@ export const CAR_SHAPES = [
 export const carKindAt = (x, z) => { const h = (Math.imul(Math.round(x * 10) | 0, 73856093) ^ Math.imul(Math.round(z * 10) | 0, 19349663)) >>> 0; return kindOf(h % 100); };
 export const kindOf = v => (v < 40 ? 0 : v < 60 ? 1 : v < 88 ? 2 : 3);
 /** the colours cars come in (a car's own tints the paint alone) */
-export const CAR_COLOURS = ['#e9e9e6', '#b9bcc0', '#1b1c1f', '#6d7178', '#243f6e', '#7d1f1f', '#d8d2bd', '#3d4a43', '#8f9296', '#101113'];
+export const CAR_COLOURS = ['#e9e9e6', '#b9bcc0', '#1b1c1f', '#6d7178', '#243f6e', '#6f1a1c', '#dcdddb', '#41454a', '#8f9296', '#101113'];      // (as cars were sold there in those years: two of ten white, two black, four grey or silver, one blue, one red)
 
