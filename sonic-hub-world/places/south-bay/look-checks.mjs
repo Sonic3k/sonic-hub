@@ -21,14 +21,16 @@ const AUDIT = () => {
   window.__audit = (scenes, frame) => {
     const seen = new Map(), hooked = [];
     for (const sc of scenes) sc.traverse(o => { if (!o.isMesh && !o.isSprite && !o.isPoints && !o.isLine) return; hooked.push([o, o.onBeforeRender]); const own = o.onBeforeRender;
-      o.onBeforeRender = function (r, s, c, g, m) { const k = m.type + '|' + (o.name || (o.parent && o.parent.name) || `${o.parent && o.parent.isScene ? 'scene' : 'group'}: ${o.geometry ? o.geometry.type : o.type}${m.uniforms && m.uniforms.uTop ? ' (the sky)' : ''}`); seen.set(k, (seen.get(k) || 0) + 1); if (m.userData && m.userData.plants && m.isMeshToonMaterial) plants.add(m); return own.apply(this, arguments); }; });
-    const plants = new Set();
+      o.onBeforeRender = function (r, s, c, g, m) { const k = m.type + '|' + (o.name || (o.parent && o.parent.name) || `${o.parent && o.parent.isScene ? 'scene' : 'group'}: ${o.geometry ? o.geometry.type : o.type}${m.uniforms && m.uniforms.uTop ? ' (the sky)' : ''}`); seen.set(k, (seen.get(k) || 0) + 1); if (m.userData && m.userData.plants && m.isMeshToonMaterial) (m.name === 'far trees' ? far : plants).add(m); return own.apply(this, arguments); }; });
+    const plants = new Set(), far = new Set();   // (the trees near the eye; those far off, each one a picture turned to it: engine/world/woods.js)
     try { frame(); } finally { for (const [o, f] of hooked) o.onBeforeRender = f; }
     // a plant's stand-in keeps the plant's own program (its wind, its leaves lit through): built on a stand-in shader, it has both
-    const wind = [...plants].map(m => { const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <begin_vertex>\n#include <shadowmap_vertex>', fragmentShader: '#include <map_pars_fragment>\n#include <normal_fragment_begin>\n#include <map_fragment>\n#include <emissivemap_fragment>\n#include <lights_fragment_maps>\n#include <lights_fragment_end>' };
-      m.onBeforeCompile(sh); return !!sh.uniforms.uPlantTime && /uPlantTime/.test(sh.vertexShader) && /sway/.test(sh.vertexShader) && /uSoft/.test(sh.fragmentShader) && /indirectSpecular = vec3\( 0\.0 \)/.test(sh.fragmentShader); });
+    const program = m => { const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <uv_vertex>\n#include <begin_vertex>\n#include <shadowmap_vertex>', fragmentShader: '#include <common>\n#include <map_pars_fragment>\n#include <normal_fragment_begin>\n#include <map_fragment>\n#include <emissivemap_fragment>\n#include <lights_fragment_maps>\n#include <lights_fragment_end>' }; m.onBeforeCompile(sh); return sh; };
+    const wind = [...plants].map(m => { const sh = program(m); return !!sh.uniforms.uPlantTime && /uPlantTime/.test(sh.vertexShader) && /sway/.test(sh.vertexShader) && /uSoft/.test(sh.fragmentShader) && /indirectSpecular = vec3\( 0\.0 \)/.test(sh.fragmentShader); });
+    // a far tree's keeps its own: the picture of its kind turned to the eye, and how each leaf of it faces
+    const facing = [...far].map(m => { const sh = program(m); return !!sh.uniforms.uBox && /uBox\[/.test(sh.vertexShader) && /cameraPosition/.test(sh.vertexShader) && /tFarN/.test(sh.fragmentShader) && /uSoft/.test(sh.fragmentShader) && /indirectSpecular = vec3\( 0\.0 \)/.test(sh.fragmentShader); });
     const plain = [], kept = {}, toon = []; for (const [k, n] of seen) { const [type, name] = k.split('|'); if (type === 'MeshToonMaterial') toon.push(name); else if (/^MeshStandardMaterial|MeshPhysicalMaterial$/.test(type)) plain.push(`${name} (${type})`); else (kept[type] = kept[type] || new Set()).add(name); }
-    return { toon: toon.length, plants: wind.length, wind: wind.filter(Boolean).length, plain, kept: Object.fromEntries(Object.entries(kept).map(([t, s]) => [t, [...s]])) };
+    return { toon: toon.length, plants: wind.length, wind: wind.filter(Boolean).length, far: facing.length, facing: facing.filter(Boolean).length, plain, kept: Object.fromEntries(Object.entries(kept).map(([t, s]) => [t, [...s]])) };
   };
   // brightness and the share of black, as the screen gets it
   window.__grab = () => {
@@ -66,8 +68,8 @@ const PLACES = {
   ok('in the look he walks 5 s at the Amie stall, drawn in it, with no error', walk.mode === 'foot' && walk.m > 1 && walk.look === LOOK && !logs.length, `${walk.m.toFixed(1)} m walked; ${logs.slice(0, 3).join(' | ') || 'no error'}`);
 
   /* ── every lit material drawn the look's way: at the three places, by day and by night, and from a tool's eye at a corner ── */
-  const left = [], kept = {}; let toon = 0, plants = 0, wind = 0;
-  const audit = async (what) => { const a = await page.evaluate(() => { const W = window.__world, sc = [W.scene(), W.cabin().scene]; if (W.mode() === 'inside') sc.push(W.walker().scene()); return window.__audit(sc, () => W.draw()); }); toon += a.toon; plants += a.plants; wind += a.wind; left.push(...a.plain.map(p => what + ': ' + p)); for (const [t, ns] of Object.entries(a.kept)) for (const n of ns) (kept[t] = kept[t] || new Set()).add(n); };
+  const left = [], kept = {}; let toon = 0, plants = 0, wind = 0, far = 0, facing = 0;
+  const audit = async (what) => { const a = await page.evaluate(() => { const W = window.__world, sc = [W.scene(), W.cabin().scene]; if (W.mode() === 'inside') sc.push(W.walker().scene()); return window.__audit(sc, () => W.draw()); }); toon += a.toon; plants += a.plants; wind += a.wind; far += a.far; facing += a.facing; left.push(...a.plain.map(p => what + ': ' + p)); for (const [t, ns] of Object.entries(a.kept)) for (const n of ns) (kept[t] = kept[t] || new Set()).add(n); };
   for (const hour of ['sang', 'toi']) {
     await page.evaluate(h => window.__world.setHour(h), hour);
     for (const [name, go] of Object.entries(PLACES)) { await go(page); await settle(page); await audit(`${name} ${hour}`); }
@@ -76,6 +78,7 @@ const PLACES = {
   await page.evaluate(() => window.__world.from(null));
   ok('every lit material drawn in a frame of the look is drawn by its toon stand-in (the tiles, the roads and their paint, the buildings, the sites, the cars, the plants with their wind, the cabin)', toon > 50 && !left.length, `${toon} drawn the toon way; ${left.length ? 'left plain: ' + [...new Set(left)].slice(0, 8).join(', ') : 'none left plain'}`);
   ok('the plants and palms near the eye are drawn by a stand-in that keeps their own program: the wind in their leaves, their leaves lit through', plants > 0 && wind === plants, `${wind} of ${plants} plant frames with the wind`);
+  ok('the trees far off are drawn by a stand-in that keeps theirs: the picture of their kind turned to the eye, lit by how its leaves face', far > 0 && facing === far, `${facing} of ${far} far frames`);
   const exempt = Object.entries(kept).map(([t, s]) => `${t}: ${[...s].slice(0, 12).join(', ')}${s.size > 12 ? ` … (${s.size})` : ''}`);
   ok('what keeps its own material is only what is drawn unlit (lamps, glows, lit windows of light, the sky, the bright dots, screens): by the look\'s rule it takes the glow and the screen\'s curve with the rest', Object.keys(kept).every(t => KEEP.test(t)), exempt.join(' · '));
 
@@ -143,7 +146,7 @@ const PLACES = {
      crossarms between two poles, followed along its own curve (tilework.js: the arms, the sag) a pixel at a time: the picture
      with the wires and the one without differ there all the way — never a gap. (Drawn as thin as they are, they broke into dashes.) ── */
   const FRAMES = [{ eye: [4075, 1.6, 9018], look: [4150, 8, 9006], fov: 55, span: [4090.9, 9008.9, 4129.5, 9009.1] },          // the near span, 0.35 … 0.6 px thick
-    { eye: [4160, 1.6, 9018], look: [4060, 9, 9009], fov: 28, span: [4022.8, 9007.8, 4090.9, 9008.9] },                          // one from 70 to 138 m off, 0.2 px
+    { eye: [4155, 1.6, 9020], look: [4055, 9.5, 9008.5], fov: 24, span: [4022.8, 9007.8, 4090.9, 9008.9] },                      // one from 64 to 132 m off, 0.3 px (1/1/2027: with the trees as high as they are, crowns stood behind half of a wire from the old eye)
     { eye: [3790, 1.6, 9016], look: [3720, 9, 9009], fov: 40, span: [3740, 9008.6, 3700, 9008.6] }];                            // one on Emerald west of Hawthorne, 0.3 px
   const wire = { wires: 0, out: [] };
   for (const F0 of FRAMES) { const one = await page.evaluate(async ([id, F0]) => {
